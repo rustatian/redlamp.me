@@ -130,10 +130,11 @@ test('shows that the tutor thinks while the answer has no text', async ({ page, 
 	const send = await heldAnswer(page);
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).click();
-	const panel = page.getByRole('dialog', { name: 'ИИ-репетитор' }), busy = panel.locator('[aria-busy="true"]'), thinking = busy.getByText('Репетитор думает.', { exact: true });
-	await panel.getByRole('textbox', { name: 'Сообщение' }).fill('Where do I start?');
+	const panel = page.getByRole('dialog', { name: 'ИИ-репетитор' }), input = panel.getByRole('textbox', { name: 'Сообщение' }), busy = panel.locator('[aria-busy="true"]'), thinking = busy.getByText('Репетитор думает.', { exact: true });
+	await input.fill('Where do I start?');
 	await panel.getByRole('button', { name: 'Отправить', exact: true }).click();
 	await expect(busy).toBeVisible();
+	await expect(input).toHaveValue('');
 	await expect(thinking).toHaveCount(0);
 	await send(sse({ thinking: true }));
 	await expect(thinking).toBeVisible();
