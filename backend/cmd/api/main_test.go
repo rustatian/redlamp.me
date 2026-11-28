@@ -111,3 +111,34 @@ func TestSecret(t *testing.T) {
 		})
 	}
 }
+
+// tutorClient builds a Vertex AI client from VERTEX_* variables, or returns nil when the project or WIF pair is not set.
+func TestTutorClient(t *testing.T) {
+	tests := []struct {
+		name           string
+		project        string
+		location       string
+		wifProvider    string
+		serviceAccount string
+		wantClient     bool
+	}{
+		{name: "no project", wantClient: false},
+		{name: "wif provider without service account", project: "rustatian", location: "eu", wifProvider: "projects/1/locations/global/workloadIdentityPools/p/providers/aws-iam", wantClient: false},
+		{name: "service account without wif provider", project: "rustatian", location: "eu", serviceAccount: "redlamp-tutor@rustatian.iam.gserviceaccount.com", wantClient: false},
+		{name: "wif credentials with explicit location", project: "rustatian", location: "eu", wifProvider: "projects/1/locations/global/workloadIdentityPools/p/providers/aws-iam", serviceAccount: "redlamp-tutor@rustatian.iam.gserviceaccount.com", wantClient: true},
+		{name: "wif credentials with default location", project: "rustatian", wifProvider: "projects/1/locations/global/workloadIdentityPools/p/providers/aws-iam", serviceAccount: "redlamp-tutor@rustatian.iam.gserviceaccount.com", wantClient: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("VERTEX_PROJECT", tt.project)
+			t.Setenv("VERTEX_LOCATION", tt.location)
+			t.Setenv("VERTEX_WIF_PROVIDER", tt.wifProvider)
+			t.Setenv("VERTEX_SERVICE_ACCOUNT", tt.serviceAccount)
+			t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", os.DevNull)
+			got := tutorClient(t.Context())
+			if (got != nil) != tt.wantClient {
+				t.Errorf("tutorClient != nil is %v, want %v", got != nil, tt.wantClient)
+			}
+		})
+	}
+}

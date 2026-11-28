@@ -13,50 +13,50 @@ import (
 	"testing"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/genai"
 )
 
-// The frames of a Messages API stream: https://platform.claude.com/docs/en/build-with-claude/streaming
+// The frames of a Vertex AI streamGenerateContent SSE response: https://cloud.google.com/vertex-ai/generative-ai/docs/reference/rest/v1beta1/GenerateContentResponse
 const (
-	tutorStart        = "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-opus-5-5\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":10,\"output_tokens\":1}}}\n\n"
-	tutorPing         = "event: ping\ndata: {\"type\":\"ping\"}\n\n"
-	tutorEnd          = "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":15}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
-	tutorTokenLimit   = "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"max_tokens\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":64000}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
-	tutorRefusal      = "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"refusal\",\"stop_sequence\":null,\"stop_details\":{\"type\":\"refusal\",\"category\":\"cyber\",\"explanation\":\"Declined.\"}},\"usage\":{\"output_tokens\":1}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
-	tutorOverloaded   = "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}\n\n"
-	tutorRateLimited  = "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Rate limited\"}}\n\n"
-	tutorFallbackMark = "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"fallback\",\"from\":{\"model\":\"claude-opus-5-5\"},\"to\":{\"model\":\"claude-opus-5\"}}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
-	// tutorThought is a thinking block with thinking text. The API sends no thinking text with the display "omitted". The server must not send it to the browser in any case.
-	tutorThought = "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"The full solution is a hash map.\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"sig\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+	tutorOpen       = "data: {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[]}}]}\n\n"
+	tutorEnd        = "data: {\"candidates\":[{\"finishReason\":\"STOP\"}]}\n\n"
+	tutorTokenLimit = "data: {\"candidates\":[{\"finishReason\":\"MAX_TOKENS\"}]}\n\n"
+	tutorContinue   = "data: {\"candidates\":[{\"finishReason\":\"CONTINUATION\"}]}\n\n"
+	tutorRefusal    = "data: {\"candidates\":[{\"finishReason\":\"SAFETY\"}]}\n\n"
+	tutorBlocked    = "data: {\"promptFeedback\":{\"blockReason\":\"PROHIBITED_CONTENT\"}}\n\n"
+	tutorOverloaded = "data: {\"error\":{\"code\":503,\"message\":\"Overloaded\",\"status\":\"UNAVAILABLE\"}}\n\n"
+	tutorRateLimit  = "data: {\"error\":{\"code\":429,\"message\":\"Rate limited\",\"status\":\"RESOURCE_EXHAUSTED\"}}\n\n"
+	// tutorThought is a thought part with reasoning text. IncludeThoughts is false, and the server must never send a thought part to the browser.
+	tutorThought = "data: {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"thought\":true,\"text\":\"The full solution is a hash map.\"}]}}]}\n\n"
 
 	tutorSet = "permutations-and-combinations"
 )
 
 // tutorText is the frame of one part of the answer text.
 func tutorText(text string) string {
-	data, _ := json.Marshal(map[string]any{"type": "content_block_delta", "index": 1, "delta": map[string]any{"type": "text_delta", "text": text}})
-	return "event: content_block_delta\ndata: " + string(data) + "\n\n"
+	data, _ := json.Marshal(map[string]any{"candidates": []any{map[string]any{"content": map[string]any{"role": "model", "parts": []any{map[string]any{"text": text}}}}}})
+	return "data: " + string(data) + "\n\n"
 }
 
-// tutorReply is one answer of the fake upstream: an error with status and errorType, or a stream.
+// tutorReply is one answer of the fake upstream: an error with status and grpcStatus, or a stream.
 // A step of the stream is a string of frames or a time.Duration of silence. pause is the silence before the response starts.
 type tutorReply struct {
-	status    int
-	errorType string
-	pause     time.Duration
-	steps     []any
+	status     int
+	grpcStatus string
+	pause      time.Duration
+	steps      []any
 }
 
 // tutorSent is one request that the fake upstream got.
 type tutorSent struct {
 	path   string
+	query  string
 	header http.Header
 	body   map[string]any
 }
 
-// tutorUpstream is a fake of the Anthropic API. It gives each request the next reply and records the request.
+// tutorUpstream is a fake of the Vertex AI API. It gives each request the next reply and records the request.
 type tutorUpstream struct {
 	server  *httptest.Server
 	mu      sync.Mutex
@@ -71,20 +71,19 @@ func newTutorUpstream(t *testing.T, replies ...tutorReply) *tutorUpstream {
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		u.mu.Lock()
-		u.sent = append(u.sent, tutorSent{path: r.URL.Path, header: r.Header.Clone(), body: body})
+		u.sent = append(u.sent, tutorSent{path: r.URL.Path, query: r.URL.RawQuery, header: r.Header.Clone(), body: body})
 		var reply tutorReply
 		if len(u.replies) > 0 {
 			reply, u.replies = u.replies[0], u.replies[1:]
 		} else {
-			reply = tutorReply{status: http.StatusTeapot, errorType: "invalid_request_error"}
+			reply = tutorReply{status: http.StatusTeapot, grpcStatus: "INVALID_ARGUMENT"}
 		}
 		u.mu.Unlock()
 		time.Sleep(reply.pause)
-		w.Header().Set("request-id", "req_1")
 		if reply.status != 0 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(reply.status)
-			_ = json.NewEncoder(w).Encode(map[string]any{"type": "error", "error": map[string]any{"type": reply.errorType, "message": "Failed."}, "request_id": "req_1"})
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"code": reply.status, "message": "Failed.", "status": reply.grpcStatus}})
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -110,11 +109,20 @@ func (u *tutorUpstream) requests() []tutorSent {
 	return slices.Clone(u.sent)
 }
 
-// tutorServer makes a notebook server with cfg and the client of the fake upstream. The client reads no credentials of the environment.
+// tutorServer makes a notebook server with cfg and the client of the fake upstream. Passing HTTPClient avoids ADC lookup in tests.
 func tutorServer(t *testing.T, cfg Config, u *tutorUpstream) *Server {
 	t.Helper()
-	client := anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithBaseURL(u.server.URL), option.WithAPIKey("test-key"), option.WithMaxRetries(0))
-	cfg.PublicOrigin, cfg.Accounts, cfg.Anthropic = publicOrigin, testAccounts, &client
+	client, err := genai.NewClient(t.Context(), &genai.ClientConfig{
+		Backend:     genai.BackendVertexAI,
+		Project:     "test-project",
+		Location:    "eu",
+		HTTPClient:  u.server.Client(),
+		HTTPOptions: genai.HTTPOptions{BaseURL: u.server.URL},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.PublicOrigin, cfg.Accounts, cfg.Tutor = publicOrigin, testAccounts, client
 	if cfg.LeetCode == nil {
 		cfg.LeetCode = &fakeLeetCode{}
 	}
@@ -127,7 +135,7 @@ func tutorServer(t *testing.T, cfg Config, u *tutorUpstream) *Server {
 
 // tutorAnswer is the stream of the answer "Hi".
 func tutorAnswer() tutorReply {
-	return tutorReply{steps: []any{tutorStart + tutorText("Hi") + tutorEnd}}
+	return tutorReply{steps: []any{tutorText("Hi") + tutorEnd}}
 }
 
 // tutorSend is the body of a question about the learning set, with the fields of data in place of the defaults.
@@ -185,21 +193,23 @@ func TestTutorAnswerStream(t *testing.T) {
 		wantEvents []any
 		wantRows   []map[string]any
 	}{
-		{name: "complete answer", steps: []any{tutorStart + tutorPing, tutorText("Hi ") + tutorText("there") + tutorEnd},
+		{name: "complete answer", steps: []any{tutorText("Hi "), tutorText("there") + tutorEnd},
 			wantEvents: []any{map[string]any{"delta": "Hi "}, map[string]any{"delta": "there"}, map[string]any{"done": true}}, wantRows: tutorTurn("Hi there")},
-		{name: "thinking text stays on the server", steps: []any{tutorStart + tutorThought + tutorText("Hi") + tutorEnd},
+		{name: "thinking text stays on the server", steps: []any{tutorThought + tutorText("Hi") + tutorEnd},
 			wantEvents: []any{map[string]any{"delta": "Hi"}, map[string]any{"done": true}}, wantRows: tutorTurn("Hi")},
-		{name: "answer of a fallback model", steps: []any{tutorStart + tutorFallbackMark + tutorText("Hi") + tutorEnd},
-			wantEvents: []any{map[string]any{"delta": "Hi"}, map[string]any{"done": true}}, wantRows: tutorTurn("Hi")},
-		{name: "stream that ends before the end of the message", steps: []any{tutorStart + tutorText("Hi ")},
+		{name: "stream that ends before the end of the message", steps: []any{tutorText("Hi ")},
 			wantEvents: []any{map[string]any{"delta": "Hi "}, tutorInterruptedEvent}, wantRows: []map[string]any{}},
-		{name: "answer at the token limit", steps: []any{tutorStart + tutorText("Hi ") + tutorTokenLimit},
+		{name: "answer at the token limit", steps: []any{tutorText("Hi ") + tutorTokenLimit},
 			wantEvents: []any{map[string]any{"delta": "Hi "}, tutorInterruptedEvent}, wantRows: []map[string]any{}},
-		{name: "refusal of the whole chain", steps: []any{tutorStart + tutorRefusal},
+		{name: "answer stopped for continuation", steps: []any{tutorText("Hi ") + tutorContinue},
+			wantEvents: []any{map[string]any{"delta": "Hi "}, tutorInterruptedEvent}, wantRows: []map[string]any{}},
+		{name: "refusal via finish reason", steps: []any{tutorRefusal},
 			wantEvents: []any{tutorRefusedEvent}, wantRows: []map[string]any{}},
-		{name: "overload after text", steps: []any{tutorStart + tutorText("Hi ") + tutorOverloaded},
+		{name: "refusal via prompt feedback", steps: []any{tutorBlocked},
+			wantEvents: []any{tutorRefusedEvent}, wantRows: []map[string]any{}},
+		{name: "overload after text", steps: []any{tutorText("Hi ") + tutorOverloaded},
 			wantEvents: []any{map[string]any{"delta": "Hi "}, tutorUnavailableEvent}, wantRows: []map[string]any{}},
-		{name: "rate limit in the stream", steps: []any{tutorStart + tutorRateLimited},
+		{name: "rate limit in the stream", steps: []any{tutorOpen + tutorRateLimit},
 			wantEvents: []any{tutorUsageLimitEvent}, wantRows: []map[string]any{}},
 	}
 	content := goldenSets(t)
@@ -228,21 +238,20 @@ func TestTutorUpstreamErrors(t *testing.T) {
 		name string
 		// reply is nil for an upstream that does not accept connections.
 		reply *tutorReply
-		// noKey is true for a server without an API key.
-		noKey      bool
+		// noClient is true for a server without a tutor client.
+		noClient   bool
 		wantStatus int
 		wantCode   string
 		wantCalls  int
 	}{
-		{name: "rate limit", reply: &tutorReply{status: 429, errorType: "rate_limit_error"}, wantStatus: 429, wantCode: "ai_usage_limit", wantCalls: 1},
-		{name: "rejected key", reply: &tutorReply{status: 401, errorType: "authentication_error"}, wantStatus: 503, wantCode: "setup_required", wantCalls: 1},
-		{name: "key without permission", reply: &tutorReply{status: 403, errorType: "permission_error"}, wantStatus: 503, wantCode: "setup_required", wantCalls: 1},
-		{name: "account without credit", reply: &tutorReply{status: 402, errorType: "billing_error"}, wantStatus: 503, wantCode: "setup_required", wantCalls: 1},
-		{name: "overload", reply: &tutorReply{status: 529, errorType: "overloaded_error"}, wantStatus: 503, wantCode: "ai_unavailable", wantCalls: 1},
-		{name: "server error", reply: &tutorReply{status: 500, errorType: "api_error"}, wantStatus: 503, wantCode: "ai_unavailable", wantCalls: 1},
-		{name: "request that the API does not accept", reply: &tutorReply{status: 400, errorType: "invalid_request_error"}, wantStatus: 502, wantCode: "ai_failed", wantCalls: 1},
+		{name: "rate limit", reply: &tutorReply{status: 429, grpcStatus: "RESOURCE_EXHAUSTED"}, wantStatus: 429, wantCode: "ai_usage_limit", wantCalls: 1},
+		{name: "unauthenticated", reply: &tutorReply{status: 401, grpcStatus: "UNAUTHENTICATED"}, wantStatus: 503, wantCode: "setup_required", wantCalls: 1},
+		{name: "permission denied", reply: &tutorReply{status: 403, grpcStatus: "PERMISSION_DENIED"}, wantStatus: 503, wantCode: "setup_required", wantCalls: 1},
+		{name: "overload", reply: &tutorReply{status: 503, grpcStatus: "UNAVAILABLE"}, wantStatus: 503, wantCode: "ai_unavailable", wantCalls: 1},
+		{name: "server error", reply: &tutorReply{status: 500, grpcStatus: "INTERNAL"}, wantStatus: 503, wantCode: "ai_unavailable", wantCalls: 1},
+		{name: "request that the API does not accept", reply: &tutorReply{status: 400, grpcStatus: "INVALID_ARGUMENT"}, wantStatus: 502, wantCode: "ai_failed", wantCalls: 1},
 		{name: "network error", wantStatus: 503, wantCode: "ai_unavailable", wantCalls: 0},
-		{name: "server without an API key", reply: &tutorReply{}, noKey: true, wantStatus: 503, wantCode: "setup_required", wantCalls: 0},
+		{name: "server without a tutor client", reply: &tutorReply{}, noClient: true, wantStatus: 503, wantCode: "setup_required", wantCalls: 0},
 	}
 	content := goldenSets(t)
 	for _, tt := range tests {
@@ -256,7 +265,7 @@ func TestTutorUpstreamErrors(t *testing.T) {
 				u.server.Close()
 			}
 			s := tutorServer(t, Config{DB: pool, Sets: content}, u)
-			if tt.noKey {
+			if tt.noClient {
 				s.tutor = nil
 			}
 			w := request(t, s, "/tutor/messages", http.MethodPost, tutorSend(nil), loginAs(t, s, "student"))
@@ -275,7 +284,7 @@ func TestTutorUpstreamErrors(t *testing.T) {
 	}
 }
 
-// The request to the Messages API has the model, the effort, the thinking setup and the refusal fallback of the design.
+// The request to Vertex AI has the model, the system prompt, the max output tokens, and the xhigh thinking config without thought text.
 func TestTutorRequest(t *testing.T) {
 	pool := database(t)
 	u := newTutorUpstream(t, tutorAnswer())
@@ -287,26 +296,21 @@ func TestTutorRequest(t *testing.T) {
 	if len(sent) != 1 {
 		t.Fatalf("%d requests to the upstream, want 1", len(sent))
 	}
-	if sent[0].path != "/v1/messages" {
-		t.Errorf("path = %q, want /v1/messages", sent[0].path)
+	const wantPath = "/v1beta1/projects/test-project/locations/eu/publishers/google/models/gemini-4-neon:streamGenerateContent"
+	if sent[0].path != wantPath {
+		t.Errorf("path = %q, want %q", sent[0].path, wantPath)
 	}
-	// The SDK sends the API key as a bearer token: https://pkg.go.dev/github.com/anthropics/anthropic-sdk-go/v2/option#WithAPIKey
-	if got := sent[0].header.Get("Authorization"); got != "Bearer test-key" {
-		t.Errorf("authorization = %q, want the key of the client as a bearer token", got)
-	}
-	if got := sent[0].header.Values("Anthropic-Beta"); !slices.Contains(strings.Split(strings.Join(got, ","), ","), "server-side-fallback-2026-07-01") {
-		t.Errorf("anthropic-beta = %q, want server-side-fallback-2026-07-01", got)
+	if sent[0].query != "alt=sse" {
+		t.Errorf("query = %q, want alt=sse", sent[0].query)
 	}
 	body := sent[0].body
-	delete(body, "messages")
+	delete(body, "contents")
 	reviewsEqualJSON(t, body, map[string]any{
-		"model":         "claude-opus-5-5",
-		"max_tokens":    64000,
-		"stream":        true,
-		"system":        []any{map[string]any{"type": "text", "text": tutorPrompt}},
-		"thinking":      map[string]any{"type": "adaptive", "display": "omitted"},
-		"output_config": map[string]any{"effort": "xhigh"},
-		"fallbacks":     "default",
+		"systemInstruction": map[string]any{"role": "user", "parts": []any{map[string]any{"text": tutorPrompt}}},
+		"generationConfig": map[string]any{
+			"maxOutputTokens": 64000,
+			"thinkingConfig":  map[string]any{"thinkingLevel": "XHIGH"},
+		},
 	})
 }
 
@@ -318,9 +322,9 @@ func TestTutorThinkingEvents(t *testing.T) {
 		// wantRest are the events without the thinking events.
 		wantRest []any
 	}{
-		{name: "silence before the first text", reply: tutorReply{steps: []any{tutorStart, 200 * time.Millisecond, tutorText("Hi") + tutorEnd}},
+		{name: "silence before the first text", reply: tutorReply{steps: []any{tutorOpen, 200 * time.Millisecond, tutorText("Hi") + tutorEnd}},
 			wantRest: []any{map[string]any{"delta": "Hi"}, map[string]any{"done": true}}},
-		{name: "silence before the upstream answers, then an overload", reply: tutorReply{status: 529, errorType: "overloaded_error", pause: 200 * time.Millisecond},
+		{name: "silence before the upstream answers, then an overload", reply: tutorReply{status: 503, grpcStatus: "UNAVAILABLE", pause: 200 * time.Millisecond},
 			wantRest: []any{tutorUnavailableEvent}},
 	}
 	content := goldenSets(t)
@@ -356,7 +360,7 @@ func (b tutorClosedBrowser) Write([]byte) (int, error) {
 
 func TestTutorStoresTheTurnAfterTheBrowserDisconnects(t *testing.T) {
 	pool := database(t)
-	s := tutorServer(t, Config{DB: pool, Sets: goldenSets(t)}, newTutorUpstream(t, tutorReply{steps: []any{tutorStart + tutorText("Hi "), tutorText("there") + tutorEnd}}))
+	s := tutorServer(t, Config{DB: pool, Sets: goldenSets(t)}, newTutorUpstream(t, tutorReply{steps: []any{tutorText("Hi "), tutorText("there") + tutorEnd}}))
 	body, err := json.Marshal(tutorSend(map[string]any{"quote": "Each circle is one call"}))
 	if err != nil {
 		t.Fatal(err)
@@ -371,7 +375,7 @@ func TestTutorStoresTheTurnAfterTheBrowserDisconnects(t *testing.T) {
 
 func TestTutorSendsTheInterruptedErrorWhenTheStoreFails(t *testing.T) {
 	pool := database(t)
-	s := tutorServer(t, Config{DB: pool, Sets: goldenSets(t)}, newTutorUpstream(t, tutorReply{steps: []any{tutorStart + tutorText("a") + tutorEnd}}))
+	s := tutorServer(t, Config{DB: pool, Sets: goldenSets(t)}, newTutorUpstream(t, tutorReply{steps: []any{tutorText("a") + tutorEnd}}))
 	exec(t, pool, "CREATE FUNCTION fail_message() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'the store failed'; END $$")
 	exec(t, pool, "CREATE TRIGGER fail_message BEFORE INSERT ON tutor_messages FOR EACH ROW EXECUTE FUNCTION fail_message()")
 	w := request(t, s, "/tutor/messages", http.MethodPost, tutorSend(nil), loginAs(t, s, "student"))

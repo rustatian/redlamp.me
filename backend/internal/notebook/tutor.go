@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/genai"
 )
 
 // The system prompts of the tutor chat and of the evaluation of a solution.
@@ -27,7 +27,7 @@ var (
 )
 
 const (
-	tutorModel = "claude-opus-5-5"
+	tutorModel = "gemini-4-neon"
 	// The thinking tokens count against this limit.
 	tutorMaxTokens = 64_000
 	// The request ends before the function timeout of 600 seconds.
@@ -65,35 +65,41 @@ func tutorInterrupted() *HTTPError {
 }
 
 func tutorSetup() *HTTPError {
-	return &HTTPError{Status: http.StatusServiceUnavailable, Code: "setup_required", Message: "ИИ-репетитор не настроен. Попросите родителя проверить ключ API."}
+	return &HTTPError{Status: http.StatusServiceUnavailable, Code: "setup_required", Message: "ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа."}
 }
 
-// tutorFailure maps an error of the Anthropic API to the error of the notebook. A stream error event has the HTTP status 200, so the error type comes first.
-// https://platform.claude.com/docs/en/api/errors
+// tutorFailure maps an error of Vertex AI to the error of the notebook.
+// https://pkg.go.dev/google.golang.org/genai#APIError
 func tutorFailure(err error) *HTTPError {
-	var failure *anthropic.Error
+	var failure genai.APIError
 	if !errors.As(err, &failure) {
 		// A network error or the timeout.
 		return tutorUnavailable()
 	}
-	status := failure.StatusCode
-	switch failure.Type() {
-	case anthropic.ErrorTypeRateLimitError:
-		status = http.StatusTooManyRequests
-	case anthropic.ErrorTypeAuthenticationError, anthropic.ErrorTypeBillingError, anthropic.ErrorTypePermissionError:
-		status = http.StatusUnauthorized
-	case anthropic.ErrorTypeOverloadedError, anthropic.ErrorTypeAPIError, anthropic.ErrorTypeTimeoutError:
-		status = http.StatusServiceUnavailable
-	}
 	switch {
-	case status == http.StatusTooManyRequests:
+	case failure.Code == http.StatusTooManyRequests || failure.Status == "RESOURCE_EXHAUSTED":
 		return &HTTPError{Status: http.StatusTooManyRequests, Code: "ai_usage_limit", Message: "Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже."}
-	case status == http.StatusUnauthorized || status == http.StatusPaymentRequired || status == http.StatusForbidden:
+	case failure.Code == http.StatusUnauthorized || failure.Code == http.StatusForbidden || failure.Status == "UNAUTHENTICATED" || failure.Status == "PERMISSION_DENIED":
 		return tutorSetup()
-	case status >= http.StatusInternalServerError:
+	case failure.Code >= http.StatusInternalServerError || failure.Status == "INTERNAL" || failure.Status == "UNAVAILABLE" || failure.Status == "DEADLINE_EXCEEDED":
 		return tutorUnavailable()
 	}
 	return &HTTPError{Status: http.StatusBadGateway, Code: "ai_failed", Message: "ИИ-репетитор сейчас не может ответить. Попробуйте снова."}
+}
+
+func isTutorRefusal(reason genai.FinishReason) bool {
+	switch reason {
+	case genai.FinishReasonSafety,
+		genai.FinishReasonRecitation,
+		genai.FinishReasonLanguage,
+		genai.FinishReasonBlocklist,
+		genai.FinishReasonProhibitedContent,
+		genai.FinishReasonSPII,
+		genai.FinishReasonModelArmor:
+		return true
+	default:
+		return false
+	}
 }
 
 // clip keeps the first max characters of a long text and marks the cut.
@@ -262,13 +268,13 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 }
 
 // tutorHistory returns the newest stored messages of a chat in the order of the chat: 20 messages or fewer, and 16,000 characters or fewer.
-func (s *Server) tutorHistory(ctx context.Context, kind, id string) ([]anthropic.BetaMessageParam, error) {
+func (s *Server) tutorHistory(ctx context.Context, kind, id string) ([]*genai.Content, error) {
 	rows, err := s.db.Query(ctx, "SELECT author,body,quote FROM tutor_messages WHERE context_kind=$1 AND context_ref=$2 ORDER BY created_at DESC,id DESC LIMIT 20", kind, id)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var history []anthropic.BetaMessageParam
+	var history []*genai.Content
 	size := 0
 	for rows.Next() {
 		var author, body string
@@ -277,7 +283,7 @@ func (s *Server) tutorHistory(ctx context.Context, kind, id string) ([]anthropic
 			return nil, err
 		}
 		content := said(body, quote)
-		// The Messages API takes no text block without text. A stored answer can have a blank body.
+		// Skip stored answers that have a blank body.
 		if strings.TrimSpace(content) == "" {
 			continue
 		}
@@ -285,13 +291,13 @@ func (s *Server) tutorHistory(ctx context.Context, kind, id string) ([]anthropic
 			break
 		}
 		if author == "student" {
-			history = append(history, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(content)))
+			history = append(history, genai.NewContentFromText(content, genai.RoleUser))
 		} else {
-			history = append(history, anthropic.BetaMessageParam{OfAssistant: &anthropic.BetaAssistantMessageParam{Content: []anthropic.BetaContentBlockParamUnion{anthropic.NewBetaTextBlock(content)}}})
+			history = append(history, genai.NewContentFromText(content, genai.RoleModel))
 		}
 	}
-	// The Messages API takes a user turn first. The limits can cut the history before an answer, and two questions at the same time store two answers one after the other.
-	for len(history) > 0 && history[len(history)-1].OfAssistant != nil {
+	// Vertex AI takes a user turn first. The limits can cut the history before an answer, and two questions at the same time store two answers one after the other.
+	for len(history) > 0 && history[len(history)-1].Role == genai.RoleModel {
 		history = history[:len(history)-1]
 	}
 	slices.Reverse(history)
@@ -409,7 +415,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 		system = evaluatePrompt
 	}
 	// The context has text of the student and of other sites, so it has the user role: the rules of the system prompt stay above it.
-	messages = append(messages, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("<context>\n"+block+"\n</context>")), anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(said(message, quote))))
+	messages = append(messages, genai.NewContentFromText("<context>\n"+block+"\n</context>", genai.RoleUser), genai.NewContentFromText(said(message, quote), genai.RoleUser))
 	// A browser disconnect cancels the request context. The answer still goes to the database, so the upstream request has its own context.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), tutorTimeout)
 	defer cancel()
@@ -417,48 +423,54 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 	// parts gets each part of the answer text. The empty text is the sign that the upstream stream is open.
 	parts := make(chan string)
 	var answer struct {
-		text string
-		// stop is the stop reason of a message that has its end event.
-		stop   anthropic.BetaStopReason
-		opened bool
-		err    error
+		text    string
+		finish  genai.FinishReason
+		blocked genai.BlockedReason
+		opened  bool
+		err     error
 	}
 	go func() {
 		defer close(parts)
-		// The thinking text can hold the full solution, so the display is "omitted" and only text deltas go to the browser.
-		// A declined request gets an answer from the model that the API chooses for the decline.
-		// https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
-		stream := s.tutor.Beta.Messages.NewStreaming(ctx, anthropic.BetaMessageNewParams{
-			Model:        tutorModel,
-			MaxTokens:    tutorMaxTokens,
-			System:       []anthropic.BetaTextBlockParam{{Text: system}},
-			Messages:     messages,
-			Thinking:     anthropic.BetaThinkingConfigParamUnion{OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{Display: anthropic.BetaThinkingConfigAdaptiveDisplayOmitted}},
-			OutputConfig: anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffortXhigh},
-			Fallbacks:    anthropic.BetaFallbacksParamOfDefault(),
-			Betas:        []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
-		})
-		defer func() { _ = stream.Close() }()
+		// The thinking text can hold the full solution, so IncludeThoughts stays false and thought parts never leave the server.
+		config := &genai.GenerateContentConfig{
+			SystemInstruction: &genai.Content{Parts: []*genai.Part{genai.NewPartFromText(system)}},
+			MaxOutputTokens:   tutorMaxTokens,
+			ThinkingConfig: &genai.ThinkingConfig{
+				IncludeThoughts: false,
+				ThinkingLevel:   genai.ThinkingLevelXhigh,
+			},
+			AutomaticContinuation: genai.Ptr(false),
+		}
 		var text strings.Builder
-		var stop anthropic.BetaStopReason
-		for stream.Next() {
+		for resp, err := range s.tutor.Models.GenerateContentStream(ctx, tutorModel, messages, config) {
+			if err != nil {
+				answer.err = err
+				break
+			}
 			if !answer.opened {
 				answer.opened = true
 				parts <- ""
 			}
-			switch event := stream.Current().AsAny().(type) {
-			case anthropic.BetaRawContentBlockDeltaEvent:
-				if delta, ok := event.Delta.AsAny().(anthropic.BetaTextDelta); ok && delta.Text != "" {
-					text.WriteString(delta.Text)
-					parts <- delta.Text
+			if resp.PromptFeedback != nil && resp.PromptFeedback.BlockReason != "" && resp.PromptFeedback.BlockReason != genai.BlockedReasonUnspecified {
+				answer.blocked = resp.PromptFeedback.BlockReason
+			}
+			if len(resp.Candidates) == 0 {
+				continue
+			}
+			cand := resp.Candidates[0]
+			if cand.Content != nil {
+				for _, part := range cand.Content.Parts {
+					if !part.Thought && part.Text != "" {
+						text.WriteString(part.Text)
+						parts <- part.Text
+					}
 				}
-			case anthropic.BetaRawMessageDeltaEvent:
-				stop = event.Delta.StopReason
-			case anthropic.BetaRawMessageStopEvent:
-				answer.stop = stop
+			}
+			if cand.FinishReason != "" && cand.FinishReason != genai.FinishReasonUnspecified {
+				answer.finish = cand.FinishReason
 			}
 		}
-		answer.text, answer.err = text.String(), stream.Err()
+		answer.text = text.String()
 	}()
 
 	started, open := false, true
@@ -507,9 +519,9 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	var failure *HTTPError
-	var upstream *anthropic.Error
+	var upstream genai.APIError
 	switch {
-	case answer.err == nil && answer.stop == anthropic.BetaStopReasonEndTurn:
+	case answer.err == nil && answer.finish == genai.FinishReasonStop && answer.blocked == "":
 		// A turn is the question and its complete answer.
 		err := s.tx(ctx, func(tx pgx.Tx) error {
 			const insert = "INSERT INTO tutor_messages (id,context_kind,context_ref,author,body,quote,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)"
@@ -527,17 +539,13 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 		failure = tutorInterrupted()
 	case errors.As(answer.err, &upstream), answer.err != nil && !answer.opened:
 		failure = tutorFailure(answer.err)
-	case answer.stop == anthropic.BetaStopReasonRefusal:
+	case answer.blocked != "" || isTutorRefusal(answer.finish):
 		failure = &HTTPError{Status: http.StatusBadGateway, Code: "ai_refused", Message: "ИИ-репетитор не может ответить на это сообщение. Измените вопрос и отправьте его снова."}
 	default:
 		// The stream ended before the end of the message, or the answer reached the token limit.
 		failure = tutorInterrupted()
 	}
-	request := ""
-	if upstream != nil {
-		request = upstream.RequestID
-	}
-	log.Printf("tutor answer failed: code %s, stop reason %q, request %q", failure.Code, answer.stop, request)
+	log.Printf("tutor answer failed: code %s, finish %q, blocked %q, status %q", failure.Code, answer.finish, answer.blocked, upstream.Status)
 	if !started {
 		return failure
 	}

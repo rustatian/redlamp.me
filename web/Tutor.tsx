@@ -54,6 +54,8 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 	async function ask(body: string, quote: string | null, evaluate?: true) {
 		if (busy.current) return;
 		busy.current = true;
+		const fromInput = quote === null && !evaluate;
+		if (fromInput) setText('');
 		setPending({ body, quote, answer: '' }); setError(''); setStatus('Репетитор пишет.');
 		try {
 			await flush?.(); // A failed flush still sends. The context then has the last saved draft, and the page shows the draft error.
@@ -76,8 +78,8 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 			if ('error' in end) throw new Error(end.error.message);
 			// The panel can open in the same event as this call, so `messages` can still have a null path.
 			messages.setData(await api<Page<TutorMessage>>(path), path); setOlder([]); setNext(undefined);
-			setText(value => value === body ? '' : value); setStatus('Репетитор ответил.');
-		} catch (error) { setError(message(error)); setStatus(''); } finally { busy.current = false; setPending(null); }
+			setStatus('Репетитор ответил.');
+		} catch (error) { if (fromInput) setText(value => value || body); setError(message(error)); setStatus(''); } finally { busy.current = false; setPending(null); }
 	}
 	return <>
 		<button ref={trigger} aria-expanded={open} aria-controls="tutor" onClick={() => open ? dialog.current!.close() : show()} data-tip="Открыть или закрыть чат с ИИ-репетитором."><Bot size={18} />Спросить ИИ</button>
@@ -95,7 +97,7 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 			</div>
 			<form className="tutor-compose" onSubmit={event => { event.preventDefault(); input.current!.focus(); void ask(text, null); }}>
 				<label>Сообщение<textarea aria-label="Сообщение" ref={input} value={text} onChange={event => setText(event.target.value)} maxLength={4000} required onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form!.requestSubmit(); } }} /><Dictation /></label>
-				<div className="row spread"><small>Отвечает Claude от Anthropic. Родитель не может читать этот чат.</small><button className="primary" disabled={Boolean(pending)} data-tip="Отправить сообщение ИИ-репетитору.">Отправить</button></div>
+				<div className="row spread"><small>Отвечает Gemini от Google. Родитель не может читать этот чат.</small><button className="primary" disabled={Boolean(pending)} data-tip="Отправить сообщение ИИ-репетитору.">Отправить</button></div>
 			</form>
 			<p role="status" className="visually-hidden">{status}</p>
 		</dialog>

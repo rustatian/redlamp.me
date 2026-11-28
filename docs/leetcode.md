@@ -71,7 +71,7 @@ Open `http://localhost:8787/leetcode`. Use the origin of `PUBLIC_ORIGIN` in the 
 
 The server serves the files of `dist/` and does not watch them. Run `bun run build` again after a change in `web/`, `shared/`, or `public/`. Restart the server after a change in `backend/`.
 
-A local server has no speech service, so dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." A local server has a tutor only when `ANTHROPIC_API_KEY` contains an Anthropic API key. Set this variable before you start the server. Each tutor question then goes to Anthropic under the account of that key. See [AI tutor](#ai-tutor).
+A local server has no speech service, so dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." A local server has a tutor only when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Each tutor question then goes to Vertex AI in that Google Cloud project. See [AI tutor](#ai-tutor).
 
 ## Use the notebook
 
@@ -293,11 +293,11 @@ An Editorial is two files in `backend/internal/editorials/` with the slug of the
 
 ## AI tutor
 
-The AI tutor uses the Anthropic API with the model Claude Opus 5.5 (`claude-opus-5-5`), adaptive thinking and the effort `xhigh`. When the API declines a question for this model, another Claude model of the API can answer it. The server uses the API key of the parent. On AWS, the key is in the SecureString parameter `/redlamp/anthropic-api-key`, see [Secrets](#secrets). The server reads the parameter that `ANTHROPIC_API_KEY_PARAMETER` names. When `ANTHROPIC_API_KEY` has a value, the server uses that value and does not read the parameter. The server reads the key when it starts.
+The AI tutor uses Google Cloud Vertex AI with the model `gemini-4-neon` in the `eu` multi-region and thinking level `XHIGH`. On AWS, the Lambda function authenticates to Google Cloud through Workload Identity Federation using its AWS IAM execution role, with no API key stored in AWS. The server reads `VERTEX_PROJECT`, `VERTEX_LOCATION`, `VERTEX_WIF_PROVIDER`, and `VERTEX_SERVICE_ACCOUNT` when it starts. For local runs without `VERTEX_WIF_PROVIDER` and `VERTEX_SERVICE_ACCOUNT`, the server uses Application Default Credentials.
 
-Each question of the student goes to Anthropic under the API account of the parent, with the earlier messages of the chat and the context of the open page. This context can contain the problem, the LeetCode or Codeforces statement, the homework instructions, the lesson text, and the draft or the newest saved attempt of the student with its notes and code. For a problem in a set chapter, the context also has the lesson text of the first such chapter.
+Each question of the student goes to Vertex AI under the Google Cloud project of the parent, with the earlier messages of the chat and the context of the open page. This context can contain the problem, the LeetCode or Codeforces statement, the homework instructions, the lesson text, and the draft or the newest saved attempt of the student with its notes and code. For a problem in a set chapter, the context also has the lesson text of the first such chapter.
 
-The notebook has no usage cap. The parent sets a spend limit in the Anthropic Console.
+The notebook has no usage cap. The parent sets spend caps or quotas in Google Cloud Billing and IAM.
 
 The tutor gives hints. It does not write the solution, also when the student asks for it. For a new question about how to solve a problem, it asks one guiding question. When the student asks for more help, it names the idea, then gives the key step on a small example, and then names the parts of the function. When the student asks it to check the code, it tells about one bug in each answer and gives a small input that shows the bug. It does not write the corrected code. The rules are in `backend/internal/notebook/tutor-prompt.txt`.
 
@@ -307,18 +307,18 @@ Each problem and set has one chat. The student selects **Спросить ИИ**
 
 Only the student can read and use the chats. The parent cannot read them, and the pages of the parent show no tutor.
 
-The thinking text of the model can contain the full solution, so it never goes to the browser. The server sends only the text of the answer. While the model thinks, the server sends a sign every 10 seconds, and the panel shows "Репетитор думает." The server stops a request to Anthropic after 9 minutes.
+The thinking text of the model can contain the full solution, so it never goes to the browser. The server sends only the text of the answer. While the model thinks, the server sends a sign every 10 seconds, and the panel shows "Репетитор думает." The server stops a request to Vertex AI after 9 minutes.
 
 The notebook keeps a turn only when the answer is complete. When the browser closes the connection, the server still reads the answer to its end and keeps the turn. If an answer stops, the student sends the question again. The tutor shows these errors:
 
 | Code | Cause |
 |---|---|
-| `setup_required` | The server has no API key, or the Anthropic API refuses the key, the billing or the permission. |
-| `ai_usage_limit` | The Anthropic API answers with a rate limit. |
-| `ai_unavailable` | The Anthropic API is overloaded or has an error, or the server cannot reach it. |
+| `setup_required` | The server has no Vertex AI configuration, or Vertex AI refuses the credentials or permissions. |
+| `ai_usage_limit` | Vertex AI answers with a rate limit or quota error. |
+| `ai_unavailable` | Vertex AI is overloaded or has an error, or the server cannot reach it. |
 | `ai_interrupted` | The answer stops before its end, reaches the token limit or takes more than 9 minutes, or the server cannot store the turn. |
-| `ai_refused` | The model refuses to answer the message. |
-| `ai_failed` | The Anthropic API refuses the request for another reason. |
+| `ai_refused` | The model or safety filter refuses to answer the message. |
+| `ai_failed` | Vertex AI refuses the request for another reason. |
 
 ## Levels and badges
 
@@ -388,14 +388,13 @@ The site runs in one AWS account. The templates are in `infra/`. Route 53 takes 
 
 CloudFront sends `/leetcode`, `/leetcode.html` and `/leetcode/*` to the function URL, except `/leetcode/assets/*`. It sends the other paths to the site bucket. On the public site, a path that ends with a slash gets `index.html`, and a path without a dot gets the extension `.html`. A request to `www.redlamp.me` gets a redirect to `https://redlamp.me` with the same path and query. CloudFront signs each request to the function URL, so the browser sends the SHA-256 of the body of each change request in the header `x-amz-content-sha256`.
 
-The function has these environment variables: `DSQL_ENDPOINT` with the cluster endpoint, `PUBLIC_ORIGIN` with `https://redlamp.me`, `LEETCODE_ACCOUNTS_PARAMETER` with `/redlamp/leetcode-accounts`, and `ANTHROPIC_API_KEY_PARAMETER` with `/redlamp/anthropic-api-key`. The function connects to the cluster as the database role `app`. `cmd/migrate` maps this role to the IAM role of the function. Sessions expire after seven days. The server permits 10 sign-in attempts in 60 seconds for each source address. Each function instance counts the attempts separately.
+The function has these environment variables: `DSQL_ENDPOINT` with the cluster endpoint, `PUBLIC_ORIGIN` with `https://redlamp.me`, `LEETCODE_ACCOUNTS_PARAMETER` with `/redlamp/leetcode-accounts`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, `VERTEX_WIF_PROVIDER`, and `VERTEX_SERVICE_ACCOUNT`. The function connects to the cluster as the database role `app`. `cmd/migrate` maps this role to the IAM role of the function. Sessions expire after seven days. The server permits 10 sign-in attempts in 60 seconds for each source address. Each function instance counts the attempts separately.
 
 ### Secrets
 
-The secrets are SecureString parameters of SSM Parameter Store in eu-central-1. The owner writes both parameters. Each parameter uses the default key `aws/ssm`. The policy of this key lets each principal of the account decrypt through Parameter Store. Another key needs the permission `kms:Decrypt` in the role of the function, and the role does not have it. The function stack lets the function read them. The server reads each secret from the parameter that its variable names: `LEETCODE_ACCOUNTS_PARAMETER` and `ANTHROPIC_API_KEY_PARAMETER`. When `LEETCODE_ACCOUNTS` or `ANTHROPIC_API_KEY` has a value, the server uses that value and does not read the parameter. The server reads both secrets one time, when a function instance starts, so an instance that already runs keeps the old values.
+The accounts secret is a SecureString parameter of SSM Parameter Store in eu-central-1. The owner writes this parameter. It uses the default key `aws/ssm`. The policy of this key lets each principal of the account decrypt through Parameter Store. Another key needs the permission `kms:Decrypt` in the role of the function, and the role does not have it. The function stack lets the function read it. The server reads the secret from the parameter that `LEETCODE_ACCOUNTS_PARAMETER` names. When `LEETCODE_ACCOUNTS` has a value, the server uses that value and does not read the parameter. The server reads the secret one time, when a function instance starts, so an instance that already runs keeps the old value.
 
 - `/redlamp/leetcode-accounts`: the accounts secret, the standard output of `go run ./cmd/credentials`.
-- `/redlamp/anthropic-api-key`: the Anthropic API key of the parent.
 
 Write the accounts with this command. Run it in `backend/`, in an interactive terminal, with the intended usernames. The command shows the new passwords on the terminal, and only the JSON of the accounts goes into the parameter:
 
@@ -403,7 +402,7 @@ Write the accounts with this command. Run it in `backend/`, in an interactive te
 aws ssm put-parameter --region eu-central-1 --name /redlamp/leetcode-accounts --type SecureString --value "$(go run ./cmd/credentials parent-name student-name)"
 ```
 
-Add `--overwrite` when the parameter exists. Write `/redlamp/anthropic-api-key` in the Parameter Store console. Do not type the API key in a command line, because the shell keeps the line in its history.
+Add `--overwrite` when the parameter exists. The AI tutor uses Google Cloud Workload Identity Federation and stores no API key in AWS.
 
 To use a new value at once, change the configuration of the function, for example its description. After such an update, Lambda provisions the function again, so new instances serve the requests ([UpdateFunctionConfiguration](https://docs.aws.amazon.com/lambda/latest/api/API_UpdateFunctionConfiguration.html)):
 
@@ -431,8 +430,8 @@ The stacks take outputs of other stacks as parameters. For the first deploy, use
 
 4. Deploy `redlamp-data`.
 5. Deploy the stack `redlamp-pipeline` again with the first command of step 3, and with `ClusterArn=<output ClusterArn of redlamp-data>` as its only parameter. The address and the connection stay.
-6. Write the two SecureString parameters, see [Secrets](#secrets).
-7. Deploy `redlamp-api` with `ClusterEndpoint` and `ClusterArn` from `redlamp-data`, and with `AlarmEmail`. Leave `DistributionId` empty. The distribution needs the function URL, so the first deploy of this stack has no distribution.
+6. Write the SecureString parameter `/redlamp/leetcode-accounts`, see [Secrets](#secrets).
+7. Deploy `redlamp-api` with `ClusterEndpoint` and `ClusterArn` from `redlamp-data`, `AlarmEmail`, and the Google Cloud parameters `VertexProject`, `VertexLocation`, `VertexWifProvider`, and `VertexServiceAccount`. Leave `DistributionId` empty. The distribution needs the function URL, so the first deploy of this stack has no distribution. Configure the Google Cloud Workload Identity Pool AWS provider and service account (`roles/aiplatform.user`) to trust the `FunctionRoleArn` output of this stack.
 8. Deploy `redlamp-edge` with `HostedZoneId` from `redlamp-dns` and `FunctionUrl` from `redlamp-api`. ACM adds the validation records of the certificate to the zone.
 9. Add the DS record of the zone at the domain registration. A validating resolver checks the signatures of the zone only when the `.me` zone has this record. The [AWS guide](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html#dns-configuring-dnssec-enable) tells you to wait for the longest TTL of the zone between the start of signing and this step. The command gives the public key of the key-signing key to Route 53 Domains, which makes the DS record in the `.me` zone ([AssociateDelegationSignerToDomain](https://docs.aws.amazon.com/Route53/latest/APIReference/API_domains_AssociateDelegationSignerToDomain.html)).
 
@@ -470,9 +469,7 @@ aws ssm put-parameter --region eu-central-1 --name /redlamp/leetcode-accounts --
 
 Save the new passwords that the command shows on the terminal. Changing an account's username or password digest invalidates its existing sessions. For a local server, set `LEETCODE_ACCOUNTS` to the standard output of `go run ./cmd/credentials parent-name student-name`, as in [Local setup](#local-setup). Then restart the server.
 
-To rotate the API key of the tutor, write the new key to the parameter `/redlamp/anthropic-api-key` in the Parameter Store console.
-
-A function instance that already runs keeps the old accounts and the old key. Replace the instances with the command in [Secrets](#secrets).
+A function instance that already runs keeps the old accounts. Replace the instances with the command in [Secrets](#secrets).
 
 ## Backup and recovery
 

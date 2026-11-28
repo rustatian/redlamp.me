@@ -35,7 +35,7 @@ test('streams an answer, then shows the stored turn', async ({ page, notebook, d
 	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 	await expect(input).toBeFocused();
 	await expect(panel.getByText('Спросите об этой странице. Репетитор даёт подсказки, а не полные решения.', { exact: true })).toBeVisible();
-	await expect(panel.getByText('Отвечает Claude от Anthropic. Родитель не может читать этот чат.', { exact: true })).toBeVisible();
+	await expect(panel.getByText('Отвечает Gemini от Google. Родитель не может читать этот чат.', { exact: true })).toBeVisible();
 	await input.fill('Where do I start?');
 	await panel.getByRole('button', { name: 'Отправить', exact: true }).click();
 	await expect(panel.locator('[aria-busy="true"]')).toContainText('Look at the smallest input.');
@@ -130,10 +130,11 @@ test('shows that the tutor thinks while the answer has no text', async ({ page, 
 	const send = await heldAnswer(page);
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).click();
-	const panel = page.getByRole('dialog', { name: 'ИИ-репетитор' }), busy = panel.locator('[aria-busy="true"]'), thinking = busy.getByText('Репетитор думает.', { exact: true });
-	await panel.getByRole('textbox', { name: 'Сообщение' }).fill('Where do I start?');
+	const panel = page.getByRole('dialog', { name: 'ИИ-репетитор' }), input = panel.getByRole('textbox', { name: 'Сообщение' }), busy = panel.locator('[aria-busy="true"]'), thinking = busy.getByText('Репетитор думает.', { exact: true });
+	await input.fill('Where do I start?');
 	await panel.getByRole('button', { name: 'Отправить', exact: true }).click();
 	await expect(busy).toBeVisible();
+	await expect(input).toHaveValue('');
 	await expect(thinking).toHaveCount(0);
 	await send(sse({ thinking: true }));
 	await expect(thinking).toBeVisible();
@@ -195,7 +196,7 @@ test('draws three diagrams and keeps HTML as text', async ({ page, notebook, db 
 
 const failures = [
 	{ name: 'keeps the text after an error event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }, { error: { code: 'ai_usage_limit', message: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' } }), alert: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' },
-	{ name: 'keeps the text after a JSON error before the stream', status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'setup_required', message: 'ИИ-репетитор не настроен. Попросите родителя проверить ключ API.' } }), alert: 'ИИ-репетитор не настроен. Попросите родителя проверить ключ API.' },
+	{ name: 'keeps the text after a JSON error before the stream', status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'setup_required', message: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' } }), alert: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' },
 	{ name: 'keeps the text after a stream that ends with no done event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }), alert: 'Ответ прервался. Отправьте сообщение ещё раз.' },
 ];
 for (const row of failures) {
