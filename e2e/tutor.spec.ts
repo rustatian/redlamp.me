@@ -35,7 +35,7 @@ test('streams an answer, then shows the stored turn', async ({ page, notebook, d
 	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 	await expect(input).toBeFocused();
 	await expect(panel.getByText('Спросите об этой странице. Репетитор даёт подсказки, а не полные решения.', { exact: true })).toBeVisible();
-	await expect(panel.getByText('Отвечает Claude от Anthropic. Родитель не может читать этот чат.', { exact: true })).toBeVisible();
+	await expect(panel.getByText('Отвечает Gemini от Google. Родитель не может читать этот чат.', { exact: true })).toBeVisible();
 	await input.fill('Where do I start?');
 	await panel.getByRole('button', { name: 'Отправить', exact: true }).click();
 	await expect(panel.locator('[aria-busy="true"]')).toContainText('Look at the smallest input.');
@@ -195,7 +195,7 @@ test('draws three diagrams and keeps HTML as text', async ({ page, notebook, db 
 
 const failures = [
 	{ name: 'keeps the text after an error event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }, { error: { code: 'ai_usage_limit', message: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' } }), alert: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' },
-	{ name: 'keeps the text after a JSON error before the stream', status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'setup_required', message: 'ИИ-репетитор не настроен. Попросите родителя проверить ключ API.' } }), alert: 'ИИ-репетитор не настроен. Попросите родителя проверить ключ API.' },
+	{ name: 'keeps the text after a JSON error before the stream', status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'setup_required', message: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' } }), alert: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' },
 	{ name: 'keeps the text after a stream that ends with no done event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }), alert: 'Ответ прервался. Отправьте сообщение ещё раз.' },
 ];
 for (const row of failures) {

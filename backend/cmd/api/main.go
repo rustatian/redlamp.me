@@ -11,13 +11,14 @@ import (
 	"path"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"cloud.google.com/go/auth"
+	"cloud.google.com/go/auth/credentials/externalaccount"
 	"github.com/aws/aws-lambda-go/lambdaurl"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/genai"
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
 	"github.com/rustatian/redlamp.me/backend/internal/db"
@@ -55,7 +56,7 @@ func main() {
 	if *assets != "" {
 		files = site(*assets)
 	}
-	srv, err := notebook.New(notebook.Config{DB: pool, Assets: files, PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), Accounts: secret(ctx, "LEETCODE_ACCOUNTS"), LeetCode: notebook.GraphQL{URL: "https://leetcode.com/graphql"}, Sets: content.Sets, References: content.References, Generators: content.Generators, Bank: bank.Problems, Editorials: editorials.All, Anthropic: tutorClient(ctx), Transcriber: speech})
+	srv, err := notebook.New(notebook.Config{DB: pool, Assets: files, PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), Accounts: secret(ctx, "LEETCODE_ACCOUNTS"), LeetCode: notebook.GraphQL{URL: "https://leetcode.com/graphql"}, Sets: content.Sets, References: content.References, Generators: content.Generators, Bank: bank.Problems, Editorials: editorials.All, Tutor: tutorClient(ctx), Transcriber: speech})
 	if err != nil {
 		log.Fatalf("PUBLIC_ORIGIN: %v", err)
 	}
@@ -91,14 +92,56 @@ func secret(ctx context.Context, name string) string {
 	return value
 }
 
-// tutorClient returns the client of the Anthropic API, or nil when the server has no API key.
-func tutorClient(ctx context.Context) *anthropic.Client {
-	key := secret(ctx, "ANTHROPIC_API_KEY")
-	if key == "" {
+// tutorClient returns the Vertex AI client for the tutor, or nil when VERTEX_PROJECT is empty or the credentials are not valid.
+// With VERTEX_WIF_PROVIDER and VERTEX_SERVICE_ACCOUNT it exchanges the AWS Lambda IAM role through Google Cloud Workload Identity Federation.
+// Without those two variables it uses Application Default Credentials for local runs.
+// https://pkg.go.dev/cloud.google.com/go/auth/credentials/externalaccount
+func tutorClient(ctx context.Context) *genai.Client {
+	project := os.Getenv("VERTEX_PROJECT")
+	if project == "" {
 		return nil
 	}
-	client := anthropic.NewClient(option.WithAPIKey(key))
-	return &client
+	location := os.Getenv("VERTEX_LOCATION")
+	if location == "" {
+		location = "eu"
+	}
+	provider := os.Getenv("VERTEX_WIF_PROVIDER")
+	serviceAccount := os.Getenv("VERTEX_SERVICE_ACCOUNT")
+	var creds *auth.Credentials
+	if provider != "" || serviceAccount != "" {
+		if provider == "" || serviceAccount == "" {
+			log.Printf("VERTEX_WIF_PROVIDER and VERTEX_SERVICE_ACCOUNT must both be set")
+			return nil
+		}
+		var err error
+		creds, err = externalaccount.NewCredentials(&externalaccount.Options{
+			Audience:                       "//iam.googleapis.com/" + provider,
+			SubjectTokenType:               "urn:ietf:params:aws:token-type:aws4_request",
+			TokenURL:                       "https://sts.googleapis.com/v1/token",
+			ServiceAccountImpersonationURL: "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/" + serviceAccount + ":generateAccessToken",
+			QuotaProjectID:                 project,
+			CredentialSource: &externalaccount.CredentialSource{
+				EnvironmentID:               "aws1",
+				RegionalCredVerificationURL: "https://sts.{region}.amazonaws.com?Action=GetCallerIdentity&Version=2011-06-15",
+			},
+			Scopes: []string{"https://www.googleapis.com/auth/cloud-platform"},
+		})
+		if err != nil {
+			log.Printf("the Vertex AI workload identity credentials are not valid: %v", err)
+			return nil
+		}
+	}
+	client, err := genai.NewClient(ctx, &genai.ClientConfig{
+		Backend:     genai.BackendVertexAI,
+		Project:     project,
+		Location:    location,
+		Credentials: creds,
+	})
+	if err != nil {
+		log.Printf("the Vertex AI client is not available: %v", err)
+		return nil
+	}
+	return client
 }
 
 // site serves the built site for a local server. An address without a file suffix is the HTML file with that name,

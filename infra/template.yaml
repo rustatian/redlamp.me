@@ -19,6 +19,22 @@ Parameters:
     Type: String
     NoEcho: true
     Description: The email address that gets the alarms and the cost alert of the stack.
+  VertexProject:
+    Type: String
+    Default: ''
+    Description: The Google Cloud project ID of Vertex AI for the tutor.
+  VertexLocation:
+    Type: String
+    Default: eu
+    Description: The Vertex AI location for the tutor.
+  VertexWifProvider:
+    Type: String
+    Default: ''
+    Description: The Google Cloud Workload Identity Pool provider resource name for the Lambda role.
+  VertexServiceAccount:
+    Type: String
+    Default: ''
+    Description: The Google Cloud service account email for the tutor.
 
 Conditions:
   HasDistribution: !Not [!Equals [!Ref DistributionId, '']]
@@ -164,8 +180,11 @@ Resources:
         Variables:
           DSQL_ENDPOINT: !Ref ClusterEndpoint
           PUBLIC_ORIGIN: https://redlamp.me
-          ANTHROPIC_API_KEY_PARAMETER: /redlamp/anthropic-api-key
           LEETCODE_ACCOUNTS_PARAMETER: /redlamp/leetcode-accounts
+          VERTEX_PROJECT: !Ref VertexProject
+          VERTEX_LOCATION: !Ref VertexLocation
+          VERTEX_WIF_PROVIDER: !Ref VertexWifProvider
+          VERTEX_SERVICE_ACCOUNT: !Ref VertexServiceAccount
       FunctionUrlConfig:
         AuthType: AWS_IAM
         InvokeMode: RESPONSE_STREAM
@@ -177,12 +196,11 @@ Resources:
             - Effect: Allow
               Action: dsql:DbConnect
               Resource: !Ref ClusterArn
-            # The owner writes the two SecureString parameters.
+            # The owner writes the accounts SecureString parameter.
             - Effect: Allow
               Action: ssm:GetParameter
               Resource:
                 - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/redlamp/leetcode-accounts
-                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/redlamp/anthropic-api-key
             # The action has no resource type.
             # https://docs.aws.amazon.com/service-authorization/latest/reference/list_transcribe.html#list_transcribe-actions-as-permissions
             - Effect: Allow

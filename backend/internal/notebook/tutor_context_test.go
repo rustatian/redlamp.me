@@ -96,13 +96,12 @@ func tutorContextSaid(message, quote string) string {
 	return "Selected text:\n> " + quote + "\n\n" + message
 }
 
-// tutorContextMessage is one message of the Messages API with one text block.
-// Decided difference: the Responses API item {role, content: text} becomes {role, content: [{type: "text", text}]}.
+// tutorContextMessage is one Content turn of the Vertex AI GenerateContent API with one text part.
 func tutorContextMessage(role, text string) map[string]any {
-	return map[string]any{"role": role, "content": []any{map[string]any{"type": "text", "text": text}}}
+	return map[string]any{"role": role, "parts": []any{map[string]any{"text": text}}}
 }
 
-// tutorContextBody returns the body of the one request to the fake upstream and the text of the message before the question: the context block.
+// tutorContextBody returns the body of the one request to the fake upstream and the text of the turn before the question: the context block.
 func tutorContextBody(t *testing.T, u *tutorUpstream) (map[string]any, string) {
 	t.Helper()
 	sent := u.requests()
@@ -110,21 +109,21 @@ func tutorContextBody(t *testing.T, u *tutorUpstream) (map[string]any, string) {
 		t.Fatalf("%d requests to the upstream, want 1", len(sent))
 	}
 	var body struct {
-		Messages []struct {
-			Content []struct {
+		Contents []struct {
+			Parts []struct {
 				Text string `json:"text"`
-			} `json:"content"`
-		} `json:"messages"`
+			} `json:"parts"`
+		} `json:"contents"`
 	}
 	text := tutorContextJSON(t, sent[0].body)
 	if err := json.Unmarshal([]byte(text), &body); err != nil {
 		t.Fatal(err)
 	}
-	n := len(body.Messages)
-	if n < 2 || len(body.Messages[n-2].Content) != 1 {
+	n := len(body.Contents)
+	if n < 2 || len(body.Contents[n-2].Parts) != 1 {
 		t.Fatalf("body = %s, want a context block before the question", text)
 	}
-	return sent[0].body, body.Messages[n-2].Content[0].Text
+	return sent[0].body, body.Contents[n-2].Parts[0].Text
 }
 
 // A role or an input that the server does not accept gets an error before the upstream and LeetCode get a request.
@@ -252,8 +251,7 @@ func TestTutorHistory(t *testing.T) {
 			}
 			request(t, s, "/tutor/messages", http.MethodPost, tutorSend(map[string]any{"quote": quote}), loginAs(t, s, "student"))
 			body, block := tutorContextBody(t, u)
-			// Decided difference: the keys of the Messages API body. TestTutorRequest checks their values and the headers.
-			if got, want := slices.Sorted(maps.Keys(body)), []string{"fallbacks", "max_tokens", "messages", "model", "output_config", "stream", "system", "thinking"}; !slices.Equal(got, want) {
+			if got, want := slices.Sorted(maps.Keys(body)), []string{"contents", "generationConfig", "systemInstruction"}; !slices.Equal(got, want) {
 				t.Errorf("keys = %v, want %v", got, want)
 			}
 			if !tutorContextBlockPattern.MatchString(block) {
@@ -263,17 +261,17 @@ func TestTutorHistory(t *testing.T) {
 			for _, item := range seeded[tt.history-tt.wantCount:] {
 				role := "user"
 				if item.author == "assistant" {
-					role = "assistant"
+					role = "model"
 				}
 				want = append(want, tutorContextMessage(role, tutorContextSaid(item.body, item.quote)))
 			}
 			want = append(want, tutorContextMessage("user", block), tutorContextMessage("user", tutorContextSaid("Explain this part.", tt.quote)))
-			reviewsEqualJSON(t, body["messages"], want)
+			reviewsEqualJSON(t, body["contents"], want)
 		})
 	}
 }
 
-// The Messages API takes a user turn first and takes no text block without text, so the request leaves out the stored turns that break these rules.
+// Vertex AI takes a user turn first and no blank text parts, so the request leaves out the stored turns that break these rules.
 func TestTutorHistoryRules(t *testing.T) {
 	type turn struct{ author, body string }
 	// later are 9 questions with their answers: 18 turns.
@@ -308,12 +306,12 @@ func TestTutorHistoryRules(t *testing.T) {
 			for _, item := range tt.want {
 				role := "user"
 				if item.author == "assistant" {
-					role = "assistant"
+					role = "model"
 				}
 				want = append(want, tutorContextMessage(role, item.body))
 			}
 			want = append(want, tutorContextMessage("user", block), tutorContextMessage("user", "Explain this part."))
-			reviewsEqualJSON(t, body["messages"], want)
+			reviewsEqualJSON(t, body["contents"], want)
 		})
 	}
 }
@@ -343,8 +341,7 @@ func TestTutorPrompt(t *testing.T) {
 				t.Errorf("events = %v, want %v", got, tutorContextAnswered)
 			}
 			body, block := tutorContextBody(t, u)
-			// Decided difference: the Messages API has the prompt in system, in place of instructions.
-			reviewsEqualJSON(t, body["system"], []any{map[string]any{"type": "text", "text": tt.wantSystem}})
+			reviewsEqualJSON(t, body["systemInstruction"], map[string]any{"role": "user", "parts": []any{map[string]any{"text": tt.wantSystem}}})
 			for _, text := range []string{"Topics: Hash Table, Array\n", "Notes: Хеш-таблица: моя заметка."} {
 				if !strings.Contains(block, text) {
 					t.Errorf("context block = %q, want %q in it", block, text)

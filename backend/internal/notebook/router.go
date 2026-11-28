@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/genai"
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
@@ -42,8 +42,8 @@ type Server struct {
 	now func() time.Time
 	// random returns a random number from 0 to count-1. It chooses the recall days.
 	random func(count int) int
-	// tutor is nil when the server has no API key. A question to the tutor then gets the 503 setup_required error.
-	tutor *anthropic.Client
+	// tutor is nil when the server has no Vertex AI configuration. A question to the tutor then gets the 503 setup_required error.
+	tutor *genai.Client
 	// thinkingEvery is the longest time without an event in the answer stream of the tutor.
 	thinkingEvery time.Duration
 	// transcriber is nil when the server has no speech service. A dictation then gets the 503 dictation_unavailable error.
@@ -72,8 +72,8 @@ type Config struct {
 	Bank []bank.Problem
 	// Editorials are the Editorials of the learning set tasks and the bank problems, by problem slug.
 	Editorials map[string]editorials.Editorial
-	// Anthropic is the client of the Anthropic API for the tutor, or nil when the server has no API key.
-	Anthropic *anthropic.Client
+	// Tutor is the Vertex AI client for the tutor, or nil when the server has no Vertex AI configuration.
+	Tutor *genai.Client
 	// Transcriber is the speech service of the dictation, or nil when the server has none.
 	Transcriber Transcriber
 	// Assets serves the built site for a local server: the public pages and the notebook assets. With nil these paths get 404.
@@ -92,7 +92,7 @@ func New(cfg Config) (*Server, error) {
 	if err != nil || u.Scheme == "" || u.Host == "" || cfg.PublicOrigin != strings.ToLower(u.Scheme+"://"+u.Host) {
 		return nil, fmt.Errorf("the public origin %q does not have the form https://host", cfg.PublicOrigin)
 	}
-	s := &Server{db: cfg.DB, origin: cfg.PublicOrigin, cookieName: siteCookie, leetcode: cfg.LeetCode, sets: cfg.Sets, decks: decksOf(cfg.Sets), references: cfg.References, generators: cfg.Generators, bank: cfg.Bank, bankBySlug: map[string]bank.Problem{}, editorials: cfg.Editorials, now: time.Now, random: rand.IntN, tutor: cfg.Anthropic, thinkingEvery: 10 * time.Second, transcriber: cfg.Transcriber, assets: cfg.Assets}
+	s := &Server{db: cfg.DB, origin: cfg.PublicOrigin, cookieName: siteCookie, leetcode: cfg.LeetCode, sets: cfg.Sets, decks: decksOf(cfg.Sets), references: cfg.References, generators: cfg.Generators, bank: cfg.Bank, bankBySlug: map[string]bank.Problem{}, editorials: cfg.Editorials, now: time.Now, random: rand.IntN, tutor: cfg.Tutor, thinkingEvery: 10 * time.Second, transcriber: cfg.Transcriber, assets: cfg.Assets}
 	for _, p := range cfg.Bank {
 		s.bankBySlug[p.Slug] = p
 	}

@@ -95,7 +95,7 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 			</div>
 			<form className="tutor-compose" onSubmit={event => { event.preventDefault(); input.current!.focus(); void ask(text, null); }}>
 				<label>Сообщение<textarea aria-label="Сообщение" ref={input} value={text} onChange={event => setText(event.target.value)} maxLength={4000} required onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form!.requestSubmit(); } }} /><Dictation /></label>
-				<div className="row spread"><small>Отвечает Claude от Anthropic. Родитель не может читать этот чат.</small><button className="primary" disabled={Boolean(pending)} data-tip="Отправить сообщение ИИ-репетитору.">Отправить</button></div>
+				<div className="row spread"><small>Отвечает Gemini от Google. Родитель не может читать этот чат.</small><button className="primary" disabled={Boolean(pending)} data-tip="Отправить сообщение ИИ-репетитору.">Отправить</button></div>
 			</form>
 			<p role="status" className="visually-hidden">{status}</p>
 		</dialog>
