@@ -4,7 +4,7 @@ const { version } = await Bun.file('package.json').json() as { version: string }
 await rm('dist', { recursive: true, force: true });
 await cp('public', 'dist', { recursive: true });
 const result = await Bun.build({
-	entrypoints: ['web/main.tsx', 'web/style.css', 'web/python.worker.ts'],
+	entrypoints: ['web/main.tsx', 'web/style.css', 'web/python.worker.ts', 'web/math.ts'],
 	outdir: 'dist/leetcode/assets',
 	naming: '[name].[ext]',
 	target: 'browser',
@@ -16,6 +16,9 @@ const result = await Bun.build({
 });
 if (!result.success) throw new Error(result.logs.map(log => log.message).join('\n'));
 await cp('node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', 'dist/leetcode/assets/jetbrains-mono-latin-wght-normal.woff2');
+// web/math.ts loads the KaTeX styles from /leetcode/assets/katex/. The browser takes the first font format of the styles, woff2.
+await cp('node_modules/katex/dist/katex.min.css', 'dist/leetcode/assets/katex/katex.min.css');
+await cp('node_modules/katex/dist/fonts', 'dist/leetcode/assets/katex/fonts', { recursive: true, filter: source => !/\.(?:woff|ttf)$/.test(source) });
 // The Python worker loads these files at run time from /leetcode/assets/pyodide/ and /leetcode/assets/ruff/.
 for (const file of ['pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) await cp(`node_modules/pyodide/${file}`, `dist/leetcode/assets/pyodide/${file}`);
 // The jedi and parso wheels come from public/. Pyodide does not load a wheel whose sha256 is not the one in its lock, and it does not throw.

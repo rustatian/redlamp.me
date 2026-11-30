@@ -190,6 +190,7 @@ progress::-moz-progress-bar { background:repeating-linear-gradient(90deg,var(--o
 .lesson details[open] > summary { margin-bottom:6px; }
 .lesson blockquote { padding-left:10px; border-left:3px solid var(--shade); }
 .lesson mark { background:var(--amber-bg); color:inherit; }
+.lesson .katex-display { overflow-x:auto; overflow-y:hidden; }
 .lesson figure { margin:0 0 8px; display:grid; gap:4px; justify-items:start; }
 .lesson figure > p { margin:0; }
 .lesson figcaption { font-weight:700; }

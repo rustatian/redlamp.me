@@ -55,7 +55,7 @@ func checkEditorial(t *testing.T, slug string, editorial editorials.Editorial, s
 	if length := len(utf16.Encode([]rune(htmlText(html)))); length >= 12000 {
 		t.Errorf("the text has %d characters, want less than 12000", length)
 	}
-	// The web has no math renderer, and the lessons have no dashes. The rule also applies to each string of the figures.
+	// A formula uses \( \) or \[ \], so a $ is LaTeX of the Codeforces dataset. The lessons have no dashes. The rule also applies to each string of the figures.
 	figures, err := json.Marshal(editorial.Figures)
 	if err != nil {
 		t.Fatal(err)

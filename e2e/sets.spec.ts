@@ -475,6 +475,50 @@ test('shows the tip of a hard word on hover and on keyboard focus', async ({ pag
 	await expect.poll(() => tip(term)).toBe('visible');
 });
 
+// A lesson and an Editorial with an inline and a display formula. The glossary tip goes to the word log of the prose, not to the same word in the formula before it.
+const mathHtml = ['<p class="lead">Урок с формулами.</p>', '<p>Сначала \\(\\log_2 8 = 3\\), потом слово log.</p>', '<p>\\[C_n^k = \\frac{n!}{k!\\,(n-k)!}\\]</p>'].join('\n');
+const mathPages = [
+	{ name: 'renders the formulas of a lesson under the page CSP', open: async (page: Page) => {
+		await page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: mathHtml, figures: [] } }));
+		await page.goto(chapterPath);
+		return page.locator('article.lesson');
+	} },
+	{ name: 'renders the formulas of an Editorial under the page CSP', open: async (page: Page, problem: Problem) => {
+		await page.route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: null, editorial: { html: mathHtml, figures: [] } } }));
+		await page.goto(`/leetcode/problems/${problem.id}`);
+		await page.getByRole('button', { name: 'Показать разбор', exact: true }).click();
+		return page.locator('section').filter({ has: page.getByRole('heading', { name: 'Разбор', level: 2, exact: true }) }).locator('article.lesson');
+	} },
+];
+for (const row of mathPages) {
+	test(row.name, async ({ page, notebook }) => {
+		const loaded: string[] = [];
+		page.on('response', response => { if (response.ok()) loaded.push(new URL(response.url()).pathname); });
+		await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+		const root = await row.open(page, notebook.problem), formulas = root.locator('.katex');
+		await expect(formulas.locator('annotation')).toHaveText(['\\log_2 8 = 3', 'C_n^k = \\frac{n!}{k!\\,(n-k)!}']);
+		await expect(root.locator('.katex-display .katex')).toHaveCount(1);
+		// katex.min.css hides the MathML copy of a formula, which is for screen readers.
+		await expect(formulas.first().locator('.katex-mathml')).toHaveCSS('position', 'absolute');
+		await expect(root.locator('.term')).toHaveText(['log']);
+		await expect(root.locator('.katex .term')).toHaveCount(0);
+		await page.evaluate(async () => { await document.fonts.ready; });
+		expect(loaded).toEqual(expect.arrayContaining(['/leetcode/assets/math.js', '/leetcode/assets/katex/katex.min.css', '/leetcode/assets/katex/fonts/KaTeX_Main-Regular.woff2', '/leetcode/assets/katex/fonts/KaTeX_Math-Italic.woff2']));
+		expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+	});
+}
+
+test('loads no math files for a lesson without a formula', async ({ page }) => {
+	const requests: string[] = [];
+	page.on('request', request => requests.push(new URL(request.url()).pathname));
+	await signIn(page);
+	await page.goto(chapterPath);
+	await expect(page.locator('article.lesson #s3')).toHaveText('3. Recursion и Call Stack');
+	await expect(page.locator('article.lesson .term').first()).toBeVisible();
+	expect(requests).toContain('/leetcode/assets/main.js');
+	expect(requests.filter(path => path === '/leetcode/assets/math.js' || path.startsWith('/leetcode/assets/katex/'))).toEqual([]);
+});
+
 test('fits the set pages at the mobile width', async ({ page }, testInfo) => {
 	await page.setViewportSize(testInfo.config.projects.find(project => project.name === 'mobile')!.use.viewport!);
 	await signIn(page, 'parent');

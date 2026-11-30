@@ -78,15 +78,24 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 }
 
 // The lesson HTML is repository content: backend/internal/sets/<set>/chapter<N>.html. Each figure draws into its placeholder <figure data-figure="id">.
-// Each Python sample without the class no-run gets a run button and an output inside its <pre>. The first use of each glossary word gets its tip.
+// Each Python sample without the class no-run gets a run button and an output inside its <pre>. The first use of each glossary word gets its tip. KaTeX renders the formulas \( \) and \[ \].
 export function Lesson({ html, figures, ref }: { html: string; figures?: Figure[]; ref: RefObject<HTMLElement | null> }) {
 	const [slots, setSlots] = useState<[Figure, Element][]>([]), [samples, setSamples] = useState<[string, Element][]>([]), [exercises, setExercises] = useState<HTMLElement[]>([]);
 	useEffect(() => {
-		for (const code of ref.current?.querySelectorAll('pre code') ?? []) code.innerHTML = highlight(/\blanguage-(\S+)/.exec(code.className)?.[1] ?? 'python', code.textContent ?? '').html;
-		if (ref.current) markTerms(ref.current);
-		setSlots((figures ?? []).flatMap(figure => { const slot = ref.current?.querySelector(`figure[data-figure="${figure.id}"]`); return slot ? [[figure, slot] as [Figure, Element]] : []; }));
-		setSamples([...ref.current?.querySelectorAll('pre:not(.no-run) > code.language-python') ?? []].map(code => [code.textContent ?? '', code.parentElement!]));
-		setExercises([...ref.current?.querySelectorAll<HTMLElement>('[data-exercise]') ?? []]);
+		const root = ref.current!;
+		let current = true;
+		for (const code of root.querySelectorAll('pre code')) code.innerHTML = highlight(/\blanguage-(\S+)/.exec(code.className)?.[1] ?? 'python', code.textContent ?? '').html;
+		const finish = () => {
+			if (!current) return;
+			markTerms(root);
+			setSlots((figures ?? []).flatMap(figure => { const slot = root.querySelector(`figure[data-figure="${figure.id}"]`); return slot ? [[figure, slot] as [Figure, Element]] : []; }));
+			setSamples([...root.querySelectorAll('pre:not(.no-run) > code.language-python')].map(code => [code.textContent ?? '', code.parentElement!]));
+			setExercises([...root.querySelectorAll<HTMLElement>('[data-exercise]')]);
+		};
+		// The math renders first, so markTerms can skip it. React draws the figures and the samples after the render, so the math pass does not touch their text.
+		if (/\\[([]/.test(html)) void import('/leetcode/assets/math.js').then(math => math.renderMath(root)).finally(finish);
+		else finish();
+		return () => { current = false; };
 	}, [html, figures]);
 	return <><article className="lesson" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />{slots.map(([figure, slot]) => createPortal(<LessonFigure figure={figure} />, slot, figure.id))}{samples.map(([code, pre], index) => createPortal(<Sample code={code} />, pre, `sample-${index}`))}{exercises.map(slot => createPortal(<Exercise data={slot.dataset} />, slot, slot.dataset.exercise))}</>;
 }
