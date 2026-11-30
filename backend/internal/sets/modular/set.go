@@ -24,13 +24,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "modular-arithmetic",
 	Title:   "Modular Arithmetic",
+	Group:   "Остатки",
 	Summary: "Остаток от деления помогает работать с огромными числами. Вы считаете суммы и произведения по модулю, возводите в степень через Binary Exponentiation и делите через обратный элемент. Для каждого решения считаете операции и дополнительную память.",
 	Topics:  []string{"Math", "Number Theory", "Hash Table", "Prefix Sum", "Combinatorics"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Остатки и классы остатков",
-			Summary: "Python % с отрицательными числами, остаток суммы и произведения, последние цифры. Числа с равным остатком образуют класс: по классам считаем пары и Subarray с суммой, кратной k.",
-			Lesson:  lesson1,
+			Title:         "Остатки и классы остатков",
+			Summary:       "Python % с отрицательными числами, остаток суммы и произведения, последние цифры. Числа с равным остатком образуют класс: по классам считаем пары и Subarray с суммой, кратной k.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "prefix-sums", Chapter: 1}, {Set: "prefix-sums", Chapter: 2}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/binary-prefix-divisible-by-5/",
@@ -379,9 +381,10 @@ for bit in nums:
 			},
 		},
 		{
-			Title:   "Binary Exponentiation",
-			Summary: "Степень по модулю за O(log b) умножений вместо b. Разбираем шаги цикла, встроенную pow(a, b, m), циклы последних цифр и показатель, записанный цифрами.",
-			Lesson:  lesson2,
+			Title:         "Binary Exponentiation",
+			Summary:       "Степень по модулю за O(log b) умножений вместо b. Разбираем шаги цикла, встроенную pow(a, b, m), циклы последних цифр и показатель, записанный цифрами.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 1}},
+			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1594/B",
@@ -596,9 +599,10 @@ for bit in nums:
 			},
 		},
 		{
-			Title:   "Деление по модулю",
-			Summary: "Деление заменяем умножением на обратный элемент. Малая теорема Ферма даёт его через pow(b, p − 2, p), и одна pow считает ответ-дробь P/Q. Таблицы Factorial и обратных Factorial делят на k! и считают число разных порядков букв.",
-			Lesson:  lesson3,
+			Title:         "Деление по модулю",
+			Summary:       "Деление заменяем умножением на обратный элемент. Малая теорема Ферма даёт его через pow(b, p − 2, p), и одна pow считает ответ-дробь P/Q. Таблицы Factorial и обратных Factorial делят на k! и считают число разных порядков букв.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 1}, {Set: "modular-arithmetic", Chapter: 1}},
+			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/prime-arrangements/",

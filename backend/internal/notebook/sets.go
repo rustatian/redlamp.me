@@ -259,6 +259,7 @@ func (s *Server) setList(w http.ResponseWriter, r *http.Request) error {
 	type summary struct {
 		Slug          string   `json:"slug"`
 		Title         string   `json:"title"`
+		Group         string   `json:"group"`
 		Summary       string   `json:"summary"`
 		Topics        []string `json:"topics"`
 		ChapterCount  int      `json:"chapterCount"`
@@ -267,7 +268,7 @@ func (s *Server) setList(w http.ResponseWriter, r *http.Request) error {
 	}
 	list := []summary{}
 	for _, set := range s.sets {
-		item := summary{Slug: set.Slug, Title: set.Title, Summary: set.Summary, Topics: set.Topics, ChapterCount: len(set.Chapters)}
+		item := summary{Slug: set.Slug, Title: set.Title, Group: set.Group, Summary: set.Summary, Topics: set.Topics, ChapterCount: len(set.Chapters)}
 		for _, task := range set.Tasks() {
 			item.TaskCount++
 			for _, slug := range accepted {
@@ -324,22 +325,30 @@ func (s *Server) setDetails(w http.ResponseWriter, r *http.Request, set sets.Lea
 		ActiveTask *activeTask `json:"activeTask"`
 	}
 	type chapterDetails struct {
-		Number  int         `json:"number"`
-		Title   string      `json:"title"`
-		Summary string      `json:"summary"`
-		Links   []sets.Link `json:"links"`
-		Quiz    quizDeck    `json:"quiz"`
-		Tasks   []taskRow   `json:"tasks"`
+		Number        int          `json:"number"`
+		Title         string       `json:"title"`
+		Summary       string       `json:"summary"`
+		Prerequisites []chapterRef `json:"prerequisites"`
+		Links         []sets.Link  `json:"links"`
+		Quiz          quizDeck     `json:"quiz"`
+		Tasks         []taskRow    `json:"tasks"`
 	}
 	details := struct {
 		Slug     string           `json:"slug"`
 		Title    string           `json:"title"`
+		Group    string           `json:"group"`
 		Summary  string           `json:"summary"`
 		Topics   []string         `json:"topics"`
 		Chapters []chapterDetails `json:"chapters"`
-	}{set.Slug, set.Title, set.Summary, set.Topics, []chapterDetails{}}
+	}{set.Slug, set.Title, set.Group, set.Summary, set.Topics, []chapterDetails{}}
 	for i, chapter := range set.Chapters {
-		item := chapterDetails{Number: i + 1, Title: chapter.Title, Summary: chapter.Summary, Links: chapter.Links, Tasks: []taskRow{}}
+		item := chapterDetails{Number: i + 1, Title: chapter.Title, Summary: chapter.Summary, Prerequisites: []chapterRef{}, Links: chapter.Links, Tasks: []taskRow{}}
+		// TestSetsNamePrerequisitesBeforeTheChapter makes sure that each prerequisite is a chapter that exists, so these lookups do not fail.
+		for _, need := range chapter.Prerequisites {
+			other, _ := s.set(need.Set)
+			before, _ := s.chapter(need.Set, need.Chapter)
+			item.Prerequisites = append(item.Prerequisites, chapterRef{Set: need.Set, SetTitle: other.Title, Number: need.Chapter, Title: before.Title})
+		}
 		for _, deck := range decks {
 			if deck.Chapter.Set == set.Slug && deck.Chapter.Number == int64(i+1) {
 				item.Quiz = deck

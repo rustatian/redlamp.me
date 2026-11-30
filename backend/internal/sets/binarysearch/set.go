@@ -27,13 +27,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "binary-search",
 	Title:   "Binary Search",
+	Group:   "Указатели, префиксы и поиск",
 	Summary: "Binary Search отбрасывает половину кандидатов за одну проверку и находит число, границу или наименьший подходящий ответ за O(log n) шагов. Вы держите инвариант lo и hi, ищете Lower Bound и Upper Bound через bisect, ищете ответ по монотонной проверке и работаете с горой, повёрнутым Array и Matrix. Для каждого решения считаете проверки, дополнительную память и размер ответа.",
 	Topics:  []string{"Binary Search", "Array", "Sorting", "Prefix Sum", "Matrix"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Binary Search в упорядоченном Array",
-			Summary: "Binary Search держит границы lo и hi так, что искомое число, если оно есть, лежит между ними. Каждая проверка середины отбрасывает половину кандидатов. Вы считаете проверки, находите ошибки границ и ищете число в Array, который задан формулой.",
-			Lesson:  lesson1,
+			Title:         "Binary Search в упорядоченном Array",
+			Summary:       "Binary Search держит границы lo и hi так, что искомое число, если оно есть, лежит между ними. Каждая проверка середины отбрасывает половину кандидатов. Вы считаете проверки, находите ошибки границ и ищете число в Array, который задан формулой.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "two-pointers", Chapter: 1}, {Set: "two-pointers", Chapter: 3}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/binary-search/",
@@ -213,9 +215,10 @@ return -1`, Options: []string{"lo = mid", "lo = mid + 1", "hi = mid + 1"}, Answe
 			},
 		},
 		{
-			Title:   "Lower Bound, Upper Bound и bisect",
-			Summary: "Часто нужно не само число, а граница: первая позиция, где условие начинает выполняться. Lower Bound и Upper Bound находят её за O(log n), а модуль bisect делает это в Python. Вы считаете числа в отрезке, отвечаете на много запросов и ищете номер группы по Prefix Sum.",
-			Lesson:  lesson2,
+			Title:         "Lower Bound, Upper Bound и bisect",
+			Summary:       "Часто нужно не само число, а граница: первая позиция, где условие начинает выполняться. Lower Bound и Upper Bound находят её за O(log n), а модуль bisect делает это в Python. Вы считаете числа в отрезке, отвечаете на много запросов и ищете номер группы по Prefix Sum.",
+			Prerequisites: []sets.Prerequisite{{Set: "prefix-sums", Chapter: 1}},
+			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/search-insert-position/",
@@ -425,9 +428,10 @@ return -1`, Options: []string{"lo = mid", "lo = mid + 1", "hi = mid + 1"}, Answe
 			},
 		},
 		{
-			Title:   "Binary Search по ответу",
-			Summary: "Иногда ответ - число, и проверить «подходит ли x» легче, чем найти x сразу. Если проверка монотонная, Binary Search находит наименьший или наибольший подходящий x. Вы выбираете границы ответа, пишете проверку за O(n) и считаете общее время O(n log C), где C - число кандидатов.",
-			Lesson:  lesson3,
+			Title:         "Binary Search по ответу",
+			Summary:       "Иногда ответ - число, и проверить «подходит ли x» легче, чем найти x сразу. Если проверка монотонная, Binary Search находит наименьший или наибольший подходящий x. Вы выбираете границы ответа, пишете проверку за O(n) и считаете общее время O(n log C), где C - число кандидатов.",
+			Prerequisites: []sets.Prerequisite{{Set: "two-pointers", Chapter: 1}, {Set: "binary-search", Chapter: 1}},
+			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/arranging-coins/",
@@ -662,9 +666,10 @@ return lo`, Options: []string{"(lo + hi) // 2", "(lo + hi) // 2 - 1", "(lo + hi 
 			},
 		},
 		{
-			Title:   "Необычный порядок: гора, повёрнутый Array, Matrix",
-			Summary: "Binary Search работает и без полностью упорядоченного Array, если по середине можно понять, в какой половине ответ. Вы ищете вершину горы по соседней точке, дно долины по знаку разности, минимум и число в повёрнутом Array и отрицательные числа в упорядоченной Matrix.",
-			Lesson:  lesson4,
+			Title:         "Необычный порядок: гора, повёрнутый Array, Matrix",
+			Summary:       "Binary Search работает и без полностью упорядоченного Array, если по середине можно понять, в какой половине ответ. Вы ищете вершину горы по соседней точке, дно долины по знаку разности, минимум и число в повёрнутом Array и отрицательные числа в упорядоченной Matrix.",
+			Prerequisites: []sets.Prerequisite{{Set: "binary-search", Chapter: 1}, {Set: "binary-search", Chapter: 2}},
+			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/count-negative-numbers-in-a-sorted-matrix/",

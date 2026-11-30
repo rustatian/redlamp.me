@@ -27,13 +27,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "heaps-and-queues",
 	Title:   "Heap (Priority Queue), Queue и Deque",
+	Group:   "Окна и очереди",
 	Summary: "Queue, Deque и Heap (Priority Queue) выбирают элементы по разным правилам. Вы используете Simulation, Monotonic Queue, K-Way Merge и Greedy. Для каждого решения считаете операции, пиковую дополнительную память и размер ответа.",
 	Topics:  []string{"Queue", "Deque", "Heap (Priority Queue)", "Sliding Window"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Queue и Deque",
-			Summary: "Queue сохраняет порядок прихода, Deque поддерживает оба конца. Вы считаете создание контейнера, сдвиги, повороты и шаги Simulation. Формула, счётчики и Josephus Recurrence помогают сократить время и память.",
-			Lesson:  lesson1,
+			Title:         "Queue и Deque",
+			Summary:       "Queue сохраняет порядок прихода, Deque поддерживает оба конца. Вы считаете создание контейнера, сдвиги, повороты и шаги Simulation. Формула, счётчики и Josephus Recurrence помогают сократить время и память.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/time-needed-to-buy-tickets/",
@@ -354,9 +356,10 @@ while True:
 			},
 		},
 		{
-			Title:   "Binary Heap: приоритет и стоимость",
-			Summary: "Min-Heap и Max-Heap выбирают элемент по приоритету. Вы считаете высоту Tree, построение Heapify, обновления и пиковую длину Binary Heap. Пары tuple задают правило равенства, а Min-Heap размера k хранит k лучших.",
-			Lesson:  lesson2,
+			Title:         "Binary Heap: приоритет и стоимость",
+			Summary:       "Min-Heap и Max-Heap выбирают элемент по приоритету. Вы считаете высоту Tree, построение Heapify, обновления и пиковую длину Binary Heap. Пары tuple задают правило равенства, а Min-Heap размера k хранит k лучших.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 2}},
+			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/last-stone-weight/",
@@ -681,9 +684,10 @@ y = ___`, Options: []string{"-heapq.heappop(h)", "heapq.heappop(h)", "-h.pop()"}
 			},
 		},
 		{
-			Title:   "Sliding Window и Monotonic Queue",
-			Summary: "Monotonic Queue через Deque хранит номера кандидатов на максимум. Сравниваем работу и память с Heap, ищем окна с max − min ≤ limit и обновляем сумму вместе с границами Sliding Window.",
-			Lesson:  lesson3,
+			Title:         "Sliding Window и Monotonic Queue",
+			Summary:       "Monotonic Queue через Deque хранит номера кандидатов на максимум. Сравниваем работу и память с Heap, ищем окна с max − min ≤ limit и обновляем сумму вместе с границами Sliding Window.",
+			Prerequisites: []sets.Prerequisite{{Set: "sliding-window", Chapter: 2}, {Set: "sliding-window", Chapter: 3}, {Set: "heaps-and-queues", Chapter: 1}},
+			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/sliding-window-maximum/",
@@ -1084,9 +1088,10 @@ y = ___`, Options: []string{"-heapq.heappop(h)", "heapq.heappop(h)", "-h.pop()"}
 			},
 		},
 		{
-			Title:   "Heap и Greedy",
-			Summary: "Heap выбирает лучшее из доступного сейчас. K-Way Merge, порядок задач, удаление худшего кандидата и выбор k пар: считаем операции, построение структуры, Sorting и память результата.",
-			Lesson:  lesson4,
+			Title:         "Heap и Greedy",
+			Summary:       "Heap выбирает лучшее из доступного сейчас. K-Way Merge, порядок задач, удаление худшего кандидата и выбор k пар: считаем операции, построение структуры, Sorting и память результата.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 1}, {Set: "two-pointers", Chapter: 3}, {Set: "heaps-and-queues", Chapter: 2}},
+			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/",

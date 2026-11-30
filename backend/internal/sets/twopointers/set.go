@@ -27,13 +27,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "two-pointers",
 	Title:   "Two Pointers",
+	Group:   "Указатели, префиксы и поиск",
 	Summary: "Two Pointers сокращает число проверок в Array. Вы учите три формы приёма, доказываете каждый ход и считаете время, дополнительную память и стоимость Sorting.",
 	Topics:  []string{"Two Pointers", "Array", "Sorting"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Навстречу",
-			Summary: "Two Pointers проходит отсортированный Array с двух концов. Вы доказываете исключение пар и считаете суммы, движения и дополнительную память с учётом Sorting.",
-			Lesson:  lesson1,
+			Title:         "Навстречу",
+			Summary:       "Two Pointers проходит отсортированный Array с двух концов. Вы доказываете исключение пар и считаете суммы, движения и дополнительную память с учётом Sorting.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
@@ -509,9 +511,10 @@ return write`, Options: []string{"k = 3, в начале [1, 2, 3]", "k = 2, в 
 			},
 		},
 		{
-			Title:   "Две последовательности",
-			Summary: "Two Pointers по двум Array или String: Merge, подсчёт, Subsequence и пересечение. Считаем сравнения, записи, подготовку данных и временные копии.",
-			Lesson:  lesson3,
+			Title:         "Две последовательности",
+			Summary:       "Two Pointers по двум Array или String: Merge, подсчёт, Subsequence и пересечение. Считаем сравнения, записи, подготовку данных и временные копии.",
+			Prerequisites: []sets.Prerequisite{{Set: "two-pointers", Chapter: 1}},
+			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/merge-sorted-array/",
@@ -782,9 +785,10 @@ res += [i] * (len(b) - j)`, Options: []string{"[2, 3]", "[3, 4]", "[1, 3]", "[3]
 			},
 		},
 		{
-			Title:   "Карта Two Pointers",
-			Summary: "Выбираем форму Two Pointers и проверяем её условия. Учитываем Sorting, внешние циклы, Sliding Window и память временных String.",
-			Lesson:  lesson4,
+			Title:         "Карта Two Pointers",
+			Summary:       "Выбираем форму Two Pointers и проверяем её условия. Учитываем Sorting, внешние циклы, Sliding Window и память временных String.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 3}, {Set: "two-pointers", Chapter: 1}, {Set: "two-pointers", Chapter: 2}},
+			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1538/C",

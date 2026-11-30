@@ -17,7 +17,7 @@ import (
 )
 
 // Sets are the learning sets.
-var Sets = []sets.LearningSet{complexity.Set, permutations.Set, twopointers.Set, heaps.Set, prefixsums.Set, binarysearch.Set, slidingwindow.Set, modular.Set, trees.Set}
+var Sets = []sets.LearningSet{complexity.Set, permutations.Set, twopointers.Set, prefixsums.Set, binarysearch.Set, slidingwindow.Set, heaps.Set, modular.Set, trees.Set}
 
 // References are the reference solutions of the tasks of all learning sets, by problem slug.
 var References = merge(permutations.References, twopointers.References, heaps.References, prefixsums.References, binarysearch.References, slidingwindow.References, modular.References, trees.References)

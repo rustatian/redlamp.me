@@ -27,13 +27,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "trees",
 	Title:   "Tree и Dynamic Programming",
+	Group:   "Tree и Dynamic Programming",
 	Summary: "Tree связывает n вершин n − 1 рёбрами без циклов. Вы строите список соседей, обходите Tree без Recursion, считаете поддеревья в порядке «дети раньше родителя» и решаете задачи Dynamic Programming на поддеревьях. В конце находите пути, диаметр и центр. Для каждого решения считаете время и дополнительную память.",
 	Topics:  []string{"Tree", "Depth-First Search", "Breadth-First Search", "Dynamic Programming", "Graph Theory"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Tree: вершины, рёбра и обход",
-			Summary: "Tree из n вершин имеет n − 1 рёбер и один путь между любыми двумя вершинами. Вы строите список соседей по рёбрам или по Array родителей, выбираете корень и находите родителя и глубину каждой вершины. BFS и DFS со Stack обходят Tree без Recursion, поэтому путь из 100 000 вершин не вызывает ошибку.",
-			Lesson:  lesson1,
+			Title:         "Tree: вершины, рёбра и обход",
+			Summary:       "Tree из n вершин имеет n − 1 рёбер и один путь между любыми двумя вершинами. Вы строите список соседей по рёбрам или по Array родителей, выбираете корень и находите родителя и глубину каждой вершины. BFS и DFS со Stack обходят Tree без Recursion, поэтому путь из 100 000 вершин не вызывает ошибку.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 2}, {Set: "heaps-and-queues", Chapter: 1}, {Set: "heaps-and-queues", Chapter: 2}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/find-center-of-star-graph/",
@@ -274,9 +276,10 @@ while q:
 			},
 		},
 		{
-			Title:   "Поддеревья: дети раньше родителя",
-			Summary: "Размер, сумма и другие счётчики поддерева складываются из ответов детей. Вы проходите порядок BFS с конца, и каждая вершина передаёт готовый ответ родителю. Так за O(n) считаются размеры поддеревьев, части Tree без вершины или без ребра и перевозки по рёбрам.",
-			Lesson:  lesson2,
+			Title:         "Поддеревья: дети раньше родителя",
+			Summary:       "Размер, сумма и другие счётчики поддерева складываются из ответов детей. Вы проходите порядок BFS с конца, и каждая вершина передаёт готовый ответ родителю. Так за O(n) считаются размеры поддеревьев, части Tree без вершины или без ребра и перевозки по рёбрам.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 1}, {Set: "binary-search", Chapter: 2}},
+			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1676/G",
@@ -550,9 +553,10 @@ ___
 			},
 		},
 		{
-			Title:   "Dynamic Programming на поддеревьях",
-			Summary: "Состояние вершины хранит лучший ответ её поддерева. Вы выбираете: взять вершину или пропустить её, какой конец отрезка записать в вершину, какую цепочку вниз продолжить. Две самые длинные цепочки детей дают самый длинный путь через вершину.",
-			Lesson:  lesson3,
+			Title:         "Dynamic Programming на поддеревьях",
+			Summary:       "Состояние вершины хранит лучший ответ её поддерева. Вы выбираете: взять вершину или пропустить её, какой конец отрезка записать в вершину, какую цепочку вниз продолжить. Две самые длинные цепочки детей дают самый длинный путь через вершину.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 4}},
+			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1900/C",
@@ -866,9 +870,10 @@ LLRRRLU
 			},
 		},
 		{
-			Title:   "Пути, диаметр и центр",
-			Summary: "Путь между двумя вершинами Tree единственный, его восстанавливают по Array родителей. Два BFS находят диаметр, самый длинный путь, а его середина даёт центр с наименьшей высотой. Вы считаете листья и диаметр после соединения двух Tree.",
-			Lesson:  lesson4,
+			Title:         "Пути, диаметр и центр",
+			Summary:       "Путь между двумя вершинами Tree единственный, его восстанавливают по Array родителей. Два BFS находят диаметр, самый длинный путь, а его середина даёт центр с наименьшей высотой. Вы считаете листья и диаметр после соединения двух Tree.",
+			Prerequisites: []sets.Prerequisite{{Set: "trees", Chapter: 1}, {Set: "trees", Chapter: 2}},
+			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1905/B",

@@ -8,24 +8,33 @@ import (
 	"strings"
 )
 
-// LearningSet is an ordered sequence of chapters about one subject.
+// LearningSet is an ordered sequence of chapters about one subject. Group is the heading of the Лекции page above the set.
 type LearningSet struct {
 	Slug     string    `json:"slug"`
 	Title    string    `json:"title"`
+	Group    string    `json:"group"`
 	Summary  string    `json:"summary"`
 	Topics   []string  `json:"topics"`
 	Chapters []Chapter `json:"chapters"`
 }
 
 // Chapter is one chapter of a learning set. Its number is its position in the set, from 1. Lesson is the HTML of the lesson.
+// Prerequisites are the earlier chapters that the lesson uses, without the previous chapter of the same set.
 type Chapter struct {
-	Title   string   `json:"title"`
-	Summary string   `json:"summary"`
-	Lesson  string   `json:"lesson"`
-	Tasks   []Task   `json:"tasks"`
-	Cards   []Card   `json:"cards"`
-	Links   []Link   `json:"links"`
-	Figures []Figure `json:"figures,omitempty"`
+	Title         string         `json:"title"`
+	Summary       string         `json:"summary"`
+	Prerequisites []Prerequisite `json:"prerequisites,omitempty"`
+	Lesson        string         `json:"lesson"`
+	Tasks         []Task         `json:"tasks"`
+	Cards         []Card         `json:"cards"`
+	Links         []Link         `json:"links"`
+	Figures       []Figure       `json:"figures,omitempty"`
+}
+
+// Prerequisite names a chapter: the slug of its learning set and its number in the set.
+type Prerequisite struct {
+	Set     string `json:"set"`
+	Chapter int64  `json:"chapter"`
 }
 
 // Link is a link to more material about a chapter.

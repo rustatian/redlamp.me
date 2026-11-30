@@ -38,6 +38,10 @@ _Avoid_: Attempt, test run.
 An ordered sequence of chapters about one subject, available through **Лекции**.
 _Avoid_: Homework, lesson.
 
+**Set group**:
+A heading on **Лекции** above the learning sets of one group. The sets of a group are next to each other in the display order.
+_Avoid_: Category, section.
+
 **Chapter**:
 A unit within a learning set that contains a lesson, problems, reading links, and a quiz deck.
 _Avoid_: Lesson, learning set.
@@ -45,6 +49,10 @@ _Avoid_: Lesson, learning set.
 **Lesson**:
 The teaching text and figures within a chapter.
 _Avoid_: Chapter, learning set.
+
+**Prerequisite**:
+An earlier chapter that a lesson uses. The chapter page links to it under «Перед этой главой:» above the lesson. The previous chapter of the same set is not a prerequisite, because the chapter order gives it.
+_Avoid_: Dependency, requirement.
 
 **Editorial**:
 The solutions of one problem with their explanations and figures. A learning set task or a bank problem can have an Editorial. The page of a learning set task shows it after the press of **Показать разбор**. The page of a contest problem shows it only after the end of the contest.

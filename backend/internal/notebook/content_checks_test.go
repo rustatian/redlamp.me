@@ -472,6 +472,64 @@ func TestSetsUseEachProblemInOnlyOneChapter(t *testing.T) {
 	}
 }
 
+// checkPrerequisites returns each prerequisite that is not a chapter before its own chapter in the order of the learning sets.
+func checkPrerequisites(all []sets.LearningSet) []string {
+	var bad []string
+	earlier := map[sets.Prerequisite]bool{}
+	for _, set := range all {
+		for i, chapter := range set.Chapters {
+			for _, need := range chapter.Prerequisites {
+				if !earlier[need] {
+					bad = append(bad, fmt.Sprintf("%s/%d needs %s/%d", set.Slug, i+1, need.Set, need.Chapter))
+				}
+			}
+			earlier[sets.Prerequisite{Set: set.Slug, Chapter: int64(i + 1)}] = true
+		}
+	}
+	return bad
+}
+
+// The fixture has the learning sets a and b in this order, with two chapters each. Each case gives one chapter one prerequisite.
+func TestCheckPrerequisites(t *testing.T) {
+	tests := []struct {
+		name    string
+		set     string
+		chapter int
+		need    sets.Prerequisite
+		bad     []string
+	}{
+		{name: "chapter of an earlier set", set: "b", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 2}, bad: nil},
+		{name: "earlier chapter of the same set", set: "b", chapter: 2, need: sets.Prerequisite{Set: "b", Chapter: 1}, bad: nil},
+		{name: "unknown set", set: "b", chapter: 1, need: sets.Prerequisite{Set: "c", Chapter: 1}, bad: []string{"b/1 needs c/1"}},
+		{name: "chapter 0", set: "b", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 0}, bad: []string{"b/1 needs a/0"}},
+		{name: "chapter after the last chapter", set: "b", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 3}, bad: []string{"b/1 needs a/3"}},
+		{name: "own chapter", set: "b", chapter: 2, need: sets.Prerequisite{Set: "b", Chapter: 2}, bad: []string{"b/2 needs b/2"}},
+		{name: "later chapter of the same set", set: "a", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 2}, bad: []string{"a/1 needs a/2"}},
+		{name: "chapter of a later set", set: "a", chapter: 2, need: sets.Prerequisite{Set: "b", Chapter: 1}, bad: []string{"a/2 needs b/1"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			all := []sets.LearningSet{{Slug: "a", Chapters: make([]sets.Chapter, 2)}, {Slug: "b", Chapters: make([]sets.Chapter, 2)}}
+			for i := range all {
+				if all[i].Slug == tt.set {
+					all[i].Chapters[tt.chapter-1].Prerequisites = []sets.Prerequisite{tt.need}
+				}
+			}
+			if got := checkPrerequisites(all); !slices.Equal(got, tt.bad) {
+				t.Errorf("bad prerequisites = %q, want %q", got, tt.bad)
+			}
+		})
+	}
+}
+
+func TestSetsNamePrerequisitesBeforeTheChapter(t *testing.T) {
+	for _, tt := range checkSources(t) {
+		t.Run(tt.name, func(t *testing.T) {
+			checkNone(t, "prerequisites that are not an earlier chapter", checkPrerequisites(tt.all))
+		})
+	}
+}
+
 func TestSetsHaveUniqueCardIDs(t *testing.T) {
 	for _, tt := range checkSources(t) {
 		t.Run(tt.name, func(t *testing.T) {
