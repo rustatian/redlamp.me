@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { Editorial, Figure, HomeworkTask, LearningSetDetails, LearningSetSummary, Page, Problem, SessionUser, SetTask } from '../shared/leetcode';
+import { CircleCheck, CircleDashed, CirclePlay } from 'lucide-react';
+import type { Editorial, Figure, HomeworkTask, LearningSetDetails, LearningSetSummary, Page, Problem, QuizDeck, SessionUser, SetTask } from '../shared/leetcode';
 import { api, message } from './api';
 import { useResource } from './useResource';
 import { highlight } from './highlight';
-import { plural } from './text';
 import { AddToHomework, difficultyLabels, homeworkLabels } from './Homework';
 import { Tutor } from './Tutor';
 import { deckStatus } from './Quiz';
@@ -32,17 +32,26 @@ export function Sets({ user, slug, chapter }: { user: SessionUser; slug?: string
 	if (!slug) return <SetList />;
 	return chapter ? <ChapterPage key={`${slug}/${chapter}`} slug={slug} number={chapter} user={user} /> : <SetOverview key={slug} slug={slug} user={user} />;
 }
+
+const pathStates = { done: [CircleCheck, 'Пройдена'], current: [CirclePlay, 'Текущая'], later: [CircleDashed, 'Впереди'] } as const;
+
+// The lectures are one numbered path in the display order. web/style.css draws it as a snake: the rows go left to right and right to left in turn.
+// A lecture is finished when all its problems are accepted and all its quizzes are passed. Each chapter has one quiz.
 function SetList() {
-	const sets = useResource<LearningSetSummary[]>('/sets');
-	// The sets of one group are next to each other in the display order.
-	const groups: { name: string; sets: LearningSetSummary[] }[] = [];
-	for (const set of sets.data ?? []) {
-		if (groups.at(-1)?.name !== set.group) groups.push({ name: set.group, sets: [] });
-		groups.at(-1)!.sets.push(set);
-	}
-	return <div className="stack"><div className="heading"><div><h1>Лекции</h1><p>Темы по порядку: теория, задачи, квиз.</p></div></div>
-		{sets.error && <p className="error" role="alert">{sets.error}</p>}
-		{groups.map(group => <section className="stack" aria-label={group.name} key={group.name}><h2>{group.name}</h2><div className="lesson-grid">{group.sets.map(s => <article className="card card-pad stack" key={s.slug}><h3><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h3><p><Terms text={s.summary} /></p><div className="tags">{s.topics.map(t => <span className="tag" key={t}>{t}</span>)}</div><div className="row small"><span>{plural(s.chapterCount, ['глава', 'главы', 'глав'])}</span><span>{s.taskCount ? `${s.acceptedCount} из ${s.taskCount} заданий принято` : 'Практика в уроке'}</span></div></article>)}</div></section>)}
+	const sets = useResource<LearningSetSummary[]>('/sets'), decks = useResource<QuizDeck[]>('/quiz');
+	const passed = (slug: string) => decks.data!.filter(deck => deck.chapter.set === slug && deck.best !== null).length;
+	const done = sets.data && decks.data ? sets.data.map(s => s.acceptedCount === s.taskCount && passed(s.slug) === s.chapterCount) : [];
+	const current = done.indexOf(false);
+	return <div className="stack"><div className="heading"><div><h1>Лекции</h1><p>Идите по номерам. Лекция пройдена, когда приняты все её задачи и пройдены все квизы.</p></div></div>
+		{(sets.error || decks.error) && <p className="error" role="alert">{sets.error || decks.error}</p>}
+		{done.length > 0 && <ol className="path" aria-label="Путь по лекциям">{sets.data!.map((s, i) => {
+			const state = done[i] ? 'done' : i === current ? 'current' : 'later', [Icon, label] = pathStates[state], first = s.group !== sets.data![i - 1]?.group;
+			return <li className={state} key={s.slug}>
+				{i < done.length - 1 && <span className="path-line" aria-hidden="true" />}
+				<span className="path-number">{i + 1}</span>
+				<article className="card card-pad stack">{first ? <h2>{s.group}</h2> : <p className="small">{s.group}</p>}<h3><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h3><p><Terms text={s.summary} /></p><p className="path-status small"><Icon size={14} aria-hidden="true" />{label}</p><div className="row small"><span>{s.taskCount ? `Задач принято ${s.acceptedCount} из ${s.taskCount}` : 'Практика в уроке'}</span><span>Квизов пройдено {passed(s.slug)} из {s.chapterCount}</span></div></article>
+			</li>;
+		})}</ol>}
 	</div>;
 }
 

@@ -39,7 +39,7 @@ An ordered sequence of chapters about one subject, available through **Лекц�
 _Avoid_: Homework, lesson.
 
 **Set group**:
-A heading on **Лекции** above the learning sets of one group. The sets of a group are next to each other in the display order.
+A heading on the **Лекции** path at the first learning set of one group. The sets of a group are next to each other in the display order.
 _Avoid_: Category, section.
 
 **Chapter**:
