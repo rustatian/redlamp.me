@@ -30,13 +30,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "permutations-and-combinations",
 	Title:   "Permutations и Combinations",
+	Group:   "Комбинаторика",
 	Summary: "Вы учитесь считать варианты: Permutations, Combinations и Subsets. Затем Backtracking строит ответы, убирает повторы и применяет Pruning. В конце считаете Combinations по модулю 10⁹ + 7. Считаем операции, рабочую память и размер ответа.",
 	Topics:  []string{"Combinatorics", "Recursion", "Backtracking"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Считаем варианты",
-			Summary: "Считаем операции и память: Linear Scan, Product Rule, Sum Rule, Factorial, Permutations, Combinations и Subsets. Отличаем число вариантов от размера ответа.",
-			Lesson:  lesson1,
+			Title:         "Считаем варианты",
+			Summary:       "Считаем операции и память: Linear Scan, Product Rule, Sum Rule, Factorial, Permutations, Combinations и Subsets. Отличаем число вариантов от размера ответа.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1821/A",
@@ -331,9 +333,10 @@ print(count)`, Options: []string{"36", "21", "15", "30"}, Answer: 2, Explain: "j
 			},
 		},
 		{
-			Title:   "Backtracking: Subsets, Permutations, Combinations",
-			Summary: "Backtracking: выбрать, пойти глубже, отменить. start задаёт возрастающие индексы, used отмечает занятые. Считаем вызовы, проверки, копии и память Call Stack.",
-			Lesson:  lesson2,
+			Title:         "Backtracking: Subsets, Permutations, Combinations",
+			Summary:       "Backtracking: выбрать, пойти глубже, отменить. start задаёт возрастающие индексы, used отмечает занятые. Считаем вызовы, проверки, копии и память Call Stack.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}},
+			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/letter-case-permutation/",
@@ -727,9 +730,10 @@ dfs(0, 7, [])`, Options: []string{"3", "1", "6", "Ни одного: Recursion �
 			},
 		},
 		{
-			Title:   "Порядок и номер",
-			Summary: "Next Permutation, Dynamic Programming для путей, Permutation Sequence и N-Queens. Учитываем копии Python, вызовы Factorial и формат ответа.",
-			Lesson:  lesson4,
+			Title:         "Порядок и номер",
+			Summary:       "Next Permutation, Dynamic Programming для путей, Permutation Sequence и N-Queens. Учитываем копии Python, вызовы Factorial и формат ответа.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 2}},
+			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/next-permutation/",

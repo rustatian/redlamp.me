@@ -27,13 +27,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "sliding-window",
 	Title:   "Sliding Window и Deque",
+	Group:   "Окна и очереди",
 	Summary: "Sliding Window проходит по Array один раз: правая граница добавляет элементы, левая убирает их. Вы обновляете сумму, счётчики и Hash Table окна, считаете окна без перебора и применяете Monotonic Deque вместе с Prefix Sum и Dynamic Programming. Для каждого решения считаете время и дополнительную память.",
 	Topics:  []string{"Sliding Window", "Hash Table", "Counting", "Prefix Sum", "Monotonic Queue", "Dynamic Programming"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Sliding Window фиксированной длины",
-			Summary: "Окно длины k сдвигается на один шаг: один элемент входит, один выходит. Сумму, счётчики, set и Hash Table окна вы обновляете за O(1), а не считаете заново за O(k). Отдельно считаете копии срезов и размер ответа.",
-			Lesson:  lesson1,
+			Title:         "Sliding Window фиксированной длины",
+			Summary:       "Окно длины k сдвигается на один шаг: один элемент входит, один выходит. Сумму, счётчики, set и Hash Table окна вы обновляете за O(1), а не считаете заново за O(k). Отдельно считаете копии срезов и размер ответа.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "two-pointers", Chapter: 4}, {Set: "prefix-sums", Chapter: 1}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1690/D",
@@ -267,9 +269,10 @@ for r in range(k, len(a)):
 			},
 		},
 		{
-			Title:   "Sliding Window переменной длины",
-			Summary: "Правая граница расширяет окно, левая сжимает его, пока окно снова не станет допустимым. Обе границы идут только вправо, поэтому весь проход стоит O(n). Вы ищете самое длинное и самое короткое окно и проверяете, когда этот шаблон работает.",
-			Lesson:  lesson2,
+			Title:         "Sliding Window переменной длины",
+			Summary:       "Правая граница расширяет окно, левая сжимает его, пока окно снова не станет допустимым. Обе границы идут только вправо, поэтому весь проход стоит O(n). Вы ищете самое длинное и самое короткое окно и проверяете, когда этот шаблон работает.",
+			Prerequisites: []sets.Prerequisite{{Set: "two-pointers", Chapter: 4}, {Set: "binary-search", Chapter: 2}},
+			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/max-consecutive-ones/",

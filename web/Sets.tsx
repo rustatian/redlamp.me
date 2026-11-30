@@ -34,9 +34,15 @@ export function Sets({ user, slug, chapter }: { user: SessionUser; slug?: string
 }
 function SetList() {
 	const sets = useResource<LearningSetSummary[]>('/sets');
+	// The sets of one group are next to each other in the display order.
+	const groups: { name: string; sets: LearningSetSummary[] }[] = [];
+	for (const set of sets.data ?? []) {
+		if (groups.at(-1)?.name !== set.group) groups.push({ name: set.group, sets: [] });
+		groups.at(-1)!.sets.push(set);
+	}
 	return <div className="stack"><div className="heading"><div><h1>Лекции</h1><p>Темы по порядку: теория, задачи, квиз.</p></div></div>
 		{sets.error && <p className="error" role="alert">{sets.error}</p>}
-		<div className="lesson-grid">{sets.data?.map(s => <article className="card card-pad stack" key={s.slug}><h2><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h2><p><Terms text={s.summary} /></p><div className="tags">{s.topics.map(t => <span className="tag" key={t}>{t}</span>)}</div><div className="row small"><span>{plural(s.chapterCount, ['глава', 'главы', 'глав'])}</span><span>{s.taskCount ? `${s.acceptedCount} из ${s.taskCount} заданий принято` : 'Практика в уроке'}</span></div></article>)}</div>
+		{groups.map(group => <section className="stack" aria-label={group.name} key={group.name}><h2>{group.name}</h2><div className="lesson-grid">{group.sets.map(s => <article className="card card-pad stack" key={s.slug}><h3><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h3><p><Terms text={s.summary} /></p><div className="tags">{s.topics.map(t => <span className="tag" key={t}>{t}</span>)}</div><div className="row small"><span>{plural(s.chapterCount, ['глава', 'главы', 'глав'])}</span><span>{s.taskCount ? `${s.acceptedCount} из ${s.taskCount} заданий принято` : 'Практика в уроке'}</span></div></article>)}</div></section>)}
 	</div>;
 }
 
@@ -68,6 +74,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 		{(error || details.error || lesson.error || assignments.error) && <p className="error" role="alert">{error || details.error || lesson.error || assignments.error}</p>}
 		{notice && <p role="status">{notice}</p>}
 		{task && <div className="row"><a href={`/leetcode/homework/${task.homeworkId}`}>{task.homeworkTitle}</a>{task.state === 'completed' ? <span className="tag good">Глава прочитана</span> : <button disabled={busy} onClick={complete} data-tip="Отметить чтение главы в домашней работе.">Прочитал главу</button>}</div>}
+		{chapter.prerequisites.length > 0 && <section className="card card-pad stack" aria-label="Перед этой главой"><p>Перед этой главой:</p><ul>{chapter.prerequisites.map(c => <li key={`${c.set}/${c.number}`}><a href={`/leetcode/sets/${c.set}/${c.number}`}>Глава {c.number}. {c.title}</a> <small>{c.setTitle}</small></li>)}</ul></section>}
 		<Lesson html={html ?? ''} figures={lesson.data?.figures} ref={article} />
 		{chapter.tasks.length > 0 && <section className="card"><header className="card-head"><h2>Задачи</h2></header>{chapter.tasks.map(t => <article className="list-row" key={t.slug}><a className="small" href={t.url} target="_blank" rel="noopener noreferrer">{t.label} ↗</a><div className="grow"><h3><a href={t.problemId ? `/leetcode/problems/${t.problemId}` : `/leetcode/sets/${slug}/problems/${t.slug}`}>{t.title}</a></h3><p className="small">{t.note}</p></div><span className={`tag ${t.difficulty}`}>{difficultyLabels[t.difficulty]}</span>{t.accepted && <span className="tag good">Принято</span>}{t.activeTask && <a className="tag" href={`/leetcode/problems/${t.problemId}`}>{homeworkLabels[t.activeTask.state]}</a>}</article>)}</section>}
 		<section className="card card-pad stack"><h2>Квиз главы</h2><p>{deckStatus(chapter.quiz)}</p><div className="row"><a className="button" href={`/leetcode/quiz/${chapter.quiz.slug}`} data-tip="Открыть карточки квиза по этой главе.">Пройти квиз</a></div></section>

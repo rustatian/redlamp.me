@@ -86,11 +86,11 @@ export interface Figure { id: string; title: string; frames: FigureFrame[] }
 // The solutions of one problem with their explanations: HTML in the lesson format and its figures in the order of the placeholders.
 export interface Editorial { html: string; figures: Figure[] }
 export interface Chapter { title: string; summary: string; tasks: SetTask[]; cards: Card[]; links: { title: string; url: string; source: string }[]; figures?: Figure[] }
-export interface LearningSet { slug: string; title: string; summary: string; topics: string[]; chapters: Chapter[] }
+export interface LearningSet { slug: string; title: string; group: string; summary: string; topics: string[]; chapters: Chapter[] }
 export interface ChapterRef { set: string; setTitle: string; number: number; title: string }
 export interface LearningSetSummary extends Omit<LearningSet, 'chapters'> { chapterCount: number; taskCount: number; acceptedCount: number }
 export type SetTaskRow = SetTask & { slug: string; label: string; problemId: string | null; accepted: boolean; assignable: boolean; activeTask: Pick<HomeworkTask, 'state'> | null };
-export interface LearningSetDetails extends Omit<LearningSet, 'chapters'> { chapters: { number: number; title: string; summary: string; links: Chapter['links']; tasks: SetTaskRow[]; quiz: QuizDeck }[] }
+export interface LearningSetDetails extends Omit<LearningSet, 'chapters'> { chapters: { number: number; title: string; summary: string; prerequisites: ChapterRef[]; links: Chapter['links']; tasks: SetTaskRow[]; quiz: QuizDeck }[] }
 export type Card = { id: string; prompt: string; explain: string } & (
 	{ type: 'choice'; options: string[]; answer: number }
 	| { type: 'short'; answer: string }

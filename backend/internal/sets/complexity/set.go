@@ -14,6 +14,7 @@ var lesson1 string
 var Set = sets.LearningSet{
 	Slug:    "complexity",
 	Title:   "Как понять O(n): время и память",
+	Group:   "Основа",
 	Summary: "Короткий урок на 15 минут. Считаем действия и дополнительную память на знакомых решениях. Восемь заданий с проверкой ответа прямо в уроке.",
 	Topics:  []string{"Array", "Two Pointers"},
 	Chapters: []sets.Chapter{

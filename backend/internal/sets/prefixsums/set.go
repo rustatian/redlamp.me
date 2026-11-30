@@ -27,13 +27,15 @@ func text(value string) *string { return &value }
 var Set = sets.LearningSet{
 	Slug:    "prefix-sums",
 	Title:   "Prefix Sum и Difference Array",
+	Group:   "Указатели, префиксы и поиск",
 	Summary: "Prefix Sum заранее складывает начало Array, и сумма любого отрезка стоит одно вычитание. Вы отвечаете на запросы сумм, ищете Subarray с нужной суммой через Hash Table, прибавляете число сразу ко всему отрезку через Difference Array и переносите эти приёмы на Matrix. Для каждого решения считаете операции, дополнительную память и размер ответа.",
 	Topics:  []string{"Prefix Sum", "Array", "Hash Table", "Matrix"},
 	Chapters: []sets.Chapter{
 		{
-			Title:   "Prefix Sum на Array",
-			Summary: "Prefix Sum хранит суммы начала Array, поэтому сумма отрезка стоит одно вычитание. Вы строите префиксы с нулём в начале, отвечаете на запросы с номерами с 0 и с 1, ищете опорный индекс по суммам слева и справа и заменяете суммы произведениями.",
-			Lesson:  lesson1,
+			Title:         "Prefix Sum на Array",
+			Summary:       "Prefix Sum хранит суммы начала Array, поэтому сумма отрезка стоит одно вычитание. Вы строите префиксы с нулём в начале, отвечаете на запросы с номерами с 0 и с 1, ищете опорный индекс по суммам слева и справа и заменяете суммы произведениями.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "two-pointers", Chapter: 4}},
+			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/find-pivot-index/",
@@ -421,9 +423,10 @@ for i in range(n - 1, -1, -1):
 			},
 		},
 		{
-			Title:   "Prefix Sum и Hash Table",
-			Summary: "Сумма Subarray равна разности двух префиксов. Поэтому поиск Subarray с суммой k превращается в поиск уже встреченного префикса в Hash Table. Вы считаете такие Subarray, ищете самый длинный Subarray с равным числом 0 и 1 и проверяете, есть ли Subarray с нулевой суммой.",
-			Lesson:  lesson2,
+			Title:         "Prefix Sum и Hash Table",
+			Summary:       "Сумма Subarray равна разности двух префиксов. Поэтому поиск Subarray с суммой k превращается в поиск уже встреченного префикса в Hash Table. Вы считаете такие Subarray, ищете самый длинный Subarray с равным числом 0 и 1 и проверяете, есть ли Subarray с нулевой суммой.",
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 1}, {Set: "two-pointers", Chapter: 4}},
+			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/contains-duplicate/",
@@ -729,9 +732,10 @@ return ans`, Options: []string{"1", "3", "2"}, Answer: 1, Explain: "Код ув�
 			},
 		},
 		{
-			Title:   "Difference Array",
-			Summary: "Difference Array прибавляет число ко всему отрезку двумя изменениями, а одна Prefix Sum в конце восстанавливает все значения. Вы считаете население по годам и места на рейсах, проверяете, сколько рецептов покрывают температуру, и применяете Difference Array два раза подряд.",
-			Lesson:  lesson3,
+			Title:         "Difference Array",
+			Summary:       "Difference Array прибавляет число ко всему отрезку двумя изменениями, а одна Prefix Sum в конце восстанавливает все значения. Вы считаете население по годам и места на рейсах, проверяете, сколько рецептов покрывают температуру, и применяете Difference Array два раза подряд.",
+			Prerequisites: []sets.Prerequisite{{Set: "prefix-sums", Chapter: 1}},
+			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/maximum-population-year/",
@@ -1019,9 +1023,10 @@ for l, r, v in ops:
 			},
 		},
 		{
-			Title:   "Prefix Sum на Matrix",
-			Summary: "Двумерная Prefix Sum хранит суммы прямоугольников от левого верхнего угла, и сумма любого прямоугольника получается из четырёх чисел. Вы считаете суммы окон с обрезкой по краям, прибавляете 1 к прямоугольникам через двумерный Difference Array и отвечаете на запросы по таблице размеров.",
-			Lesson:  lesson4,
+			Title:         "Prefix Sum на Matrix",
+			Summary:       "Двумерная Prefix Sum хранит суммы прямоугольников от левого верхнего угла, и сумма любого прямоугольника получается из четырёх чисел. Вы считаете суммы окон с обрезкой по краям, прибавляете 1 к прямоугольникам через двумерный Difference Array и отвечаете на запросы по таблице размеров.",
+			Prerequisites: []sets.Prerequisite{{Set: "prefix-sums", Chapter: 1}},
+			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/image-smoother/",

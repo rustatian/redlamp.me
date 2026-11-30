@@ -121,6 +121,20 @@ test('shows the chapter lesson to a parent before student work exists', async ({
 	await expect(page.locator('article.lesson')).toHaveCount(2);
 });
 
+test('groups the lectures and links the chapters that a chapter needs', async ({ page }) => {
+	await signIn(page);
+	await page.getByRole('link', { name: 'Лекции', exact: true }).click();
+	await expect(page.locator('main h2')).toHaveText(['Основа', 'Комбинаторика', 'Указатели, префиксы и поиск', 'Окна и очереди', 'Остатки', 'Tree и Dynamic Programming']);
+	await expect(page.getByRole('region', { name: 'Окна и очереди', exact: true }).getByRole('heading', { level: 3 })).toHaveText(['Sliding Window и Deque', 'Heap (Priority Queue), Queue и Deque']);
+	await page.goto('/leetcode/sets/heaps-and-queues/3');
+	const before = page.getByRole('region', { name: 'Перед этой главой', exact: true });
+	await expect(before.getByRole('listitem')).toHaveText(['Глава 2. Sliding Window переменной длины Sliding Window и Deque', 'Глава 3. Подсчёт окон Sliding Window и Deque', 'Глава 1. Queue и Deque Heap (Priority Queue), Queue и Deque']);
+	await before.getByRole('link', { name: 'Глава 3. Подсчёт окон', exact: true }).click();
+	await expect(page).toHaveURL('/leetcode/sets/sliding-window/3');
+	await expect(page.getByRole('heading', { name: 'Глава 3. Подсчёт окон', level: 1 })).toBeVisible();
+	await expect(before).toHaveCount(0);
+});
+
 // The pilot Editorial is repository content: its first figure is the first figure of the panel.
 const twoSumFigure = (JSON.parse(readFileSync('backend/internal/editorials/two-sum-ii-input-array-is-sorted.json', 'utf8')) as Figure[])[0];
 

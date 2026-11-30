@@ -80,12 +80,13 @@ func setsEqual(t *testing.T, what string, got, want any) {
 // setsDetails is the body of GET /sets/{slug}, with the fields of each chapter as JSON values.
 type setsDetails struct {
 	Chapters []struct {
-		Number  any              `json:"number"`
-		Title   any              `json:"title"`
-		Summary any              `json:"summary"`
-		Links   any              `json:"links"`
-		Tasks   []map[string]any `json:"tasks"`
-		Quiz    any              `json:"quiz"`
+		Number        any              `json:"number"`
+		Title         any              `json:"title"`
+		Summary       any              `json:"summary"`
+		Links         any              `json:"links"`
+		Prerequisites any              `json:"prerequisites"`
+		Tasks         []map[string]any `json:"tasks"`
+		Quiz          any              `json:"quiz"`
 	} `json:"chapters"`
 }
 
@@ -140,7 +141,7 @@ func TestSetsSummary(t *testing.T) {
 				}
 			}
 			setsEqual(t, "slugs", got, slugs)
-			setsEqual(t, "set summary", item, map[string]any{"slug": set.Slug, "title": set.Title, "summary": set.Summary, "topics": set.Topics, "chapterCount": 5, "taskCount": len(set.Tasks()), "acceptedCount": tt.acceptedCount})
+			setsEqual(t, "set summary", item, map[string]any{"slug": set.Slug, "title": set.Title, "group": "Комбинаторика", "summary": set.Summary, "topics": set.Topics, "chapterCount": 5, "taskCount": len(set.Tasks()), "acceptedCount": tt.acceptedCount})
 		})
 	}
 }
@@ -174,12 +175,14 @@ func TestSetsDetails(t *testing.T) {
 		t.Fatal("chapter 2 has no task subsets")
 	}
 	subsets := set.Chapters[1].Tasks[i]
+	complexity1 := map[string]any{"set": "complexity", "setTitle": "Как понять O(n): время и память", "number": 1, "title": "Как понять O(n): время и память"}
+	permutations2 := map[string]any{"set": "permutations-and-combinations", "setTitle": "Permutations и Combinations", "number": 2, "title": "Backtracking: Subsets, Permutations, Combinations"}
 	outline := []any{
-		map[string]any{"number": 1, "title": "Считаем варианты", "summary": "Считаем операции и память: Linear Scan, Product Rule, Sum Rule, Factorial, Permutations, Combinations и Subsets. Отличаем число вариантов от размера ответа.", "tasks": []string{"cf-1821-a", "cf-1743-a", "cf-629-a", "cf-1674-b", "number-of-good-pairs"}},
-		map[string]any{"number": 2, "title": "Backtracking: Subsets, Permutations, Combinations", "summary": "Backtracking: выбрать, пойти глубже, отменить. start задаёт возрастающие индексы, used отмечает занятые. Считаем вызовы, проверки, копии и память Call Stack.", "tasks": []string{"letter-case-permutation", "subsets", "permutations", "combinations", "letter-combinations-of-a-phone-number"}},
-		map[string]any{"number": 3, "title": "Повторы и Pruning", "summary": "Sorting и пропуск убирают повторные ответы Backtracking. Pruning останавливает бесполезные ветки. Считаем вызовы, проверки, копии и память префиксов.", "tasks": []string{"subsets-ii", "permutations-ii", "combination-sum", "generate-parentheses", "cf-1097-b"}},
-		map[string]any{"number": 4, "title": "Порядок и номер", "summary": "Next Permutation, Dynamic Programming для путей, Permutation Sequence и N-Queens. Учитываем копии Python, вызовы Factorial и формат ответа.", "tasks": []string{"next-permutation", "unique-paths", "permutation-sequence", "n-queens"}},
-		map[string]any{"number": 5, "title": "Combinations по модулю", "summary": "Pascal's Triangle по модулю, C(n, k) через таблицы Factorial, Stars and Bars, пути на прямой и раскраски. Ответы по модулю 10⁹ + 7 и 998244353, стоимость таблиц и запросов.", "tasks": []string{"cf-2025-b", "find-the-n-th-value-after-k-seconds", "number-of-ways-to-reach-a-position-after-exactly-k-steps", "number-of-sets-of-k-non-overlapping-line-segments", "cf-1081-c"}},
+		map[string]any{"number": 1, "title": "Считаем варианты", "summary": "Считаем операции и память: Linear Scan, Product Rule, Sum Rule, Factorial, Permutations, Combinations и Subsets. Отличаем число вариантов от размера ответа.", "prerequisites": []any{complexity1}, "tasks": []string{"cf-1821-a", "cf-1743-a", "cf-629-a", "cf-1674-b", "number-of-good-pairs"}},
+		map[string]any{"number": 2, "title": "Backtracking: Subsets, Permutations, Combinations", "summary": "Backtracking: выбрать, пойти глубже, отменить. start задаёт возрастающие индексы, used отмечает занятые. Считаем вызовы, проверки, копии и память Call Stack.", "prerequisites": []any{complexity1}, "tasks": []string{"letter-case-permutation", "subsets", "permutations", "combinations", "letter-combinations-of-a-phone-number"}},
+		map[string]any{"number": 3, "title": "Повторы и Pruning", "summary": "Sorting и пропуск убирают повторные ответы Backtracking. Pruning останавливает бесполезные ветки. Считаем вызовы, проверки, копии и память префиксов.", "prerequisites": []any{}, "tasks": []string{"subsets-ii", "permutations-ii", "combination-sum", "generate-parentheses", "cf-1097-b"}},
+		map[string]any{"number": 4, "title": "Порядок и номер", "summary": "Next Permutation, Dynamic Programming для путей, Permutation Sequence и N-Queens. Учитываем копии Python, вызовы Factorial и формат ответа.", "prerequisites": []any{permutations2}, "tasks": []string{"next-permutation", "unique-paths", "permutation-sequence", "n-queens"}},
+		map[string]any{"number": 5, "title": "Combinations по модулю", "summary": "Pascal's Triangle по модулю, C(n, k) через таблицы Factorial, Stars and Bars, пути на прямой и раскраски. Ответы по модулю 10⁹ + 7 и 998244353, стоимость таблиц и запросов.", "prerequisites": []any{}, "tasks": []string{"cf-2025-b", "find-the-n-th-value-after-k-seconds", "number-of-ways-to-reach-a-position-after-exactly-k-steps", "number-of-sets-of-k-non-overlapping-line-segments", "cf-1081-c"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -202,7 +205,7 @@ func TestSetsDetails(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			problemsMatchBody(t, decode[any](t, w), map[string]any{"slug": set.Slug, "title": set.Title, "summary": set.Summary, "topics": set.Topics})
+			problemsMatchBody(t, decode[any](t, w), map[string]any{"slug": set.Slug, "title": set.Title, "group": "Комбинаторика", "summary": set.Summary, "topics": set.Topics})
 			gotLinks, gotOutline, withState := []any{}, []any{}, []any{}
 			var row map[string]any
 			for _, chapter := range decode[setsDetails](t, w).Chapters {
@@ -217,7 +220,7 @@ func TestSetsDetails(t *testing.T) {
 						withState = append(withState, task["slug"])
 					}
 				}
-				gotOutline = append(gotOutline, map[string]any{"number": chapter.Number, "title": chapter.Title, "summary": chapter.Summary, "tasks": slugs})
+				gotOutline = append(gotOutline, map[string]any{"number": chapter.Number, "title": chapter.Title, "summary": chapter.Summary, "prerequisites": chapter.Prerequisites, "tasks": slugs})
 			}
 			setsEqual(t, "chapter links", gotLinks, links)
 			setsEqual(t, "chapters", gotOutline, outline)
