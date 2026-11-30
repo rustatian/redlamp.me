@@ -315,7 +315,7 @@ for (const row of oldTutorPage) {
 }
 
 const undo = 'Третий шаг нужен, чтобы вернуть path в то состояние, какое было до выбора. Тогда следующий шаг цикла начинает с чистого места.';
-const bridgeLesson = (page: Page) => page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: '<h2>Backtracking</h2><p>Третий шаг нужен, чтобы вернуть <code>path</code> в то состояние, какое было до выбора. Тогда следующий шаг цикла начинает с чистого места.</p>', figures: [] } }));
+const bridgeLesson = (page: Page, more = '') => page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: `<h2>Backtracking</h2><p>Третий шаг нужен, чтобы вернуть <code>path</code> в то состояние, какое было до выбора. Тогда следующий шаг цикла начинает с чистого места.</p>${more}`, figures: [] } }));
 const marked = 'Отрывок выделен в уроке.', notFound = 'Этого отрывка нет в тексте урока.';
 const lesson = (page: Page) => page.locator('article.lesson');
 const explain = (page: Page) => page.getByRole('button', { name: 'Объяснить с ИИ', exact: true });
@@ -363,6 +363,34 @@ for (const row of explains) {
 	});
 }
 
+// A formula in the selection gives its TeX source with its delimiters, as the lesson HTML has it.
+const formulaSelections = [
+	{ name: 'explains a selection with a formula', html: '<p>Всего \\(C_n^k\\) способов.</p>', samples: 0, select: 'p', quote: 'Всего \\(C_n^k\\) способов.' },
+	{ name: 'explains a selection inside a formula', html: '<p>Всего \\(C_n^k\\) способов.</p>', samples: 0, select: '.katex-html', quote: '\\(C_n^k\\)' },
+	{ name: 'explains a selection inside a display formula', html: '<p>\\[C_n^k\\]</p>', samples: 0, select: '.katex-html', quote: '\\[C_n^k\\]' },
+	{ name: 'separates the table cells of a selection with a formula', html: '<table><tbody><tr><td>\\(n\\)</td><td>10</td></tr><tr><td>k</td><td>3</td></tr></tbody></table>', samples: 0, select: 'table', quote: '\\(n\\) 10 k 3' },
+	{ name: 'separates the list items of a selection with a formula', html: '<ul><li>Первый \\(a\\)</li><li>Второй</li></ul>', samples: 0, select: 'ul', quote: 'Первый \\(a\\) Второй' },
+	{ name: 'leaves the sample and a closed hint out of a selection with a formula', html: '<p>Код для \\(n\\):</p><pre><code class="language-python">print(1)</code></pre><details><summary>Подсказка 1</summary><p>Секрет подсказки.</p></details>', samples: 1, select: ':scope', quote: 'Код для \\(n\\): print(1) Подсказка 1' },
+];
+for (const row of formulaSelections) {
+	test(row.name, async ({ page }) => {
+		const quotes: string[] = [];
+		await signIn(page);
+		await page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: row.html, figures: [] } }));
+		await onSend(page, async route => {
+			quotes.push((route.request().postDataJSON() as { quote: string }).quote);
+			await route.fulfill({ contentType: 'text/event-stream', body: sse({ done: true }) });
+		});
+		await page.goto(chapterPath);
+		await expect(lesson(page).locator('.katex')).toHaveCount(1);
+		await expect(lesson(page).locator('.sample')).toHaveCount(row.samples);
+		await lesson(page).locator(row.select).selectText();
+		await expect(explain(page)).toBeVisible();
+		await page.keyboard.press('Control+Enter');
+		await expect.poll(() => quotes).toEqual([row.quote]);
+	});
+}
+
 test('ignores a selection outside the lesson', async ({ page }) => {
 	await signIn(page);
 	await bridgeLesson(page);
@@ -389,6 +417,9 @@ const highlights = [
 	{ name: 'does not mark the text of a figure', from: 'tutor', quotes: ['Подпись рисунка урока.'], marks: [], status: notFound },
 	{ name: 'does not mark the output of a lesson sample', from: 'tutor', quotes: ['Вывод примера урока.'], marks: [], status: notFound },
 	{ name: 'does not mark exercise feedback', from: 'tutor', quotes: ['Подсказка проверки ответа.'], marks: [], status: notFound },
+	{ name: 'marks the text around a formula of a quote', from: 'tutor', quotes: ['Всего \\(C_n^k\\) способов выбрать k предметов из n предметов.'], marks: ['Всего', 'способов выбрать k предметов из n предметов.'], status: marked },
+	{ name: 'marks a quote that starts with a formula', from: 'tutor', quotes: ['\\(C_n^k\\) способов выбрать k предметов из n предметов.'], marks: ['способов выбрать k предметов из n предметов.'], status: marked },
+	{ name: 'finds a quote of a display formula and does not mark the formula', from: 'tutor', quotes: ['\\[C_n^k = \\frac{n!}{k!\\,(n-k)!}\\]'], marks: [], status: marked },
 	{ name: 'removes the marks of the first quote', from: 'tutor', quotes: ['Третий шаг нужен, чтобы вернуть path в то состояние, какое было до выбора.', 'Тогда следующий шаг цикла начинает'], marks: ['Тогда следующий шаг цикла начинает'], status: marked },
 	{ name: 'ignores a highlight message that the page posts', from: 'page', quotes: ['Третий шаг нужен, чтобы вернуть path в то состояние, какое было до выбора.'], marks: [], status: '' },
 ] as const;
@@ -396,10 +427,11 @@ for (const row of highlights) {
 	test(row.name, async ({ page, db }) => {
 		if (row.from === 'tutor') await addMessages(db, 'set', 'permutations-and-combinations', row.quotes.map(quote => ({ author: 'assistant' as const, body: `\`\`\`lesson\n${quote}\n\`\`\`` })));
 		await signIn(page);
-		await bridgeLesson(page);
+		await bridgeLesson(page, '<p>Всего \\(C_n^k\\) способов выбрать k предметов из n предметов.</p><p>\\[C_n^k = \\frac{n!}{k!\\,(n-k)!}\\]</p>');
 		await page.goto(chapterPath);
 		await expect(page.locator('.lesson-ai')).toHaveCount(1);
 		await expect(lesson(page).locator('p', { hasText: 'Третий шаг нужен' })).toBeVisible();
+		await expect(lesson(page).locator('.katex')).toHaveCount(2);
 		await lesson(page).evaluate(article => article.insertAdjacentHTML('beforeend', '<p hidden>Скрытый текст урока.</p><figure data-figure="test"><p>Подпись рисунка урока.</p></figure><pre><code>x = 1</code><span class="sample"><output>Вывод примера урока.</output></span></pre><div data-exercise="test"><p>Подсказка проверки ответа.</p></div>'));
 		if (row.from === 'tutor') await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).click();
 		for (const [i, quote] of row.quotes.entries()) {

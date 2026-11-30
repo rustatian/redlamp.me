@@ -13,11 +13,11 @@ export function TermTips() {
 	return <div hidden>{glossary.map((entry, index) => <span key={index} id={tipId(index)}>{entry.tip}</span>)}</div>;
 }
 
-// Marks the first use of each glossary word in the lesson HTML. Code stays plain, and a focusable word is invalid inside a link or a summary.
+// Marks the first use of each glossary word in the lesson HTML. Code and rendered math stay plain, and a focusable word is invalid inside a link or a summary.
 // The pass runs before React draws the figures and the samples, so it sees only the lesson HTML.
 export function markTerms(root: HTMLElement) {
 	const seen = new Set<number>(), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts: Text[] = [];
-	for (let n; (n = walker.nextNode() as Text | null);) if (!n.parentElement!.closest('pre,code,a,summary')) texts.push(n);
+	for (let n; (n = walker.nextNode() as Text | null);) if (!n.parentElement!.closest('pre,code,a,summary,.katex')) texts.push(n);
 	for (const text of texts) {
 		const parts = splitTerms(text.data, seen);
 		if (parts.some(part => typeof part !== 'string')) text.replaceWith(...parts.map(part => typeof part === 'string' ? part : dfn(part)));

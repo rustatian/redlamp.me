@@ -1,6 +1,8 @@
 import type { RefObject } from 'react';
 
 const skip = /[\s­​]/, low = (c: string) => c.toLowerCase()[0];
+// The TeX source of a rendered formula with its delimiters, as the lesson HTML and the lesson text of the tutor have it.
+const tex = (formula: Element) => { const source = formula.querySelector('annotation')?.textContent ?? ''; return formula.querySelector('math[display="block"]') ? `\\[${source}\\]` : `\\(${source}\\)`; };
 
 // Shows "Объяснить с ИИ" below a text selection in the root element. Ctrl+Enter or Cmd+Enter does the same. Returns the cleanup.
 // The root element can change while the watch runs: the work window shows the lesson again for each new draft.
@@ -15,7 +17,7 @@ export function watchSelection(root: RefObject<HTMLElement | null>, explain: (te
 	const press = (e: PointerEvent) => { pressing = e.target === button; };
 	const key = (e: KeyboardEvent) => { if (picked && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } };
 	const select = () => {
-		const sel = getSelection(), text = sel?.rangeCount && root.current?.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.toString().replace(/\s+/g, ' ').trim() : '';
+		const sel = getSelection(), text = sel?.rangeCount && root.current?.contains(sel.getRangeAt(0).commonAncestorContainer) ? selected(sel).replace(/\s+/g, ' ').trim() : '';
 		if (!text || document.activeElement?.closest('input,textarea,select,[contenteditable]')) { if (!pressing) hide(); return; }
 		picked = text.slice(0, 2000);
 		const r = sel!.getRangeAt(0).getBoundingClientRect(), gap = matchMedia('(pointer: coarse)').matches ? 32 : 8;
@@ -31,22 +33,40 @@ export function watchSelection(root: RefObject<HTMLElement | null>, explain: (te
 	return () => { removeEventListener('pointerdown', press, true); removeEventListener('keydown', key); document.removeEventListener('selectionchange', select); button.remove(); };
 }
 
+// The text of a selection. A formula gives its full TeX source, also for a selection of a part of it: the text of its rendered copies has the letters in a mixed order.
+// The text of a copy has the text that the page hides and no space between blocks, so the copy loses the sample runs and the closed hints, and each block gets a space.
+function selected(sel: Selection): string {
+	const range = sel.getRangeAt(0).cloneRange(), formula = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest('.katex');
+	const start = formula(range.startContainer), end = formula(range.endContainer);
+	if (start) range.setStartBefore(start);
+	if (end) range.setEndAfter(end);
+	const copy = range.cloneContents();
+	if (!copy.querySelector('.katex')) return sel.toString();
+	copy.querySelectorAll('.katex').forEach(e => e.replaceWith(tex(e)));
+	copy.querySelectorAll('.sample, details:not([open]) > :not(summary)').forEach(e => e.remove());
+	copy.querySelectorAll('h2, h3, p, li, th, td, caption, summary, pre').forEach(e => e.append(' '));
+	return copy.textContent ?? '';
+}
+
 // Marks the longest prefix of the quote that root shows, at least 16 characters or the full quote. Whitespace, soft hyphens, zero-width spaces and case do not count.
 // React owns the text in figures, sample runs, and exercises. A <mark> would break its next render.
+// A formula counts as its TeX source with its delimiters, as a quote has it. A formula gets no mark: its rendered text has the letters in a mixed order.
 export function highlightIn(root: HTMLElement, quote: string): boolean {
 	for (const mark of root.querySelectorAll('mark')) mark.replaceWith(...mark.childNodes);
-	const key = quote.split('').filter(c => !skip.test(c)).map(low).join(''), at: [Text, number][] = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	const key = quote.split('').filter(c => !skip.test(c)).map(low).join(''), at: [Text | Element, number][] = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 	let text = '';
 	for (let n; (n = walker.nextNode() as Text | null);) {
-		if (!n.parentElement!.checkVisibility() || n.parentElement!.closest('[data-figure],[data-exercise],.sample')) continue;
-		for (let i = 0; i < n.data.length; i++) if (!skip.test(n.data[i])) { text += low(n.data[i]); at.push([n, i]); }
+		const parent = n.parentElement!, formula = parent.closest('.katex');
+		if ((formula && parent.localName !== 'annotation') || !(formula ?? parent).checkVisibility() || parent.closest('[data-figure],[data-exercise],.sample')) continue;
+		const data = formula ? tex(formula) : n.data;
+		for (let i = 0; i < data.length; i++) if (!skip.test(data[i])) { text += low(data[i]); at.push([formula ?? n, i]); }
 	}
 	let lo = Math.min(key.length, 16), hi = key.length, from = -1, size = 0;
 	while (key && lo <= hi) { const mid = (lo + hi) >> 1, i = text.indexOf(key.slice(0, mid)); if (i < 0) hi = mid - 1; else { from = i; size = mid; lo = mid + 1; } }
 	if (from < 0) return false;
 	const runs = new Map<Text, [number, number]>();
-	for (const [n, i] of at.slice(from, from + size)) { const run = runs.get(n); if (run) run[1] = i + 1; else runs.set(n, [i, i + 1]); }
+	for (const [n, i] of at.slice(from, from + size)) if (n instanceof Text) { const run = runs.get(n); if (run) run[1] = i + 1; else runs.set(n, [i, i + 1]); }
 	const marks = [...runs].map(([n, [a, b]]) => { const range = document.createRange(), mark = document.createElement('mark'); range.setStart(n, a); range.setEnd(n, b); range.surroundContents(mark); return mark; });
-	marks[0].scrollIntoView({ block: 'center' });
+	(marks[0] ?? (at[from][0] as Element)).scrollIntoView({ block: 'center' });
 	return true;
 }
