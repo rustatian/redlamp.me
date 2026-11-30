@@ -121,11 +121,98 @@ test('shows the chapter lesson to a parent before student work exists', async ({
 	await expect(page.locator('article.lesson')).toHaveCount(2);
 });
 
-test('groups the lectures and links the chapters that a chapter needs', async ({ page }) => {
+// The Лекции page is one path of numbered lectures in the display order of sets.json.
+const lectures = (page: Page) => page.getByRole('list', { name: 'Путь по лекциям', exact: true }).getByRole('listitem');
+
+test('shows the lectures as one numbered path in the display order', async ({ page }) => {
 	await signIn(page);
 	await page.getByRole('link', { name: 'Лекции', exact: true }).click();
+	const nodes = lectures(page);
+	await expect(nodes.locator('.path-number')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+	await expect(nodes.getByRole('heading', { level: 3 })).toHaveText(content.map(set => set.title));
+	// The card of each lecture starts with its group.
+	await expect(nodes.locator('article > :first-child')).toHaveText(content.map(set => set.group));
+	// The first lecture of each group has the group heading.
 	await expect(page.locator('main h2')).toHaveText(['Основа', 'Комбинаторика', 'Указатели, префиксы и поиск', 'Окна и очереди', 'Остатки', 'Tree и Dynamic Programming']);
-	await expect(page.getByRole('region', { name: 'Окна и очереди', exact: true }).getByRole('heading', { level: 3 })).toHaveText(['Sliding Window и Deque', 'Heap (Priority Queue), Queue и Deque']);
+	for (const [i, set] of content.entries()) await expect(nodes.nth(i).getByRole('link', { name: set.title, exact: true })).toHaveAttribute('href', `/leetcode/sets/${set.slug}`);
+	// A connector goes from each lecture to the next lecture. A screen reader skips it.
+	const lines = page.locator('.path-line');
+	await expect(lines).toHaveCount(content.length - 1);
+	for (const line of await lines.all()) await expect(line).toHaveAttribute('aria-hidden', 'true');
+	// A click on text sets the start point of the Tab order. The words with tips in the summaries also take focus.
+	await page.getByRole('heading', { name: 'Лекции', level: 1 }).click();
+	const focused: string[] = [];
+	for (let i = 0; i < 100 && focused.length < content.length; i++) {
+		await page.keyboard.press('Tab');
+		const href = await page.evaluate(() => document.activeElement!.matches('ol h3 a') ? document.activeElement!.getAttribute('href') : null);
+		if (href) focused.push(href);
+	}
+	expect(focused).toEqual(content.map(set => `/leetcode/sets/${set.slug}`));
+});
+
+// The place of each number circle as [row, column]. A wide window has 3 lectures in a row, and the next row goes back. A narrow window has one column.
+const layouts = [
+	{ name: 'a desktop window', width: 1440, places: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2]] },
+	{ name: 'a narrow window', width: 900, places: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0]] },
+];
+for (const row of layouts) {
+	test(`lays the path out as a snake in ${row.name}`, async ({ page }) => {
+		await page.setViewportSize({ width: row.width, height: 1000 });
+		await signIn(page);
+		await page.goto('/leetcode/sets');
+		await expect(lectures(page).locator('.path-number')).toHaveCount(content.length);
+		const centers = await lectures(page).locator('.path-number').evaluateAll(circles => circles.map(circle => { const box = circle.getBoundingClientRect(); return [Math.round(box.y + box.height / 2), Math.round(box.x + box.width / 2)]; }));
+		const ys = [...new Set(centers.map(([y]) => y))].sort((a, b) => a - b), xs = [...new Set(centers.map(([, x]) => x))].sort((a, b) => a - b);
+		expect(centers.map(([y, x]) => [ys.indexOf(y), xs.indexOf(x)])).toEqual(row.places);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		// The connector of lecture 6 turns down over its card. A mouse click on the title must open the lecture.
+		await lectures(page).nth(5).getByRole('link', { name: content[5].title, exact: true }).click();
+		await expect(page).toHaveURL(`/leetcode/sets/${content[5].slug}`);
+	});
+}
+
+// A lecture is finished when all its problems are accepted and all its quizzes are passed. The current lecture is the first lecture that is not finished.
+// solvedSets accepts all problems of these sets. A quiz is [deck, passed]. progress is [number, problems, quizzes] of some lectures.
+const later = 'Впереди';
+const paths = [
+	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая', later, later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 1'], [9, 'Задач принято 0 из 20', 'Квизов пройдено 0 из 4']] },
+	{ name: 'passed root quiz finishes the root lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 1 из 1'], [2, 'Задач принято 1 из 24', 'Квизов пройдено 1 из 5']] },
+	{ name: 'parent sees the path of the student', role: 'parent', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 1 из 1'], [2, 'Задач принято 1 из 24', 'Квизов пройдено 1 из 5']] },
+	{ name: 'failed quiz does not finish a lecture', role: 'student', solved: [], solvedSets: [], quizzes: [['complexity-1', false]], statuses: ['Текущая', later, later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 1']] },
+	{ name: 'passed quizzes without all problems do not finish a lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['permutations-and-combinations-1', true], ['permutations-and-combinations-2', true], ['permutations-and-combinations-3', true], ['permutations-and-combinations-4', true], ['permutations-and-combinations-5', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[2, 'Задач принято 1 из 24', 'Квизов пройдено 5 из 5']] },
+	{ name: 'accepted problems without all quizzes do not finish a lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['complexity-1', true], ['modular-arithmetic-1', true], ['modular-arithmetic-2', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[8, 'Задач принято 14 из 14', 'Квизов пройдено 2 из 3']] },
+	{ name: 'finished later lecture stays finished after the current lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['modular-arithmetic-1', true], ['modular-arithmetic-2', true], ['modular-arithmetic-3', true]], statuses: ['Текущая', later, later, later, later, later, later, 'Пройдена', later], progress: [[8, 'Задач принято 14 из 14', 'Квизов пройдено 3 из 3']] },
+] as const;
+for (const row of paths) {
+	test(`marks the lectures on the path: ${row.name}`, async ({ page, db }) => {
+		await signIn(page, row.role);
+		const solved: string[] = [...row.solved];
+		for (const slug of row.solvedSets) solved.push(...((await (await page.request.get(`/leetcode/api/sets/${slug}`)).json()) as LearningSetDetails).chapters.flatMap(chapter => chapter.tasks.map(task => task.slug)));
+		for (const slug of solved) {
+			const id = crypto.randomUUID();
+			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$2,'easy','[]','','','now','now')", [id, slug]);
+			await db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'saved','{}','','accepted','independent','now','now')", [crypto.randomUUID(), id]);
+		}
+		for (const [deck, passed] of row.quizzes) await db.query("INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,$3,8,$4,'2026-10-01T10:00:00.000Z')", [crypto.randomUUID(), deck, passed ? 8 : 2, passed ? 1 : 0]);
+		await page.goto('/leetcode/sets');
+		const nodes = lectures(page);
+		await expect(nodes.locator('.path-status')).toHaveText(row.statuses);
+		for (const [number, problems, quizzes] of row.progress) {
+			await expect(nodes.nth(number - 1)).toContainText(problems);
+			await expect(nodes.nth(number - 1)).toContainText(quizzes);
+		}
+		// Each state has its own colour of the number circle and its own icon.
+		const looks = await nodes.evaluateAll(items => items.map(item => ({ color: getComputedStyle(item.querySelector('.path-number')!).backgroundColor, icon: item.querySelector('.path-status svg')!.getAttribute('class') })));
+		const states = new Set(row.statuses).size;
+		for (const key of ['color', 'icon'] as const) {
+			expect(new Set(looks.map(look => look[key])).size).toBe(states);
+			expect(new Set(looks.map((look, i) => `${row.statuses[i]} ${look[key]}`)).size).toBe(states);
+		}
+	});
+}
+
+test('links the chapters that a chapter needs', async ({ page }) => {
+	await signIn(page);
 	await page.goto('/leetcode/sets/heaps-and-queues/3');
 	const before = page.getByRole('region', { name: 'Перед этой главой', exact: true });
 	await expect(before.getByRole('listitem')).toHaveText(['Глава 2. Sliding Window переменной длины Sliding Window и Deque', 'Глава 3. Подсчёт окон Sliding Window и Deque', 'Глава 1. Queue и Deque Heap (Priority Queue), Queue и Deque']);
