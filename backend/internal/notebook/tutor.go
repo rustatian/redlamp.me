@@ -146,7 +146,7 @@ func lessonText(html string, quote *string) string {
 		needle, _ = head(squash(*quote), 80)
 	}
 	start := max(0, slices.IndexFunc(sections, func(section string) bool { return strings.Contains(squash(section), needle) }))
-	// Four lessons of up to 12,000 characters fit with their chapter headings.
+	// Two lessons of up to 18,000 characters fit with their chapter headings.
 	end, size := start+1, units(sections[start])
 	for end < len(sections) && size+units(sections[end]) <= 50_000 {
 		size += units(sections[end])
@@ -241,7 +241,8 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 	if chapters := s.chaptersOf(problem.Slug); len(chapters) > 0 {
 		ref := chapters[0]
 		chapter, _ := s.chapter(ref.Set, ref.Number)
-		parts = append(parts, "Chapter: "+ref.SetTitle+", глава "+strconv.FormatInt(ref.Number, 10)+". "+ref.Title+"\n"+clip(lessonText(chapter.Lesson, quote), 16_000))
+		// A lesson of up to 18,000 characters fits with its outline of up to 3,000.
+		parts = append(parts, "Chapter: "+ref.SetTitle+", глава "+strconv.FormatInt(ref.Number, 10)+". "+ref.Title+"\n"+clip(lessonText(chapter.Lesson, quote), 21_000))
 	}
 	// The draft comes before a saved attempt, and a newer saved attempt before an older one.
 	var state, document string
