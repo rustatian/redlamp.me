@@ -391,6 +391,19 @@ for (const row of formulaSelections) {
 	});
 }
 
+test('ignores a single click inside a formula', async ({ page }) => {
+	await signIn(page);
+	await page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: '<p>Всего \\(C_n^k\\) способов.</p>', figures: [] } }));
+	await page.goto(chapterPath);
+	const formula = lesson(page).locator('.katex');
+	await expect(formula).toHaveCount(1);
+	const selectionChanged = page.evaluate(() => new Promise<void>(resolve => document.addEventListener('selectionchange', () => resolve(), { once: true })));
+	await formula.click();
+	await selectionChanged;
+	await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	await expect(explain(page)).toBeHidden();
+});
+
 test('ignores a selection outside the lesson', async ({ page }) => {
 	await signIn(page);
 	await bridgeLesson(page);

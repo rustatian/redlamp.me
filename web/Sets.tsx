@@ -49,7 +49,7 @@ function SetList() {
 			return <li className={state} key={s.slug}>
 				{i < done.length - 1 && <span className="path-line" aria-hidden="true" />}
 				<span className="path-number">{i + 1}</span>
-				<article className="card card-pad stack">{first ? <h2>{s.group}</h2> : <p className="small">{s.group}</p>}<h3><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h3><p><Terms text={s.summary} /></p><p className="path-status small"><Icon size={14} aria-hidden="true" />{label}</p><div className="row small"><span>{s.taskCount ? `Задач принято ${s.acceptedCount} из ${s.taskCount}` : 'Практика в уроке'}</span><span>Квизов пройдено {passed(s.slug)} из {s.chapterCount}</span></div></article>
+				<article className="card card-pad stack">{first ? <h2>{s.group}</h2> : <p>{s.group}</p>}<h3><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h3><p><Terms text={s.summary} /></p><p className="path-status small"><Icon size={14} aria-hidden="true" />{label}</p><div className="row small"><span>{s.taskCount ? `Задач принято ${s.acceptedCount} из ${s.taskCount}` : 'Практика в уроке'}</span><span>Квизов пройдено {passed(s.slug)} из {s.chapterCount}</span></div></article>
 			</li>;
 		})}</ol>}
 	</div>;
@@ -109,7 +109,7 @@ export function Lesson({ html, figures, ref }: { html: string; figures?: Figure[
 			setExercises([...root.querySelectorAll<HTMLElement>('[data-exercise]')]);
 		};
 		// The math renders first, so markTerms can skip it. React draws the figures and the samples after the render, so the math pass does not touch their text.
-		if (/\\[([]/.test(html)) void import('/leetcode/assets/math.js').then(math => math.renderMath(root)).finally(finish);
+		if (/\\[([]/.test(html)) void import('/leetcode/assets/math.js').then(math => { if (current) return math.renderMath(root); }).catch(() => {}).finally(finish);
 		else finish();
 		return () => { current = false; };
 	}, [html, figures]);
