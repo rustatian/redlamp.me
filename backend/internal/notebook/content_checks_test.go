@@ -472,16 +472,18 @@ func TestSetsUseEachProblemInOnlyOneChapter(t *testing.T) {
 	}
 }
 
-// checkPrerequisites returns each prerequisite that is not a chapter before its own chapter in the order of the learning sets.
+// checkPrerequisites returns each prerequisite that is not an earlier chapter, names the previous chapter of the same set, or repeats an earlier prerequisite of the same chapter.
 func checkPrerequisites(all []sets.LearningSet) []string {
 	var bad []string
 	earlier := map[sets.Prerequisite]bool{}
 	for _, set := range all {
 		for i, chapter := range set.Chapters {
+			seen := map[sets.Prerequisite]bool{}
 			for _, need := range chapter.Prerequisites {
-				if !earlier[need] {
+				if !earlier[need] || need.Set == set.Slug && need.Chapter == int64(i) || seen[need] {
 					bad = append(bad, fmt.Sprintf("%s/%d needs %s/%d", set.Slug, i+1, need.Set, need.Chapter))
 				}
+				seen[need] = true
 			}
 			earlier[sets.Prerequisite{Set: set.Slug, Chapter: int64(i + 1)}] = true
 		}
@@ -489,30 +491,32 @@ func checkPrerequisites(all []sets.LearningSet) []string {
 	return bad
 }
 
-// The fixture has the learning sets a and b in this order, with two chapters each. Each case gives one chapter one prerequisite.
+// The fixture has learning sets a (2 chapters) and b (3 chapters) in this order. Each case gives one chapter a list of prerequisites.
 func TestCheckPrerequisites(t *testing.T) {
 	tests := []struct {
 		name    string
 		set     string
 		chapter int
-		need    sets.Prerequisite
+		needs   []sets.Prerequisite
 		bad     []string
 	}{
-		{name: "chapter of an earlier set", set: "b", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 2}, bad: nil},
-		{name: "earlier chapter of the same set", set: "b", chapter: 2, need: sets.Prerequisite{Set: "b", Chapter: 1}, bad: nil},
-		{name: "unknown set", set: "b", chapter: 1, need: sets.Prerequisite{Set: "c", Chapter: 1}, bad: []string{"b/1 needs c/1"}},
-		{name: "chapter 0", set: "b", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 0}, bad: []string{"b/1 needs a/0"}},
-		{name: "chapter after the last chapter", set: "b", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 3}, bad: []string{"b/1 needs a/3"}},
-		{name: "own chapter", set: "b", chapter: 2, need: sets.Prerequisite{Set: "b", Chapter: 2}, bad: []string{"b/2 needs b/2"}},
-		{name: "later chapter of the same set", set: "a", chapter: 1, need: sets.Prerequisite{Set: "a", Chapter: 2}, bad: []string{"a/1 needs a/2"}},
-		{name: "chapter of a later set", set: "a", chapter: 2, need: sets.Prerequisite{Set: "b", Chapter: 1}, bad: []string{"a/2 needs b/1"}},
+		{name: "chapter of an earlier set", set: "b", chapter: 1, needs: []sets.Prerequisite{{Set: "a", Chapter: 2}}, bad: nil},
+		{name: "earlier chapter of the same set", set: "b", chapter: 3, needs: []sets.Prerequisite{{Set: "b", Chapter: 1}}, bad: nil},
+		{name: "previous chapter of the same set", set: "b", chapter: 2, needs: []sets.Prerequisite{{Set: "b", Chapter: 1}}, bad: []string{"b/2 needs b/1"}},
+		{name: "duplicate prerequisite", set: "b", chapter: 1, needs: []sets.Prerequisite{{Set: "a", Chapter: 1}, {Set: "a", Chapter: 1}}, bad: []string{"b/1 needs a/1"}},
+		{name: "unknown set", set: "b", chapter: 1, needs: []sets.Prerequisite{{Set: "c", Chapter: 1}}, bad: []string{"b/1 needs c/1"}},
+		{name: "chapter 0", set: "b", chapter: 1, needs: []sets.Prerequisite{{Set: "a", Chapter: 0}}, bad: []string{"b/1 needs a/0"}},
+		{name: "chapter after the last chapter", set: "b", chapter: 1, needs: []sets.Prerequisite{{Set: "a", Chapter: 3}}, bad: []string{"b/1 needs a/3"}},
+		{name: "own chapter", set: "b", chapter: 2, needs: []sets.Prerequisite{{Set: "b", Chapter: 2}}, bad: []string{"b/2 needs b/2"}},
+		{name: "later chapter of the same set", set: "a", chapter: 1, needs: []sets.Prerequisite{{Set: "a", Chapter: 2}}, bad: []string{"a/1 needs a/2"}},
+		{name: "chapter of a later set", set: "a", chapter: 2, needs: []sets.Prerequisite{{Set: "b", Chapter: 1}}, bad: []string{"a/2 needs b/1"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			all := []sets.LearningSet{{Slug: "a", Chapters: make([]sets.Chapter, 2)}, {Slug: "b", Chapters: make([]sets.Chapter, 2)}}
+			all := []sets.LearningSet{{Slug: "a", Chapters: make([]sets.Chapter, 2)}, {Slug: "b", Chapters: make([]sets.Chapter, 3)}}
 			for i := range all {
 				if all[i].Slug == tt.set {
-					all[i].Chapters[tt.chapter-1].Prerequisites = []sets.Prerequisite{tt.need}
+					all[i].Chapters[tt.chapter-1].Prerequisites = tt.needs
 				}
 			}
 			if got := checkPrerequisites(all); !slices.Equal(got, tt.bad) {
@@ -526,6 +530,79 @@ func TestSetsNamePrerequisitesBeforeTheChapter(t *testing.T) {
 	for _, tt := range checkSources(t) {
 		t.Run(tt.name, func(t *testing.T) {
 			checkNone(t, "prerequisites that are not an earlier chapter", checkPrerequisites(tt.all))
+		})
+	}
+}
+
+// checkSetGroups returns each learning set with an empty group or with a group that repeats after another group.
+func checkSetGroups(all []sets.LearningSet) []string {
+	var bad []string
+	seen := map[string]bool{}
+	prev := ""
+	for _, set := range all {
+		group := strings.TrimSpace(set.Group)
+		if group == "" {
+			bad = append(bad, fmt.Sprintf("%s has an empty group", set.Slug))
+			prev = ""
+			continue
+		}
+		if group != prev && seen[group] {
+			bad = append(bad, fmt.Sprintf("%s repeats group %q", set.Slug, group))
+		}
+		seen[group] = true
+		prev = group
+	}
+	return bad
+}
+
+func TestCheckSetGroups(t *testing.T) {
+	tests := []struct {
+		name string
+		all  []sets.LearningSet
+		bad  []string
+	}{
+		{
+			name: "contiguous groups",
+			all: []sets.LearningSet{
+				{Slug: "a", Group: "Основа"},
+				{Slug: "b", Group: "Комбинаторика"},
+				{Slug: "c", Group: "Комбинаторика"},
+			},
+			bad: nil,
+		},
+		{
+			name: "empty group",
+			all:  []sets.LearningSet{{Slug: "a", Group: ""}},
+			bad:  []string{"a has an empty group"},
+		},
+		{
+			name: "whitespace-only group",
+			all:  []sets.LearningSet{{Slug: "a", Group: "   \t"}},
+			bad:  []string{"a has an empty group"},
+		},
+		{
+			name: "non-contiguous repeated group",
+			all: []sets.LearningSet{
+				{Slug: "a", Group: "Основа"},
+				{Slug: "b", Group: "Комбинаторика"},
+				{Slug: "c", Group: "Основа"},
+			},
+			bad: []string{`c repeats group "Основа"`},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := checkSetGroups(tt.all); !slices.Equal(got, tt.bad) {
+				t.Errorf("bad set groups = %q, want %q", got, tt.bad)
+			}
+		})
+	}
+}
+
+func TestSetsHaveContiguousGroups(t *testing.T) {
+	for _, tt := range checkSources(t) {
+		t.Run(tt.name, func(t *testing.T) {
+			checkNone(t, "learning sets with wrong groups", checkSetGroups(tt.all))
 		})
 	}
 }

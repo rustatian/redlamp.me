@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// LearningSet is an ordered sequence of chapters about one subject. Group is the heading of the Лекции page above the set.
+// LearningSet is an ordered sequence of chapters about one subject. Group is the heading on the Лекции path at the first set of a group. Sets of one group stay next to each other in the display order.
 type LearningSet struct {
 	Slug     string    `json:"slug"`
 	Title    string    `json:"title"`
