@@ -16,7 +16,7 @@
             res.append(path[:])  # каждый вызов даёт один ответ
             for i in range(start, len(nums)):
                 if i &gt; start and nums[i] == nums[i - 1]:
-                    continue  # на этом уровне такое число уже брали
+                    continue  # в этом цикле такое число уже брали
                 path.append(nums[i])
                 dfs(i + 1)
                 path.pop()
