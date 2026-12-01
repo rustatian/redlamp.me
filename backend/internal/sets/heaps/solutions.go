@@ -85,7 +85,9 @@ func join(a []int) string {
 }
 
 var (
-	lowercase = regexp.MustCompile(`^[a-z]{1,10}$`)
+	lowercase   = regexp.MustCompile(`^[a-z]{1,10}$`)
+	lightColor  = regexp.MustCompile(`^[ryg]$`)
+	lightColors = regexp.MustCompile(`^[ryg]+$`)
 )
 
 // References are the reference solutions of the tasks by problem slug.
@@ -438,5 +440,143 @@ var References = map[string]sets.Reference{
 			}
 		}
 		return sets.Py(total)
+	}},
+	// O(n) for each test: the string is written twice. A scan from the right keeps the place of the nearest g, so each c of the first half gets its wait.
+	"cf-1744-c": {Stdio: func(stdin string) string {
+		input := sets.NewReader(stdin)
+		var out []string
+		total := 0
+		for t := input.Int(1, 1e4); t > 0; t-- {
+			n := input.Int(1, 2e5)
+			c := input.Word(lightColor)[0]
+			s := input.Word(lightColors)
+			total += n
+			sets.Need(len(s) == n && total <= 2e5 && strings.IndexByte(s, 'g') >= 0 && strings.IndexByte(s, c) >= 0)
+			double := s + s
+			next, wait := 0, 0
+			for i := 2*n - 1; i >= 0; i-- {
+				if double[i] == 'g' {
+					next = i
+				} else if i < n && double[i] == c {
+					wait = max(wait, next-i)
+				}
+			}
+			out = append(out, strconv.Itoa(wait))
+		}
+		input.End()
+		return strings.Join(out, "\n") + "\n"
+	}},
+	// O(n): the prefix sums p of the doubled Array. The best sum that ends at j is p[j] minus the smallest p[i] for i in [j - n, j - 1]. A Monotonic Deque keeps that minimum.
+	"maximum-sum-circular-subarray": {Arity: 1, Call: func(args []any) any {
+		nums := sets.Ints(args[0], 1, 3e4, -3e4, 3e4)
+		n := len(nums)
+		p := make([]int, 2*n+1)
+		for i := range 2 * n {
+			p[i+1] = p[i] + nums[i%n]
+		}
+		// dq holds the starts of the window with increasing p.
+		dq := []int{0}
+		best := nums[0]
+		for j := 1; j <= 2*n; j++ {
+			if dq[0] < j-n {
+				dq = dq[1:]
+			}
+			best = max(best, p[j]-p[dq[0]])
+			for len(dq) > 0 && p[dq[len(dq)-1]] >= p[j] {
+				dq = dq[:len(dq)-1]
+			}
+			dq = append(dq, j)
+		}
+		return sets.Py(best)
+	}},
+	// O(n): dp[i] = nums[i] + max(dp[i - k..i - 1]). A Monotonic Deque keeps the places of the window with decreasing dp.
+	"jump-game-vi": {Arity: 2, Call: func(args []any) any {
+		nums := sets.Ints(args[0], 1, 1e5, -1e4, 1e4)
+		k := sets.Int(args[1], 1, 1e5)
+		dp := make([]int, len(nums))
+		dp[0] = nums[0]
+		dq := []int{0}
+		for i := 1; i < len(nums); i++ {
+			if dq[0] < i-k {
+				dq = dq[1:]
+			}
+			dp[i] = nums[i] + dp[dq[0]]
+			for len(dq) > 0 && dp[dq[len(dq)-1]] <= dp[i] {
+				dq = dq[:len(dq)-1]
+			}
+			dq = append(dq, i)
+		}
+		return sets.Py(dp[len(dp)-1])
+	}},
+	// O(n · m) for each test: for each row dp[j] = a[j] + 1 + min(dp[j - d - 1..j - 1]) with a Monotonic Deque. Then a window of k neighbor rows gives the smallest sum of the row costs.
+	"cf-1941-e": {Stdio: func(stdin string) string {
+		input := sets.NewReader(stdin)
+		var out []string
+		total := 0
+		for t := input.Int(1, 1e3); t > 0; t-- {
+			n := input.Int(1, 100)
+			m := input.Int(3, 2e5)
+			k := input.Int(1, n)
+			d := input.Int(1, m)
+			total += n * m
+			sets.Need(total <= 2e5)
+			cost, dp := make([]int, n), make([]int, m)
+			for i := range cost {
+				input.Int(0, 0)
+				dp[0] = 1
+				dq := []int{0}
+				for j := 1; j < m; j++ {
+					depth := input.Int(0, 1e6)
+					sets.Need(j < m-1 || depth == 0)
+					if dq[0] < j-d-1 {
+						dq = dq[1:]
+					}
+					dp[j] = depth + 1 + dp[dq[0]]
+					for len(dq) > 0 && dp[dq[len(dq)-1]] >= dp[j] {
+						dq = dq[:len(dq)-1]
+					}
+					dq = append(dq, j)
+				}
+				cost[i] = dp[m-1]
+			}
+			sum := 0
+			for i := range k {
+				sum += cost[i]
+			}
+			best := sum
+			for i := k; i < n; i++ {
+				sum += cost[i] - cost[i-k]
+				best = min(best, sum)
+			}
+			out = append(out, strconv.Itoa(best))
+		}
+		input.End()
+		return strings.Join(out, "\n") + "\n"
+	}},
+	// O(n): the prefix sums p and a Monotonic Deque of starts with increasing p. A start leaves the front when p[j] - p[start] ≥ k: a later end gives it a longer window.
+	"shortest-subarray-with-sum-at-least-k": {Arity: 2, Call: func(args []any) any {
+		nums := sets.Ints(args[0], 1, 1e5, -1e5, 1e5)
+		k := sets.Int(args[1], 1, 1e9)
+		n := len(nums)
+		p := make([]int, n+1)
+		for i, x := range nums {
+			p[i+1] = p[i] + x
+		}
+		best := n + 1
+		var dq []int
+		for j := range p {
+			for len(dq) > 0 && p[j]-p[dq[0]] >= k {
+				best = min(best, j-dq[0])
+				dq = dq[1:]
+			}
+			for len(dq) > 0 && p[dq[len(dq)-1]] >= p[j] {
+				dq = dq[:len(dq)-1]
+			}
+			dq = append(dq, j)
+		}
+		if best > n {
+			return sets.Py(-1)
+		}
+		return sets.Py(best)
 	}},
 }
