@@ -34,7 +34,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "Binary Search в упорядоченном Array",
 			Summary:       "Binary Search держит границы lo и hi так, что искомое число, если оно есть, лежит между ними. Каждая проверка середины отбрасывает половину кандидатов. Вы считаете проверки, находите ошибки границ и ищете число в Array, который задан формулой.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "two-pointers", Chapter: 1}, {Set: "two-pointers", Chapter: 3}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 1}, {Set: "two-pointers", Chapter: 3}},
 			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
