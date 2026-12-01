@@ -1,4 +1,4 @@
-// Package slidingwindow is the learning set "Sliding Window и Deque".
+// Package slidingwindow is the learning set "Sliding Window".
 package slidingwindow
 
 import (
@@ -16,9 +16,6 @@ var lesson2 string
 //go:embed chapter3.html
 var lesson3 string
 
-//go:embed chapter4.html
-var lesson4 string
-
 func number(value int64) *int64 { return &value }
 
 func text(value string) *string { return &value }
@@ -26,15 +23,15 @@ func text(value string) *string { return &value }
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "sliding-window",
-	Title:   "Sliding Window и Deque",
+	Title:   "Sliding Window",
 	Group:   "Окна и очереди",
-	Summary: "Sliding Window проходит по Array один раз: правая граница добавляет элементы, левая убирает их. Вы обновляете сумму, счётчики и Hash Table окна, считаете окна без перебора и применяете Monotonic Deque вместе с Prefix Sum и Dynamic Programming. Для каждого решения считаете время и дополнительную память.",
-	Topics:  []string{"Sliding Window", "Hash Table", "Counting", "Prefix Sum", "Monotonic Queue", "Dynamic Programming"},
+	Summary: "Sliding Window проходит по Array один раз: правая граница добавляет элементы, левая убирает их. Вы разбираете окна постоянной и переменной длины, обновляете сумму, счётчики и Hash Table и считаете хорошие окна без перебора. Для каждого решения считаете время и дополнительную память.",
+	Topics:  []string{"Sliding Window", "Hash Table", "Counting"},
 	Chapters: []sets.Chapter{
 		{
 			Title:         "Sliding Window фиксированной длины",
 			Summary:       "Окно длины k сдвигается на один шаг: один элемент входит, один выходит. Сумму, счётчики, set и Hash Table окна вы обновляете за O(1), а не считаете заново за O(k). Отдельно считаете копии срезов и размер ответа.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "two-pointers", Chapter: 4}, {Set: "prefix-sums", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 4}, {Set: "prefix-sums", Chapter: 1}},
 			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
@@ -69,7 +66,7 @@ W</pre><p><strong>Выходные данные:</strong></p><pre>1
 					Title:      "Contains Duplicate II",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Hash Table", "Sliding Window"},
-					Note:       "set хранит последние k чисел. n = len(nums). Время: в среднем O(n): n проверок, n добавлений, не больше n удалений. Память: O(min(n, k + 1)) дополнительно, ответ O(1). Для [1, 2, 3, 1, 2, 3] и k = 2 равные числа стоят на расстоянии 3, ответ False. Brute Force сравнивает пары на расстоянии до k: O(nk).",
+					Note:       "set хранит последние k чисел. n = len(nums). Время: ожидаемое O(n) для Hash Table (при коллизиях до O(n²)): n проверок, n добавлений, не больше n удалений. Память: O(min(n, k + 1)) дополнительно, ответ O(1). Для [1, 2, 3, 1, 2, 3] и k = 2 равные числа стоят на расстоянии 3, ответ False. Brute Force сравнивает пары на расстоянии до k: O(nk).",
 					Statement: `<p>Дан Array целых чисел <code>nums</code> и целое число <code>k</code>. Верните <code>True</code>, если в Array есть два <strong>разных индекса</strong> <code>i</code> и <code>j</code>, для которых <code>nums[i] == nums[j]</code> и <code>abs(i - j) ≤ k</code>. Иначе верните <code>False</code>.</p><p>Метод класса <code>Solution</code>: <code>def containsNearbyDuplicate(self, nums: list[int], k: int) -&gt; bool</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3,1], k = 3
 <strong>Выход:</strong> True</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,0,1,1], k = 1
 <strong>Выход:</strong> True</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,2,3,1,2,3], k = 2
@@ -114,7 +111,7 @@ W</pre><p><strong>Выходные данные:</strong></p><pre>1
 					Title:      "Maximum Sum of Distinct Subarrays With Length K",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Sliding Window"},
-					Note:       "dict счётчиков и сумма окна длины k. n = len(nums). Окно подходит, когда len(cnt) == k. Время: в среднем O(n). Память: O(k) ключей дополнительно, ответ O(1). Ключ со счётчиком 0 нужно удалить. Для [1, 5, 4, 2, 9, 9, 9] и k = 3 подходят суммы 10, 11 и 15, ответ 15. Новый set для каждого окна даёт O(nk).",
+					Note:       "dict счётчиков и сумма окна длины k. n = len(nums). Окно подходит, когда len(cnt) == k. Время: ожидаемое O(n) для Hash Table (при коллизиях до O(n²)). Память: O(k) дополнительно (до k + 1 ключей перед удалением), ответ O(1). Ключ со счётчиком 0 нужно удалить. Для [1, 5, 4, 2, 9, 9, 9] и k = 3 подходят суммы 10, 11 и 15, ответ 15. Новый set для каждого окна даёт O(nk).",
 					Statement: `<p>Дан Array целых чисел <code>nums</code> и целое число <code>k</code>. Найдите наибольшую сумму Subarray среди всех Subarray из <code>nums</code>, которые выполняют условия:</p><ul><li>длина Subarray равна <code>k</code>;</li><li>все элементы Subarray <strong>разные</strong>.</li></ul><p>Верните <em>наибольшую сумму среди всех Subarray, которые выполняют условия</em>. Если ни один Subarray не выполняет условия, верните <code>0</code>.</p><p><em>Subarray - непустая последовательность соседних элементов Array.</em></p><p>Метод класса <code>Solution</code>: <code>def maximumSubarraySum(self, nums: list[int], k: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,5,4,2,9,9,9], k = 3
 <strong>Выход:</strong> 15
 <strong>Пояснение:</strong> Subarray длины 3 в nums:
@@ -270,8 +267,8 @@ for r in range(k, len(a)):
 		},
 		{
 			Title:         "Sliding Window переменной длины",
-			Summary:       "Правая граница расширяет окно, левая сжимает его, пока окно снова не станет допустимым. Обе границы идут только вправо, поэтому весь проход стоит O(n). Вы ищете самое длинное и самое короткое окно и проверяете, когда этот шаблон работает.",
-			Prerequisites: []sets.Prerequisite{{Set: "two-pointers", Chapter: 4}, {Set: "binary-search", Chapter: 2}},
+			Summary:       "Правая граница расширяет окно, левая сжимает его: для самого длинного окна - пока оно плохое, для самого короткого - пока хорошее. Обе границы идут только вправо, поэтому весь проход стоит O(n). Вы проверяете условия работы обоих шаблонов и доказываете оценки без перебора.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 4}, {Set: "prefix-sums", Chapter: 1}, {Set: "binary-search", Chapter: 2}},
 			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
@@ -321,7 +318,7 @@ for r in range(k, len(a)):
 					Title:      "Fruit Into Baskets",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Sliding Window"},
-					Note:       "dict счётчиков видов окна; пока видов больше двух, l идёт вправо, ключ со счётчиком 0 удаляем. n = len(fruits). Время: O(n): r и l делают не больше n шагов каждый. Память: O(1) дополнительно, в dict не больше трёх ключей. Для [1, 2, 3, 2, 2] окно [2, 3, 2, 2] даёт ответ 4. Перебор начал с проходом вправо: O(n²), на 10⁵ деревьях двух видов это 5 000 050 000 шагов.",
+					Note:       "dict счётчиков видов окна; пока видов больше двух, l идёт вправо, ключ со счётчиком 0 удаляем. n = len(fruits). Время: ожидаемое O(n): r и l делают не больше n шагов каждый. Память: O(1) дополнительно, в dict не больше трёх ключей. Для [1, 2, 3, 2, 2] окно [2, 3, 2, 2] даёт ответ 4. Перебор начал с проходом вправо: O(n²), на 10⁵ деревьях двух видов это 5 000 050 000 шагов.",
 					Statement: `<p>Вы пришли на ферму, где фруктовые деревья стоят в один ряд слева направо. Деревья заданы Array целых чисел <code>fruits</code>: <code>fruits[i]</code> - <strong>вид</strong> фрукта, который растёт на <code>i</code>-м дереве.</p><p>Вы хотите собрать как можно больше фруктов. Но у хозяина есть строгие правила, и их нужно выполнять:</p><ul><li>У вас только <strong>две</strong> корзины, и в каждой корзине могут лежать фрукты только <strong>одного вида</strong>. Число фруктов в одной корзине не ограничено.</li><li>Вы начинаете с любого дерева и идёте вправо. С <strong>каждого</strong> дерева, включая первое, нужно сорвать <strong>ровно один фрукт</strong>. Сорванный фрукт должен подходить к одной из ваших корзин.</li><li>Когда вы дошли до дерева, фрукт которого не подходит к вашим корзинам, нужно остановиться.</li></ul><p>Дан Array целых чисел <code>fruits</code>. Верните <em><strong>наибольшее</strong> число фруктов, которые можно собрать</em>.</p><p>Метод класса <code>Solution</code>: <code>def totalFruit(self, fruits: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> fruits = [1,2,1]
 <strong>Выход:</strong> 3
 <strong>Пояснение:</strong> Можно собрать фрукты со всех 3 деревьев.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> fruits = [0,1,2,2]
@@ -380,7 +377,7 @@ for r in range(k, len(a)):
 					Title:      "Minimum Window Substring",
 					Difficulty: "hard",
 					Topics:     []string{"Hash Table", "String", "Sliding Window"},
-					Note:       "need считает недостающие символы t, missing - их общее число. Ответ обновляем внутри while. m = len(s), n = len(t). Время: O(m + n). Память: O(1) дополнительно для 52 букв, ответ O(длина окна). Для ADOBECODEBANC и ABC ответ BANC. Проверка всех окон: O(m²) окон.",
+					Note:       "need считает недостающие символы t, missing - их общее число. Ответ обновляем внутри while. m = len(s), n = len(t). Время: ожидаемое O(m + n). Память: O(1) дополнительно для 52 букв, ответ O(длина окна). Для ADOBECODEBANC и ABC ответ BANC. Проверка всех окон: O(m²) окон.",
 					Statement: `<p>Даны две String <code>s</code> и <code>t</code> длины <code>m</code> и <code>n</code>. Верните <em><strong>самое короткое окно</strong>: такую</em> <strong><em>подстроку</em></strong> <em>строки</em> <code>s</code><em>, в которой есть каждый символ строки</em> <code>t</code> <em>(<strong>с повторами</strong>)</em>. Если такой подстроки нет, верните <em>пустую строку</em> <code>""</code>.</p><p>Тесты составлены так, что ответ <strong>единственный</strong>.</p><p><em>Подстрока - непрерывная непустая часть строки.</em></p><p>Метод класса <code>Solution</code>: <code>def minWindow(self, s: str, t: str) -&gt; str</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> s = "ADOBECODEBANC", t = "ABC"
 <strong>Выход:</strong> "BANC"
 <strong>Пояснение:</strong> В самом коротком окне "BANC" есть 'A', 'B' и 'C' из строки t.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> s = "a", t = "a"
@@ -402,7 +399,7 @@ for r in range(k, len(a)):
 			Cards: []sets.Card{
 				{ID: "sw2-moves", Type: "short", Prompt: "Шаблон LeetCode 1004: nums = [0, 0, 1, 0, 1], k = 1. Сколько раз выполнится l += 1 за весь проход?", Answer: "2", Explain: "На r = 1 в окне два нуля: l убирает nums[0] и встаёт на 1. На r = 3 снова два нуля: l убирает nums[1] и встаёт на 2. Всего 2 шага l. Шагов l за весь проход не больше n = 5, поэтому вложенный while не даёт O(n²). Ответ 3 - это длина лучшего окна, а не число шагов l."},
 				{ID: "sw2-while", Type: "choice", Prompt: "В шаблоне внутри for стоит while. Почему всё время O(n), а не O(n²)?", Options: []string{"while выполняется не больше одного раза на шаг", "l только растёт и за весь проход сдвигается не больше n раз", "окно никогда не длиннее k"}, Answer: 1, Explain: "Один шаг r может сдвинуть l много раз: в разделе 1 на r = 5 было 3 сдвига. Но l не уменьшается и не выходит за n, поэтому все while вместе делают не больше n сдвигов. В задаче 1004 окно может быть длиннее k: k ограничивает число нулей, а не длину."},
-				{ID: "sw2-negative", Type: "choice", Prompt: "Шаблон «сжимать, пока сумма больше S = 2» ищет самое длинное окно. Для какого Array он даст неверную длину?", Options: []string{"[3, 1, 2]", "[0, 0, 5]", "[4, −3, 1]"}, Answer: 2, Explain: "Для [4, −3, 1] шаблон убирает 4 и отвечает 2, а окно [4, −3, 1] имеет сумму 2 и длину 3. В двух других Array числа не отрицательные: расширение не уменьшает сумму, и шаблон верен. Там ответы 1 и 2."},
+				{ID: "sw2-negative", Type: "choice", Prompt: "Шаблон «сжимать, пока сумма больше S = 2» ищет самое длинное окно. Для какого Array он даст неверную длину?", Options: []string{"[3, 1, 2]", "[0, 0, 5]", "[4, −3, 1]"}, Answer: 2, Explain: "Для [4, −3, 1] шаблон убирает 4 и отвечает 2, а окно [4, −3, 1] имеет сумму 2 и длину 3: плохое окно [4] стало хорошим после −3. В двух других Array числа не отрицательные: расширение не уменьшает сумму, плохое окно остаётся плохим, и шаблон верен. Там ответы 1 и 2."},
 				{ID: "sw2-abba", Type: "code", Prompt: "Что вернёт этот код для s = \"tmmzuxt\"? Верный ответ LeetCode 3 равен 5.", Language: "python", Code: `last = {}
 l = 0
 best = 0
@@ -411,7 +408,7 @@ for r, c in enumerate(s):
         l = last[c] + 1
     last[c] = r
     best = max(best, r - l + 1)`, Options: []string{"5", "6", "7"}, Answer: 1, Explain: "На r = 2 повтор m даёт l = 2. На r = 6 символ t был на месте 0, и код ставит l = 1: граница идёт назад, и окно mmzuxt содержит повтор. Код вернёт 6. Нужно l = max(l, last[c] + 1). Ответ 7 был бы совсем без проверки повторов."},
-				{ID: "sw2-shortest", Type: "choice", Prompt: "LeetCode 76: где обновлять ответ, чтобы найти самое короткое хорошее окно?", Options: []string{"после while, как для самого длинного окна", "только при r = len(s) − 1", "внутри while, пока окно хорошее"}, Answer: 2, Explain: "После while окно уже плохое: в нём не хватает символа. Хорошие окна видны только внутри while, перед каждым сжатием. Для s = \"bdab\", t = \"ab\" окно ab появляется внутри while на шаге r = 3. Проверка только в конце пропустит окна, которые кончаются раньше."},
+				{ID: "sw2-shortest", Type: "choice", Prompt: "LeetCode 76: где обновлять ответ, чтобы найти самое короткое хорошее окно?", Options: []string{"после while, как для самого длинного окна", "только при r = len(s) − 1", "внутри while, пока окно хорошее"}, Answer: 2, Explain: "Хорошее окно остаётся хорошим при расширении вправо, поэтому после первого хорошего окна от начала l более поздние концы дадут лишь длиннее: ответ нужно обновлять внутри while, пока окно хорошее. После while окно уже плохое: в нём не хватает символа. Для s = \"bdab\", t = \"ab\" окно ab появляется внутри while на шаге r = 3. Проверка только при r = len(s) − 1 пропустит окна, которые кончаются раньше."},
 				{ID: "sw2-binary-deque", Type: "short", Prompt: "Codeforces 1692E: a = [1, 0, 1, 0, 0, 1], s = 2. Сколько удалений нужно?", Answer: "1", Explain: "Сумма всего Array 3. Самое длинное окно с суммой 2 имеет длину 5: номера 0..4 или 1..5. Ответ 6 − 5 = 1: удалить последний или первый элемент. Ответ 5 - это длина окна, а не число удалений."},
 				{ID: "sw2-missing", Type: "short", Prompt: "Код раздела 5 для s = \"abcab\", t = \"ba\". Сколько раз выполнится l += 1?", Answer: "4", Explain: "На r = 1 окно ab хорошее: l убирает a, окно стало плохим, l = 1. На r = 3 окно bca хорошее: l убирает b, окно стало плохим, l = 2. На r = 4 окно cab хорошее: l убирает c, окно ab ещё хорошее, потом l убирает a, l = 4. Всего 4 шага. Шагов l не больше len(s) = 5."},
 				{ID: "sw2-memory", Type: "choice", Prompt: "Самое длинное окно без повторов в list из n целых чисел, dict счётчиков окна. В list σ разных чисел, и σ может быть до n. Какая дополнительная память?", Options: []string{"O(min(n, σ))", "O(1)", "O(n²)"}, Answer: 0, Explain: "dict хранит по ключу на каждое разное число окна: их не больше n и не больше σ. Для list из n разных чисел это n ключей. O(1) верно только для постоянного небольшого алфавита, например для 95 символов строки LeetCode 3, а здесь σ растёт вместе с n. O(n²) было бы при хранении всех окон."},
@@ -509,16 +506,17 @@ for r, c in enumerate(s):
 			},
 		},
 		{
-			Title:   "Подсчёт окон",
-			Summary: "Чтобы посчитать хорошие Subarray, не выписывайте их. Для каждой правой границы r хорошие начала образуют отрезок: прибавьте его длину. «Ровно K» считаем как «не больше K» минус «не больше K − 1».",
-			Lesson:  lesson3,
+			Title:         "Подсчёт окон",
+			Summary:       "Чтобы посчитать хорошие Subarray, не выписывайте их. Для каждой правой границы r хорошие начала образуют отрезок: прибавьте его длину. «Ровно K» считаем как «не больше K» минус «не больше K − 1».",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 4}, {Set: "sliding-window", Chapter: 1}},
+			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://codeforces.com/problemset/problem/1840/C",
 					Title:      "Ski Resort",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Math", "Sliding Window"},
-					Note:       "Codeforces, рейтинг 1000. Для каждого дня r прибавляем max(0, L − k + 1), где L - число подходящих дней подряд, которые кончаются на r. Время: O(n) на набор, O(Σn) на весь вход. Память: O(1) дополнительно. Ответ до n(n + 1)/2 = 20 000 100 000, больше 32-битного целого. Для 0 3 −2 5 −4 −4 при k = 1 и q = 3 блоки из 3 и 2 дней дают 6 + 3 = 9. Перебор всех отрезков: O(n²).",
+					Note:       "Codeforces, рейтинг 1000. Для каждого дня r прибавляем max(0, L − k + 1), где L - число подходящих дней подряд, которые кончаются на r. Время: O(n) на набор, O(Σn) на весь вход. Память: O(1) дополнительно. Ответ до n(n + 1)/2 = 20 000 100 000, больше 32-битного целого (2³¹ − 1); в Python число растёт само. Для 0 3 −2 5 −4 −4 при k = 1 и q = 3 блоки из 3 и 2 дней дают 6 + 3 = 9. Перебор всех отрезков: O(n²).",
 					Statement: `<p>Дима Ватрушин - учитель математики в школе. За хорошую работу его отправили в отпуск на <code>n</code> дней. Дима давно мечтает поехать на горнолыжный курорт, поэтому он хочет выделить несколько дней подряд и покататься на лыжах. Отпуск требует хорошей подготовки, поэтому Дима поедет только на <code>k</code> дней или больше.</p><p>Дан Array <code>a</code> с прогнозом погоды на курорте: в <code>i</code>-й день температура будет <code>a<sub>i</sub></code> градусов.</p><p>Дима родился в Сибири, поэтому он может поехать в отпуск, только если температура во все дни отпуска не поднимается выше <code>q</code> градусов.</p><p>К сожалению, Дима так увлёкся абстрактной алгеброй, что забыл, как считать. Он просит вас помочь ему и посчитать число способов выбрать даты отпуска на курорте.</p><h3>Входные данные</h3><p>В первой строке записано целое число <code>t</code> (<code>1 ≤ t ≤ 10<sup>4</sup></code>): количество наборов входных данных.</p><p>Дальше идут описания наборов.</p><p>В первой строке набора записаны три целых числа <code>n</code>, <code>k</code>, <code>q</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>, <code>1 ≤ k ≤ n</code>, <code>−10<sup>9</sup> ≤ q ≤ 10<sup>9</sup></code>): длина Array <code>a</code>, наименьшее число дней на курорте и наибольшая удобная для Димы температура.</p><p>Во второй строке набора записаны <code>n</code> целых чисел <code>a<sub>1</sub>, a<sub>2</sub>, a<sub>3</sub>, ..., a<sub>n</sub></code> (<code>−10<sup>9</sup> ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code>): температура на курорте.</p><p>Сумма всех значений <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Выведите <code>t</code> целых чисел. Каждое число - ответ для своего набора: число способов, которыми Дима может выбрать даты отпуска на курорте.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>7
 3 1 15
 -5 0 -10
@@ -596,7 +594,7 @@ Subarray [10, 5, 2] не подходит: его произведение 100 �
 					Title:      "Good Subarrays (Easy Version)",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Sliding Window"},
-					Note:       "Codeforces, рейтинг 1300. Элемент a[r] запрещает начала левее r − a[r] + 1: l = max(l, r − a[r] + 1), прибавляем r − l + 1. Время: O(n) на набор, O(Σn) на весь вход. Память: O(1) дополнительно. Ответ до n(n + 1)/2. Для 2 1 4 3 вклады 1, 1, 2, 3, ответ 7. Перебор отрезков: O(n²).",
+					Note:       "Codeforces, рейтинг 1300. Задача сложнее других задач главы. Элемент a[r] запрещает начала левее r − a[r] + 1: l = max(l, r − a[r] + 1), прибавляем r − l + 1. Время: O(n) на набор, O(Σn) на весь вход. Память: O(1) дополнительно. Ответ до n(n + 1)/2. Для 2 1 4 3 вклады 1, 1, 2, 3, ответ 7. Перебор отрезков: O(n²).",
 					Statement: `<p>Это простая версия задачи. В этой версии нет запросов, и во входе несколько наборов.</p><p>Array <code>b</code> длины <code>m</code> называется хорошим, если для всех <code>i</code> его <code>i</code>-й элемент не меньше <code>i</code>. Другими словами, <code>b</code> хороший тогда и только тогда, когда <code>b<sub>i</sub> ≥ i</code> для всех <code>i</code> (<code>1 ≤ i ≤ m</code>).</p><p>Дан Array <code>a</code> из <code>n</code> целых положительных чисел. Найдите число пар номеров <code>(l, r)</code>, где <code>1 ≤ l ≤ r ≤ n</code>, для которых Array <code>[a<sub>l</sub>, a<sub>l+1</sub>, ..., a<sub>r</sub>]</code> хороший.</p><h3>Входные данные</h3><p>Каждый тест содержит несколько наборов входных данных. В первой строке записано число наборов <code>t</code> (<code>1 ≤ t ≤ 2 · 10<sup>5</sup></code>). Дальше идут описания наборов.</p><p>В первой строке набора записано целое число <code>n</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>): длина Array <code>a</code>.</p><p>Во второй строке набора записаны <code>n</code> целых чисел <code>a<sub>1</sub>, a<sub>2</sub>, ..., a<sub>n</sub></code> через пробел (<code>1 ≤ a<sub>i</sub> ≤ n</code>): Array <code>a</code>.</p><p>Гарантируется, что сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Для каждого набора выведите число подходящих пар номеров.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3
 3
 1 2 3
@@ -748,278 +746,6 @@ for r in range(n):
 							{Label: "не больше 1", Cells: []any{1, 2, 1, 2, 3}, Marked: []int{4}, Dimmed: []int{3}, Window: &[2]int{4, 4}},
 							{Label: "суммы", Cells: []any{12, 5}},
 							{Label: "ровно 2", Cells: []any{7}},
-						}},
-					},
-				},
-			},
-		},
-		{
-			Title:   "Monotonic Deque: Prefix Sum, Dynamic Programming и круг",
-			Summary: "Monotonic Deque из главы о максимуме окна работает с любыми прошлыми значениями: с Prefix Sum и со значениями Dynamic Programming. Окно задаёт, какие прошлые номера ещё можно взять, и может идти по кругу. Deque хранит только лучшие номера.",
-			Lesson:  lesson4,
-			Tasks: []sets.Task{
-				{
-					URL:        "https://codeforces.com/problemset/problem/1744/C",
-					Title:      "Traffic Light",
-					Difficulty: "easy",
-					Topics:     []string{"String", "Sliding Window"},
-					Note:       "Codeforces, рейтинг 1000. Удвоенная строка и проход справа налево с номером ближайшей g. n - длина строки набора. Время: O(n) на набор, O(Σn) на весь вход. Память: O(n) дополнительно для удвоенной строки. Для rggry и r ожидания 1 и 3, ответ 3. Ходьба от каждого места c до g: O(n²).",
-					Statement: `<p>Вы стоите на необычном перекрёстке со странным светофором. У светофора три цвета: красный (r), жёлтый (y) и зелёный (g). Известно, что светофор повторяет свои цвета каждые <code>n</code> секунд, и в <code>i</code>-ю секунду горит цвет <code>s<sub>i</sub></code>.</p><p>Так порядок цветов задаёт строка. Например, если <code>s = "rggry"</code>, светофор работает так: красный, зелёный, зелёный, красный, жёлтый, красный, зелёный, зелёный, красный, жёлтый, ... и так далее.</p><p>Строже: дана строка <code>s<sub>1</sub>, s<sub>2</sub>, ..., s<sub>n</sub></code> длины <code>n</code>. В первую секунду горит цвет <code>s<sub>1</sub></code>, во вторую - <code>s<sub>2</sub></code>, ..., в <code>n</code>-ю секунду горит цвет <code>s<sub>n</sub></code>, в <code>(n + 1)</code>-ю секунду снова горит цвет <code>s<sub>1</sub></code>, и так далее.</p><p>Вам нужно перейти дорогу, а это можно сделать, только когда горит зелёный.</p><p>Вы знаете, какой цвет горит сейчас, но не знаете, какая сейчас секунда. Найдите наименьшее время, через которое вы гарантированно перейдёте дорогу.</p><p>Считайте, что дорогу вы переходите мгновенно.</p><p>Например, при <code>s = "rggry"</code> и текущем цвете r есть два варианта: зелёный загорится через <code>1</code> секунду или через <code>3</code>. Поэтому ответ равен <code>3</code>: через столько секунд вы гарантированно перейдёте дорогу, если сейчас горит r.</p><h3>Входные данные</h3><p>В первой строке записано одно целое число <code>t</code> (<code>1 ≤ t ≤ 10<sup>4</sup></code>): количество наборов входных данных.</p><p>Дальше идут описания наборов.</p><p>В первой строке набора записаны целое число <code>n</code> и символ <code>c</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>, <code>c</code> - один из цветов светофора r, y или g): длина строки <code>s</code> и текущий цвет светофора.</p><p>Во второй строке набора записана строка <code>s</code> длины <code>n</code> из букв r, y и g.</p><p>Гарантируется, что символ g есть в строке <code>s</code> и символ <code>c</code> есть в строке <code>s</code>.</p><p>Гарантируется, что сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Для каждого набора выведите наименьшее число секунд, через которое вы гарантированно перейдёте дорогу.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>6
-5 r
-rggry
-1 g
-g
-3 r
-rrg
-5 y
-yrrgy
-7 r
-rgrgyrg
-9 y
-rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
-0
-2
-4
-1
-4</pre><h3>Примечание</h3><p>Первый набор разобран в условии.</p><p>Во втором наборе горит зелёный, поэтому дорогу можно перейти сразу.</p><p>В третьем наборе, если красный горел во вторую секунду, зелёный придётся ждать одну секунду. Если красный горел в первую секунду, зелёный придётся ждать две секунды.</p><p>В четвёртом наборе дольше всего придётся ждать зелёный, если начать ждать в пятую секунду.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>4</sup></code></li><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code></li><li><code>c</code> - одна из букв r, y и g</li><li><code>s</code> состоит из <code>n</code> букв r, y и g; в <code>s</code> есть g и <code>c</code></li><li>сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
-					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "6\n5 r\nrggry\n1 g\ng\n3 r\nrrg\n5 y\nyrrgy\n7 r\nrgrgyrg\n9 y\nrrrgyyygy\n", Expected: text("3\n0\n2\n4\n1\n4\n")},
-						{Input: "1\n2 r\nrg\n", Expected: text("1\n")},
-						{Input: "1\n4 y\ngyyy\n", Expected: text("3\n")},
-						{Input: "1\n3 r\nrgr\n", Expected: text("2\n")},
-					}},
-				},
-				{
-					URL:        "https://leetcode.com/problems/maximum-sum-circular-subarray/",
-					Number:     number(918),
-					Title:      "Maximum Sum Circular Subarray",
-					Difficulty: "medium",
-					Topics:     []string{"Array", "Prefix Sum", "Monotonic Queue", "Dynamic Programming"},
-					Note:       "Prefix Sum удвоенного Array и Monotonic Deque для минимума p[i] в окне j − n..j − 1. n = len(nums). Время: O(n). Память: O(n) дополнительно: p из 2n + 1 чисел и Deque. Для [5, −3, 5] ответ 10. Kadane's Algorithm даёт O(n) и O(1) памяти, если отдельно проверить случай, когда все числа отрицательные. Перебор начала и длины: O(n²).",
-					Statement: `<p>Дан <strong>круговой Array</strong> целых чисел <code>nums</code> длины <code>n</code>. Верните <em>наибольшую возможную сумму непустого <strong>Subarray</strong></em> <code>nums</code>.</p><p><strong>Круговой Array</strong> - это Array, у которого конец соединён с началом. Строже: следующий элемент после <code>nums[i]</code> - это <code>nums[(i + 1) % n]</code>, а предыдущий элемент перед <code>nums[i]</code> - это <code>nums[(i − 1 + n) % n]</code>.</p><p><strong>Subarray</strong> может взять каждый элемент Array <code>nums</code> не больше одного раза. Строже: для Subarray <code>nums[i], nums[i + 1], ..., nums[j]</code> нет таких <code>i ≤ k1</code>, <code>k2 ≤ j</code>, что <code>k1 % n == k2 % n</code>.</p><p>Метод класса <code>Solution</code>: <code>def maxSubarraySumCircular(self, nums: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,-2,3,-2]
-<strong>Выход:</strong> 3
-<strong>Пояснение:</strong> Subarray [3] имеет наибольшую сумму 3.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [5,-3,5]
-<strong>Выход:</strong> 10
-<strong>Пояснение:</strong> Subarray [5,5] имеет наибольшую сумму 5 + 5 = 10.</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [-3,-2,-3]
-<strong>Выход:</strong> -2
-<strong>Пояснение:</strong> Subarray [-2] имеет наибольшую сумму -2.</pre><h3>Ограничения</h3><ul><li><code>n == nums.length</code></li><li><code>1 ≤ n ≤ 3 · 10<sup>4</sup></code></li><li><code>−3 · 10<sup>4</sup> ≤ nums[i] ≤ 3 · 10<sup>4</sup></code></li></ul>`,
-					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxSubarraySumCircular"}, Cases: []sets.TestCase{
-						{Input: "[[1,-2,3,-2]]", Expected: text("3")},
-						{Input: "[[5,-3,5]]", Expected: text("10")},
-						{Input: "[[-3,-2,-3]]", Expected: text("-2")},
-						{Input: "[[-30000]]", Expected: text("-30000")},
-						{Input: "[[2,-10,3,-10,2]]", Expected: text("4")},
-						{Input: "[[1,1,1]]", Expected: text("3")},
-					}},
-				},
-				{
-					URL:        "https://leetcode.com/problems/jump-game-vi/",
-					Number:     number(1696),
-					Title:      "Jump Game VI",
-					Difficulty: "medium",
-					Topics:     []string{"Array", "Dynamic Programming", "Monotonic Queue"},
-					Note:       "dp[i] = nums[i] + max(dp[i − k..i − 1]); максимум окна даёт Monotonic Deque. n = len(nums). Время: O(n). Память: O(n) для dp и O(min(n, k + 1)) для Deque. Для [1, −1, −2, 4, −7, 3] и k = 2 dp = [1, 0, −1, 4, −3, 7], ответ 7. Перебор k прошлых dp: O(nk).",
-					Statement: `<p>Дан Array целых чисел <code>nums</code> с <strong>индексами от 0</strong> и целое число <code>k</code>.</p><p>Сначала вы стоите на индексе <code>0</code>. За один ход можно прыгнуть вперёд не больше чем на <code>k</code> шагов и не выйти за границы Array. То есть с индекса <code>i</code> можно прыгнуть на любой индекс из отрезка <code>[i + 1, min(n − 1, i + k)]</code> <strong>включительно</strong>.</p><p>Вы хотите попасть на последний индекс Array (индекс <code>n − 1</code>). Ваш <strong>счёт</strong> - это <strong>сумма</strong> всех <code>nums[j]</code> для каждого индекса <code>j</code>, на котором вы побывали.</p><p>Верните <em><strong>наибольший счёт</strong>, который можно получить</em>.</p><p>Метод класса <code>Solution</code>: <code>def maxResult(self, nums: list[int], k: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,-1,-2,4,-7,3], k = 2
-<strong>Выход:</strong> 7
-<strong>Пояснение:</strong> Выберите индексы 0, 1, 3, 5: прыжки дают Subsequence [1,-1,4,3]. Сумма равна 7.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [10,-5,-2,4,0,3], k = 3
-<strong>Выход:</strong> 17
-<strong>Пояснение:</strong> Выберите индексы 0, 3, 5: прыжки дают Subsequence [10,4,3]. Сумма равна 17.</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,-5,-20,4,-1,3,-6,-3], k = 2
-<strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length, k ≤ 10<sup>5</sup></code></li><li><code>−10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li></ul>`,
-					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxResult"}, Cases: []sets.TestCase{
-						{Input: "[[1,-1,-2,4,-7,3],2]", Expected: text("7")},
-						{Input: "[[10,-5,-2,4,0,3],3]", Expected: text("17")},
-						{Input: "[[1,-5,-20,4,-1,3,-6,-3],2]", Expected: text("0")},
-						{Input: "[[5],1]", Expected: text("5")},
-						{Input: "[[1,-1,-1,-1,1],1]", Expected: text("-1")},
-						{Input: "[[1,-5,-5,-5,2],100]", Expected: text("3")},
-					}},
-				},
-				{
-					URL:        "https://codeforces.com/problemset/problem/1941/E",
-					Title:      "Rudolf and k Bridges",
-					Difficulty: "medium",
-					Topics:     []string{"Array", "Dynamic Programming", "Monotonic Queue", "Sliding Window"},
-					Note:       "Codeforces, рейтинг 1600. Для строки dp[j] = a[j] + 1 + min(dp[j − d − 1..j − 1]) с Monotonic Deque, потом окно из k соседних строк. Время: O(n · m) на набор, O(Σ n · m) на весь вход. Память: O(m) для одной строки и O(n) для цен строк. В первом примере цены строк 8, 4 и 8, при k = 1 ответ 4. Перебор прошлых опор: O(m · d) на строку.",
-					Statement: `<p>Бернард любит ходить в гости к Рудольфу, но всегда опаздывает. Дело в том, что Бернарду нужно переправляться через реку на пароме. Рудольф решил помочь другу решить эту задачу.</p><p>Река - это клетчатое поле из <code>n</code> строк и <code>m</code> столбцов. На пересечении <code>i</code>-й строки и <code>j</code>-го столбца записано число <code>a<sub>i,j</sub></code>: глубина в этой клетке. Все клетки первого и последнего столбцов - берега реки, поэтому их глубина равна <code>0</code>.</p><p>Рудольф может выбрать строку <code>(i, 1), (i, 2), ..., (i, m)</code> и построить над ней мост. В каждой клетке строки он может поставить опору моста. Опора в клетке <code>(i, j)</code> стоит <code>a<sub>i,j</sub> + 1</code>. Опоры нужно поставить так, чтобы выполнялись условия:</p><ol><li>опора стоит в клетке <code>(i, 1)</code>;</li><li>опора стоит в клетке <code>(i, m)</code>;</li><li>расстояние между любыми двумя соседними опорами не больше <code>d</code>. Расстояние между опорами <code>(i, j<sub>1</sub>)</code> и <code>(i, j<sub>2</sub>)</code> равно <code>|j<sub>1</sub> − j<sub>2</sub>| − 1</code>.</li></ol><p>Строить только один мост скучно. Поэтому Рудольф решил построить <code>k</code> мостов на соседних строках реки: выбрать некоторое <code>i</code> (<code>1 ≤ i ≤ n − k + 1</code>) и независимо построить мост на каждой из строк <code>i, i + 1, ..., i + k − 1</code>. Помогите Рудольфу сделать общую стоимость установки опор наименьшей.</p><h3>Входные данные</h3><p>В первой строке записано одно целое число <code>t</code> (<code>1 ≤ t ≤ 10<sup>3</sup></code>): количество наборов входных данных. Дальше идут описания наборов.</p><p>В первой строке набора записаны четыре целых числа <code>n</code>, <code>m</code>, <code>k</code> и <code>d</code> (<code>1 ≤ k ≤ n ≤ 100</code>, <code>3 ≤ m ≤ 2 · 10<sup>5</sup></code>, <code>1 ≤ d ≤ m</code>): число строк и число столбцов поля, число мостов и наибольшее расстояние между опорами.</p><p>Дальше идут <code>n</code> строк. В <code>i</code>-й строке записаны <code>m</code> целых чисел <code>a<sub>i,j</sub></code> (<code>0 ≤ a<sub>i,j</sub> ≤ 10<sup>6</sup></code>, <code>a<sub>i,1</sub> = a<sub>i,m</sub> = 0</code>): глубины клеток реки.</p><p>Гарантируется, что сумма <code>n · m</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Для каждого набора выведите одно число: наименьшую общую стоимость установки опор.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>5
-3 11 1 4
-0 1 2 3 4 5 4 3 2 1 0
-0 1 2 3 2 1 2 3 3 2 0
-0 1 2 3 5 5 5 5 5 2 0
-4 4 2 1
-0 3 3 0
-0 2 1 0
-0 1 2 0
-0 3 3 0
-4 5 2 5
-0 1 1 1 0
-0 2 2 2 0
-0 2 1 1 0
-0 3 2 1 0
-1 8 1 1
-0 10 4 8 4 4 2 0
-4 5 3 2
-0 8 4 4 0
-0 3 4 8 0
-0 8 1 10 0
-0 10 1 5 0</pre><p><strong>Выходные данные:</strong></p><pre>4
-8
-4
-15
-14</pre><h3>Примечание</h3><p>В первом наборе выгоднее всего построить мост на второй строке.</p><p>Во втором наборе выгоднее всего построить мосты на второй и третьей строках. Опоры встанут в клетки <code>(2, 3)</code>, <code>(3, 2)</code> и на берегах реки.</p><p>В третьем наборе опоры можно поставить только на берегах реки.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>3</sup></code></li><li><code>1 ≤ k ≤ n ≤ 100</code></li><li><code>3 ≤ m ≤ 2 · 10<sup>5</sup></code></li><li><code>1 ≤ d ≤ m</code></li><li><code>0 ≤ a<sub>i,j</sub> ≤ 10<sup>6</sup></code>, <code>a<sub>i,1</sub> = a<sub>i,m</sub> = 0</code></li><li>сумма <code>n · m</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
-					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "5\n3 11 1 4\n0 1 2 3 4 5 4 3 2 1 0\n0 1 2 3 2 1 2 3 3 2 0\n0 1 2 3 5 5 5 5 5 2 0\n4 4 2 1\n0 3 3 0\n0 2 1 0\n0 1 2 0\n0 3 3 0\n4 5 2 5\n0 1 1 1 0\n0 2 2 2 0\n0 2 1 1 0\n0 3 2 1 0\n1 8 1 1\n0 10 4 8 4 4 2 0\n4 5 3 2\n0 8 4 4 0\n0 3 4 8 0\n0 8 1 10 0\n0 10 1 5 0\n", Expected: text("4\n8\n4\n15\n14\n")},
-						{Input: "1\n1 3 1 1\n0 5 0\n", Expected: text("2\n")},
-						{Input: "1\n1 4 1 1\n0 5 7 0\n", Expected: text("8\n")},
-						{Input: "1\n3 5 2 1\n0 4 1 4 0\n0 1 9 1 0\n0 5 5 5 0\n", Expected: text("10\n")},
-					}},
-				},
-				{
-					URL:        "https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/",
-					Number:     number(862),
-					Title:      "Shortest Subarray with Sum at Least K",
-					Difficulty: "hard",
-					Topics:     []string{"Array", "Prefix Sum", "Monotonic Queue", "Sliding Window"},
-					Note:       "Prefix Sum и Monotonic Deque с возрастающими p: спереди забираем начала с p[j] − p[i] ≥ k, сзади удаляем p ≥ p[j]. n = len(nums). Время: O(n). Память: O(n) дополнительно. Для [2, −1, 2] и k = 3 ответ 3. Шаблон главы 2 ошибается из-за отрицательных чисел; перебор: O(n²).",
-					Statement: `<p>Дан Array целых чисел <code>nums</code> и целое число <code>k</code>. Верните <em>длину самого короткого непустого <strong>Subarray</strong></em> <code>nums</code><em> с суммой не меньше </em><code>k</code>. Если такого <strong>Subarray</strong> нет, верните <code>-1</code>.</p><p><strong>Subarray</strong> - это <strong>непрерывная</strong> часть Array.</p><p>Метод класса <code>Solution</code>: <code>def shortestSubarray(self, nums: list[int], k: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1], k = 1
-<strong>Выход:</strong> 1</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,2], k = 4
-<strong>Выход:</strong> -1</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [2,-1,2], k = 3
-<strong>Выход:</strong> 3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>−10<sup>5</sup> ≤ nums[i] ≤ 10<sup>5</sup></code></li><li><code>1 ≤ k ≤ 10<sup>9</sup></code></li></ul>`,
-					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "shortestSubarray"}, Cases: []sets.TestCase{
-						{Input: "[[1],1]", Expected: text("1")},
-						{Input: "[[1,2],4]", Expected: text("-1")},
-						{Input: "[[2,-1,2],3]", Expected: text("3")},
-						{Input: "[[-1,-1],1]", Expected: text("-1")},
-						{Input: "[[84,-37,32,40,95],167]", Expected: text("3")},
-						{Input: "[[17,85,93,-45,-21],150]", Expected: text("2")},
-					}},
-				},
-			},
-			Cards: []sets.Card{
-				{ID: "sw4-window", Type: "choice", Prompt: "LeetCode 918: в удвоенном Array ищем Subarray с концом j и суммой p[j] − p[i]. Какие начала i разрешены, чтобы каждый элемент круга был взят не больше одного раза?", Options: []string{"0 ≤ i ≤ j − 1", "j − n ≤ i ≤ j − 1", "j − n + 1 ≤ i ≤ j"}, Answer: 1, Explain: "Subarray с номерами i..j − 1 имеет длину j − i, на круге она не больше n: i ≥ j − n. Длина хотя бы 1: i ≤ j − 1. Вариант 0 ≤ i разрешит длину до 2n, и для [1, 1, 1] ответ станет 6 вместо 3. Вариант с i = j даёт пустой Subarray."},
-				{ID: "sw4-prefix", Type: "short", Prompt: "nums = [3, −1, 2], p[0] = 0. Чему равна сумма nums[1..2], посчитанная через p?", Answer: "1", Explain: "p = [0, 3, 2, 4]. Сумма nums[1..2] = p[3] − p[1] = 4 − 3 = 1, то есть −1 + 2. p[2] − p[1] = −1 - это только nums[1]. Одна разность стоит O(1), а p строим один раз за O(n)."},
-				{ID: "sw4-front", Type: "choice", Prompt: "LeetCode 862: почему номер i можно убрать спереди, когда p[j] − p[i] ≥ k?", Options: []string{"p[i] больше всех остальных в Deque", "после этого сумма окна станет отрицательной", "для более поздних j окно с началом i будет длиннее, а ответ для i уже записан"}, Answer: 2, Explain: "Длина j − i растёт вместе с j. Для начала i лучший конец - первый j с суммой ≥ k, его длину мы уже записали. В Deque p возрастают, поэтому p[i] спереди наименьший, а не наибольший. Каждый номер уходит спереди не больше одного раза: все удаления вместе стоят O(n)."},
-				{ID: "sw4-dp", Type: "short", Prompt: "LeetCode 1696: nums = [2, −3, −1, 5], k = 2. Чему равен ответ?", Answer: "6", Explain: "dp[0] = 2. dp[1] = −3 + 2 = −1. dp[2] = −1 + max(2, −1) = 1. dp[3] = 5 + max(−1, 1) = 6. Путь 0, 2, 3: 2 − 1 + 5 = 6. Путь по всем местам даёт 3. Ответ 7 = 2 + 5 был бы при прыжке на 3 места, а k = 2."},
-				{ID: "sw4-kadane", Type: "choice", Prompt: "LeetCode 918, формула max(лучший Subarray, total − худший Subarray) без проверки, total - сумма всех чисел. Что она даст для [−5, −1, −2]?", Options: []string{"0", "−1", "−8"}, Answer: 0, Explain: "total = −8, худший Subarray - весь Array с суммой −8. total − (−8) = 0, это пустой Subarray. Лучший обычный Subarray −1, и max(−1, 0) = 0. Верный ответ −1: если все числа отрицательные, берите лучший обычный Subarray. −8 - это сумма всего Array."},
-				{ID: "sw4-bridge", Type: "short", Prompt: "Codeforces 1941E: строка [0, 3, 1, 2, 0], d = 1. Какова цена моста на этой строке?", Answer: "4", Explain: "dp[0] = 1. dp[1] = 1 + 4 = 5. dp[2] = min(1, 5) + 2 = 3. dp[3] = min(5, 3) + 3 = 6. dp[4] = min(3, 6) + 1 = 4. Опоры в столбцах 0, 2, 4. Если взять окно j − d..j − 1, опоры встанут во все столбцы: 1 + 4 + 2 + 3 + 1 = 11. Расстояние |j1 − j2| − 1 ≤ d разрешает пропустить d столбцов."},
-				{ID: "sw4-sign", Type: "code", Prompt: "LeetCode 862: Deque хранит номера с возрастающими p. Какой знак поставить вместо ___?", Language: "python", Code: `for j in range(len(p)):
-    while dq and p[j] - p[dq[0]] >= k:
-        best = min(best, j - dq.popleft())
-    while dq and p[dq[-1]] ___ p[j]:
-        dq.pop()
-    dq.append(j)`, Options: []string{">=", "<=", "<"}, Answer: 0, Explain: "Номер сзади с p ≥ p[j] хуже начала j: j ближе к будущим концам и даёт не меньшую сумму. После удаления p в Deque возрастают. Со знаком <= уйдут лучшие начала: для [2, −1, 2], k = 3 Deque потеряет номер 0, и код вернёт −1 вместо 3."},
-				{ID: "sw4-circle", Type: "short", Prompt: "Codeforces 1744C: s = \"grr\", горит r. Через сколько секунд можно гарантированно перейти дорогу?", Answer: "2", Explain: "Удвоенная строка grrgrr. От места 1 до g на месте 3 две секунды, от места 2 одна секунда. Гарантия - наибольшее ожидание: 2. Без удвоения после места 2 нет g, и код не найдёт ожидание для r в конце строки."},
-			},
-			Links: []sets.Link{
-				{Title: "Prefix Sum, минимум в окне и Deque", URL: "https://informatics.msk.ru/pluginfile.php/376779/mod_resource/content/0/Linear_algorithms.pdf", Source: "informatics.msk.ru"},
-				{Title: "Kadane's Algorithm и Dynamic Programming", URL: "https://repetitor.1c.ru/informatics/algoritm-poiska-maksimalnoy-podposledovatelnosti/", Source: "1С:Репетитор"},
-				{Title: "Subarray с наибольшей суммой через Prefix Sum", URL: "https://cp-algorithms.com/others/maximum_average_segment.html", Source: "cp-algorithms (англ.)"},
-				{Title: "Maximum Subarray Problem", URL: "https://en.wikipedia.org/wiki/Maximum_subarray_problem", Source: "Википедия (англ.)"},
-			},
-			Figures: []sets.Figure{
-				{
-					ID:    "sw4-circle",
-					Title: "Круг через удвоение: nums = [5, −3, 5]",
-					Frames: []sets.FigureFrame{
-						{Caption: "j = 1: начало i = 0, сумма p[1] − p[0] = 5.", Rows: []sets.FigureRow{
-							{Label: "удвоенный", Cells: []any{5, -3, 5, 5, -3, 5}, Marked: []int{0}},
-							{Label: "p", Cells: []any{0, 5, 2, 7, 12, 9, 14}, Marked: []int{0, 1}, Pointers: &sets.Pointers{{Name: "j", Cell: 1}}, Window: &[2]int{0, 0}},
-							{Label: "Deque номера", Cells: []any{0, 1}},
-							{Label: "лучшая", Cells: []any{5}},
-						}},
-						{Caption: "j = 2: сумма 2 − 0 = 2. p[1] = 5 ≥ p[2] = 2, номер 1 уходит сзади.", Rows: []sets.FigureRow{
-							{Label: "удвоенный", Cells: []any{5, -3, 5, 5, -3, 5}, Marked: []int{0, 1}},
-							{Label: "p", Cells: []any{0, 5, 2, 7, 12, 9, 14}, Marked: []int{0, 2}, Pointers: &sets.Pointers{{Name: "j", Cell: 2}}, Window: &[2]int{0, 1}},
-							{Label: "Deque номера", Cells: []any{0, 2}},
-							{Label: "лучшая", Cells: []any{5}},
-						}},
-						{Caption: "j = 3: окно начал 0..2, минимум p[0] = 0, сумма 7.", Rows: []sets.FigureRow{
-							{Label: "удвоенный", Cells: []any{5, -3, 5, 5, -3, 5}, Marked: []int{0, 1, 2}},
-							{Label: "p", Cells: []any{0, 5, 2, 7, 12, 9, 14}, Marked: []int{0, 3}, Pointers: &sets.Pointers{{Name: "j", Cell: 3}}, Window: &[2]int{0, 2}},
-							{Label: "Deque номера", Cells: []any{0, 2, 3}},
-							{Label: "лучшая", Cells: []any{7}},
-						}},
-						{Caption: "j = 4: номер 0 вне окна 1..3 и уходит спереди. Минимум p[2] = 2, сумма 12 − 2 = 10: это 5 + 5 через конец круга.", Rows: []sets.FigureRow{
-							{Label: "удвоенный", Cells: []any{5, -3, 5, 5, -3, 5}, Marked: []int{2, 3}},
-							{Label: "p", Cells: []any{0, 5, 2, 7, 12, 9, 14}, Marked: []int{2, 4}, Pointers: &sets.Pointers{{Name: "j", Cell: 4}}, Window: &[2]int{1, 3}},
-							{Label: "Deque номера", Cells: []any{2, 3, 4}},
-							{Label: "лучшая", Cells: []any{10}},
-						}},
-						{Caption: "j = 5: сумма 9 − 2 = 7. p[4] = 12 ≥ 9, номер 4 уходит сзади.", Rows: []sets.FigureRow{
-							{Label: "удвоенный", Cells: []any{5, -3, 5, 5, -3, 5}, Marked: []int{2, 3, 4}},
-							{Label: "p", Cells: []any{0, 5, 2, 7, 12, 9, 14}, Marked: []int{2, 5}, Pointers: &sets.Pointers{{Name: "j", Cell: 5}}, Window: &[2]int{2, 4}},
-							{Label: "Deque номера", Cells: []any{2, 3, 5}},
-							{Label: "лучшая", Cells: []any{10}},
-						}},
-						{Caption: "j = 6: номер 2 вне окна 3..5. Минимум p[3] = 7, сумма 7. Ответ 10.", Rows: []sets.FigureRow{
-							{Label: "удвоенный", Cells: []any{5, -3, 5, 5, -3, 5}, Marked: []int{3, 4, 5}},
-							{Label: "p", Cells: []any{0, 5, 2, 7, 12, 9, 14}, Marked: []int{3, 6}, Pointers: &sets.Pointers{{Name: "j", Cell: 6}}, Window: &[2]int{3, 5}},
-							{Label: "Deque номера", Cells: []any{3, 5, 6}},
-							{Label: "лучшая", Cells: []any{10}},
-						}},
-					},
-				},
-				{
-					ID:    "sw4-shortest",
-					Title: "Самый короткий Subarray: nums = [2, −1, 2], k = 3",
-					Frames: []sets.FigureFrame{
-						{Caption: "j = 0: p[0] = 0, Deque [0].", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{2, -1, 2}},
-							{Label: "p", Cells: []any{0, 2, 1, 3}, Marked: []int{0}, Pointers: &sets.Pointers{{Name: "j", Cell: 0}}},
-							{Label: "Deque номера", Cells: []any{0}},
-							{Label: "Deque p", Cells: []any{0}},
-							{Label: "лучшая длина", Cells: []any{"нет"}},
-						}},
-						{Caption: "j = 1: p[1] − p[0] = 2 < 3. p растёт, номер 1 встаёт сзади.", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{2, -1, 2}},
-							{Label: "p", Cells: []any{0, 2, 1, 3}, Marked: []int{1}, Pointers: &sets.Pointers{{Name: "j", Cell: 1}}},
-							{Label: "Deque номера", Cells: []any{0, 1}},
-							{Label: "Deque p", Cells: []any{0, 2}},
-							{Label: "лучшая длина", Cells: []any{"нет"}},
-						}},
-						{Caption: "j = 2: p[1] = 2 ≥ p[2] = 1. Номер 1 уходит сзади: начало 2 не хуже и ближе.", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{2, -1, 2}},
-							{Label: "p", Cells: []any{0, 2, 1, 3}, Marked: []int{2}, Pointers: &sets.Pointers{{Name: "j", Cell: 2}}},
-							{Label: "Deque номера", Cells: []any{0, 2}},
-							{Label: "Deque p", Cells: []any{0, 1}},
-							{Label: "лучшая длина", Cells: []any{"нет"}},
-						}},
-						{Caption: "j = 3: p[3] − p[0] = 3 ≥ 3, длина 3, номер 0 уходит спереди. p[3] − p[2] = 2 < 3. Ответ 3.", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{2, -1, 2}, Marked: []int{0, 1, 2}},
-							{Label: "p", Cells: []any{0, 2, 1, 3}, Marked: []int{3}, Pointers: &sets.Pointers{{Name: "j", Cell: 3}}},
-							{Label: "Deque номера", Cells: []any{2, 3}},
-							{Label: "Deque p", Cells: []any{1, 3}},
-							{Label: "лучшая длина", Cells: []any{3}},
-						}},
-					},
-				},
-				{
-					ID:    "sw4-dp",
-					Title: "Dynamic Programming с Deque: nums = [1, −1, −2, 4, −7, 3], k = 2",
-					Frames: []sets.FigureFrame{
-						{Caption: "i = 1: лучший прошлый dp[0] = 1, dp[1] = −1 + 1 = 0.", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{1, -1, -2, 4, -7, 3}, Marked: []int{1}},
-							{Label: "dp", Cells: []any{1, 0, "", "", "", ""}, Marked: []int{0}, Pointers: &sets.Pointers{{Name: "i", Cell: 1}}, Window: &[2]int{0, 0}},
-							{Label: "Deque номера", Cells: []any{0, 1}},
-						}},
-						{Caption: "i = 2: окно dp[0..1], максимум 1, dp[2] = −2 + 1 = −1.", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{1, -1, -2, 4, -7, 3}, Marked: []int{2}},
-							{Label: "dp", Cells: []any{1, 0, -1, "", "", ""}, Marked: []int{0}, Pointers: &sets.Pointers{{Name: "i", Cell: 2}}, Window: &[2]int{0, 1}},
-							{Label: "Deque номера", Cells: []any{0, 1, 2}},
-						}},
-						{Caption: "i = 3: номер 0 вне окна 1..2 и уходит спереди. dp[3] = 4 + 0 = 4. Номера 2 и 1 уходят сзади: 4 больше.", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{1, -1, -2, 4, -7, 3}, Marked: []int{3}},
-							{Label: "dp", Cells: []any{1, 0, -1, 4, "", ""}, Marked: []int{1}, Pointers: &sets.Pointers{{Name: "i", Cell: 3}}, Window: &[2]int{1, 2}},
-							{Label: "Deque номера", Cells: []any{3}},
-						}},
-						{Caption: "i = 4: dp[4] = −7 + 4 = −3. Deque [3, 4].", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{1, -1, -2, 4, -7, 3}, Marked: []int{4}},
-							{Label: "dp", Cells: []any{1, 0, -1, 4, -3, ""}, Marked: []int{3}, Pointers: &sets.Pointers{{Name: "i", Cell: 4}}, Window: &[2]int{2, 3}},
-							{Label: "Deque номера", Cells: []any{3, 4}},
-						}},
-						{Caption: "i = 5: dp[5] = 3 + 4 = 7. Ответ 7: путь по местам 0, 1, 3, 5.", Rows: []sets.FigureRow{
-							{Label: "nums", Cells: []any{1, -1, -2, 4, -7, 3}, Marked: []int{5}},
-							{Label: "dp", Cells: []any{1, 0, -1, 4, -3, 7}, Marked: []int{3}, Pointers: &sets.Pointers{{Name: "i", Cell: 5}}, Window: &[2]int{3, 4}},
-							{Label: "Deque номера", Cells: []any{5}},
 						}},
 					},
 				},

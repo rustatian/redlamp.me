@@ -555,7 +555,7 @@ ___
 		{
 			Title:         "Dynamic Programming на поддеревьях",
 			Summary:       "Состояние вершины хранит лучший ответ её поддерева. Вы выбираете: взять вершину или пропустить её, какой конец отрезка записать в вершину, какую цепочку вниз продолжить. Две самые длинные цепочки детей дают самый длинный путь через вершину.",
-			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 4}},
+			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 4}, {Set: "heaps-and-queues", Chapter: 5}},
 			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{

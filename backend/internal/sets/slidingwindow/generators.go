@@ -115,37 +115,6 @@ func goodSubarrays(a []int) string {
 	return fmt.Sprintf("%d\n%s\n", len(a), join(a))
 }
 
-// trafficLight writes one test of Codeforces 1744C: n and the current color c, then the colors s.
-func trafficLight(c byte, s string) string {
-	return fmt.Sprintf("%d %c\n%s\n", len(s), c, s)
-}
-
-// randomLight writes one test of Codeforces 1744C with n random colors. One of them is g, and the current color is a random color of s.
-func randomLight(random func() float64, n int) string {
-	s := []byte(word(random, n, "ryg"))
-	s[between(random, 0, n-1)] = 'g'
-	return trafficLight(s[between(random, 0, n-1)], string(s))
-}
-
-// bridges writes one test of Codeforces 1941E: n, m, k and d, then the depths of the n rows.
-func bridges(k, d int, rows [][]int) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "%d %d %d %d\n", len(rows), len(rows[0]), k, d)
-	for _, row := range rows {
-		b.WriteString(join(row) + "\n")
-	}
-	return b.String()
-}
-
-// river returns n rows of m random depths from 0 to deep. The banks in the first and the last column have the depth 0.
-func river(random func() float64, n, m, deep int) [][]int {
-	return from(n, func(int) []int {
-		row := list(random, m, 0, deep)
-		row[0], row[m-1] = 0, 0
-		return row
-	})
-}
-
 // countOnes returns the count of the values 1 in a list of the values 0 and 1.
 func countOnes(a []int) int {
 	return strings.Count(join(a), "1")
@@ -419,96 +388,6 @@ var Generators = map[string]sets.Generator{
 				{list(random, 2e4, 1, 3), 2},
 				{permutation(random, 2e4), 10000},
 				{slices.Repeat([]int{1}, 2e4), 1},
-			},
-		))
-	},
-	"cf-1744-c": func(random func() float64) []string {
-		// Colors r and y, and g at about 1 % of the places.
-		rare := from(2e5, func(int) byte {
-			if random() < 0.01 {
-				return 'g'
-			}
-			return "ry"[between(random, 0, 1)]
-		})
-		return slices.Concat(
-			[]string{"1\n1 g\ng\n", "1\n2 r\ngr\n", "1\n3 y\nygy\n", "1\n5 r\ngrrrr\n"},
-			from(4, func(int) string {
-				return tests(from(100, func(int) string { return randomLight(random, between(random, 1, 30)) }))
-			}),
-			// A walk from each r to the next g makes about 2 · 10^10 steps for one g and n = 2 · 10^5.
-			[]string{
-				tests([]string{trafficLight('r', "g"+strings.Repeat("r", 2e5-1))}),
-				tests([]string{trafficLight('y', string(rare))}),
-				tests(from(1e4, func(int) string { return randomLight(random, 20) })),
-				tests([]string{trafficLight('r', strings.Repeat("r", 2e5-1)+"g")}),
-			},
-		)
-	},
-	"maximum-sum-circular-subarray": func(random func() float64) []string {
-		// Values 1..100 with a block of 1000 values -30 000 in the middle: the best Subarray goes through the end of the circle.
-		wrap := list(random, 3e4, 1, 100)
-		for i := 14500; i < 15500; i++ {
-			wrap[i] = -3e4
-		}
-		return call(slices.Concat(
-			[][]any{{[]int{1}}, {[]int{-1}}, {[]int{0, 0, 0}}, {[]int{30000, 30000, 30000}}},
-			from(4, func(int) []any { return []any{list(random, between(random, 100, 3000), -100, 100)} }),
-			// Each start and each length makes 9 · 10^8 additions for n = 3 · 10^4.
-			[][]any{
-				{list(random, 3e4, -3e4, 3e4)},
-				{slices.Repeat([]int{-3e4}, 3e4)},
-				{wrap},
-				{from(3e4, func(i int) int { return []int{30000, -29999}[i%2] })},
-			},
-		))
-	},
-	"jump-game-vi": func(random func() float64) []string {
-		return call(slices.Concat(
-			[][]any{{[]int{5}, 1}, {[]int{1, 2}, 1}, {[]int{-1, -2}, 1}, {[]int{1, -1, 1}, 5}},
-			from(4, func(int) []any {
-				return []any{list(random, between(random, 100, 3000), -100, 100), between(random, 1, 50)}
-			}),
-			// The maximum of the k last dp values makes 3 749 975 000 reads for n = 10^5 and k = 5 · 10^4.
-			[][]any{
-				{list(random, 1e5, -1e4, 1e4), 50000},
-				{list(random, 1e5, -1e4, 1e4), 100000},
-				{slices.Repeat([]int{-1e4}, 1e5), 3},
-				{list(random, 1e5, -1e4, 1e4), 1},
-			},
-		))
-	},
-	"cf-1941-e": func(random func() float64) []string {
-		medium := func(int) string {
-			return tests(from(20, func(int) string {
-				n, m := between(random, 1, 5), between(random, 3, 50)
-				return bridges(between(random, 1, n), between(random, 1, m), river(random, n, m, 20))
-			}))
-		}
-		return slices.Concat(
-			[]string{"1\n1 3 1 1\n0 0 0\n", "1\n1 3 1 3\n0 7 0\n", "1\n2 4 2 1\n0 1 1 0\n0 1 1 0\n", "1\n3 5 1 5\n0 9 9 9 0\n0 8 8 8 0\n0 7 7 7 0\n"},
-			from(4, medium),
-			// The minimum of the d + 1 last dp values makes about 1.5 · 10^10 reads for m = 2 · 10^5 and d = 10^5.
-			[]string{
-				tests([]string{bridges(1, 1e5, river(random, 1, 2e5, 1e6))}),
-				tests([]string{bridges(50, 1000, river(random, 100, 2000, 1e6))}),
-				tests([]string{bridges(1, 2, river(random, 2, 1e5, 1e6))}),
-				tests(from(1000, func(int) string { return bridges(1, between(random, 1, 100), river(random, 2, 100, 1e6)) })),
-			},
-		)
-	},
-	"shortest-subarray-with-sum-at-least-k": func(random func() float64) []string {
-		return call(slices.Concat(
-			[][]any{{[]int{1}, 2}, {[]int{5}, 5}, {[]int{-5}, 1}, {[]int{1, 1, 1, 1, 1, 1000}, 1000}},
-			from(4, func(int) []any {
-				return []any{list(random, between(random, 100, 3000), -100, 100), between(random, 1, 500)}
-			}),
-			// A check of each pair of borders makes about 5 · 10^9 additions for n = 10^5.
-			[][]any{
-				{list(random, 1e5, -1e5, 1e5), 1000000},
-				{list(random, 1e5, -1e5, 1e5), 1000000000},
-				// The mean value 45 gives a total of about 4.5 · 10^6, so the answer is a long Subarray.
-				{list(random, 1e5, -10, 100), 3000000},
-				{slices.Repeat([]int{1e5}, 1e5), 1000000000},
 			},
 		))
 	},
