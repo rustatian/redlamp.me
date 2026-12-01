@@ -37,7 +37,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "Queue и Deque",
 			Summary:       "Queue сохраняет порядок прихода, Deque поддерживает оба конца. Вы считаете создание контейнера, сдвиги, повороты и шаги Simulation. Формула, счётчики и Josephus Recurrence помогают сократить время и память.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 4}, {Set: "two-pointers", Chapter: 1}},
 			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
@@ -46,7 +46,7 @@ var Set = sets.LearningSet{
 					Title:      "Time Needed to Buy Tickets",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Queue", "Simulation"},
-					Note:       "Simulation хранит номера людей в Deque. n - число людей, b - число продаж до последнего билета человека k. Время: O(n + b), включая создание Deque и b удалений. Память: O(n) дополнительно, ответ O(1). Для [3, 1, 2], k = 0: 6 продаж, 3 возврата, пик 3 номера. Linear Scan суммы min(t[i], T) при i ≤ k и min(t[i], T - 1) после k даёт O(n) времени и O(1) дополнительной памяти; T = t[k] до изменений.",
+					Note:       "Simulation хранит номера людей в Deque. n - число людей, b - число продаж до последнего билета человека k. Время: O(n + b), включая создание Deque и b шагов цикла. Память: O(n) дополнительно на Deque, ответ O(1). Для [3, 1, 2], k = 0 ответ 6. Linear Scan суммы min(t[i], T) при i ≤ k и min(t[i], T − 1) при i > k даёт O(n) времени и O(1) дополнительной памяти; T = t[k] до изменений.",
 					Statement: `<p>В очереди за билетами стоят <code>n</code> человек. Человек <code>0</code> стоит в <strong>начале</strong> очереди, человек <code>n - 1</code> в <strong>конце</strong>.</p><p>Дан Array целых чисел <code>tickets</code> длины <code>n</code>, номера в нём <strong>начинаются с 0</strong>. Человек <code>i</code> хочет купить <code>tickets[i]</code> билетов.</p><p>Покупка одного билета занимает <strong>ровно 1 секунду</strong>. Человек покупает <strong>только 1 билет за раз</strong>. Чтобы купить ещё, он встаёт в <strong>конец</strong> очереди, и это происходит <strong>мгновенно</strong>. Если человеку больше не нужны билеты, он <strong>уходит</strong> из очереди.</p><p>Верните <strong>время</strong>, за которое человек, который <strong>в начале</strong> стоял на месте <strong>k</strong> (номера с 0), купит все свои билеты.</p><p>Метод класса <code>Solution</code>: <code>def timeRequiredToBuy(self, tickets: list[int], k: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> tickets = [2,3,2], k = 2
 <strong>Выход:</strong> 6
 <strong>Пояснение:</strong> человек k выделен жирным.
@@ -78,7 +78,7 @@ var Set = sets.LearningSet{
 					Title:      "Number of Students Unable to Eat Lunch",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Stack", "Queue", "Simulation"},
-					Note:       "После полного круга отказов от верхнего бутерброда остановите Simulation; после выдачи обнулите счётчик отказов. n - число учеников. Время: O(n²) в худшем случае, перед каждой выдачей возможен полный проход. Память: O(n) для Deque, ответ O(1). Для students = [0, 0, 1], sandwiches = [1, 1, 0]: 5 проверок, пик 3 ученика, ответ 2. Два счётчика желаний дают O(n) времени и O(1) дополнительной памяти.",
+					Note:       "После полного круга отказов от верхнего бутерброда остановите Simulation; после выдачи обнулите счётчик отказов. n - число учеников. Время: O(n²) в худшем случае, перед каждой выдачей возможен полный проход. Память: O(n) для Deque, ответ O(1). Для students = [0, 0, 1], sandwiches = [1, 1, 0] ответ 2. Очередь только вращается по кругу, поэтому два счётчика желаний дают O(n) времени и O(1) дополнительной памяти.",
 					Statement: `<p>В школьной столовой на обед дают круглые и квадратные бутерброды. Они обозначены числами <code>0</code> и <code>1</code> соответственно. Все ученики стоят в очереди. Каждый ученик хочет либо квадратный, либо круглый бутерброд.</p><p>Бутербродов в столовой столько же, сколько учеников. Бутерброды лежат <strong>стопкой</strong>. На каждом шаге:</p><ul><li>если ученик в начале очереди <strong>хочет</strong> верхний бутерброд стопки, он <strong>берёт его</strong> и уходит из очереди;</li><li>иначе он <strong>не берёт</strong> бутерброд и встаёт в конец очереди.</li></ul><p>Так продолжается, пока ни один ученик в очереди не хочет верхний бутерброд. Эти ученики остаются без обеда.</p><p>Даны два Array целых чисел <code>students</code> и <code>sandwiches</code>. <code>sandwiches[i]</code> это вид <code>i</code>-го бутерброда в стопке (<code>i = 0</code> это верх стопки). <code>students[j]</code> это бутерброд, который хочет <code>j</code>-й ученик в начальной очереди (<code>j = 0</code> это начало очереди). Верните <em>число учеников, которые останутся без обеда</em>.</p><p>Метод класса <code>Solution</code>: <code>def countStudents(self, students: list[int], sandwiches: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> students = [1,1,0,0], sandwiches = [0,1,0,1]
 <strong>Выход:</strong> 0
 <strong>Пояснение:</strong>
@@ -106,7 +106,7 @@ var Set = sets.LearningSet{
 					Title:      "Permutation Minimization by Deque",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Deque", "Greedy"},
-					Note:       "Codeforces, рейтинг 1000. Greedy сравнивает новое число с d[0] и выбирает конец Deque. n - число элементов одного набора. Время: O(n), n - 1 сравнений и n добавлений. Память: O(1) состояния сверх Deque ответа из O(n) чисел; копия в list добавит O(n). Для [3, 1, 2, 4]: 3 сравнения, ответ [1, 3, 2, 4]. list.insert(0, x) может дать O(n²) сдвигов. Для нескольких наборов сложите время, память считайте по наибольшему набору при обработке по одному.",
+					Note:       "Codeforces, рейтинг 1000. Greedy сравнивает новое число с d[0] и кладёт меньшее в начало, остальные в конец. n - число элементов одного набора. Время: O(n), n − 1 сравнений и n добавлений. Память: O(1) рабочего состояния сверх Deque ответа из n чисел; копия в list добавит O(n). Для [3, 1, 2, 4] ответ [1, 3, 2, 4]. list.insert(0, x) даёт до n(n − 1)/2 сдвигов, O(n²). Для нескольких наборов сложите время, память считайте по наибольшему набору при обработке по одному.",
 					Statement: `<p>Дана Permutation <code>p</code> размера <code>n</code>. Permutation размера <code>n</code> - это Array из <code>n</code> чисел, в котором каждое целое число от <code>1</code> до <code>n</code> встречается ровно один раз. Например, <code>[1, 4, 3, 2]</code> и <code>[4, 2, 1, 3]</code> подходят, а <code>[1, 2, 4]</code> и <code>[1, 2, 2]</code> нет.</p><p>Возьмём пустой Deque. В Deque можно добавлять элементы и в начало, и в конец. Например, в Deque лежит <code>[1, 5, 2]</code>. Если добавить 4 в начало, получится <code>[4, 1, 5, 2]</code>, а если в конец, то <code>[1, 5, 2, 4]</code>.</p><p>Элементы Permutation по очереди кладут в пустой Deque, от <code>p<sub>1</sub></code> до <code>p<sub>n</sub></code>. Перед добавлением каждого элемента можно выбрать, положить его в начало или в конец.</p><p>Например, для <code>p = [3, 1, 2, 4]</code> возможны такие действия:</p><ol><li>положить 3 в конец Deque: <code>[3]</code>;</li><li>положить 1 в начало Deque: <code>[1, 3]</code>;</li><li>положить 2 в конец Deque: <code>[1, 3, 2]</code>;</li><li>положить 4 в конец Deque: <code>[1, 3, 2, 4]</code>.</li></ol><p>Найдите наименьшую последовательность в Lexicographic Order, которая может лежать в Deque после обработки всего входа.</p><p>В Lexicographic Order последовательность <code>[x<sub>1</sub>, x<sub>2</sub>, ..., x<sub>n</sub>]</code> меньше <code>[y<sub>1</sub>, y<sub>2</sub>, ..., y<sub>n</sub>]</code>, если есть такое <code>i ≤ n</code>, что <code>x<sub>1</sub> = y<sub>1</sub></code>, <code>x<sub>2</sub> = y<sub>2</sub></code>, ..., <code>x<sub>i−1</sub> = y<sub>i−1</sub></code> и <code>x<sub>i</sub> &lt; y<sub>i</sub></code>. Другими словами, начало у последовательностей одинаковое (может быть, пустое), а следующий элемент <code>x</code> строго меньше элемента <code>y</code>. Например, <code>[1, 3, 2, 4]</code> меньше <code>[1, 3, 4, 2]</code>: после общего начала <code>[1, 3]</code> в первой идёт 2, а во второй 4.</p><h3>Входные данные</h3><p>В первой строке записано целое число <code>t</code> (<code>1 ≤ t ≤ 1000</code>): количество наборов входных данных.</p><p>Дальше идут <code>t</code> наборов. В первой строке набора записано целое число <code>n</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>): размер Permutation. Во второй строке через пробел записаны <code>n</code> целых чисел <code>p<sub>i</sub></code> (<code>1 ≤ p<sub>i</sub> ≤ n</code>, все <code>p<sub>i</sub></code> разные): элементы Permutation.</p><p>Гарантируется, что сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Выведите <code>t</code> строк, по одной для каждого набора. В строке через пробел выведите <code>n</code> чисел: наименьшую последовательность в Lexicographic Order, которая может получиться в Deque.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>5
 4
 3 1 2 4
@@ -168,7 +168,7 @@ var Set = sets.LearningSet{
 					Title:      "Find the Winner of the Circular Game",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Math", "Recursion", "Queue", "Simulation"},
-					Note:       "Для n друзей Simulation делает rotate(-(k - 1)) и popleft. Пусть d_s = min((k - 1) mod s, s - ((k - 1) mod s)) при длине s. Время: O(n + ∑d_s), s от 2 до n, верхняя оценка O(n²). Память: O(n) для Deque, ответ O(1). При n = 6, k = 3: 5 удалений, сумма d_s = 7, победитель 1. Josephus Recurrence J(1) = 0, J(s) = (J(s - 1) + k) mod s даёт O(n) времени и O(1) памяти при итеративном расчёте; ответ J(n) + 1.",
+					Note:       "Для n друзей Simulation делает rotate(−(k − 1)) и popleft. Пусть t_s = min((k − 1) mod s, s − ((k − 1) mod s)) при длине s. Время: O(n + t_2 + ... + t_n), верхняя оценка O(n²), при постоянном k время O(n). Память: O(n) для Deque, ответ O(1). При n = 6, k = 3 сумма расстояний 7, победитель 1. Josephus Recurrence J(1) = 0, J(s) = (J(s − 1) + k) mod s даёт O(n) времени и O(1) памяти при итеративном расчёте; ответ J(n) + 1.",
 					Statement: `<p>В игре участвуют <code>n</code> друзей. Они сидят по кругу, их номера от <code>1</code> до <code>n</code> <strong>по часовой стрелке</strong>. Точнее: если идти по часовой стрелке от друга <code>i</code>, следующим будет друг <code>i + 1</code> для <code>1 ≤ i &lt; n</code>, а после друга <code>n</code> идёт друг <code>1</code>.</p><p>Правила игры:</p><ol><li><strong>Начните</strong> с друга <code>1</code>.</li><li>Отсчитайте <code>k</code> друзей по часовой стрелке, <strong>включая</strong> друга, с которого начали. Счёт идёт по кругу, и одного друга можно посчитать несколько раз.</li><li>Последний посчитанный друг выходит из круга и проигрывает.</li><li>Если в круге больше одного друга, вернитесь к шагу <code>2</code>. Новый счёт <strong>начинается</strong> с друга, который сидит <strong>сразу по часовой стрелке</strong> после того, кто вышел.</li><li>Иначе последний друг в круге побеждает.</li></ol><p>Даны число друзей <code>n</code> и целое число <code>k</code>. Верните <em>номер победителя</em>.</p><p>Метод класса <code>Solution</code>: <code>def findTheWinner(self, n: int, k: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> n = 5, k = 2
 <strong>Выход:</strong> 3
 <strong>Пояснение:</strong> шаги игры:
@@ -198,7 +198,7 @@ var Set = sets.LearningSet{
 					Title:      "Reveal Cards In Increasing Order",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Queue", "Sorting", "Simulation"},
-					Note:       "Sorting карт и Simulation на Deque номеров мест. n - число карт. Время: O(n log n), включая Sorting; далее n записей ответа, 2n - 1 удалений и n - 1 возвратов номеров. Память: O(n) дополнительно для Deque и Python Sorting; ответ отдельно O(n). Для [1, 2, 3, 4]: 4 записи, 7 popleft, 3 append, пик 4 номера, ответ [1, 3, 2, 4]. list.pop(0) может сделать Simulation квадратичной; обратная Simulation на Deque также требует Sorting.",
+					Note:       "Sorting карт и Simulation на Deque номеров мест 0..n − 1. n - число карт. Время: O(n log n) на Sorting и O(n) на 2n − 1 вызовов popleft и n − 1 вызовов append. Память: O(n) дополнительно для Deque и Sorting; ответ отдельно O(n). Для [1, 2, 3, 4] ответ [1, 3, 2, 4]. list.pop(0) может сделать Simulation квадратичной.",
 					Statement: `<p>Дан Array целых чисел <code>deck</code>. Есть колода карт, на каждой карте записано своё число, и все числа <strong>разные</strong>. На <code>i</code>-й карте записано число <code>deck[i]</code>.</p><p>Карты можно сложить в колоду в любом порядке. Сначала все карты лежат в колоде лицом вниз (закрыты).</p><p>Повторяйте эти шаги, пока все карты не будут открыты:</p><ol><li>Возьмите верхнюю карту колоды, откройте её и уберите из колоды.</li><li>Если в колоде ещё есть карты, положите следующую верхнюю карту вниз колоды.</li><li>Если ещё есть закрытые карты, вернитесь к шагу 1. Иначе остановитесь.</li></ol><p>Верните <em>порядок карт в колоде, при котором карты откроются по возрастанию</em>.</p><p><strong>Обратите внимание:</strong> первое число ответа это верх колоды.</p><p>Метод класса <code>Solution</code>: <code>def deckRevealedIncreasing(self, deck: list[int]) -&gt; list[int]</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> deck = [17,13,11,2,3,5,7]
 <strong>Выход:</strong> [2,13,3,11,5,17,7]
 <strong>Пояснение:</strong>
@@ -224,10 +224,10 @@ var Set = sets.LearningSet{
 				},
 			},
 			Cards: []sets.Card{
-				{ID: "hq1-pop-end", Type: "choice", Prompt: "q = deque([4, 9, 6]). Ученик хочет взять первый элемент Queue и вызывает q.pop(). Что вернёт вызов?", Options: []string{"9", "4", "6"}, Answer: 2, Explain: "pop() берёт с конца: вернёт 6, останется [4, 9]. Для Queue нужен q.popleft(), он вернул бы 4. Оба удаления требуют O(1) времени и рабочего состояния; создание Deque из n элементов требует O(n) времени и памяти. Здесь создано 3 элемента и сделано 1 удаление."},
-				{ID: "hq1-pop-zero", Type: "choice", Prompt: "В list a 200 000 чисел. Цикл вызывает a.pop(0), пока list не опустеет. Сколько сдвигов ссылок он сделает?", Options: []string{"около 10 миллиардов", "около 20 миллиардов", "около 40 миллиардов"}, Answer: 1, Explain: "Сдвигов 199 999 + 199 998 + ... + 0 = 19 999 900 000. Для n элементов это n(n - 1)/2, время O(n²), дополнительная память O(1) сверх входа, если удалённые значения не собирать. Deque делает n вызовов popleft за O(n) без сдвига оставшихся ссылок; построение нового Deque требует O(n) памяти."},
-				{ID: "hq1-middle", Type: "choice", Prompt: "В Deque q находится n чисел. Для какого обращения число шагов растёт линейно с n?", Options: []string{"q[0]", "q[-1]", "q[len(q) // 2]"}, Answer: 2, Explain: "Deque проходит блоки от ближайшего конца до середины: число блоков пропорционально n, время O(n). Чтение концов стоит O(1). Дополнительная память каждого чтения O(1), ответ - одно число. Для доступа к произвольному индексу list даёт O(1); копирование туда всех n элементов стоит O(n) времени и памяти."},
-				{ID: "hq1-empty", Type: "choice", Prompt: "q = deque([3]). Код вызывает q.popleft() два раза подряд. Что даст второй вызов?", Options: []string{"None", "IndexError", "0"}, Answer: 1, Explain: "Первый вызов вернул 3, Deque пуст. Второй вызывает IndexError. Перед удалением проверяйте if q: или while q:. Здесь 2 попытки удаления, пик 1 элемент. Проверка пустоты и удаление требуют O(1) времени и дополнительного состояния."},
+				{ID: "hq1-pop-end", Type: "choice", Prompt: "q = deque([4, 9, 6]). Ученик хочет взять первый элемент Queue и вызывает q.pop(). Что вернёт вызов?", Options: []string{"9", "4", "6"}, Answer: 2, Explain: "pop() берёт с конца: вернёт 6, останется [4, 9]. Для Queue нужен q.popleft(), он вернул бы 4. Оба удаления требуют O(1) времени и дополнительной памяти; создание Deque из n элементов стоит O(n) времени и памяти."},
+				{ID: "hq1-pop-zero", Type: "choice", Prompt: "В list a 200 000 чисел. Цикл вызывает a.pop(0), пока list не опустеет. Сколько сдвигов ссылок он сделает?", Options: []string{"около 10 миллиардов", "около 20 миллиардов", "около 40 миллиардов"}, Answer: 1, Explain: "Сдвигов 199 999 + 199 998 + ... + 0 = 19 999 900 000. Для n элементов это n(n − 1)/2, время O(n²), дополнительная память O(1) сверх входа. Deque делает n вызовов popleft за O(n) без сдвига оставшихся ссылок; построение нового Deque требует O(n) памяти."},
+				{ID: "hq1-middle", Type: "choice", Prompt: "В Deque q находится n чисел. Для какого обращения число шагов растёт линейно с n?", Options: []string{"q[0]", "q[-1]", "q[len(q) // 2]"}, Answer: 2, Explain: "Deque проходит блоки от ближайшего конца до середины: число блоков пропорционально n, время O(n). Чтение концов стоит O(1). Дополнительная память каждого чтения O(1). Для доступа к произвольному индексу list даёт O(1)."},
+				{ID: "hq1-empty", Type: "choice", Prompt: "q = deque([3]). Код вызывает q.popleft() два раза подряд. Что даст второй вызов?", Options: []string{"None", "IndexError", "0"}, Answer: 1, Explain: "Первый вызов вернул 3, Deque пуст. Второй вызывает IndexError. Перед удалением проверяйте if q: или while q:. Проверка пустоты и удаление требуют O(1) времени и дополнительной памяти."},
 				{ID: "hq1-tickets-code", Type: "code", Prompt: "Simulation очереди за билетами, LeetCode 2073. Какая строка стоит на месте ___?", Language: "python", Code: `q = deque(range(len(tickets)))
 time = 0
 while True:
@@ -237,10 +237,10 @@ while True:
     if p == k and tickets[p] == 0:
         return time
     if tickets[p] > 0:
-        ___`, Options: []string{"q.append(p)", "q.appendleft(p)", "q.pop()"}, Answer: 0, Explain: "Человек встаёт в конец: q.append(p). appendleft дал бы человеку 0 купить 3 билета подряд для [3, 1, 2], k = 0, вместо правильных 6 продаж. pop удаляет другого человека. При n людях и b продажах время O(n + b), дополнительная память O(n), ответ O(1). Здесь 6 popleft, 3 append в цикле, пик 3 номера."},
-				{ID: "hq1-lunch", Type: "short", Prompt: "LeetCode 1700. students = [0, 0, 1], sandwiches = [1, 1, 0], верх стопки первый в Array. Сколько учеников останется без обеда?", Answer: "2", Explain: "Два отказа, затем одна выдача оставляют [0, 0]. Следующий бутерброд снова 1. Ещё 2 отказа дают полный круг: остановка, ответ 2. Всего 5 проверок, пик 3 ученика. Simulation требует O(n²) времени в худшем случае и O(n) памяти для n учеников; два счётчика желаний дают O(n) времени и O(1) памяти."},
-				{ID: "hq1-rotate-k", Type: "choice", Prompt: "d = deque([1, 2, 3, 4, 5, 6, 7]). В считалке выбывает каждый четвёртый, счёт начинается с 1. Какой вызов нужен перед d.popleft()?", Options: []string{"d.rotate(-3)", "d.rotate(3)", "d.rotate(-4)"}, Answer: 0, Explain: "rotate(-3) даёт [4, 5, 6, 7, 1, 2, 3], затем popleft удаляет 4. Два других вызова поставили бы первым 5. Для длины s CPython выбирает d = min(r mod s, s - (r mod s)): время O(1 + d), дополнительное состояние O(1). Здесь s = 7, r = -3, d = 3; создание хранит 7 элементов, после удаления живых 6."},
-				{ID: "hq1-reveal", Type: "short", Prompt: "Колода сверху вниз [1, 2, 3, 4, 5]. Открываем верхнюю карту, следующую кладём вниз, и так до конца. Какая карта откроется третьей?", Answer: "5", Explain: "Открыли 1, перенесли 2; открыли 3, перенесли 4; открыли 5. До третьего открытия выполнены 5 popleft и 2 append. Весь порядок: 1, 3, 5, 4, 2. Simulation n карт на Deque стоит O(n) времени и O(n) памяти, пик здесь 5. Если собрать весь порядок, ответ займёт ещё n мест; для третьей карты нужен один результат."},
+        ___`, Options: []string{"q.append(p)", "q.appendleft(p)", "q.pop()"}, Answer: 0, Explain: "Человек встаёт в конец: q.append(p). appendleft дал бы человеку 0 купить 3 билета подряд для [3, 1, 2], k = 0, вместо правильных 6 продаж. pop удаляет другого человека. При n людях и b продажах время O(n + b), дополнительная память O(n)."},
+				{ID: "hq1-lunch", Type: "short", Prompt: "LeetCode 1700. students = [0, 0, 1], sandwiches = [1, 1, 0], верх стопки первый в Array. Сколько учеников останется без обеда?", Answer: "2", Explain: "Два отказа, затем одна выдача оставляют [0, 0]. Следующий бутерброд снова 1. Ещё 2 отказа дают полный круг: остановка, ответ 2. Simulation требует O(n²) времени в худшем случае и O(n) памяти для n учеников; два счётчика желаний дают O(n) времени и O(1) памяти."},
+				{ID: "hq1-rotate-k", Type: "choice", Prompt: "d = deque([1, 2, 3, 4, 5, 6, 7]). В считалке выбывает каждый четвёртый, счёт начинается с 1. Какой вызов нужен перед d.popleft()?", Options: []string{"d.rotate(-3)", "d.rotate(3)", "d.rotate(-4)"}, Answer: 0, Explain: "rotate(-3) даёт [4, 5, 6, 7, 1, 2, 3], затем popleft удаляет 4. Два других вызова поставили бы первым 5. Для длины s CPython берёт остаток a = r mod s и выбирает t = min(a, s − a): здесь s = 7, −3 = 7 · (−1) + 4, поэтому a = 4 и t = min(4, 3) = 3, время O(1 + t), дополнительная память O(1)."},
+				{ID: "hq1-reveal", Type: "short", Prompt: "Колода сверху вниз [1, 2, 3, 4, 5]. Открываем верхнюю карту, следующую кладём вниз, и так до конца. Какая карта откроется третьей?", Answer: "5", Explain: "Открыли 1, перенесли 2; открыли 3, перенесли 4; открыли 5. Весь порядок: 1, 3, 5, 4, 2. Simulation n карт на Deque стоит O(n) времени и O(n) дополнительной памяти."},
 			},
 			Links: []sets.Link{
 				{Title: "Deque и list в Python: стоимость операций", URL: "https://habr.com/ru/companies/vk/articles/700520/", Source: "Хабр"},
@@ -252,9 +252,9 @@ while True:
 			Figures: []sets.Figure{
 				{
 					ID:    "hq1-queue",
-					Title: "Queue и Deque: вызовы и живые элементы",
+					Title: "Queue: вызовы и длина",
 					Frames: []sets.FigureFrame{
-						{Caption: "q.append(5). Один вызов на конце, один живой элемент. Счётчик вызовов не включает создание пустого q.", Rows: []sets.FigureRow{
+						{Caption: "q.append(5). Один вызов на конце, один живой элемент.", Rows: []sets.FigureRow{
 							{Label: "q", Cells: []any{5}, Marked: []int{0}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 0}}},
 							{Label: "вызовы / живых", Cells: []any{1, 1}},
 						}},
@@ -262,29 +262,21 @@ while True:
 							{Label: "q", Cells: []any{5, 8}, Marked: []int{1}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 1}}},
 							{Label: "вызовы / живых", Cells: []any{2, 2}},
 						}},
-						{Caption: "q.append(2). Всего 3 вызова. Достигнут пик q: 3 элемента.", Rows: []sets.FigureRow{
+						{Caption: "q.append(2). Всего 3 вызова, длина 3.", Rows: []sets.FigureRow{
 							{Label: "q", Cells: []any{5, 8, 2}, Marked: []int{2}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 2}}},
 							{Label: "вызовы / живых", Cells: []any{3, 3}},
 						}},
-						{Caption: "q.popleft() вернул 5. Всего 4 вызова, живых элементов 2. Затемнённая ячейка показывает удалённое значение, а не сохранённую ссылку q.", Rows: []sets.FigureRow{
+						{Caption: "q.popleft() вернул 5. Затемнённая ячейка показывает удалённое значение.", Rows: []sets.FigureRow{
 							{Label: "q", Cells: []any{5, 8, 2}, Dimmed: []int{0}, Pointers: &sets.Pointers{{Name: "голова", Cell: 1}, {Name: "хвост", Cell: 2}}},
 							{Label: "вызовы / живых", Cells: []any{4, 2}},
 						}},
-						{Caption: "q.append(7). Всего 5 вызовов, живых элементов 3; пик остаётся 3.", Rows: []sets.FigureRow{
+						{Caption: "q.append(7). Всего 5 вызовов, живых элементов 3.", Rows: []sets.FigureRow{
 							{Label: "q", Cells: []any{8, 2, 7}, Marked: []int{2}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 2}}},
 							{Label: "вызовы / живых", Cells: []any{5, 3}},
 						}},
-						{Caption: "q.popleft() вернул 8. Всего 6 вызовов за O(1) каждый; пик 3 элемента. Вывод: два числа 5 и 8. Для m вызовов время O(m), память O(h), где h - пик длины.", Rows: []sets.FigureRow{
+						{Caption: "q.popleft() вернул 8. Для m вызовов на концах время O(m), дополнительная память O(h), где h - наибольшая длина.", Rows: []sets.FigureRow{
 							{Label: "q", Cells: []any{8, 2, 7}, Dimmed: []int{0}, Pointers: &sets.Pointers{{Name: "голова", Cell: 1}, {Name: "хвост", Cell: 2}}},
 							{Label: "вызовы / живых", Cells: []any{6, 2}},
-						}},
-						{Caption: "Отдельный пример: создание d копирует 3 ссылки. Затем appendleft(1) делает один вызов на конце; длина и пик d равны 4. Создание n элементов стоит O(n) времени и памяти.", Rows: []sets.FigureRow{
-							{Label: "d", Cells: []any{1, 2, 4, 5}, Marked: []int{0}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 3}}},
-							{Label: "вызовы / живых", Cells: []any{1, 4}},
-						}},
-						{Caption: "d.pop() вернул 5. После создания выполнено 2 вызова, в d живых элементов 3, пик 4. Само удаление требует O(1) времени и временного состояния.", Rows: []sets.FigureRow{
-							{Label: "d", Cells: []any{1, 2, 4, 5}, Dimmed: []int{3}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 2}}},
-							{Label: "вызовы / живых", Cells: []any{2, 3}},
 						}},
 					},
 				},
@@ -292,46 +284,60 @@ while True:
 					ID:    "hq1-shift",
 					Title: "list.pop(0): считаем сдвиги ссылок",
 					Frames: []sets.FigureFrame{
-						{Caption: "До удаления входной list содержит 5 ссылок. Сдвигов пока 0. Рабочее состояние удаления O(1), эти 5 входных мест не считаем дополнительной памятью.", Rows: []sets.FigureRow{
+						{Caption: "До удаления входной list содержит 5 ссылок. Сдвигов пока 0.", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{5, 8, 2, 7, 4}, Marked: []int{0}},
 							{Label: "сдвиги / длина", Cells: []any{0, 5}},
 						}},
-						{Caption: "pop(0) вернул 5 и сдвинул 4 ссылки. Удаление всех 5 значений даст 4 + 3 + 2 + 1 = 10 сдвигов. Для n: O(n²) времени, O(1) дополнительной памяти без сбора ответа; для 200 000: 19 999 900 000 сдвигов.", Rows: []sets.FigureRow{
+						{Caption: "pop(0) вернул 5 и сдвинул 4 ссылки на места 0..3. Удаление всех 5 значений даст 4 + 3 + 2 + 1 = 10 сдвигов, для n это n(n − 1)/2 и время O(n²).", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{8, 2, 7, 4}, Marked: []int{0, 1, 2, 3}},
 							{Label: "сдвиги / длина", Cells: []any{4, 4}},
 						}},
 					},
 				},
 				{
-					ID:    "hq1-tickets",
-					Title: "Simulation билетов: 6 продаж, пик 3 номера",
+					ID:    "hq1-deque",
+					Title: "Deque: два конца",
 					Frames: []sets.FigureFrame{
-						{Caption: "tickets = [3, 1, 2], k = 0. Созданы 3 номера. Продажа 1: человек 0 возвращается. Счётчики далее: продажи, append в цикле, живые номера. Пик Queue равен 3; оставшиеся билеты хранятся во входе.", Rows: []sets.FigureRow{
+						{Caption: "Создание d из [2, 4, 5] копирует 3 ссылки за O(n), затем appendleft(1) кладёт 1 в начало за O(1); длина равна 4.", Rows: []sets.FigureRow{
+							{Label: "d", Cells: []any{1, 2, 4, 5}, Marked: []int{0}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 3}}},
+							{Label: "вызовы / живых", Cells: []any{1, 4}},
+						}},
+						{Caption: "d.pop() забирает 5 с конца за O(1); живых элементов 3.", Rows: []sets.FigureRow{
+							{Label: "d", Cells: []any{1, 2, 4, 5}, Dimmed: []int{3}, Pointers: &sets.Pointers{{Name: "голова", Cell: 0}, {Name: "хвост", Cell: 2}}},
+							{Label: "вызовы / живых", Cells: []any{2, 3}},
+						}},
+					},
+				},
+				{
+					ID:    "hq1-tickets",
+					Title: "Simulation билетов: 6 продаж",
+					Frames: []sets.FigureFrame{
+						{Caption: "tickets = [3, 1, 2], k = 0. Созданы 3 номера. Продажа 1: человек 0 возвращается в конец. Счётчики: продажи, append в цикле, длина Queue.", Rows: []sets.FigureRow{
 							{Label: "Queue", Cells: []any{1, 2, 0}, Marked: []int{2}},
 							{Label: "осталось", Cells: []any{1, 2, 2}, Marked: []int{2}},
 							{Label: "счётчики", Cells: []any{1, 1, 3}},
 						}},
-						{Caption: "Продажа 2: человек 1 уходит. Выполнено 2 popleft и 1 append; живых номеров 2.", Rows: []sets.FigureRow{
+						{Caption: "Продажа 2: человек 1 уходит; в Queue 2 номера.", Rows: []sets.FigureRow{
 							{Label: "Queue", Cells: []any{2, 0}, Marked: []int{1}},
 							{Label: "осталось", Cells: []any{2, 2}, Marked: []int{1}},
 							{Label: "счётчики", Cells: []any{2, 1, 2}},
 						}},
-						{Caption: "Продажа 3: человек 2 возвращается. Выполнено 3 popleft и 2 append; живых номеров 2.", Rows: []sets.FigureRow{
+						{Caption: "Продажа 3: человек 2 возвращается; в Queue 2 номера.", Rows: []sets.FigureRow{
 							{Label: "Queue", Cells: []any{0, 2}, Marked: []int{0}},
 							{Label: "осталось", Cells: []any{2, 1}, Marked: []int{0}},
 							{Label: "счётчики", Cells: []any{3, 2, 2}},
 						}},
-						{Caption: "Продажа 4: человек 0 возвращается. Выполнено 4 popleft и 3 append; живых номеров 2.", Rows: []sets.FigureRow{
+						{Caption: "Продажа 4: человек 0 возвращается; в Queue 2 номера.", Rows: []sets.FigureRow{
 							{Label: "Queue", Cells: []any{2, 0}, Marked: []int{1}},
 							{Label: "осталось", Cells: []any{1, 1}, Marked: []int{1}},
 							{Label: "счётчики", Cells: []any{4, 3, 2}},
 						}},
-						{Caption: "Продажа 5: человек 2 уходит. Выполнено 5 popleft и 3 append; живой номер 1.", Rows: []sets.FigureRow{
+						{Caption: "Продажа 5: человек 2 уходит; остался 1 номер.", Rows: []sets.FigureRow{
 							{Label: "Queue", Cells: []any{0}, Marked: []int{0}},
 							{Label: "осталось", Cells: []any{1}, Marked: []int{0}},
 							{Label: "счётчики", Cells: []any{5, 3, 1}},
 						}},
-						{Caption: "Продажа 6: человек 0 закончил. Queue пуст. Итог: 6 popleft, 3 append, пик 3 номера; ответ - одно число 6. Для n людей и b продаж время O(n + b), дополнительная память O(n).", Rows: []sets.FigureRow{
+						{Caption: "Продажа 6: человек 0 закончил, ответ 6. Для n людей и b продаж время O(n + b), дополнительная память O(n).", Rows: []sets.FigureRow{
 							{Label: "Queue", Cells: []any{0}, Dimmed: []int{0}},
 							{Label: "осталось", Cells: []any{0}, Dimmed: []int{0}},
 							{Label: "счётчики", Cells: []any{6, 3, 0}},
@@ -342,15 +348,15 @@ while True:
 					ID:    "hq1-rotate",
 					Title: "Deque: расстояние поворота и длина",
 					Frames: []sets.FigureFrame{
-						{Caption: "Созданы 6 элементов за O(n), n = 6; пик d равен 6. Счёт начинается с 1, выбывает каждый третий. Поворотов и удалений пока нет.", Rows: []sets.FigureRow{
+						{Caption: "Созданы 6 элементов за O(n), n = 6. Счёт начинается с 1, выбывает каждый третий.", Rows: []sets.FigureRow{
 							{Label: "d", Cells: []any{1, 2, 3, 4, 5, 6}, Marked: []int{0, 1}},
 							{Label: "расстояние / живых", Cells: []any{0, 6}},
 						}},
-						{Caption: "rotate(-2): a = (-2) mod 6 = 4, кратчайшее расстояние min(4, 2) = 2. Время O(1 + d), временное состояние O(1). Живых элементов 6; rotate(-8) дал бы то же состояние и то же расстояние.", Rows: []sets.FigureRow{
+						{Caption: "rotate(-2): −2 = 6 · (−1) + 4, поэтому a = 4 и кратчайшее расстояние t = min(4, 2) = 2. Время O(1 + t), дополнительная память O(1).", Rows: []sets.FigureRow{
 							{Label: "d", Cells: []any{3, 4, 5, 6, 1, 2}, Marked: []int{4, 5}},
 							{Label: "расстояние / живых", Cells: []any{2, 6}},
 						}},
-						{Caption: "Один popleft за O(1) убрал 3. Живых элементов 5, пик 6. За всю игру n = 6, k = 3 будут 5 удалений и сумма расстояний 7; останется 1. Simulation хранит O(n) элементов, ответ - один номер.", Rows: []sets.FigureRow{
+						{Caption: "popleft() за O(1) убрал 3; осталось 5 элементов. За всю игру n = 6, k = 3 сумма расстояний равна 7, и победит 1. Simulation занимает O(n) дополнительной памяти.", Rows: []sets.FigureRow{
 							{Label: "d", Cells: []any{3, 4, 5, 6, 1, 2}, Dimmed: []int{0}},
 							{Label: "удалений / живых", Cells: []any{1, 5}},
 						}},
@@ -360,8 +366,8 @@ while True:
 		},
 		{
 			Title:         "Binary Heap: приоритет и стоимость",
-			Summary:       "Min-Heap и Max-Heap выбирают элемент по приоритету. Вы считаете высоту Tree, построение Heapify, обновления и пиковую длину Binary Heap. Пары tuple задают правило равенства, а Min-Heap размера k хранит k лучших.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 2}},
+			Summary:       "Min-Heap и Max-Heap выбирают элемент по приоритету. Вы выводите индексы Tree в list, высоту и стоимость Heapify, работаете с tuple и Min-Heap размера k и доказываете Greedy обменом.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 2}},
 			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
@@ -370,7 +376,7 @@ while True:
 					Title:      "Last Stone Weight",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Heap (Priority Queue)"},
-					Note:       "n - число камней. Min-Heap отрицательных весов выбирает два максимума. Время: O(n log(n + 1)), включая O(n) на копию и Heapify; кругов не больше n - 1. Память: O(n) дополнительно для h, ответ O(1). Для [6, 4, 9, 2]: 6 pop, 3 push, пик 4, ответ 1. Повторный Sorting имеет верхнюю оценку O(n² log(n + 1)) времени и O(n) рабочей памяти. Python 3.14 также поддерживает Max-Heap напрямую.",
+					Note:       "n - число камней. Min-Heap отрицательных весов выбирает два максимума. Время: O(n log(n + 1)), включая O(n) на копию и Heapify; кругов не больше n - 1. Память: O(n) дополнительно для h, ответ O(1). Для [6, 4, 9, 2] ответ 1. Повторный Sorting имеет верхнюю оценку O(n² log(n + 1)) времени и O(n) рабочей памяти. Функции Max-Heap появились только в Python 3.14, поэтому для судей используйте −x.",
 					Statement: `<p>Дан Array целых чисел <code>stones</code>: <code>stones[i]</code> это вес <code>i</code>-го камня.</p><p>Мы играем с камнями. На каждом ходу берём <strong>два самых тяжёлых камня</strong> и разбиваем их друг о друга. Пусть веса этих камней <code>x</code> и <code>y</code>, и <code>x ≤ y</code>. Результат удара:</p><ul><li>если <code>x == y</code>, оба камня разрушаются;</li><li>если <code>x != y</code>, камень веса <code>x</code> разрушается, а камень веса <code>y</code> получает новый вес <code>y - x</code>.</li></ul><p>В конце игры остаётся <strong>не больше одного</strong> камня.</p><p>Верните <em>вес последнего камня</em>. Если камней не осталось, верните <code>0</code>.</p><p>Метод класса <code>Solution</code>: <code>def lastStoneWeight(self, stones: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> stones = [2,7,4,1,8,1]
 <strong>Выход:</strong> 1
 <strong>Пояснение:</strong>
@@ -394,7 +400,7 @@ while True:
 					Title:      "Final Array State After K Multiplication Operations I",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Math", "Heap (Priority Queue)", "Simulation"},
-					Note:       "tuple (число, индекс) сохраняет первое место при равенстве. n - длина nums, t = k - число умножений. Время: O(n + t log(n + 1)) на Heapify и t обновлений. Память: O(n) пар дополнительно; ответ из n чисел можно записывать во входной nums. При n = 5, t = 5: 5 обновлений, пик 5 пар. Linear Scan на каждом шаге делает t(n - 1) сравнений: 20 в примере; O(n + tn) времени с выводом и O(1) рабочего состояния. При t ≤ 10 этот способ проще.",
+					Note:       "tuple (число, индекс) сохраняет первое место при равенстве. n - длина nums, t = k - число умножений. Время: O(n + t log(n + 1)) на Heapify и t замен через heapreplace. Память: O(n) пар дополнительно; ответ из n чисел можно записывать во входной nums. При n = 5, t = 5 ответ [8, 4, 6, 5, 6]. Linear Scan на каждом шаге делает t(n - 1) сравнений: 20 в примере; O(n + tn) времени с выводом и O(1) рабочего состояния. При t ≤ 10 этот способ проще.",
 					Statement: `<p>Даны Array целых чисел <code>nums</code>, целое число <code>k</code> и целое число <code>multiplier</code>.</p><p>Сделайте с <code>nums</code> ровно <code>k</code> операций. Каждая операция:</p><ul><li>Найдите <strong>наименьшее</strong> значение <code>x</code> в <code>nums</code>. Если наименьшее значение встречается несколько раз, выберите то, которое стоит <strong>первым</strong>.</li><li>Замените выбранное значение <code>x</code> на <code>x * multiplier</code>.</li></ul><p>Верните Array <code>nums</code> <em>после всех <code>k</code> операций</em>.</p><p>Метод класса <code>Solution</code>: <code>def getFinalState(self, nums: list[int], k: int, multiplier: int) -&gt; list[int]</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [2,1,3,5,6], k = 5, multiplier = 2
 <strong>Выход:</strong> [8,4,6,5,6]
 <strong>Пояснение:</strong>
@@ -422,7 +428,7 @@ while True:
 					Title:      "Powering the Hero (hard version)",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Greedy", "Heap (Priority Queue)"},
-					Note:       "Codeforces, рейтинг 1100. Max-Heap временно назначает герою наибольший доступный бонус. Обмен назначений сохраняет сумму и даёт допустимый порядок Stack; герой берёт только вершину. n - число карт одного набора. Время: O(n log(n + 1)), каждый бонус входит один раз и выходит не больше раза. Память: O(n) дополнительно, ответ O(1). Для [4, 1, 0, 7, 0, 0]: 3 push, 3 pop, пик 2, сумма 12. Linear Scan для каждого героя может дать O(n²). Sorting всей колоды нарушает доступность бонусов. Для нескольких наборов сложите время; при обработке по одному память зависит от наибольшего n.",
+					Note:       "Codeforces, рейтинг 1100. Max-Heap временно назначает герою наибольший доступный бонус. Обмен назначений сохраняет сумму и даёт допустимый порядок стопки; герой берёт только вершину. n - число карт одного набора. Время: O(n log(n + 1)), каждый бонус входит один раз и выходит не больше одного раза. Память: O(n) дополнительно, ответ O(1). Для [4, 1, 0, 7, 0, 0] сумма 12. Linear Scan для каждого героя может дать O(n²). Sorting всей колоды нарушает доступность бонусов. Для нескольких наборов сложите время; при обработке по одному память зависит от наибольшего n.",
 					Statement: `<p>Это сложная версия задачи. Она отличается от простой только ограничениями на <code>n</code> и <code>t</code>.</p><p>Есть колода из <code>n</code> карт. У каждой карты есть сила. Карты бывают двух видов:</p><ul><li>карта героя: её сила всегда равна 0;</li><li>карта бонуса: её сила всегда положительна.</li></ul><p>С колодой можно делать так:</p><ul><li>взять карту сверху колоды;</li><li>если это карта бонуса, её можно положить на верх своей стопки бонусов или в сброс;</li><li>если это карта героя, к его силе прибавляется сила верхней карты из стопки бонусов (если стопка не пуста). После этого герой входит в вашу армию, а использованный бонус уходит в сброс.</li></ul><p>Соберите такими действиями армию с наибольшей суммарной силой.</p><h3>Входные данные</h3><p>В первой строке записано целое число <code>t</code> (<code>1 ≤ t ≤ 10<sup>4</sup></code>): количество наборов входных данных.</p><p>В первой строке каждого набора записано целое число <code>n</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>): количество карт в колоде.</p><p>Во второй строке набора записаны <code>n</code> целых чисел <code>s<sub>1</sub>, s<sub>2</sub>, ..., s<sub>n</sub></code> (<code>0 ≤ s<sub>i</sub> ≤ 10<sup>9</sup></code>): силы карт сверху вниз.</p><p>Гарантируется, что сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Выведите <code>t</code> чисел, по одному для каждого набора: наибольшую суммарную силу армии.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>5
 5
 3 3 3 0 0
@@ -493,7 +499,7 @@ while True:
 					Title:      "Kth Largest Element in an Array",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Divide and Conquer", "Sorting", "Heap (Priority Queue)", "Quickselect"},
-					Note:       "n - длина nums. Min-Heap размера k хранит k наибольших чисел с повторами. Время: O(n log(k + 1)), по одному посещению каждого числа и до одного обновления. Память: O(k) дополнительно, ответ O(1). Для [7, 2, 9, 4, 6, 1, 8], k = 3: 3 push, 4 сравнения с корнем, 3 замены, пик 3, ответ 7. Sorting требует O(n log n) времени и до O(n) памяти Python. Итеративный Quickselect на месте со случайным выбором опорного элемента требует ожидаемого O(n) времени, O(n²) в худшем случае и O(1) дополнительного состояния.",
+					Note:       "n - длина nums. Min-Heap размера k хранит k наибольших чисел с повторами. Время: O(n log(k + 1)), по одному посещению каждого числа и до одного обновления. Память: O(k) дополнительно, ответ O(1). Для [7, 2, 9, 4, 6, 1, 8], k = 3 ответ 7. Sorting требует O(n log n) времени и до O(n) памяти на копию.",
 					Statement: `<p>Даны Array целых чисел <code>nums</code> и целое число <code>k</code>. Верните <em><code>k</code>-й по величине элемент Array</em>.</p><p>Обратите внимание: нужен <code>k</code>-й по величине элемент в отсортированном порядке, а не <code>k</code>-й среди разных значений.</p><p>Можете ли вы решить задачу без Sorting?</p><p>Метод класса <code>Solution</code>: <code>def findKthLargest(self, nums: list[int], k: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [3,2,1,5,6,4], k = 2
 <strong>Выход:</strong> 5</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [3,2,3,1,2,4,5,5,6], k = 4
 <strong>Выход:</strong> 4</pre><h3>Ограничения</h3><ul><li><code>1 ≤ k ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>-10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li></ul>`,
@@ -512,7 +518,7 @@ while True:
 					Title:      "Top K Frequent Words",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "String", "Trie", "Sorting", "Heap (Priority Queue)", "Bucket Sort", "Counting"},
-					Note:       "Counter, затем Heapify всех пар (-частота, слово) и k удалений. n - число слов, u - разных слов, S - всего символов, L - максимальная длина слова. Время: ожидаемое O(S + uL + kL log(u + 1)); сравнение слов при равной частоте стоит до O(L). При ограниченной L: O(n + u + k log(u + 1)). Память: O(u) рабочих ссылок и счётчиков, ответ отдельно O(k) ссылок. Для [b, a, b, c, a], k = 2: 5 обновлений Counter, 3 пары, 2 pop, ответ [a, b]. Sorting u разных слов после Counting даёт ожидаемое O(S + Lu log(u + 1)) времени и O(u) рабочей памяти; Binary Heap размера k сохраняет O(u) памяти Counter.",
+					Note:       "Counter (dict частот), затем Heapify пар (−частота, слово) и k удалений. n - число слов, u ≤ n - разных слов; длина слова ≤ 10 букв, поэтому сравнение и обращение к dict стоят O(1). Время: ожидаемое O(n + k log(u + 1)), для k ≤ u это не больше O(n + k log(n + 1)). Память: O(u) дополнительно для Counter и h, ответ отдельно O(k) ссылок. Для [b, a, b, c, a], k = 2 ответ [a, b]. Sorting u разных слов после подсчёта частот даёт ожидаемое O(n + u log(u + 1)) времени и O(u) рабочей памяти.",
 					Statement: `<p>Даны Array значений String <code>words</code> и целое число <code>k</code>. Верните <em><code>k</code> самых частых слов</em>.</p><p>Расположите ответ по <strong>частоте</strong> от большей к меньшей. Слова с одинаковой частотой расположите в <strong>Lexicographic Order</strong> (по алфавиту).</p><p>Метод класса <code>Solution</code>: <code>def topKFrequent(self, words: list[str], k: int) -&gt; list[str]</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> words = ["i","love","leetcode","i","love","coding"], k = 2
 <strong>Выход:</strong> ["i","love"]
 <strong>Пояснение:</strong> "i" и "love" это два самых частых слова.
@@ -689,7 +695,7 @@ y = ___`, Options: []string{"-heapq.heappop(h)", "heapq.heappop(h)", "-h.pop()"}
 		{
 			Title:         "Sliding Window и Monotonic Queue",
 			Summary:       "Monotonic Queue через Deque хранит номера кандидатов на максимум. Сравниваем работу и память с Heap, ищем окна с max − min ≤ limit и обновляем сумму вместе с границами Sliding Window.",
-			Prerequisites: []sets.Prerequisite{{Set: "sliding-window", Chapter: 2}, {Set: "sliding-window", Chapter: 3}, {Set: "heaps-and-queues", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 4}, {Set: "sliding-window", Chapter: 2}, {Set: "sliding-window", Chapter: 3}, {Set: "heaps-and-queues", Chapter: 1}},
 			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
@@ -779,7 +785,7 @@ y = ___`, Options: []string{"-heapq.heappop(h)", "heapq.heappop(h)", "-h.pop()"}
 				},
 			},
 			Cards: []sets.Card{
-				{ID: "hq3-heap-stale", Type: "choice", Prompt: "Максимум Sliding Window ищут через heapq: в Heap пары (−x, i). Номер вершины уже вне окна. Что делать, чтобы все шаги вместе стоили O(n log(n + 1))?", Options: []string{"удалить из Heap все пары, которые вышли из окна", "заново вызвать heapify", "удалять вершину, пока её номер вне окна"}, Answer: 2, Explain: "Старые пары ниже вершины пока не влияют на максимум. Каждая пара входит один раз и выходит не больше раза: O(n log(n + 1)) времени и до O(n) живых пар. heapq не имеет метода удаления по индексу исходного Array. Если каждый шаг фильтровать весь Heap и вызывать heapify, хранение O(k), но время O(nk). В отложенном варианте сам Heap может иметь размер n, поэтому один его проход нельзя безусловно оценить как O(k). Один heapify старые пары не удаляет."},
+				{ID: "hq3-heap-stale", Type: "choice", Prompt: "Максимум Sliding Window ищут через heapq: в Heap пары (−x, i). Номер вершины уже вне окна. Что делать, чтобы все шаги вместе стоили O(n log(n + 1))?", Options: []string{"удалить из Heap все пары, которые вышли из окна", "заново вызвать heapify", "удалять вершину, пока её номер вне окна"}, Answer: 2, Explain: "Старые пары ниже вершины не меняют максимум окна: пары текущего окна ещё лежат в Heap. Каждая пара входит один раз и выходит не больше одного раза: O(n log(n + 1)) времени и до O(n) пар в Heap. Фильтровать весь Heap и вызывать heapify на каждом шаге стоит O(nk), а один heapify старые пары не удаляет."},
 				{ID: "hq3-why-drop", Type: "choice", Prompt: "Пришло x, и Monotonic Deque удалил сзади число y ≤ x. Почему y больше не нужен для максимума?", Options: []string{"номер y уже вне окна", "x не меньше y и уйдёт из окна позже", "x стало максимумом окна"}, Answer: 1, Explain: "Пока y в окне, x тоже в окне, потому что x пришло позже. И x не меньше y. Номер y может ещё быть в окне, а x не обязательно максимум: в [9,1,5] число 5 удаляет 1, но максимум 9."},
 				{ID: "hq3-store-index", Type: "choice", Prompt: "Что удобнее хранить в Monotonic Deque?", Options: []string{"номера элементов", "значения элементов", "пары (значение, длина окна)"}, Answer: 0, Explain: "По номеру видно, что элемент вышел из окна: dq[0] <= i − k. Вариант с одними значениями требует сохранять повторы и сравнивать первое значение с уходящим a[i − k]."},
 				{ID: "hq3-front-check", Type: "code", Prompt: "Окно длины k = 2, a = [5,1,2,3]. Изначально dq и res пусты. В проверке спереди стоит знак <. Какое число код запишет в res на шаге i = 2?", Language: "python", Code: `for i, x in enumerate(a):
@@ -1093,7 +1099,7 @@ y = ___`, Options: []string{"-heapq.heappop(h)", "heapq.heappop(h)", "-h.pop()"}
 		{
 			Title:         "Heap и Greedy",
 			Summary:       "Heap выбирает лучшее из доступного сейчас. K-Way Merge, порядок задач, удаление худшего кандидата и выбор k пар: считаем операции, построение структуры, Sorting и память результата.",
-			Prerequisites: []sets.Prerequisite{{Set: "permutations-and-combinations", Chapter: 1}, {Set: "two-pointers", Chapter: 3}, {Set: "heaps-and-queues", Chapter: 2}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 2}, {Set: "two-pointers", Chapter: 3}, {Set: "binary-search", Chapter: 3}, {Set: "heaps-and-queues", Chapter: 2}},
 			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{
@@ -1146,7 +1152,7 @@ y = ___`, Options: []string{"-heapq.heappop(h)", "heapq.heappop(h)", "-h.pop()"}
 					Title:      "Potions (Hard Version)",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Greedy", "Heap (Priority Queue)"},
-					Note:       "Принимайте каждое зелье и добавляйте его в Min-Heap. Если здоровье отрицательно, удалите самое вредное принятое зелье; одного удаления достаточно. n - число зелий. Время: O(n log(n + 1)) в худшем случае, n добавлений и не больше n удалений. Память: O(n) дополнительно; ответ отдельно O(1). Brute Force по маскам с проверкой порядка требует O(n · 2ⁿ) времени.",
+					Note:       "Codeforces, рейтинг 1600. Эта задача сложнее других задач главы. Принимайте каждое зелье и добавляйте его в Min-Heap. Если здоровье отрицательно, удалите самое вредное принятое зелье; одного удаления достаточно. n - число зелий. Время: O(n log(n + 1)) в худшем случае, n добавлений и не больше n удалений. Память: O(n) дополнительно; ответ отдельно O(1). Brute Force по маскам с проверкой порядка требует O(n · 2ⁿ) времени.",
 					Statement: `<p>Это сложная версия задачи с <code>n ≤ 200000</code>. В ряд стоят <code>n</code> зелий. Зелье <code>i</code> меняет здоровье на <code>a<sub>i</sub></code>, в том числе может уменьшить его.</p><p>Здоровье начинается с 0. Вы идёте слева направо. Каждое зелье можно выпить или пропустить. Здоровье всегда должно оставаться неотрицательным. Найдите наибольшее число зелий, которые можно выпить.</p><h3>Входные данные</h3><p>В первой строке целое <code>n</code>. Во второй строке <code>n</code> целых изменений здоровья <code>a<sub>1</sub>, ..., a<sub>n</sub></code>.</p><h3>Выходные данные</h3><p>Выведите наибольшее число принятых зелий.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>6
 4 -4 1 -3 1 -3</pre><p><strong>Выходные данные:</strong></p><pre>5</pre><p><strong>Пояснение:</strong> можно выпить зелья 1, 3, 4, 5 и 6. Здоровье будет 4, 5, 2, 3, 0. Все 6 выпить нельзя.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 200000</code></li><li><code>-10<sup>9</sup> ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
@@ -1569,7 +1575,7 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 					Title:      "Maximum Sum Circular Subarray",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Prefix Sum", "Monotonic Queue", "Dynamic Programming"},
-					Note:       "Prefix Sum удвоенного Array и Monotonic Deque для минимума p[i] в окне j − n..j − 1. n = len(nums). Время: O(n). Память: O(n) дополнительно: p из 2n + 1 чисел и Deque. Для [5, −3, 5] ответ 10. Kadane's Algorithm даёт O(n) и O(1) памяти, если отдельно проверить случай, когда все числа отрицательные. Перебор начала и длины: O(n²).",
+					Note:       "Prefix Sum удвоенного Array и Monotonic Deque для минимума p[i] в окне j − n..j − 1. n = len(nums). Время: O(n). Память: O(n) дополнительно: p из 2n + 1 чисел и Deque. Для [5, −3, 5] ответ 10. Перебор начала и длины: O(n²).",
 					Statement: `<p>Дан <strong>круговой Array</strong> целых чисел <code>nums</code> длины <code>n</code>. Верните <em>наибольшую возможную сумму непустого <strong>Subarray</strong></em> <code>nums</code>.</p><p><strong>Круговой Array</strong> - это Array, у которого конец соединён с началом. Строже: следующий элемент после <code>nums[i]</code> - это <code>nums[(i + 1) % n]</code>, а предыдущий элемент перед <code>nums[i]</code> - это <code>nums[(i − 1 + n) % n]</code>.</p><p><strong>Subarray</strong> может взять каждый элемент Array <code>nums</code> не больше одного раза. Строже: для Subarray <code>nums[i], nums[i + 1], ..., nums[j]</code> нет таких <code>i ≤ k1</code>, <code>k2 ≤ j</code>, что <code>k1 % n == k2 % n</code>.</p><p>Метод класса <code>Solution</code>: <code>def maxSubarraySumCircular(self, nums: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,-2,3,-2]
 <strong>Выход:</strong> 3
 <strong>Пояснение:</strong> Subarray [3] имеет наибольшую сумму 3.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [5,-3,5]
@@ -1613,7 +1619,7 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 					Title:      "Rudolf and k Bridges",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Dynamic Programming", "Monotonic Queue", "Sliding Window"},
-					Note:       "Codeforces, рейтинг 1600. Для строки dp[j] = a[j] + 1 + min(dp[j − d − 1..j − 1]) с Monotonic Deque, потом окно из k соседних строк. Время: O(n · m) на набор, O(Σ n · m) на весь вход. Память: O(m) для одной строки и O(n) для цен строк. В первом примере цены строк 8, 4 и 8, при k = 1 ответ 4. Перебор прошлых опор: O(m · d) на строку.",
+					Note:       "Codeforces, рейтинг 1600. Эта задача сложнее других задач главы. Для строки сетки dp[j] = a[j] + 1 + min(dp[j − d − 1..j − 1]) с Monotonic Deque, потом окно из k соседних строк сетки. Время: O(n · m) на набор, O(Σ n · m) на весь вход. Память: O(m) для одной строки сетки и O(n) для цен строк сетки. В первом примере цены строк сетки 8, 4 и 8, при k = 1 ответ 4. Перебор прошлых опор: O(m · d) на строку сетки.",
 					Statement: `<p>Бернард любит ходить в гости к Рудольфу, но всегда опаздывает. Дело в том, что Бернарду нужно переправляться через реку на пароме. Рудольф решил помочь другу решить эту задачу.</p><p>Река - это клетчатое поле из <code>n</code> строк и <code>m</code> столбцов. На пересечении <code>i</code>-й строки и <code>j</code>-го столбца записано число <code>a<sub>i,j</sub></code>: глубина в этой клетке. Все клетки первого и последнего столбцов - берега реки, поэтому их глубина равна <code>0</code>.</p><p>Рудольф может выбрать строку <code>(i, 1), (i, 2), ..., (i, m)</code> и построить над ней мост. В каждой клетке строки он может поставить опору моста. Опора в клетке <code>(i, j)</code> стоит <code>a<sub>i,j</sub> + 1</code>. Опоры нужно поставить так, чтобы выполнялись условия:</p><ol><li>опора стоит в клетке <code>(i, 1)</code>;</li><li>опора стоит в клетке <code>(i, m)</code>;</li><li>расстояние между любыми двумя соседними опорами не больше <code>d</code>. Расстояние между опорами <code>(i, j<sub>1</sub>)</code> и <code>(i, j<sub>2</sub>)</code> равно <code>|j<sub>1</sub> − j<sub>2</sub>| − 1</code>.</li></ol><p>Строить только один мост скучно. Поэтому Рудольф решил построить <code>k</code> мостов на соседних строках реки: выбрать некоторое <code>i</code> (<code>1 ≤ i ≤ n − k + 1</code>) и независимо построить мост на каждой из строк <code>i, i + 1, ..., i + k − 1</code>. Помогите Рудольфу сделать общую стоимость установки опор наименьшей.</p><h3>Входные данные</h3><p>В первой строке записано одно целое число <code>t</code> (<code>1 ≤ t ≤ 10<sup>3</sup></code>): количество наборов входных данных. Дальше идут описания наборов.</p><p>В первой строке набора записаны четыре целых числа <code>n</code>, <code>m</code>, <code>k</code> и <code>d</code> (<code>1 ≤ k ≤ n ≤ 100</code>, <code>3 ≤ m ≤ 2 · 10<sup>5</sup></code>, <code>1 ≤ d ≤ m</code>): число строк и число столбцов поля, число мостов и наибольшее расстояние между опорами.</p><p>Дальше идут <code>n</code> строк. В <code>i</code>-й строке записаны <code>m</code> целых чисел <code>a<sub>i,j</sub></code> (<code>0 ≤ a<sub>i,j</sub> ≤ 10<sup>6</sup></code>, <code>a<sub>i,1</sub> = a<sub>i,m</sub> = 0</code>): глубины клеток реки.</p><p>Гарантируется, что сумма <code>n · m</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Для каждого набора выведите одно число: наименьшую общую стоимость установки опор.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>5
 3 11 1 4
 0 1 2 3 4 5 4 3 2 1 0
@@ -1673,7 +1679,7 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 				{ID: "sw4-prefix", Type: "short", Prompt: "nums = [3, −1, 2], p[0] = 0. Чему равна сумма nums[1..2], посчитанная через p?", Answer: "1", Explain: "p = [0, 3, 2, 4]. Сумма nums[1..2] = p[3] − p[1] = 4 − 3 = 1, то есть −1 + 2. p[2] − p[1] = −1 - это только nums[1]. Одна разность стоит O(1), а p строим один раз за O(n)."},
 				{ID: "sw4-front", Type: "choice", Prompt: "LeetCode 862: почему номер i можно убрать спереди, когда p[j] − p[i] ≥ k?", Options: []string{"p[i] больше всех остальных в Deque", "после этого сумма окна станет отрицательной", "для более поздних j окно с началом i будет длиннее, а ответ для i уже записан"}, Answer: 2, Explain: "Длина j − i растёт вместе с j. Для начала i лучший конец - первый j с суммой ≥ k, его длину мы уже записали. В Deque p возрастают, поэтому p[i] спереди наименьший, а не наибольший. Каждый номер уходит спереди не больше одного раза: все удаления вместе стоят O(n)."},
 				{ID: "sw4-dp", Type: "short", Prompt: "LeetCode 1696: nums = [2, −3, −1, 5], k = 2. Чему равен ответ?", Answer: "6", Explain: "dp[0] = 2. dp[1] = −3 + 2 = −1. dp[2] = −1 + max(2, −1) = 1. dp[3] = 5 + max(−1, 1) = 6. Путь 0, 2, 3: 2 − 1 + 5 = 6. Путь по всем местам даёт 3. Ответ 7 = 2 + 5 был бы при прыжке на 3 места, а k = 2."},
-				{ID: "sw4-kadane", Type: "choice", Prompt: "LeetCode 918, формула max(лучший Subarray, total − худший Subarray) без проверки, total - сумма всех чисел. Что она даст для [−5, −1, −2]?", Options: []string{"0", "−1", "−8"}, Answer: 0, Explain: "total = −8, худший Subarray - весь Array с суммой −8. total − (−8) = 0, это пустой Subarray. Лучший обычный Subarray −1, и max(−1, 0) = 0. Верный ответ −1: если все числа отрицательные, берите лучший обычный Subarray. −8 - это сумма всего Array."},
+				{ID: "sw4-kadane", Type: "choice", Prompt: "LeetCode 918: код с Prefix Sum и Deque начинает с best = 0 вместо best = nums[0]. Что он вернёт для [−5, −1, −2]?", Options: []string{"0", "−1", "−8"}, Answer: 0, Explain: "Каждый непустой Subarray имеет отрицательную сумму, и наибольшая сумма равна −1. Если начать с best = 0, максимум max(0, −1) оставит 0 (сумму пустого Subarray, а он запрещён). Если начать с best = nums[0] = −5, на шаге j = 2 ответ обновится до −1. −8 - это сумма всего Array."},
 				{ID: "sw4-bridge", Type: "short", Prompt: "Codeforces 1941E: строка [0, 3, 1, 2, 0], d = 1. Какова цена моста на этой строке?", Answer: "4", Explain: "dp[0] = 1. dp[1] = 1 + 4 = 5. dp[2] = min(1, 5) + 2 = 3. dp[3] = min(5, 3) + 3 = 6. dp[4] = min(3, 6) + 1 = 4. Опоры в столбцах 0, 2, 4. Если взять окно j − d..j − 1, опоры встанут во все столбцы: 1 + 4 + 2 + 3 + 1 = 11. Расстояние |j1 − j2| − 1 ≤ d разрешает пропустить d столбцов."},
 				{ID: "sw4-sign", Type: "code", Prompt: "LeetCode 862: Deque хранит номера с возрастающими p. Какой знак поставить вместо ___?", Language: "python", Code: `for j in range(len(p)):
     while dq and p[j] - p[dq[0]] >= k:
@@ -1685,7 +1691,7 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 			},
 			Links: []sets.Link{
 				{Title: "Prefix Sum, минимум в окне и Deque", URL: "https://informatics.msk.ru/pluginfile.php/376779/mod_resource/content/0/Linear_algorithms.pdf", Source: "informatics.msk.ru"},
-				{Title: "Kadane's Algorithm и Dynamic Programming", URL: "https://repetitor.1c.ru/informatics/algoritm-poiska-maksimalnoy-podposledovatelnosti/", Source: "1С:Репетитор"},
+				{Title: "Dynamic Programming на примерах", URL: "https://brestprog.by/topics/dp/", Source: "brestprog"},
 				{Title: "Subarray с наибольшей суммой через Prefix Sum", URL: "https://cp-algorithms.com/others/maximum_average_segment.html", Source: "cp-algorithms (англ.)"},
 				{Title: "Maximum Subarray Problem", URL: "https://en.wikipedia.org/wiki/Maximum_subarray_problem", Source: "Википедия (англ.)"},
 			},
