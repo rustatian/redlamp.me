@@ -46,7 +46,7 @@ test('desktop shell renders under CloudFront CSP with zero scrollbars and clean 
 	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: 0');
 	await expect(page.locator('#taskbar-penalties')).toHaveAttribute('data-state', 'ok');
 	const icons = page.locator('.desktop-icons button[data-desktop-icon] > span');
-	await expect(icons).toHaveText(['Тетрадь LeetCode', 'Word Ladder', 'Простые множители', 'Игры', 'Сапёр', 'Косынка', 'SkiFree']);
+	await expect(icons).toHaveText(['Тетрадь LeetCode', 'Word Ladder', 'Простые множители', 'Winamp', 'Игры', 'Сапёр', 'Косынка', 'SkiFree']);
 	await expect(page.locator('.w95-window[data-open="true"]')).toHaveCount(0);
 	expect(await page.evaluate(() => ({
 		noXScroll: document.documentElement.scrollWidth <= window.innerWidth,

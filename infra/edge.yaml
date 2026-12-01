@@ -128,7 +128,7 @@ Resources:
             ReferrerPolicy: strict-origin-when-cross-origin
             Override: true
           ContentSecurityPolicy:
-            ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'sha256-1GOicOQF/o0nG3IbWXawTtJCb4EDiN5S1a5fkTswx3w='; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'self'; frame-ancestors 'self'; style-src 'self' https://fonts.googleapis.com"
+            ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'sha256-1GOicOQF/o0nG3IbWXawTtJCb4EDiN5S1a5fkTswx3w='; img-src 'self' data:; media-src 'self' blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'self'; frame-ancestors 'self'; style-src 'self' https://fonts.googleapis.com"
             Override: true
         CustomHeadersConfig:
           Items:

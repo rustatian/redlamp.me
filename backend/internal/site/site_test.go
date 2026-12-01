@@ -21,6 +21,9 @@ func TestInlineThemeScriptMatchesCloudFrontCSP(t *testing.T) {
 	if !strings.Contains(string(edgeBytes), wantHash) {
 		t.Fatalf("infra/edge.yaml CSP does not contain %s", wantHash)
 	}
+	if !strings.Contains(string(edgeBytes), "media-src 'self' blob:") {
+		t.Fatalf("infra/edge.yaml SiteHeadersPolicy CSP missing media-src 'self' blob: for Winamp audio")
+	}
 }
 
 func TestBuild(t *testing.T) {
@@ -97,6 +100,8 @@ func TestBuild(t *testing.T) {
 				`data-game="solitaire"`,
 				`id="win-skifree"`,
 				`data-game="skifree"`,
+				`id="win-winamp"`,
+				`data-game="winamp"`,
 				`id="win-penalties"`,
 				`id="taskbar-penalties"`,
 				`id="win-about"`,
@@ -111,7 +116,7 @@ func TestBuild(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read assets dir: %v", err)
 			}
-			for _, prefix := range []string{"win95-", "app-", "favicon-", "minesweeper-", "solitaire-", "skifree-"} {
+			for _, prefix := range []string{"win95-", "app-", "favicon-", "minesweeper-", "solitaire-", "skifree-", "winamp-"} {
 				found := false
 				for _, entry := range assets {
 					if strings.HasPrefix(entry.Name(), prefix) {

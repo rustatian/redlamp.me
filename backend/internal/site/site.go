@@ -37,6 +37,7 @@ type AssetPaths struct {
 	Minesweeper string
 	Solitaire   string
 	SkiFree     string
+	Winamp      string
 }
 
 type pageData struct {
@@ -97,6 +98,10 @@ func Build(opts Options) error {
 	if err != nil {
 		return err
 	}
+	winampPath, err := writeHashedAsset("assets/winamp.js", "winamp", ".js", assetsDir)
+	if err != nil {
+		return err
+	}
 
 	base := pageData{
 		ThemeScript: template.JS(InlineThemeScript),
@@ -107,6 +112,7 @@ func Build(opts Options) error {
 			Minesweeper: minePath,
 			Solitaire:   solPath,
 			SkiFree:     skiPath,
+			Winamp:      winampPath,
 		},
 		Version: opts.Version,
 		Year:    now.Year(),
