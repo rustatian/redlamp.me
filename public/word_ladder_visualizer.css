@@ -1,0 +1,39 @@
+:root { --muted: #aaaac4; }
+header { flex-wrap: wrap; }
+header h1 { color: #b8b0f7; }
+.main { flex: none; }
+.canvas-wrap { min-width: 0; min-height: 560px; }
+canvas { position: absolute; inset: 0; }
+input { min-width: 0; }
+.add-word { margin-top: 10px; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.section-label { text-transform: none; letter-spacing: normal; font-size: 0.85rem; }
+.chip .remove { padding: 2px 4px; background: transparent; font-size: 0.85rem; }
+.result-meta { color: var(--muted); }
+.legend-dot-default { background: #3a3a5c; border: 2px solid #6060a0; }
+.legend-dot-end { background: #1e3a2e; border: 2px solid #5cf7a2; }
+.legend-dot-path { background: #2a1e3a; border: 2px solid #7c6af7; }
+.legend-dot-visited { background: #2a1e1e; border: 2px solid #f75c7c; }
+:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; }
+.learning { width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px 32px 48px; line-height: 1.65; }
+.learning h2 { font-size: 1.3rem; }
+.learning h3 { font-size: 1.05rem; margin-bottom: 12px; }
+.learning p { margin: 12px 0; }
+.learning code { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+.stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 36px; margin: 24px 0; }
+.stage { min-width: 0; border-top: 1px solid var(--border); padding-top: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+caption { text-align: left; color: var(--muted); padding: 8px 0; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+th { font-weight: 400; }
+td { text-align: right; font-family: 'JetBrains Mono', monospace; }
+summary { cursor: pointer; color: var(--accent2); }
+@media (max-width: 700px) {
+  header { padding: 20px; }
+  .main { flex-direction: column; }
+  .sidebar { width: 100%; min-width: 0; border-right: 0; }
+  .canvas-wrap { flex: none; min-height: 380px; border-block: 1px solid var(--border); }
+  .learning { padding: 24px 20px; }
+  .stages { grid-template-columns: 1fr; }
+  .hint { right: 12px; font-size: 0.65rem; }
+}

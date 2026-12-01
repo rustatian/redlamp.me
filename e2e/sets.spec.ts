@@ -138,7 +138,7 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 	}));
 	for (const header of headers) {
 		expect(header.backgroundImage).not.toBe('none');
-		expect(header.color).toBe('rgb(0, 0, 0)');
+		expect(header.color).toBe('rgb(244, 247, 251)');
 		expect(header.fontSize).toBe(headers[0].fontSize);
 		expect(header.fontWeight).toBe(headers[0].fontWeight);
 	}
@@ -496,9 +496,9 @@ test('steps through a lesson figure', async ({ page }) => {
 	const one = page.locator('figure').filter({ hasText: single.title });
 	await expect(one.getByRole('img')).toHaveAccessibleName(single.frames[0].caption);
 	await expect(one.getByRole('button')).toHaveCount(0);
-	// A cell has the face color of the theme: #3c3c3c in the dark theme, #c0c0c0 in the light theme.
+	// A cell has the face color of the theme: #2b2f36 in the dark theme, #c0c0c0 in the light theme.
 	const cell = one.locator('rect').first(), fill = () => cell.evaluate(rect => getComputedStyle(rect).fill);
-	await expect.poll(fill).toBe('rgb(60, 60, 60)');
+	await expect.poll(fill).toBe('rgb(43, 47, 54)');
 	await page.getByRole('button', { name: 'Светлая тема', exact: true }).click();
 	await expect.poll(fill).toBe('rgb(192, 192, 192)');
 });

@@ -75,6 +75,8 @@ func TestRoutesWithoutSession(t *testing.T) {
 		{name: "cross-origin write to the login page", method: "POST", path: "/leetcode/login", origin: "https://other.example", wantStatus: 403, wantType: "application/json", wantBody: forbidden},
 		{name: "write from the public origin passes the origin check", method: "POST", path: "/leetcode/api/problems", origin: publicOrigin, wantStatus: 401, wantType: "application/json", wantBody: unauthorized},
 		{name: "write to the login page", method: "POST", path: "/leetcode/login", origin: publicOrigin, wantStatus: 405, wantType: "application/json", wantAllow: "GET, HEAD", wantBody: notAllowed},
+		{name: "write to penalties", method: "POST", path: "/leetcode/api/penalties", origin: publicOrigin, wantStatus: 405, wantType: "application/json", wantAllow: "GET, HEAD", wantBody: notAllowed},
+		{name: "cross-origin write to penalties", method: "POST", path: "/leetcode/api/penalties", origin: "https://other.example", wantStatus: 403, wantType: "application/json", wantBody: forbidden},
 		{name: "write to a page", method: "DELETE", path: "/leetcode/problems", origin: publicOrigin, wantStatus: 405, wantType: "application/json", wantAllow: "GET, HEAD", wantBody: notAllowed},
 		{name: "asset path", method: "GET", path: "/leetcode/assets/main.js", wantStatus: 404, outside: true},
 		{name: "public site path", method: "GET", path: "/", wantStatus: 404, outside: true},

@@ -442,6 +442,63 @@ func TestGameRecordsTheVisitDay(t *testing.T) {
 	}
 }
 
+func TestPenalties(t *testing.T) {
+	firstVisit := gameDay(-3)
+	tests := []struct {
+		name       string
+		method     string
+		role       string
+		seed       bool
+		wantLate   int64
+		wantMissed int64
+		wantVisits []string
+	}{
+		{name: "anonymous request on empty database", method: http.MethodGet, role: "", seed: false, wantLate: 0, wantMissed: 0, wantVisits: nil},
+		{name: "anonymous request counts late non-cancelled tasks and missed days without recording a visit", method: http.MethodGet, role: "", seed: true, wantLate: 1, wantMissed: 2, wantVisits: []string{firstVisit}},
+		{name: "student request reads penalties without recording today as a visit", method: http.MethodGet, role: "student", seed: true, wantLate: 1, wantMissed: 2, wantVisits: []string{firstVisit}},
+		{name: "anonymous HEAD request succeeds with empty body", method: http.MethodHead, role: "", seed: true, wantLate: 0, wantMissed: 0, wantVisits: []string{firstVisit}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pool := database(t)
+			s := newServerWithSets(t, pool, goldenSets(t))
+			if tt.seed {
+				hwID, lateProblem, cancelledProblem := newID(), newID(), newID()
+				exec(t, pool, gameInsertBundle, hwID, "2020-01-01")
+				exec(t, pool, gameInsertProblem, lateProblem, "late-prob", "easy", nil)
+				exec(t, pool, gameInsertProblem, cancelledProblem, "cancelled-prob", "easy", nil)
+				exec(t, pool, gameInsertTask, newID(), hwID, lateProblem, "assigned", "2019-12-20T00:00:00.000Z")
+				exec(t, pool, gameInsertTask, newID(), hwID, cancelledProblem, "cancelled", "2019-12-20T00:00:00.000Z")
+				exec(t, pool, "INSERT INTO visits (day) VALUES ($1)", firstVisit)
+			}
+			cookie := ""
+			if tt.role != "" {
+				cookie = loginAs(t, s, tt.role)
+			}
+			w := request(t, s, "/penalties", tt.method, nil, cookie)
+			if w.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200, body = %s", w.Code, w.Body.String())
+			}
+			if got := w.Header().Get("Content-Type"); got != "application/json" {
+				t.Errorf("Content-Type = %q, want application/json", got)
+			}
+			if tt.method == http.MethodHead {
+				if body := w.Body.String(); body != "" {
+					t.Errorf("HEAD body = %q, want empty", body)
+				}
+			} else {
+				got := decode[penalties](t, w)
+				if got.Late != tt.wantLate || got.Missed != tt.wantMissed {
+					t.Errorf("penalties = %+v, want late=%d missed=%d", got, tt.wantLate, tt.wantMissed)
+				}
+			}
+			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day ORDER BY day),'{}') FROM visits"); !slices.Equal(days, tt.wantVisits) {
+				t.Errorf("visits = %v, want %v", days, tt.wantVisits)
+			}
+		})
+	}
+}
+
 // Earned badges stay after edits.
 func TestGameKeepsTheOnTimeAward(t *testing.T) {
 	// An empty dueDate is null.

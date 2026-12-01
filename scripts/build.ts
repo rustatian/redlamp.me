@@ -1,8 +1,8 @@
-import { cp, rm } from 'node:fs/promises';
+import { cp } from 'node:fs/promises';
 
 const { version } = await Bun.file('package.json').json() as { version: string };
-await rm('dist', { recursive: true, force: true });
-await cp('public', 'dist', { recursive: true });
+const sitegen = Bun.spawnSync(['go', 'run', './cmd/sitegen', '-out', '../dist', '-public', '../public', '-version', version], { cwd: 'backend', stdout: 'inherit', stderr: 'inherit' });
+if (sitegen.exitCode !== 0) throw new Error(`sitegen failed with exit code ${sitegen.exitCode}`);
 const result = await Bun.build({
 	entrypoints: ['web/main.tsx', 'web/style.css', 'web/python.worker.ts', 'web/math.ts'],
 	outdir: 'dist/leetcode/assets',

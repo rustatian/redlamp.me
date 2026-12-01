@@ -4,12 +4,14 @@ on:
   push:
     paths:
       - backend/**
+      - infra/edge.yaml
       - shared/answers.cases.json
       - web/harness.py
       - .github/workflows/backend.yml
   pull_request:
     paths:
       - backend/**
+      - infra/edge.yaml
       - shared/answers.cases.json
       - web/harness.py
       - .github/workflows/backend.yml

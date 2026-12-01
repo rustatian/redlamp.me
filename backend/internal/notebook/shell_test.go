@@ -38,7 +38,7 @@ func TestRenderShell(t *testing.T) {
 				t.Fatalf("Content-Security-Policy = %q, want a style nonce", policy)
 			}
 			nonce := match[1]
-			if want := "default-src 'self'; script-src 'self'; style-src 'self' 'nonce-" + nonce + "'; connect-src 'self'; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"; policy != want {
+			if want := "default-src 'self'; script-src 'self'; style-src 'self' 'nonce-" + nonce + "'; connect-src 'self'; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"; policy != want {
 				t.Errorf("Content-Security-Policy = %q, want %q", policy, want)
 			}
 			want := `<!doctype html>

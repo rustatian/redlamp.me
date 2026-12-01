@@ -63,7 +63,7 @@ for (const row of navigation) {
 		const inactive = await labelSize(homework);
 		expect(inactive.contained).toBe(true);
 		await homework.hover();
-		await expect(homework).toHaveCSS('background-color', row.theme === 'light' ? 'rgb(207, 207, 207)' : 'rgb(68, 68, 68)');
+		await expect(homework).toHaveCSS('background-color', row.theme === 'light' ? 'rgb(223, 223, 223)' : 'rgb(58, 64, 75)');
 		await nav.getByRole('link', { name: 'Задачи', exact: true }).focus();
 		await page.keyboard.press('Tab');
 		await expect(homework).toBeFocused();
@@ -72,7 +72,7 @@ for (const row of navigation) {
 		await expect(page).toHaveURL('/leetcode/homework');
 		await expect(homework).toHaveAttribute('aria-current', 'page');
 		await expect(homework).toHaveCSS('font-weight', '700');
-		await expect(homework).toHaveCSS('background-color', 'rgb(243, 128, 32)');
+		await expect(homework).toHaveCSS('background-color', row.theme === 'light' ? 'rgb(0, 0, 128)' : 'rgb(20, 47, 99)');
 		await expect(homework).toHaveCSS('outline-style', 'dotted');
 		await expect(homework.locator('svg')).toBeVisible();
 		const active = await labelSize(homework);

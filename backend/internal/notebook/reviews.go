@@ -455,6 +455,31 @@ type badge struct {
 	Earned bool   `json:"earned"`
 }
 
+// penalties is the answer of GET /leetcode/api/penalties.
+type penalties struct {
+	Late   int64 `json:"late"`
+	Missed int64 `json:"missed"`
+}
+
+const (
+	// lateTasksSQL counts non-cancelled homework tasks past due_date ($1 is UTC today) with no timely completion or submission.
+	lateTasksSQL = "SELECT count(*) FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.state<>'cancelled' AND h.due_date<$1 AND substr(t.created_at,1,10)<=h.due_date AND (t.completed_at IS NULL OR substr(t.completed_at,1,10)>h.due_date) AND NOT EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id AND substr(s.created_at,1,10)<=h.due_date)"
+	// missedDaysSQL counts UTC calendar days without a visit from the first visit through yesterday ($1 is UTC today).
+	missedDaysSQL = "SELECT coalesce(($1::text::date-min(day)::date)-coalesce(sum(CASE WHEN day<$1 THEN 1 ELSE 0 END),0),0)::bigint FROM visits"
+)
+
+func (s *Server) handlePenalties(w http.ResponseWriter, r *http.Request) error {
+	if err := methods(r, http.MethodGet, http.MethodHead); err != nil {
+		return err
+	}
+	today := s.now().UTC().Format(time.DateOnly)
+	var result penalties
+	if err := s.db.QueryRow(r.Context(), "SELECT ("+lateTasksSQL+"),("+missedDaysSQL+")", today).Scan(&result.Late, &result.Missed); err != nil {
+		return err
+	}
+	return writeJSON(w, r, http.StatusOK, result)
+}
+
 // game is the answer of GET /leetcode/api/game.
 type game struct {
 	XP          int64   `json:"xp"`
@@ -539,7 +564,7 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 			"(SELECT count(*) FROM card_answers WHERE correct=1)+(SELECT coalesce(sum(best),0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed=1 GROUP BY deck) decks),"+
 			"(SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed=total AND total>0),"+
 			"(SELECT coalesce(sum(least(fails,3)),0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed<total GROUP BY problem_id,run_on) days),"+
-			"(SELECT count(*) FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.state<>'cancelled' AND h.due_date<$1 AND substr(t.created_at,1,10)<=h.due_date AND (t.completed_at IS NULL OR substr(t.completed_at,1,10)>h.due_date) AND NOT EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id AND substr(s.created_at,1,10)<=h.due_date)),"+
+			"("+lateTasksSQL+"),"+
 			"("+onTimeSQL+"),"+
 			"(SELECT count(*) FROM test_runs r WHERE r.passed=r.total AND r.total>0 AND r.created_at=(SELECT min(created_at) FROM test_runs WHERE problem_id=r.problem_id)),"+
 			count("p.slug LIKE 'cf-%'")+" FROM problems p WHERE "+solvedSQL, today).

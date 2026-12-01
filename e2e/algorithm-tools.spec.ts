@@ -1,17 +1,17 @@
 import { test, expect } from './fixtures';
 
 const graphCases = [
-	{ name: 'short Word Ladder', button: 'short', graph: ['7', '9', '3', '21', '63', '18'], layout: ['300', '6300', '5400', '2100'], path: ['hit', 'hot', 'dot', 'dog', 'cog'] },
-	{ name: 'long Word Ladder', button: 'long', graph: ['20', '36', '3', '190', '570', '72'], layout: ['300', '57000', '21600', '6000'], path: ['cat', 'cap', 'cop', 'cog'] },
+	{ name: 'short Word Ladder', button: 'Короткий набор', graph: ['7', '9', '3', '21', '63', '18'], layout: ['300', '6300', '5400', '2100'], path: ['hit', 'hot', 'dot', 'dog', 'cog'] },
+	{ name: 'long Word Ladder', button: 'Длинный набор', graph: ['20', '36', '3', '190', '570', '72'], layout: ['300', '57000', '21600', '6000'], path: ['cat', 'cap', 'cop', 'cog'] },
 ];
 
 for (const c of graphCases) {
 	test(`counts Graph construction and layout for ${c.name}`, async ({ page }) => {
 		await page.goto('/word_ladder_visualizer');
-		await page.locator(`button[onclick="loadExample('${c.button}')"]`).click();
+		await page.getByRole('button', { name: c.button, exact: true }).click();
 		await expect(page.locator('#graphCounts td')).toHaveText(c.graph);
 		await expect(page.locator('#layoutCounts td')).toHaveText(c.layout);
-		await page.locator('button[onclick="runBFS()"]').click();
+		await page.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
 		await expect(page.locator('#resultBox .path-step')).toHaveText(c.path);
 		await expect(page.locator('#drawCounts td').first()).toHaveText(c.graph[1]);
 		await expect(page.locator('#drawCounts td').nth(1)).toHaveText(c.graph[0]);
@@ -37,7 +37,7 @@ for (const c of bfsCases) {
 		}
 		await page.locator('#beginWord').fill(c.start);
 		await page.locator('#endWord').fill(c.end);
-		await page.locator('button[onclick="runBFS()"]').click();
+		await page.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
 		await expect(page.locator('#bfsCounts td')).toHaveText(c.counts);
 		await expect(page.locator('#resultBox .path-step')).toHaveText(c.path);
 		if (!c.path.length) await expect(page.locator('#resultBox')).toContainText('Путь не найден');
@@ -52,7 +52,7 @@ test('clears BFS evidence when the Graph changes or an endpoint is absent', asyn
 	await expect(page.locator('#bfsCounts td')).toHaveCount(0);
 	await expect(page.locator('#resultBox .path-step')).toHaveCount(0);
 	await page.locator('#endWord').fill('zzz');
-	await page.locator('button[onclick="runBFS()"]').click();
+	await page.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
 	await expect(page.locator('#resultBox')).toContainText('Оба слова должны быть в списке');
 	await expect(page.locator('#bfsCounts td')).toHaveCount(0);
 });
@@ -111,7 +111,7 @@ test('recomputes counts from history and keeps one row per input', async ({ page
 	await expect(page.locator('#operationCounts td')).toHaveText(['1', '4', '2']);
 	await expect(page.locator('.history-item')).toHaveCount(2);
 	await expect(page.locator('.h-num').first()).toHaveText('12');
-	await page.locator('button[onclick="clearHistory()"]').click();
+	await page.getByRole('button', { name: 'Очистить', exact: true }).click();
 	await expect(page.locator('#historyCard')).toBeHidden();
 	await expect(page.locator('#operationCounts td')).toHaveText(['1', '4', '2']);
 });
@@ -129,8 +129,8 @@ for (const c of reflowCases) {
 		await page.goto(c.url);
 		if (c.url.includes('primefactorization')) await page.getByRole('button', { name: '998244353', exact: true }).click();
 		else {
-			await page.locator('button[onclick="loadExample(\'long\')"]').click();
-			await page.locator('button[onclick="runBFS()"]').click();
+			await page.getByRole('button', { name: 'Длинный набор', exact: true }).click();
+			await page.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
 			const edgePixels = await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
 				const { width, height } = canvas;
 				const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;

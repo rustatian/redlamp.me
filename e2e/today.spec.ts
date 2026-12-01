@@ -85,19 +85,30 @@ test('student sees the level and the earned badge after an accepted attempt', as
 	expect((await chip.boundingBox())!.width).toBe(96);
 });
 
-test('shows the late tasks in the level card', async ({ page, db, notebook }) => {
+test('shows the late tasks in the desktop taskbar and not in the level card', async ({ page, db, notebook }) => {
 	const { taskId } = await addTask(db, notebook.problem.id, 'assigned', '2020-01-01');
 	await db.query("UPDATE homework_tasks SET created_at='2019-12-01T00:00:00.000Z' WHERE id=$1", [taskId]);
 	await page.goto('/leetcode');
-	await expect(page.getByText('Просрочено: 1 (−15 XP каждое)', { exact: true })).toBeVisible();
+	await expect(page.getByText('Просрочено: 1 (−15 XP каждое)', { exact: true })).toHaveCount(0);
+	await page.goto('/');
+	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: ДЗ 1 · Дни 0');
+	await page.locator('#taskbar-penalties').click();
+	await expect(page.locator('#penalties-late')).toHaveText('1 (−15 XP)');
+	await expect(page.locator('#penalties-total-xp')).toHaveText('−15 XP');
 });
 
-test('shows the missed days in the level card', async ({ page, db, notebook }) => {
+test('shows the missed days in the desktop taskbar and not in the level card', async ({ page, db, notebook }) => {
 	void notebook;
-	// The first visit was 3 UTC days ago. The page load records today, so the 2 days between are missed.
+	// The first visit was 3 UTC days ago. Opening the desktop reads /penalties without recording today,
+	// and visiting /leetcode records today, leaving 2 missed days between.
 	await db.query("INSERT INTO visits (day) VALUES (to_char((now() AT TIME ZONE 'UTC')::date - 3, 'YYYY-MM-DD'))");
 	await page.goto('/leetcode');
-	await expect(page.getByText('Пропущено дней: 2 (−5 XP каждый)', { exact: true })).toBeVisible();
+	await expect(page.getByText('Пропущено дней: 2 (−5 XP каждый)', { exact: true })).toHaveCount(0);
+	await page.goto('/');
+	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: ДЗ 0 · Дни 2');
+	await page.locator('#taskbar-penalties').click();
+	await expect(page.locator('#penalties-missed')).toHaveText('2 (−10 XP)');
+	await expect(page.locator('#penalties-total-xp')).toHaveText('−10 XP');
 });
 
 const picks = [
