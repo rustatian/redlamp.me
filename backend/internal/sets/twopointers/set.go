@@ -284,7 +284,7 @@ return ops`, Options: []string{"[1, 4, 1], k = 5", "[4, 1, 4], k = 5", "[4, 1, 1
 		{
 			Title:         "Читатель и писатель",
 			Summary:       "Указатели read и write идут в одну сторону и меняют Array на месте. Вы доказываете write ≤ read и сохранение порядка, а Dutch National Flag раскладывает 0, 1 и 2 за один проход.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}},
 			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
@@ -759,7 +759,7 @@ res += [i] * (len(b) - j)`, Options: []string{"[2, 3]", "[3, 4]", "[1, 3]", "[3]
 		{
 			Title:         "Карта Two Pointers",
 			Summary:       "Выбираем форму Two Pointers и проверяем два условия: указатели не возвращаются, и каждый ход доказан. Two Sum с dict, Sliding Window, пары в отрезке сумм и 3Sum.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 3}, {Set: "two-pointers", Chapter: 1}, {Set: "two-pointers", Chapter: 2}, {Set: "two-pointers", Chapter: 3}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 3}, {Set: "two-pointers", Chapter: 1}, {Set: "two-pointers", Chapter: 2}},
 			Lesson:        lesson4,
 			Tasks: []sets.Task{
 				{

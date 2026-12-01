@@ -132,6 +132,16 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 	await expect(nodes.getByRole('heading', { level: 3 })).toHaveText(content.map(set => set.title));
 	// The card of each lecture starts with its group.
 	await expect(nodes.locator('article > :first-child')).toHaveText(content.map(set => set.group));
+	const headers = await nodes.locator('article > :first-child').evaluateAll(elements => elements.map(element => {
+		const style = getComputedStyle(element);
+		return { backgroundImage: style.backgroundImage, color: style.color, fontSize: style.fontSize, fontWeight: style.fontWeight };
+	}));
+	for (const header of headers) {
+		expect(header.backgroundImage).not.toBe('none');
+		expect(header.color).toBe('rgb(0, 0, 0)');
+		expect(header.fontSize).toBe(headers[0].fontSize);
+		expect(header.fontWeight).toBe(headers[0].fontWeight);
+	}
 	// The first lecture of each group has the group heading.
 	await expect(page.locator('main h2')).toHaveText(['Основа', 'Комбинаторика', 'Указатели, префиксы и поиск', 'Окна и очереди', 'Остатки', 'Tree и Dynamic Programming']);
 	for (const [i, set] of content.entries()) await expect(nodes.nth(i).getByRole('link', { name: set.title, exact: true })).toHaveAttribute('href', `/leetcode/sets/${set.slug}`);

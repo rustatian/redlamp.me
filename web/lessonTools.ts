@@ -17,7 +17,7 @@ export function watchSelection(root: RefObject<HTMLElement | null>, explain: (te
 	const press = (e: PointerEvent) => { pressing = e.target === button; };
 	const key = (e: KeyboardEvent) => { if (picked && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } };
 	const select = () => {
-		const sel = getSelection(), text = sel?.rangeCount && root.current?.contains(sel.getRangeAt(0).commonAncestorContainer) ? selected(sel).replace(/\s+/g, ' ').trim() : '';
+		const sel = getSelection(), text = sel?.rangeCount && !sel.isCollapsed && root.current?.contains(sel.getRangeAt(0).commonAncestorContainer) ? selected(sel).replace(/\s+/g, ' ').trim() : '';
 		if (!text || document.activeElement?.closest('input,textarea,select,[contenteditable]')) { if (!pressing) hide(); return; }
 		picked = text.slice(0, 2000);
 		const r = sel!.getRangeAt(0).getBoundingClientRect(), gap = matchMedia('(pointer: coarse)').matches ? 32 : 8;
@@ -36,6 +36,7 @@ export function watchSelection(root: RefObject<HTMLElement | null>, explain: (te
 // The text of a selection. A formula gives its full TeX source, also for a selection of a part of it: the text of its rendered copies has the letters in a mixed order.
 // The text of a copy has the text that the page hides and no space between blocks, so the copy loses the sample runs and the closed hints, and each block gets a space.
 function selected(sel: Selection): string {
+	if (!sel.rangeCount || sel.isCollapsed) return '';
 	const range = sel.getRangeAt(0).cloneRange(), formula = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest('.katex');
 	const start = formula(range.startContainer), end = formula(range.endContainer);
 	if (start) range.setStartBefore(start);
@@ -45,6 +46,7 @@ function selected(sel: Selection): string {
 	copy.querySelectorAll('.katex').forEach(e => e.replaceWith(tex(e)));
 	copy.querySelectorAll('.sample, details:not([open]) > :not(summary)').forEach(e => e.remove());
 	copy.querySelectorAll('h2, h3, p, li, th, td, caption, summary, pre').forEach(e => e.append(' '));
+	copy.querySelectorAll('br').forEach(e => e.replaceWith(' '));
 	return copy.textContent ?? '';
 }
 

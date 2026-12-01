@@ -43,7 +43,7 @@ var Set = sets.LearningSet{
 					Title:      "Binary Search",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Binary Search"},
-					Note:       "Binary Search держит индекс target, если он есть, в отрезке [lo, hi]. n = len(nums). Время: O(log n), не больше ⌊log₂ n⌋ + 1 проверок середины, для n = 10⁴ это 14. Память: O(1) дополнительно: lo, hi, mid; ответ O(1). Linear Scan даёт O(n), до 10⁴ сравнений. Для [−1, 0, 3, 5, 9, 12] и 9: a[mid] = 3 и 9, ответ 4.",
+					Note:       "Binary Search держит индекс target, если он есть, в отрезке [lo, hi]. n = len(nums). Время: O(log n), не больше ⌊log₂ n⌋ + 1 проверок середины, для n = 10⁴ это 14. Память: O(1) дополнительно: lo, hi, mid; ответ O(1). Linear Scan даёт O(n), до 10⁴ сравнений. Для [−1, 0, 3, 5, 9, 12] и 9: nums[mid] = 3 и 9, ответ 4.",
 					Statement: `<p>Дан Array целых чисел <code>nums</code>, упорядоченный по возрастанию, и целое число <code>target</code>. Напишите функцию, которая ищет <code>target</code> в <code>nums</code>. Если <code>target</code> есть в <code>nums</code>, верните его индекс. Иначе верните <code>-1</code>.</p><p>Нужен алгоритм со временем <code>O(log n)</code>.</p><p>Метод класса <code>Solution</code>: <code>def search(self, nums: list[int], target: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [-1,0,3,5,9,12], target = 9
 <strong>Выход:</strong> 4
 <strong>Пояснение:</strong> 9 есть в nums, его индекс 4.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [-1,0,3,5,9,12], target = 2
@@ -217,7 +217,7 @@ return -1`, Options: []string{"lo = mid", "lo = mid + 1", "hi = mid + 1"}, Answe
 		{
 			Title:         "Lower Bound, Upper Bound и bisect",
 			Summary:       "Часто нужно не само число, а граница: первая позиция, где условие начинает выполняться. Lower Bound и Upper Bound находят её за O(log n), а модуль bisect делает это в Python. Вы считаете числа в отрезке, отвечаете на много запросов и ищете номер группы по Prefix Sum.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "prefix-sums", Chapter: 1}, {Set: "binary-search", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "prefix-sums", Chapter: 1}},
 			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
@@ -226,7 +226,7 @@ return -1`, Options: []string{"lo = mid", "lo = mid + 1", "hi = mid + 1"}, Answe
 					Title:      "Search Insert Position",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Binary Search"},
-					Note:       "Ответ - Lower Bound: первый индекс i с nums[i] ≥ target, или n, если такого нет. n = len(nums). Время: O(log n), не больше 14 проверок для n = 10⁴. Память: O(1) дополнительно, ответ O(1). bisect_left(nums, target) делает то же. Linear Scan делает до 10⁴ сравнений. Для [1, 3, 5, 6] и 2: a[mid] = 5, 3, 1, ответ 1.",
+					Note:       "Ответ - Lower Bound: первый индекс i с nums[i] ≥ target, или n, если такого нет. n = len(nums). Время: O(log n), не больше 14 проверок для n = 10⁴. Память: O(1) дополнительно, ответ O(1). bisect_left(nums, target) делает то же. Linear Scan делает до 10⁴ сравнений. Для [1, 3, 5, 6] и 2: nums[mid] = 5, 3, 1, ответ 1.",
 					Statement: `<p>Дан упорядоченный Array из разных целых чисел и число <code>target</code>. Если <code>target</code> есть в Array, верните его индекс. Если нет, верните индекс, на котором он стоял бы после вставки с сохранением порядка.</p><p>Нужен алгоритм со временем <code>O(log n)</code>.</p><p>Метод класса <code>Solution</code>: <code>def searchInsert(self, nums: list[int], target: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,3,5,6], target = 5
 <strong>Выход:</strong> 2</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,3,5,6], target = 2
 <strong>Выход:</strong> 1</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,3,5,6], target = 7
@@ -430,7 +430,7 @@ return -1`, Options: []string{"lo = mid", "lo = mid + 1", "hi = mid + 1"}, Answe
 		{
 			Title:         "Binary Search по ответу",
 			Summary:       "Иногда ответ - число, и проверить «подходит ли x» легче, чем найти x сразу. Если проверка монотонная, Binary Search находит наименьший или наибольший подходящий x. Вы выбираете границы ответа, пишете проверку за O(n) и считаете общее время O(n log C), где C - число кандидатов.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 1}, {Set: "binary-search", Chapter: 1}, {Set: "binary-search", Chapter: 2}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "two-pointers", Chapter: 1}, {Set: "binary-search", Chapter: 1}},
 			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
@@ -489,7 +489,7 @@ return -1`, Options: []string{"lo = mid", "lo = mid + 1", "hi = mid + 1"}, Answe
 					Title:      "Koko Eating Bananas",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search"},
-					Note:       "Наименьшая скорость k, при которой часы(k) = сумма ⌈p / k⌉ ≤ h. ⌈p / k⌉ в Python - (p + k - 1) // k. Проверка монотонная: при большей скорости часов не больше. Ищите k на [1, M], M = max(piles), n = len(piles). Время: O(n log M), не больше 30 проверок по n делений. Память: O(1) дополнительно. Linear Scan по k = 1, 2, ... даёт O(nM), до 10¹³ делений. Для [3, 6, 7, 11], h = 8: часы(3) = 10, часы(4) = 8, ответ 4.",
+					Note:       "Наименьшая скорость k, при которой часы(k) = сумма ⌈p / k⌉ ≤ h. ⌈p / k⌉ в Python: (p + k - 1) // k. Проверка монотонная: при большей скорости часов не больше. Ищите k на [1, M], M = max(piles), n = len(piles). Время: O(n log M), не больше 30 проверок по n делений. Память: O(1) дополнительно. Linear Scan по k = 1, 2, ... даёт O(nM), до 10¹³ делений. Для [3, 6, 7, 11], h = 8: часы(3) = 10, часы(4) = 8, ответ 4.",
 					Statement: `<p>Koko любит бананы. Перед ней <code>n</code> горок бананов, в <code>i</code>-й горке <code>piles[i]</code> бананов. Охранники ушли и вернутся через <code>h</code> часов.</p><p>Koko может выбрать скорость <code>k</code>: сколько бананов в час она ест. Каждый час она выбирает одну горку и съедает из неё <code>k</code> бананов. Если в горке меньше <code>k</code> бананов, она съедает их все и в этот час больше не ест.</p><p>Koko любит есть медленно, но хочет съесть все бананы до возвращения охранников.</p><p>Верните <strong>наименьшее</strong> целое <code>k</code>, при котором она съест все бананы <strong>не больше чем за</strong> <code>h</code> часов.</p><p>Метод класса <code>Solution</code>: <code>def minEatingSpeed(self, piles: list[int], h: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> piles = [3,6,7,11], h = 8
 <strong>Выход:</strong> 4
 <strong>Пояснение:</strong> При скорости 4 банана в час Koko ест горки за 1, 2, 2 и 3 часа, всего 8 часов.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> piles = [30,11,23,4,20], h = 5

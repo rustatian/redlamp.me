@@ -38,7 +38,7 @@ var Set = sets.LearningSet{
 			},
 			Links: []sets.Link{
 				{Title: "Асимптотический анализ: O-нотация", URL: "https://ru.algorithmica.org/cs/complexity/asymptotic/", Source: "Алгоритмика"},
-				{Title: "Стоимость операций list, dict и set", URL: "https://wiki.python.org/python/language/TimeComplexity.html", Source: "Python Wiki (англ.)"},
+				{Title: "Стоимость операций list, dict и set", URL: "https://docs.python.org/3/builtins/time-complexity.html", Source: "Python docs (англ.)"},
 				{Title: "time.perf_counter: замер времени", URL: "https://docs.python.org/3/library/time.html#time.perf_counter", Source: "Python docs (англ.)"},
 			},
 		},
