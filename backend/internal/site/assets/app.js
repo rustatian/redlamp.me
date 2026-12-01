@@ -263,6 +263,7 @@
   const windows = [...windowLayer.querySelectorAll('.w95-window')];
   const openOrder = [];
   const visibilityListeners = new Map();
+  const closeListeners = new Map();
   const scriptPromises = new Map();
   let topZ = 10;
   let cascadeStep = 0;
@@ -285,6 +286,18 @@
         cb(visible);
       } catch {
         /* Ignore individual game callback errors. */
+      }
+    }
+  };
+
+  const notifyClose = win => {
+    const list = closeListeners.get(win.id);
+    if (!list) return;
+    for (const cb of list) {
+      try {
+        cb();
+      } catch {
+        /* Ignore individual app close callback errors. */
       }
     }
   };
@@ -484,6 +497,13 @@
           }
           visibilityListeners.get(win.id).add(cb);
         },
+        onClose: cb => {
+          if (!closeListeners.has(win.id)) {
+            closeListeners.set(win.id, new Set());
+          }
+          closeListeners.get(win.id).add(cb);
+        },
+        windowEl: win,
         isVisible: () => isWindowVisible(win),
         isActive: () => win.dataset.active === 'true' && isWindowVisible(win),
         announce,
@@ -560,6 +580,7 @@
     const idx = openOrder.indexOf(win.id);
     if (idx !== -1) openOrder.splice(idx, 1);
     notifyVisibility(win, false);
+    notifyClose(win);
     if (win.dataset.iframeSrc) {
       unloadIframe(win);
     }
