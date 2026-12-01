@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{.Title}}</title>
+  <meta name="description" content="{{.Description}}" />
+  <link rel="canonical" href="{{.Canonical}}" />
+  <link rel="icon" type="image/svg+xml" href="{{.Assets.Favicon}}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="{{.Assets.CSS}}" />
+  <script>{{.ThemeScript}}</script>
+</head>
+<body>
+  <div class="desktop" id="desktop">
+    <nav class="desktop-icons" aria-label="Значки рабочего стола">
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-leetcode" title="Нажмите, чтобы открыть Тетрадь LeetCode">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" fill="#C0C0C0" stroke="#000000" stroke-width="2" />
+          <rect x="4" y="4" width="24" height="6" fill="#000080" />
+          <rect x="23" y="5" width="4" height="4" fill="#C0C0C0" />
+          <rect x="4" y="11" width="24" height="17" fill="#FFFFFF" />
+          <path d="M8 14L13 19L8 24" fill="none" stroke="#000080" stroke-width="2.4" stroke-linecap="square" />
+          <rect x="15" y="22" width="8" height="2.4" fill="#C82828" />
+        </svg>
+        <span>Тетрадь LeetCode</span>
+      </button>
+
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-wordladder" title="Нажмите, чтобы открыть Word Ladder: Graph и BFS">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" fill="#16161E" stroke="#000000" stroke-width="2" />
+          <line x1="9" y1="10" x2="23" y2="10" stroke="#7C6AF7" stroke-width="2" />
+          <line x1="9" y1="10" x2="16" y2="23" stroke="#5CF7A2" stroke-width="2" />
+          <line x1="23" y1="10" x2="16" y2="23" stroke="#7C6AF7" stroke-width="2" />
+          <circle cx="9" cy="10" r="4" fill="#1E3A2E" stroke="#5CF7A2" stroke-width="2" />
+          <circle cx="23" cy="10" r="4" fill="#2A1E3A" stroke="#7C6AF7" stroke-width="2" />
+          <circle cx="16" cy="23" r="4" fill="#1E3A2E" stroke="#5CF7A2" stroke-width="2" />
+        </svg>
+        <span>Word Ladder</span>
+      </button>
+
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-prime" title="Нажмите, чтобы открыть Разложение на простые множители">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect x="4" y="2" width="24" height="28" fill="#C0C0C0" stroke="#000000" stroke-width="2" />
+          <rect x="7" y="5" width="18" height="7" fill="#E8F5E9" stroke="#000000" stroke-width="1.5" />
+          <rect x="17" y="7" width="6" height="3" fill="#000080" />
+          <rect x="7" y="15" width="4" height="4" fill="#FFFFFF" stroke="#000000" stroke-width="1" />
+          <rect x="14" y="15" width="4" height="4" fill="#FFFFFF" stroke="#000000" stroke-width="1" />
+          <rect x="21" y="15" width="4" height="4" fill="#C82828" stroke="#000000" stroke-width="1" />
+          <rect x="7" y="22" width="4" height="4" fill="#FFFFFF" stroke="#000000" stroke-width="1" />
+          <rect x="14" y="22" width="4" height="4" fill="#FFFFFF" stroke="#000000" stroke-width="1" />
+          <rect x="21" y="22" width="4" height="4" fill="#000080" stroke="#000000" stroke-width="1" />
+        </svg>
+        <span>Простые множители</span>
+      </button>
+
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-games" title="Нажмите, чтобы открыть папку Игры">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <path d="M3 7H13L16 10H29V26H3V7Z" fill="#F0C846" stroke="#000000" stroke-width="2" />
+          <path d="M4 12H28V25H4V12Z" fill="#FFE066" />
+          <rect x="11" y="15" width="10" height="7" fill="#000080" stroke="#000000" stroke-width="1" />
+          <rect x="13" y="17" width="2" height="3" fill="#FFFFFF" />
+          <rect x="17" y="17" width="2" height="2" fill="#FF3B30" />
+        </svg>
+        <span>Игры</span>
+      </button>
+
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-minesweeper" title="Нажмите, чтобы запустить Сапёр">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect x="3" y="3" width="26" height="26" fill="#C0C0C0" stroke="#000000" stroke-width="2" />
+          <line x1="16" y1="6" x2="16" y2="26" stroke="#000000" stroke-width="2.5" />
+          <line x1="6" y1="16" x2="26" y2="16" stroke="#000000" stroke-width="2.5" />
+          <line x1="9" y1="9" x2="23" y2="23" stroke="#000000" stroke-width="2" />
+          <line x1="23" y1="9" x2="9" y2="23" stroke="#000000" stroke-width="2" />
+          <circle cx="16" cy="16" r="6.5" fill="#000000" />
+          <rect x="12.5" y="12.5" width="3" height="3" fill="#FFFFFF" />
+        </svg>
+        <span>Сапёр</span>
+      </button>
+
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-solitaire" title="Нажмите, чтобы запустить Косынку">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect x="4" y="6" width="15" height="21" rx="2" fill="#1F5CA8" stroke="#000000" stroke-width="2" />
+          <rect x="7" y="9" width="9" height="15" fill="none" stroke="#FFFFFF" stroke-width="1" />
+          <rect x="13" y="4" width="15" height="21" rx="2" fill="#FFFFFF" stroke="#000000" stroke-width="2" />
+          <path d="M20.5 11L24 15L20.5 19L17 15Z" fill="#D40000" />
+          <text x="15" y="11" font-size="6" font-weight="700" fill="#D40000">A</text>
+        </svg>
+        <span>Косынка</span>
+      </button>
+
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-skifree" title="Нажмите, чтобы запустить SkiFree">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect x="3" y="3" width="26" height="26" fill="#F8FBFF" stroke="#000000" stroke-width="2" />
+          <path d="M23 11L19 19H27Z" fill="#116622" />
+          <rect x="22" y="19" width="2" height="4" fill="#6B4226" />
+          <rect x="11" y="9" width="5" height="3" fill="#000080" />
+          <rect x="11" y="12" width="5" height="5" fill="#D62828" />
+          <rect x="11" y="17" width="5" height="4" fill="#1C4FB8" />
+          <line x1="8" y1="21" x2="18" y2="25" stroke="#000000" stroke-width="2" />
+        </svg>
+        <span>SkiFree</span>
+      </button>
+    </nav>
+
+    <div class="window-layer" id="window-layer">
+      <!-- Тетрадь LeetCode (/leetcode) -->
+      <section
+        class="w95-window win-app-frame"
+        id="win-leetcode"
+        aria-label="Тетрадь LeetCode"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-start-maximized="true"
+        data-resizable="true"
+        data-min-w="640"
+        data-min-h="420"
+        data-default-w="1200"
+        data-default-h="760"
+        data-iframe-src="/leetcode"
+        data-task-title="Тетрадь LeetCode"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <rect x="1" y="1" width="14" height="14" fill="#C0C0C0" stroke="#000000" stroke-width="1" />
+              <rect x="2" y="2" width="12" height="3" fill="#000080" />
+              <rect x="2" y="6" width="12" height="8" fill="#FFFFFF" />
+              <path d="M4 8L7 10.5L4 13" fill="none" stroke="#000080" stroke-width="1.5" />
+              <rect x="8" y="11.5" width="4" height="1.5" fill="#C82828" />
+            </svg>
+            <span class="w95-title-text">Тетрадь LeetCode - redlamp.me</span>
+          </div>
+          <div class="w95-win-controls">
+            <a href="/leetcode" class="w95-ctrl-btn" aria-label="Открыть Тетрадь LeetCode в полной вкладке" title="Открыть на весь экран">↗</a>
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Тетрадь LeetCode" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="maximize" aria-label="Развернуть или восстановить Тетрадь LeetCode" title="Развернуть">□</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Тетрадь LeetCode" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="w95-pane iframe-pane">
+          <iframe class="app-iframe" data-app-iframe title="Тетрадь LeetCode" allow="microphone"></iframe>
+        </div>
+        <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
+      </section>
+
+      <!-- Word Ladder Visualizer (/word_ladder_visualizer) -->
+      <section
+        class="w95-window win-app-frame"
+        id="win-wordladder"
+        aria-label="Word Ladder: Graph и BFS"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="true"
+        data-min-w="480"
+        data-min-h="360"
+        data-default-w="1060"
+        data-default-h="700"
+        data-iframe-src="/word_ladder_visualizer"
+        data-task-title="Word Ladder"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <rect x="1" y="1" width="14" height="14" fill="#16161E" stroke="#000000" stroke-width="1" />
+              <line x1="4.5" y1="5" x2="11.5" y2="5" stroke="#7C6AF7" stroke-width="1.2" />
+              <line x1="4.5" y1="5" x2="8" y2="11.5" stroke="#5CF7A2" stroke-width="1.2" />
+              <circle cx="4.5" cy="5" r="2" fill="#5CF7A2" />
+              <circle cx="11.5" cy="5" r="2" fill="#7C6AF7" />
+              <circle cx="8" cy="11.5" r="2" fill="#5CF7A2" />
+            </svg>
+            <span class="w95-title-text">Word Ladder: Graph и BFS</span>
+          </div>
+          <div class="w95-win-controls">
+            <a href="/word_ladder_visualizer" class="w95-ctrl-btn" aria-label="Открыть Word Ladder в полной вкладке" title="Открыть на весь экран">↗</a>
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Word Ladder" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="maximize" aria-label="Развернуть или восстановить Word Ladder" title="Развернуть">□</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Word Ladder" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="w95-pane iframe-pane">
+          <iframe class="app-iframe" data-app-iframe title="Word Ladder: Graph и BFS"></iframe>
+        </div>
+        <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
+      </section>
+
+      <!-- Prime Factorization (/mathtools/primefactorization) -->
+      <section
+        class="w95-window win-app-frame"
+        id="win-prime"
+        aria-label="Простые множители: Trial Division"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="true"
+        data-min-w="460"
+        data-min-h="360"
+        data-default-w="880"
+        data-default-h="680"
+        data-iframe-src="/mathtools/primefactorization"
+        data-task-title="Простые множители"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <rect x="2" y="1" width="12" height="14" fill="#C0C0C0" stroke="#000000" stroke-width="1" />
+              <rect x="4" y="3" width="8" height="3.5" fill="#E8F5E9" stroke="#000000" stroke-width="0.8" />
+              <rect x="4" y="8.5" width="2" height="2" fill="#FFFFFF" />
+              <rect x="7" y="8.5" width="2" height="2" fill="#FFFFFF" />
+              <rect x="10" y="8.5" width="2" height="2" fill="#C82828" />
+              <rect x="4" y="11.5" width="2" height="2" fill="#FFFFFF" />
+              <rect x="7" y="11.5" width="2" height="2" fill="#FFFFFF" />
+              <rect x="10" y="11.5" width="2" height="2" fill="#000080" />
+            </svg>
+            <span class="w95-title-text">Простые множители: Trial Division</span>
+          </div>
+          <div class="w95-win-controls">
+            <a href="/mathtools/primefactorization" class="w95-ctrl-btn" aria-label="Открыть Простые множители в полной вкладке" title="Открыть на весь экран">↗</a>
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Простые множители" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="maximize" aria-label="Развернуть или восстановить Простые множители" title="Развернуть">□</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Простые множители" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="w95-pane iframe-pane">
+          <iframe class="app-iframe" data-app-iframe title="Простые множители: Trial Division"></iframe>
+        </div>
+        <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
+      </section>
+
+      <!-- Папка Игры -->
+      <section
+        class="w95-window win-games"
+        id="win-games"
+        aria-label="Папка Игры"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="true"
+        data-min-w="340"
+        data-min-h="240"
+        data-default-w="520"
+        data-default-h="360"
+        data-task-title="Игры"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M1 3H6.5L8 5H15V13H1V3Z" fill="#F0C846" stroke="#000000" stroke-width="1" />
+            </svg>
+            <span class="w95-title-text">C:\REDLAMP\ИГРЫ</span>
+          </div>
+          <div class="w95-win-controls">
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть папку Игры" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="maximize" aria-label="Развернуть или восстановить папку Игры" title="Развернуть">□</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть папку Игры" title="Закрыть">×</button>
+          </div>
+        </div>
+
+        <div class="w95-menubar" role="toolbar" aria-label="Меню папки Игры">
+          <button type="button" class="w95-menu-btn" data-win-action="close">Файл: Закрыть</button>
+          <button type="button" class="w95-menu-btn" data-action="open-app" data-app-id="win-about">Справка: О системе</button>
+        </div>
+
+        <div class="w95-pane explorer-view" tabindex="0">
+          <div class="explorer-grid" id="games-folder-grid">
+            <button type="button" class="folder-item" data-folder-icon data-open-app="win-minesweeper" data-desc="Классический Сапёр: Новичок, Любитель и Профи">
+              <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+                <rect x="3" y="3" width="26" height="26" fill="#C0C0C0" stroke="#000000" stroke-width="2" />
+                <line x1="16" y1="6" x2="16" y2="26" stroke="#000000" stroke-width="2.5" />
+                <line x1="6" y1="16" x2="26" y2="16" stroke="#000000" stroke-width="2.5" />
+                <line x1="9" y1="9" x2="23" y2="23" stroke="#000000" stroke-width="2" />
+                <line x1="23" y1="9" x2="9" y2="23" stroke="#000000" stroke-width="2" />
+                <circle cx="16" cy="16" r="6.5" fill="#000000" />
+                <rect x="12.5" y="12.5" width="3" height="3" fill="#FFFFFF" />
+              </svg>
+              <span class="folder-label">Сапёр</span>
+              <span class="folder-exe">winmine.exe</span>
+            </button>
+            <button type="button" class="folder-item" data-folder-icon data-open-app="win-solitaire" data-desc="Пасьянс Косынка: по 1 или 3 карты, отмена хода и автосбор">
+              <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+                <rect x="4" y="6" width="15" height="21" rx="2" fill="#1F5CA8" stroke="#000000" stroke-width="2" />
+                <rect x="7" y="9" width="9" height="15" fill="none" stroke="#FFFFFF" stroke-width="1" />
+                <rect x="13" y="4" width="15" height="21" rx="2" fill="#FFFFFF" stroke="#000000" stroke-width="2" />
+                <path d="M20.5 11L24 15L20.5 19L17 15Z" fill="#D40000" />
+              </svg>
+              <span class="folder-label">Косынка</span>
+              <span class="folder-exe">sol.exe</span>
+            </button>
+            <button type="button" class="folder-item" data-folder-icon data-open-app="win-skifree" data-desc="Горнолыжная аркада с трамплинами и Йети на отметке 2000 м">
+              <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+                <rect x="3" y="3" width="26" height="26" fill="#F8FBFF" stroke="#000000" stroke-width="2" />
+                <path d="M23 11L19 19H27Z" fill="#116622" />
+                <rect x="22" y="19" width="2" height="4" fill="#6B4226" />
+                <rect x="11" y="9" width="5" height="3" fill="#000080" />
+                <rect x="11" y="12" width="5" height="5" fill="#D62828" />
+                <rect x="11" y="17" width="5" height="4" fill="#1C4FB8" />
+                <line x1="8" y1="21" x2="18" y2="25" stroke="#000000" stroke-width="2" />
+              </svg>
+              <span class="folder-label">SkiFree</span>
+              <span class="folder-exe">ski32.exe</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="w95-statusbar tabular">
+          <span class="status-cell status-grow" id="games-status">Выберите игру и нажмите Enter или дважды кликните</span>
+          <span class="status-cell" id="games-count">Объектов: 0</span>
+        </div>
+        <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
+      </section>
+
+      <!-- Сапёр (winmine.exe) -->
+      <section
+        class="w95-window win-game win-minesweeper"
+        id="win-minesweeper"
+        aria-label="Сапёр"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="false"
+        data-game="minesweeper"
+        data-game-src="{{.Assets.Minesweeper}}"
+        data-task-title="Сапёр"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <line x1="8" y1="2" x2="8" y2="14" stroke="#FFFFFF" stroke-width="1.5" />
+              <line x1="2" y1="8" x2="14" y2="8" stroke="#FFFFFF" stroke-width="1.5" />
+              <circle cx="8" cy="8" r="4" fill="#000000" stroke="#FFFFFF" stroke-width="1" />
+              <rect x="6" y="6" width="1.8" height="1.8" fill="#FFFFFF" />
+            </svg>
+            <span class="w95-title-text">Сапёр</span>
+          </div>
+          <div class="w95-win-controls">
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Сапёр" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Сапёр" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="game-host" data-game-mount></div>
+        <div class="w95-statusbar tabular">
+          <span class="status-cell status-grow" data-game-status>ЛКМ - открыть · ПКМ - флаг</span>
+        </div>
+      </section>
+
+      <!-- Косынка (sol.exe) -->
+      <section
+        class="w95-window win-game win-solitaire"
+        id="win-solitaire"
+        aria-label="Косынка"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="true"
+        data-min-w="340"
+        data-min-h="320"
+        data-default-w="700"
+        data-default-h="540"
+        data-game="solitaire"
+        data-game-src="{{.Assets.Solitaire}}"
+        data-task-title="Косынка"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <rect x="2" y="3" width="7" height="10" rx="1" fill="#1F5CA8" stroke="#000000" stroke-width="1" />
+              <rect x="6" y="2" width="8" height="11" rx="1" fill="#FFFFFF" stroke="#000000" stroke-width="1" />
+              <path d="M10 5L12 7.5L10 10L8 7.5Z" fill="#D40000" />
+            </svg>
+            <span class="w95-title-text">Косынка</span>
+          </div>
+          <div class="w95-win-controls">
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Косынку" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="maximize" aria-label="Развернуть или восстановить Косынку" title="Развернуть">□</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Косынку" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="game-host" data-game-mount></div>
+        <div class="w95-statusbar tabular">
+          <span class="status-cell status-grow" data-game-status>Перетаскивайте карты · Двойной клик отправляет в дом</span>
+        </div>
+        <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
+      </section>
+
+      <!-- SkiFree (ski32.exe) -->
+      <section
+        class="w95-window win-game win-skifree"
+        id="win-skifree"
+        aria-label="SkiFree"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="true"
+        data-min-w="340"
+        data-min-h="300"
+        data-default-w="600"
+        data-default-h="515"
+        data-game="skifree"
+        data-game-src="{{.Assets.SkiFree}}"
+        data-task-title="SkiFree"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <rect x="1" y="1" width="14" height="14" fill="#F8FBFF" stroke="#000000" stroke-width="1" />
+              <path d="M11.5 4.5L9.5 9.5H13.5Z" fill="#116622" />
+              <rect x="4.5" y="5" width="3" height="3.5" fill="#D62828" />
+              <line x1="3.5" y1="10.5" x2="9" y2="12.5" stroke="#000000" stroke-width="1.4" />
+            </svg>
+            <span class="w95-title-text">SkiFree</span>
+          </div>
+          <div class="w95-win-controls">
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть SkiFree" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="maximize" aria-label="Развернуть или восстановить SkiFree" title="Развернуть">□</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть SkiFree" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="game-host" data-game-mount></div>
+        <div class="w95-statusbar tabular">
+          <span class="status-cell status-grow" data-game-status>Стрелки или мышь - ехать · F - ускорение · Пробел - прыжок</span>
+        </div>
+        <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
+      </section>
+
+      <!-- Штрафы -->
+      <section
+        class="w95-window win-penalties"
+        id="win-penalties"
+        aria-label="Штрафы"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="false"
+        data-task-title="Штрафы"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M8 1.5L15 14H1L8 1.5Z" fill="#F0C846" stroke="#000000" stroke-width="1.2" />
+              <rect x="7.3" y="5.5" width="1.4" height="4.5" fill="#000000" />
+              <rect x="7.3" y="11" width="1.4" height="1.5" fill="#000000" />
+            </svg>
+            <span class="w95-title-text">Штрафы - REDLAMP 95</span>
+          </div>
+          <div class="w95-win-controls">
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Штрафы" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Штрафы" title="Закрыть">×</button>
+          </div>
+        </div>
+
+        <div class="dialog-body">
+          <fieldset class="w95-group">
+            <legend>Сводка штрафов</legend>
+            <div class="penalties-grid tabular">
+              <div class="penalty-row">
+                <span class="penalty-label">Просрочено домашних заданий (−15 XP каждое)</span>
+                <span class="penalty-well" id="penalties-late">...</span>
+              </div>
+              <div class="penalty-row">
+                <span class="penalty-label">Дней без алгоритмов (−5 XP каждый)</span>
+                <span class="penalty-well" id="penalties-missed">...</span>
+              </div>
+              <div class="penalty-row">
+                <span class="penalty-label">Итого штраф XP</span>
+                <span class="penalty-well penalty-total" id="penalties-total-xp">...</span>
+              </div>
+            </div>
+          </fieldset>
+          <p class="row-prose" id="penalties-note">Штрафы обновляются автоматически с сервера.</p>
+          <div class="dialog-actions">
+            <button type="button" class="w95-btn" data-action="refresh-penalties">Обновить</button>
+            <button type="button" class="w95-btn w95-btn-primary" data-action="open-app" data-app-id="win-leetcode">Открыть Тетрадь LeetCode</button>
+            <button type="button" class="w95-btn" data-win-action="close">Закрыть</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- О системе REDLAMP 95 -->
+      <section
+        class="w95-window win-about"
+        id="win-about"
+        aria-label="О системе REDLAMP 95"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="false"
+        data-task-title="О системе"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <img src="{{.Assets.Favicon}}" width="16" height="16" alt="" aria-hidden="true" />
+            <span class="w95-title-text">О системе REDLAMP 95</span>
+          </div>
+          <div class="w95-win-controls">
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть окно О системе" title="Закрыть">×</button>
+          </div>
+        </div>
+
+        <div class="dialog-body">
+          <div class="about-head">
+            <img src="{{.Assets.Favicon}}" width="40" height="40" alt="" aria-hidden="true" />
+            <div>
+              <p class="about-name">REDLAMP 95{{if .Version}} · v{{.Version}}{{end}}</p>
+              <p class="about-sub">© {{.Year}} redlamp.me</p>
+            </div>
+          </div>
+          <div class="about-specs">
+            <p>Рабочий стол redlamp.me с Тетрадью LeetCode, визуализаторами алгоритмов и классическими играми.</p>
+            <p>Оболочка собрана статическим генератором на Go. Серверная часть работает на AWS Lambda, Aurora DSQL, S3 и CloudFront.</p>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="w95-btn w95-btn-primary" data-win-action="close">ОК</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Меню Пуск -->
+  <div id="start-menu" class="start-menu" hidden>
+    <div class="start-banner" aria-hidden="true"><span>REDLAMP 95</span></div>
+    <div class="start-items">
+      <div class="start-submenu-wrap">
+        <button type="button" class="start-item start-has-sub" data-submenu-toggle="programs-sub" aria-expanded="false">
+          <span>Программы</span>
+          <span aria-hidden="true">▸</span>
+        </button>
+        <div class="start-submenu" id="programs-sub" hidden>
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-leetcode">Тетрадь LeetCode</button>
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-wordladder">Word Ladder: Graph и BFS</button>
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-prime">Простые множители</button>
+          <hr class="start-sep" />
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-games">Папка «Игры»</button>
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-minesweeper">Сапёр</button>
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-solitaire">Косынка</button>
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-skifree">SkiFree</button>
+        </div>
+      </div>
+      <button type="button" class="start-item" data-action="open-app" data-app-id="win-leetcode">Тетрадь LeetCode</button>
+      <button type="button" class="start-item" data-action="open-app" data-app-id="win-wordladder">Word Ladder</button>
+      <button type="button" class="start-item" data-action="open-app" data-app-id="win-prime">Простые множители</button>
+      <button type="button" class="start-item" data-action="open-app" data-app-id="win-games">Игры</button>
+      <hr class="start-sep" />
+      <button type="button" class="start-item" data-action="open-app" data-app-id="win-penalties">Штрафы</button>
+      <button type="button" class="start-item" data-action="toggle-theme" data-theme-label>Переключить тему</button>
+      <hr class="start-sep" />
+      <button type="button" class="start-item" data-action="open-app" data-app-id="win-about">О системе REDLAMP 95...</button>
+    </div>
+  </div>
+
+  <!-- Нижняя панель задач Windows 95 -->
+  <footer class="taskbar">
+    <button type="button" class="w95-btn start-btn" id="start-btn" aria-expanded="false" aria-controls="start-menu">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <rect x="1" y="1" width="6" height="6" fill="#C83228" />
+        <rect x="9" y="1" width="6" height="6" fill="#2E8B57" />
+        <rect x="1" y="9" width="6" height="6" fill="#1F5CA8" />
+        <rect x="9" y="9" width="6" height="6" fill="#D4A017" />
+      </svg>
+      <span>Пуск</span>
+    </button>
+
+    <span class="taskbar-divider" aria-hidden="true"></span>
+
+    <div class="taskbar-tasks" id="taskbar-tasks" role="toolbar" aria-label="Открытые окна"></div>
+
+    <div class="taskbar-tray">
+      <button
+        type="button"
+        class="tray-penalties-btn tabular"
+        id="taskbar-penalties"
+        data-action="open-app"
+        data-app-id="win-penalties"
+        data-state="loading"
+        title="Штрафы за домашние задания и дни без алгоритмов"
+      >
+        <span class="tray-penalties-dot" aria-hidden="true"></span>
+        <span id="taskbar-penalties-text">Штрафы: ...</span>
+      </button>
+      <span class="tray-sep" aria-hidden="true"></span>
+      <button type="button" class="tray-theme-btn" data-action="toggle-theme" aria-label="Переключить тему Классика 95 / Тёмная 95" title="Переключить тему Классика 95 / Тёмная 95">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M8 2A6 6 0 0 1 8 14Z" fill="currentColor" />
+        </svg>
+      </button>
+      <span class="tray-clock tabular" data-clock>00:00</span>
+    </div>
+  </footer>
+
+  <span class="sr-only" id="live-status" aria-live="polite"></span>
+  <script defer src="{{.Assets.JS}}"></script>
+</body>
+</html>

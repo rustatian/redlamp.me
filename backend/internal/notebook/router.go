@@ -141,6 +141,9 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, path string) erro
 	if path == "/leetcode/api/session" {
 		return s.handleSession(w, r)
 	}
+	if path == "/leetcode/api/penalties" {
+		return s.handlePenalties(w, r)
+	}
 	if path == "/leetcode/login" {
 		if err := methods(r, http.MethodGet, http.MethodHead); err != nil {
 			return err

@@ -21,7 +21,15 @@ import { TermTips } from './Terms';
 
 export function Layout({ user, visit, children, logout }: { user: SessionUser; visit: number; children: ReactNode; logout: () => void }) {
 	const [dark, setDark] = useState(() => {
-		try { return localStorage.getItem('leetcode:appearance') !== 'light'; } catch { return true; }
+		try {
+			const stored = localStorage.getItem('leetcode:appearance');
+			if (stored === 'light' || stored === 'dark') return stored !== 'light';
+			if (window.parent !== window) {
+				const parentTheme = window.parent.document.documentElement.dataset.theme;
+				if (parentTheme === 'light' || parentTheme === 'dark') return parentTheme !== 'light';
+			}
+		} catch { /* Fall back to dark. */ }
+		return true;
 	});
 	const { data: game } = useResource<Game>('/game', visit);
 	const { data: contest } = useResource<ContestClock | null>('/contests/active', visit);
@@ -42,9 +50,20 @@ export function Layout({ user, visit, children, logout }: { user: SessionUser; v
 		return () => clearInterval(timer);
 	}, [contest]);
 	document.documentElement.dataset.appearance = dark ? 'dark' : 'light';
+	useEffect(() => {
+		function synced(event: StorageEvent) {
+			if (event.key === 'leetcode:appearance' && (event.newValue === 'light' || event.newValue === 'dark')) {
+				setDark(event.newValue !== 'light');
+			}
+		}
+		window.addEventListener('storage', synced);
+		return () => window.removeEventListener('storage', synced);
+	}, []);
 	function appearance() {
+		const next = dark ? 'light' : 'dark';
 		setDark(!dark);
-		try { localStorage.setItem('leetcode:appearance', dark ? 'light' : 'dark'); } catch { /* Appearance remains available in this page. */ }
+		try { localStorage.setItem('leetcode:appearance', next); } catch { /* Appearance remains available in this page. */ }
+		try { if (window.parent !== window) window.parent.document.documentElement.dataset.theme = next; } catch { /* Ignore cross-origin parent. */ }
 	}
 	const navigation = [{ path: '', label: 'Сегодня', Icon: CalendarCheck }, { path: '/problems', label: 'Задачи', Icon: CodeXml }, { path: '/homework', label: 'Домашняя работа', Icon: ClipboardCheck }, { path: '/sets', label: 'Лекции', Icon: GraduationCap }, { path: '/contests', label: 'Мясорубка', Icon: Skull }, { path: '/quiz', label: 'Квиз', Icon: Brain }];
 	return <div className="app">
