@@ -497,6 +497,7 @@ func TestTutorWholeLessons(t *testing.T) {
 		{name: "complete published pointer set", set: "two-pointers"},
 		{name: "complete published queue set", set: "heaps-and-queues"},
 		{name: "complete published N-Queens chapter in problem chat", set: "permutations-and-combinations", problem: "n-queens"},
+		{name: "complete published pointer map chapter in problem chat", set: "two-pointers", problem: "3sum"},
 	}
 	content := goldenSets(t)
 	for _, tt := range tests {
