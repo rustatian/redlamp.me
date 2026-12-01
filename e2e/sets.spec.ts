@@ -225,7 +225,14 @@ test('links the chapters that a chapter needs', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/leetcode/sets/heaps-and-queues/3');
 	const before = page.getByRole('region', { name: 'Перед этой главой', exact: true });
-	await expect(before.getByRole('listitem')).toHaveText(['Глава 2. Sliding Window переменной длины Sliding Window', 'Глава 3. Подсчёт окон Sliding Window', 'Глава 1. Queue и Deque Heap (Priority Queue), Queue и Deque']);
+	await expect(before.getByRole('listitem')).toHaveText([
+		'Глава 1. Как понять O(n): время и память Как понять O(n): время и память',
+		'Глава 2. Формулы, которые нужны дальше Как понять O(n): время и память',
+		'Глава 4. Карта Two Pointers Two Pointers',
+		'Глава 2. Sliding Window переменной длины Sliding Window',
+		'Глава 3. Подсчёт окон Sliding Window',
+		'Глава 1. Queue и Deque Heap (Priority Queue), Queue и Deque',
+	]);
 	await before.getByRole('link', { name: 'Глава 3. Подсчёт окон', exact: true }).click();
 	await expect(page).toHaveURL('/leetcode/sets/sliding-window/3');
 	await expect(page.getByRole('heading', { name: 'Глава 3. Подсчёт окон', level: 1 })).toBeVisible();
