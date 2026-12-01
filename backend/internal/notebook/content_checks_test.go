@@ -279,7 +279,7 @@ func checkSetContent(t *testing.T, all []sets.LearningSet, set sets.LearningSet)
 			}
 		}
 		// The length of a JavaScript string is its count of UTF-16 code units.
-		if length := len(utf16.Encode([]rune(htmlText(chapter.Lesson)))); length >= 21000 {
+		if length := len(utf16.Encode([]rune(htmlText(chapter.Lesson)))); length >= 24000 {
 			long = append(long, fmt.Sprintf("chapter %d: %d", i+1, length))
 		}
 		for _, m := range checkLessonTag.FindAllStringSubmatch(chapter.Lesson, -1) {
@@ -299,7 +299,7 @@ func checkSetContent(t *testing.T, all []sets.LearningSet, set sets.LearningSet)
 	checkNone(t, "chapters with a wrong number of links", linkCounts)
 	checkNone(t, "links that are not https", insecure)
 	checkNone(t, "repeated links", checkRepeated(links))
-	checkNone(t, "lessons with 21000 or more characters of text", long)
+	checkNone(t, "lessons with 24000 or more characters of text", long)
 	checkNone(t, "lesson tags outside the list", tags)
 	checkNone(t, "chapters with a wrong lesson start, attribute or div", lessons)
 	checkNone(t, "chapter figures", figures)

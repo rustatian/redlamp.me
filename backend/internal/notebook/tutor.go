@@ -241,8 +241,8 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 	if chapters := s.chaptersOf(problem.Slug); len(chapters) > 0 {
 		ref := chapters[0]
 		chapter, _ := s.chapter(ref.Set, ref.Number)
-		// A lesson of up to 21,000 characters fits with its outline of up to 3,000.
-		parts = append(parts, "Chapter: "+ref.SetTitle+", глава "+strconv.FormatInt(ref.Number, 10)+". "+ref.Title+"\n"+clip(lessonText(chapter.Lesson, quote), 24_000))
+		// A lesson of up to 24,000 characters fits with its outline of up to 3,000.
+		parts = append(parts, "Chapter: "+ref.SetTitle+", глава "+strconv.FormatInt(ref.Number, 10)+". "+ref.Title+"\n"+clip(lessonText(chapter.Lesson, quote), 27_000))
 	}
 	// The draft comes before a saved attempt, and a newer saved attempt before an older one.
 	var state, document string
