@@ -63,6 +63,7 @@ const chapters = [
 	{ name: 'heaps and queues 2', slug: 'heaps-and-queues', number: 2, count: 5 },
 	{ name: 'heaps and queues 3', slug: 'heaps-and-queues', number: 3, count: 4 },
 	{ name: 'heaps and queues 4', slug: 'heaps-and-queues', number: 4, count: 5 },
+	{ name: 'heaps and queues 5', slug: 'heaps-and-queues', number: 5, count: 5 },
 	{ name: 'prefix sums 1', slug: 'prefix-sums', number: 1, count: 4 },
 	{ name: 'prefix sums 2', slug: 'prefix-sums', number: 2, count: 5 },
 	{ name: 'prefix sums 3', slug: 'prefix-sums', number: 3, count: 4 },
@@ -74,7 +75,6 @@ const chapters = [
 	{ name: 'sliding window 1', slug: 'sliding-window', number: 1, count: 5 },
 	{ name: 'sliding window 2', slug: 'sliding-window', number: 2, count: 5 },
 	{ name: 'sliding window 3', slug: 'sliding-window', number: 3, count: 5 },
-	{ name: 'sliding window 4', slug: 'sliding-window', number: 4, count: 5 },
 	{ name: 'modular arithmetic 1', slug: 'modular-arithmetic', number: 1, count: 5 },
 	{ name: 'modular arithmetic 2', slug: 'modular-arithmetic', number: 2, count: 5 },
 	{ name: 'modular arithmetic 3', slug: 'modular-arithmetic', number: 3, count: 4 },
@@ -225,10 +225,17 @@ test('links the chapters that a chapter needs', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/leetcode/sets/heaps-and-queues/3');
 	const before = page.getByRole('region', { name: 'Перед этой главой', exact: true });
-	await expect(before.getByRole('listitem')).toHaveText(['Глава 2. Sliding Window переменной длины Sliding Window и Deque', 'Глава 3. Подсчёт окон Sliding Window и Deque', 'Глава 1. Queue и Deque Heap (Priority Queue), Queue и Deque']);
+	await expect(before.getByRole('listitem')).toHaveText(['Глава 2. Sliding Window переменной длины Sliding Window', 'Глава 3. Подсчёт окон Sliding Window', 'Глава 1. Queue и Deque Heap (Priority Queue), Queue и Deque']);
 	await before.getByRole('link', { name: 'Глава 3. Подсчёт окон', exact: true }).click();
 	await expect(page).toHaveURL('/leetcode/sets/sliding-window/3');
 	await expect(page.getByRole('heading', { name: 'Глава 3. Подсчёт окон', level: 1 })).toBeVisible();
+	await expect(before.getByRole('listitem')).toHaveText([
+		'Глава 1. Как понять O(n): время и память Как понять O(n): время и память',
+		'Глава 2. Формулы, которые нужны дальше Как понять O(n): время и память',
+		'Глава 4. Карта Two Pointers Two Pointers',
+		'Глава 1. Sliding Window фиксированной длины Sliding Window',
+	]);
+	await page.goto('/leetcode/sets/complexity/1');
 	await expect(before).toHaveCount(0);
 });
 
