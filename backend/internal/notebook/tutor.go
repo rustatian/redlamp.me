@@ -146,9 +146,9 @@ func lessonText(html string, quote *string) string {
 		needle, _ = head(squash(*quote), 80)
 	}
 	start := max(0, slices.IndexFunc(sections, func(section string) bool { return strings.Contains(squash(section), needle) }))
-	// Two lessons of up to 18,000 characters fit with their chapter headings.
+	// The five lessons of permutations-and-combinations, about 85,000 characters, fit with their chapter headings.
 	end, size := start+1, units(sections[start])
-	for end < len(sections) && size+units(sections[end]) <= 50_000 {
+	for end < len(sections) && size+units(sections[end]) <= 90_000 {
 		size += units(sections[end])
 		end++
 	}
@@ -162,7 +162,7 @@ func lessonText(html string, quote *string) string {
 	if start > 0 || end < len(sections) {
 		rest = " The rest is cut."
 	}
-	return fmt.Sprintf("Lesson outline:\n%s\n\nLesson text (sections %d-%d of %d).%s\n%s", clip(strings.Join(outline, "\n"), 3000), start+1, end, len(sections), rest, clip(strings.Join(sections[start:end], ""), 50_000))
+	return fmt.Sprintf("Lesson outline:\n%s\n\nLesson text (sections %d-%d of %d).%s\n%s", clip(strings.Join(outline, "\n"), 3000), start+1, end, len(sections), rest, clip(strings.Join(sections[start:end], ""), 90_000))
 }
 
 func setNotFound() *HTTPError {
@@ -241,8 +241,8 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 	if chapters := s.chaptersOf(problem.Slug); len(chapters) > 0 {
 		ref := chapters[0]
 		chapter, _ := s.chapter(ref.Set, ref.Number)
-		// A lesson of up to 18,000 characters fits with its outline of up to 3,000.
-		parts = append(parts, "Chapter: "+ref.SetTitle+", глава "+strconv.FormatInt(ref.Number, 10)+". "+ref.Title+"\n"+clip(lessonText(chapter.Lesson, quote), 21_000))
+		// A lesson of up to 21,000 characters fits with its outline of up to 3,000.
+		parts = append(parts, "Chapter: "+ref.SetTitle+", глава "+strconv.FormatInt(ref.Number, 10)+". "+ref.Title+"\n"+clip(lessonText(chapter.Lesson, quote), 24_000))
 	}
 	// The draft comes before a saved attempt, and a newer saved attempt before an older one.
 	var state, document string

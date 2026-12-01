@@ -300,8 +300,8 @@ test('opens chapter material and assigns the chapter to existing homework', asyn
 	await expect(page.locator('article.lesson #s3')).toHaveText('3. Recursion и Call Stack');
 	await expect(page.locator('article.lesson pre code .hljs-keyword').first()).toHaveText('def');
 	const reading = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Где узнать больше', level: 2 }) }), link = reading.getByRole('link', { name: 'Backtracking: первые примеры', exact: true });
-	await expect(reading.getByRole('listitem')).toHaveCount(4);
-	await expect(reading.getByRole('listitem').last()).toHaveText('Recursion: Subsets, Permutations и N-Queens USACO Guide (англ.)');
+	await expect(reading.getByRole('listitem')).toHaveCount(5);
+	await expect(reading.getByRole('listitem').last()).toHaveText('Стоимость append и pop у list Python docs (англ.)');
 	await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 	await context.route('https://notes.algoprog.ru/**', route => route.fulfill({ contentType: 'text/html', body: '<p>Reading</p>' }));
 	const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
@@ -613,6 +613,7 @@ test('loads no math files for a lesson without a formula', async ({ page }) => {
 	const requests: string[] = [];
 	page.on('request', request => requests.push(new URL(request.url()).pathname));
 	await signIn(page);
+	await page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: '<p class="lead">Урок без формул.</p>\n<h2 id="s3">3. Recursion и Call Stack</h2>\n<p>Каждый вызов Recursion ждёт в Call Stack.</p>', figures: [] } }));
 	await page.goto(chapterPath);
 	await expect(page.locator('article.lesson #s3')).toHaveText('3. Recursion и Call Stack');
 	await expect(page.locator('article.lesson .term').first()).toBeVisible();
