@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -105,6 +106,11 @@ func TestBuild(t *testing.T) {
 				`id="win-penalties"`,
 				`id="taskbar-penalties"`,
 				`id="win-about"`,
+				`id="ny-scene"`,
+				`id="ny-tree"`,
+				`id="ny-snowman"`,
+				`id="snow-canvas"`,
+				`id="tray-holiday-btn"`,
 			}
 			for _, snippet := range wantShells {
 				if !strings.Contains(homeHTML, snippet) {
@@ -116,15 +122,8 @@ func TestBuild(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read assets dir: %v", err)
 			}
-			for _, prefix := range []string{"win95-", "app-", "favicon-", "minesweeper-", "solitaire-", "skifree-", "winamp-"} {
-				found := false
-				for _, entry := range assets {
-					if strings.HasPrefix(entry.Name(), prefix) {
-						found = true
-						break
-					}
-				}
-				if !found {
+			for _, prefix := range []string{"win95-", "app-", "favicon-", "minesweeper-", "solitaire-", "skifree-", "winamp-", "snow-"} {
+				if !slices.ContainsFunc(assets, func(entry os.DirEntry) bool { return strings.HasPrefix(entry.Name(), prefix) }) {
 					t.Errorf("dist/assets missing hashed asset with prefix %q", prefix)
 				}
 			}

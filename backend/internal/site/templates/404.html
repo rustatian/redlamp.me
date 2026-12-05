@@ -15,6 +15,36 @@
 </head>
 <body>
   <div class="desktop desktop-centered">
+    <div class="ny-scene" id="ny-scene" aria-hidden="true">
+      <div class="ny-garland">
+        <svg class="ny-garland-svg" viewBox="0 0 1440 104" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+          <path d="M0,7 Q180,36 360,7 Q540,36 720,7 Q900,36 1080,7 Q1260,36 1440,7" fill="none" stroke="#0B3D20" stroke-width="11" stroke-linecap="round" />
+          <path d="M0,7 Q180,36 360,7 Q540,36 720,7 Q900,36 1080,7 Q1260,36 1440,7" fill="none" stroke="#186E3B" stroke-width="7" stroke-linecap="round" />
+          <path d="M0,5 Q180,33 360,5 Q540,33 720,5 Q900,33 1080,5 Q1260,33 1440,5" fill="none" stroke="#E4F5FF" stroke-width="1.6" stroke-dasharray="10 18" stroke-linecap="round" />
+          <g class="ny-bulb ny-bulb-a">
+            <circle class="ny-bulb-halo" cx="120" cy="24" r="8" fill="#FF3B30" />
+            <circle cx="120" cy="24" r="4" fill="#FF3B30" />
+            <circle class="ny-bulb-halo" cx="480" cy="24" r="8" fill="#FFD426" />
+            <circle cx="480" cy="24" r="4" fill="#FFD426" />
+            <circle class="ny-bulb-halo" cx="840" cy="24" r="8" fill="#38D6FF" />
+            <circle cx="840" cy="24" r="4" fill="#38D6FF" />
+            <circle class="ny-bulb-halo" cx="1200" cy="24" r="8" fill="#32E66B" />
+            <circle cx="1200" cy="24" r="4" fill="#32E66B" />
+          </g>
+          <g class="ny-bulb ny-bulb-b">
+            <circle class="ny-bulb-halo" cx="240" cy="24" r="8" fill="#32E66B" />
+            <circle cx="240" cy="24" r="4" fill="#32E66B" />
+            <circle class="ny-bulb-halo" cx="600" cy="24" r="8" fill="#FF5CA8" />
+            <circle cx="600" cy="24" r="4" fill="#FF5CA8" />
+            <circle class="ny-bulb-halo" cx="960" cy="24" r="8" fill="#FF3B30" />
+            <circle cx="960" cy="24" r="4" fill="#FF3B30" />
+            <circle class="ny-bulb-halo" cx="1320" cy="24" r="8" fill="#FFD426" />
+            <circle cx="1320" cy="24" r="4" fill="#FFD426" />
+          </g>
+        </svg>
+      </div>
+    </div>
+    <canvas class="snow-canvas" id="snow-canvas" aria-hidden="true"></canvas>
     <main class="w95-window error-window" aria-labelledby="err-heading">
       <div class="w95-titlebar">
         <div class="w95-title-left">
@@ -54,6 +84,25 @@
       <span class="w95-btn task-btn" data-active="true">Ошибка 404</span>
     </div>
     <div class="taskbar-tray">
+      <button
+        type="button"
+        class="tray-holiday-btn"
+        id="tray-holiday-btn"
+        data-action="toggle-holiday"
+        aria-pressed="true"
+        aria-label="Переключить новогоднее оформление"
+        title="Новогоднее оформление: вкл"
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1.4" stroke-linecap="square">
+            <line x1="8" y1="1.5" x2="8" y2="14.5" />
+            <line x1="1.5" y1="8" x2="14.5" y2="8" />
+            <line x1="3.4" y1="3.4" x2="12.6" y2="12.6" />
+            <line x1="12.6" y1="3.4" x2="3.4" y2="12.6" />
+          </g>
+          <circle cx="8" cy="8" r="1.6" fill="currentColor" />
+        </svg>
+      </button>
       <button type="button" class="tray-theme-btn" data-action="toggle-theme" aria-label="Переключить тему" title="Переключить тему">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -64,5 +113,6 @@
     </div>
   </footer>
   <script defer src="{{.Assets.JS}}"></script>
+  <script defer src="{{.Assets.Snow}}"></script>
 </body>
 </html>

@@ -36,6 +36,12 @@
   --accent: #008080;
   --warn: #b00020;
   --ok: #0d7a2b;
+
+  --ny-drift-back: #c4e4f2;
+  --ny-drift-front: #eef8ff;
+  --ny-drift-rim: #ffffff;
+  --ny-shadow: rgba(14, 58, 72, 0.24);
+  --ny-snow-icon: #0b5ea8;
 }
 
 /* Classic Dark Slate 95 (Dark) */
@@ -66,6 +72,12 @@
   --accent: #45a8a8;
   --warn: #ff7b7b;
   --ok: #6ee08a;
+
+  --ny-drift-back: #1f3c47;
+  --ny-drift-front: #8fb4c9;
+  --ny-drift-rim: #d7ecf8;
+  --ny-shadow: rgba(5, 14, 20, 0.42);
+  --ny-snow-icon: #7dd3fc;
 }
 
 *,
@@ -268,6 +280,7 @@ svg {
 .error-window {
   width: 100%;
   max-width: 460px;
+  z-index: 10;
 }
 
 .w95-titlebar {
@@ -1318,7 +1331,8 @@ svg {
   background-color: #1f9d3a;
 }
 
-.tray-theme-btn {
+.tray-theme-btn,
+.tray-holiday-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1941,5 +1955,282 @@ svg {
     padding: 0 0 0 12px;
     border-left: 1px solid var(--chrome-sh);
     margin: 2px 0 2px 8px;
+  }
+}
+
+/* --- New Year Desktop Decorations (Garland, Snowdrifts, Snowman, Christmas Tree, Snow) --- */
+:root:not([data-holiday='off']) .desktop-icons {
+  padding-top: 24px;
+}
+
+:root[data-holiday='off'] .ny-scene,
+:root[data-holiday='off'] .snow-canvas {
+  display: none;
+}
+
+.ny-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.snow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.ny-garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(98px, 7.3vw);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ny-garland-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ny-snowdrifts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 76px;
+  pointer-events: none;
+}
+
+.ny-drifts-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ny-drift-back {
+  fill: var(--ny-drift-back);
+}
+
+.ny-drift-front {
+  fill: var(--ny-drift-front);
+}
+
+.ny-drift-rim {
+  stroke: var(--ny-drift-rim);
+}
+
+.ny-shadow {
+  fill: var(--ny-shadow);
+}
+
+.ny-prop {
+  position: absolute;
+  bottom: 10px;
+  pointer-events: auto;
+  padding: 0;
+  margin: 0;
+  border: 1px dotted transparent;
+  background: transparent;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ny-prop:hover {
+  transform: translateY(-2px);
+}
+
+.ny-prop:focus-visible {
+  border-color: rgba(255, 255, 255, 0.9);
+  outline: none;
+}
+
+.ny-tree {
+  right: 24px;
+  bottom: 8px;
+  width: 232px;
+  height: 300px;
+}
+
+.ny-snowman {
+  right: 262px;
+  bottom: 10px;
+  width: 148px;
+  height: 192px;
+}
+
+.ny-tree-svg,
+.ny-snowman-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.22));
+}
+
+/* Twinkling garland & tree bulbs */
+.ny-bulb-halo {
+  opacity: 0.34;
+}
+
+:root[data-theme='dark'] .ny-bulb-halo {
+  opacity: 0.52;
+}
+
+.ny-bulb-a {
+  animation: ny-twinkle 2.4s ease-in-out infinite;
+}
+
+.ny-bulb-b {
+  animation: ny-twinkle 2.4s ease-in-out 0.8s infinite;
+}
+
+.ny-bulb-c {
+  animation: ny-twinkle 2.4s ease-in-out 1.6s infinite;
+}
+
+.ny-tree[data-lights='festive'] .ny-bulb-a {
+  animation-duration: 0.84s;
+  animation-delay: 0s;
+}
+
+.ny-tree[data-lights='festive'] .ny-bulb-b {
+  animation-duration: 0.84s;
+  animation-delay: 0.28s;
+}
+
+.ny-tree[data-lights='festive'] .ny-bulb-c {
+  animation-duration: 0.84s;
+  animation-delay: 0.56s;
+}
+
+.ny-tree[data-lights='steady'] .ny-bulb {
+  animation: none;
+  opacity: 1;
+}
+
+.ny-star-glow {
+  opacity: 0.32;
+  animation: ny-star-pulse 2.6s ease-in-out infinite;
+}
+
+:root[data-theme='dark'] .ny-star-glow {
+  opacity: 0.5;
+}
+
+.ny-snowman-arm {
+  transform-origin: 75px 77px;
+}
+
+.ny-snowman[data-waving='true'] .ny-snowman-arm {
+  animation: ny-arm-wave 0.85s ease-in-out 1;
+}
+
+.ny-snowman[data-waving='true'] .ny-snowman-svg {
+  animation: ny-snowman-hop 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.tray-holiday-btn[aria-pressed='true'] {
+  color: var(--ny-snow-icon);
+}
+
+.tray-holiday-btn[aria-pressed='false'] {
+  opacity: 0.58;
+}
+
+@keyframes ny-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes ny-star-pulse {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.56;
+  }
+}
+
+@keyframes ny-arm-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-18deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  70% {
+    transform: rotate(-16deg);
+  }
+}
+
+@keyframes ny-snowman-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-7px);
+  }
+}
+
+@media (max-width: 900px) {
+  .ny-tree {
+    right: 16px;
+    width: 164px;
+    height: 214px;
+  }
+
+  .ny-snowman {
+    right: 184px;
+    width: 108px;
+    height: 140px;
+  }
+}
+
+@media (max-width: 680px) {
+  .ny-tree {
+    right: 10px;
+    width: 124px;
+    height: 162px;
+  }
+
+  .ny-snowman {
+    right: 136px;
+    width: 86px;
+    height: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-bulb-a,
+  .ny-bulb-b,
+  .ny-bulb-c,
+  .ny-star-glow,
+  .ny-snowman[data-waving='true'] .ny-snowman-arm,
+  .ny-snowman[data-waving='true'] .ny-snowman-svg {
+    animation: none;
+  }
+
+  .ny-prop {
+    transition: none;
   }
 }

@@ -241,3 +241,51 @@ test('404 page renders Russian Win95 dialog under CloudFront CSP with desktop li
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
 });
+
+test('New Year decorations render under CloudFront CSP, respond to tree and snowman clicks, and persist toggle across reload and iframe', async ({ page }) => {
+	const audit = await attachSiteCSP(page);
+	await page.goto('/');
+
+	await expect(page.locator('#ny-scene')).toBeVisible();
+	await expect(page.locator('.ny-garland')).toBeVisible();
+	await expect(page.locator('#ny-tree')).toBeVisible();
+	await expect(page.locator('#ny-snowman')).toBeVisible();
+	await expect(page.locator('#snow-canvas')).toBeVisible();
+	await expect(page.locator('#tray-holiday-btn')).toHaveAttribute('aria-pressed', 'true');
+
+	const tree = page.locator('#ny-tree');
+	await expect(tree).toHaveAttribute('data-lights', 'twinkle');
+	await tree.click();
+	await expect(tree).toHaveAttribute('data-lights', 'festive');
+	await tree.click();
+	await expect(tree).toHaveAttribute('data-lights', 'steady');
+	await tree.click();
+	await expect(tree).toHaveAttribute('data-lights', 'twinkle');
+
+	const snowman = page.locator('#ny-snowman');
+	await snowman.click();
+	await expect(snowman).toHaveAttribute('data-waving', 'true');
+
+	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
+	const frame = page.frameLocator('#win-leetcode iframe');
+	await expect(frame.locator('.login-garland')).toBeVisible();
+
+	await page.locator('#tray-holiday-btn').click();
+	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'off');
+	await expect(page.locator('#tray-holiday-btn')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('#ny-scene')).toBeHidden();
+	await expect(page.locator('#snow-canvas')).toBeHidden();
+	await expect(frame.locator('.login-garland')).toBeHidden();
+
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'off');
+	await expect(page.locator('#ny-scene')).toBeHidden();
+
+	await page.locator('#tray-holiday-btn').click();
+	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'on');
+	await expect(page.locator('#ny-scene')).toBeVisible();
+	await expect(page.locator('#snow-canvas')).toBeVisible();
+
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
+});
