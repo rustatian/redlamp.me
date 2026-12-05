@@ -3,8 +3,15 @@
 
 (() => {
   const THEME_KEY = 'leetcode:appearance';
+  const HOLIDAY_KEY = 'redlamp:holiday';
   const LIGHT_QUERY = '(prefers-color-scheme: light)';
   const MOBILE_BREAKPOINT = 768;
+  const TREE_MODES = ['twinkle', 'festive', 'steady'];
+  const TREE_MODE_LABELS = {
+    twinkle: 'Гирлянда ёлки: мягкое мерцание',
+    festive: 'Гирлянда ёлки: праздничный режим',
+    steady: 'Гирлянда ёлки: ровный свет',
+  };
 
   const liveStatus = document.getElementById('live-status');
   const announce = msg => {
@@ -21,12 +28,12 @@
     }
   };
 
-  const syncIframeThemes = theme => {
+  const syncLeetcodeDataset = (key, value) => {
     for (const frame of document.querySelectorAll('iframe[data-app-iframe]')) {
       try {
         const doc = frame.contentDocument;
         if (doc?.documentElement && frame.getAttribute('src')?.startsWith('/leetcode')) {
-          doc.documentElement.dataset.appearance = theme;
+          doc.documentElement.dataset[key] = value;
         }
       } catch {
         /* Ignore unloaded or cross-document frames. */
@@ -39,7 +46,7 @@
     for (const el of document.querySelectorAll('[data-theme-label]')) {
       el.textContent = theme === 'dark' ? 'Тема: Классика 95' : 'Тема: Тёмная 95';
     }
-    syncIframeThemes(theme);
+    syncLeetcodeDataset('appearance', theme);
   };
 
   const toggleTheme = () => {
@@ -53,11 +60,50 @@
     announce(next === 'dark' ? 'Включена тёмная тема' : 'Включена светлая тема');
   };
 
+  const readStoredHoliday = () => {
+    try {
+      return localStorage.getItem(HOLIDAY_KEY) === 'off' ? 'off' : 'on';
+    } catch {
+      return 'on';
+    }
+  };
+
+  const applyHoliday = mode => {
+    const normalized = mode === 'off' ? 'off' : 'on';
+    document.documentElement.dataset.holiday = normalized;
+    const isOn = normalized === 'on';
+    for (const el of document.querySelectorAll('[data-holiday-label]')) {
+      el.textContent = isOn ? 'Новогодний декор: вкл' : 'Новогодний декор: выкл';
+    }
+    const btn = document.getElementById('tray-holiday-btn');
+    if (btn) {
+      btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      btn.title = isOn ? 'Новогоднее оформление: вкл' : 'Новогоднее оформление: выкл';
+    }
+    syncLeetcodeDataset('holiday', normalized);
+    window.dispatchEvent(new CustomEvent('redlamp:holiday-change', { detail: normalized }));
+  };
+
+  const toggleHoliday = () => {
+    const next = document.documentElement.dataset.holiday === 'off' ? 'on' : 'off';
+    applyHoliday(next);
+    try {
+      localStorage.setItem(HOLIDAY_KEY, next);
+    } catch {
+      /* Ignore storage write blocks in private mode. */
+    }
+    announce(next === 'on' ? 'Новогоднее оформление включено' : 'Новогоднее оформление выключено');
+  };
+
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  applyHoliday(readStoredHoliday());
 
   window.addEventListener('storage', event => {
     if (event.key === THEME_KEY && (event.newValue === 'light' || event.newValue === 'dark')) {
       applyTheme(event.newValue);
+    }
+    if (event.key === HOLIDAY_KEY && (event.newValue === 'on' || event.newValue === 'off')) {
+      applyHoliday(event.newValue);
     }
   });
 
@@ -177,8 +223,10 @@
 
   if (!desktop || !windowLayer) {
     document.addEventListener('click', event => {
-      const trigger = event.target.closest('[data-action="toggle-theme"]');
-      if (trigger) toggleTheme();
+      const trigger = event.target.closest('[data-action]');
+      if (!trigger) return;
+      if (trigger.dataset.action === 'toggle-theme') toggleTheme();
+      else if (trigger.dataset.action === 'toggle-holiday') toggleHoliday();
     });
     return;
   }
@@ -613,7 +661,8 @@
   if (leetcodeFrame) {
     leetcodeFrame.addEventListener('load', () => {
       if (!leetcodeFrame.dataset.loadedSrc) return;
-      syncIframeThemes(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+      syncLeetcodeDataset('appearance', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+      syncLeetcodeDataset('holiday', document.documentElement.dataset.holiday === 'off' ? 'off' : 'on');
       void fetchPenalties();
     });
   }
@@ -812,6 +861,32 @@
     }
   }
 
+  let snowmanWaveTimer = 0;
+
+  const waveSnowman = el => {
+    if (!el) return;
+    el.dataset.waving = 'false';
+    void el.offsetWidth;
+    el.dataset.waving = 'true';
+    window.clearTimeout(snowmanWaveTimer);
+    snowmanWaveTimer = window.setTimeout(() => {
+      el.dataset.waving = 'false';
+    }, 900);
+    const rect = el.getBoundingClientRect();
+    window.RedlampSnow?.burst?.(rect.left + rect.width * 0.56, rect.top + rect.height * 0.24);
+    announce('Снеговик машет вам!');
+  };
+
+  const cycleTreeLights = el => {
+    if (!el) return;
+    const current = el.dataset.lights || 'twinkle';
+    const next = TREE_MODES[(TREE_MODES.indexOf(current) + 1) % TREE_MODES.length];
+    el.dataset.lights = next;
+    const label = TREE_MODE_LABELS[next] || TREE_MODE_LABELS.twinkle;
+    el.title = `${label} · нажмите, чтобы переключить`;
+    announce(label);
+  };
+
   /* --- Global Delegated Actions --- */
   document.addEventListener('click', event => {
     const winBtn = event.target.closest('[data-win-action]');
@@ -831,6 +906,13 @@
     if (action === 'toggle-theme') {
       toggleTheme();
       setStartOpen(false);
+    } else if (action === 'toggle-holiday') {
+      toggleHoliday();
+      setStartOpen(false);
+    } else if (action === 'wave-snowman') {
+      waveSnowman(trigger);
+    } else if (action === 'cycle-tree') {
+      cycleTreeLights(trigger);
     } else if (action === 'open-app') {
       openAppById(trigger.dataset.appId);
     } else if (action === 'refresh-penalties') {

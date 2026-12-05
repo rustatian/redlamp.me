@@ -17,6 +17,7 @@ import { Today } from './Today';
 import { Review } from './Review';
 import { useResource } from './useResource';
 import { TermTips } from './Terms';
+import { SidebarHoliday, useHolidaySync } from './Holiday';
 
 export function Layout({ user, visit, children, logout }: { user: SessionUser; visit: number; children: ReactNode; logout: () => void }) {
 	const [dark, setDark] = useState(() => {
@@ -49,6 +50,7 @@ export function Layout({ user, visit, children, logout }: { user: SessionUser; v
 		return () => clearInterval(timer);
 	}, [contest]);
 	document.documentElement.dataset.appearance = dark ? 'dark' : 'light';
+	useHolidaySync();
 	useEffect(() => {
 		function synced(event: StorageEvent) {
 			if (event.key === 'leetcode:appearance' && (event.newValue === 'light' || event.newValue === 'dark')) {
@@ -70,6 +72,7 @@ export function Layout({ user, visit, children, logout }: { user: SessionUser; v
 		<aside className="sidebar">
 			<a className="logo" href="/leetcode"><span className="logo-mark" aria-hidden="true">r.</span><span><strong>redlamp <span className="version">{__APP_VERSION__}</span></strong><small>Тетрадь LeetCode</small></span></a>
 			<nav aria-label="Тетрадь">{navigation.map(({ path, label, Icon }) => <a key={path} href={`/leetcode${path}`} aria-current={location.pathname === `/leetcode${path}` ? 'page' : undefined}><Icon size={18} />{label}</a>)}</nav>
+			<SidebarHoliday />
 		</aside>
 		<div className="workspace"><header className="topbar"><a className="search" href="/leetcode/problems"><Search size={16} /><span>Поиск по задачам и заметкам</span></a>
 			<div className="account">{contest && left ? <a className="contest-clock" href={`/leetcode/contests/${contest.id}`}><Skull size={14} aria-hidden="true" /><span role="timer" aria-label="До конца контеста">{clock(left)}</span></a> : null}{game && <div className="xp-chip"><strong>Уровень {game.level}</strong><progress className="xp" aria-label={`Прогресс до уровня ${game.level + 1}`} value={game.xp - game.levelXp} max={game.nextLevelXp - game.levelXp} /></div>}<button className="icon-button" onClick={appearance} aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} data-tip={dark ? 'Включить светлую тему.' : 'Включить тёмную тему.'}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button><div className="user"><span className="avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span><span><strong>{user.username}</strong><small>{user.role === 'parent' ? 'Родитель' : 'Ученик'}</small></span></div><button className="icon-button" onClick={logout} aria-label="Выйти" data-tip="Выйти из аккаунта."><LogOut size={18} /></button></div></header><main id="main">{children}</main></div>

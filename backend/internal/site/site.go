@@ -38,6 +38,7 @@ type AssetPaths struct {
 	Solitaire   string
 	SkiFree     string
 	Winamp      string
+	Snow        string
 }
 
 type pageData struct {
@@ -102,6 +103,10 @@ func Build(opts Options) error {
 	if err != nil {
 		return err
 	}
+	snowPath, err := writeHashedAsset("assets/snow.js", "snow", ".js", assetsDir)
+	if err != nil {
+		return err
+	}
 
 	base := pageData{
 		ThemeScript: template.JS(InlineThemeScript),
@@ -113,6 +118,7 @@ func Build(opts Options) error {
 			Solitaire:   solPath,
 			SkiFree:     skiPath,
 			Winamp:      winampPath,
+			Snow:        snowPath,
 		},
 		Version: opts.Version,
 		Year:    now.Year(),
