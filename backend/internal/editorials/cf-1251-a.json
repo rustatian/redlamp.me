@@ -1,0 +1,439 @@
+[
+  {
+    "id": "blocks-trace",
+    "title": "Решение 1 (Two Pointers): подсчет длин блоков для \"zzaaz\"",
+    "frames": [
+      {
+        "caption": "Старт: строка s = \"zzaaz\" (n = 5), i = 0, все флаги в Array working равны False.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "z",
+              "z",
+              "a",
+              "a",
+              "z"
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "working",
+            "cells": [
+              "a: -",
+              "z: -"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Блок [0..1] из 'z', j = 2 (s[2] = 'a'): длина 2 четная -> флаг 'z' не меняем, далее i = 2.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "z",
+              "z",
+              "a",
+              "a",
+              "z"
+            ],
+            "pointers": {
+              "i": 0,
+              "j": 2
+            },
+            "window": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "a: -",
+              "z: -"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Блок [2..3] из 'a', j = 4 (s[4] = 'z'): длина 2 четная -> флаг 'a' не меняем, далее i = 4.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "z",
+              "z",
+              "a",
+              "a",
+              "z"
+            ],
+            "pointers": {
+              "i": 2,
+              "j": 4
+            },
+            "window": [
+              2,
+              3
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "a: -",
+              "z: -"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Блок [4..4] из 'z', j = 5 (конец строки): длина 1 нечетная -> working['z'] = True, далее i = 5.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "z",
+              "z",
+              "a",
+              "a",
+              "z"
+            ],
+            "pointers": {
+              "i": 4
+            },
+            "window": [
+              4,
+              4
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "a: -",
+              "z: ok"
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Проход завершен (i = 5): отмеченные буквы в Array working дают ответ \"z\".",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "z",
+              "z",
+              "a",
+              "a",
+              "z"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "a: -",
+              "z: ok"
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pair-skip-trace",
+    "title": "Решение 2: парный пропуск соседних букв для \"dduuyyyu\"",
+    "frames": [
+      {
+        "caption": "Старт: строка s = \"dduuyyyu\" (n = 8), i = 0, все флаги в Array working равны False.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "d",
+              "d",
+              "u",
+              "u",
+              "y",
+              "y",
+              "y",
+              "u"
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "working",
+            "cells": [
+              "d: -",
+              "u: -",
+              "y: -"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 0: s[0] == s[1] == 'd' -> пропускаем пару, i = 2.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "d",
+              "d",
+              "u",
+              "u",
+              "y",
+              "y",
+              "y",
+              "u"
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "window": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "d: -",
+              "u: -",
+              "y: -"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 2: s[2] == s[3] == 'u' -> пропускаем пару, i = 4.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "d",
+              "d",
+              "u",
+              "u",
+              "y",
+              "y",
+              "y",
+              "u"
+            ],
+            "pointers": {
+              "i": 2
+            },
+            "dimmed": [
+              0,
+              1
+            ],
+            "window": [
+              2,
+              3
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "d: -",
+              "u: -",
+              "y: -"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 4: s[4] == s[5] == 'y' -> пропускаем пару, i = 6.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "d",
+              "d",
+              "u",
+              "u",
+              "y",
+              "y",
+              "y",
+              "u"
+            ],
+            "pointers": {
+              "i": 4
+            },
+            "dimmed": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "window": [
+              4,
+              5
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "d: -",
+              "u: -",
+              "y: -"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 6: s[6] = 'y' != s[7] = 'u' -> пары нет, working['y'] = True, i = 7.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "d",
+              "d",
+              "u",
+              "u",
+              "y",
+              "y",
+              "y",
+              "u"
+            ],
+            "pointers": {
+              "i": 6
+            },
+            "dimmed": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "marked": [
+              6
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "d: -",
+              "u: -",
+              "y: ok"
+            ],
+            "marked": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 7: i + 1 == 8 (конец строки) -> пары нет, working['u'] = True, i = 8.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "d",
+              "d",
+              "u",
+              "u",
+              "y",
+              "y",
+              "y",
+              "u"
+            ],
+            "pointers": {
+              "i": 7
+            },
+            "dimmed": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "marked": [
+              7
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "d: -",
+              "u: ok",
+              "y: ok"
+            ],
+            "marked": [
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Проход завершен (i = 8): отмеченные буквы в Array working дают ответ \"uy\".",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "d",
+              "d",
+              "u",
+              "u",
+              "y",
+              "y",
+              "y",
+              "u"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "label": "working",
+            "cells": [
+              "d: -",
+              "u: ok",
+              "y: ok"
+            ],
+            "marked": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

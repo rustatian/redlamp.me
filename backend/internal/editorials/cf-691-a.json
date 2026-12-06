@@ -1,0 +1,407 @@
+[
+  {
+    "id": "cf-691-a-cases",
+    "title": "Проверка правила на примерах для n = 1 и n >= 2",
+    "frames": [
+      {
+        "caption": "n = 1, a = [1]: zeros = 0, правило для n = 1 (нужно zeros = 0) -> YES",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "0"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ответ",
+            "cells": [
+              "YES"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "n = 1, a = [0]: zeros = 1, правило для n = 1 (нужно zeros = 0) -> NO",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "0"
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "1"
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "ответ",
+            "cells": [
+              "NO"
+            ],
+            "dimmed": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "n = 3, a = [1, 0, 1]: zeros = 1, правило для n >= 2 (нужно zeros = 1) -> YES",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "0",
+              "1"
+            ],
+            "marked": [
+              1
+            ],
+            "dimmed": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "1"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ответ",
+            "cells": [
+              "YES"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "n = 3, a = [1, 0, 0]: zeros = 2, правило для n >= 2 (нужно zeros = 1) -> NO",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "0",
+              "0"
+            ],
+            "marked": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "2"
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "ответ",
+            "cells": [
+              "NO"
+            ],
+            "dimmed": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "n = 3, a = [1, 1, 1]: zeros = 0, правило для n >= 2 (нужно zeros = 1) -> NO",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "1"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "0"
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "ответ",
+            "cells": [
+              "NO"
+            ],
+            "dimmed": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cf-691-a-trace",
+    "title": "Пошаговый подсчёт нулей в Array a = [1, 1, 0, 1, 1]",
+    "frames": [
+      {
+        "caption": "Старт: n = 5, заводим счётчик zeros = 0 перед проходом по Array a.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "0",
+              "1",
+              "1"
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "0"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 1: a[0] = 1 (пуговица застёгнута), zeros остаётся 0.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "0",
+              "1",
+              "1"
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "0"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 2: a[1] = 1 (пуговица застёгнута), zeros остаётся 0.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "0",
+              "1",
+              "1"
+            ],
+            "pointers": {
+              "i": 1
+            },
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "0"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 3: a[2] = 0 (пуговица расстёгнута), увеличиваем zeros до 1.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "0",
+              "1",
+              "1"
+            ],
+            "pointers": {
+              "i": 2
+            },
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "1"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 4: a[3] = 1 (пуговица застёгнута), zeros остаётся 1.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "0",
+              "1",
+              "1"
+            ],
+            "pointers": {
+              "i": 3
+            },
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "1"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 5: a[4] = 1 (пуговица застёгнута), zeros остаётся 1.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "0",
+              "1",
+              "1"
+            ],
+            "pointers": {
+              "i": 4
+            },
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1,
+              3,
+              4
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "1"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Итог: n = 5 >= 2 и zeros = 1, условие zeros == 1 выполнено -> YES.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "1",
+              "1",
+              "0",
+              "1",
+              "1"
+            ],
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1,
+              3,
+              4
+            ]
+          },
+          {
+            "label": "zeros",
+            "cells": [
+              "1"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ответ",
+            "cells": [
+              "YES"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
