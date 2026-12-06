@@ -84,7 +84,7 @@ for c in Counter(word).values():
     ans = ans * inv_fact[c] % M
 print(ans)
 print(fact[5] * inv_fact[2] % M * inv_fact[3] % M)</code></pre>
-<p>Код выводит <code>60</code> и <code>10</code>. Второе число \(5!/(2! \cdot 3!) = 120/12 = 10\), это \(C_5^2\) (Combinations по модулю разбирает глава 5 лекции «Permutations и Combinations»).</p>
+<p>Код выводит <code>60</code> и <code>10</code>. Второе число \(5!/(2! \cdot 3!) = 120/12 = 10\), это \(C_5^2\) (Combinations по модулю разбирает глава 4 лекции «Modular Arithmetic»).</p>
 <p><strong>Время:</strong> 2N умножений и одна <code>pow</code>: O(N + log M); затем O(1) на каждое деление на \(k!\). <strong>Дополнительная память:</strong> O(N) для двух таблиц. N отдельных <code>pow</code> стоили бы O(N log M): при \(N = 10^6\) до \(6 \cdot 10^7\) умножений вместо \(2 \cdot 10^6\).</p>
 <details><summary>Точные числа Python</summary><p>Python посчитает \(100\,000!\) без модуля, но число займёт \(456\,574\) цифры. Деление таких чисел медленнее, а промежуточные числа занимают сотни килобайт. Таблицы хранят только числа меньше \(M\).</p></details>
 <h2 id="s6">6. Что нужно запомнить</h2>
