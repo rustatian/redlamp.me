@@ -146,7 +146,7 @@ func lessonText(html string, quote *string) string {
 		needle, _ = head(squash(*quote), 80)
 	}
 	start := max(0, slices.IndexFunc(sections, func(section string) bool { return strings.Contains(squash(section), needle) }))
-	// The five lessons of permutations-and-combinations, about 85,000 characters, fit with their chapter headings.
+	// The four lessons of permutations-and-combinations, and the four lessons of modular-arithmetic, fit with their chapter headings inside 90,000 characters.
 	end, size := start+1, units(sections[start])
 	for end < len(sections) && size+units(sections[end]) <= 90_000 {
 		size += units(sections[end])
