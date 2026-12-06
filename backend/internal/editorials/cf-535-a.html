@@ -1,0 +1,76 @@
+<h3>Понимание задачи и первые примеры</h3>
+<p>Дано целое число \(s\) от \(0\) до \(99\). Нужно вывести его запись английскими словами строчными буквами, без пробелов. Если число состоит из десятков и ненулевых единиц (начиная с \(21\)), между ними ставится дефис <code>-</code>.</p>
+<p>Прежде чем писать формулы и таблицы, выпишем несколько конкретных чисел и посмотрим, как они устроены:</p>
+<ul>
+<li>\(0 \to\) <code>zero</code>, \(6 \to\) <code>six</code>, \(10 \to\) <code>ten</code>;</li>
+<li>\(11 \to\) <code>eleven</code>, \(12 \to\) <code>twelve</code>, \(13 \to\) <code>thirteen</code>, \(15 \to\) <code>fifteen</code>, \(18 \to\) <code>eighteen</code>;</li>
+<li>\(20 \to\) <code>twenty</code>, \(40 \to\) <code>forty</code>;</li>
+<li>\(27 \to\) <code>twenty-seven</code>, \(63 \to\) <code>sixty-three</code>, \(99 \to\) <code>ninety-nine</code>.</li>
+</ul>
+
+<h3>Почему правила разделяются на отметке 20</h3>
+<p>Посмотрим внимательно на числа от \(10\) до \(19\). Попытаться собрать их из цифр от \(0\) до \(9\) и окончания <code>teen</code> не получится: \(11\) называется <code>eleven</code> (совсем не похоже на <code>one</code>), \(12\) - <code>twelve</code>, а у \(13\), \(15\) и \(18\) меняется корень слова (<code>thirteen</code>, <code>fifteen</code>, <code>eighteen</code> с одной буквой <code>t</code>). Причина в том, что в английском языке первые двадцать чисел от \(0\) до \(19\) образовались исторически как отдельные слова без единого шаблона.</p>
+<p>Поэтому для диапазона \(0 \le s \le 19\) правильнее всего завести одну готовую таблицу <code>small</code> (структура данных <code>Array</code> из \(20\) элементов), где в ячейке с номером <code>s</code> сразу хранится нужное слово.</p>
+<p>Теперь посмотрим на числа от \(20\) до \(99\): \(20\) (<code>twenty</code>), \(27\) (<code>twenty-seven</code>), \(40\) (<code>forty</code>), \(63\) (<code>sixty-three</code>). Здесь картина уже совершенно регулярная: сначала идёт название десятков, а потом (если единицы не равны нулю) через дефис дописывается слово для последней цифры от <code>one</code> до <code>nine</code>.</p>
+<p>Чтобы выделить десятки и единицы числа \(s\), разделим \(s\) на \(10\) с остатком:</p>
+\[
+s = 10 \cdot d + r, \quad 2 \le d \le 9, \quad 0 \le r \le 9
+\]
+<p>Здесь \(d = \lfloor s / 10 \rfloor\) (в Python это <code>s // 10</code>) - цифра десятков, а \(r = s - 10 \cdot d\) (в Python это <code>s % 10</code>) - цифра единиц. На этом наблюдении строится простое правило.</p>
+
+<div class="rule">
+<p><strong>Правило:</strong> если \(s \lt 20\), ответ равен <code>small[s]</code>. Иначе берём \(d = \lfloor s / 10 \rfloor\) и \(r = s - 10 \cdot d\): при \(r = 0\) выводим только <code>tens[d]</code>, а при \(r \gt 0\) соединяем <code>tens[d]</code> и <code>small[r]</code> через дефис <code>-</code>.</p>
+</div>
+
+<h3>Решение 1. Таблицы слов и деление на разряды</h3>
+<p>Храним две небольшие таблицы (<code>Array</code>): <code>small</code> длины \(20\) для чисел \(0 \dots 19\) и <code>tens</code> длины \(10\) для названий десятков. В <code>tens</code> ячейки с номерами \(0\) и \(1\) оставляем пустыми, чтобы номер ячейки <code>d</code> напрямую совпадал с цифрой десятков (\(2\) - <code>twenty</code>, \(3\) - <code>thirty</code>, ..., \(9\) - <code>ninety</code>) и нам не приходилось вычитать \(2\) при каждом обращении.</p>
+<p><strong>Почему решение работает для всех чисел от \(0\) до \(99\).</strong> Всё множество допустимых входов распадается ровно на три непересекающихся случая:</p>
+<ol>
+<li>\(0 \le s \le 19\): срабатывает проверка <code>s &lt; 20</code>, индекс <code>s</code> лежит в границах \([0, 19]\), и программа возвращает готовое слово <code>small[s]</code>.</li>
+<li>\(20 \le s \le 99\) и \(r = 0\): тогда \(s = 10 \cdot d\) при \(2 \le d \le 9\). Программа возвращает <code>tens[d]</code> - ровно одно слово без лишнего дефиса на конце.</li>
+<li>\(20 \le s \le 99\) и \(r \gt 0\): тогда \(2 \le d \le 9\) и \(1 \le r \le 9\). Слово для цифры единиц <code>r</code> уже есть в <code>small[r]</code>, поэтому склейка <code>tens[d] + "-" + small[r]</code> даёт верную запись числа.</li>
+</ol>
+<p>Ниже показано, как алгоритм выбирает слова из обеих таблиц для четырёх разных входов: \(s = 0\), \(s = 15\), \(s = 40\) и \(s = 63\).</p>
+
+<figure data-figure="cf-535-a-trace"></figure>
+
+<pre class="no-run"><code class="language-python">def solve(s):
+    small = [
+        "zero", "one", "two", "three", "four",
+        "five", "six", "seven", "eight", "nine",
+        "ten", "eleven", "twelve", "thirteen", "fourteen",
+        "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    ]
+    tens = [
+        "", "", "twenty", "thirty", "forty",
+        "fifty", "sixty", "seventy", "eighty", "ninety",
+    ]
+    if s &lt; 20:
+        return small[s]
+    d = s // 10
+    r = s % 10
+    if r == 0:
+        return tens[d]
+    return tens[d] + "-" + small[r]
+
+
+s = int(input())
+print(solve(s))</code></pre>
+
+<p><strong>Время:</strong> O(1) - для любого входного числа \(s\) (\(0 \le s \le 99\)) выполняется постоянное число операций деления и не более двух обращений по индексу к таблицам длины \(20\) и \(10\). Итоговое слово содержит не более \(13\) символов (например, <code>seventy-three</code>), поэтому его сборка тоже занимает постоянное время.</p>
+<p><strong>Дополнительная память:</strong> O(1) - размер таблиц <code>small</code> (\(20\) слов) и <code>tens</code> (\(10\) слов) зафиксирован заранее и не зависит от значения \(s\).</p>
+
+<h3>Что не подходит</h3>
+<ul>
+<li><strong>Наивный перебор всех 100 случаев (Brute Force).</strong> Можно написать сто веток <code>if/elif</code> или вручную заполнить <code>Array</code> из \(100\) строк. По скорости одного запуска это тоже O(1) (или до \(K = 100\) сравнений подряд, а памяти потребуется в разы больше - на все сто слов). Главный минус такого кода в том, что в ста похожих строках очень легко допустить опечатку и пропустить дефис.</li>
+<li><strong>Общая формула с суффиксами для всех чисел.</strong> Попытка приписывать <code>"teen"</code> к цифрам от \(1\) до \(9\) и <code>"ty"</code> к десяткам сразу ломается на <code>eleven</code>, <code>twelve</code>, <code>thirteen</code>, <code>fifteen</code>, <code>eighteen</code>, <code>twenty</code>, <code>thirty</code>, <code>forty</code>, <code>fifty</code> и <code>eighty</code>.</li>
+</ul>
+
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Лишняя буква <code>u</code> в слове <code>forty</code>.</strong> В слове <code>four</code> (\(4\)) и <code>fourteen</code> (\(14\)) буква <code>u</code> есть, а в слове <code>forty</code> (\(40\)) её нет. Ошибочное написание <code>fourty</code> не проходит тест <code>40</code>.</li>
+<li><strong>Опечатки в <code>eighteen</code>, <code>eighty</code> и <code>ninety</code>.</strong> В <code>eighteen</code> (\(18\)) и <code>eighty</code> (\(80\)) буква <code>t</code> пишется один раз (не <code>eightteen</code> и не <code>eightty</code>), а в <code>nineteen</code> (\(19\)) и <code>ninety</code> (\(90\)) буква <code>e</code> после <code>nin</code> сохраняется.</li>
+<li><strong>Лишний дефис при \(r = 0\).</strong> Если забыть проверку <code>r == 0</code>, то для круглых десятков вроде \(20\) или \(40\) программа выведет <code>twenty-zero</code> вместо <code>twenty</code>.</li>
+<li><strong>Неверная граница вместо \(s \lt 20\).</strong> Если проверять <code>s &lt;= 10</code> вместо <code>s &lt; 20</code>, числа от \(11\) до \(19\) уйдут в ветку с <code>tens[1]</code> и выдадут пустую или неверную часть перед дефисом.</li>
+<li><strong>Потеря нуля.</strong> Число \(0\) входит в диапазон \(0 \le s \le 99\) и должно выводиться как <code>zero</code>.</li>
+</ul>
