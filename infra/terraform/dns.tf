@@ -29,7 +29,10 @@ resource "google_dns_record_set" "spf" {
   name         = "${var.domain}."
   type         = "TXT"
   ttl          = 300
-  rrdatas      = ["\"v=spf1 -all\""]
+  rrdatas = compact([
+    "\"v=spf1 -all\"",
+    var.site_verification_txt != "" ? "\"${var.site_verification_txt}\"" : "",
+  ])
 }
 
 resource "google_dns_record_set" "dmarc" {

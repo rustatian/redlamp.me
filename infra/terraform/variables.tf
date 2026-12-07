@@ -75,6 +75,12 @@ variable "region" {
   default     = "europe-west4"
 }
 
+variable "site_verification_txt" {
+  description = "Optional Google Site Verification TXT value added to the apex TXT record set."
+  type        = string
+  default     = ""
+}
+
 variable "vertex_location" {
   description = "Vertex AI endpoint location for the tutor and speech transcription."
   type        = string
