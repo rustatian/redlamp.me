@@ -206,9 +206,9 @@ func TestAssets(t *testing.T) {
 		wantBody   string
 	}{
 		{name: "notebook asset with an assets handler", path: "/leetcode/assets/app.js", assets: true, wantStatus: 200, wantBody: "file /leetcode/assets/app.js"},
-		{name: "public page with an assets handler", path: "/examples.html", assets: true, wantStatus: 200, wantBody: "file /examples.html"},
+		{name: "public page with an assets handler", path: "/word_ladder_visualizer.html", assets: true, wantStatus: 200, wantBody: "file /word_ladder_visualizer.html"},
 		{name: "notebook asset without an assets handler", path: "/leetcode/assets/app.js", wantStatus: 404, wantBody: "404 page not found\n"},
-		{name: "public page without an assets handler", path: "/examples.html", wantStatus: 404, wantBody: "404 page not found\n"},
+		{name: "public page without an assets handler", path: "/word_ladder_visualizer.html", wantStatus: 404, wantBody: "404 page not found\n"},
 		{name: "notebook path with an assets handler", path: "/leetcode", assets: true, wantStatus: 302, wantBody: ""},
 	}
 	for _, tt := range tests {

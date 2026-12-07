@@ -1,8 +1,6 @@
 package site
 
 import (
-	"crypto/sha256"
-	"encoding/base64"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,13 +15,16 @@ func TestInlineThemeScriptMatchesCloudFrontCSP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read infra/edge.yaml: %v", err)
 	}
-	sum := sha256.Sum256([]byte(InlineThemeScript))
-	wantHash := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
-	if !strings.Contains(string(edgeBytes), wantHash) {
-		t.Fatalf("infra/edge.yaml CSP does not contain %s", wantHash)
+	edge := string(edgeBytes)
+	csp := ContentSecurityPolicy()
+	if !strings.Contains(edge, csp) {
+		t.Fatalf("infra/edge.yaml CSP does not match ContentSecurityPolicy(): %s", csp)
 	}
-	if !strings.Contains(string(edgeBytes), "media-src 'self' blob:") {
-		t.Fatalf("infra/edge.yaml SiteHeadersPolicy CSP missing media-src 'self' blob: for Winamp audio")
+	if !strings.Contains(csp, "media-src 'self' blob:") {
+		t.Fatalf("ContentSecurityPolicy() missing media-src 'self' blob: for Winamp audio")
+	}
+	if strings.Contains(edge, "fonts.googleapis.com") || strings.Contains(edge, "fonts.gstatic.com") {
+		t.Fatalf("infra/edge.yaml still references external Google Fonts")
 	}
 }
 

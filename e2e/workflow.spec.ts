@@ -38,7 +38,6 @@ test('completes learning with two accounts and a linked set', async ({ page: par
 		await student.getByLabel('Основная идея', { exact: true }).fill('Shrink only while all target counts are satisfied.');
 		await student.getByLabel('Код решения', { exact: true }).fill(`return sliding_window(source, target) # ${'long_code_line_'.repeat(40)}`);
 		expect(await student.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-		await student.screenshot({ path: `.superpowers/screenshots/complexity-learning/workflow-${testInfo.project.name}.png`, fullPage: true });
 		await student.getByRole('button', { name: 'Решено', exact: true }).click();
 		await expect(student.getByText('Отправлено', { exact: true })).toBeVisible();
 		await parent.reload();
@@ -66,7 +65,6 @@ test('completes learning with two accounts and a linked set', async ({ page: par
 		expect(await (await parent.request.get(`/leetcode/api/problems/${problemId}`)).json()).toMatchObject({ solved: true, understanding: 'independent' });
 		await parent.getByRole('link', { name: 'Сегодня', exact: true }).click();
 		await expect(parent.getByRole('heading', { name: 'Понимание тем' })).toBeVisible();
-		await parent.screenshot({ path: `.superpowers/screenshots/complexity-learning/today-${testInfo.project.name}.png`, fullPage: true });
 	} finally { await studentContext.close(); }
 });
 

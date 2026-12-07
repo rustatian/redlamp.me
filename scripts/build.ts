@@ -16,6 +16,7 @@ const result = await Bun.build({
 });
 if (!result.success) throw new Error(result.logs.map(log => log.message).join('\n'));
 await cp('node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', 'dist/leetcode/assets/jetbrains-mono-latin-wght-normal.woff2');
+await cp('node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-cyrillic-wght-normal.woff2', 'dist/leetcode/assets/jetbrains-mono-cyrillic-wght-normal.woff2');
 // web/math.ts loads the KaTeX styles from /leetcode/assets/katex/. The browser takes the first font format of the styles, woff2.
 await cp('node_modules/katex/dist/katex.min.css', 'dist/leetcode/assets/katex/katex.min.css');
 await cp('node_modules/katex/dist/fonts', 'dist/leetcode/assets/katex/fonts', { recursive: true, filter: source => !/\.(?:woff|ttf)$/.test(source) });

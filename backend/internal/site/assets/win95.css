@@ -1,9 +1,26 @@
 /* REDLAMP 95: Classic Windows 95 desktop stylesheet (Classic 95 & Dark 95). */
 
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(/leetcode/assets/jetbrains-mono-latin-wght-normal.woff2) format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(/leetcode/assets/jetbrains-mono-cyrillic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
 :root {
   color-scheme: light dark;
-  --font-ui: 'IBM Plex Sans', 'Segoe UI', Tahoma, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --font-ui: 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   --taskbar-h: 38px;
 }
 

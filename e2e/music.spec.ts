@@ -1,39 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, watchSiteCSP } from './fixtures';
 import type { Page } from '@playwright/test';
 
-type Violation = { directive: string; blocked: string; file: string };
-type ViolationWindow = Window & { __cspViolations?: Violation[] };
-
-function readSiteCSP(): string {
-	const edge = readFileSync('infra/edge.yaml', 'utf8');
-	const match = edge.match(/ContentSecurityPolicy:\s*"([^"]+)"/);
-	if (!match) throw new Error('SiteHeadersPolicy ContentSecurityPolicy not found in infra/edge.yaml');
-	return match[1];
-}
-
-const siteCSP = readSiteCSP();
-
 async function openWinampUnderCSP(page: Page) {
-	const pageErrors: string[] = [];
-	page.on('pageerror', err => pageErrors.push(err.message));
-	await page.addInitScript(() => {
-		const w = window as ViolationWindow;
-		w.__cspViolations = [];
-		document.addEventListener('securitypolicyviolation', event => {
-			w.__cspViolations!.push({ directive: event.violatedDirective, blocked: event.blockedURI, file: event.sourceFile });
-		});
-	});
-	await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-	await page.route('**/*', async route => {
-		const url = new URL(route.request().url());
-		if (route.request().resourceType() !== 'document' || url.pathname === '/leetcode' || url.pathname.startsWith('/leetcode/')) {
-			await route.continue();
-			return;
-		}
-		const response = await route.fetch();
-		await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': siteCSP } });
-	});
+	const audit = await watchSiteCSP(page);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Winamp', exact: true }).click();
 	const win = page.locator('#win-winamp');
@@ -42,8 +11,7 @@ async function openWinampUnderCSP(page: Page) {
 	return {
 		win,
 		audio: win.locator('audio'),
-		pageErrors,
-		violations: () => page.evaluate(() => (window as ViolationWindow).__cspViolations ?? []),
+		audit,
 	};
 }
 
@@ -54,7 +22,7 @@ const trackCases = [
 
 for (const row of trackCases) {
 	test(row.name, async ({ page }) => {
-		const { win, audio, pageErrors, violations } = await openWinampUnderCSP(page);
+		const { win, audio, audit } = await openWinampUnderCSP(page);
 		const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
 
 		await win.getByRole('option', { name: row.option }).click();
@@ -77,13 +45,14 @@ for (const row of trackCases) {
 		await expect(win.locator('.wa-time-btn')).toHaveText(row.fullRemaining);
 		await win.locator('.wa-time-btn').click();
 		await expect(win.locator('.wa-time-btn')).toHaveText('00:00');
-		expect(pageErrors).toEqual([]);
-		expect(await violations()).toEqual([]);
+		audit.assertHeaders();
+		expect(audit.pageErrors).toEqual([]);
+		expect(await audit.violations()).toEqual([]);
 	});
 }
 
 test('switches tracks with playlist and transport buttons and toggles playlist and shade modes', async ({ page }) => {
-	const { win, audio } = await openWinampUnderCSP(page);
+	const { win, audio, audit } = await openWinampUnderCSP(page);
 	const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
 
 	await win.getByRole('button', { name: 'Воспроизвести', exact: true }).click();
@@ -108,10 +77,13 @@ test('switches tracks with playlist and transport buttons and toggles playlist a
 	await expect(win.locator('.wa-playlist')).toBeHidden();
 	await win.getByRole('button', { name: 'Компактный режим Winamp', exact: true }).click();
 	await expect(win).toHaveAttribute('data-shade', 'false');
+	audit.assertHeaders();
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
 });
 
 test('keeps playing when minimized while using LeetCode and stops when closed', async ({ page }) => {
-	const { win, audio, pageErrors } = await openWinampUnderCSP(page);
+	const { win, audio, audit } = await openWinampUnderCSP(page);
 	const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
 
 	await win.getByRole('option', { name: /Бомжарня/ }).click();
@@ -137,11 +109,13 @@ test('keeps playing when minimized while using LeetCode and stops when closed', 
 	await page.locator('#taskbar-tasks button[data-task-window="win-winamp"]').click();
 	await win.locator('.w95-titlebar button[data-win-action="close"]').click();
 	await expect.poll(paused).toBe(true);
-	expect(pageErrors).toEqual([]);
+	audit.assertHeaders();
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
 });
 
 test('keeps the latest selection when an earlier track download finishes', async ({ page }) => {
-	const { win, audio } = await openWinampUnderCSP(page);
+	const { win, audio, audit } = await openWinampUnderCSP(page);
 	let release!: () => void;
 	const held = new Promise<void>(resolve => { release = resolve; });
 	await page.route('**/music/zhirchevnya.mp3', async route => { await held; await route.continue(); });
@@ -158,10 +132,13 @@ test('keeps the latest selection when an earlier track download finishes', async
 		await expect(win.getByRole('option', { name: /Бомжарня/ })).toHaveAttribute('aria-selected', 'true');
 		await expect(win.locator('.wa-marquee-text')).toHaveText('2. Bibik - Бомжарня (0:23)');
 	} finally { release(); }
+	audit.assertHeaders();
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
 });
 
 test('reports error when audio fails to load and handles rapid double click during load', async ({ page }) => {
-	const { win, audio } = await openWinampUnderCSP(page);
+	const { win, audio, audit } = await openWinampUnderCSP(page);
 	await page.route('**/music/melody.mp3', route => route.fulfill({ status: 404 }));
 	await win.getByRole('option', { name: /Бомжарня/ }).click();
 	await expect(win.locator('.wa-marquee-text')).toHaveText('Мелодия не включилась');
@@ -175,6 +152,9 @@ test('reports error when audio fails to load and handles rapid double click duri
 	await win.getByRole('option', { name: /Бомжарня/ }).dblclick();
 	await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
 	await expect(win.locator('.wa-marquee-text')).toHaveText('2. Bibik - Бомжарня (0:23)');
+	audit.assertHeaders();
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
 });
 
 test('removes the old music player cards from standalone /leetcode', async ({ page }) => {

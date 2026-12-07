@@ -8,8 +8,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"path"
-	"strings"
 
 	"cloud.google.com/go/auth"
 	"cloud.google.com/go/auth/credentials/externalaccount"
@@ -25,6 +23,7 @@ import (
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
 	"github.com/rustatian/redlamp.me/backend/internal/notebook"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/content"
+	"github.com/rustatian/redlamp.me/backend/internal/site"
 	"github.com/rustatian/redlamp.me/backend/internal/transcribe"
 )
 
@@ -54,23 +53,29 @@ func main() {
 	}
 	var files http.Handler
 	if *assets != "" {
-		files = site(*assets)
+		static, staticErr := site.StaticHandler(*assets)
+		if staticErr != nil {
+			log.Fatal(staticErr)
+		}
+		defer func() { _ = static.Close() }()
+		files = static
 	}
 	srv, err := notebook.New(notebook.Config{DB: pool, Assets: files, PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), Accounts: secret(ctx, "LEETCODE_ACCOUNTS"), LeetCode: notebook.GraphQL{URL: "https://leetcode.com/graphql"}, Sets: content.Sets, References: content.References, Generators: content.Generators, Bank: bank.Problems, Editorials: editorials.All, Tutor: tutorClient(ctx), Transcriber: speech})
 	if err != nil {
 		log.Fatalf("PUBLIC_ORIGIN: %v", err)
 	}
+	handler := site.RedirectWWW(os.Getenv("PUBLIC_ORIGIN"), srv)
 	if *listen == "" {
 		// The function URL must have the invoke mode RESPONSE_STREAM.
 		// https://pkg.go.dev/github.com/aws/aws-lambda-go/lambdaurl#Start
-		lambdaurl.Start(srv)
+		lambdaurl.Start(handler)
 		return
 	}
 	if err := pool.Ping(ctx); err != nil {
 		log.Fatalf("database: %v", err)
 	}
 	log.Printf("listening on %s", *listen)
-	log.Fatal(http.ListenAndServe(*listen, srv))
+	log.Fatal(http.ListenAndServe(*listen, handler))
 }
 
 // secret returns the value of the variable name, or the value of the SecureString parameter of SSM Parameter Store that the variable name_PARAMETER names.
@@ -142,17 +147,4 @@ func tutorClient(ctx context.Context) *genai.Client {
 		return nil
 	}
 	return client
-}
-
-// site serves the built site for a local server. An address without a file suffix is the HTML file with that name,
-// so the public addresses work as behind CloudFront, for example /examples and /mathtools/primefactorization.
-func site(dir string) http.Handler {
-	files := http.FileServer(http.Dir(dir))
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasSuffix(r.URL.Path, "/") && path.Ext(r.URL.Path) == "" {
-			r = r.Clone(r.Context())
-			r.URL.Path += ".html"
-		}
-		files.ServeHTTP(w, r)
-	})
 }
