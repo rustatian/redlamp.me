@@ -1,0 +1,95 @@
+<h3>Разбор условия на маленьком примере</h3>
+<p>Вася вырезает буквы из заголовка <code>s1</code> по одной и складывает текст письма <code>s2</code>. Посмотрим на четыре коротких примера:</p>
+<ul>
+<li><code>s1 = "cat"</code>, <code>s2 = "act"</code>: порядок букв не важен, ответ <code>YES</code>.</li>
+<li><code>s1 = "a b"</code>, <code>s2 = "b   a"</code>: в <code>s1</code> один пробел, а в <code>s2</code> три, но пробелы не вырезаются (для них просто оставляют пустое место). Ответ <code>YES</code>.</li>
+<li><code>s1 = "Dog"</code>, <code>s2 = "dog"</code>: регистр различается, заглавная <code>'D'</code> не заменит строчную <code>'d'</code>, ответ <code>NO</code>.</li>
+<li><code>s1 = "ab"</code>, <code>s2 = "aa"</code>: каждую букву заголовка можно взять только \(1\) раз, второй <code>'a'</code> в <code>s1</code> нет, ответ <code>NO</code>.</li>
+</ul>
+<p>Так как буквы можно выкладывать в любом порядке и пробелы не требуют символов из газеты, важен лишь запас каждой отдельной буквы (с учетом регистра).</p>
+<div class="rule">
+<p><strong>Критерий ответа.</strong> Пусть \(\text{cnt}(s, c)\) - количество вхождений символа \(c\) в строку \(s\). Составить письмо можно тогда и только тогда, когда для любой латинской буквы \(c\) (от <code>'A'</code> до <code>'Z'</code> и от <code>'a'</code> до <code>'z'</code>) выполняется неравенство:</p>
+\[
+\text{cnt}(s_2, c) \le \text{cnt}(s_1, c)
+\]
+</div>
+<p><strong>Доказательство.</strong> <em>Необходимость:</em> если для некоторой буквы \(c\) в <code>s2</code> нужно больше копий, чем есть в <code>s1</code>, то даже взяв все вхождения \(c\) из заголовка, часть позиций в письме останется пустой (каждую букву газеты нельзя использовать дважды). <em>Достаточность:</em> если для всех букв \(\text{cnt}(s_2, c) \le \text{cnt}(s_1, c)\), то для \(k\)-го по счету появления буквы \(c\) в <code>s2</code> вырежем \(k\)-е по счету появление этой же буквы \(c\) в <code>s1</code>. Разным позициям в <code>s2</code> достанутся разные позиции в <code>s1</code>, а пробелы оставим пустыми.</p>
+
+<h3>Что не подходит</h3>
+<ul>
+<li><strong>Перебирать способы выбрать и расставить буквы (<code>Brute Force</code>):</strong> для строки из \(n\) символов число вариантов порядка доходит до \(n!\) (уже при \(n = 20\) это более \(2{,}4 \cdot 10^{18}\) вариантов). При \(n \le 200\) такой способ не уложится во время теста.</li>
+<li><strong>Наивный <code>Linear Search</code> с вычеркиванием:</strong> для каждой не-пробельной буквы из <code>s2</code> можно искать свободную пару в <code>s1</code> с начала строки и помечать ее как занятую. Это дает <code>O(n * m)</code> операций и <code>O(n)</code> памяти (где <code>n</code> и <code>m</code> - длины <code>s1</code> и <code>s2</code>). При \(n, m \le 200\) это до \(40\,000\) проверок: на данном тесте успеет, но на строках длины \(10^5\) потребует \(10^{10}\) шагов вместо линейного времени.</li>
+</ul>
+
+<h3>Решение 1. Подсчет букв через Hash Table</h3>
+<p>Подсчитаем запас букв заголовка в <code>Hash Table</code> <code>avail</code>:</p>
+<ol>
+<li>Пройдем по <code>s1</code>: если символ <code>ch</code> не равен <code>' '</code>, увеличим <code>avail[ch]</code> на \(1\).</li>
+<li>Пройдем по <code>s2</code>, сразу пропуская пробелы <code>' '</code>.</li>
+<li>Для каждой буквы <code>ch</code> проверим <code>avail.get(ch, 0)</code>. Если значение равно \(0\), запас исчерпан: останавливаемся и выводим <code>NO</code>. Иначе уменьшаем <code>avail[ch]</code> на \(1\).</li>
+<li>Если весь цикл по <code>s2</code> завершился без нехватки, выводим <code>YES</code>.</li>
+</ol>
+<p>Разберем шаг за шагом пример <code>s1 = "Aa ba"</code>, <code>s2 = "a  b A"</code>:</p>
+<figure data-figure="fig-hash-yes"></figure>
+<p>Посмотрим и на отказ, когда <code>s1 = "Aa a"</code>, а <code>s2 = "a a A a"</code>. Заглавная <code>'A'</code> учитывается отдельно, поэтому третьей <code>'a'</code> не хватает:</p>
+<figure data-figure="fig-hash-no"></figure>
+<p><strong>Корректность.</strong> Перед вторым циклом в <code>avail[c]</code> записано \(\text{cnt}(s_1, c)\). Перед обработкой \(k\)-го появления буквы \(c\) в <code>s2</code> там лежит \(\text{cnt}(s_1, c) - (k - 1)\). Это значение положительно тогда и только тогда, когда \(k \le \text{cnt}(s_1, c)\). Значит, остановка происходит ровно тогда, когда для какой-то буквы нарушено условие \(\text{cnt}(s_2, c) \le \text{cnt}(s_1, c)\).</p>
+<pre class="no-run"><code class="language-python">s1 = input()
+s2 = input()
+
+avail = {}
+for ch in s1:
+    if ch != " ":
+        avail[ch] = avail.get(ch, 0) + 1
+
+ok = True
+for ch in s2:
+    if ch == " ":
+        continue
+    if avail.get(ch, 0) == 0:
+        ok = False
+        break
+    avail[ch] -= 1
+
+print("YES" if ok else "NO")</code></pre>
+<p><strong>Время:</strong> <code>O(n + m)</code>, где <code>n</code> и <code>m</code> - длины <code>s1</code> и <code>s2</code>. Оба цикла линейные, а операции с <code>Hash Table</code> по ключу-символу выполняются за <code>O(1)</code> в среднем.</p>
+<p><strong>Дополнительная память:</strong> <code>O(A)</code> (или <code>O(1)</code> при фиксированном алфавите), где \(A \le 52\) - число различных заглавных и строчных латинских букв в <code>avail</code>.</p>
+
+<h3>Решение 2. Упорядочивание через Sorting и метод Two Pointers</h3>
+<p>Выпишем не-пробельные символы из <code>s1</code> и <code>s2</code> и упорядочим оба списка с помощью <code>Sorting</code>. В таблице ASCII коды <code>'A'..'Z'</code> равны \(65..90\), а <code>'a'..'z'</code> - \(97..122\), поэтому заглавные буквы окажутся раньше строчных, а одинаковые символы соберутся рядом в одном порядке.</p>
+<p>Для <code>s1 = "Aa ba"</code> и <code>s2 = "a  b A"</code> получим <code>a = ['A', 'a', 'a', 'b']</code> и <code>b = ['A', 'a', 'b']</code>. Сравним их методом <code>Two Pointers</code> с индексами <code>i</code> по <code>a</code> и <code>j</code> по <code>b</code>:</p>
+<ul>
+<li><code>a[i] == b[j]</code>: нашли пару, сдвигаем оба индекса (<code>i += 1</code>, <code>j += 1</code>);</li>
+<li><code>a[i] &lt; b[j]</code>: буква <code>a[i]</code> меньше всех оставшихся букв в <code>b</code>, значит, в заголовке она лишняя - сдвигаем только <code>i += 1</code>;</li>
+<li><code>a[i] &gt; b[j]</code>: дальше в <code>a</code> идут только еще большие символы, нужной <code>b[j]</code> нет, прерываем цикл.</li>
+</ul>
+<figure data-figure="fig-sort-two-pointers"></figure>
+<p><strong>Корректность.</strong> Если <code>a[i] == b[j]</code>, всегда безопасно взять самую левую копию <code>a[i]</code>: если верное решение брало более правую позицию <code>a[k]</code> (\(k \gt i\)), ее можно заменить на <code>a[i]</code>, оставив <code>a[k]</code> для следующих букв. Если <code>a[i] &lt; b[j]</code>, то из-за возрастания <code>b</code> для всех \(t \ge j\) верно \(b[t] \ge b[j] \gt a[i]\), так что <code>a[i]</code> не подойдет ни одной оставшейся букве. Ответ <code>YES</code> получается ровно при <code>j == len(b)</code>.</p>
+<pre class="no-run"><code class="language-python">s1 = input()
+s2 = input()
+
+a = sorted(ch for ch in s1 if ch != " ")
+b = sorted(ch for ch in s2 if ch != " ")
+
+i = 0
+j = 0
+while i &lt; len(a) and j &lt; len(b):
+    if a[i] == b[j]:
+        i += 1
+        j += 1
+    elif a[i] &lt; b[j]:
+        i += 1
+    else:
+        break
+
+print("YES" if j == len(b) else "NO")</code></pre>
+<p><strong>Время:</strong> <code>O(n log n + m log m)</code>, где <code>n</code> и <code>m</code> - длины <code>s1</code> и <code>s2</code> (время <code>Sorting</code>; проход <code>Two Pointers</code> занимает <code>O(n + m)</code>).</p>
+<p><strong>Дополнительная память:</strong> <code>O(n + m)</code> на списки <code>a</code> и <code>b</code>. Решение 1 быстрее и экономичнее по памяти.</p>
+
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Учитывать пробелы как обычные буквы.</strong> На примере 4 в <code>s1</code> только \(1\) пробел, а в <code>s2</code> их \(10\). Если пробелы не пропускать, ответ ошибочно станет <code>NO</code>.</li>
+<li><strong>Терять регистр.</strong> Вызов <code>.lower()</code> сломает пример 3, где в <code>s2</code> нужна заглавная <code>'Y'</code>, а в <code>s1</code> есть только строчная <code>'y'</code>.</li>
+<li><strong>Читать вход через <code>split()</code>.</strong> Строки содержат пробелы, поэтому <code>input().split()</code> прочитает только первое слово. Читайте строки целиком через <code>input()</code>.</li>
+<li><strong>Проверять вхождение <code>s2 in s1</code>.</strong> Буквы можно переставлять в любом порядке.</li>
+</ul>

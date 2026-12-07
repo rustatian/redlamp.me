@@ -1,0 +1,80 @@
+<h3>Разбор на маленьких примерах</h3>
+<p>Дана String <code>s</code> из букв <code>V</code> и <code>K</code>. Нужно изменить не больше одной буквы (или ничего не менять), чтобы подстрока <code>VK</code> встречалась как можно чаще. Начнём с коротких примеров:</p>
+<ul>
+<li><strong>Длина 1</strong> (<code>"V"</code> или <code>"K"</code>): даже после замены остаётся 1 символ, а подстроке <code>VK</code> нужны 2 буквы. Ответ: <code>0</code>.</li>
+<li><strong>Длина 2:</strong>
+<ul>
+<li><code>"VK"</code>: уже 1 вхождение. Замена даёт <code>"KK"</code> или <code>"VV"</code> (0 вхождений), поэтому лучше ничего не менять: ответ <code>1</code>.</li>
+<li><code>"VV"</code>: меняем вторую <code>V</code> на <code>K</code> и получаем <code>"VK"</code>: ответ <code>1</code>.</li>
+<li><code>"KK"</code>: меняем первую <code>K</code> на <code>V</code> и получаем <code>"VK"</code>: ответ <code>1</code>.</li>
+<li><code>"KV"</code>: любая замена даёт <code>"VV"</code> или <code>"KK"</code> (0 вхождений): ответ <code>0</code>.</li>
+</ul>
+</li>
+</ul>
+<p>На сколько максимум может вырасти число <code>VK</code> от одной замены? Возьмём любую позицию \(i\) (\(0 \le i \lt n\), где \(n = |s|\)) и изменим <code>s[i]</code>. Этот символ входит только в две соседние пары позиций: \((i - 1, i)\) и \((i, i + 1)\).</p>
+<p>Чтобы пара \((i - 1, i)\) стала <code>VK</code>, на позиции \(i\) должна оказаться буква <code>K</code>. Чтобы пара \((i, i + 1)\) стала <code>VK</code>, на позиции \(i\) должна оказаться <code>V</code>. Одна позиция не может одновременно содержать и <code>K</code>, и <code>V</code>, поэтому одна замена создаёт <strong>не больше одного</strong> нового вхождения <code>VK</code>.</p>
+<div class="rule">
+<strong>Главное ограничение:</strong> одна замена добавляет не больше \(1\) нового <code>VK</code>, поэтому ответ равен либо исходному числу <code>VK</code>, либо на \(1\) больше.
+</div>
+<p>Менять букву на символ, отличный от <code>V</code> и <code>K</code>, бесполезно: он не образует <code>VK</code>, а сохранить прежние пары проще без замен.</p>
+
+<h3>Решение 1. Brute Force (проверка всех замен)</h3>
+<p>Мы можем либо оставить <code>s</code> как есть (\(1\) вариант), либо поменять ровно одну из \(n\) позиций на противоположную букву (\(n\) вариантов). Всего получаем \(n + 1\) кандидатов.</p>
+<p>По условию \(n \le 100\). Подсчёт <code>VK</code> в одном варианте требует порядка \(n\) шагов, значит всего нужно не больше \(101 \cdot 100 \approx 10^4\) операций. Для такого ограничения подход <code>Brute Force</code> работает мгновенно.</p>
+<figure data-figure="brute-trace"></figure>
+<p>В Python тип String неизменяем, поэтому перенесём символы в <code>Array</code> <code>chars = list(s)</code>. Для каждого \(i\) временно заменим <code>chars[i]</code>, посчитаем <code>"VK"</code>, обновим ответ <code>best</code> и вернём старую букву.</p>
+<pre class="no-run"><code class="language-python">s = input().strip()
+n = len(s)
+best = s.count("VK")
+
+chars = list(s)
+for i in range(n):
+    old = chars[i]
+    chars[i] = "K" if old == "V" else "V"
+    cur = "".join(chars).count("VK")
+    if cur &gt; best:
+        best = cur
+    chars[i] = old
+
+print(best)</code></pre>
+<p><strong>Время:</strong> O(n<sup>2</sup>), где \(n = |s|\) - длина входной String (для каждого из \(n\) индексов за O(n) формируем String и считаем <code>VK</code>).</p>
+<p><strong>Дополнительная память:</strong> O(n) на <code>Array</code> символов <code>chars</code> и временную String при подсчёте <code>VK</code>.</p>
+
+<h3>Решение 2. Greedy (один проход и замена на "XX")</h3>
+<p>Посмотрим, как найти ответ за один проход. Сравним <code>"VKK"</code> и <code>"VKKK"</code>:</p>
+<ul>
+<li>В <code>"VKK"</code> уже есть <code>VK</code> на \((0, 1)\), а пара <code>"KK"</code> стоит на \((1, 2)\). Если поменять <code>s[1]</code> на <code>V</code>, получится <code>"VVK"</code>: новое <code>VK</code> возникло на \((1, 2)\), но старое на \((0, 1)\) сломалось - счёт остался \(1\). Замена <code>s[2]</code> даёт <code>"VKV"</code> (снова \(1\)).</li>
+<li>В <code>"VKKK"</code> готовое <code>VK</code> на \((0, 1)\) не касается пары <code>"KK"</code> на \((2, 3)\). Замена <code>s[2]</code> даёт <code>"VKVK"</code> - уже \(2\) вхождения.</li>
+</ul>
+<p>Докажем, когда возможна прибавка \(+1\):</p>
+<ol>
+<li><strong>Готовые <code>VK</code> не пересекаются.</strong> Пара начинается с <code>V</code> и кончается на <code>K</code>, а <code>V != K</code>, поэтому две пары не делят общую букву.</li>
+<li><strong>Менять букву внутри готового <code>VK</code> невыгодно.</strong> Это ломает старую пару (\(-1\)), а одна замена даёт не больше \(+1\) новой. Суммарно выйдет не больше \(-1 + 1 = 0\).</li>
+<li><strong>Свободный сосед не образует <code>VK</code> с буквой из готового <code>VK</code>.</strong> Пусть на \((j, j + 1)\) стоит <code>VK</code>. Слева от <code>s[j] == 'V'</code> замена <code>s[j - 1]</code> не даст <code>VK</code> на \((j - 1, j)\), ведь справа нужна <code>K</code>. Справа от <code>s[j + 1] == 'K'</code> замена <code>s[j + 2]</code> не даст <code>VK</code> на \((j + 1, j + 2)\), ведь слева нужна <code>V</code>.</li>
+</ol>
+<p>Значит, готовые <code>VK</code> полностью «заблокированы». Заменим каждое <code>"VK"</code> на <code>"XX"</code>: все свободные пары сохранят соседство, а символы по разные стороны от <code>VK</code> останутся разделены.</p>
+<div class="rule">
+<strong>Критерий ответа:</strong> пусть \(b\) - количество <code>VK</code> в <code>s</code>, а <code>marked = s.replace("VK", "XX")</code>. Если в <code>marked</code> есть <code>"VV"</code> или <code>"KK"</code>, ответ равен \(b + 1\), иначе \(b\).
+</div>
+<p>Действительно, из <code>"VV"</code> заменой второй буквы получаем <code>"VK"</code>, из <code>"KK"</code> заменой первой - тоже <code>"VK"</code>, не задевая старые пары. Без <code>"VV"</code> и <code>"KK"</code> любые свободные соседи содержат <code>X</code> или образуют <code>"KV"</code>, что нельзя превратить в <code>VK</code> одной заменой.</p>
+<figure data-figure="greedy-trace"></figure>
+<pre class="no-run"><code class="language-python">s = input().strip()
+ans = s.count("VK")
+marked = s.replace("VK", "XX")
+if "VV" in marked or "KK" in marked:
+    ans += 1
+print(ans)</code></pre>
+<p><strong>Время:</strong> O(n), где \(n = |s|\) - длина String <code>s</code> (подсчёт, замена и поиск подстроки линейны).</p>
+<p><strong>Дополнительная память:</strong> O(n) для String <code>marked</code> (при обходе по индексам <code>s</code> без создания копии память можно снизить до O(1)).</p>
+
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Удалять <code>"VK"</code> через <code>s.replace("VK", "")</code> вместо <code>"XX"</code>.</strong> На <code>s = "KVKK"</code> крайние <code>K</code> склеятся в <code>"KK"</code>, и программа ошибочно выдаст \(2\) вместо \(1\). Замена на <code>"XX"</code> даёт <code>"KXXK"</code> и не склеивает разделённые символы.</li>
+<li><strong>Искать <code>"VV"</code> или <code>"KK"</code> в исходной String.</strong> На <code>"VVK"</code> и <code>"VKK"</code> эти пары пересекаются с <code>"VK"</code>, поэтому замена лишь сдвигает пару без прироста ответа.</li>
+<li><strong>Менять символ в любом случае.</strong> На <code>"VK"</code> обязательная замена снижает ответ с \(1\) до \(0\).</li>
+</ul>
+
+<h3>Что не подходит</h3>
+<ul>
+<li><strong>Проверка всех String длины \(n\)</strong> (сравнение всех \(2^n\) комбинаций из <code>V</code> и <code>K</code> с <code>s</code>) требует O(n * 2<sup>n</sup>) времени и не укладывается в лимит даже при \(n = 30\), хотя допустимых вариантов всего \(n + 1\).</li>
+</ul>
