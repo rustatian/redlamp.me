@@ -1,61 +1,61 @@
-// Command migrate applies the SQL migrations to Aurora DSQL as the admin role, or to PostgreSQL.
-// With -app-role-arn it also maps the database role app to the IAM role of the Lambda function.
+// Command migrate applies the SQL migrations to Cloud SQL PostgreSQL (via IAM auth) or a PostgreSQL URL.
+// With -app-role or CLOUDSQL_APP_ROLE it also grants DML privileges to the API role and revokes schema_migrations access.
 package main
 
 import (
+	"cmp"
 	"context"
 	"flag"
 	"fmt"
 	"log"
-
-	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"os"
 
 	"github.com/rustatian/redlamp.me/backend/internal/db"
 	"github.com/rustatian/redlamp.me/backend/migrations"
 )
 
 func main() {
-	endpoint := flag.String("endpoint", "", "DSQL cluster endpoint")
-	region := flag.String("region", "eu-central-1", "DSQL cluster region")
-	url := flag.String("database-url", "", "PostgreSQL connection string, instead of -endpoint")
-	roleARN := flag.String("app-role-arn", "", "IAM role of the Lambda function that uses the database; DSQL only")
+	urlFlag := flag.String("database-url", "", "PostgreSQL connection string (or set DATABASE_URL)")
+	instanceFlag := flag.String("instance", "", "Cloud SQL instance connection name (or set CLOUDSQL_INSTANCE)")
+	userFlag := flag.String("user", "", "Cloud SQL IAM database user (or set CLOUDSQL_USER)")
+	databaseFlag := flag.String("database", "", "Cloud SQL database name (or set CLOUDSQL_DATABASE)")
+	appRoleFlag := flag.String("app-role", "", "PostgreSQL role to grant DML privileges (or set CLOUDSQL_APP_ROLE)")
 	flag.Parse()
-	if (*endpoint == "") == (*url == "") {
-		log.Fatal("give exactly one of -endpoint and -database-url")
-	}
-	if *roleARN != "" && *endpoint == "" {
-		log.Fatal("-app-role-arn needs -endpoint")
+
+	dbURL := cmp.Or(*urlFlag, os.Getenv("DATABASE_URL"))
+	instance := cmp.Or(*instanceFlag, os.Getenv("CLOUDSQL_INSTANCE"))
+	user := cmp.Or(*userFlag, os.Getenv("CLOUDSQL_USER"))
+	database := cmp.Or(*databaseFlag, os.Getenv("CLOUDSQL_DATABASE"), "postgres")
+	appRole := cmp.Or(*appRoleFlag, os.Getenv("CLOUDSQL_APP_ROLE"))
+
+	if (dbURL == "") == (instance == "") {
+		log.Fatal("set either -database-url/DATABASE_URL or -instance/CLOUDSQL_INSTANCE")
 	}
 
 	ctx := context.Background()
-	var pool *pgxpool.Pool
+	var pool *db.Pool
 	var err error
-	if *url != "" {
-		pool, err = db.OpenURL(ctx, *url)
+	if dbURL != "" {
+		pool, err = db.OpenURL(ctx, dbURL)
 	} else {
-		cfg, cfgErr := config.LoadDefaultConfig(ctx, config.WithRegion(*region))
-		if cfgErr != nil {
-			log.Fatal(cfgErr)
-		}
-		pool, err = db.Open(ctx, db.Config{Endpoint: *endpoint, Region: *region, User: "admin", Credentials: cfg.Credentials})
+		pool, err = db.Open(ctx, db.Config{Instance: instance, User: user, Database: database})
 	}
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer pool.Close()
+	defer func() { _ = pool.Close() }()
 
-	applied, err := db.Migrate(ctx, pool, migrations.FS, *endpoint != "")
+	applied, err := db.Migrate(ctx, pool.Pool, migrations.FS)
 	for _, v := range applied {
 		fmt.Println("applied", v)
 	}
 	if err != nil {
 		log.Fatal(err)
 	}
-	if *roleARN != "" {
-		if err := db.SetupAppRole(ctx, pool, *roleARN); err != nil {
+	if appRole != "" {
+		if err := db.GrantAppRole(ctx, pool.Pool, appRole); err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println("role app ready")
+		fmt.Println("role ready", appRole)
 	}
 }

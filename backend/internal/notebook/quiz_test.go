@@ -130,7 +130,7 @@ func TestQuizPassRule(t *testing.T) {
 				t.Errorf("status = %d, want 201; body %s", w.Code, w.Body.String())
 			}
 			problemsMatchBody(t, decode[any](t, w), map[string]any{"correct": tt.right, "total": tt.total, "passed": tt.passed})
-			reviewsEqualJSON(t, quizRows(t, pool), []map[string]any{{"deck": fmt.Sprintf("permutations-and-combinations-%d", tt.chapter), "correct": tt.right, "total": tt.total, "passed": gameBit(tt.passed)}})
+			reviewsEqualJSON(t, quizRows(t, pool), []map[string]any{{"deck": fmt.Sprintf("permutations-and-combinations-%d", tt.chapter), "correct": tt.right, "total": tt.total, "passed": tt.passed}})
 		})
 	}
 }
@@ -142,7 +142,7 @@ func TestQuizPassedAttemptShowsAnswers(t *testing.T) {
 	if w.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want 201; body %s", w.Code, w.Body.String())
 	}
-	createdAt := queryValue[string](t, pool, "SELECT created_at FROM quiz_attempts")
+	created := queryValue[time.Time](t, pool, "SELECT created_at FROM quiz_attempts")
 	results := []any{}
 	for _, card := range chapters[0].Cards {
 		answer := card.Answer
@@ -151,7 +151,7 @@ func TestQuizPassedAttemptShowsAnswers(t *testing.T) {
 		}
 		results = append(results, map[string]any{"cardId": card.ID, "correct": card.ID != "pc1-order-matters", "answer": answer, "explain": card.Explain})
 	}
-	reviewsEqualJSON(t, decode[any](t, w), map[string]any{"correct": 7, "total": 8, "passed": true, "nextAt": quizHourAfter(t, createdAt), "results": results})
+	reviewsEqualJSON(t, decode[any](t, w), map[string]any{"correct": 7, "total": 8, "passed": true, "nextAt": formatTS(created.Add(time.Hour)), "results": results})
 }
 
 func TestQuizFailedAttemptHidesAnswers(t *testing.T) {
@@ -199,19 +199,19 @@ func TestQuizCooldown(t *testing.T) {
 		deck    string
 		minutes int
 		correct int
-		passed  int
+		passed  bool
 		status  int
 	}{
-		{name: "failed attempt 59 min ago", deck: quizSlug, minutes: 59, correct: 5, passed: 0, status: 429},
-		{name: "a passed attempt also starts the cooldown", deck: quizSlug, minutes: 59, correct: 7, passed: 1, status: 429},
-		{name: "attempt 61 min ago", deck: quizSlug, minutes: 61, correct: 5, passed: 0, status: 201},
-		{name: "attempt 1 min ago on another deck", deck: "permutations-and-combinations-2", minutes: 1, correct: 5, passed: 0, status: 201},
+		{name: "failed attempt 59 min ago", deck: quizSlug, minutes: 59, correct: 5, passed: false, status: 429},
+		{name: "a passed attempt also starts the cooldown", deck: quizSlug, minutes: 59, correct: 7, passed: true, status: 429},
+		{name: "attempt 61 min ago", deck: quizSlug, minutes: 61, correct: 5, passed: false, status: 201},
+		{name: "attempt 1 min ago on another deck", deck: "permutations-and-combinations-2", minutes: 1, correct: 5, passed: false, status: 201},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := quizSetup(t)
 			createdAt := quizAgo(tt.minutes)
-			exec(t, pool, gameInsertQuiz, "a", tt.deck, tt.correct, 8, tt.passed, createdAt)
+			exec(t, pool, gameInsertQuiz, newID(), tt.deck, tt.correct, 8, tt.passed, createdAt)
 			w := quizSubmit(t, s, 1, map[string]any{"answers": quizAnswers(quizChapters(t), 1, 8)}, student)
 			if w.Code != tt.status {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
@@ -288,7 +288,7 @@ func TestQuizHomework(t *testing.T) {
 			}
 			exec(t, pool, "UPDATE homework_tasks SET state=$1 WHERE homework_id=$2", tt.state, homeworkID)
 			if tt.previous != nil {
-				exec(t, pool, gameInsertQuiz, "old", quizSlug, 8, 8, 1, quizAgo(*tt.previous))
+				exec(t, pool, gameInsertQuiz, newID(), quizSlug, 8, 8, true, quizAgo(*tt.previous))
 			}
 			before := time.Now().UTC().Format(quizTime)
 			if w := quizSubmit(t, s, 1, map[string]any{"answers": quizAnswers(quizChapters(t), 1, tt.right)}, student); w.Code != tt.status {
@@ -328,7 +328,7 @@ func TestQuizRound(t *testing.T) {
 			var nextAt any
 			if tt.minutes != nil {
 				createdAt := quizAgo(*tt.minutes)
-				exec(t, pool, gameInsertQuiz, "a", quizSlug, 5, 8, 0, createdAt)
+				exec(t, pool, gameInsertQuiz, newID(), quizSlug, 5, 8, false, createdAt)
 				if *tt.minutes == 30 {
 					nextAt = quizHourAfter(t, createdAt)
 				}
@@ -403,15 +403,15 @@ func TestQuizAccess(t *testing.T) {
 func TestQuizDecks(t *testing.T) {
 	pool, s, student := quizSetup(t)
 	failedAt := quizAgo(30)
-	exec(t, pool, gameInsertQuiz, "a", quizSlug, 7, 8, 1, quizAgo(180))
-	exec(t, pool, gameInsertQuiz, "b", quizSlug, 5, 8, 0, failedAt)
-	exec(t, pool, gameInsertQuiz, "c", "permutations-and-combinations-2", 8, 8, 1, quizAgo(120))
-	exec(t, pool, gameInsertQuiz, "d", "permutations-and-combinations-2", 7, 8, 1, quizAgo(90))
+	exec(t, pool, gameInsertQuiz, newID(), quizSlug, 7, 8, true, quizAgo(180))
+	exec(t, pool, gameInsertQuiz, newID(), quizSlug, 5, 8, false, failedAt)
+	exec(t, pool, gameInsertQuiz, newID(), "permutations-and-combinations-2", 8, 8, true, quizAgo(120))
+	exec(t, pool, gameInsertQuiz, newID(), "permutations-and-combinations-2", 7, 8, true, quizAgo(90))
 	// The deck had 8 cards at this pass and has 7 now.
-	exec(t, pool, gameInsertQuiz, "e", "permutations-and-combinations-3", 8, 8, 1, quizAgo(240))
-	exec(t, pool, gameInsertQuiz, "f", "permutations-and-combinations-4", 4, 6, 0, quizAgo(120))
-	exec(t, pool, gameInsertQuiz, "g", "two-pointers-2", 8, 8, 1, quizAgo(240))
-	exec(t, pool, gameInsertQuiz, "h", "heaps-and-queues-1", 7, 8, 1, quizAgo(240))
+	exec(t, pool, gameInsertQuiz, newID(), "permutations-and-combinations-3", 8, 8, true, quizAgo(240))
+	exec(t, pool, gameInsertQuiz, newID(), "permutations-and-combinations-4", 4, 6, false, quizAgo(120))
+	exec(t, pool, gameInsertQuiz, newID(), "two-pointers-2", 8, 8, true, quizAgo(240))
+	exec(t, pool, gameInsertQuiz, newID(), "heaps-and-queues-1", 7, 8, true, quizAgo(240))
 	want := []any{
 		map[string]any{"slug": "complexity-1", "title": "Как понять O(n): время и память, глава 1", "chapter": map[string]any{"set": "complexity", "setTitle": "Как понять O(n): время и память", "number": 1, "title": "Как понять O(n): время и память"}, "cardCount": 8, "best": nil, "bestTotal": nil, "nextAt": nil},
 		map[string]any{"slug": "complexity-2", "title": "Как понять O(n): время и память, глава 2", "chapter": map[string]any{"set": "complexity", "setTitle": "Как понять O(n): время и память", "number": 2, "title": "Формулы, которые нужны дальше"}, "cardCount": 7, "best": nil, "bestTotal": nil, "nextAt": nil},

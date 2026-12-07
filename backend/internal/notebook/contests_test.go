@@ -203,7 +203,7 @@ func TestContestStart(t *testing.T) {
 			pool, s := contestServer(t)
 			seedContests(t, pool, tt.contests...)
 			if tt.library != "" {
-				exec(t, pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Library','easy','[]','','','t0','t0')", newID(), tt.library)
+				exec(t, pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Library','easy','{}','','','2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", newID(), tt.library)
 			}
 			w := contestStart(t, s, loginAs(t, s, tt.role), tt.problems...)
 			if w.Code != tt.wantStatus || errorCode(w) != tt.wantCode {
@@ -222,7 +222,7 @@ func TestContestStart(t *testing.T) {
 	}
 }
 
-// Two starts at the same time with different problems: the guard row of contest_starts lets only one of them make a contest.
+// Two starts at the same time with different problems: the schema advisory lock serializes them so only one makes a contest.
 func TestContestStartRace(t *testing.T) {
 	pool, s := contestServer(t)
 	student := loginAs(t, s, "student")
@@ -231,7 +231,7 @@ func TestContestStartRace(t *testing.T) {
 			return call(s, http.MethodPost, "/leetcode/api/contests", fmt.Sprintf(`{"problems":[{"slug":%q,"topic":%q}]}`, slug, topic), student)
 		}
 	}
-	results := race(t, pool, "INSERT INTO contest_starts VALUES (1,'2000-01-01T00:00:00.000Z') ON CONFLICT (id) DO UPDATE SET started_at=excluded.started_at", nil,
+	results := race(t, pool, "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':contest:start', 0))", nil,
 		start("cf-101-a", "Math"), start("cf-102-a", "String"))
 	statuses := []int{results[0].Code, results[1].Code}
 	slices.Sort(statuses)
@@ -390,7 +390,7 @@ func TestContestBankIndex(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s := contestServer(t)
 			seedContests(t, pool, tt.contests...)
-			exec(t, pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Library','medium','[]','','','t0','t0')", newID(), tt.library)
+			exec(t, pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Library','medium','{}','','','2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", newID(), tt.library)
 			w := request(t, s, "/contests/bank", http.MethodGet, nil, loginAs(t, s, "student"))
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())

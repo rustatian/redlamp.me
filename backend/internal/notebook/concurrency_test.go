@@ -31,7 +31,7 @@ func TestConcurrentRequestsOfProblemsAndAttempts(t *testing.T) {
 			name: "one_draft_per_problem gives one draft to two requests that start an attempt",
 			setup: func(t *testing.T, _ *pgxpool.Pool, s *Server, cookie string) (string, []any, func() *httptest.ResponseRecorder) {
 				id := addProblem(t, s, cookie, raceProblem)
-				return "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ('held',$1,'draft','{}','','not_submitted','needs_practice','t0','t0')", []any{id},
+				return "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ('" + newID() + "',$1,'draft','{}','','not_submitted','needs_practice','2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", []any{id},
 					func() *httptest.ResponseRecorder {
 						return call(s, http.MethodPost, "/leetcode/api/problems/"+id+"/attempts", `{}`, cookie)
 					}
@@ -43,7 +43,7 @@ func TestConcurrentRequestsOfProblemsAndAttempts(t *testing.T) {
 		{
 			name: "the unique slug gives one problem to two requests that add the same problem",
 			setup: func(_ *testing.T, _ *pgxpool.Pool, s *Server, cookie string) (string, []any, func() *httptest.ResponseRecorder) {
-				return "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ('held','two-sum','Held','easy','[]','','','t0','t0')", nil,
+				return "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ('" + newID() + "','two-sum','Held','easy','{}','','','2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", nil,
 					func() *httptest.ResponseRecorder {
 						return call(s, http.MethodPost, "/leetcode/api/problems", raceProblem, cookie)
 					}
@@ -56,7 +56,7 @@ func TestConcurrentRequestsOfProblemsAndAttempts(t *testing.T) {
 			name: "a problem with 19 own tests gets one more from two requests",
 			setup: func(t *testing.T, pool *pgxpool.Pool, s *Server, cookie string) (string, []any, func() *httptest.ResponseRecorder) {
 				id := addProblem(t, s, cookie, raceProblem)
-				exec(t, pool, "INSERT INTO problem_tests (id,problem_id,input,created_at) SELECT 'test-' || n,$1,'[1]','t0' FROM generate_series(1,19) AS n", id)
+				exec(t, pool, "INSERT INTO problem_tests (id,problem_id,input,created_at) SELECT ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid,$1,'[1]','2026-10-07T00:00:00.000Z' FROM generate_series(1,19) AS n", id)
 				return "UPDATE problems SET version=version WHERE id=$1", []any{id},
 					func() *httptest.ResponseRecorder {
 						return call(s, http.MethodPost, "/leetcode/api/problems/"+id+"/tests", `{"input":"[2]"}`, cookie)
@@ -123,7 +123,7 @@ func TestConcurrentRequestsOfProblemsAndAttempts(t *testing.T) {
 			setup: func(t *testing.T, pool *pgxpool.Pool, s *Server, cookie string) (string, []any, func() *httptest.ResponseRecorder) {
 				id := addProblem(t, s, cookie, raceProblem)
 				exec(t, pool, homeworkInsertFeedback, newID(), id, "parent", "reply", "2026-10-05T10:00:00.000Z")
-				return homeworkInsertRead, []any{"student", id, "t0"},
+				return homeworkInsertRead, []any{"student", id, "2026-10-07T00:00:00.000Z"},
 					func() *httptest.ResponseRecorder {
 						return call(s, http.MethodGet, "/leetcode/api/problems/"+id+"/feedback", "", cookie)
 					}
@@ -230,8 +230,8 @@ func TestConcurrentRequestsOfHomework(t *testing.T) {
 			setup: func(t *testing.T, a raceActors) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
 				attempt := decode[Attempt](t, request(t, a.s, "/problems/"+a.problemID+"/attempts", http.MethodPost, `{}`, a.student)).ID
 				task, submission := newID(), newID()
-				exec(t, a.pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,version,created_at,updated_at) VALUES ($1,$2,$3,'completed',3,'t0','t0')", task, a.homework, a.problemID)
-				exec(t, a.pool, "INSERT INTO submissions VALUES ($1,$2,$3,2,'t0')", submission, task, attempt)
+				exec(t, a.pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,version,created_at,updated_at) VALUES ($1,$2,$3,'completed',3,'2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", task, a.homework, a.problemID)
+				exec(t, a.pool, "INSERT INTO submissions VALUES ($1,$2,$3,2,'2026-10-07T00:00:00.000Z')", submission, task, attempt)
 				exec(t, a.pool, "UPDATE homework_tasks SET current_submission_id=$1 WHERE id=$2", submission, task)
 				return "UPDATE problems SET version=version WHERE id=$1", []any{a.problemID},
 					post(a, "/problems/"+a.problemID+"/archive", `{"version":1}`, a.parent),
@@ -246,8 +246,8 @@ func TestConcurrentRequestsOfHomework(t *testing.T) {
 			setup: func(t *testing.T, a raceActors) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
 				attempt := decode[Attempt](t, request(t, a.s, "/problems/"+a.problemID+"/attempts", http.MethodPost, `{}`, a.student)).ID
 				task, submission := newID(), newID()
-				exec(t, a.pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,version,created_at,updated_at) VALUES ($1,$2,$3,'submitted',2,'t0','t0')", task, a.homework, a.problemID)
-				exec(t, a.pool, "INSERT INTO submissions VALUES ($1,$2,$3,2,'t0')", submission, task, attempt)
+				exec(t, a.pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,version,created_at,updated_at) VALUES ($1,$2,$3,'submitted',2,'2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", task, a.homework, a.problemID)
+				exec(t, a.pool, "INSERT INTO submissions VALUES ($1,$2,$3,2,'2026-10-07T00:00:00.000Z')", submission, task, attempt)
 				exec(t, a.pool, "UPDATE homework_tasks SET current_submission_id=$1 WHERE id=$2", submission, task)
 				review := post(a, "/tasks/"+task+"/review", `{"version":2,"submissionId":"`+submission+`","decision":"completed","body":""}`, a.parent)
 				return "UPDATE homework_tasks SET version=version WHERE id=$1", []any{task}, review, review
@@ -260,7 +260,7 @@ func TestConcurrentRequestsOfHomework(t *testing.T) {
 			name: "a quiz deck gets one attempt from two submits of the student",
 			setup: func(_ *testing.T, a raceActors) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
 				submit := post(a, "/quiz/race-set-1/attempts", `{"answers":{"race-card":0}}`, a.student)
-				return "INSERT INTO quiz_decks (deck,last_attempt_at) VALUES ('race-set-1','t0')", nil, submit, submit
+				return "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':quiz:race-set-1', 0))", nil, submit, submit
 			},
 			wantConflicts: 0,
 			wantPaused:    1,
@@ -271,7 +271,7 @@ func TestConcurrentRequestsOfHomework(t *testing.T) {
 			name: "one_active_content gives one active chapter task to two requests that assign one chapter",
 			setup: func(_ *testing.T, a raceActors) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
 				assign := post(a, "/homework/"+a.homework+"/content", `{"kind":"chapter","setSlug":"race-set","chapter":1}`, a.parent)
-				return "INSERT INTO homework_tasks (id,homework_id,kind,set_slug,chapter,state,created_at,updated_at) VALUES ('held',$1,'chapter','race-set',1,'assigned','t0','t0')", []any{a.homework}, assign, assign
+				return "INSERT INTO homework_tasks (id,homework_id,kind,set_slug,chapter,state,created_at,updated_at) VALUES ('" + newID() + "',$1,'chapter','race-set',1,'assigned','2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", []any{a.homework}, assign, assign
 			},
 			wantConflicts: 0,
 			count:         "SELECT count(*) FROM homework_tasks WHERE kind='chapter' AND state='assigned'",
@@ -284,7 +284,7 @@ func TestConcurrentRequestsOfHomework(t *testing.T) {
 				edit := func(id string) func() *httptest.ResponseRecorder {
 					return send(a, http.MethodPatch, "/problems/"+id, `{"url":"https://leetcode.com/problems/move-zeroes/","number":283,"title":"Move Zeroes","difficulty":"easy","topics":[],"summary":"","version":1}`, a.student)
 				}
-				return "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ('held','move-zeroes','Held','easy','[]','','','t0','t0')", nil, edit(a.problemID), edit(other)
+				return "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ('" + newID() + "','move-zeroes','Held','easy','{}','','','2026-10-07T00:00:00.000Z','2026-10-07T00:00:00.000Z')", nil, edit(a.problemID), edit(other)
 			},
 			wantConflicts: 1,
 			count:         "SELECT count(*) FROM problems WHERE slug='move-zeroes'",

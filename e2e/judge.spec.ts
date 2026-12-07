@@ -12,7 +12,7 @@ const hidden: { name: string; code: string; verdict: string; section: string }[]
 test('shows Принято beside Отправить on a library problem', async ({ page, db }) => {
 	test.slow();
 	const problemId = crypto.randomUUID();
-	await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'container-with-most-water','Container With Most Water','medium','[]','','','now','now')", [problemId]);
+	await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'container-with-most-water','Container With Most Water','medium','{}','','','now','now')", [problemId]);
 	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'maxArea' }, source: 'set', standard: [], own: [], skeleton: '' } }));
 	await signIn(page);
 	await page.goto(`/leetcode/problems/${problemId}`);
@@ -25,7 +25,7 @@ for (const row of hidden) {
 	test(row.name, async ({ page, db }) => {
 		test.slow();
 		const problemId = crypto.randomUUID();
-		await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'container-with-most-water','Container With Most Water','medium','[]','','','now','now')", [problemId]);
+		await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'container-with-most-water','Container With Most Water','medium','{}','','','now','now')", [problemId]);
 		await addTask(db, problemId, 'in_progress');
 		// The real tests route asks leetcode.com for the starter code.
 		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'maxArea' }, source: 'set', standard: [], own: [], skeleton: '' } }));

@@ -2,13 +2,13 @@ package notebook
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -18,11 +18,11 @@ import (
 const (
 	homeworkColumns = "h.id,h.title,h.instructions,h.due_date,h.version,h.created_at,h.updated_at"
 	// unreadSQL is true for a task with feedback of the other role after the last read. $1 is the role of the viewer.
-	unreadSQL   = "EXISTS(SELECT 1 FROM feedback f WHERE f.problem_id=t.problem_id AND f.author<>$1 AND f.created_at>coalesce((SELECT read_at FROM discussion_reads r WHERE r.role=$1 AND r.problem_id=t.problem_id),''))"
+	unreadSQL   = "EXISTS(SELECT 1 FROM feedback f WHERE f.problem_id=t.problem_id AND f.author<>$1 AND f.created_at>coalesce((SELECT read_at FROM discussion_reads r WHERE r.role=$1 AND r.problem_id=t.problem_id),'-infinity'::timestamptz))"
 	taskColumns = "t.id,t.homework_id,h.title,h.instructions,h.due_date,t.problem_id,p.title,p.difficulty,t.kind,t.set_slug,t.chapter,t.completed_at,t.state,t.current_submission_id,s.attempt_id,t.version,t.created_at,t.updated_at," + unreadSQL
 	taskTables  = "homework_tasks t JOIN homework h ON h.id=t.homework_id LEFT JOIN problems p ON p.id=t.problem_id LEFT JOIN submissions s ON s.id=t.current_submission_id"
-	// onTimeSQL counts the homework tasks that were completed or submitted on or before the due date. The first 10 characters of a timestamp are its UTC date.
-	onTimeSQL = "SELECT count(*) FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.state<>'cancelled' AND (substr(t.completed_at,1,10)<=h.due_date OR EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id AND substr(s.created_at,1,10)<=h.due_date))"
+	// onTimeSQL counts homework tasks completed or submitted on or before their UTC due date.
+	onTimeSQL = "SELECT count(*) FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.state<>'cancelled' AND ((t.completed_at AT TIME ZONE 'UTC')::date<=h.due_date OR EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id AND (s.created_at AT TIME ZONE 'UTC')::date<=h.due_date))"
 	// awardOnTimeSQL records the award before a change of a due date or a cancel removes its condition.
 	awardOnTimeSQL  = "INSERT INTO earned_badges SELECT 'on-time-five' WHERE (" + onTimeSQL + ")>=5 ON CONFLICT DO NOTHING"
 	feedbackColumns = "id,problem_id,task_id,submission_id,author,kind,body,created_at"
@@ -83,16 +83,25 @@ type feedback struct {
 	CreatedAt    string  `json:"createdAt"`
 }
 
-func (h *Homework) fields() []any {
-	return []any{&h.ID, &h.Title, &h.Instructions, &h.DueDate, &h.Version, &h.CreatedAt, &h.UpdatedAt}
+func scanHomework(row pgx.Row, extra ...any) (Homework, error) {
+	var h Homework
+	var dueDate *time.Time
+	var createdAt, updatedAt time.Time
+	fields := append([]any{&h.ID, &h.Title, &h.Instructions, &dueDate, &h.Version, &createdAt, &updatedAt}, extra...)
+	if err := row.Scan(fields...); err != nil {
+		return h, err
+	}
+	h.DueDate = formatDatePtr(dueDate)
+	h.CreatedAt = formatTS(createdAt)
+	h.UpdatedAt = formatTS(updatedAt)
+	return h, nil
 }
 
 func getHomework(ctx context.Context, q querier, id string) (Homework, error) {
-	var h Homework
 	if _, err := uuid(id); err != nil {
-		return h, err
+		return Homework{}, err
 	}
-	err := q.QueryRow(ctx, "SELECT "+homeworkColumns+" FROM homework h WHERE h.id=$1", id).Scan(h.fields()...)
+	h, err := scanHomework(q.QueryRow(ctx, "SELECT "+homeworkColumns+" FROM homework h WHERE h.id=$1", id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return h, &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такой домашней работы нет."}
 	}
@@ -111,9 +120,15 @@ func contentTitle(kind string, number int64, chapter sets.Chapter) string {
 // scanTask reads the columns of taskColumns and adds the link of the task. A chapter task and a quiz task get their title from the learning set.
 func (s *Server) scanTask(row pgx.Row) (HomeworkTask, error) {
 	var t HomeworkTask
-	if err := row.Scan(&t.ID, &t.HomeworkID, &t.HomeworkTitle, &t.Instructions, &t.DueDate, &t.ProblemID, &t.Title, &t.Difficulty, &t.Kind, &t.SetSlug, &t.Chapter, &t.CompletedAt, &t.State, &t.SubmissionID, &t.SubmissionAttemptID, &t.Version, &t.CreatedAt, &t.UpdatedAt, &t.Unread); err != nil {
+	var dueDate, completedAt *time.Time
+	var createdAt, updatedAt time.Time
+	if err := row.Scan(&t.ID, &t.HomeworkID, &t.HomeworkTitle, &t.Instructions, &dueDate, &t.ProblemID, &t.Title, &t.Difficulty, &t.Kind, &t.SetSlug, &t.Chapter, &completedAt, &t.State, &t.SubmissionID, &t.SubmissionAttemptID, &t.Version, &createdAt, &updatedAt, &t.Unread); err != nil {
 		return t, err
 	}
+	t.DueDate = formatDatePtr(dueDate)
+	t.CompletedAt = formatTSPtr(completedAt)
+	t.CreatedAt = formatTS(createdAt)
+	t.UpdatedAt = formatTS(updatedAt)
 	if t.Kind == "problem" {
 		t.Href = "/leetcode/problems/" + *t.ProblemID
 		return t, nil
@@ -275,16 +290,12 @@ func (s *Server) assignContent(w http.ResponseWriter, r *http.Request, user *Ses
 			if topics == nil {
 				topics = []string{}
 			}
-			names, err := json.Marshal(topics)
-			if err != nil {
-				return err
-			}
 			if _, err := tx.Exec(ctx, "INSERT INTO problems (id,slug,number,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9) ON CONFLICT (slug) DO NOTHING",
-				newID(), slugs[i], problem.Number, problem.Title, problem.Difficulty, string(names), problem.Note, searchOf(problem.Title, problem.Number, topics, problem.Note), now); err != nil {
+				newID(), slugs[i], problem.Number, problem.Title, problem.Difficulty, topics, problem.Note, searchOf(problem.Title, problem.Number, topics, problem.Note), now); err != nil {
 				return err
 			}
-			// The write of the problem row makes this check conflict with an archive or an accepted attempt of the same problem.
-			if _, err := tx.Exec(ctx, "UPDATE problems SET version = version WHERE slug = $1", slugs[i]); err != nil {
+			// Lock the problem row so concurrent archives cannot race past the assignability check.
+			if err := lockProblemBySlug(ctx, tx, slugs[i]); err != nil {
 				return err
 			}
 			tag, err := tx.Exec(ctx, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) SELECT $1,$2,p.id,'assigned',$3,$3 FROM problems p WHERE p.slug=$4 AND "+assignableSQL+" ON CONFLICT DO NOTHING",
@@ -329,24 +340,33 @@ func (s *Server) discussion(w http.ResponseWriter, r *http.Request, user *Sessio
 	if err != nil {
 		return err
 	}
-	var items []feedback
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, "SELECT "+feedbackColumns+" FROM feedback WHERE problem_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3", problemID, limit+1, offset)
-		if err != nil {
-			return err
-		}
-		items, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (feedback, error) {
-			var f feedback
-			return f, row.Scan(&f.ID, &f.ProblemID, &f.TaskID, &f.SubmissionID, &f.Author, &f.Kind, &f.Body, &f.CreatedAt)
-		})
-		if err != nil || offset != 0 {
-			return err
-		}
-		_, err = tx.Exec(ctx, "INSERT INTO discussion_reads (role,problem_id,read_at) SELECT $1,problem_id,max(created_at) FROM feedback WHERE problem_id=$2 GROUP BY problem_id ON CONFLICT (role,problem_id) DO UPDATE SET read_at=excluded.read_at", user.Role, problemID)
+	rows, err := s.db.Query(ctx, "SELECT "+feedbackColumns+" FROM feedback WHERE problem_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3", problemID, limit+1, offset)
+	if err != nil {
 		return err
+	}
+	var latest time.Time
+	hasLatest := false
+	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (feedback, error) {
+		var f feedback
+		var createdAt time.Time
+		if err := row.Scan(&f.ID, &f.ProblemID, &f.TaskID, &f.SubmissionID, &f.Author, &f.Kind, &f.Body, &createdAt); err != nil {
+			return f, err
+		}
+		if !hasLatest {
+			latest = createdAt
+			hasLatest = true
+		}
+		f.CreatedAt = formatTS(createdAt)
+		return f, nil
 	})
 	if err != nil {
 		return err
+	}
+	if offset == 0 && hasLatest {
+		// Record the newest returned microsecond timestamp so unseen concurrent posts stay unread.
+		if _, err := s.db.Exec(ctx, "INSERT INTO discussion_reads (role,problem_id,read_at) VALUES ($1,$2,$3) ON CONFLICT (role,problem_id) DO UPDATE SET read_at=GREATEST(discussion_reads.read_at,excluded.read_at)", user.Role, problemID, latest); err != nil {
+			return err
+		}
 	}
 	return writeJSON(w, r, http.StatusOK, page(items, limit, offset))
 }
@@ -390,7 +410,7 @@ func (s *Server) homework(w http.ResponseWriter, r *http.Request, user *SessionU
 		if query.Get("active") == "1" {
 			having = " HAVING count(t.id)=0 OR " + count("t.state NOT IN ('completed','cancelled')") + ">0"
 		}
-		// lower() changes only the ASCII letters under the C collation.
+		// lower() folds Unicode case under the builtin C.UTF-8 collation.
 		rows, err := s.db.Query(ctx, "SELECT "+homeworkColumns+","+count("t.state<>'cancelled'")+","+count("t.state='completed'")+","+count("t.state='submitted'")+","+count("t.state='changes_requested'")+","+count(unreadSQL)+">0"+
 			" FROM homework h LEFT JOIN homework_tasks t ON t.homework_id=h.id WHERE strpos(lower(h.title),lower($2))>0 GROUP BY h.id,h.title,h.instructions,h.due_date,h.version,h.created_at,h.updated_at"+having+
 			" ORDER BY ("+count("t.state='submitted'")+">0) DESC,h.created_at DESC,h.id LIMIT $3 OFFSET $4", user.Role, q, limit+1, offset)
@@ -399,7 +419,9 @@ func (s *Server) homework(w http.ResponseWriter, r *http.Request, user *SessionU
 		}
 		items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (homeworkSummary, error) {
 			var h homeworkSummary
-			return h, row.Scan(append(h.fields(), &h.TaskCount, &h.CompletedCount, &h.SubmittedCount, &h.RequestedCount, &h.Unread)...)
+			var err error
+			h.Homework, err = scanHomework(row, &h.TaskCount, &h.CompletedCount, &h.SubmittedCount, &h.RequestedCount, &h.Unread)
+			return h, err
 		})
 		if err != nil {
 			return err
@@ -628,8 +650,8 @@ func (s *Server) assignProblem(w http.ResponseWriter, r *http.Request, user *Ses
 	}
 	id := newID()
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// The write of the problem row makes this check conflict with an archive or an accepted attempt of the same problem.
-		if err := touchProblem(ctx, tx, problemID); err != nil {
+		// Lock the problem row so concurrent archive or accept transactions serialize with assignment.
+		if err := lockProblem(ctx, tx, problemID); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) SELECT $1,$2,p.id,'assigned',$3,$3 FROM problems p WHERE p.id=$4 AND "+assignableSQL+" ON CONFLICT DO NOTHING", id, homeworkID, now, problemID)
@@ -696,13 +718,13 @@ func (s *Server) review(r *http.Request, task HomeworkTask, now string) error {
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		if decision == "changes_requested" {
-			// The return of a completed task makes the task active again. The write of the problem row makes it conflict with an archive of the problem.
-			if err := touchProblem(ctx, tx, *task.ProblemID); err != nil {
+			// Lock the problem before homework_tasks so concurrent archive requests follow the same lock order.
+			if err := lockProblem(ctx, tx, *task.ProblemID); err != nil {
 				return err
 			}
 		}
-		tag, err := tx.Exec(ctx, "INSERT INTO feedback (id,problem_id,task_id,submission_id,author,kind,body,created_at) SELECT $1,problem_id,id,current_submission_id,'parent',$2,$3,$4 FROM homework_tasks WHERE id=$5 AND version=$6 AND current_submission_id=$7 AND "+condition,
-			newID(), decision, body, now, task.ID, version, submissionID)
+		tag, err := tx.Exec(ctx, "UPDATE homework_tasks SET state=$1,version=version+1,updated_at=$2 WHERE id=$3 AND version=$4 AND current_submission_id=$5 AND "+condition,
+			decision, now, task.ID, version, submissionID)
 		if err != nil {
 			return err
 		}
@@ -718,8 +740,8 @@ func (s *Server) review(r *http.Request, task HomeworkTask, now string) error {
 			}
 			return changed(tag)
 		}
-		// The update of the task row makes two reviews of one task conflict.
-		_, err = tx.Exec(ctx, "UPDATE homework_tasks SET state=$1,version=version+1,updated_at=$2 WHERE id=$3", decision, now, task.ID)
+		_, err = tx.Exec(ctx, "INSERT INTO feedback (id,problem_id,task_id,submission_id,author,kind,body,created_at) VALUES ($1,$2,$3,$4,'parent',$5,$6,$7)",
+			newID(), *task.ProblemID, task.ID, submissionID, decision, body, now)
 		return err
 	})
 }

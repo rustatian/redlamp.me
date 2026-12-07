@@ -15,8 +15,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-
-	"github.com/rustatian/redlamp.me/backend/internal/db"
 )
 
 // account is one entry of the LEETCODE_ACCOUNTS secret. passwordHash is the SHA-256 (hex) of the password.
@@ -206,7 +204,7 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) error {
 	}
 	value := hex.EncodeToString(random)
 	now := time.Now().UnixMilli()
-	err = db.Tx(r.Context(), s.db, func(tx pgx.Tx) error {
+	err = s.tx(r.Context(), func(tx pgx.Tx) error {
 		if _, err := tx.Exec(r.Context(), "DELETE FROM sessions WHERE expires_at <= $1", now); err != nil {
 			return err
 		}

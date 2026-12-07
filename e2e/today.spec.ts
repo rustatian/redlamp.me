@@ -11,7 +11,7 @@ test('counts each solved problem once across legacy Hash Table topics', async ({
 	];
 	for (const row of problems) {
 		const id = crypto.randomUUID();
-		await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,understanding,archived_at,created_at,updated_at) VALUES ($1,$2,$3,'easy',$4,'','',$5,$6,'now','now')", [id, id, row.name, JSON.stringify(row.topics), row.understanding, row.archived ? 'now' : null]);
+		await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,understanding,archived_at,created_at,updated_at) VALUES ($1,$2,$3,'easy',$4,'','',$5,$6,'now','now')", [id, id, row.name, row.topics, row.understanding, row.archived ? 'now' : null]);
 		for (let i = 0; i < row.accepted; i++) await db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,saved_at,created_at,updated_at) VALUES ($1,$2,'saved','{}','','accepted',$3,'now','now','now')", [crypto.randomUUID(), id, row.understanding]);
 	}
 	const stored = await db.query('SELECT id,problem_id,document,acceptance,understanding FROM attempts ORDER BY id');
@@ -101,7 +101,7 @@ test('shows the missed days in the desktop taskbar and not in the level card', a
 	void notebook;
 	// The first visit was 3 UTC days ago. Opening the desktop reads /penalties without recording today,
 	// and visiting /leetcode records today, leaving 2 missed days between.
-	await db.query("INSERT INTO visits (day) VALUES (to_char((now() AT TIME ZONE 'UTC')::date - 3, 'YYYY-MM-DD'))");
+	await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - 3)");
 	await page.goto('/leetcode');
 	await expect(page.getByText('Пропущено дней: 2 (−5 XP каждый)', { exact: true })).toHaveCount(0);
 	await page.goto('/');
@@ -122,7 +122,7 @@ for (const row of picks) {
 		const attempt = (problemId: string, state: string, code: string, savedAt: string | null) => db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,saved_at,created_at,updated_at) VALUES ($1,$2,$3,$4,'','accepted','with_help',$5,'now','now')", [crypto.randomUUID(), problemId, state, work(code), savedAt]);
 		for (const slug of ['sum-of-all-subset-xor-totals', 'letter-case-permutation', 'letter-combinations-of-a-phone-number']) {
 			const id = crypto.randomUUID();
-			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','[]','Saved idea.','','now','now')", [id, slug, slug]);
+			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','Saved idea.','','now','now')", [id, slug, slug]);
 			await attempt(id, 'saved', 'return saved_solution', 'now');
 			if (row.draft) await attempt(id, 'draft', 'return draft_solution', null);
 		}

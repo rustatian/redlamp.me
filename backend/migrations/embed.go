@@ -1,4 +1,4 @@
-// Package migrations holds the SQL migrations, one statement per file, applied in name order.
+// Package migrations embeds the SQL migration files applied in filename order.
 package migrations
 
 import "embed"

@@ -10,6 +10,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/rustatian/redlamp.me/backend/internal/answers"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
@@ -229,16 +230,11 @@ func (s *Server) judgeRoute(w http.ResponseWriter, r *http.Request, user *Sessio
 			return invalid("Проверьте поля запроса.")
 		}
 		// A wrong verdict shows the answer of the failed test, so each seed gives one verdict.
-		var open bool
-		err = s.tx(ctx, func(tx pgx.Tx) error {
-			tag, err := tx.Exec(ctx, "DELETE FROM judge_runs WHERE problem_id=$1 AND seed=$2", problem.ID, seed)
-			open = err == nil && tag.RowsAffected() == 1
-			return err
-		})
+		tag, err := s.db.Exec(ctx, "DELETE FROM judge_runs WHERE problem_id=$1 AND seed=$2", problem.ID, seed)
 		if err != nil {
 			return err
 		}
-		if !open {
+		if tag.RowsAffected() != 1 {
 			return &HTTPError{Status: http.StatusConflict, Code: "stale_seed", Message: "Эта проверка устарела. Нажмите «Отправить» ещё раз."}
 		}
 		outputs := make([]judgeOutput, len(raw))
@@ -277,31 +273,40 @@ func (s *Server) accept(ctx context.Context, problemID, attemptID string, versio
 	submissionID := newID()
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		// The understanding is "with help" when the student asked the tutor about the problem.
-		tag, err := tx.Exec(ctx, "UPDATE attempts SET state='saved',acceptance='accepted',understanding=CASE WHEN EXISTS(SELECT 1 FROM tutor_messages WHERE context_kind='problem' AND context_ref=$2 AND author='student') THEN 'with_help' ELSE 'independent' END,version=version+1,saved_at=$3,updated_at=$3 WHERE id=$1 AND problem_id=$2 AND state='draft' AND version=$4",
-			attemptID, problemID, now, version)
+		var understanding string
+		err := tx.QueryRow(ctx, "UPDATE attempts SET state='saved',acceptance='accepted',understanding=CASE WHEN EXISTS(SELECT 1 FROM tutor_messages WHERE context_kind='problem' AND context_ref=$2::text AND author='student') THEN 'with_help' ELSE 'independent' END,version=version+1,saved_at=$3,updated_at=$3 WHERE id=$1 AND problem_id=$2 AND state='draft' AND version=$4 RETURNING understanding",
+			attemptID, problemID, now, version).Scan(&understanding)
+		if errors.Is(err, pgx.ErrNoRows) {
+			if _, getErr := getAttempt(ctx, tx, problemID, attemptID); getErr != nil {
+				return getErr
+			}
+			return changed(pgconn.CommandTag{})
+		}
 		if err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			if _, err := getAttempt(ctx, tx, problemID, attemptID); err != nil {
-				return err
-			}
-			return changed(tag)
-		}
-		// The write of the problem row makes the acceptance conflict with an archive, a slug change or a new homework task of the problem.
-		if _, err := tx.Exec(ctx, "UPDATE problems SET understanding=(SELECT understanding FROM attempts WHERE id=$1),progress_version=progress_version+1,updated_at=$2 WHERE id=$3", attemptID, now, problemID); err != nil {
+		// Update problems and lock homework_tasks in attempts -> problems -> homework_tasks order.
+		if _, err := tx.Exec(ctx, "UPDATE problems SET understanding=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3", understanding, now, problemID); err != nil {
 			return err
 		}
-		tag, err = tx.Exec(ctx, "INSERT INTO submissions (id,task_id,attempt_id,task_version,created_at) SELECT $1,id,$2,version+1,$3 FROM homework_tasks WHERE problem_id=$4 AND state IN ("+states+")", submissionID, attemptID, now, problemID)
-		if err != nil || tag.RowsAffected() == 0 {
+		var taskID string
+		var taskVersion int64
+		err = tx.QueryRow(ctx, "SELECT id,version FROM homework_tasks WHERE problem_id=$1 AND state IN ("+states+") FOR NO KEY UPDATE", problemID).Scan(&taskID, &taskVersion)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "INSERT INTO submissions (id,task_id,attempt_id,task_version,created_at) VALUES ($1,$2,$3,$4,$5)", submissionID, taskID, attemptID, taskVersion+1, now); err != nil {
 			return err
 		}
 		if !solved {
-			if _, err := tx.Exec(ctx, "INSERT INTO feedback (id,problem_id,task_id,submission_id,author,kind,body,created_at) SELECT $1,$2,task_id,id,'student','completed','Принято проверкой.',$3 FROM submissions WHERE id=$4", newID(), problemID, now, submissionID); err != nil {
+			if _, err := tx.Exec(ctx, "INSERT INTO feedback (id,problem_id,task_id,submission_id,author,kind,body,created_at) VALUES ($1,$2,$3,$4,'student','completed','Принято проверкой.',$5)", newID(), problemID, taskID, submissionID, now); err != nil {
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, "UPDATE homework_tasks SET state=$1,current_submission_id=$2,version=version+1,updated_at=$3 WHERE id=(SELECT task_id FROM submissions WHERE id=$2)", state, submissionID, now)
+		_, err = tx.Exec(ctx, "UPDATE homework_tasks SET state=$1,current_submission_id=$2,version=version+1,updated_at=$3 WHERE id=$4", state, submissionID, now, taskID)
 		return err
 	})
 }
@@ -322,11 +327,7 @@ func (s *Server) expectedAnswers(w http.ResponseWriter, r *http.Request, slug st
 		return invalid("Проверьте поля запроса.")
 	}
 	// The inputs can be the hidden inputs of an open seed. A slug can move to another problem, so the answers make the seeds of all problems stale.
-	err = s.tx(r.Context(), func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), "DELETE FROM judge_runs")
-		return err
-	})
-	if err != nil {
+	if _, err := s.db.Exec(r.Context(), "DELETE FROM judge_runs"); err != nil {
 		return err
 	}
 	reference, hasReference := s.references[slug]

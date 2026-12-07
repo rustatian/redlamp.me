@@ -66,6 +66,19 @@ func TestGameEqualsTheGoldenFile(t *testing.T) {
 							t.Fatal(err)
 						}
 						values[i] = integer
+						if (row.Table == "card_answers" && column == "correct") || (row.Table == "quiz_attempts" && column == "passed") {
+							values[i] = integer != 0
+						}
+					} else if s, ok := values[i].(string); ok {
+						if row.Table == "problems" && column == "topics" {
+							var topics []string
+							if err := json.Unmarshal([]byte(s), &topics); err != nil {
+								t.Fatal(err)
+							}
+							values[i] = topics
+						} else if row.Table == "test_runs" && column == "approach_id" && s == "approach" {
+							values[i] = "00000000-0000-4000-8000-000000000001"
+						}
 					}
 				}
 				exec(t, pool, "INSERT INTO "+row.Table+" ("+strings.Join(columns, ",")+") VALUES ("+strings.Join(placeholders, ",")+")", values...)
@@ -85,7 +98,7 @@ func TestGameEqualsTheGoldenFile(t *testing.T) {
 				t.Errorf("game =\n%s\nwant\n%s", got, want.String())
 			}
 			var visits, badges []string
-			if err := pool.QueryRow(t.Context(), "SELECT coalesce(array_agg(day ORDER BY day),'{}') FROM visits").Scan(&visits); err != nil {
+			if err := pool.QueryRow(t.Context(), "SELECT coalesce(array_agg(day::text ORDER BY day),'{}') FROM visits").Scan(&visits); err != nil {
 				t.Fatal(err)
 			}
 			if err := pool.QueryRow(t.Context(), "SELECT coalesce(array_agg(id ORDER BY id),'{}') FROM earned_badges").Scan(&badges); err != nil {

@@ -18,7 +18,7 @@ import (
 
 // The prepared statements of test/homework.test.ts.
 const (
-	homeworkInsertProblem  = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'medium','[]','','','now','now')"
+	homeworkInsertProblem  = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'medium','{}','','','now','now')"
 	homeworkInsertBundle   = "INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,$2,'Explain the invariant',$3,$4,$5)"
 	homeworkInsertTask     = "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,'now')"
 	homeworkInsertFeedback = "INSERT INTO feedback (id,problem_id,author,kind,body,created_at) VALUES ($1,$2,$3,$4,'Note',$5)"
@@ -198,7 +198,7 @@ func TestHomeworkEdit(t *testing.T) {
 			if w.Code != tt.expected {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.expected, w.Body.String())
 			}
-			if got := homeworkRow(t, f.pool, "SELECT title,instructions,due_date,version FROM homework"); !reflect.DeepEqual(got, tt.row) {
+			if got := homeworkRow(t, f.pool, "SELECT title,instructions,due_date::text AS due_date,version FROM homework"); !reflect.DeepEqual(got, tt.row) {
 				t.Errorf("homework = %v, want %v", got, tt.row)
 			}
 		})
@@ -478,7 +478,7 @@ func TestHomeworkDiscussionReadMarkers(t *testing.T) {
 			if w := request(t, f.s, "/problems/"+f.problemID+"/feedback?offset="+strconv.Itoa(tt.offset), http.MethodGet, nil, f.as(tt.viewer)); w.Code != http.StatusOK {
 				t.Errorf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			if got := problemsTableRows(t, f.pool, "SELECT role,read_at FROM discussion_reads ORDER BY role"); !reflect.DeepEqual(got, tt.reads) {
+			if got := problemsTableRows(t, f.pool, `SELECT role,to_char(read_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS read_at FROM discussion_reads ORDER BY role`); !reflect.DeepEqual(got, tt.reads) {
 				t.Errorf("discussion_reads = %v, want %v", got, tt.reads)
 			}
 			tasks := decode[homeworkPage](t, request(t, f.s, "/tasks", http.MethodGet, nil, f.parent)).Items

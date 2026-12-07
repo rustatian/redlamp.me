@@ -14,6 +14,7 @@ import (
 
 	"github.com/rustatian/redlamp.me/backend/internal/answers"
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
+	"github.com/rustatian/redlamp.me/backend/internal/db"
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 )
@@ -141,23 +142,27 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 			return err
 		}
 	}
-	now := s.now().UTC()
-	view := contestProblemView{Position: position, Examples: []bank.Test{}, Submissions: []contestSubmission{}, Now: now.Format(timeLayout)}
+	now := s.now().UTC().Truncate(time.Millisecond)
+	view := contestProblemView{Position: position, Examples: []bank.Test{}, Submissions: []contestSubmission{}, Now: formatTS(now)}
 	var slug string
+	var endsAt time.Time
 	err := s.db.QueryRow(ctx, "SELECT c.ends_at,p.slug,p.title,p.difficulty,p.points,p.topic,p.code FROM contest_problems p JOIN contests c ON c.id=p.contest_id WHERE p.contest_id=$1 AND p.position=$2", id, position).
-		Scan(&view.EndsAt, &slug, &view.Title, &view.Difficulty, &view.Points, &view.Topic, &view.Code)
+		Scan(&endsAt, &slug, &view.Title, &view.Difficulty, &view.Points, &view.Topic, &view.Code)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такой задачи нет."}
 	}
 	if err != nil {
 		return err
 	}
+	view.EndsAt = formatTS(endsAt)
 	rows, err := s.db.Query(ctx, "SELECT verdict,failed_test,error,created_at FROM contest_submissions WHERE contest_id=$1 AND position=$2 ORDER BY created_at,id", id, position)
 	if err != nil {
 		return err
 	}
 	var item contestSubmission
-	if _, err := pgx.ForEachRow(rows, []any{&item.Verdict, &item.Test, &item.Error, &item.CreatedAt}, func() error {
+	var createdAt time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&item.Verdict, &item.Test, &item.Error, &createdAt}, func() error {
+		item.CreatedAt = formatTS(createdAt)
 		view.Solved = view.Solved || item.Verdict == "accepted"
 		view.Submissions = append(view.Submissions, item)
 		return nil
@@ -165,7 +170,7 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		return err
 	}
 	problem, inBank := s.bankBySlug[slug]
-	active := view.Now < view.EndsAt
+	active := now.Before(endsAt)
 	over := &HTTPError{Status: http.StatusConflict, Code: "contest_over", Message: "Контест закончился."}
 	removed := &HTTPError{Status: http.StatusNotFound, Code: "problem_removed", Message: "Задача убрана из банка."}
 	solved := &HTTPError{Status: http.StatusConflict, Code: "solved", Message: "Эта задача уже решена."}
@@ -208,7 +213,7 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		}
 		return writeJSON(w, r, http.StatusOK, map[string][]string{"inputs": inputs})
 	case "submissions":
-		if now.Add(-contestGrace).Format(timeLayout) >= view.EndsAt {
+		if !endsAt.After(now.Add(-contestGrace)) {
 			return over
 		}
 		if !inBank {
@@ -246,7 +251,7 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 			result.Error = &message
 		}
 		err = s.tx(ctx, func(tx pgx.Tx) error {
-			// The write of the problem row makes two submissions at the same time conflict. The second one runs again and finds the accepted one.
+			// Updating the problem row serializes concurrent submissions on the same task; the waiter sees the accepted submission in its next snapshot.
 			if _, err := tx.Exec(ctx, "UPDATE contest_problems SET code=$1 WHERE contest_id=$2 AND position=$3", code, id, position); err != nil {
 				return err
 			}
@@ -302,15 +307,15 @@ func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test
 
 func (s *Server) contests(w http.ResponseWriter, r *http.Request, user *SessionUser, id string) error {
 	ctx := r.Context()
-	now := s.now().UTC()
-	moment := now.Format(timeLayout)
+	now := s.now().UTC().Truncate(time.Millisecond)
+	moment := formatTS(now)
 	switch id {
 	case "":
 		if err := methods(r, http.MethodGet, http.MethodPost); err != nil {
 			return err
 		}
 		if r.Method == http.MethodGet {
-			return s.listContests(w, r, moment)
+			return s.listContests(w, r, now)
 		}
 		if err := requireRole(user, "student"); err != nil {
 			return err
@@ -321,13 +326,15 @@ func (s *Server) contests(w http.ResponseWriter, r *http.Request, user *SessionU
 			return err
 		}
 		clock := contestClock{Now: moment}
-		err := s.db.QueryRow(ctx, "SELECT id,ends_at FROM contests WHERE ends_at>$1", moment).Scan(&clock.ID, &clock.EndsAt)
+		var endsAt time.Time
+		err := s.db.QueryRow(ctx, "SELECT id,ends_at FROM contests WHERE ends_at>$1", now).Scan(&clock.ID, &endsAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return writeJSON(w, r, http.StatusOK, nil)
 		}
 		if err != nil {
 			return err
 		}
+		clock.EndsAt = formatTS(endsAt)
 		return writeJSON(w, r, http.StatusOK, clock)
 	case "bank":
 		if err := methods(r, http.MethodGet); err != nil {
@@ -341,7 +348,7 @@ func (s *Server) contests(w http.ResponseWriter, r *http.Request, user *SessionU
 	if err := methods(r, http.MethodGet); err != nil {
 		return err
 	}
-	c, err := s.contestByID(ctx, id, moment)
+	c, err := s.contestByID(ctx, id, now)
 	if err != nil {
 		return err
 	}
@@ -349,10 +356,11 @@ func (s *Server) contests(w http.ResponseWriter, r *http.Request, user *SessionU
 }
 
 // readContests returns the contests in the order of their start with their results, the current rating and the best rating.
-// now is the current time in the form of timeLayout. A contest is active while now is before its end.
-func (s *Server) readContests(ctx context.Context, now string) (contests []contest, rating, bestRating int, err error) {
-	// One transaction gives the three reads one snapshot.
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+// A contest is active while now is before its end.
+func (s *Server) readContests(ctx context.Context, now time.Time) (contests []contest, rating, bestRating int, err error) {
+	nowText := formatTS(now)
+	// A read-only repeatable read transaction ensures the three queries share one snapshot.
+	err = db.TxReadOnly(ctx, s.db, func(tx pgx.Tx) error {
 		contests = nil
 		index := map[string]int{}
 		rows, err := tx.Query(ctx, "SELECT id,started_at,ends_at FROM contests ORDER BY started_at,id")
@@ -360,12 +368,13 @@ func (s *Server) readContests(ctx context.Context, now string) (contests []conte
 			return err
 		}
 		var c contest
-		if _, err := pgx.ForEachRow(rows, []any{&c.ID, &c.StartedAt, &c.EndsAt}, func() error {
-			started, err := time.Parse(timeLayout, c.StartedAt)
-			c.Active, c.Now, c.started = now < c.EndsAt, now, started
+		var started, endsAt time.Time
+		if _, err := pgx.ForEachRow(rows, []any{&c.ID, &started, &endsAt}, func() error {
+			c.StartedAt, c.EndsAt = formatTS(started), formatTS(endsAt)
+			c.Active, c.Now, c.started = now.Before(endsAt), nowText, started.Truncate(time.Millisecond)
 			index[c.ID] = len(contests)
 			contests = append(contests, c)
-			return err
+			return nil
 		}); err != nil {
 			return err
 		}
@@ -384,7 +393,8 @@ func (s *Server) readContests(ctx context.Context, now string) (contests []conte
 			return err
 		}
 		var position int
-		var verdict, created string
+		var verdict string
+		var created time.Time
 		if rows, err = tx.Query(ctx, "SELECT contest_id,position,verdict,created_at FROM contest_submissions ORDER BY created_at,id"); err != nil {
 			return err
 		}
@@ -398,9 +408,8 @@ func (s *Server) readContests(ctx context.Context, now string) (contests []conte
 				result.Wrong++
 				return nil
 			}
-			at, err := time.Parse(timeLayout, created)
-			result.Solved, result.Accepted = true, at.Sub(c.started)
-			return err
+			result.Solved, result.Accepted = true, created.Truncate(time.Millisecond).Sub(c.started)
+			return nil
 		})
 		return err
 	})
@@ -450,7 +459,7 @@ func (s *Server) readContests(ctx context.Context, now string) (contests []conte
 }
 
 // contestByID returns the contest id with its results.
-func (s *Server) contestByID(ctx context.Context, id, now string) (contest, error) {
+func (s *Server) contestByID(ctx context.Context, id string, now time.Time) (contest, error) {
 	contests, _, _, err := s.readContests(ctx, now)
 	if err != nil {
 		return contest{}, err
@@ -464,11 +473,12 @@ func (s *Server) contestByID(ctx context.Context, id, now string) (contest, erro
 }
 
 // listContests writes the rating, the best rating, the best finished result, the active contest and the contests, newest first.
-func (s *Server) listContests(w http.ResponseWriter, r *http.Request, now string) error {
+func (s *Server) listContests(w http.ResponseWriter, r *http.Request, now time.Time) error {
 	contests, rating, bestRating, err := s.readContests(r.Context(), now)
 	if err != nil {
 		return err
 	}
+	nowText := formatTS(now)
 	list := struct {
 		Rating     int              `json:"rating"`
 		BestRating int              `json:"bestRating"`
@@ -483,7 +493,7 @@ func (s *Server) listContests(w http.ResponseWriter, r *http.Request, now string
 			list.Best = item
 		}
 		if c.Active {
-			list.Active = &contestClock{ID: c.ID, EndsAt: c.EndsAt, Now: now}
+			list.Active = &contestClock{ID: c.ID, EndsAt: c.EndsAt, Now: nowText}
 		}
 	}
 	return writeJSON(w, r, http.StatusOK, list)
@@ -562,14 +572,14 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 		}
 		picks[i] = pick{problem: p, topic: topic, difficulty: difficulty}
 	}
-	id, started := newID(), now.Format(timeLayout)
+	id := newID()
 	used := &HTTPError{Status: http.StatusConflict, Code: "problem_used", Message: "Эта задача уже была в контесте или есть в тетради."}
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// The write of the guard row makes two starts at the same time conflict. The second one runs again and finds the active contest.
-		if _, err := tx.Exec(ctx, "INSERT INTO contest_starts VALUES (1,$1) ON CONFLICT (id) DO UPDATE SET started_at=excluded.started_at", started); err != nil {
+		// Serialize concurrent contest starts within this schema without a guard table.
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':contest:start', 0))"); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, "INSERT INTO contests SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM contests WHERE ends_at>$2)", id, started, now.Add(contestLength).Format(timeLayout))
+		tag, err := tx.Exec(ctx, "INSERT INTO contests SELECT $1,$2,$3 WHERE NOT EXISTS (SELECT 1 FROM contests WHERE ends_at>$2)", id, now, now.Add(contestLength))
 		if err != nil {
 			return err
 		}
@@ -596,7 +606,7 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 	if err != nil {
 		return err
 	}
-	c, err := s.contestByID(ctx, id, started)
+	c, err := s.contestByID(ctx, id, now)
 	if err != nil {
 		return err
 	}

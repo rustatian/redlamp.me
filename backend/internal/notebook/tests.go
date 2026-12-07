@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -201,8 +202,8 @@ func (s *Server) tests(w http.ResponseWriter, r *http.Request, problemID, testID
 		}
 		value := ownTest{ID: newID(), Input: input, CreatedAt: isoNow()}
 		err = s.tx(ctx, func(tx pgx.Tx) error {
-			// The count and the insert are one rule for the problem, so the transaction writes the problem row.
-			if err := touchProblem(ctx, tx, problem.ID); err != nil {
+			// Lock the problem row so concurrent own-test additions serialize on the cap check.
+			if err := lockProblem(ctx, tx, problem.ID); err != nil {
 				return err
 			}
 			tag, err := tx.Exec(ctx, "INSERT INTO problem_tests (id,problem_id,input,created_at) SELECT $1,$2,$3,$4 WHERE (SELECT count(*) FROM problem_tests WHERE problem_id=$2)<$5", value.ID, problem.ID, value.Input, value.CreatedAt, maxOwnTests)
@@ -245,7 +246,12 @@ func (s *Server) tests(w http.ResponseWriter, r *http.Request, problemID, testID
 	}
 	own, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ownTest, error) {
 		var test ownTest
-		return test, row.Scan(&test.ID, &test.Input, &test.CreatedAt)
+		var createdAt time.Time
+		if err := row.Scan(&test.ID, &test.Input, &createdAt); err != nil {
+			return test, err
+		}
+		test.CreatedAt = formatTS(createdAt)
+		return test, nil
 	})
 	if err != nil {
 		return err
@@ -336,7 +342,12 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request, user *SessionUser,
 		}
 		runs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (testRun, error) {
 			var run testRun
-			return run, row.Scan(&run.ApproachID, &run.Passed, &run.Total, &run.CodeHash, &run.CreatedAt)
+			var createdAt time.Time
+			if err := row.Scan(&run.ApproachID, &run.Passed, &run.Total, &run.CodeHash, &createdAt); err != nil {
+				return run, err
+			}
+			run.CreatedAt = formatTS(createdAt)
+			return run, nil
 		})
 		if err != nil {
 			return err
