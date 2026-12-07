@@ -1,0 +1,1261 @@
+[
+  {
+    "id": "cf-252-a-1",
+    "title": "Решение 1: накопление XOR на примере [4, 2, 4, 8]",
+    "frames": [
+      {
+        "caption": "Старт: берем первый элемент, ans = a[0] = 4",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "4"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 0: cur = 0 ^ 4 = 4, ans остается 4",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 0
+            },
+            "window": [
+              0,
+              0
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "4"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "4"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 1: cur = 4 ^ 2 = 6, новый максимум ans = 6",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 0,
+              "r": 1
+            },
+            "window": [
+              0,
+              1
+            ],
+            "marked": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "6"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "6"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 2: cur = 6 ^ 4 = 2, ans остается 6",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 0,
+              "r": 2
+            },
+            "window": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "2"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "6"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 3: cur = 2 ^ 8 = 10, новый максимум ans = 10",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 0,
+              "r": 3
+            },
+            "window": [
+              0,
+              3
+            ],
+            "marked": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "10"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "10"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 1, r = 1: cur = 0 ^ 2 = 2, ans остается 10",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 1
+            },
+            "window": [
+              1,
+              1
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "2"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "10"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 1, r = 2: cur = 2 ^ 4 = 6, ans остается 10",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 1,
+              "r": 2
+            },
+            "window": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "6"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "10"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 1, r = 3: cur = 6 ^ 8 = 14, новый максимум ans = 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 1,
+              "r": 3
+            },
+            "window": [
+              1,
+              3
+            ],
+            "dimmed": [
+              0
+            ],
+            "marked": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "14"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 2, r = 2: cur = 0 ^ 4 = 4, ans остается 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 2
+            },
+            "window": [
+              2,
+              2
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "4"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 2, r = 3: cur = 4 ^ 8 = 12, ans остается 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 2,
+              "r": 3
+            },
+            "window": [
+              2,
+              3
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "12"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 3, r = 3: cur = 0 ^ 8 = 8, ans остается 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 3
+            },
+            "window": [
+              3,
+              3
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "label": "cur",
+            "cells": [
+              "8"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Итог: максимальный XOR = 14 на отрезке [1, 3]",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "window": [
+              1,
+              3
+            ],
+            "marked": [
+              1,
+              2,
+              3
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cf-252-a-2",
+    "title": "Решение 2: Prefix XOR на примере [4, 2, 4, 8]",
+    "frames": [
+      {
+        "caption": "Инициализация: pref[0] = 0 (пустой префикс)",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "?",
+              "?",
+              "?",
+              "?"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 0: pref[1] = pref[0] ^ a[0] = 0 ^ 4 = 4",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "?",
+              "?",
+              "?"
+            ],
+            "pointers": {
+              "i+1": 1
+            },
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 1: pref[2] = pref[1] ^ a[1] = 4 ^ 2 = 6",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "i": 1
+            },
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "?",
+              "?"
+            ],
+            "pointers": {
+              "i+1": 2
+            },
+            "marked": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 2: pref[3] = pref[2] ^ a[2] = 6 ^ 4 = 2",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "i": 2
+            },
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "?"
+            ],
+            "pointers": {
+              "i+1": 3
+            },
+            "marked": [
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 3: pref[4] = pref[3] ^ a[3] = 2 ^ 8 = 10",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "i": 3
+            },
+            "marked": [
+              3
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "i+1": 4
+            },
+            "marked": [
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 0: pref[1] ^ pref[0] = 4 ^ 0 = 4, ans остается 4",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 0
+            },
+            "window": [
+              0,
+              0
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 0,
+              "r+1": 1
+            },
+            "marked": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "4"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "4"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 1: pref[2] ^ pref[0] = 6 ^ 0 = 6, новый максимум ans = 6",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 0,
+              "r": 1
+            },
+            "window": [
+              0,
+              1
+            ],
+            "marked": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 0,
+              "r+1": 2
+            },
+            "marked": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "6"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "6"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 2: pref[3] ^ pref[0] = 2 ^ 0 = 2, ans остается 6",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 0,
+              "r": 2
+            },
+            "window": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 0,
+              "r+1": 3
+            },
+            "marked": [
+              0,
+              3
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "2"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "6"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 0, r = 3: pref[4] ^ pref[0] = 10 ^ 0 = 10, новый максимум ans = 10",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 0,
+              "r": 3
+            },
+            "window": [
+              0,
+              3
+            ],
+            "marked": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 0,
+              "r+1": 4
+            },
+            "marked": [
+              0,
+              4
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "10"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "10"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 1, r = 1: pref[2] ^ pref[1] = 6 ^ 4 = 2, ans остается 10",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 1
+            },
+            "window": [
+              1,
+              1
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 1,
+              "r+1": 2
+            },
+            "marked": [
+              1,
+              2
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "2"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "10"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 1, r = 2: pref[3] ^ pref[1] = 2 ^ 4 = 6, ans остается 10",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 1,
+              "r": 2
+            },
+            "window": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 1,
+              "r+1": 3
+            },
+            "marked": [
+              1,
+              3
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "6"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "10"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 1, r = 3: pref[4] ^ pref[1] = 10 ^ 4 = 14, новый максимум ans = 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 1,
+              "r": 3
+            },
+            "window": [
+              1,
+              3
+            ],
+            "dimmed": [
+              0
+            ],
+            "marked": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 1,
+              "r+1": 4
+            },
+            "marked": [
+              1,
+              4
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "14"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 2, r = 2: pref[3] ^ pref[2] = 2 ^ 6 = 4, ans остается 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 2
+            },
+            "window": [
+              2,
+              2
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 2,
+              "r+1": 3
+            },
+            "marked": [
+              2,
+              3
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "4"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 2, r = 3: pref[4] ^ pref[2] = 10 ^ 6 = 12, ans остается 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l": 2,
+              "r": 3
+            },
+            "window": [
+              2,
+              3
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 2,
+              "r+1": 4
+            },
+            "marked": [
+              2,
+              4
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "12"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "l = 3, r = 3: pref[4] ^ pref[3] = 10 ^ 2 = 8, ans остается 14",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "pointers": {
+              "l,r": 3
+            },
+            "window": [
+              3,
+              3
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 3,
+              "r+1": 4
+            },
+            "marked": [
+              3,
+              4
+            ]
+          },
+          {
+            "label": "xor",
+            "cells": [
+              "8"
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Итог: максимум 14 = pref[4] ^ pref[1] = 10 ^ 4",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              "4",
+              "2",
+              "4",
+              "8"
+            ],
+            "window": [
+              1,
+              3
+            ],
+            "marked": [
+              1,
+              2,
+              3
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              "0",
+              "4",
+              "6",
+              "2",
+              "10"
+            ],
+            "pointers": {
+              "l": 1,
+              "r+1": 4
+            },
+            "marked": [
+              1,
+              4
+            ]
+          },
+          {
+            "label": "ans",
+            "cells": [
+              "14"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

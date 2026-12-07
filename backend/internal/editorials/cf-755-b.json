@@ -1,0 +1,366 @@
+[
+  {
+    "id": "fig-game-turns",
+    "title": "Оптимальная игра на примере 2: общее слово даёт перевес",
+    "frames": [
+      {
+        "caption": "Начало: n = 2, m = 2, общих слов c = 1. Общее слово kremowka отмечено у обоих.",
+        "rows": [
+          {
+            "label": "PolandBall",
+            "cells": [
+              "kremowka",
+              "wadowicka"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "EnemyBall",
+            "cells": [
+              "kremowka",
+              "wiedenska"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Ход 1 (PolandBall): называет общее слово kremowka.",
+        "rows": [
+          {
+            "label": "PolandBall",
+            "cells": [
+              "kremowka",
+              "wadowicka"
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "EnemyBall",
+            "cells": [
+              "kremowka",
+              "wiedenska"
+            ],
+            "dimmed": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Ход 2 (EnemyBall): называет личное слово wiedenska.",
+        "rows": [
+          {
+            "label": "PolandBall",
+            "cells": [
+              "kremowka",
+              "wadowicka"
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "EnemyBall",
+            "cells": [
+              "kremowka",
+              "wiedenska"
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Ход 3 (PolandBall): называет личное слово wadowicka. У соперника слов не осталось: победа PolandBall (YES, 2 + 1 > 2).",
+        "rows": [
+          {
+            "label": "PolandBall",
+            "cells": [
+              "kremowka",
+              "wadowicka"
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "EnemyBall",
+            "cells": [
+              "kremowka",
+              "wiedenska"
+            ],
+            "dimmed": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fig-two-pointers",
+    "title": "Подсчёт общих слов через Sorting и Two Pointers",
+    "frames": [
+      {
+        "caption": "Исходные списки: n = 4, m = 4, common = 0.",
+        "rows": [
+          {
+            "label": "p_words",
+            "cells": [
+              "e",
+              "b",
+              "g",
+              "c"
+            ]
+          },
+          {
+            "label": "e_words",
+            "cells": [
+              "c",
+              "f",
+              "a",
+              "e"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 1: b > a, поэтому a не встретится в p_words. Сдвигаем j, common = 0.",
+        "rows": [
+          {
+            "label": "p_words",
+            "cells": [
+              "b",
+              "c",
+              "e",
+              "g"
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "e_words",
+            "cells": [
+              "a",
+              "c",
+              "e",
+              "f"
+            ],
+            "pointers": {
+              "j": 0
+            }
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 2: b < c, поэтому b не встретится в e_words. Сдвигаем i, common = 0.",
+        "rows": [
+          {
+            "label": "p_words",
+            "cells": [
+              "b",
+              "c",
+              "e",
+              "g"
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "e_words",
+            "cells": [
+              "a",
+              "c",
+              "e",
+              "f"
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "j": 1
+            }
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 3: p_words[1] == e_words[1] (c), совпадение! common = 1, сдвигаем i и j.",
+        "rows": [
+          {
+            "label": "p_words",
+            "cells": [
+              "b",
+              "c",
+              "e",
+              "g"
+            ],
+            "marked": [
+              1
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "i": 1
+            }
+          },
+          {
+            "label": "e_words",
+            "cells": [
+              "a",
+              "c",
+              "e",
+              "f"
+            ],
+            "marked": [
+              1
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "j": 1
+            }
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 4: p_words[2] == e_words[2] (e), совпадение! common = 2, сдвигаем i и j.",
+        "rows": [
+          {
+            "label": "p_words",
+            "cells": [
+              "b",
+              "c",
+              "e",
+              "g"
+            ],
+            "marked": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "i": 2
+            }
+          },
+          {
+            "label": "e_words",
+            "cells": [
+              "a",
+              "c",
+              "e",
+              "f"
+            ],
+            "marked": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "j": 2
+            }
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 5: g > f, поэтому f не встретится в p_words. Сдвигаем j, common = 2.",
+        "rows": [
+          {
+            "label": "p_words",
+            "cells": [
+              "b",
+              "c",
+              "e",
+              "g"
+            ],
+            "marked": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "i": 3
+            }
+          },
+          {
+            "label": "e_words",
+            "cells": [
+              "a",
+              "c",
+              "e",
+              "f"
+            ],
+            "marked": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "j": 3
+            }
+          }
+        ]
+      },
+      {
+        "caption": "Цикл завершён (j = 4 == m): common = 2 (чётное). 4 + (2 % 2) = 4, не больше 4 -> NO.",
+        "rows": [
+          {
+            "label": "p_words",
+            "cells": [
+              "b",
+              "c",
+              "e",
+              "g"
+            ],
+            "marked": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0
+            ]
+          },
+          {
+            "label": "e_words",
+            "cells": [
+              "a",
+              "c",
+              "e",
+              "f"
+            ],
+            "marked": [
+              1,
+              2
+            ],
+            "dimmed": [
+              0,
+              3
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
