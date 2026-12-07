@@ -3,7 +3,6 @@ package notebook
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"hash/fnv"
 	"net/http"
 	"regexp"
@@ -31,7 +30,15 @@ type review struct {
 
 func scanReview(row pgx.Row) (review, error) {
 	var v review
-	return v, row.Scan(&v.ID, &v.ProblemID, &v.Result, &v.Note, &v.ReviewedOn, &v.NextReviewDate, &v.CreatedAt)
+	var reviewedOn, createdAt time.Time
+	var nextReview *time.Time
+	if err := row.Scan(&v.ID, &v.ProblemID, &v.Result, &v.Note, &reviewedOn, &nextReview, &createdAt); err != nil {
+		return v, err
+	}
+	v.ReviewedOn = formatDate(reviewedOn)
+	v.NextReviewDate = formatDatePtr(nextReview)
+	v.CreatedAt = formatTS(createdAt)
+	return v, nil
 }
 
 // addDays returns the calendar date that is days after date.
@@ -143,7 +150,7 @@ func (s *Server) recallPicks(ctx context.Context, q querier, today string) ([]re
 		number     *int64
 		title      string
 		difficulty string
-		topics     string
+		topics     []string
 		summary    string
 		skip       bool
 	}
@@ -181,10 +188,7 @@ func (s *Server) recallPicks(ctx context.Context, q querier, today string) ([]re
 				if !inLibrary {
 					continue
 				}
-				task = sets.Task{URL: task.URL, Number: row.number, Title: row.title, Difficulty: row.difficulty, Note: row.summary}
-				if err := json.Unmarshal([]byte(row.topics), &task.Topics); err != nil {
-					return nil, err
-				}
+				task = sets.Task{URL: task.URL, Number: row.number, Title: row.title, Difficulty: row.difficulty, Topics: row.topics, Note: row.summary}
 			}
 			if inLibrary && row.skip {
 				continue
@@ -308,13 +312,10 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, user *Session
 		return err
 	}
 	byTopic := map[string]*topicCount{}
-	var slug, stored, understanding string
+	var slug, understanding string
+	var stored []string
 	_, err = pgx.ForEachRow(rows, []any{&slug, &stored, &understanding}, func() error {
-		var names []string
-		if err := json.Unmarshal([]byte(stored), &names); err != nil {
-			return err
-		}
-		for _, topic := range normalizeTopics(names, slug) {
+		for _, topic := range normalizeTopics(stored, slug) {
 			counts := byTopic[topic]
 			if counts == nil {
 				counts = &topicCount{Topic: topic}
@@ -346,7 +347,9 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, user *Session
 	}
 	drafts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (draft, error) {
 		var d draft
-		return d, row.Scan(&d.ID, &d.ProblemID, &d.State, &d.Acceptance, &d.Understanding, &d.Version, &d.CreatedAt, &d.UpdatedAt, &d.SavedAt, &d.ProblemTitle)
+		var err error
+		d.Attempt, err = scanAttempt(row, false, &d.ProblemTitle)
+		return d, err
 	})
 	if err != nil {
 		return err
@@ -386,13 +389,18 @@ func (s *Server) distribute(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	const completed = "archived_at IS NULL AND EXISTS(SELECT 1 FROM homework_tasks t WHERE t.problem_id=p.id AND t.state='completed')"
-	rows, err := s.db.Query(ctx, "SELECT id,next_review_date,progress_version FROM problems p WHERE "+completed)
+	rows, err := s.db.Query(ctx, "SELECT id,next_review_date,progress_version FROM problems p WHERE "+completed+" ORDER BY p.id")
 	if err != nil {
 		return err
 	}
 	problems, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (spreadProblem, error) {
 		var p spreadProblem
-		return p, row.Scan(&p.ID, &p.NextReviewDate, &p.ProgressVersion)
+		var nextReview *time.Time
+		if err := row.Scan(&p.ID, &nextReview, &p.ProgressVersion); err != nil {
+			return p, err
+		}
+		p.NextReviewDate = formatDatePtr(nextReview)
+		return p, nil
 	})
 	if err != nil {
 		return err
@@ -463,9 +471,9 @@ type penalties struct {
 
 const (
 	// lateTasksSQL counts non-cancelled homework tasks past due_date ($1 is UTC today) with no timely completion or submission.
-	lateTasksSQL = "SELECT count(*) FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.state<>'cancelled' AND h.due_date<$1 AND substr(t.created_at,1,10)<=h.due_date AND (t.completed_at IS NULL OR substr(t.completed_at,1,10)>h.due_date) AND NOT EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id AND substr(s.created_at,1,10)<=h.due_date)"
+	lateTasksSQL = "SELECT count(*) FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.state<>'cancelled' AND h.due_date<$1 AND (t.created_at AT TIME ZONE 'UTC')::date<=h.due_date AND (t.completed_at IS NULL OR (t.completed_at AT TIME ZONE 'UTC')::date>h.due_date) AND NOT EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id AND (s.created_at AT TIME ZONE 'UTC')::date<=h.due_date)"
 	// missedDaysSQL counts UTC calendar days without a visit from the first visit through yesterday ($1 is UTC today).
-	missedDaysSQL = "SELECT coalesce(($1::text::date-min(day)::date)-coalesce(sum(CASE WHEN day<$1 THEN 1 ELSE 0 END),0),0)::bigint FROM visits"
+	missedDaysSQL = "SELECT coalesce(($1::date-min(day))-coalesce(sum(CASE WHEN day<$1 THEN 1 ELSE 0 END),0),0)::bigint FROM visits"
 )
 
 func (s *Server) handlePenalties(w http.ResponseWriter, r *http.Request) error {
@@ -561,7 +569,7 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 			count("EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.understanding='independent') OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id=p.id AND r.result='independent')")+","+
 			"(SELECT count(*) FROM homework_tasks WHERE state='completed'),"+
 			"(SELECT count(*) FROM (SELECT DISTINCT problem_id,reviewed_on FROM reviews) recalls),"+
-			"(SELECT count(*) FROM card_answers WHERE correct=1)+(SELECT coalesce(sum(best),0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed=1 GROUP BY deck) decks),"+
+			"(SELECT count(*) FROM card_answers WHERE correct)+(SELECT coalesce(sum(best),0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed GROUP BY deck) decks),"+
 			"(SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed=total AND total>0),"+
 			"(SELECT coalesce(sum(least(fails,3)),0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed<total GROUP BY problem_id,run_on) days),"+
 			"("+lateTasksSQL+"),"+
@@ -572,7 +580,7 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, "SELECT DISTINCT substr(saved_at,1,10) FROM attempts WHERE state='saved' AND saved_at IS NOT NULL")
+		rows, err := tx.Query(ctx, "SELECT DISTINCT to_char(saved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM attempts WHERE state='saved' AND saved_at IS NOT NULL")
 		if err != nil {
 			return err
 		}
@@ -582,7 +590,7 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 		}
 		t.streak = hasStreak(days)
 		// The missed days run from the first visit to yesterday. Days in a row have the same date minus row number.
-		if err := tx.QueryRow(ctx, "SELECT coalesce(($1::text::date-min(day)::date)-"+count("day<$1")+",0)::bigint,(SELECT coalesce(max(n),0) FROM (SELECT count(*) AS n FROM (SELECT day::date-(row_number() OVER (ORDER BY day))::int AS run FROM visits) runs GROUP BY run) lengths) FROM visits", today).Scan(&t.missed, &t.longest); err != nil {
+		if err := tx.QueryRow(ctx, "SELECT coalesce(($1::date-min(day))-"+count("day<$1")+",0)::bigint,(SELECT coalesce(max(n),0) FROM (SELECT count(*) AS n FROM (SELECT day-(row_number() OVER (ORDER BY day))::int AS run FROM visits) runs GROUP BY run) lengths) FROM visits", today).Scan(&t.missed, &t.longest); err != nil {
 			return err
 		}
 		accepted, err := s.acceptedSetSlugs(ctx, tx)
@@ -704,18 +712,15 @@ func (s *Server) reviews(w http.ResponseWriter, r *http.Request, user *SessionUs
 	id, now := newID(), isoNow()
 	var created review
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, "INSERT INTO reviews SELECT $1,id,$2,$3,$4,$5,$6 FROM problems WHERE id=$7 AND progress_version=$8", id, result, strings.TrimSpace(note), reviewedOn, date, now, problemID, version)
+		// Update problems first to acquire a row lock and enforce progress_version before recording the recall.
+		tag, err := tx.Exec(ctx, "UPDATE problems SET understanding=$1,next_review_date=$2,progress_version=progress_version+1,updated_at=$3 WHERE id=$4 AND progress_version=$5", result, date, now, problemID, version)
 		if err != nil {
 			return err
 		}
 		if err := changed(tag); err != nil {
 			return err
 		}
-		// The update of the problem row makes two recalls with one version conflict.
-		if _, err := tx.Exec(ctx, "UPDATE problems SET understanding=$1,next_review_date=$2,progress_version=progress_version+1,updated_at=$3 WHERE id=$4", result, date, now, problemID); err != nil {
-			return err
-		}
-		created, err = scanReview(tx.QueryRow(ctx, "SELECT "+reviewColumns+" FROM reviews WHERE id=$1", id))
+		created, err = scanReview(tx.QueryRow(ctx, "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,next_review_date,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING "+reviewColumns, id, problemID, result, strings.TrimSpace(note), reviewedOn, date, now))
 		return err
 	})
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -50,16 +51,22 @@ type attemptDocument struct {
 	Approaches []approach `json:"approaches"`
 }
 
-func scanAttempt(row pgx.Row, withDocument bool) (Attempt, error) {
+func scanAttempt(row pgx.Row, withDocument bool, extra ...any) (Attempt, error) {
 	var a Attempt
-	fields := []any{&a.ID, &a.ProblemID, &a.State, &a.Acceptance, &a.Understanding, &a.Version, &a.CreatedAt, &a.UpdatedAt, &a.SavedAt}
+	var createdAt, updatedAt time.Time
+	var savedAt *time.Time
+	fields := []any{&a.ID, &a.ProblemID, &a.State, &a.Acceptance, &a.Understanding, &a.Version, &createdAt, &updatedAt, &savedAt}
 	var document string
 	if withDocument {
 		fields = append(fields, &document)
 	}
+	fields = append(fields, extra...)
 	if err := row.Scan(fields...); err != nil {
 		return a, err
 	}
+	a.CreatedAt = formatTS(createdAt)
+	a.UpdatedAt = formatTS(updatedAt)
+	a.SavedAt = formatTSPtr(savedAt)
 	if withDocument {
 		a.Document = json.RawMessage(document)
 	}
@@ -251,17 +258,15 @@ func (s *Server) changeDraft(w http.ResponseWriter, r *http.Request, problemID, 
 	ctx := r.Context()
 	var attempt Attempt
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, sql, args...)
-		if err != nil {
-			return err
-		}
-		if attempt, err = getAttempt(ctx, tx, problemID, id); err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
+		var err error
+		attempt, err = scanAttempt(tx.QueryRow(ctx, sql+" RETURNING "+attemptColumns+",document", args...), true)
+		if errors.Is(err, pgx.ErrNoRows) {
+			if _, getErr := getAttempt(ctx, tx, problemID, id); getErr != nil {
+				return getErr
+			}
 			return &HTTPError{Status: http.StatusConflict, Code: "conflict", Message: conflict}
 		}
-		return nil
+		return err
 	})
 	if err != nil {
 		return err
@@ -310,19 +315,16 @@ func (s *Server) startAttempt(w http.ResponseWriter, r *http.Request, problemID,
 	id := newID()
 	var attempt Attempt
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$7) ON CONFLICT DO NOTHING",
-			id, problemID, string(document), attemptSearch(doc), acceptance, understanding, now)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
+		var err error
+		attempt, err = scanAttempt(tx.QueryRow(ctx, "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$7) ON CONFLICT DO NOTHING RETURNING "+attemptColumns+",document",
+			id, problemID, string(document), attemptSearch(doc), acceptance, understanding, now), true)
+		if errors.Is(err, pgx.ErrNoRows) {
 			var draft string
 			if err := tx.QueryRow(ctx, "SELECT id FROM attempts WHERE problem_id=$1 AND state='draft'", problemID).Scan(&draft); err != nil {
 				return err
 			}
 			return &HTTPError{Status: http.StatusConflict, Code: "draft_exists", Message: "Откройте текущий черновик, прежде чем начинать новую попытку.", Fields: map[string]string{"attemptId": draft}}
 		}
-		attempt, err = getAttempt(ctx, tx, problemID, id)
 		return err
 	})
 	if err != nil {

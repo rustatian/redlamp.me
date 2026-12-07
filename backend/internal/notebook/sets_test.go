@@ -18,7 +18,7 @@ import (
 
 // The prepared statements of test/sets.test.ts.
 const (
-	setsInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Problem','medium','[]','','','now','now')"
+	setsInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Problem','medium','{}','','','now','now')"
 	setsInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,$3,'{}','',$4,'with_help','now','now')"
 	setsInsertBundle  = "INSERT INTO homework (id,title,instructions,created_at,updated_at) VALUES ($1,$2,'','now','now')"
 	setsInsertTask    = "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,$4,'now','now')"
@@ -243,8 +243,9 @@ func TestSetsDetails(t *testing.T) {
 // best, bestTotal and nextMinutes are nil for null.
 func TestSetsChapterQuiz(t *testing.T) {
 	type attempt struct {
-		deck                            string
-		correct, total, passed, minutes int
+		deck                    string
+		correct, total, minutes int
+		passed                  bool
 	}
 	tests := []struct {
 		name        string
@@ -256,13 +257,13 @@ func TestSetsChapterQuiz(t *testing.T) {
 		nextMinutes *int
 	}{
 		{name: "no quiz attempt", chapter: 1, cardCount: 8, attempts: []attempt{}, best: nil, bestTotal: nil, nextMinutes: nil},
-		{name: "recent failed quiz attempt", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 5, total: 8, passed: 0, minutes: 30}}, best: nil, bestTotal: nil, nextMinutes: new(30)},
-		{name: "recent passing quiz attempt", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 7, total: 8, passed: 1, minutes: 30}}, best: new(7), bestTotal: new(8), nextMinutes: new(30)},
-		{name: "expired quiz pause", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 7, total: 8, passed: 1, minutes: 61}}, best: new(7), bestTotal: new(8), nextMinutes: nil},
-		{name: "failed quiz attempt after an older pass", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 7, total: 8, passed: 1, minutes: 180}, {deck: "permutations-and-combinations-1", correct: 5, total: 8, passed: 0, minutes: 30}}, best: new(7), bestTotal: new(8), nextMinutes: new(30)},
-		{name: "quiz attempt in another chapter", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-2", correct: 8, total: 8, passed: 1, minutes: 30}}, best: nil, bestTotal: nil, nextMinutes: nil},
-		{name: "quiz attempt in another learning set", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "two-pointers-1", correct: 8, total: 8, passed: 1, minutes: 30}}, best: nil, bestTotal: nil, nextMinutes: nil},
-		{name: "passing quiz attempt from a larger deck", chapter: 3, cardCount: 7, attempts: []attempt{{deck: "permutations-and-combinations-3", correct: 8, total: 8, passed: 1, minutes: 120}}, best: new(8), bestTotal: new(8), nextMinutes: nil},
+		{name: "recent failed quiz attempt", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 5, total: 8, passed: false, minutes: 30}}, best: nil, bestTotal: nil, nextMinutes: new(30)},
+		{name: "recent passing quiz attempt", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 7, total: 8, passed: true, minutes: 30}}, best: new(7), bestTotal: new(8), nextMinutes: new(30)},
+		{name: "expired quiz pause", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 7, total: 8, passed: true, minutes: 61}}, best: new(7), bestTotal: new(8), nextMinutes: nil},
+		{name: "failed quiz attempt after an older pass", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-1", correct: 7, total: 8, passed: true, minutes: 180}, {deck: "permutations-and-combinations-1", correct: 5, total: 8, passed: false, minutes: 30}}, best: new(7), bestTotal: new(8), nextMinutes: new(30)},
+		{name: "quiz attempt in another chapter", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "permutations-and-combinations-2", correct: 8, total: 8, passed: true, minutes: 30}}, best: nil, bestTotal: nil, nextMinutes: nil},
+		{name: "quiz attempt in another learning set", chapter: 1, cardCount: 8, attempts: []attempt{{deck: "two-pointers-1", correct: 8, total: 8, passed: true, minutes: 30}}, best: nil, bestTotal: nil, nextMinutes: nil},
+		{name: "passing quiz attempt from a larger deck", chapter: 3, cardCount: 7, attempts: []attempt{{deck: "permutations-and-combinations-3", correct: 8, total: 8, passed: true, minutes: 120}}, best: new(8), bestTotal: new(8), nextMinutes: nil},
 	}
 	set := setsFind(t, goldenSets(t), "permutations-and-combinations")
 	for _, tt := range tests {

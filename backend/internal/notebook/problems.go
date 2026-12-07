@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/rustatian/redlamp.me/backend/internal/db"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 )
 
@@ -25,9 +24,9 @@ type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// tx runs fn in a transaction with the retry on SQLSTATE 40001. fn can run more than one time.
+// tx runs fn inside a READ COMMITTED transaction.
 func (s *Server) tx(ctx context.Context, fn func(pgx.Tx) error) error {
-	return db.Tx(ctx, s.db, fn)
+	return pgx.BeginFunc(ctx, s.db, fn)
 }
 
 // isoNow returns the current time in the form of the API, for example 2026-10-07T12:34:56.789Z.
@@ -35,11 +34,35 @@ func isoNow() string {
 	return time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
 }
 
-// touchProblem writes the row of a problem. Two transactions that check the data of one problem and then change it
-// both write this row, so the one that commits second fails with SQLSTATE 40001 and runs again.
-// A row lock gives no such error on PostgreSQL: https://www.postgresql.org/docs/16/transaction-iso.html#XACT-REPEATABLE-READ
-func touchProblem(ctx context.Context, tx pgx.Tx, id string) error {
-	_, err := tx.Exec(ctx, "UPDATE problems SET version = version WHERE id = $1", id)
+func formatTS(t time.Time) string {
+	return t.UTC().Format(timeLayout)
+}
+
+func formatTSPtr(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	return new(formatTS(*t))
+}
+
+func formatDate(t time.Time) string {
+	return t.Format(time.DateOnly)
+}
+
+func formatDatePtr(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	return new(formatDate(*t))
+}
+
+func lockProblem(ctx context.Context, tx pgx.Tx, id string) error {
+	_, err := tx.Exec(ctx, "SELECT 1 FROM problems WHERE id=$1 FOR NO KEY UPDATE", id)
+	return err
+}
+
+func lockProblemBySlug(ctx context.Context, tx pgx.Tx, slug string) error {
+	_, err := tx.Exec(ctx, "SELECT 1 FROM problems WHERE slug=$1 FOR NO KEY UPDATE", slug)
 	return err
 }
 
@@ -74,14 +97,16 @@ type Problem struct {
 // scanProblem reads the columns of problemColumns and then the columns of extra.
 func scanProblem(row pgx.Row, extra ...any) (Problem, error) {
 	var p Problem
-	var stored string
-	if err := row.Scan(append([]any{&p.ID, &p.Slug, &p.Number, &p.Title, &p.Difficulty, &stored, &p.Summary, &p.Version, &p.ProgressVersion, &p.Understanding, &p.NextReviewDate, &p.ArchivedAt, &p.CreatedAt, &p.UpdatedAt, &p.Solved}, extra...)...); err != nil {
-		return p, err
-	}
 	var names []string
-	if err := json.Unmarshal([]byte(stored), &names); err != nil {
+	var nextReview, archived *time.Time
+	var createdAt, updatedAt time.Time
+	if err := row.Scan(append([]any{&p.ID, &p.Slug, &p.Number, &p.Title, &p.Difficulty, &names, &p.Summary, &p.Version, &p.ProgressVersion, &p.Understanding, &nextReview, &archived, &createdAt, &updatedAt, &p.Solved}, extra...)...); err != nil {
 		return p, err
 	}
+	p.NextReviewDate = formatDatePtr(nextReview)
+	p.ArchivedAt = formatTSPtr(archived)
+	p.CreatedAt = formatTS(createdAt)
+	p.UpdatedAt = formatTS(updatedAt)
 	p.Topics = normalizeTopics(names, p.Slug)
 	p.URL = problemURL(p.Slug)
 	return p, nil
@@ -288,6 +313,10 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		status, target = http.StatusOK, id
 		if id != "" {
+			// Lock the problem row before reading state or evaluating activeTaskSQL so READ COMMITTED waits see committed tasks.
+			if err := lockProblem(ctx, tx, id); err != nil {
+				return err
+			}
 			if _, err := getProblem(ctx, tx, id); err != nil {
 				return err
 			}
@@ -327,15 +356,11 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 		if err != nil {
 			return err
 		}
-		names, err := json.Marshal(value.topics)
-		if err != nil {
-			return err
-		}
 		search := searchOf(value.title, value.number, value.topics, value.summary)
 		duplicate := &HTTPError{Status: http.StatusConflict, Code: "duplicate_problem", Message: "Эта задача уже есть в тетради."}
 		if id == "" {
 			tag, err := tx.Exec(ctx, "INSERT INTO problems (id,slug,number,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9) ON CONFLICT (slug) DO NOTHING",
-				newID(), value.slug, value.number, value.title, value.difficulty, string(names), value.summary, search, now)
+				newID(), value.slug, value.number, value.title, value.difficulty, value.topics, value.summary, search, now)
 			if err != nil {
 				return err
 			}
@@ -368,9 +393,8 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 			return err
 		}
 		tag, err := tx.Exec(ctx, "UPDATE problems SET slug=$1,number=$2,title=$3,difficulty=$4,topics=$5,summary=$6,search_text=$7,version=version+1,updated_at=$8 WHERE id=$9 AND version=$10",
-			value.slug, value.number, value.title, value.difficulty, string(names), value.summary, search, now, id, version)
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			value.slug, value.number, value.title, value.difficulty, value.topics, value.summary, search, now, id, version)
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			// Another request took the slug after the check of this transaction.
 			return duplicate
 		}

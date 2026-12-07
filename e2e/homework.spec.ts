@@ -158,7 +158,7 @@ for (const row of parentWork) test(row.name, async ({ page, notebook, db }) => {
 
 test('shows the tasks in three sections and spreads the accepted tasks over 30 days', async ({ page, notebook, db }) => {
 	const [started, waiting, dropped] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
-	for (const [id, slug, title] of [[started, 'started', 'Started'], [waiting, 'waiting', 'Waiting'], [dropped, 'dropped', 'Dropped']]) await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','[]','','','now','now')", [id, slug, title]);
+	for (const [id, slug, title] of [[started, 'started', 'Started'], [waiting, 'waiting', 'Waiting'], [dropped, 'dropped', 'Dropped']]) await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','','','now','now')", [id, slug, title]);
 	// The started homework is due first, so its task is in progress and the assigned task of the later homework is in the future.
 	for (const row of [{ id: notebook.problem.id, state: 'completed', due: null }, { id: started, state: 'in_progress', due: '2026-10-11' }, { id: waiting, state: 'assigned', due: '2026-10-12' }, { id: dropped, state: 'cancelled', due: null }]) await addTask(db, row.id, row.state, row.due);
 	await page.getByRole('link', { name: 'Домашняя работа', exact: true }).click();
@@ -187,7 +187,7 @@ test('parent changes the due date from the homework header', async ({ page, note
 	await page.getByRole('button', { name: 'Сохранить срок', exact: true }).click();
 	await expect(page.getByText('Срок: 2026-10-25', { exact: true })).toBeVisible();
 	await expect(page.getByLabel('Новый срок', { exact: true })).toHaveCount(0);
-	expect((await db.query('SELECT title,instructions,due_date FROM homework WHERE id=$1', [homeworkId])).rows).toEqual([{ title: 'Week 41', instructions: 'Explain', due_date: '2026-10-25' }]);
+	expect((await db.query('SELECT title,instructions,due_date::text AS due_date FROM homework WHERE id=$1', [homeworkId])).rows).toEqual([{ title: 'Week 41', instructions: 'Explain', due_date: '2026-10-25' }]);
 });
 
 test('cancels the task from the work window', async ({ page, notebook, db }) => {

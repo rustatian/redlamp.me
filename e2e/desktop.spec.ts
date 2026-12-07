@@ -49,19 +49,19 @@ for (const row of penaltyCases) {
 		const lateIds: string[] = [];
 		for (let i = 0; i < row.seedLate; i++) {
 			const pid = crypto.randomUUID();
-			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','[]','','','now','now')", [pid, `late-${i}`, `Late ${i}`]);
+			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','','','now','now')", [pid, `late-${i}`, `Late ${i}`]);
 			const { taskId } = await addTask(db, pid, 'assigned', '2020-01-01');
 			await db.query("UPDATE homework_tasks SET created_at='2019-12-01T00:00:00.000Z' WHERE id=$1", [taskId]);
 			lateIds.push(taskId);
 		}
 		for (let i = 0; i < row.seedCancelledLate; i++) {
 			const pid = crypto.randomUUID();
-			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','[]','','','now','now')", [pid, `cancelled-${i}`, `Cancelled ${i}`]);
+			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','','','now','now')", [pid, `cancelled-${i}`, `Cancelled ${i}`]);
 			const { taskId } = await addTask(db, pid, 'cancelled', '2020-01-01');
 			await db.query("UPDATE homework_tasks SET created_at='2019-12-01T00:00:00.000Z' WHERE id=$1", [taskId]);
 		}
 		if (row.daysAgoVisit !== null) {
-			await db.query("INSERT INTO visits (day) VALUES (to_char((now() AT TIME ZONE 'UTC')::date - $1::int, 'YYYY-MM-DD'))", [row.daysAgoVisit]);
+			await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - $1::int)", [row.daysAgoVisit]);
 		}
 		await page.goto('/');
 		await expect(page.locator('#taskbar-penalties-text')).toHaveText(row.trayText);

@@ -20,7 +20,7 @@ import (
 // The prepared statements of test/reviews.test.ts.
 const (
 	reviewsInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,$3,'{}','',$4,$5,'now','now')"
-	reviewsSelectDates   = "SELECT next_review_date,progress_version FROM problems WHERE id=$1"
+	reviewsSelectDates   = "SELECT next_review_date::text,progress_version FROM problems WHERE id=$1"
 	reviewsCount         = "SELECT count(*) AS count FROM reviews"
 )
 
@@ -46,10 +46,15 @@ func reviewsSetup(t *testing.T) reviewsFixture {
 	pool := database(t)
 	s := newServerWithSets(t, pool, goldenSets(t))
 	f := reviewsFixture{pool: pool, s: s, cookie: loginAs(t, s, "student")}
-	rows := []struct{ name, slug, topics, acceptance, understanding string }{
-		{name: "accepted independently", slug: "one", topics: `["Arrays"]`, acceptance: "accepted", understanding: "independent"},
-		{name: "accepted with help", slug: "two", topics: `["Arrays","Graphs"]`, acceptance: "accepted", understanding: "with_help"},
-		{name: "unaccepted independently", slug: "three", topics: `["Graphs"]`, acceptance: "not_accepted", understanding: "independent"},
+	rows := []struct {
+		name, slug    string
+		topics        []string
+		acceptance    string
+		understanding string
+	}{
+		{name: "accepted independently", slug: "one", topics: []string{"Arrays"}, acceptance: "accepted", understanding: "independent"},
+		{name: "accepted with help", slug: "two", topics: []string{"Arrays", "Graphs"}, acceptance: "accepted", understanding: "with_help"},
+		{name: "unaccepted independently", slug: "three", topics: []string{"Graphs"}, acceptance: "not_accepted", understanding: "independent"},
 	}
 	for _, row := range rows {
 		id := newID()
@@ -205,7 +210,7 @@ func TestReviewsDashboardTenTaskLimit(t *testing.T) {
 				id := prefix + row.id
 				problem := row.kind == "problem"
 				if problem {
-					exec(t, f.pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,archived_at,created_at,updated_at) VALUES ($1,$2,$3,'easy','[]','','',$4,'now','now')", id, id, row.name, reviewsNull(row.archived, "now"))
+					exec(t, f.pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,archived_at,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','','',$4,'now','now')", id, id, row.name, reviewsNull(row.archived, "now"))
 				}
 				exec(t, f.pool, "INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,$2,'',$3,'now','now')", id, row.name, row.due)
 				exec(t, f.pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,kind,set_slug,chapter,state,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,'now',$8)", id, id, reviewsNull(problem, id), row.kind, reviewsNull(!problem, "permutations-and-combinations"), row.chapter, row.state, row.updated)
@@ -258,16 +263,18 @@ func TestReviewsCountsAcceptedSeparatelyFromUnderstanding(t *testing.T) {
 func TestReviewsCountsSolvedOnceAfterTopicNormalization(t *testing.T) {
 	f := reviewsSetup(t)
 	rows := []struct {
-		name, topics, understanding, acceptance, state string
-		archived                                       bool
+		name                             string
+		topics                           []string
+		understanding, acceptance, state string
+		archived                         bool
 	}{
-		{name: "canonical", topics: `["Hash Table"]`, understanding: "independent", acceptance: "accepted", state: "saved", archived: false},
-		{name: "compact", topics: `["HashTable"]`, understanding: "independent", acceptance: "accepted", state: "saved", archived: false},
-		{name: "Russian", topics: `["Хеш-таблица"]`, understanding: "independent", acceptance: "accepted", state: "saved", archived: false},
-		{name: "several aliases", topics: `["Hash Table","HashTable","Хеш-таблица"]`, understanding: "with_help", acceptance: "accepted", state: "saved", archived: false},
-		{name: "archived", topics: `["HashTable"]`, understanding: "independent", acceptance: "accepted", state: "saved", archived: true},
-		{name: "unaccepted", topics: `["Хеш-таблица"]`, understanding: "independent", acceptance: "not_accepted", state: "saved", archived: false},
-		{name: "draft", topics: `["Hash Table"]`, understanding: "independent", acceptance: "accepted", state: "draft", archived: false},
+		{name: "canonical", topics: []string{"Hash Table"}, understanding: "independent", acceptance: "accepted", state: "saved", archived: false},
+		{name: "compact", topics: []string{"HashTable"}, understanding: "independent", acceptance: "accepted", state: "saved", archived: false},
+		{name: "Russian", topics: []string{"Хеш-таблица"}, understanding: "independent", acceptance: "accepted", state: "saved", archived: false},
+		{name: "several aliases", topics: []string{"Hash Table", "HashTable", "Хеш-таблица"}, understanding: "with_help", acceptance: "accepted", state: "saved", archived: false},
+		{name: "archived", topics: []string{"HashTable"}, understanding: "independent", acceptance: "accepted", state: "saved", archived: true},
+		{name: "unaccepted", topics: []string{"Хеш-таблица"}, understanding: "independent", acceptance: "not_accepted", state: "saved", archived: false},
+		{name: "draft", topics: []string{"Hash Table"}, understanding: "independent", acceptance: "accepted", state: "draft", archived: false},
 	}
 	for _, row := range rows {
 		id := newID()
@@ -289,13 +296,16 @@ func TestReviewsCountsSolvedOnceAfterTopicNormalization(t *testing.T) {
 
 func TestReviewsTopicGroupsBeforeLimit(t *testing.T) {
 	f := reviewsSetup(t)
-	rows := []struct{ name, topics string }{
-		{name: "first ten", topics: `["Topic 01","Topic 02","Topic 03","Topic 04","Topic 05","Topic 06","Topic 07","Topic 08","Topic 09","Topic 10"]`},
-		{name: "second ten", topics: `["Topic 11","Topic 12","Topic 13","Topic 14","Topic 15","Topic 16","Topic 17","Topic 18","Topic 19","Topic 20"]`},
-		{name: "third ten", topics: `["Topic 21","Topic 22","Topic 23","Topic 24","Topic 25","Topic 26","Topic 27","Topic 28","Topic 29","Topic 30"]`},
-		{name: "fourth ten", topics: `["Topic 31","Topic 32","Topic 33","Topic 34","Topic 35","Topic 36","Topic 37","Topic 38","Topic 39","Topic 40"]`},
-		{name: "last nine", topics: `["Topic 41","Topic 42","Topic 43","Topic 44","Topic 45","Topic 46","Topic 47","Topic 48","Topic 49"]`},
-		{name: "legacy group after raw limit", topics: `["Хеш-таблица"]`},
+	rows := []struct {
+		name   string
+		topics []string
+	}{
+		{name: "first ten", topics: []string{"Topic 01", "Topic 02", "Topic 03", "Topic 04", "Topic 05", "Topic 06", "Topic 07", "Topic 08", "Topic 09", "Topic 10"}},
+		{name: "second ten", topics: []string{"Topic 11", "Topic 12", "Topic 13", "Topic 14", "Topic 15", "Topic 16", "Topic 17", "Topic 18", "Topic 19", "Topic 20"}},
+		{name: "third ten", topics: []string{"Topic 21", "Topic 22", "Topic 23", "Topic 24", "Topic 25", "Topic 26", "Topic 27", "Topic 28", "Topic 29", "Topic 30"}},
+		{name: "fourth ten", topics: []string{"Topic 31", "Topic 32", "Topic 33", "Topic 34", "Topic 35", "Topic 36", "Topic 37", "Topic 38", "Topic 39", "Topic 40"}},
+		{name: "last nine", topics: []string{"Topic 41", "Topic 42", "Topic 43", "Topic 44", "Topic 45", "Topic 46", "Topic 47", "Topic 48", "Topic 49"}},
+		{name: "legacy group after raw limit", topics: []string{"Хеш-таблица"}},
 	}
 	for _, row := range rows {
 		id := newID()
@@ -342,9 +352,9 @@ func TestReviewsDashboardHomeworkByState(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := reviewsSetup(t)
-			exec(t, f.pool, "UPDATE homework_tasks SET state=$1", tt.state)
+			exec(t, f.pool, "UPDATE homework_tasks SET state=$1,created_at='2026-10-06T00:00:00.000Z',updated_at='2026-10-06T00:00:00.000Z'", tt.state)
 			homework := reviewsDashboard(t, f, "2026-10-07", f.cookie)["homework"]
-			want := []any{map[string]any{"id": f.taskID, "homeworkId": f.homeworkID, "homeworkTitle": "Week 41", "instructions": "Explain", "dueDate": "2026-10-07", "problemId": f.first, "title": "accepted independently", "href": "/leetcode/problems/" + f.first, "kind": "problem", "setSlug": nil, "chapter": nil, "completedAt": nil, "difficulty": "medium", "state": tt.state, "submissionId": nil, "submissionAttemptId": nil, "version": 1, "createdAt": "now", "updatedAt": "now", "unread": false}}
+			want := []any{map[string]any{"id": f.taskID, "homeworkId": f.homeworkID, "homeworkTitle": "Week 41", "instructions": "Explain", "dueDate": "2026-10-07", "problemId": f.first, "title": "accepted independently", "href": "/leetcode/problems/" + f.first, "kind": "problem", "setSlug": nil, "chapter": nil, "completedAt": nil, "difficulty": "medium", "state": tt.state, "submissionId": nil, "submissionAttemptId": nil, "version": 1, "createdAt": "2026-10-06T00:00:00.000Z", "updatedAt": "2026-10-06T00:00:00.000Z", "unread": false}}
 			reviewsEqualJSON(t, homework, want[:tt.rows])
 		})
 	}
@@ -605,7 +615,7 @@ func TestReviewsDistributeKeepsConcurrentRecall(t *testing.T) {
 			}
 			var date any
 			if tt.another {
-				two := queryValue[string](t, f.pool, "SELECT next_review_date FROM problems WHERE slug='two'")
+				two := queryValue[string](t, f.pool, "SELECT next_review_date::text FROM problems WHERE slug='two'")
 				if !regexp.MustCompile(`^2026-10-0[89]$`).MatchString(two) {
 					t.Errorf("next review date of two = %q, want 2026-10-08 or 2026-10-09", two)
 				}
@@ -646,7 +656,7 @@ func TestReviewsPractice(t *testing.T) {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
 			}
 			problemsMatchBody(t, decode[any](t, w), tt.body)
-			if got := homeworkRow(t, f.pool, "SELECT understanding,next_review_date,progress_version FROM problems WHERE id=$1", f.first); !reflect.DeepEqual(got, tt.after) {
+			if got := homeworkRow(t, f.pool, "SELECT understanding,next_review_date::text AS next_review_date,progress_version FROM problems WHERE id=$1", f.first); !reflect.DeepEqual(got, tt.after) {
 				t.Errorf("problem = %v, want %v", got, tt.after)
 			}
 		})

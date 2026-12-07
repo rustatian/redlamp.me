@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"flag"
 	"log"
@@ -15,7 +16,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/genai"
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
@@ -29,28 +29,34 @@ import (
 
 func main() {
 	listen := flag.String("listen", "", "address of a local HTTP server, for example localhost:8787")
-	url := flag.String("database-url", "", "PostgreSQL connection string, instead of the DSQL cluster of DSQL_ENDPOINT")
+	url := flag.String("database-url", "", "PostgreSQL connection string, instead of Cloud SQL IAM auth")
 	assets := flag.String("assets", "", "folder of the built site for a local server, for example ../dist")
 	flag.Parse()
 
 	ctx := context.Background()
-	var pool *pgxpool.Pool
+	dbURL := cmp.Or(*url, os.Getenv("DATABASE_URL"))
+	var pool *db.Pool
 	// A server with -database-url has no speech service, so its dictation is not available.
 	var speech notebook.Transcriber
 	var err error
-	if *url != "" {
-		pool, err = db.OpenURL(ctx, *url)
+	if dbURL != "" {
+		pool, err = db.OpenURL(ctx, dbURL)
 	} else {
 		cfg, cfgErr := config.LoadDefaultConfig(ctx)
 		if cfgErr != nil {
 			log.Fatal(cfgErr)
 		}
-		pool, err = db.Open(ctx, db.Config{Endpoint: os.Getenv("DSQL_ENDPOINT"), Region: cfg.Region, User: "app", Credentials: cfg.Credentials})
 		speech = transcribe.New(cfg)
+		pool, err = db.Open(ctx, db.Config{
+			Instance: os.Getenv("CLOUDSQL_INSTANCE"),
+			User:     os.Getenv("CLOUDSQL_USER"),
+			Database: cmp.Or(os.Getenv("CLOUDSQL_DATABASE"), "postgres"),
+		})
 	}
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer func() { _ = pool.Close() }()
 	var files http.Handler
 	if *assets != "" {
 		static, staticErr := site.StaticHandler(*assets)
@@ -60,7 +66,7 @@ func main() {
 		defer func() { _ = static.Close() }()
 		files = static
 	}
-	srv, err := notebook.New(notebook.Config{DB: pool, Assets: files, PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), Accounts: secret(ctx, "LEETCODE_ACCOUNTS"), LeetCode: notebook.GraphQL{URL: "https://leetcode.com/graphql"}, Sets: content.Sets, References: content.References, Generators: content.Generators, Bank: bank.Problems, Editorials: editorials.All, Tutor: tutorClient(ctx), Transcriber: speech})
+	srv, err := notebook.New(notebook.Config{DB: pool.Pool, Assets: files, PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), Accounts: secret(ctx, "LEETCODE_ACCOUNTS"), LeetCode: notebook.GraphQL{URL: "https://leetcode.com/graphql"}, Sets: content.Sets, References: content.References, Generators: content.Generators, Bank: bank.Problems, Editorials: editorials.All, Tutor: tutorClient(ctx), Transcriber: speech})
 	if err != nil {
 		log.Fatalf("PUBLIC_ORIGIN: %v", err)
 	}

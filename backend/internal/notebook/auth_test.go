@@ -41,7 +41,7 @@ var testAccounts = accountsSecret("parent-test", digest(parentPassword), "studen
 func database(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := dbtest.New(t)
-	if _, err := db.Migrate(context.Background(), pool, migrations.FS, false); err != nil {
+	if _, err := db.Migrate(t.Context(), pool, migrations.FS); err != nil {
 		t.Fatal(err)
 	}
 	return pool

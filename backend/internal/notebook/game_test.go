@@ -20,7 +20,7 @@ import (
 
 // The prepared statements of test/game.test.ts.
 const (
-	gameInsertProblem    = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,archived_at,created_at,updated_at) VALUES ($1,$2,'Problem',$3,'[]','','',$4,'now','now')"
+	gameInsertProblem    = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,archived_at,created_at,updated_at) VALUES ($1,$2,'Problem',$3,'{}','','',$4,'now','now')"
 	gameInsertAttempt    = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,saved_at,created_at,updated_at) VALUES ($1,$2,$3,'{}','',$4,$5,$6,'now','now')"
 	gameInsertReview     = "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,created_at) VALUES ($1,$2,$3,'',$4,'now')"
 	gameInsertBundle     = "INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,'Week 41','',$2,'now','now')"
@@ -28,7 +28,7 @@ const (
 	gameInsertCard       = "INSERT INTO card_answers (id,card_id,correct,interval_days,answered_on,next_date,created_at) VALUES ($1,'pc1-factorial',$2,3,$3,$4,'now')"
 	gameInsertQuiz       = "INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,$3,$4,$5,$6)"
 	gameInsertSubmission = "INSERT INTO submissions (id,task_id,attempt_id,task_version,created_at) VALUES ($1,$2,$3,1,$4)"
-	gameInsertRun        = "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) VALUES ($1,$2,$3,'approach','hash',$4,$5,$6,$7)"
+	gameInsertRun        = "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) VALUES ($1,$2,$3,'00000000-0000-4000-8000-000000000001','hash',$4,$5,$6,$7)"
 	gameInsertVisit      = "INSERT INTO visits (day) VALUES ($1)"
 )
 
@@ -85,14 +85,6 @@ func gameNull(value string) any {
 		return nil
 	}
 	return value
-}
-
-// gameBit is Number(value) of a boolean.
-func gameBit(value bool) int {
-	if value {
-		return 1
-	}
-	return 0
 }
 
 // gameAccepted is the attempts of accepted(): one saved accepted attempt.
@@ -377,10 +369,10 @@ func TestGameXPLevelAndBadges(t *testing.T) {
 				gameSeed(t, pool, problem)
 			}
 			for _, card := range tt.cards {
-				exec(t, pool, gameInsertCard, newID(), gameBit(card.correct), card.on, card.on)
+				exec(t, pool, gameInsertCard, newID(), card.correct, card.on, card.on)
 			}
 			for i, quiz := range tt.quizzes {
-				exec(t, pool, gameInsertQuiz, newID(), quiz.deck, quiz.correct, quiz.total, gameBit(quiz.passed), quizStart.Add(time.Duration(i)*time.Minute).Format("2006-01-02T15:04:05.000Z"))
+				exec(t, pool, gameInsertQuiz, newID(), quiz.deck, quiz.correct, quiz.total, quiz.passed, quizStart.Add(time.Duration(i)*time.Minute).Format("2006-01-02T15:04:05.000Z"))
 			}
 			for _, offset := range tt.visits {
 				exec(t, pool, gameInsertVisit, gameDay(offset))
@@ -435,7 +427,7 @@ func TestGameRecordsTheVisitDay(t *testing.T) {
 					t.Fatalf("status = %d, body %s", w.Code, w.Body.String())
 				}
 			}
-			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day),'{}') FROM visits"); !slices.Equal(days, tt.days) {
+			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day::text),'{}') FROM visits"); !slices.Equal(days, tt.days) {
 				t.Errorf("visits = %v, want %v", days, tt.days)
 			}
 		})
@@ -492,7 +484,7 @@ func TestPenalties(t *testing.T) {
 					t.Errorf("penalties = %+v, want late=%d missed=%d", got, tt.wantLate, tt.wantMissed)
 				}
 			}
-			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day ORDER BY day),'{}') FROM visits"); !slices.Equal(days, tt.wantVisits) {
+			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day::text ORDER BY day),'{}') FROM visits"); !slices.Equal(days, tt.wantVisits) {
 				t.Errorf("visits = %v, want %v", days, tt.wantVisits)
 			}
 		})

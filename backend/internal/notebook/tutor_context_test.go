@@ -20,7 +20,7 @@ import (
 const (
 	tutorContextProblem       = "11111111-1111-4111-8111-111111111111"
 	tutorContextHomework      = "77777777-7777-4777-8777-777777777777"
-	tutorContextInsertProblem = `INSERT INTO problems (id,slug,number,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'two-sum',1,'Two Sum','easy','["Array"]','Find two numbers.','','now','now')`
+	tutorContextInsertProblem = `INSERT INTO problems (id,slug,number,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'two-sum',1,'Two Sum','easy','{"Array"}','Find two numbers.','','now','now')`
 	tutorContextInsertMessage = "INSERT INTO tutor_messages (id,context_kind,context_ref,author,body,quote,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)"
 	tutorContextInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at,saved_at) VALUES ($1,$2,$3,$4,'','not_submitted','needs_practice','now','now',$5)"
 )
@@ -332,7 +332,7 @@ func TestTutorPrompt(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			pool := database(t)
 			exec(t, pool, tutorContextInsertProblem, tutorContextProblem)
-			exec(t, pool, "UPDATE problems SET topics=$1 WHERE id=$2", `["HashTable","Хеш-таблица","Array","Hash Table"]`, tutorContextProblem)
+			exec(t, pool, "UPDATE problems SET topics=$1 WHERE id=$2", []string{"HashTable", "Хеш-таблица", "Array", "Hash Table"}, tutorContextProblem)
 			exec(t, pool, tutorContextInsertAttempt, newID(), tutorContextProblem, "draft", tutorContextJSON(t, work), nil)
 			u := newTutorUpstream(t, tutorAnswer())
 			s := tutorServer(t, Config{DB: pool, Sets: content, LeetCode: &fakeLeetCode{reply: tutorContextStatement("<p>Text</p>")}}, u)

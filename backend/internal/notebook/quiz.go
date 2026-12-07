@@ -62,24 +62,14 @@ func decksOf(content []sets.LearningSet) []deck {
 	return decks
 }
 
-// hourAfter returns the moment one hour after a stored time, or "" for a text that is not a time.
-func hourAfter(stored string) (time.Time, string) {
-	moment, err := time.Parse(timeLayout, stored)
-	if err != nil {
-		return time.Time{}, ""
-	}
-	moment = moment.Add(time.Hour)
-	return moment, moment.Format(timeLayout)
-}
-
 // quizDecks returns each deck with the best passed attempt and the end of the pause.
 func (s *Server) quizDecks(ctx context.Context, q querier) ([]quizDeck, error) {
 	type state struct {
-		last            string
+		last            time.Time
 		best, bestTotal *int64
 	}
 	states := map[string]state{}
-	rows, err := q.Query(ctx, "SELECT deck,max(created_at),max(CASE WHEN passed=1 THEN correct END),max(CASE WHEN passed=1 THEN total END) FROM quiz_attempts GROUP BY deck")
+	rows, err := q.Query(ctx, "SELECT deck,max(created_at),max(CASE WHEN passed THEN correct END),max(CASE WHEN passed THEN total END) FROM quiz_attempts GROUP BY deck")
 	if err != nil {
 		return nil, err
 	}
@@ -97,8 +87,8 @@ func (s *Server) quizDecks(ctx context.Context, q querier) ([]quizDeck, error) {
 		item := quizDeck{Slug: d.slug, Title: d.title, Chapter: d.chapter, CardCount: len(d.cards)}
 		if row, ok := states[d.slug]; ok {
 			item.Best, item.BestTotal = row.best, row.bestTotal
-			if end, text := hourAfter(row.last); end.After(now) {
-				item.NextAt = &text
+			if end := row.last.Add(time.Hour); end.After(now) {
+				item.NextAt = new(formatTS(end))
 			}
 		}
 		decks = append(decks, item)
@@ -231,38 +221,35 @@ func (s *Server) quizAttempt(w http.ResponseWriter, r *http.Request, d *deck) er
 	}
 	total := len(d.cards)
 	passed := correct*5 >= total*4
-	passedValue := 0
-	if passed {
-		passedValue = 1
-	} else {
+	if !passed {
 		// A failed attempt does not show the right answers and the explanations.
 		for i := range results {
 			results[i].Answer, results[i].Explain = nil, nil
 		}
 	}
-	now := s.now().UTC()
-	moment, id := now.Format(timeLayout), newID()
+	now := s.now().UTC().Truncate(time.Millisecond)
+	id := newID()
 	var nextAt string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// The write of the deck row makes two attempts of one deck at the same time conflict. The second one runs again and finds the pause.
-		if _, err := tx.Exec(ctx, "INSERT INTO quiz_decks (deck,last_attempt_at) VALUES ($1,$2) ON CONFLICT (deck) DO UPDATE SET last_attempt_at=excluded.last_attempt_at", d.slug, moment); err != nil {
+		// Serialize attempts per deck within this schema without a guard table.
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':quiz:' || $1::text, 0))", d.slug); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, "INSERT INTO quiz_attempts SELECT $1,$2,$3,$4,$5,$6 WHERE NOT EXISTS (SELECT 1 FROM quiz_attempts WHERE deck=$2 AND created_at>$7)",
-			id, d.slug, correct, total, passedValue, moment, now.Add(-time.Hour).Format(timeLayout))
+			id, d.slug, correct, total, passed, now, now.Add(-time.Hour))
 		if err != nil {
 			return err
 		}
-		var last string
+		var last time.Time
 		if err := tx.QueryRow(ctx, "SELECT max(created_at) FROM quiz_attempts WHERE deck=$1", d.slug).Scan(&last); err != nil {
 			return err
 		}
-		_, nextAt = hourAfter(last)
+		nextAt = formatTS(last.Add(time.Hour))
 		if tag.RowsAffected() == 0 {
 			return &HTTPError{Status: http.StatusTooManyRequests, Code: "quiz_paused", Message: "После попытки квиз закрыт на час.", Fields: map[string]string{"nextAt": nextAt}}
 		}
 		if passed {
-			_, err = tx.Exec(ctx, "UPDATE homework_tasks SET state='completed',completed_at=$1,updated_at=$1,version=version+1 WHERE kind='quiz' AND set_slug=$2 AND chapter=$3 AND state IN ('assigned','in_progress')", moment, d.chapter.Set, d.chapter.Number)
+			_, err = tx.Exec(ctx, "UPDATE homework_tasks SET state='completed',completed_at=$1,updated_at=$1,version=version+1 WHERE kind='quiz' AND set_slug=$2 AND chapter=$3 AND state IN ('assigned','in_progress')", now, d.chapter.Set, d.chapter.Number)
 		}
 		return err
 	})

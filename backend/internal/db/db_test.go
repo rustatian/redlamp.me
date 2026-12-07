@@ -3,8 +3,8 @@ package db
 import (
 	"context"
 	"errors"
+	"net"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,115 +14,90 @@ import (
 	"github.com/rustatian/redlamp.me/backend/internal/dbtest"
 )
 
-func TestTx(t *testing.T) {
-	boom := errors.New("boom")
+func TestOpenValidation(t *testing.T) {
 	tests := []struct {
-		name      string
-		fnErr     error
-		wantCalls int32
-		wantErr   func(error) bool
-		wantRows  int
+		name string
+		cfg  Config
 	}{
-		{name: "commits a successful function", fnErr: nil, wantCalls: 1, wantErr: func(err error) bool { return err == nil }, wantRows: 1},
-		{name: "returns another error at once", fnErr: boom, wantCalls: 1, wantErr: func(err error) bool { return errors.Is(err, boom) }, wantRows: 0},
-		{name: "gives up after 5 serialization failures", fnErr: &pgconn.PgError{Code: "40001"}, wantCalls: 5, wantErr: isSerializationFailure, wantRows: 0},
+		{name: "missing instance", cfg: Config{User: "redlamp-api@redlamp-me.iam", Database: "redlamp"}},
+		{name: "missing user", cfg: Config{Instance: "redlamp-me:europe-west4:redlamp", Database: "redlamp"}},
+		{name: "missing database", cfg: Config{Instance: "redlamp-me:europe-west4:redlamp", User: "redlamp-api@redlamp-me.iam"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx := context.Background()
-			pool := dbtest.New(t)
-			if _, err := pool.Exec(ctx, "CREATE TABLE items (id int PRIMARY KEY)"); err != nil {
-				t.Fatal(err)
-			}
-			var calls atomic.Int32
-			err := Tx(ctx, pool, func(tx pgx.Tx) error {
-				calls.Add(1)
-				if _, err := tx.Exec(ctx, "INSERT INTO items VALUES (1) ON CONFLICT DO NOTHING"); err != nil {
-					return err
-				}
-				return tt.fnErr
-			})
-			if !tt.wantErr(err) {
-				t.Errorf("Tx error = %v", err)
-			}
-			if got := calls.Load(); got != tt.wantCalls {
-				t.Errorf("fn ran %d times, want %d", got, tt.wantCalls)
-			}
-			var rows int
-			if err := pool.QueryRow(ctx, "SELECT count(*) FROM items").Scan(&rows); err != nil {
-				t.Fatal(err)
-			}
-			if rows != tt.wantRows {
-				t.Errorf("rows = %d, want %d", rows, tt.wantRows)
+			if _, err := Open(t.Context(), tt.cfg); err == nil {
+				t.Fatal("Open returned nil error for invalid config")
 			}
 		})
-	}
-}
-
-func TestTxRetriesRealConflict(t *testing.T) {
-	ctx := context.Background()
-	pool := dbtest.New(t)
-	for _, sql := range []string{"CREATE TABLE counter (id int PRIMARY KEY, n int NOT NULL)", "INSERT INTO counter VALUES (1, 0)"} {
-		if _, err := pool.Exec(ctx, sql); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var barrier sync.WaitGroup
-	barrier.Add(2)
-	var calls atomic.Int32
-	increment := func() error {
-		first := true
-		return Tx(ctx, pool, func(tx pgx.Tx) error {
-			calls.Add(1)
-			var n int
-			if err := tx.QueryRow(ctx, "SELECT n FROM counter WHERE id = 1").Scan(&n); err != nil {
-				return err
-			}
-			if first {
-				first = false
-				barrier.Done()
-				barrier.Wait()
-			}
-			_, err := tx.Exec(ctx, "UPDATE counter SET n = $1 WHERE id = 1", n+1)
-			return err
-		})
-	}
-	errs := make(chan error, 2)
-	for range 2 {
-		go func() { errs <- increment() }()
-	}
-	for range 2 {
-		if err := <-errs; err != nil {
-			t.Fatal(err)
-		}
-	}
-	var n int
-	if err := pool.QueryRow(ctx, "SELECT n FROM counter WHERE id = 1").Scan(&n); err != nil {
-		t.Fatal(err)
-	}
-	if n != 2 {
-		t.Errorf("n = %d, want 2", n)
-	}
-	if got := calls.Load(); got != 3 {
-		t.Errorf("fn ran %d times, want 3 (one retry)", got)
 	}
 }
 
 func TestPoolConfig(t *testing.T) {
-	cfg, err := poolConfig(Config{Endpoint: "x.dsql.eu-central-1.on.aws", Region: "eu-central-1", User: "app"})
+	dial := func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("unused")
+	}
+	pc, err := poolConfig(Config{
+		Instance: "redlamp-me:europe-west4:redlamp",
+		User:     "redlamp-api@redlamp-me.iam",
+		Database: "redlamp",
+	}, dial)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.MaxConnLifetime != 55*time.Minute {
-		t.Errorf("MaxConnLifetime = %v, want 55m", cfg.MaxConnLifetime)
+	if pc.MaxConnLifetime != 55*time.Minute {
+		t.Errorf("MaxConnLifetime = %v, want 55m", pc.MaxConnLifetime)
 	}
-	if cfg.ConnConfig.User != "app" || cfg.ConnConfig.Host != "x.dsql.eu-central-1.on.aws" || cfg.ConnConfig.Database != "postgres" {
-		t.Errorf("conn config = %s@%s/%s", cfg.ConnConfig.User, cfg.ConnConfig.Host, cfg.ConnConfig.Database)
+	if pc.ConnConfig.User != "redlamp-api@redlamp-me.iam" || pc.ConnConfig.Database != "redlamp" || pc.ConnConfig.Host != "localhost" {
+		t.Errorf("conn config = %s@%s/%s", pc.ConnConfig.User, pc.ConnConfig.Host, pc.ConnConfig.Database)
 	}
-	if cfg.ConnConfig.TLSConfig == nil || cfg.ConnConfig.TLSConfig.ServerName != "x.dsql.eu-central-1.on.aws" {
-		t.Error("TLS must verify the endpoint name (sslmode=verify-full)")
+	if pc.ConnConfig.RuntimeParams["TimeZone"] != "UTC" {
+		t.Errorf("TimeZone = %q, want UTC", pc.ConnConfig.RuntimeParams["TimeZone"])
 	}
-	if cfg.BeforeConnect == nil {
-		t.Error("BeforeConnect is nil; each new connection needs a fresh IAM token")
+	if pc.ConnConfig.TLSConfig != nil {
+		t.Error("driver TLS must be nil when using Cloud SQL connector tunnel")
 	}
+	if pc.ConnConfig.DialFunc == nil {
+		t.Error("DialFunc is nil")
+	}
+}
+
+func TestTxReadOnly(t *testing.T) {
+	ctx := t.Context()
+	pool := dbtest.New(t)
+	if _, err := pool.Exec(ctx, "CREATE TABLE items (id int PRIMARY KEY, v int NOT NULL); INSERT INTO items VALUES (1, 10)"); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("rejects writes in read-only transaction", func(t *testing.T) {
+		err := TxReadOnly(ctx, pool, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "INSERT INTO items VALUES (2, 20)")
+			return err
+		})
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.Code != "25006" {
+			t.Errorf("error = %v, want SQLSTATE 25006", err)
+		}
+	})
+
+	t.Run("keeps one snapshot across queries despite concurrent commit", func(t *testing.T) {
+		var first, second int
+		var committed sync.WaitGroup
+		committed.Add(1)
+		err := TxReadOnly(ctx, pool, func(tx pgx.Tx) error {
+			if err := tx.QueryRow(ctx, "SELECT v FROM items WHERE id = 1").Scan(&first); err != nil {
+				return err
+			}
+			if _, err := pool.Exec(ctx, "UPDATE items SET v = 99 WHERE id = 1"); err != nil {
+				return err
+			}
+			committed.Done()
+			committed.Wait()
+			return tx.QueryRow(ctx, "SELECT v FROM items WHERE id = 1").Scan(&second)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if first != 10 || second != 10 {
+			t.Errorf("snapshot read (%d, %d), want (10, 10)", first, second)
+		}
+	})
 }

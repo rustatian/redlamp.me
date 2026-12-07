@@ -18,7 +18,7 @@ import (
 
 // The prepared statements of test/recall.test.ts.
 const (
-	recallInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,next_review_date,archived_at,created_at,updated_at) VALUES ($1,$2,'Problem','medium','[]','','',$3,$4,'now','now')"
+	recallInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,next_review_date,archived_at,created_at,updated_at) VALUES ($1,$2,'Problem','medium','{}','','',$3,$4,'now','now')"
 	recallInsertReview  = "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,created_at) VALUES ($1,$2,'with_help','',$3,'now')"
 )
 
@@ -203,11 +203,7 @@ func TestRecallNormalizesTopics(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s := recallSetup(t)
 			ids := recallAddLibrary(t, pool, slices.Concat(due, []recallProblem{{slug: tt.slug}}))
-			topics, err := json.Marshal(tt.topics)
-			if err != nil {
-				t.Fatal(err)
-			}
-			exec(t, pool, "UPDATE problems SET topics=$1,summary='Мои заметки',progress_version=9,understanding='with_help' WHERE slug=$2", string(topics), tt.slug)
+			exec(t, pool, "UPDATE problems SET topics=$1,summary='Мои заметки',progress_version=9,understanding='with_help' WHERE slug=$2", tt.topics, tt.slug)
 			before := homeworkRow(t, pool, "SELECT * FROM problems WHERE slug=$1", tt.slug)
 			picks := recallPicksOf(t, pool, s, "2026-10-11")
 			index := slices.IndexFunc(picks, func(pick recallPick) bool { return pick.Slug == tt.slug })

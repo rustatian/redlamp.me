@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	testsInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Problem','medium','[]','','','now','now')"
+	testsInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Problem','medium','{}','','','now','now')"
 	testsInsertOwn     = "INSERT INTO problem_tests (id,problem_id,input,created_at) VALUES ($1,$2,'1','2026-10-01T10:00:00.000Z')"
 	testsInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,saved_at,created_at,updated_at) VALUES ($1,$2,$3,$4,'','not_submitted','needs_practice',NULL,$5,'now')"
 	testsInsertRun     = "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)"

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -214,17 +215,14 @@ func TestProblemsCanonicalTopics(t *testing.T) {
 			if !slices.Equal(problem.Topics, tt.want) {
 				t.Errorf("topics = %q, want %q", problem.Topics, tt.want)
 			}
-			stored, err := json.Marshal(tt.want)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var gotTopics, gotSearch string
+			var gotTopics []string
+			var gotSearch string
 			if err := pool.QueryRow(context.Background(), "SELECT topics,search_text FROM problems WHERE id=$1", problem.ID).Scan(&gotTopics, &gotSearch); err != nil {
 				t.Fatal(err)
 			}
 			wantSearch := "two sum 1 " + strings.ToLower(strings.Join(tt.want, " ")) + " "
-			if gotTopics != string(stored) || gotSearch != wantSearch {
-				t.Errorf("topics = %s, search_text = %q; want %s, %q", gotTopics, gotSearch, stored, wantSearch)
+			if !slices.Equal(gotTopics, tt.want) || gotSearch != wantSearch {
+				t.Errorf("topics = %v, search_text = %q; want %v, %q", gotTopics, gotSearch, tt.want, wantSearch)
 			}
 		})
 	}
@@ -237,7 +235,7 @@ func TestProblemsMetadataEditKeepsWorkAndProgress(t *testing.T) {
 	id, _ := problem["id"].(string)
 	const summary = "Моя Хеш-таблица"
 	const document = `{"notes":"Перебор и Таблица","approaches":[]}`
-	exec(t, pool, `UPDATE problems SET topics='["Хеш-таблица"]',summary=$1,progress_version=7,understanding='with_help',next_review_date='2026-11-01' WHERE id=$2`, summary, id)
+	exec(t, pool, `UPDATE problems SET topics='{"Хеш-таблица"}',summary=$1,progress_version=7,understanding='with_help',next_review_date='2026-11-01' WHERE id=$2`, summary, id)
 	exec(t, pool, "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'saved',$3,'перебор и таблица','accepted','with_help','now','now')", newID(), id, document)
 	exec(t, pool, "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,created_at) VALUES ($1,$2,'with_help','Таблица','2026-10-27','now')", newID(), id)
 	problemsAddTask(t, pool, id, "completed")
@@ -249,12 +247,13 @@ func TestProblemsMetadataEditKeepsWorkAndProgress(t *testing.T) {
 		t.Errorf("status = %d, want 200; body %s", w.Code, w.Body.String())
 	}
 	problemsMatchBody(t, decode[any](t, w), map[string]any{"id": id, "slug": "two-sum", "number": 1, "version": 2, "progressVersion": 7, "solved": true, "understanding": "with_help", "nextReviewDate": "2026-11-01", "createdAt": problem["createdAt"], "summary": summary, "topics": []string{"Hash Table", "Array"}})
-	var gotTopics, gotSearch string
+	var gotTopics []string
+	var gotSearch string
 	if err := pool.QueryRow(ctx, "SELECT topics,search_text FROM problems WHERE id=$1", id).Scan(&gotTopics, &gotSearch); err != nil {
 		t.Fatal(err)
 	}
-	if want := `["Hash Table","Array"]`; gotTopics != want {
-		t.Errorf("topics = %s, want %s", gotTopics, want)
+	if want := []string{"Hash Table", "Array"}; !slices.Equal(gotTopics, want) {
+		t.Errorf("topics = %v, want %v", gotTopics, want)
 	}
 	if want := "two sum 1 hash table array моя хеш-таблица"; gotSearch != want {
 		t.Errorf("search_text = %q, want %q", gotSearch, want)
@@ -284,7 +283,7 @@ func TestProblemsLegacyTopics(t *testing.T) {
 		{name: "archive response", action: "archive", version: 2, archived: false},
 		{name: "restore response", action: "restore", version: 2, archived: true},
 	}
-	const stored = `["HashTable","Хеш-таблица","Hash Table","Особая тема"]`
+	stored := []string{"HashTable", "Хеш-таблица", "Hash Table", "Особая тема"}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, cookie := problemsSetup(t)
@@ -320,8 +319,8 @@ func TestProblemsLegacyTopics(t *testing.T) {
 				body = items[0]
 			}
 			problemsMatchBody(t, body, map[string]any{"id": id, "slug": "two-sum", "version": tt.version, "progressVersion": 8, "understanding": "independent", "nextReviewDate": "2026-11-01", "createdAt": problem["createdAt"], "summary": "Мои заметки", "topics": []string{"Hash Table", "Особая тема"}})
-			if got := queryValue[string](t, pool, "SELECT topics FROM problems WHERE id=$1", id); got != stored {
-				t.Errorf("topics = %s, want %s", got, stored)
+			if got := queryValue[[]string](t, pool, "SELECT topics FROM problems WHERE id=$1", id); !slices.Equal(got, stored) {
+				t.Errorf("topics = %v, want %v", got, stored)
 			}
 		})
 	}
@@ -404,11 +403,7 @@ func TestProblemsFilters(t *testing.T) {
 			pool, s, cookie := problemsSetup(t)
 			for _, row := range rows {
 				id := newID()
-				stored, err := json.Marshal(row.topics)
-				if err != nil {
-					t.Fatal(err)
-				}
-				exec(t, pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,understanding,next_review_date,archived_at,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,'',$6,$7,'2026-10-20',$8,'now',$9)", id, row.slug, row.name, row.difficulty, string(stored), strings.ToLower(strings.Join(row.topics, " ")), row.understanding, row.archived, row.date)
+				exec(t, pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,understanding,next_review_date,archived_at,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,'',$6,$7,'2026-10-20',$8,'now',$9)", id, row.slug, row.name, row.difficulty, row.topics, strings.ToLower(strings.Join(row.topics, " ")), row.understanding, row.archived, row.date)
 				if row.slug == "legacy-last" || row.slug == "unrelated" {
 					search := "моя хеш-таблица 100xready"
 					if row.slug == "legacy-last" {
@@ -444,7 +439,7 @@ func TestProblemsFilters(t *testing.T) {
 func TestProblemsUnicodeNotesAsLiteralText(t *testing.T) {
 	pool, s, cookie := problemsSetup(t)
 	first, second := newID(), newID()
-	const problem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Search fixture','medium','[]','','','now','now')"
+	const problem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Search fixture','medium','{}','','','now','now')"
 	const attempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'draft','{}',$3,'not_submitted','needs_practice','now','now')"
 	exec(t, pool, problem, first, "one")
 	exec(t, pool, problem, second, "two")
@@ -603,35 +598,39 @@ func TestProblemsArchiveAfterActiveHomeworkCompletes(t *testing.T) {
 
 func TestProblemsArchiveConflicts(t *testing.T) {
 	tests := []struct {
-		name       string
-		action     string
-		archivedAt any
-		homework   string
-		stored     int64
-		wantError  map[string]any
+		name      string
+		action    string
+		archived  bool
+		homework  string
+		stored    int64
+		wantError map[string]any
 	}{
-		{name: "archive with active homework", action: "archive", archivedAt: nil, homework: "assigned", stored: 1, wantError: map[string]any{"code": "active_homework", "message": "Завершите или отмените активное задание, прежде чем отправлять задачу в архив."}},
-		{name: "stale archive", action: "archive", archivedAt: nil, homework: "completed", stored: 2, wantError: map[string]any{"code": "conflict"}},
-		{name: "stale restore", action: "restore", archivedAt: "now", homework: "completed", stored: 2, wantError: map[string]any{"code": "conflict"}},
+		{name: "archive with active homework", action: "archive", archived: false, homework: "assigned", stored: 1, wantError: map[string]any{"code": "active_homework", "message": "Завершите или отмените активное задание, прежде чем отправлять задачу в архив."}},
+		{name: "stale archive", action: "archive", archived: false, homework: "completed", stored: 2, wantError: map[string]any{"code": "conflict"}},
+		{name: "stale restore", action: "restore", archived: true, homework: "completed", stored: 2, wantError: map[string]any{"code": "conflict"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, cookie := problemsSetup(t)
 			id := addProblem(t, s, cookie, problemsInput(nil))
-			exec(t, pool, "UPDATE problems SET archived_at=$1,version=$2", tt.archivedAt, tt.stored)
+			var initialArchived any
+			if tt.archived {
+				initialArchived = "now"
+			}
+			exec(t, pool, "UPDATE problems SET archived_at=$1,version=$2", initialArchived, tt.stored)
 			problemsAddTask(t, pool, id, tt.homework)
 			w := request(t, s, "/problems/"+id+"/"+tt.action, http.MethodPost, map[string]any{"version": 1}, cookie)
 			if w.Code != http.StatusConflict {
 				t.Errorf("status = %d, want 409", w.Code)
 			}
 			problemsMatchBody(t, decode[any](t, w), map[string]any{"error": tt.wantError})
-			var archivedAt any
+			var archivedAt *time.Time
 			var version int64
-			if err := pool.QueryRow(context.Background(), "SELECT archived_at AS archivedAt,version FROM problems").Scan(&archivedAt, &version); err != nil {
+			if err := pool.QueryRow(context.Background(), "SELECT archived_at,version FROM problems").Scan(&archivedAt, &version); err != nil {
 				t.Fatal(err)
 			}
-			if archivedAt != tt.archivedAt || version != tt.stored {
-				t.Errorf("archived_at = %v, version = %d; want %v, %d", archivedAt, version, tt.archivedAt, tt.stored)
+			if (archivedAt != nil) != tt.archived || version != tt.stored {
+				t.Errorf("archived_at = %v, version = %d; want archived=%v, version=%d", archivedAt, version, tt.archived, tt.stored)
 			}
 		})
 	}

@@ -52,8 +52,7 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 	server: async ({ browserName }, use, testInfo) => {
 		if (browserName !== 'chromium') throw new Error('Use Chromium for these checks.');
 		const schema = `e2e_${randomBytes(8).toString('hex')}`, port = await freePort(), origin = `http://localhost:${port}`;
-		// pgx sends the unknown URL parameters as runtime parameters. Aurora DSQL has only REPEATABLE READ.
-		const url = `${process.env.TEST_DATABASE_URL}${process.env.TEST_DATABASE_URL!.includes('?') ? '&' : '?'}search_path=${schema}&default_transaction_isolation=repeatable%20read`;
+		const url = `${process.env.TEST_DATABASE_URL}${process.env.TEST_DATABASE_URL!.includes('?') ? '&' : '?'}search_path=${schema}`;
 		await admin(`CREATE SCHEMA ${schema}`);
 		let log = '';
 		try {

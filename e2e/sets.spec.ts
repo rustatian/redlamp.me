@@ -200,10 +200,10 @@ for (const row of paths) {
 		for (const slug of row.solvedSets) solved.push(...((await (await page.request.get(`/leetcode/api/sets/${slug}`)).json()) as LearningSetDetails).chapters.flatMap(chapter => chapter.tasks.map(task => task.slug)));
 		for (const slug of solved) {
 			const id = crypto.randomUUID();
-			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$2,'easy','[]','','','now','now')", [id, slug]);
+			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$2,'easy','{}','','','now','now')", [id, slug]);
 			await db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'saved','{}','','accepted','independent','now','now')", [crypto.randomUUID(), id]);
 		}
-		for (const [deck, passed] of row.quizzes) await db.query("INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,$3,8,$4,'2026-10-01T10:00:00.000Z')", [crypto.randomUUID(), deck, passed ? 8 : 2, passed ? 1 : 0]);
+		for (const [deck, passed] of row.quizzes) await db.query("INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,$3,8,$4,'2026-10-01T10:00:00.000Z')", [crypto.randomUUID(), deck, passed ? 8 : 2, passed]);
 		await page.goto('/leetcode/sets');
 		const nodes = lectures(page);
 		await expect(nodes.locator('.path-status')).toHaveText(row.statuses);

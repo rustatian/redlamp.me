@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -89,7 +88,7 @@ func TestGeneratedAccountsSignIn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool := dbtest.New(t)
-			if _, err := db.Migrate(context.Background(), pool, migrations.FS, false); err != nil {
+			if _, err := db.Migrate(t.Context(), pool, migrations.FS); err != nil {
 				t.Fatal(err)
 			}
 			s, err := notebook.New(notebook.Config{DB: pool, PublicOrigin: "https://redlamp.me", Accounts: string(secret)})

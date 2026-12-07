@@ -1,8 +1,9 @@
 package db
 
 import (
-	"context"
 	"errors"
+	"fmt"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -22,7 +23,10 @@ func sqlFiles(files map[string]string) fstest.MapFS {
 }
 
 func TestMigrate(t *testing.T) {
-	ab := map[string]string{"0002_b.sql": "CREATE TABLE b (id int)", "0001_a.sql": "CREATE TABLE a (id int);\n"}
+	multi := map[string]string{
+		"0001_init.sql": "CREATE TABLE a (id int PRIMARY KEY); CREATE TABLE b (id int REFERENCES a (id));",
+		"0002_seed.sql": "INSERT INTO a VALUES (1); INSERT INTO b VALUES (1);",
+	}
 	tests := []struct {
 		name         string
 		files        map[string]string
@@ -31,19 +35,28 @@ func TestMigrate(t *testing.T) {
 		wantErr      string
 		wantVersions []string
 	}{
-		{name: "applies files in name order", files: ab, runs: 1, wantApplied: []string{"0001_a", "0002_b"}, wantVersions: []string{"0001_a", "0002_b"}},
-		{name: "second run applies nothing", files: ab, runs: 2, wantApplied: nil, wantVersions: []string{"0001_a", "0002_b"}},
-		{name: "a failed file keeps earlier versions", files: map[string]string{"0001_a.sql": "CREATE TABLE a (id int)", "0002_bad.sql": "CREATE TABLE"}, runs: 1, wantApplied: []string{"0001_a"}, wantErr: "0002_bad.sql", wantVersions: []string{"0001_a"}},
-		{name: "rejects a file with two statements", files: map[string]string{"0001_two.sql": "CREATE TABLE a (id int); CREATE TABLE b (id int);"}, runs: 1, wantApplied: nil, wantErr: "0001_two.sql: one statement per file", wantVersions: nil},
+		{name: "applies multi-statement files in name order", files: multi, runs: 1, wantApplied: []string{"0001_init", "0002_seed"}, wantVersions: []string{"0001_init", "0002_seed"}},
+		{name: "second run applies nothing", files: multi, runs: 2, wantApplied: nil, wantVersions: []string{"0001_init", "0002_seed"}},
+		{
+			name: "rolls back partial statements in a failing migration file",
+			files: map[string]string{
+				"0001_a.sql":   "CREATE TABLE a (id int PRIMARY KEY);",
+				"0002_bad.sql": "CREATE TABLE partial_table (id int); CREATE TABLE;",
+			},
+			runs:         1,
+			wantApplied:  []string{"0001_a"},
+			wantErr:      "0002_bad.sql",
+			wantVersions: []string{"0001_a"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			pool := dbtest.New(t)
 			var applied []string
 			var err error
 			for range tt.runs {
-				applied, err = Migrate(ctx, pool, sqlFiles(tt.files), false)
+				applied, err = Migrate(ctx, pool, sqlFiles(tt.files))
 			}
 			if tt.wantErr == "" && err != nil {
 				t.Fatalf("Migrate: %v", err)
@@ -58,6 +71,7 @@ func TestMigrate(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			defer rows.Close()
 			var versions []string
 			for rows.Next() {
 				var v string
@@ -66,80 +80,92 @@ func TestMigrate(t *testing.T) {
 				}
 				versions = append(versions, v)
 			}
+			if err := rows.Err(); err != nil {
+				t.Fatal(err)
+			}
 			if !slices.Equal(versions, tt.wantVersions) {
 				t.Errorf("schema_migrations = %v, want %v", versions, tt.wantVersions)
 			}
-		})
-	}
-}
-
-func TestMigrateIndexFiles(t *testing.T) {
-	tests := []struct {
-		name          string
-		file          string
-		wantUnique    bool
-		wantDuplicate string
-	}{
-		{name: "builds an index from an ASYNC statement", file: "CREATE INDEX ASYNC a_index ON a (id);", wantUnique: false, wantDuplicate: ""},
-		{name: "builds a unique partial index from an ASYNC statement after a comment", file: "-- One row with the kind x for each id.\nCREATE UNIQUE INDEX ASYNC a_index ON a (id) WHERE kind = 'x';\n", wantUnique: true, wantDuplicate: "23505"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctx := context.Background()
-			pool := dbtest.New(t)
-			files := sqlFiles(map[string]string{"0001_a.sql": "CREATE TABLE a (id int, kind text)", "0002_a_index.sql": tt.file})
-			applied, err := Migrate(ctx, pool, files, false)
-			if err != nil {
-				t.Fatalf("Migrate: %v", err)
-			}
-			if want := []string{"0001_a", "0002_a_index"}; !slices.Equal(applied, want) {
-				t.Errorf("applied = %v, want %v", applied, want)
-			}
-			var unique bool
-			if err := pool.QueryRow(ctx, "SELECT indisunique FROM pg_index WHERE indexrelid = 'a_index'::regclass").Scan(&unique); err != nil {
-				t.Fatal(err)
-			}
-			if unique != tt.wantUnique {
-				t.Errorf("unique = %v, want %v", unique, tt.wantUnique)
-			}
-			if _, err := pool.Exec(ctx, "INSERT INTO a VALUES (1, 'y'), (1, 'y')"); err != nil {
-				t.Errorf("two rows outside the index predicate: %v", err)
-			}
-			_, err = pool.Exec(ctx, "INSERT INTO a VALUES (1, 'x'), (1, 'x')")
-			if got := sqlState(err); got != tt.wantDuplicate {
-				t.Errorf("two rows with the kind x: SQLSTATE %q (%v), want %q", got, err, tt.wantDuplicate)
+			if tt.wantErr != "" {
+				var partialExists bool
+				if err := pool.QueryRow(ctx, "SELECT to_regclass('partial_table') IS NOT NULL").Scan(&partialExists); err != nil {
+					t.Fatal(err)
+				}
+				if partialExists {
+					t.Error("partial_table survived failed migration transaction")
+				}
 			}
 		})
 	}
 }
 
-// sqlState returns the SQLSTATE of err, or "" for no error.
-func sqlState(err error) string {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		return pgErr.Code
-	}
-	if err != nil {
-		return err.Error()
-	}
-	return ""
-}
+func TestGrantAppRoleValidation(t *testing.T) {
+	ctx := t.Context()
+	pool := dbtest.New(t)
 
-func TestSetupAppRoleRejectsBadARN(t *testing.T) {
 	tests := []struct {
 		name string
-		arn  string
+		role string
 	}{
-		{name: "rejects a quote", arn: "arn:aws:iam::123456789012:role/a'b"},
-		{name: "rejects a user ARN", arn: "arn:aws:iam::123456789012:user/x"},
-		{name: "rejects a short account", arn: "arn:aws:iam::123:role/x"},
+		{name: "rejects empty role", role: ""},
+		{name: "rejects quote in role name", role: "app'role"},
+		{name: "rejects uppercase role name", role: "AppRole"},
+		{name: "rejects space in role name", role: "app role"},
+		{name: "rejects nonexistent role", role: "nonexistent_role_12345"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := SetupAppRole(context.Background(), nil, tt.arn)
-			if err == nil || !strings.Contains(err.Error(), "invalid IAM role ARN") {
-				t.Errorf("SetupAppRole(%q) error = %v, want an invalid ARN error", tt.arn, err)
+			if err := GrantAppRole(ctx, pool, tt.role); err == nil {
+				t.Errorf("GrantAppRole(%q) = nil, want error", tt.role)
 			}
 		})
+	}
+}
+
+func TestGrantAppRolePrivileges(t *testing.T) {
+	ctx := t.Context()
+	pool := dbtest.New(t)
+	if _, err := Migrate(ctx, pool, sqlFiles(map[string]string{
+		"0001_items.sql": "CREATE TABLE items (id int PRIMARY KEY);",
+	})); err != nil {
+		t.Fatal(err)
+	}
+
+	role := fmt.Sprintf("redlamp-test-%x@redlamp-me.iam", rand.Uint64())
+	if _, err := pool.Exec(ctx, "CREATE ROLE "+fmt.Sprintf("%q", role)); err != nil {
+		t.Fatal(err)
+	}
+	var schema string
+	if err := pool.QueryRow(ctx, "SELECT current_schema()").Scan(&schema); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		roleIdent := fmt.Sprintf("%q", role)
+		schemaIdent := fmt.Sprintf("%q", schema)
+		_, _ = pool.Exec(ctx, "REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA "+schemaIdent+" FROM "+roleIdent)
+		_, _ = pool.Exec(ctx, "ALTER DEFAULT PRIVILEGES IN SCHEMA "+schemaIdent+" REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM "+roleIdent)
+		_, _ = pool.Exec(ctx, "REVOKE ALL ON SCHEMA "+schemaIdent+" FROM "+roleIdent)
+		_, _ = pool.Exec(ctx, "DROP ROLE IF EXISTS "+roleIdent)
+	})
+
+	if err := GrantAppRole(ctx, pool, role); err != nil {
+		t.Fatalf("GrantAppRole: %v", err)
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL ROLE %q", role)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, "INSERT INTO items VALUES (1); SELECT count(*) FROM items;"); err != nil {
+		t.Fatalf("app role DML failed: %v", err)
+	}
+	_, err = tx.Exec(ctx, "SELECT count(*) FROM schema_migrations")
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.Code != "42501" {
+		t.Errorf("SELECT schema_migrations err = %v, want SQLSTATE 42501", err)
 	}
 }

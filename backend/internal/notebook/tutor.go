@@ -205,7 +205,7 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 	}
 	var title, instructions, taskState string
 	var dueDate *string
-	err = s.db.QueryRow(ctx, "SELECT h.title,h.instructions,h.due_date,t.state FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.problem_id=$1 AND t.state NOT IN ('completed','cancelled') LIMIT 1", id).Scan(&title, &instructions, &dueDate, &taskState)
+	err = s.db.QueryRow(ctx, "SELECT h.title,h.instructions,h.due_date::text,t.state FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.problem_id=$1 AND t.state NOT IN ('completed','cancelled') LIMIT 1", id).Scan(&title, &instructions, &dueDate, &taskState)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
@@ -365,7 +365,15 @@ func (s *Server) tutorRoute(w http.ResponseWriter, r *http.Request, user *Sessio
 	if err != nil {
 		return err
 	}
-	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[TutorMessage])
+	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (TutorMessage, error) {
+		var m TutorMessage
+		var createdAt time.Time
+		if err := row.Scan(&m.ID, &m.Author, &m.Body, &m.Quote, &createdAt); err != nil {
+			return m, err
+		}
+		m.CreatedAt = formatTS(createdAt)
+		return m, nil
+	})
 	if err != nil {
 		return err
 	}
