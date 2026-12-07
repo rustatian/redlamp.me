@@ -84,6 +84,5 @@ for (const row of navigation) {
 		}
 		await expect(homework).toBeInViewport();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-		if (!row.enlarged && [1000, 851, 390].includes(row.width)) await page.screenshot({ path: `.superpowers/screenshots/complexity-learning/navigation-${row.width}-${row.theme}.png`, fullPage: true });
 	});
 }

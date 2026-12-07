@@ -76,7 +76,6 @@ for (const row of [
 	await expect(exercise.getByRole('status')).toContainText('Верно');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	expect(await page.locator('article.lesson').evaluate(article => article.scrollWidth <= article.clientWidth)).toBe(true);
-	await page.screenshot({ path: `.superpowers/screenshots/complexity/${row.name}.png`, fullPage: true });
 });
 
 test('clears practice answers after leaving the chapter', async ({ page }) => {

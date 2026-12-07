@@ -1,47 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { test, expect, addTask } from './fixtures';
-import type { Page } from '@playwright/test';
+import { test, expect, addTask, watchSiteCSP } from './fixtures';
 
-type Violation = { directive: string; blocked: string; file: string };
-type ViolationWindow = Window & { __cspViolations?: Violation[] };
-
-function readSiteCSP(): string {
-	const edge = readFileSync('infra/edge.yaml', 'utf8');
-	const match = edge.match(/ContentSecurityPolicy:\s*"([^"]+)"/);
-	if (!match) throw new Error('SiteHeadersPolicy ContentSecurityPolicy not found in infra/edge.yaml');
-	return match[1];
-}
-
-const siteCSP = readSiteCSP();
-
-async function attachSiteCSP(page: Page) {
-	const pageErrors: string[] = [];
-	page.on('pageerror', err => pageErrors.push(err.message));
-	await page.addInitScript(() => {
-		const w = window as ViolationWindow;
-		w.__cspViolations = [];
-		document.addEventListener('securitypolicyviolation', event => {
-			w.__cspViolations!.push({ directive: event.violatedDirective, blocked: event.blockedURI, file: event.sourceFile });
-		});
-	});
-	await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-	await page.route('**/*', async route => {
-		const url = new URL(route.request().url());
-		if (route.request().resourceType() !== 'document' || url.pathname === '/leetcode' || url.pathname.startsWith('/leetcode/')) {
-			await route.continue();
-			return;
-		}
-		const response = await route.fetch();
-		await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': siteCSP } });
-	});
-	return {
-		pageErrors,
-		violations: () => page.evaluate(() => (window as ViolationWindow).__cspViolations ?? []),
-	};
-}
-
-test('desktop shell renders under CloudFront CSP with zero scrollbars and clean initial state', async ({ page }) => {
-	const audit = await attachSiteCSP(page);
+test('desktop shell renders under server CSP with zero scrollbars and clean initial state', async ({ page }) => {
+	const audit = await watchSiteCSP(page);
 	await page.goto('/');
 	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: 0');
 	await expect(page.locator('#taskbar-penalties')).toHaveAttribute('data-state', 'ok');
@@ -52,6 +12,7 @@ test('desktop shell renders under CloudFront CSP with zero scrollbars and clean 
 		noXScroll: document.documentElement.scrollWidth <= window.innerWidth,
 		noYScroll: document.documentElement.scrollHeight <= window.innerHeight,
 	}))).toEqual({ noXScroll: true, noYScroll: true });
+	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
 });
@@ -123,7 +84,7 @@ for (const row of penaltyCases) {
 }
 
 test('clicking LeetCode icon opens password-protected app in a maximized window and syncs themes', async ({ page }) => {
-	const audit = await attachSiteCSP(page);
+	const audit = await watchSiteCSP(page);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
 	const win = page.locator('#win-leetcode');
@@ -149,13 +110,14 @@ test('clicking LeetCode icon opens password-protected app in a maximized window 
 	await expect(frame.locator('html')).toHaveAttribute('data-appearance', 'light');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
+	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
 });
 
 const toolCases = [
 	{
-		name: 'Word Ladder window builds graph and finds BFS path under CloudFront CSP',
+		name: 'Word Ladder window builds graph and finds BFS path under server CSP',
 		icon: 'Word Ladder',
 		winId: 'win-wordladder',
 		popoutHref: '/word_ladder_visualizer',
@@ -165,7 +127,7 @@ const toolCases = [
 		expectedTexts: ['hit', 'hot', 'dot', 'dog', 'cog'],
 	},
 	{
-		name: 'Prime Factorization window factors 360 under CloudFront CSP',
+		name: 'Prime Factorization window factors 360 under server CSP',
 		icon: 'Простые множители',
 		winId: 'win-prime',
 		popoutHref: '/mathtools/primefactorization',
@@ -178,7 +140,7 @@ const toolCases = [
 
 for (const row of toolCases) {
 	test(row.name, async ({ page }) => {
-		const audit = await attachSiteCSP(page);
+		const audit = await watchSiteCSP(page);
 		await page.goto('/');
 		await page.getByRole('button', { name: row.icon, exact: true }).click();
 		const win = page.locator(`#${row.winId}`);
@@ -188,10 +150,10 @@ for (const row of toolCases) {
 		await frame.getByRole('button', { name: row.actionButton, exact: true }).click();
 		if (row.runButton) await frame.getByRole('button', { name: row.runButton, exact: true }).click();
 		await expect(frame.locator(row.resultSelector)).toHaveText(row.expectedTexts);
-		const frameViolations = await frame.locator('html').evaluate(() => (window as ViolationWindow).__cspViolations ?? []);
+		audit.assertHeaders();
 		expect(audit.pageErrors).toEqual([]);
 		expect(await audit.violations()).toEqual([]);
-		expect(frameViolations).toEqual([]);
+		expect(await audit.violations(`#${row.winId} iframe`)).toEqual([]);
 	});
 }
 
@@ -203,7 +165,7 @@ const gameCases = [
 
 for (const row of gameCases) {
 	test(row.name, async ({ page }) => {
-		const audit = await attachSiteCSP(page);
+		const audit = await watchSiteCSP(page);
 		await page.goto('/');
 		await page.getByRole('button', { name: row.icon, exact: true }).click();
 		const win = page.locator(`#${row.winId}`);
@@ -216,6 +178,7 @@ for (const row of gameCases) {
 		await win.locator('button[data-win-action="close"]').click();
 		await expect(win).toHaveAttribute('data-open', 'false');
 		await expect(page.locator(`#taskbar-tasks button[data-task-window="${row.winId}"]`)).toHaveCount(0);
+		audit.assertHeaders();
 		expect(audit.pageErrors).toEqual([]);
 		expect(await audit.violations()).toEqual([]);
 	});
@@ -233,17 +196,25 @@ test('Start menu cascading submenu opens Games folder with three games', async (
 	await expect(page.locator('#games-count')).toHaveText('Объектов: 3');
 });
 
-test('404 page renders Russian Win95 dialog under CloudFront CSP with desktop link', async ({ page }) => {
-	const audit = await attachSiteCSP(page);
-	await page.goto('/404');
+test('404 page renders Russian Win95 dialog under server CSP with desktop link', async ({ page }) => {
+	const audit = await watchSiteCSP(page);
+	const res404 = await page.goto('/404');
+	expect(res404?.status()).toBe(200);
 	await expect(page.getByRole('heading', { name: '404 - Страница не найдена', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'ОК (На рабочий стол)', exact: true })).toHaveAttribute('href', '/');
+
+	const missing = await page.goto('/nonexistent-page');
+	expect(missing?.status()).toBe(404);
+	await expect(page.getByRole('heading', { name: '404 - Страница не найдена', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'ОК (На рабочий стол)', exact: true })).toHaveAttribute('href', '/');
+
+	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
 });
 
-test('New Year decorations render under CloudFront CSP, respond to tree and snowman clicks, and persist toggle across reload and iframe', async ({ page }) => {
-	const audit = await attachSiteCSP(page);
+test('New Year decorations render under server CSP, respond to tree and snowman clicks, and persist toggle across reload and iframe', async ({ page }) => {
+	const audit = await watchSiteCSP(page);
 	await page.goto('/');
 
 	await expect(page.locator('#ny-scene')).toBeVisible();
@@ -286,6 +257,7 @@ test('New Year decorations render under CloudFront CSP, respond to tree and snow
 	await expect(page.locator('#ny-scene')).toBeVisible();
 	await expect(page.locator('#snow-canvas')).toBeVisible();
 
+	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
 });

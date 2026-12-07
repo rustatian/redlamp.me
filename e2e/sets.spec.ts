@@ -462,7 +462,6 @@ for (const row of lessonLayouts) {
 		await expect(figure.getByText(`Шаг ${content.frames.length} из ${content.frames.length}`, { exact: true })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		expect(await page.locator('article.lesson').evaluate(article => article.scrollWidth <= article.clientWidth)).toBe(true);
-		await figure.screenshot({ path: `.superpowers/screenshots/complexity-learning/lesson-${row.slug}-${row.width}-${row.theme}.png` });
 	});
 }
 
