@@ -10,24 +10,6 @@ import (
 	"time"
 )
 
-func TestInlineThemeScriptMatchesCloudFrontCSP(t *testing.T) {
-	edgeBytes, err := os.ReadFile(filepath.Join("..", "..", "..", "infra", "edge.yaml"))
-	if err != nil {
-		t.Fatalf("read infra/edge.yaml: %v", err)
-	}
-	edge := string(edgeBytes)
-	csp := ContentSecurityPolicy()
-	if !strings.Contains(edge, csp) {
-		t.Fatalf("infra/edge.yaml CSP does not match ContentSecurityPolicy(): %s", csp)
-	}
-	if !strings.Contains(csp, "media-src 'self' blob:") {
-		t.Fatalf("ContentSecurityPolicy() missing media-src 'self' blob: for Winamp audio")
-	}
-	if strings.Contains(edge, "fonts.googleapis.com") || strings.Contains(edge, "fonts.gstatic.com") {
-		t.Fatalf("infra/edge.yaml still references external Google Fonts")
-	}
-}
-
 func TestBuild(t *testing.T) {
 	cases := []struct {
 		name    string

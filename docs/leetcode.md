@@ -2,13 +2,13 @@
 
 The private notebook at `https://redlamp.me/leetcode` supports one parent and one student. Use LeetCode for code runs and submissions. Use this notebook for explanations, saved attempts, homework, feedback, learning sets, timed contests, and review reminders.
 
-The notebook server is a Go program in `backend/`. On AWS, it runs as a Lambda function behind CloudFront and keeps its data in Aurora DSQL. A local server uses PostgreSQL 16. The web client uses React and Bun.
+The notebook server is a Go program in `backend/`. In production, it runs in one Cloud Run container on Google Cloud and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18. The web client uses React and Bun.
 
 ## Local setup
 
 Install these tools:
 
-- Bun 1.4.4 and Node.js 24.
+- Bun 1.4.4 and Node.js 26.
 - Go, the version in `backend/go.mod`.
 - Docker, for PostgreSQL.
 - golangci-lint 2.15.0, for the Go lint check.
@@ -19,10 +19,10 @@ Install the pinned dependencies in the repository root:
 bun install --frozen-lockfile
 ```
 
-Start PostgreSQL 16 in Docker. Aurora DSQL uses UTF-8 and the C collation only, so the local database uses them too. Text then sorts in the same order as on AWS.
+Start PostgreSQL 18 in Docker. Cloud SQL and CI use UTF-8 with the PostgreSQL builtin `C.UTF-8` locale, so the local database uses them too.
 
 ```bash
-docker run -d --name redlamp-backend-test -e POSTGRES_PASSWORD=test -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale=C" -p 127.0.0.1:54329:5432 postgres:16.16
+docker run -d --name redlamp-backend-test -e POSTGRES_PASSWORD=test -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8" -p 127.0.0.1:54329:5432 postgres:18.7
 ```
 
 Set the connection string in each shell that runs the server or the checks:
@@ -71,7 +71,7 @@ Open `http://localhost:8787/leetcode`. Use the origin of `PUBLIC_ORIGIN` in the 
 
 The server serves the files of `dist/` and does not watch them. Run `bun run build` again after a change in `web/`, `shared/`, or `public/`. Restart the server after a change in `backend/`.
 
-A local server has no speech service, so dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." A local server has a tutor only when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Each tutor question then goes to Vertex AI in that Google Cloud project. See [AI tutor](#ai-tutor).
+A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Without `VERTEX_PROJECT`, dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." See [AI tutor](#ai-tutor).
 
 ## Use the notebook
 
@@ -96,7 +96,7 @@ A local server has no speech service, so dictation answers "Распознава
 - Use **Recall this problem** to practise before revealing saved work. Record the result. Choose the next review date. When revealing saved work, use **Старые попытки** and **Новые попытки** to page through the saved attempts.
 - **Today** also shows random recall picks from the library: three problems of the Two Pointers set and two problems of the first permutations homework. The picks change every day. A pick that you recall today leaves the list. The recall page of a pick does not show the summary or the saved work. Use **Start a new attempt** to solve the problem again. If the problem has a draft, the button saves the draft as an attempt and starts a new empty draft. This save does not change the understanding of the problem.
 - **Archive problem** moves a problem to **Archived problems** in the library and blocks new homework tasks for it. **Restore problem** returns it. Restore the problem before returning a completed homework task for another attempt.
-- As the student, use **Голосовой ввод** (the microphone button) to dictate Russian text into a notes field, the review note, the tutor message, or the problem description. Select the button again to stop. A recording stops after 100 seconds. The notebook puts the text at the cursor, or at the end when you did not select a position in the field. The browser sends the audio as mono 16 kHz PCM. The server sends it to Amazon Transcribe streaming with the language Russian and does not store the audio.
+- As the student, use **Голосовой ввод** (the microphone button) to dictate Russian text into a notes field, the review note, the tutor message, or the problem description. Select the button again to stop. A recording stops after 100 seconds. The notebook puts the text at the cursor, or at the end when you did not select a position in the field. The browser sends recorded WebM audio to the server, which sends it to Vertex AI model `gemini-3.5-transcribe` with Russian language hints and does not store the audio.
 - If a save fails, keep the page open. Use **Retry save** or **Copy unsaved work**. Reload recovery is available in the same tab when browser session storage works. Conflicting edits require an explicit choice of the server copy.
 
 ## Learning sets
@@ -293,7 +293,7 @@ An Editorial is two files in `backend/internal/editorials/` with the slug of the
 
 ## AI tutor
 
-The AI tutor uses Google Cloud Vertex AI with the model `gemini-4-neon` in the `eu` multi-region and thinking level `XHIGH`. On AWS, the Lambda function authenticates to Google Cloud through Workload Identity Federation using its AWS IAM execution role, with no API key stored in AWS. The server reads `VERTEX_PROJECT`, `VERTEX_LOCATION`, `VERTEX_WIF_PROVIDER`, and `VERTEX_SERVICE_ACCOUNT` when it starts. For local runs without `VERTEX_WIF_PROVIDER` and `VERTEX_SERVICE_ACCOUNT`, the server uses Application Default Credentials.
+The AI tutor uses Google Cloud Vertex AI with the model `gemini-4-neon` in the `eu` multi-region and thinking level `XHIGH`. On Cloud Run, the container uses Application Default Credentials from the runtime service account `redlamp-api`. The server reads `VERTEX_PROJECT` and `VERTEX_LOCATION` (default `eu`) when it starts. For local runs, sign in with `gcloud auth application-default login` and set `VERTEX_PROJECT`.
 
 Each question of the student goes to Vertex AI under the Google Cloud project of the parent, with the earlier messages of the chat and the context of the open page. This context can contain the problem, the LeetCode or Codeforces statement, the homework instructions, the lesson text, and the draft or the newest saved attempt of the student with its notes and code. For a problem in a set chapter, the context also has the lesson text of the first such chapter.
 
@@ -368,114 +368,88 @@ A badge stays earned, except Уровень 5: it shows the current level. The s
 
 The hidden tests or **Решено** set the acceptance, and the understanding is automatic. The **Today** counts do not include archived problems, so they can be different from the XP.
 
-## AWS setup
+## GCP setup
 
-The site runs in one AWS account. The templates are in `infra/`. Route 53 takes the key of a DNSSEC key-signing key only from us-east-1, and CloudFront takes a certificate only from us-east-1. For these reasons, the zone stack and the edge stack are in us-east-1. The other stacks are in eu-central-1.
+The production infrastructure runs in Google Cloud project `redlamp-me` in `europe-west4`, with Vertex AI in `eu`. Terraform files in `infra/terraform/` define the entire stack and store state in Google Cloud Storage bucket `redlamp-me-tfstate` under prefix `prod`. Route 53 Domains keeps the `.me` domain registration.
 
-| Stack | Region | Template | Parameters | Outputs |
-|---|---|---|---|---|
-| `redlamp-dns` | us-east-1 | `infra/dns.yaml` | `AlarmEmail` | `HostedZoneId`, `NameServers` |
-| `redlamp-data` | eu-central-1 | `infra/data.yaml` | none | `ClusterEndpoint`, `ClusterArn` |
-| `redlamp-api` | eu-central-1 | `infra/template.yaml` | `ClusterEndpoint`, `ClusterArn`, `DistributionId`, `AlarmEmail` | `FunctionUrl`, `FunctionRoleArn` |
-| `redlamp-edge` | us-east-1 | `infra/edge.yaml` | `HostedZoneId`, `FunctionUrl` | `BucketName`, `DistributionId`, `DistributionDomainName` |
-| `redlamp-pipeline` | eu-central-1 | `infra/pipeline.yaml` | `AlarmEmail`, `ClusterArn`, `ConnectionArn` | none |
+| Area | File | Main resources |
+|---|---|---|
+| Core APIs and artifacts | `infra/terraform/main.tf` | Google APIs, Artifact Registry repository `redlamp` (keeps 10 recent image versions), Secret Manager secret `leetcode-accounts` |
+| Network | `infra/terraform/network.tf` | Custom VPC `redlamp-vpc`, Direct VPC Egress subnet `redlamp-run` (`10.10.0.0/26`), Private Service Access `/24` peering for Cloud SQL |
+| Database | `infra/terraform/database.tf` | Cloud SQL instance `redlamp-pg18` (`POSTGRES_18`, `db-f1-micro`, `ENTERPRISE`, Private IP only, `ENCRYPTED_ONLY` TLS, `cloudsql.iam_authentication = on`, deletion protection, 35 daily backups, 7-day PITR), IAM DB users `redlamp-migrate@redlamp-me.iam` and `redlamp-api@redlamp-me.iam` |
+| IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, and `redlamp-deploy`, scoped IAM bindings, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
+| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/readyz` and `/healthz` probes), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
+| DNS and DNSSEC | `infra/terraform/dns.tf` | Cloud DNS zone `redlamp-me` with DNSSEC (`ecdsap256sha256`, `nsec3`), `TXT` SPF (`v=spf1 -all`), `_dmarc` reject policy, optional `minecraft.redlamp.me` `A` record, conditional apex `A`/`AAAA` and `www` `CNAME` records |
+| Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
 
-- `redlamp-dns` has the zone `redlamp.me`, the SPF and DMARC records of a domain that sends no mail, the KMS key and the key-signing key of DNSSEC, the DNSSEC signing of the zone, and two DNSSEC alarms on the topic `redlamp-dns-alarms`. CloudFormation keeps the zone when it deletes the stack, because the domain registration names the name servers of this zone.
-- `redlamp-data` has the Aurora DSQL cluster with deletion protection and its daily backup. See [Backup and recovery](#backup-and-recovery).
-- `redlamp-api` is an AWS SAM template. It has the Lambda function of `backend/cmd/api` on arm64, with 512 MB of memory and a timeout of 600 seconds. Lambda runs at most 10 instances of the function at one time. The function URL uses IAM authentication and response streaming. The stack also has a log group with 30 days of retention, three alarms on the topic `redlamp-api-alarms`, and a monthly cost alert at 10 USD for AWS Lambda and Amazon CloudFront. The alarm `redlamp-api-errors` is for a function error of Lambda. The alarm `redlamp-api-failures` is for an internal failure, for which the server answers 503 with the code `unavailable`. The alarm `redlamp-data-backup` is for a missing backup.
-- `redlamp-edge` has the certificate of `redlamp.me` and `www.redlamp.me`, the site bucket `redlamp-site-<account ID>`, the CloudFront distribution with its viewer request function, and the alias records of the two names.
-- `redlamp-pipeline` has the artifact bucket, the CodeBuild projects `redlamp-build` and `redlamp-deploy`, the pipeline `redlamp`, the role that CloudFormation uses for the four stacks of the site, the permissions boundary `redlamp-boundary` for the IAM roles of these stacks, and the topic `redlamp-pipeline-alarms` for a failed execution. The pipeline uses the GitHub connection `redlamp-github`, which a person makes in the console.
+The Go container serves both the HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/healthz`, `/readyz` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging via `slog`.
 
-CloudFront sends `/leetcode`, `/leetcode.html` and `/leetcode/*` to the function URL, except `/leetcode/assets/*`. It sends the other paths to the site bucket. On the public site, a path that ends with a slash gets `index.html`, and a path without a dot gets the extension `.html`. A request to `www.redlamp.me` gets a redirect to `https://redlamp.me` with the same path and query. CloudFront signs each request to the function URL, so the browser sends the SHA-256 of the body of each change request in the header `x-amz-content-sha256`.
-
-The function has these environment variables: `DSQL_ENDPOINT` with the cluster endpoint, `PUBLIC_ORIGIN` with `https://redlamp.me`, `LEETCODE_ACCOUNTS_PARAMETER` with `/redlamp/leetcode-accounts`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, `VERTEX_WIF_PROVIDER`, and `VERTEX_SERVICE_ACCOUNT`. The function connects to the cluster as the database role `app`. `cmd/migrate` maps this role to the IAM role of the function. Sessions expire after seven days. The server permits 10 sign-in attempts in 60 seconds for each source address. Each function instance counts the attempts separately.
+The Cloud Run service receives `CLOUDSQL_INSTANCE`, `CLOUDSQL_USER`, `CLOUDSQL_DATABASE`, `PUBLIC_ORIGIN`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, and `LEETCODE_ACCOUNTS` (mounted from Secret Manager version `latest`). The migration job `redlamp-migrate` connects with IAM user `redlamp-migrate@redlamp-me.iam`, applies embedded SQL files from `backend/migrations/`, and uses `CLOUDSQL_APP_ROLE` to grant DML-only privileges to `redlamp-api@redlamp-me.iam` while revoking access to `schema_migrations`.
 
 ### Secrets
 
-The accounts secret is a SecureString parameter of SSM Parameter Store in eu-central-1. The owner writes this parameter. It uses the default key `aws/ssm`. The policy of this key lets each principal of the account decrypt through Parameter Store. Another key needs the permission `kms:Decrypt` in the role of the function, and the role does not have it. The function stack lets the function read it. The server reads the secret from the parameter that `LEETCODE_ACCOUNTS_PARAMETER` names. When `LEETCODE_ACCOUNTS` has a value, the server uses that value and does not read the parameter. The server reads the secret one time, when a function instance starts, so an instance that already runs keeps the old value.
-
-- `/redlamp/leetcode-accounts`: the accounts secret, the standard output of `go run ./cmd/credentials`.
-
-Write the accounts with this command. Run it in `backend/`, in an interactive terminal, with the intended usernames. The command shows the new passwords on the terminal, and only the JSON of the accounts goes into the parameter:
+The accounts secret lives in Secret Manager secret `leetcode-accounts`. Run `go run ./cmd/credentials` in `backend/` inside an interactive terminal so passwords print only to the terminal while JSON flows to standard output:
 
 ```bash
-aws ssm put-parameter --region eu-central-1 --name /redlamp/leetcode-accounts --type SecureString --value "$(go run ./cmd/credentials parent-name student-name)"
+go run ./cmd/credentials parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
 ```
 
-Add `--overwrite` when the parameter exists. The AI tutor uses Google Cloud Workload Identity Federation and stores no API key in AWS.
-
-To use a new value at once, change the configuration of the function, for example its description. After such an update, Lambda provisions the function again, so new instances serve the requests ([UpdateFunctionConfiguration](https://docs.aws.amazon.com/lambda/latest/api/API_UpdateFunctionConfiguration.html)):
-
-```bash
-aws lambda update-function-configuration --region eu-central-1 --function-name "$(aws cloudformation describe-stack-resource --region eu-central-1 --stack-name redlamp-api --logical-resource-id ApiFunction --query StackResourceDetail.PhysicalResourceId --output text)" --description "secrets <date>"
-```
-
-The repository is public, so the alarm address is not in the templates. The stacks `redlamp-dns`, `redlamp-api` and `redlamp-pipeline` take it as the parameter `AlarmEmail`. SNS sends a message only after the address confirms the subscription. SNS deletes a subscription that is not confirmed in 48 hours. The cost alert of `redlamp-api` also goes to this address.
+Save the generated passwords in a password manager. Because `redlamp-api` reads `LEETCODE_ACCOUNTS` from Secret Manager version `latest` when a container starts, create a new revision after changing the secret so active instances reload it.
 
 ### First deploy
 
-The stacks take outputs of other stacks as parameters. For the first deploy, use this order:
+The repository is public, so `alert_email` stays empty in versioned Terraform defaults; pass it at apply time via `-var` or a local gitignored `*.tfvars` file. Provision a new environment in this order:
 
-1. Deploy `redlamp-dns` with `AlarmEmail`. The domain registration of `redlamp.me` must name the name servers of the zone. The output `NameServers` gives them. Route 53 turns on the signing of a zone only when the registry names the name servers of that zone ([EnableHostedZoneDNSSEC](https://docs.aws.amazon.com/Route53/latest/APIReference/API_EnableHostedZoneDNSSEC.html#API_EnableHostedZoneDNSSEC_Errors)). For a new zone, deploy the stack without the resource `Dnssec` of `infra/dns.yaml`, change the name servers at the registration, and then deploy the stack with this resource.
-2. A person makes the connection `redlamp-github` to GitHub in the Developer Tools console, in eu-central-1 ([Create a connection to GitHub](https://docs.aws.amazon.com/dtconsole/latest/userguide/connections-create-github.html)). In the field "App Installation", select the installation of the app "AWS Connector for GitHub" that has access to the repository, or install the app. A connection with an empty field connects as a GitHub user. Such a connection can read the repository, but a push to `main` does not start the pipeline.
-3. Deploy the stack `redlamp-pipeline` with `AlarmEmail`, with `ConnectionArn` and with the capability `CAPABILITY_NAMED_IAM`. Leave `ClusterArn` empty. The stack has the policy `redlamp-boundary`, and the roles of `redlamp-data` and `redlamp-api` name this policy as their permissions boundary. CodePipeline starts an execution when it makes the pipeline. Stop this execution with the second command, because the stacks of the site do not exist.
+1. Create the Terraform state bucket `redlamp-me-tfstate` in `europe-west4` with uniform bucket-level access and object versioning enabled.
+2. Initialize Terraform with `terraform -chdir=infra/terraform init`. Apply Artifact Registry, Secret Manager, network, IAM, DNS, and Cloud SQL first (or bootstrap the `leetcode-accounts` secret version and initial container image before creating `redlamp-api` and `redlamp-migrate`).
+3. Populate Secret Manager secret `leetcode-accounts` as shown in [Secrets](#secrets).
+4. Build and push the first container image from the repository root using [Dockerfile](../Dockerfile) to `europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:latest` (or pass `-var container_image=...` by digest).
+5. Connect to Cloud SQL instance `redlamp-pg18` as administrator through the Cloud SQL Auth Proxy and create the database with the PostgreSQL builtin `C.UTF-8` locale owned by `redlamp-migrate@redlamp-me.iam`:
 
-   ```bash
-   aws cloudformation deploy --region eu-central-1 --stack-name redlamp-pipeline --template-file infra/pipeline.yaml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides AlarmEmail=<address> ConnectionArn=<ARN of the connection>
+   ```sql
+   CREATE DATABASE redlamp WITH ENCODING = 'UTF8' LOCALE_PROVIDER = 'builtin' BUILTIN_LOCALE = 'C.UTF-8';
+   ALTER DATABASE redlamp OWNER TO "redlamp-migrate@redlamp-me.iam";
    ```
 
-   ```bash
-   aws codepipeline stop-pipeline-execution --region eu-central-1 --pipeline-name redlamp --pipeline-execution-id "$(aws codepipeline list-pipeline-executions --region eu-central-1 --pipeline-name redlamp --max-results 1 --query 'pipelineExecutionSummaries[0].pipelineExecutionId' --output text)"
-   ```
-
-4. Deploy `redlamp-data`.
-5. Deploy the stack `redlamp-pipeline` again with the first command of step 3, and with `ClusterArn=<output ClusterArn of redlamp-data>` as its only parameter. The address and the connection stay.
-6. Write the SecureString parameter `/redlamp/leetcode-accounts`, see [Secrets](#secrets).
-7. Deploy `redlamp-api` with `ClusterEndpoint` and `ClusterArn` from `redlamp-data`, `AlarmEmail`, and the Google Cloud parameters `VertexProject`, `VertexLocation`, `VertexWifProvider`, and `VertexServiceAccount`. Leave `DistributionId` empty. The distribution needs the function URL, so the first deploy of this stack has no distribution. Configure the Google Cloud Workload Identity Pool AWS provider and service account (`roles/aiplatform.user`) to trust the `FunctionRoleArn` output of this stack.
-8. Deploy `redlamp-edge` with `HostedZoneId` from `redlamp-dns` and `FunctionUrl` from `redlamp-api`. ACM adds the validation records of the certificate to the zone.
-9. Add the DS record of the zone at the domain registration. A validating resolver checks the signatures of the zone only when the `.me` zone has this record. The [AWS guide](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html#dns-configuring-dnssec-enable) tells you to wait for the longest TTL of the zone between the start of signing and this step. The command gives the public key of the key-signing key to Route 53 Domains, which makes the DS record in the `.me` zone ([AssociateDelegationSignerToDomain](https://docs.aws.amazon.com/Route53/latest/APIReference/API_domains_AssociateDelegationSignerToDomain.html)).
-
-   ```bash
-   aws route53domains associate-delegation-signer-to-domain --region us-east-1 --domain-name redlamp.me --signing-attributes "Algorithm=13,Flags=257,PublicKey=$(aws route53 get-dnssec --region us-east-1 --hosted-zone-id <output HostedZoneId of redlamp-dns> --query 'KeySigningKeys[0].PublicKey' --output text)"
-   ```
-
-   A resolver gets the DS record when its copy of the NS record of the zone expires ([Step 3: Establish chain of trust](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html#dns-configuring-dnssec-chain-of-trust)). Then the answer of a validating resolver to `dig +dnssec redlamp.me` has the flag `ad`. While the `.me` zone has the DS record, a validating resolver answers with the error SERVFAIL for a zone without signatures. Before a change that turns off the signing of the zone or removes the key-signing key, remove the DS record and wait for its TTL ([Disabling DNSSEC signing](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-disable.html)).
-
-`infra/buildspec-deploy.yml` has the commands that the pipeline runs for the four stacks of the site, with the region and the parameters of each stack. For a deploy by hand, leave out `--role-arn`, and give `AlarmEmail` on the first deploy of a stack that has this parameter. After the pipeline changes a stack, CloudFormation uses the role of the stack `redlamp-pipeline` for each later operation on that stack, also for a deploy by hand without `--role-arn` and for a deletion. After the first deploy, each execution of the pipeline applies the migrations and deploys `redlamp-api` again with `DistributionId` from `redlamp-edge`. See [Releases](#releases).
+6. Run full `terraform -chdir=infra/terraform apply` with `alert_email` set, then run `gcloud run jobs execute redlamp-migrate --project=redlamp-me --region=europe-west4 --wait` so the migration job applies the baseline schema and `redlamp-api` role grants.
+7. Verify `redlamp.me` domain ownership in Google Search Console for the deploying Google account, then apply Terraform with `-var enable_domain_mapping=true` to create the Cloud Run Domain Mappings and the corresponding `A`, `AAAA`, and `CNAME` records in Cloud DNS.
+8. Before switching `.me` name servers at Route 53 Domains, disassociate any previous registrar DS record and wait for its TTL to expire so validating resolvers do not return `SERVFAIL`. Then update `.me` name servers at Route 53 Domains to `dns_name_servers` from Terraform output.
+9. When Google-managed TLS certificates for `redlamp.me` and `www.redlamp.me` become active, read the KSK public key or DS record from Cloud DNS zone `redlamp-me`, register it at Route 53 Domains (`aws route53domains associate-delegation-signer-to-domain --region us-east-1 ...`), and confirm `dig +dnssec redlamp.me` returns the `ad` flag.
 
 ## Releases
 
 The sidebar shows the version from `package.json`. The versions follow [Semantic Versioning](https://semver.org/). Increase the version in `package.json` in the pull request that changes the notebook. A feature increases the minor version. A fix increases the patch version.
 
-After [First deploy](#first-deploy), a push to `main` starts the pipeline `redlamp` in eu-central-1. An execution does not overtake an earlier one, so two pushes deploy in their order. It has three stages:
+After [First deploy](#first-deploy), a push to `main` (or a manual `workflow_dispatch`) runs `.github/workflows/deploy.yml` in concurrency group `deploy-prod` (`cancel-in-progress: false`), so two pushes deploy in order without overtaking each other:
 
-1. Source: the connection `redlamp-github` gives the files of `main`.
-2. Build: the CodeBuild project `redlamp-build` runs `infra/buildspec-build.yml`. It starts PostgreSQL 16.16 in Docker and runs `go vet ./...` and `go test -skip TestEditorialSolutions ./...` in `backend/`. It builds the command `migrate`, runs `bun run lint`, `bun run typecheck` and `bun run test`, and runs `sam build` in `infra/`. The artifact has `build/`, `dist/` and `infra/`. The build skips `TestEditorialSolutions`: the workflow `Backend` runs it on each pull request.
-3. Deploy: the CodeBuild project `redlamp-deploy` runs `infra/buildspec-deploy.yml`. It deploys the stacks in this order: `redlamp-dns`, `redlamp-data`, the database migrations, `redlamp-api`, `redlamp-edge`. Then it uploads `dist/` to the site bucket and clears the cache of CloudFront.
+1. The workflow authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
+2. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`).
+3. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
+4. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `/healthz` and `/readyz`.
 
-The migrations run before the new code of the function. They are the files of `backend/migrations/`, with one SQL statement in each file. `cmd/migrate` applies the files that the table `schema_migrations` does not have, in the order of their names. On AWS, it connects as the database role `admin` and maps the database role `app` to the IAM role of the function.
-
-A failed execution sends a message to the topic `redlamp-pipeline-alarms`. CloudFormation changes the four stacks of the site with the role of the stack `redlamp-pipeline`. This role can make and change only the IAM roles whose names start with `redlamp-api-` or `redlamp-data-` (the roles of `redlamp-api` and `redlamp-data`), and only a role with the permissions boundary `redlamp-boundary`. A role with this boundary gets from its own policies only the rights that are also in the boundary. To give such a role a new right, add the right to the boundary in `infra/pipeline.yaml` and deploy the stack `redlamp-pipeline` by hand before the merge. The role of the stack `redlamp-pipeline` still has the full rights of the services in its policy, for example Lambda and Route 53, in the whole account.
-
-After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. The logs of the function are in the log group of `redlamp-api`.
+After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. Server logs appear as structured JSON in Cloud Logging for service `redlamp-api`.
 
 ## Credential rotation
 
-Make new credentials for both accounts and write them to the parameter. Run this command in `backend/`, in an interactive terminal, with the intended usernames:
+Generate new credentials for both accounts and add a new Secret Manager version. Run this command in `backend/`, in an interactive terminal, with the intended usernames:
 
 ```bash
-aws ssm put-parameter --region eu-central-1 --name /redlamp/leetcode-accounts --type SecureString --overwrite --value "$(go run ./cmd/credentials parent-name student-name)"
+go run ./cmd/credentials parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
 ```
 
-Save the new passwords that the command shows on the terminal. Changing an account's username or password digest invalidates its existing sessions. For a local server, set `LEETCODE_ACCOUNTS` to the standard output of `go run ./cmd/credentials parent-name student-name`, as in [Local setup](#local-setup). Then restart the server.
+Save the new passwords that the command shows on the terminal. Changing an account username or password digest invalidates its existing sessions. Force a new Cloud Run revision so running containers load the new `latest` secret version immediately:
 
-A function instance that already runs keeps the old accounts. Replace the instances with the command in [Secrets](#secrets).
+```bash
+gcloud run services update redlamp-api --project=redlamp-me --region=europe-west4 --update-labels="secret-rotated=$(date -u +%Y%m%d%H%M%S)"
+```
+
+For a local server, set `LEETCODE_ACCOUNTS` to the standard output of `go run ./cmd/credentials parent-name student-name`, as in [Local setup](#local-setup), and restart the server.
 
 ## Backup and recovery
 
-AWS Backup makes a backup of the cluster each day at 17:00 UTC and keeps it for 35 days, in the vault `redlamp-data`. Each backup is a full copy of the cluster. A backup needs a cluster in the Active state. A cluster without connections goes to the Idle state, and its backup fails. For this reason, the backup starts in the hours of normal use. The alarm `redlamp-data-backup` is on when no backup job completed in two days. Then open the notebook, which makes the cluster Active. The next job at 17:00 UTC makes a backup. Aurora DSQL refuses to delete the cluster while deletion protection is on.
+Cloud SQL instance `redlamp-pg18` takes automated daily backups starting at `03:00` UTC, keeps 35 backups, enables 7-day point-in-time recovery (PITR) via transaction logs, and enforces `deletion_protection` in both Terraform and Cloud SQL.
 
-A restore makes a new cluster from a backup. Each pipeline execution gives `redlamp-api` the endpoint and the ARN of the cluster from the outputs of `redlamp-data`. The restored cluster has the session records of the backup. Rotate both accounts after recovery to invalidate these sessions. This document does not give the steps of a restore: do one restore test first, then write the steps here.
+Restore either by cloning `redlamp-pg18` to a target timestamp (`gcloud sql instances clone`) or restoring an automated backup to a replacement Cloud SQL instance, verify row counts and application health, and rotate both notebook accounts after recovery to invalidate restored sessions.
 
 ## Checks
 
@@ -495,7 +469,17 @@ bun run typecheck
 bun run test
 ```
 
-`bun run test` builds the site, runs the test of the CloudFront function in `scripts/edge.test.ts`, and then runs the Vitest tests in `web/`.
+`bun run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`.
+
+Run Terraform formatting and validation checks from the repository root:
+
+```bash
+terraform -chdir=infra/terraform fmt -check -recursive
+```
+
+```bash
+terraform -chdir=infra/terraform init -backend=false && terraform -chdir=infra/terraform validate
+```
 
 Run the Go checks in `backend/`:
 
@@ -533,6 +517,6 @@ bun run test:browser
 
 `bun run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
-The workflow `Checks` runs the web checks in the job `checks` and the browser tests in the job `browser`, for each push and pull request. The workflow `Backend` runs when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py` or the workflow file. The job `go` runs the Go checks with `-skip TestEditorialSolutions`. The job `editorials` runs `TestEditorialSolutions` with Python 3.14.
+The workflow `Checks` runs the web checks in the job `checks` and the browser tests in the job `browser`, for each push and pull request. The workflow `Backend` runs when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 
 The notebook assets in `/leetcode/assets/` are public. The server checks the session before it serves notebook data, lessons, or the application shell.

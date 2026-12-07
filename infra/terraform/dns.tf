@@ -1,0 +1,90 @@
+resource "google_dns_managed_zone" "main" {
+  name        = "redlamp-me"
+  dns_name    = "${var.domain}."
+  description = "Public DNS zone for redlamp.me with native DNSSEC."
+  labels      = local.labels
+
+  dnssec_config {
+    state         = "on"
+    non_existence = "nsec3"
+
+    default_key_specs {
+      algorithm  = "ecdsap256sha256"
+      key_length = 256
+      key_type   = "keySigning"
+    }
+
+    default_key_specs {
+      algorithm  = "ecdsap256sha256"
+      key_length = 256
+      key_type   = "zoneSigning"
+    }
+  }
+
+  depends_on = [google_project_service.api["dns.googleapis.com"]]
+}
+
+resource "google_dns_record_set" "spf" {
+  managed_zone = google_dns_managed_zone.main.name
+  name         = "${var.domain}."
+  type         = "TXT"
+  ttl          = 300
+  rrdatas      = ["\"v=spf1 -all\""]
+}
+
+resource "google_dns_record_set" "dmarc" {
+  managed_zone = google_dns_managed_zone.main.name
+  name         = "_dmarc.${var.domain}."
+  type         = "TXT"
+  ttl          = 300
+  rrdatas      = ["\"v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s\""]
+}
+
+resource "google_dns_record_set" "minecraft" {
+  count = var.minecraft_ipv4 != "" ? 1 : 0
+
+  managed_zone = google_dns_managed_zone.main.name
+  name         = "minecraft.${var.domain}."
+  type         = "A"
+  ttl          = 300
+  rrdatas      = [var.minecraft_ipv4]
+}
+
+resource "google_dns_record_set" "apex_a" {
+  count = var.enable_domain_mapping ? 1 : 0
+
+  managed_zone = google_dns_managed_zone.main.name
+  name         = "${var.domain}."
+  type         = "A"
+  ttl          = 300
+  rrdatas = [
+    for r in google_cloud_run_domain_mapping.apex[0].status[0].resource_records : r.rrdata
+    if r.type == "A"
+  ]
+}
+
+resource "google_dns_record_set" "apex_aaaa" {
+  count = var.enable_domain_mapping ? 1 : 0
+
+  managed_zone = google_dns_managed_zone.main.name
+  name         = "${var.domain}."
+  type         = "AAAA"
+  ttl          = 300
+  rrdatas = [
+    for r in google_cloud_run_domain_mapping.apex[0].status[0].resource_records : r.rrdata
+    if r.type == "AAAA"
+  ]
+}
+
+resource "google_dns_record_set" "www_cname" {
+  count = var.enable_domain_mapping ? 1 : 0
+
+  managed_zone = google_dns_managed_zone.main.name
+  name         = "www.${var.domain}."
+  type         = "CNAME"
+  ttl          = 300
+  rrdatas = [
+    for r in google_cloud_run_domain_mapping.www[0].status[0].resource_records : endswith(r.rrdata, ".") ? r.rrdata : "${r.rrdata}."
+    if r.type == "CNAME"
+  ]
+}
