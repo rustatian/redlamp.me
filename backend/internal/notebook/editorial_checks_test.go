@@ -76,6 +76,13 @@ func TestEditorialContent(t *testing.T) {
 	for _, problem := range bank.Problems {
 		scope[problem.Slug] = true
 	}
+	var missing []string
+	for _, slug := range slices.Sorted(maps.Keys(scope)) {
+		if _, ok := editorials.All[slug]; !ok {
+			missing = append(missing, slug)
+		}
+	}
+	checkNone(t, "problems without an Editorial", missing)
 	for _, slug := range slices.Sorted(maps.Keys(editorials.All)) {
 		t.Run(slug, func(t *testing.T) { checkEditorial(t, slug, editorials.All[slug], scope) })
 	}
