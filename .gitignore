@@ -13,6 +13,10 @@ dist/
 # Browser tests: the Go commands, the results and the report
 .playwright/
 
-# AWS SAM build output and local deploy settings
-.aws-sam/
-samconfig.toml
+# Terraform working directory, state files, plans, and local variable files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example

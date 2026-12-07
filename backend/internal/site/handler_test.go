@@ -22,6 +22,7 @@ func TestContentSecurityPolicy(t *testing.T) {
 		wantMatch bool
 	}{
 		{name: "contains inline theme hash", substr: wantHash, wantMatch: true},
+		{name: "restricts default-src to self", substr: "default-src 'self';", wantMatch: true},
 		{name: "allows blob media for Winamp", substr: "media-src 'self' blob:", wantMatch: true},
 		{name: "restricts fonts to self", substr: "font-src 'self';", wantMatch: true},
 		{name: "restricts styles to self", substr: "style-src 'self'", wantMatch: true},

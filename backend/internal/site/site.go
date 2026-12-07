@@ -18,7 +18,7 @@ import (
 var embedded embed.FS
 
 // InlineThemeScript resolves light/dark before first paint.
-// Its SHA-256 hash is pinned in infra/edge.yaml SiteHeadersPolicy CSP.
+// ContentSecurityPolicy hashes this script at startup so responses stay aligned.
 const InlineThemeScript = `try{var t=localStorage.getItem('leetcode:appearance');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){}`
 
 // Options configures a static desktop build.
