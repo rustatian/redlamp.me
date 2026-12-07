@@ -189,14 +189,14 @@ func newHandler(ready func(context.Context) error, publicOrigin string, app http
 	redirected := site.RedirectWWW(publicOrigin, app)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/healthz":
+		case "/live":
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				w.Header().Set("Allow", "GET, HEAD")
 				writeProbe(w, r, http.StatusMethodNotAllowed, "method not allowed\n")
 				return
 			}
 			writeProbe(w, r, http.StatusOK, "ok\n")
-		case "/readyz":
+		case "/ready":
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				w.Header().Set("Allow", "GET, HEAD")
 				writeProbe(w, r, http.StatusMethodNotAllowed, "method not allowed\n")

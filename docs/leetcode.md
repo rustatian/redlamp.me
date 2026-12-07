@@ -378,11 +378,11 @@ The production infrastructure runs in Google Cloud project `redlamp-me` in `euro
 | Network | `infra/terraform/network.tf` | Custom VPC `redlamp-vpc`, Direct VPC Egress subnet `redlamp-run` (`10.10.0.0/26`), Private Service Access `/24` peering for Cloud SQL |
 | Database | `infra/terraform/database.tf` | Cloud SQL instance `redlamp-pg18` (`POSTGRES_18`, `db-f1-micro`, `ENTERPRISE`, Private IP only, `ENCRYPTED_ONLY` TLS, `cloudsql.iam_authentication = on`, deletion protection, 35 daily backups, 7-day PITR), IAM DB users `redlamp-migrate@redlamp-me.iam` and `redlamp-api@redlamp-me.iam` |
 | IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, and `redlamp-deploy`, scoped IAM bindings, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
-| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/readyz` and `/healthz` probes), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
+| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
 | DNS and DNSSEC | `infra/terraform/dns.tf` | Cloud DNS zone `redlamp-me` with DNSSEC (`ecdsap256sha256`, `nsec3`), `TXT` SPF (`v=spf1 -all`), `_dmarc` reject policy, optional `minecraft.redlamp.me` `A` record, conditional apex `A`/`AAAA` and `www` `CNAME` records |
 | Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
 
-The Go container serves both the HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/healthz`, `/readyz` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging via `slog`.
+The Go container serves both the HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging via `slog`.
 
 The Cloud Run service receives `CLOUDSQL_INSTANCE`, `CLOUDSQL_USER`, `CLOUDSQL_DATABASE`, `PUBLIC_ORIGIN`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, and `LEETCODE_ACCOUNTS` (mounted from Secret Manager version `latest`). The migration job `redlamp-migrate` connects with IAM user `redlamp-migrate@redlamp-me.iam`, applies embedded SQL files from `backend/migrations/`, and uses `CLOUDSQL_APP_ROLE` to grant DML-only privileges to `redlamp-api@redlamp-me.iam` while revoking access to `schema_migrations`.
 
@@ -425,7 +425,7 @@ After [First deploy](#first-deploy), a push to `main` (or a manual `workflow_dis
 1. The workflow authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
 2. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`).
 3. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
-4. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `/healthz` and `/readyz`.
+4. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `/live` and `/ready`.
 
 After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. Server logs appear as structured JSON in Cloud Logging for service `redlamp-api`.
 
