@@ -93,5 +93,5 @@ jobs:
             --project "${PROJECT_ID}" \
             --region "${REGION}" \
             --format 'value(status.url)')"
-          curl --fail --silent --show-error --retry 3 --retry-delay 2 "${service_url}/healthz" >/dev/null
-          curl --fail --silent --show-error --retry 3 --retry-delay 2 "${service_url}/readyz" >/dev/null
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 "${service_url}/live" >/dev/null
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 "${service_url}/ready" >/dev/null

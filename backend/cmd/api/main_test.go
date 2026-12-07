@@ -65,16 +65,16 @@ func TestHealthAndReadyHandlers(t *testing.T) {
 		wantLocation string
 		wantCalls    int32
 	}{
-		{name: "healthz GET succeeds on canonical host", method: http.MethodGet, host: "redlamp.me", path: "/healthz", wantStatus: http.StatusOK, wantBody: "ok\n"},
-		{name: "healthz HEAD succeeds without body", method: http.MethodHead, host: "redlamp.me", path: "/healthz", wantStatus: http.StatusOK, wantBody: ""},
-		{name: "healthz bypasses www redirect", method: http.MethodGet, host: "www.redlamp.me", path: "/healthz", wantStatus: http.StatusOK, wantBody: "ok\n"},
-		{name: "healthz rejects POST", method: http.MethodPost, host: "redlamp.me", path: "/healthz", wantStatus: http.StatusMethodNotAllowed, wantBody: "method not allowed\n"},
-		{name: "readyz succeeds on healthy db", method: http.MethodGet, host: "redlamp.me", path: "/readyz", failPings: 0, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 1},
-		{name: "readyz bypasses www redirect", method: http.MethodGet, host: "www.redlamp.me", path: "/readyz", failPings: 0, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 1},
-		{name: "readyz retries transient failure", method: http.MethodGet, host: "redlamp.me", path: "/readyz", failPings: 2, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 3},
-		{name: "readyz returns 503 after retries fail", method: http.MethodGet, host: "redlamp.me", path: "/readyz", failPings: 5, wantStatus: http.StatusServiceUnavailable, wantBody: "unavailable\n", wantCalls: 3},
-		{name: "readyz HEAD returns 503 without body", method: http.MethodHead, host: "redlamp.me", path: "/readyz", failPings: 5, wantStatus: http.StatusServiceUnavailable, wantBody: "", wantCalls: 3},
-		{name: "readyz rejects POST", method: http.MethodPost, host: "redlamp.me", path: "/readyz", wantStatus: http.StatusMethodNotAllowed, wantBody: "method not allowed\n"},
+		{name: "live GET succeeds on canonical host", method: http.MethodGet, host: "redlamp.me", path: "/live", wantStatus: http.StatusOK, wantBody: "ok\n"},
+		{name: "live HEAD succeeds without body", method: http.MethodHead, host: "redlamp.me", path: "/live", wantStatus: http.StatusOK, wantBody: ""},
+		{name: "live bypasses www redirect", method: http.MethodGet, host: "www.redlamp.me", path: "/live", wantStatus: http.StatusOK, wantBody: "ok\n"},
+		{name: "live rejects POST", method: http.MethodPost, host: "redlamp.me", path: "/live", wantStatus: http.StatusMethodNotAllowed, wantBody: "method not allowed\n"},
+		{name: "ready succeeds on healthy db", method: http.MethodGet, host: "redlamp.me", path: "/ready", failPings: 0, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 1},
+		{name: "ready bypasses www redirect", method: http.MethodGet, host: "www.redlamp.me", path: "/ready", failPings: 0, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 1},
+		{name: "ready retries transient failure", method: http.MethodGet, host: "redlamp.me", path: "/ready", failPings: 2, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 3},
+		{name: "ready returns 503 after retries fail", method: http.MethodGet, host: "redlamp.me", path: "/ready", failPings: 5, wantStatus: http.StatusServiceUnavailable, wantBody: "unavailable\n", wantCalls: 3},
+		{name: "ready HEAD returns 503 without body", method: http.MethodHead, host: "redlamp.me", path: "/ready", failPings: 5, wantStatus: http.StatusServiceUnavailable, wantBody: "", wantCalls: 3},
+		{name: "ready rejects POST", method: http.MethodPost, host: "redlamp.me", path: "/ready", wantStatus: http.StatusMethodNotAllowed, wantBody: "method not allowed\n"},
 		{name: "non-probe www path still redirects", method: http.MethodGet, host: "www.redlamp.me", path: "/leetcode/login", wantStatus: http.StatusFound, wantLocation: "https://redlamp.me/leetcode/login"},
 		{name: "non-probe path reaches app", method: http.MethodGet, host: "redlamp.me", path: "/leetcode/login", wantStatus: http.StatusOK, wantBody: "app"},
 	}

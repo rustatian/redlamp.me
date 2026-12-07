@@ -87,7 +87,7 @@ resource "google_cloud_run_v2_service" "api" {
         failure_threshold     = 6
 
         http_get {
-          path = "/readyz"
+          path = "/ready"
           port = 8080
         }
       }
@@ -99,7 +99,7 @@ resource "google_cloud_run_v2_service" "api" {
         failure_threshold     = 3
 
         http_get {
-          path = "/healthz"
+          path = "/live"
           port = 8080
         }
       }
