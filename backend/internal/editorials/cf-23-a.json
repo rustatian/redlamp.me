@@ -1,0 +1,427 @@
+[
+  {
+    "id": "length-hash-ababa",
+    "title": "Решение 1: проверка длин от n - 1 вниз и Hash Table на примере \"ababa\"",
+    "frames": [
+      {
+        "caption": "length = 4, i = 0: подстроки \"abab\" ещё нет в seen - добавляем в Hash Table.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "window": [
+              0,
+              3
+            ]
+          },
+          {
+            "label": "seen",
+            "cells": [
+              "abab"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "length = 4, i = 1: подстроки \"baba\" ещё нет в seen - добавляем в Hash Table. Повторов длины 4 нет.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "pointers": {
+              "i": 1
+            },
+            "window": [
+              1,
+              4
+            ]
+          },
+          {
+            "label": "seen",
+            "cells": [
+              "abab",
+              "baba"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "length = 3, i = 0: подстроки \"aba\" ещё нет в seen - добавляем в Hash Table.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "window": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "seen",
+            "cells": [
+              "aba"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "length = 3, i = 1: подстроки \"bab\" ещё нет в seen - добавляем в Hash Table.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "pointers": {
+              "i": 1
+            },
+            "window": [
+              1,
+              3
+            ]
+          },
+          {
+            "label": "seen",
+            "cells": [
+              "aba",
+              "bab"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "length = 3, i = 2: подстрока \"aba\" уже есть в seen! Найдено второе вхождение, ответ 3.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "marked": [
+              2,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 2
+            },
+            "window": [
+              2,
+              4
+            ]
+          },
+          {
+            "label": "seen",
+            "cells": [
+              "aba",
+              "bab"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "shift-ababa",
+    "title": "Решение 2: сравнение строки со сдвигом d на примере \"ababa\"",
+    "frames": [
+      {
+        "caption": "d = 1 (все i от 0 до 3): ни одного совпадения s[i] == s[i+1], cur = 0, best = 0.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ]
+          },
+          {
+            "label": "s[i+1]",
+            "cells": [
+              "b",
+              "a",
+              "b",
+              "a",
+              "-"
+            ],
+            "dimmed": [
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "d = 2, i = 0: s[0] == s[2] ('a'), совпадений подряд cur = 1, лучший ответ best = 1.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "marked": [
+              0
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "window": [
+              0,
+              0
+            ]
+          },
+          {
+            "label": "s[i+2]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "-",
+              "-"
+            ],
+            "marked": [
+              0
+            ],
+            "dimmed": [
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "window": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "d = 2, i = 1: s[1] == s[3] ('b'), совпадений подряд cur = 2, лучший ответ best = 2.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "marked": [
+              0,
+              1
+            ],
+            "pointers": {
+              "i": 1
+            },
+            "window": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "s[i+2]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "-",
+              "-"
+            ],
+            "marked": [
+              0,
+              1
+            ],
+            "dimmed": [
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 1
+            },
+            "window": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "d = 2, i = 2: s[2] == s[4] ('a'), совпадений подряд cur = 3, лучший ответ best = 3.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "marked": [
+              0,
+              1,
+              2
+            ],
+            "pointers": {
+              "i": 2
+            },
+            "window": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "s[i+2]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "-",
+              "-"
+            ],
+            "marked": [
+              0,
+              1,
+              2
+            ],
+            "dimmed": [
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 2
+            },
+            "window": [
+              0,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "d = 3 (все i от 0 до 1): ни одного совпадения s[i] == s[i+3], cur = 0, best = 3.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ]
+          },
+          {
+            "label": "s[i+3]",
+            "cells": [
+              "b",
+              "a",
+              "-",
+              "-",
+              "-"
+            ],
+            "dimmed": [
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "d = 4, i = 0: s[0] == s[4] ('a'), совпадений подряд cur = 1, лучший ответ best = 3.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ],
+            "marked": [
+              0
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "window": [
+              0,
+              0
+            ]
+          },
+          {
+            "label": "s[i+4]",
+            "cells": [
+              "a",
+              "-",
+              "-",
+              "-",
+              "-"
+            ],
+            "marked": [
+              0
+            ],
+            "dimmed": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "window": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

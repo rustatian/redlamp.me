@@ -287,7 +287,7 @@ An Editorial is two files in `backend/internal/editorials/` with the slug of the
 6. Add the missing hard words to `shared/glossary.ts` and `web/glossary.test.ts`, as in step 8 of [Learning sets](#learning-sets).
 7. Run the checks:
 
-   - `TestEditorialContent` in `backend/internal/notebook/editorial_checks_test.go` checks that the slug is a learning set task or a bank problem, the elements and the attributes, the figure placeholders and the figures, the start of each code block, the cost lines, the text length, `$` and the dashes, and the English names.
+   - `TestEditorialContent` in `backend/internal/notebook/editorial_checks_test.go` checks that each learning set task and each bank problem has an Editorial, that the slug is a learning set task or a bank problem, the elements and the attributes, the figure placeholders and the figures, the start of each code block, the cost lines, the text length, `$` and the dashes, and the English names.
    - `TestEditorialSolutions` in `backend/internal/editorials/solutions_test.go` runs each solution with `python3` through `web/harness.py`, as the browser runs it. A learning set task gets its standard tests and the hidden tests of the seeds 1 and 4294967295, with the answers of its reference solution. A bank problem gets its examples and its tests, with the official answers. An error, a wrong answer or more than 3 seconds for one test fails the check.
    - `bun run test` checks that each hard word of an Editorial has a glossary tip, and that each formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text.
 
