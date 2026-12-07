@@ -365,7 +365,7 @@ func TestTutorStoresTheTurnAfterTheBrowserDisconnects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := httptest.NewRequest(http.MethodPost, functionURL+"/leetcode/api/tutor/messages", strings.NewReader(string(body)))
+	r := httptest.NewRequest(http.MethodPost, serviceURL+"/leetcode/api/tutor/messages", strings.NewReader(string(body)))
 	r.Header.Set("Origin", publicOrigin)
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Cookie", loginAs(t, s, "student"))

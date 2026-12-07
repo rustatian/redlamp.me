@@ -3,27 +3,38 @@ package notebook
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
+
+	"google.golang.org/genai"
 )
 
-// fakeTranscriber is the speech service of the tests. It records the audio of each call.
+// fakeTranscriber is the speech service of the tests. It records each call.
 type fakeTranscriber struct {
 	text  string
 	err   error
-	calls [][]byte
+	calls []dictationCall
 }
 
-func (f *fakeTranscriber) Transcribe(_ context.Context, pcm []byte) (string, error) {
-	f.calls = append(f.calls, pcm)
+type dictationCall struct {
+	mimeType string
+	audio    []byte
+}
+
+func (f *fakeTranscriber) Transcribe(_ context.Context, mimeType string, audio []byte) (string, error) {
+	f.calls = append(f.calls, dictationCall{mimeType: mimeType, audio: audio})
 	return f.text, f.err
 }
 
 // dictationPost sends a recording from the public origin with the content type.
 func dictationPost(s *Server, cookie, contentType string, audio []byte) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(http.MethodPost, functionURL+"/leetcode/api/dictation", bytes.NewReader(audio))
+	r := httptest.NewRequest(http.MethodPost, serviceURL+"/leetcode/api/dictation", bytes.NewReader(audio))
 	r.Header.Set("Origin", publicOrigin)
 	r.Header.Set("Content-Type", contentType)
 	r.Header.Set("Cookie", cookie)
@@ -42,7 +53,6 @@ func dictationServer(t *testing.T, transcriber Transcriber) *Server {
 	return s
 }
 
-// The cases of test/dictation.test.ts for a request that the server rejects, with the body rules of PCM audio. The speech service gets no call.
 func TestDictationRejects(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -52,11 +62,11 @@ func TestDictationRejects(t *testing.T) {
 		wantStatus  int
 		wantCode    string
 	}{
-		{name: "parent account", role: "parent", contentType: "application/octet-stream", audio: make([]byte, 4), wantStatus: 403, wantCode: "forbidden"},
-		{name: "no audio", role: "student", contentType: "application/octet-stream", audio: nil, wantStatus: 400, wantCode: "invalid_input"},
-		{name: "half of a sample", role: "student", contentType: "application/octet-stream", audio: make([]byte, 3), wantStatus: 400, wantCode: "invalid_input"},
-		{name: "JSON body of the Worker", role: "student", contentType: "application/json", audio: []byte(`{"audio":"AAAA"}`), wantStatus: 400, wantCode: "invalid_input"},
-		{name: "one sample over two minutes", role: "student", contentType: "application/octet-stream", audio: make([]byte, 3_840_002), wantStatus: 413, wantCode: "too_large"},
+		{name: "parent account", role: "parent", contentType: "audio/webm", audio: []byte{1, 2, 3}, wantStatus: 403, wantCode: "forbidden"},
+		{name: "no audio", role: "student", contentType: "audio/webm", audio: nil, wantStatus: 400, wantCode: "invalid_input"},
+		{name: "legacy octet-stream PCM rejected", role: "student", contentType: "application/octet-stream", audio: []byte{1, 2, 3, 4}, wantStatus: 400, wantCode: "invalid_input"},
+		{name: "JSON body rejected", role: "student", contentType: "application/json", audio: []byte(`{"audio":"AAAA"}`), wantStatus: 400, wantCode: "invalid_input"},
+		{name: "above 2 MiB limit rejected", role: "student", contentType: "audio/webm", audio: make([]byte, maxDictationBytes+1), wantStatus: 413, wantCode: "too_large"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -73,31 +83,31 @@ func TestDictationRejects(t *testing.T) {
 	}
 }
 
-// The cases of test/dictation.test.ts for a recording that the speech service accepts. Two minutes of audio are 3,840,000 bytes.
 func TestDictationReturnsTheText(t *testing.T) {
 	tests := []struct {
-		name     string
-		audio    []byte
-		heard    string
-		wantText string
+		name        string
+		contentType string
+		audio       []byte
+		heard       string
+		wantText    string
 	}{
-		{name: "speech", audio: []byte{1, 0, 2, 0}, heard: " Основная идея – два указателя. ", wantText: "Основная идея – два указателя."},
-		{name: "silence", audio: make([]byte, 32_000), heard: "", wantText: ""},
-		{name: "the longest recording", audio: make([]byte, 3_840_000), heard: "Два указателя.", wantText: "Два указателя."},
+		{name: "opus webm speech", contentType: "audio/webm;codecs=opus", audio: []byte{0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3}, heard: " Основная идея - два указателя. ", wantText: "Основная идея - два указателя."},
+		{name: "plain webm silence", contentType: "audio/webm", audio: []byte{0x1a, 0x45, 0xdf, 0xa3, 0}, heard: "", wantText: ""},
+		{name: "exact 2 MiB limit", contentType: "audio/webm;codecs=opus", audio: make([]byte, maxDictationBytes), heard: "Два указателя.", wantText: "Два указателя."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			speech := &fakeTranscriber{text: tt.heard}
 			s := dictationServer(t, speech)
-			w := dictationPost(s, loginAs(t, s, "student"), "application/octet-stream", tt.audio)
+			w := dictationPost(s, loginAs(t, s, "student"), tt.contentType, tt.audio)
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
 			if got := decode[map[string]string](t, w); len(got) != 1 || got["text"] != tt.wantText {
 				t.Errorf("body = %v, want the text %q only", got, tt.wantText)
 			}
-			if len(speech.calls) != 1 || !bytes.Equal(speech.calls[0], tt.audio) {
-				t.Errorf("the speech service did not get the audio of the request in one call")
+			if len(speech.calls) != 1 || speech.calls[0].mimeType != "audio/webm" || !bytes.Equal(speech.calls[0].audio, tt.audio) {
+				t.Errorf("speech call = %+v, want mimeType audio/webm and matching audio", speech.calls)
 			}
 		})
 	}
@@ -105,22 +115,109 @@ func TestDictationReturnsTheText(t *testing.T) {
 
 func TestDictationReportsAFailedTranscription(t *testing.T) {
 	tests := []struct {
-		name string
-		// speech is nil for a server without a speech service.
+		name   string
 		speech Transcriber
 	}{
-		{name: "error of the speech service", speech: &fakeTranscriber{err: errors.New("BadRequestException: the stream timed out")}},
+		{name: "error of the speech service", speech: &fakeTranscriber{err: errors.New("upstream unavailable")}},
 		{name: "server without a speech service", speech: nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := dictationServer(t, tt.speech)
-			w := dictationPost(s, loginAs(t, s, "student"), "application/octet-stream", []byte{1, 0})
+			w := dictationPost(s, loginAs(t, s, "student"), "audio/webm", []byte{0x1a, 0x45, 0xdf, 0xa3})
 			want := map[string]map[string]string{"error": {"code": "dictation_unavailable", "message": "Распознавание речи сейчас недоступно. Попробуйте позже."}}
 			if w.Code != http.StatusServiceUnavailable {
 				t.Errorf("status = %d, want 503", w.Code)
 			}
 			reviewsEqualJSON(t, decode[any](t, w), want)
+		})
+	}
+}
+
+func TestVertexTranscriber(t *testing.T) {
+	tests := []struct {
+		name     string
+		status   int
+		body     string
+		wantText string
+		wantErr  bool
+	}{
+		{
+			name:     "transcribes audio and trims whitespace",
+			status:   http.StatusOK,
+			body:     `{"candidates":[{"content":{"parts":[{"text":"  используем Two Pointers  "}]}}]}`,
+			wantText: "используем Two Pointers",
+		},
+		{
+			name:     "empty candidates returns empty string on silence",
+			status:   http.StatusOK,
+			body:     `{"candidates":[]}`,
+			wantText: "",
+		},
+		{
+			name:    "propagates Vertex AI API error",
+			status:  http.StatusServiceUnavailable,
+			body:    `{"error":{"code":503,"status":"UNAVAILABLE","message":"busy"}}`,
+			wantErr: true,
+		},
+	}
+
+	sample := []byte{0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var reqPath string
+			var reqPayload map[string]any
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				reqPath = r.URL.Path
+				raw, _ := io.ReadAll(r.Body)
+				_ = json.Unmarshal(raw, &reqPayload)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(upstream.Close)
+
+			client, err := genai.NewClient(t.Context(), &genai.ClientConfig{
+				Backend:     genai.BackendVertexAI,
+				Project:     "test-project",
+				Location:    "eu",
+				HTTPClient:  upstream.Client(),
+				HTTPOptions: genai.HTTPOptions{BaseURL: upstream.URL},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got, err := NewVertexTranscriber(client).Transcribe(t.Context(), "audio/webm", sample)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("err = %v, wantErr = %v", err, tt.wantErr)
+			}
+			if !strings.HasSuffix(reqPath, "/models/"+dictationModel+":generateContent") {
+				t.Errorf("request path = %q, want suffix /models/%s:generateContent", reqPath, dictationModel)
+			}
+			genCfg, _ := reqPayload["generationConfig"].(map[string]any)
+			audioCfg, _ := genCfg["audioTranscriptionConfig"].(map[string]any)
+			if audioCfg["mode"] != "SMART" {
+				t.Errorf("audioTranscriptionConfig.mode = %v, want SMART", audioCfg["mode"])
+			}
+			langs, _ := audioCfg["languageCodes"].([]any)
+			if !slices.Equal(langs, []any{"ru-RU"}) {
+				t.Errorf("languageCodes = %v, want [ru-RU]", langs)
+			}
+			vocab, _ := audioCfg["customVocabulary"].([]any)
+			if !slices.Contains(vocab, any("Two Pointers")) || !slices.Contains(vocab, any("heapq")) {
+				t.Errorf("customVocabulary missing expected terms: %v", vocab)
+			}
+			contents, _ := reqPayload["contents"].([]any)
+			first, _ := contents[0].(map[string]any)
+			parts, _ := first["parts"].([]any)
+			inline, _ := parts[0].(map[string]any)["inlineData"].(map[string]any)
+			if inline["mimeType"] != "audio/webm" {
+				t.Errorf("inlineData.mimeType = %v, want audio/webm", inline["mimeType"])
+			}
+			if !tt.wantErr && got != tt.wantText {
+				t.Errorf("got = %q, want %q", got, tt.wantText)
+			}
 		})
 	}
 }

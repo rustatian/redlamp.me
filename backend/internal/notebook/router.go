@@ -3,7 +3,7 @@ package notebook
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
@@ -48,7 +48,7 @@ type Server struct {
 	thinkingEvery time.Duration
 	// transcriber is nil when the server has no speech service. A dictation then gets the 503 dictation_unavailable error.
 	transcriber Transcriber
-	// assets answers the paths outside the notebook and the notebook assets. It is nil behind CloudFront, which sends these paths to S3.
+	// assets answers paths outside /leetcode and /leetcode/assets/*. It is nil in unit tests without built assets.
 	assets http.Handler
 }
 
@@ -56,7 +56,6 @@ type Server struct {
 type Config struct {
 	DB *pgxpool.Pool
 	// PublicOrigin is the Origin header that the browser sends from the site, for example https://redlamp.me.
-	// Behind CloudFront the request host is the host of the function URL, so the origin check of a write uses this value.
 	PublicOrigin string
 	// Accounts is the LEETCODE_ACCOUNTS secret: the JSON of the two accounts.
 	Accounts string
@@ -100,7 +99,7 @@ func New(cfg Config) (*Server, error) {
 		s.cookieName = localCookie
 	}
 	if s.accounts, err = parseAccounts(cfg.Accounts); err != nil {
-		log.Printf("the accounts secret is not valid, so sign-in is not available: %v", err)
+		slog.Warn("the accounts secret is not valid, so sign-in is not available", "err", err)
 	}
 	return s, nil
 }
@@ -114,7 +113,7 @@ var notebookPage = regexp.MustCompile(`^/leetcode(?:/(?:problems|homework)(?:/[a
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
-	// CloudFront sends the asset paths and the public site to S3.
+	// Route public site pages and bundled notebook assets to the static handler.
 	if !isNotebookPath(path) || strings.HasPrefix(path, "/leetcode/assets/") {
 		if s.assets != nil {
 			s.assets.ServeHTTP(w, r)

@@ -9,8 +9,8 @@ import (
 
 const publicOrigin = "https://redlamp.me"
 
-// Behind CloudFront the request host is the host of the function URL.
-const functionURL = "https://abc123.lambda-url.eu-central-1.on.aws"
+// serviceURL is the direct Cloud Run service origin tested against publicOrigin.
+const serviceURL = "https://redlamp-api.europe-west4.run.app"
 
 func TestNew(t *testing.T) {
 	tests := []struct {
@@ -71,7 +71,7 @@ func TestRoutesWithoutSession(t *testing.T) {
 		{name: "cross-origin write", method: "POST", path: "/leetcode/api/session", origin: "https://other.example", wantStatus: 403, wantType: "application/json", wantBody: forbidden},
 		{name: "write with the null origin", method: "POST", path: "/leetcode/api/session", origin: "null", wantStatus: 403, wantType: "application/json", wantBody: forbidden},
 		{name: "write without an origin", method: "POST", path: "/leetcode/api/session", wantStatus: 403, wantType: "application/json", wantBody: forbidden},
-		{name: "write with the origin of the function URL", method: "POST", path: "/leetcode/api/session", origin: functionURL, wantStatus: 403, wantType: "application/json", wantBody: forbidden},
+		{name: "write with the direct Cloud Run service origin", method: "POST", path: "/leetcode/api/session", origin: serviceURL, wantStatus: 403, wantType: "application/json", wantBody: forbidden},
 		{name: "cross-origin write to the login page", method: "POST", path: "/leetcode/login", origin: "https://other.example", wantStatus: 403, wantType: "application/json", wantBody: forbidden},
 		{name: "write from the public origin passes the origin check", method: "POST", path: "/leetcode/api/problems", origin: publicOrigin, wantStatus: 401, wantType: "application/json", wantBody: unauthorized},
 		{name: "write to the login page", method: "POST", path: "/leetcode/login", origin: publicOrigin, wantStatus: 405, wantType: "application/json", wantAllow: "GET, HEAD", wantBody: notAllowed},
@@ -85,7 +85,7 @@ func TestRoutesWithoutSession(t *testing.T) {
 	s := newServer(t, nil)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := httptest.NewRequest(tt.method, functionURL+tt.path, nil)
+			r := httptest.NewRequest(tt.method, serviceURL+tt.path, nil)
 			if tt.origin != "" {
 				r.Header.Set("Origin", tt.origin)
 			}
@@ -194,7 +194,7 @@ func TestRoutesWithSession(t *testing.T) {
 	}
 }
 
-// CloudFront sends the asset paths and the public site to S3. A local server answers them with its assets handler.
+// StaticHandler answers asset paths and the public site when Assets is configured.
 func TestAssets(t *testing.T) {
 	assets := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("file " + r.URL.Path)) })
 	tests := []struct {

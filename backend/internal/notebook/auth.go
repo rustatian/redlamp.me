@@ -9,7 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -218,17 +220,34 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) error {
 	return writeJSON(w, r, http.StatusOK, SessionUser{Role: role, Username: username})
 }
 
-// source returns the address of the viewer without the source port. CloudFront sends the header in the form 198.51.100.10:46532.
-// https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/adding-cloudfront-headers.html
+// source returns the client IP for login rate limiting.
+// Cloud Run's frontend proxy appends the verified peer IP to the rightmost end of X-Forwarded-For, so reading from right to left prevents header spoofing.
 func source(r *http.Request) string {
-	address := r.Header.Get("CloudFront-Viewer-Address")
-	if address == "" {
-		return "local"
+	for _, header := range slices.Backward(r.Header.Values("X-Forwarded-For")) {
+		for _, part := range slices.Backward(strings.Split(header, ",")) {
+			if addr, ok := parseAddr(part); ok {
+				return addr.String()
+			}
+		}
 	}
-	if i := strings.LastIndexByte(address, ':'); i >= 0 {
-		return address[:i]
+	if addr, ok := parseAddr(r.RemoteAddr); ok {
+		return addr.String()
 	}
-	return address
+	return "local"
+}
+
+func parseAddr(value string) (netip.Addr, bool) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return netip.Addr{}, false
+	}
+	if addr, err := netip.ParseAddr(value); err == nil {
+		return addr.Unmap(), true
+	}
+	if ap, err := netip.ParseAddrPort(value); err == nil {
+		return ap.Addr().Unmap(), true
+	}
+	return netip.Addr{}, false
 }
 
 const (

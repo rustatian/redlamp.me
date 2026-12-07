@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { test, expect, signIn, addMessages } from './fixtures';
 import type { Page, Route } from '@playwright/test';
 import type { TutorEvent } from '../shared/leetcode';
@@ -18,13 +17,11 @@ const onSend = (page: Page, handler: (route: Route) => Promise<void>) => page.ro
 const messages = (page: Page) => page.getByRole('dialog', { name: 'ИИ-репетитор' }).getByRole('list', { name: 'Сообщения' }).locator(':scope > li');
 
 test('streams an answer, then shows the stored turn', async ({ page, notebook, db }) => {
-	let body: unknown, hash: string | undefined, bodyHash: string | undefined, sent = false, release!: () => void;
+	let body: unknown, sent = false, release!: () => void;
 	const held = new Promise<void>(resolve => { release = resolve; });
 	await page.route(url => url.pathname === '/leetcode/api/tutor/messages', async route => {
 		if (route.request().method() !== 'POST') { if (sent) await held; return route.fallback(); }
 		body = route.request().postDataJSON(); sent = true;
-		hash = await route.request().headerValue('x-amz-content-sha256') ?? undefined;
-		bodyHash = createHash('sha256').update(route.request().postDataBuffer()!).digest('hex');
 		await addMessages(db, 'problem', notebook.problem.id, [{ author: 'student', body: 'Where do I start?' }, { author: 'assistant', body: 'Look at the smallest input.' }]);
 		await route.fulfill({ contentType: 'text/event-stream', body: sse({ delta: 'Look at the ' }, { delta: 'smallest input.' }, { done: true }) });
 	});
@@ -51,7 +48,6 @@ test('streams an answer, then shows the stored turn', async ({ page, notebook, d
 	await expect(input).toHaveValue('');
 	await expect(input).toBeFocused();
 	expect(body).toEqual({ kind: 'problem', id: notebook.problem.id, message: 'Where do I start?', quote: null });
-	expect(hash).toBe(bodyHash);
 });
 
 const flushes = [

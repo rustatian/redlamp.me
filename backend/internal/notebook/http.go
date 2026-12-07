@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
+	"log/slog"
 	"math"
 	"net/http"
 	"net/url"
@@ -212,9 +212,9 @@ func send(w http.ResponseWriter, r *http.Request, status int, body []byte) {
 
 // writeError writes err as the error JSON of the notebook. An error that is not an HTTPError is logged and gives 503.
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
-	var failure *HTTPError
-	if !errors.As(err, &failure) {
-		log.Printf("notebook request failed: %s %s: %v", r.Method, r.URL.Path, err)
+	failure, ok := errors.AsType[*HTTPError](err)
+	if !ok {
+		slog.Error("notebook request failed", "method", r.Method, "path", r.URL.Path, "err", err)
 		failure = &HTTPError{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: "Тетрадь недоступна. Сохраните работу и попробуйте снова."}
 	}
 	message := failure.Message
