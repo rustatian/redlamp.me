@@ -59,7 +59,7 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 			execFileSync(`${bin}/migrate`, ['-database-url', url], { stdio: 'pipe' });
 			const env: Record<string, string | undefined> = { ...process.env, PUBLIC_ORIGIN: origin, LEETCODE_ACCOUNTS: accounts, HTTPS_PROXY: 'http://127.0.0.1:9' };
 			// Without VERTEX_PROJECT the server has no tutor client. The proxy on the discard port refuses each request to leetcode.com.
-			for (const name of ['VERTEX_PROJECT', 'VERTEX_LOCATION', 'VERTEX_WIF_PROVIDER', 'VERTEX_SERVICE_ACCOUNT', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS']) delete env[name];
+			for (const name of ['VERTEX_PROJECT', 'VERTEX_LOCATION', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS']) delete env[name];
 			const api = spawn(`${bin}/api`, ['-listen', `127.0.0.1:${port}`, '-database-url', url, '-assets', 'dist'], { env, stdio: ['ignore', 'ignore', 'pipe'] }), exited = once(api, 'exit');
 			api.stderr.setEncoding('utf8').on('data', (chunk: string) => { log += chunk; });
 			try {

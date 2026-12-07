@@ -57,7 +57,7 @@ func TestEachShellResponseHasANewNonce(t *testing.T) {
 	s := newServer(t, nil)
 	read := func() string {
 		w := httptest.NewRecorder()
-		s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, functionURL+"/leetcode/login", nil))
+		s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, serviceURL+"/leetcode/login", nil))
 		match := cspNonce.FindStringSubmatch(w.Header().Get("Content-Security-Policy"))
 		if match == nil {
 			t.Fatalf("Content-Security-Policy = %q, want a style nonce", w.Header().Get("Content-Security-Policy"))

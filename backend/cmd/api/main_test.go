@@ -1,99 +1,166 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
-// A secret comes from its variable. The variable wins over the Parameter Store name, so a local server needs no AWS access.
-// Without the variable, the secret is the decrypted SecureString parameter. A parameter that the function cannot read gives an empty secret.
-func TestSecret(t *testing.T) {
-	// Test credentials and empty AWS files keep the profiles of the developer and the instance metadata service out of the test.
-	t.Setenv("AWS_ACCESS_KEY_ID", "test-key")
-	t.Setenv("AWS_SECRET_ACCESS_KEY", "test-secret")
-	t.Setenv("AWS_REGION", "us-east-1")
-	t.Setenv("AWS_CONFIG_FILE", os.DevNull)
-	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", os.DevNull)
-	t.Setenv("AWS_PROFILE", "")
-	tests := []struct {
-		name      string
-		value     string
-		parameter string
-		status    int
-		response  string
-		want      string
-		// requests is the number of requests to Parameter Store.
-		requests int32
-	}{
-		{name: "value of the variable", value: "local-secret", want: "local-secret"},
-		{name: "variable and parameter name", value: "local-secret", parameter: "/redlamp/test", want: "local-secret"},
-		{name: "value of the parameter", parameter: "/redlamp/test", status: http.StatusOK, response: `{"Parameter":{"Value":"stored-secret"}}`, want: "stored-secret", requests: 1},
-		{name: "parameter that does not exist", parameter: "/redlamp/missing", status: http.StatusBadRequest, response: `{"__type":"ParameterNotFound"}`, want: "", requests: 1},
-		{name: "role without access", parameter: "/redlamp/test", status: http.StatusBadRequest, response: `{"__type":"AccessDeniedException"}`, want: "", requests: 1},
+func TestVertexClient(t *testing.T) {
+	credsFile := filepath.Join(t.TempDir(), "adc.json")
+	if err := os.WriteFile(credsFile, []byte(`{"type":"authorized_user","client_id":"id","client_secret":"secret","refresh_token":"tok"}`), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// The fake of Parameter Store answers GetParameter of the AWS JSON 1.1 protocol.
-			var requests atomic.Int32
-			fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				requests.Add(1)
-				var input struct {
-					Name           string
-					WithDecryption bool
-				}
-				err := json.NewDecoder(r.Body).Decode(&input)
-				if target := r.Header.Get("X-Amz-Target"); err != nil || target != "AmazonSSM.GetParameter" || input.Name != tt.parameter || !input.WithDecryption {
-					t.Errorf("request %s %+v (%v), want AmazonSSM.GetParameter of %q with decryption", target, input, err, tt.parameter)
-				}
-				w.Header().Set("Content-Type", "application/x-amz-json-1.1")
-				w.WriteHeader(tt.status)
-				_, _ = w.Write([]byte(tt.response))
-			}))
-			t.Cleanup(fake.Close)
-			t.Setenv("AWS_ENDPOINT_URL_SSM", fake.URL)
-			t.Setenv("REDLAMP_TEST_SECRET", tt.value)
-			t.Setenv("REDLAMP_TEST_SECRET_PARAMETER", tt.parameter)
-			if got := secret(t.Context(), "REDLAMP_TEST_SECRET"); got != tt.want {
-				t.Errorf("secret = %q, want %q", got, tt.want)
-			}
-			if got := requests.Load(); got != tt.requests {
-				t.Errorf("%d requests to Parameter Store, want %d", got, tt.requests)
-			}
-		})
-	}
-}
-
-// tutorClient builds a Vertex AI client from VERTEX_* variables, or returns nil when the project or WIF pair is not set.
-func TestTutorClient(t *testing.T) {
 	tests := []struct {
-		name           string
-		project        string
-		location       string
-		wifProvider    string
-		serviceAccount string
-		wantClient     bool
+		name         string
+		project      string
+		location     string
+		credsPath    string
+		wantClient   bool
+		wantLocation string
 	}{
-		{name: "no project", wantClient: false},
-		{name: "wif provider without service account", project: "rustatian", location: "eu", wifProvider: "projects/1/locations/global/workloadIdentityPools/p/providers/aws-iam", wantClient: false},
-		{name: "service account without wif provider", project: "rustatian", location: "eu", serviceAccount: "redlamp-tutor@rustatian.iam.gserviceaccount.com", wantClient: false},
-		{name: "wif credentials with explicit location", project: "rustatian", location: "eu", wifProvider: "projects/1/locations/global/workloadIdentityPools/p/providers/aws-iam", serviceAccount: "redlamp-tutor@rustatian.iam.gserviceaccount.com", wantClient: true},
-		{name: "wif credentials with default location", project: "rustatian", wifProvider: "projects/1/locations/global/workloadIdentityPools/p/providers/aws-iam", serviceAccount: "redlamp-tutor@rustatian.iam.gserviceaccount.com", wantClient: true},
+		{name: "empty project returns nil", project: "", credsPath: credsFile, wantClient: false},
+		{name: "invalid ADC returns nil", project: "redlamp-me", location: "eu", credsPath: os.DevNull, wantClient: false},
+		{name: "default location is eu", project: "redlamp-me", credsPath: credsFile, wantClient: true, wantLocation: "eu"},
+		{name: "explicit location", project: "redlamp-me", location: "us-central1", credsPath: credsFile, wantClient: true, wantLocation: "us-central1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("VERTEX_PROJECT", tt.project)
 			t.Setenv("VERTEX_LOCATION", tt.location)
-			t.Setenv("VERTEX_WIF_PROVIDER", tt.wifProvider)
-			t.Setenv("VERTEX_SERVICE_ACCOUNT", tt.serviceAccount)
-			t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", os.DevNull)
-			got := tutorClient(t.Context())
+			t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", tt.credsPath)
+			got := vertexClient(t.Context())
 			if (got != nil) != tt.wantClient {
-				t.Errorf("tutorClient != nil is %v, want %v", got != nil, tt.wantClient)
+				t.Fatalf("vertexClient != nil is %v, want %v", got != nil, tt.wantClient)
+			}
+			if got == nil {
+				return
+			}
+			cfg := got.ClientConfig()
+			if cfg.Project != tt.project || cfg.Location != tt.wantLocation {
+				t.Errorf("ClientConfig = (%q, %q), want (%q, %q)", cfg.Project, cfg.Location, tt.project, tt.wantLocation)
 			}
 		})
+	}
+}
+
+func TestHealthAndReadyHandlers(t *testing.T) {
+	tests := []struct {
+		name         string
+		method       string
+		host         string
+		path         string
+		failPings    int
+		wantStatus   int
+		wantBody     string
+		wantLocation string
+		wantCalls    int32
+	}{
+		{name: "healthz GET succeeds on canonical host", method: http.MethodGet, host: "redlamp.me", path: "/healthz", wantStatus: http.StatusOK, wantBody: "ok\n"},
+		{name: "healthz HEAD succeeds without body", method: http.MethodHead, host: "redlamp.me", path: "/healthz", wantStatus: http.StatusOK, wantBody: ""},
+		{name: "healthz bypasses www redirect", method: http.MethodGet, host: "www.redlamp.me", path: "/healthz", wantStatus: http.StatusOK, wantBody: "ok\n"},
+		{name: "healthz rejects POST", method: http.MethodPost, host: "redlamp.me", path: "/healthz", wantStatus: http.StatusMethodNotAllowed, wantBody: "method not allowed\n"},
+		{name: "readyz succeeds on healthy db", method: http.MethodGet, host: "redlamp.me", path: "/readyz", failPings: 0, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 1},
+		{name: "readyz bypasses www redirect", method: http.MethodGet, host: "www.redlamp.me", path: "/readyz", failPings: 0, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 1},
+		{name: "readyz retries transient failure", method: http.MethodGet, host: "redlamp.me", path: "/readyz", failPings: 2, wantStatus: http.StatusOK, wantBody: "ok\n", wantCalls: 3},
+		{name: "readyz returns 503 after retries fail", method: http.MethodGet, host: "redlamp.me", path: "/readyz", failPings: 5, wantStatus: http.StatusServiceUnavailable, wantBody: "unavailable\n", wantCalls: 3},
+		{name: "readyz HEAD returns 503 without body", method: http.MethodHead, host: "redlamp.me", path: "/readyz", failPings: 5, wantStatus: http.StatusServiceUnavailable, wantBody: "", wantCalls: 3},
+		{name: "readyz rejects POST", method: http.MethodPost, host: "redlamp.me", path: "/readyz", wantStatus: http.StatusMethodNotAllowed, wantBody: "method not allowed\n"},
+		{name: "non-probe www path still redirects", method: http.MethodGet, host: "www.redlamp.me", path: "/leetcode/login", wantStatus: http.StatusFound, wantLocation: "https://redlamp.me/leetcode/login"},
+		{name: "non-probe path reaches app", method: http.MethodGet, host: "redlamp.me", path: "/leetcode/login", wantStatus: http.StatusOK, wantBody: "app"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var calls atomic.Int32
+			ready := func(context.Context) error {
+				if int(calls.Add(1)) <= tt.failPings {
+					return errors.New("dial tcp: connection refused")
+				}
+				return nil
+			}
+			app := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte("app"))
+			})
+			h := newHandler(ready, "https://redlamp.me", app)
+			r := httptest.NewRequest(tt.method, "https://"+tt.host+tt.path, nil)
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+
+			if w.Code != tt.wantStatus {
+				t.Errorf("status = %d, want %d; body %q", w.Code, tt.wantStatus, w.Body.String())
+			}
+			if tt.wantLocation != "" {
+				if got := w.Header().Get("Location"); got != tt.wantLocation {
+					t.Errorf("Location = %q, want %q", got, tt.wantLocation)
+				}
+			} else if got := w.Body.String(); got != tt.wantBody {
+				t.Errorf("body = %q, want %q", got, tt.wantBody)
+			}
+			if got := calls.Load(); got != tt.wantCalls {
+				t.Errorf("ready calls = %d, want %d", got, tt.wantCalls)
+			}
+		})
+	}
+}
+
+func TestCloudLogAttr(t *testing.T) {
+	tests := []struct {
+		name         string
+		level        slog.Level
+		msg          string
+		wantSeverity string
+	}{
+		{name: "info", level: slog.LevelInfo, msg: "listening", wantSeverity: "INFO"},
+		{name: "warn maps to WARNING", level: slog.LevelWarn, msg: "slow db", wantSeverity: "WARNING"},
+		{name: "error", level: slog.LevelError, msg: "notebook request failed", wantSeverity: "ERROR"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{ReplaceAttr: cloudLogAttr}))
+			logger.Log(t.Context(), tt.level, tt.msg)
+
+			var entry map[string]any
+			if err := json.Unmarshal(buf.Bytes(), &entry); err != nil {
+				t.Fatal(err)
+			}
+			if entry["severity"] != tt.wantSeverity {
+				t.Errorf("severity = %v, want %q", entry["severity"], tt.wantSeverity)
+			}
+			if entry["message"] != tt.msg {
+				t.Errorf("message = %v, want %q", entry["message"], tt.msg)
+			}
+			if _, ok := entry["level"]; ok {
+				t.Errorf("unexpected legacy level field in %v", entry)
+			}
+			if _, ok := entry["msg"]; ok {
+				t.Errorf("unexpected legacy msg field in %v", entry)
+			}
+		})
+	}
+}
+
+func TestPingWithRetryStopsOnCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	var calls atomic.Int32
+	err := pingWithRetry(ctx, func(context.Context) error {
+		calls.Add(1)
+		cancel()
+		return errors.New("still starting")
+	}, 5, time.Second)
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	if calls.Load() != 1 {
+		t.Errorf("calls = %d, want 1", calls.Load())
 	}
 }

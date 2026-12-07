@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, signIn } from './fixtures';
 
@@ -20,15 +19,6 @@ test('keeps edits made during a pending save', async ({ page, notebook }) => {
 	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveText('Сохранено');
 	await page.reload();
 	await expect(page.getByLabel('Основная идея', { exact: true })).toHaveValue('Updated explanation');
-});
-
-// CloudFront signs the request to the function URL with the SHA-256 of the body that the client sends. The hash is of the UTF-8 bytes.
-test('sends the SHA-256 of the body with a draft save', async ({ page, notebook }) => {
-	const save = page.waitForRequest(request => request.method() === 'PUT' && new URL(request.url()).pathname.endsWith(`/attempts/${notebook.attempt.id}`));
-	await page.getByLabel('Основная идея', { exact: true }).fill('Хеш тела запроса.');
-	const request = await save;
-	expect(await request.headerValue('content-type')).toBe('application/json');
-	expect(await request.headerValue('x-amz-content-sha256')).toBe(createHash('sha256').update(request.postDataBuffer()!).digest('hex'));
 });
 
 test('recovers after a failed save and reload', async ({ page, notebook }) => {

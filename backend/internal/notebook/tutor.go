@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"slices"
@@ -505,8 +505,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 		}
 		_ = http.NewResponseController(w).Flush()
 	}
-	// CloudFront closes an origin response that is silent for the time of OriginReadTimeout in infra/edge.yaml, and the model can think longer before the first text.
-	// https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html
+	// Emit periodic thinking events before the first model token arrives.
 	timer := time.NewTimer(s.thinkingEvery)
 	defer timer.Stop()
 	for running := true; running; {
@@ -528,7 +527,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	var failure *HTTPError
-	var upstream genai.APIError
+	upstream, isAPI := errors.AsType[genai.APIError](answer.err)
 	switch {
 	case answer.err == nil && answer.finish == genai.FinishReasonStop && answer.blocked == "":
 		// A turn is the question and its complete answer.
@@ -544,9 +543,9 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 			send(tutorEvent{Done: true})
 			return nil
 		}
-		log.Printf("tutor turn is not stored: %v", err)
+		slog.Error("tutor turn is not stored", "err", err)
 		failure = tutorInterrupted()
-	case errors.As(answer.err, &upstream), answer.err != nil && !answer.opened:
+	case isAPI, answer.err != nil && !answer.opened:
 		failure = tutorFailure(answer.err)
 	case answer.blocked != "" || isTutorRefusal(answer.finish):
 		failure = &HTTPError{Status: http.StatusBadGateway, Code: "ai_refused", Message: "ИИ-репетитор не может ответить на это сообщение. Измените вопрос и отправьте его снова."}
@@ -554,7 +553,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 		// The stream ended before the end of the message, or the answer reached the token limit.
 		failure = tutorInterrupted()
 	}
-	log.Printf("tutor answer failed: code %s, finish %q, blocked %q, status %q", failure.Code, answer.finish, answer.blocked, upstream.Status)
+	slog.Error("tutor answer failed", "code", failure.Code, "finish", answer.finish, "blocked", answer.blocked, "status", upstream.Status)
 	if !started {
 		return failure
 	}

@@ -2,20 +2,85 @@ package notebook
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"mime"
 	"net/http"
 	"strings"
+	"time"
+
+	"google.golang.org/genai"
 )
 
-// Transcriber changes the speech of a recording to text.
+// Transcriber turns speech audio into text.
 type Transcriber interface {
-	// Transcribe returns the text of Russian speech. pcm is mono audio at 16 kHz with signed 16-bit little-endian samples. Silence gives no text.
-	Transcribe(ctx context.Context, pcm []byte) (string, error)
+	// Transcribe returns the text of Russian speech in audio of mimeType. Silence returns empty text.
+	Transcribe(ctx context.Context, mimeType string, audio []byte) (string, error)
 }
 
-// maxDictationBytes is two minutes of mono audio at 16 kHz with samples of two bytes.
-const maxDictationBytes = 2 * 60 * 16_000 * 2
+const (
+	// maxDictationBytes caps uploads at 2 MiB (~100 s of 32 kbps Opus/WebM is ~400 KB).
+	maxDictationBytes = 2 * 1024 * 1024
+	dictationModel    = "gemini-3.5-transcribe"
+	dictationTimeout  = 30 * time.Second
+)
+
+var dictationVocabulary = func() []string {
+	terms := []string{
+		"LeetCode", "Codeforces", "Python", "heapq", "deque", "bisect",
+		"defaultdict", "Counter", "BFS", "DFS", "O(n)", "O(log n)", "O(n log n)", "инвариант",
+	}
+	seen := make(map[string]struct{}, len(terms)+len(topicAliases))
+	vocab := make([]string, 0, len(terms)+len(topicAliases))
+	add := func(term string) {
+		if _, ok := seen[term]; !ok {
+			seen[term] = struct{}{}
+			vocab = append(vocab, term)
+		}
+	}
+	for _, term := range terms {
+		add(term)
+	}
+	for _, topic := range topicAliases {
+		add(topic.name)
+	}
+	return vocab
+}()
+
+// VertexTranscriber transcribes audio recordings through Vertex AI.
+type VertexTranscriber struct {
+	client *genai.Client
+}
+
+// NewVertexTranscriber returns a Transcriber backed by Vertex AI.
+func NewVertexTranscriber(client *genai.Client) *VertexTranscriber {
+	return &VertexTranscriber{client: client}
+}
+
+// Transcribe sends audio of mimeType to Vertex AI gemini-3.5-transcribe with Russian hints and domain vocabulary.
+func (v *VertexTranscriber) Transcribe(ctx context.Context, mimeType string, audio []byte) (string, error) {
+	callCtx, cancel := context.WithTimeout(ctx, dictationTimeout)
+	defer cancel()
+
+	contents := []*genai.Content{{
+		Role:  genai.RoleUser,
+		Parts: []*genai.Part{genai.NewPartFromBytes(audio, mimeType)},
+	}}
+	config := &genai.GenerateContentConfig{
+		AudioTranscriptionConfig: &genai.AudioTranscriptionConfig{
+			Mode:             genai.AudioTranscriptionConfigModeSmart,
+			LanguageCodes:    []string{"ru-RU"},
+			CustomVocabulary: dictationVocabulary,
+		},
+	}
+	resp, err := v.client.Models.GenerateContent(callCtx, dictationModel, contents, config)
+	if err != nil {
+		return "", err
+	}
+	if resp == nil {
+		return "", nil
+	}
+	return strings.TrimSpace(resp.Text()), nil
+}
 
 func (s *Server) handleDictation(w http.ResponseWriter, r *http.Request, user *SessionUser) (bool, error) {
 	if r.URL.Path != "/leetcode/api/dictation" {
@@ -32,24 +97,24 @@ func (s *Server) dictation(w http.ResponseWriter, r *http.Request, user *Session
 	if err := requireRole(user, "student"); err != nil {
 		return err
 	}
-	if kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); kind != "application/octet-stream" {
+	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if kind != "audio/webm" {
 		return invalid("Проверьте поля запроса.")
 	}
 	audio, err := readBody(r, maxDictationBytes)
 	if err != nil {
 		return err
 	}
-	// A recording has one sample or more, and a sample has two bytes.
-	if len(audio) == 0 || len(audio)%2 != 0 {
+	if len(audio) == 0 {
 		return invalid("Проверьте поля запроса.")
 	}
 	unavailable := &HTTPError{Status: http.StatusServiceUnavailable, Code: "dictation_unavailable", Message: "Распознавание речи сейчас недоступно. Попробуйте позже."}
 	if s.transcriber == nil {
 		return unavailable
 	}
-	text, err := s.transcriber.Transcribe(r.Context(), audio)
+	text, err := s.transcriber.Transcribe(r.Context(), kind, audio)
 	if err != nil {
-		log.Printf("dictation failed: %v", err)
+		slog.Error("dictation failed", "err", err)
 		return unavailable
 	}
 	return writeJSON(w, r, http.StatusOK, map[string]string{"text": strings.TrimSpace(text)})

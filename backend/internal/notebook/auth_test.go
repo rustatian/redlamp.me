@@ -66,9 +66,9 @@ var viewers atomic.Int64
 
 // call sends a JSON request from the public origin, as the web client does. Each call has a new viewer address.
 func call(s *Server, method, path, body, cookie string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(method, functionURL+path, strings.NewReader(body))
+	r := httptest.NewRequest(method, serviceURL+path, strings.NewReader(body))
 	n := viewers.Add(1)
-	r.Header.Set("CloudFront-Viewer-Address", fmt.Sprintf("198.51.%d.%d:46532", n/256%256, n%256))
+	r.Header.Set("X-Forwarded-For", fmt.Sprintf("198.51.%d.%d", n/256%256, n%256))
 	r.Header.Set("Origin", publicOrigin)
 	r.Header.Set("Content-Type", "application/json")
 	if cookie != "" {
@@ -127,7 +127,7 @@ func TestSignIn(t *testing.T) {
 			ctx := context.Background()
 			pool := database(t)
 			s := newServer(t, pool)
-			r := httptest.NewRequest(http.MethodPost, functionURL+"/leetcode/api/session", strings.NewReader(tt.body))
+			r := httptest.NewRequest(http.MethodPost, serviceURL+"/leetcode/api/session", strings.NewReader(tt.body))
 			r.Header.Set("Origin", tt.origin)
 			r.Header.Set("Content-Type", tt.contentType)
 			w := httptest.NewRecorder()
@@ -341,37 +341,106 @@ func TestLimiterDropsOldSources(t *testing.T) {
 func TestLoginLimit(t *testing.T) {
 	const limited = `{"error":{"code":"rate_limited","message":"Слишком много попыток входа. Попробуйте снова через минуту."}}`
 	tests := []struct {
-		name    string
-		address func(attempt int) string
-		other   string
+		name  string
+		setup func(r *http.Request, attempt int, other bool)
 	}{
-		{name: "IPv4 viewer with a new port for each attempt", address: func(attempt int) string { return fmt.Sprintf("192.0.2.10:%d", 40000+attempt) }, other: "192.0.2.11:40000"},
-		{name: "viewer address with colons and a new port for each attempt", address: func(attempt int) string { return fmt.Sprintf("2001:db8::10:%d", 40000+attempt) }, other: "2001:db8::11:40000"},
-		{name: "request without the viewer header", address: func(int) string { return "" }, other: "192.0.2.12:40000"},
+		{
+			name: "IPv4 viewer in X-Forwarded-For",
+			setup: func(r *http.Request, _ int, other bool) {
+				if other {
+					r.Header.Set("X-Forwarded-For", "192.0.2.11")
+				} else {
+					r.Header.Set("X-Forwarded-For", "192.0.2.10")
+				}
+			},
+		},
+		{
+			name: "spoofed leftmost IP in X-Forwarded-For cannot bypass the rightmost peer IP",
+			setup: func(r *http.Request, attempt int, other bool) {
+				if other {
+					r.Header.Set("X-Forwarded-For", "203.0.113.1, 192.0.2.11")
+				} else {
+					r.Header.Set("X-Forwarded-For", fmt.Sprintf("203.0.113.%d, 192.0.2.10", attempt+1))
+				}
+			},
+		},
+		{
+			name: "IPv6 addresses canonicalize to one bucket",
+			setup: func(r *http.Request, attempt int, other bool) {
+				if other {
+					r.Header.Set("X-Forwarded-For", "2001:db8::11")
+				} else if attempt%2 == 0 {
+					r.Header.Set("X-Forwarded-For", "2001:0db8::10")
+				} else {
+					r.Header.Set("X-Forwarded-For", "2001:db8::10")
+				}
+			},
+		},
+		{
+			name: "multiple X-Forwarded-For headers use the rightmost header",
+			setup: func(r *http.Request, attempt int, other bool) {
+				r.Header.Add("X-Forwarded-For", fmt.Sprintf("203.0.113.%d", attempt+1))
+				if other {
+					r.Header.Add("X-Forwarded-For", "192.0.2.11")
+				} else {
+					r.Header.Add("X-Forwarded-For", "192.0.2.10")
+				}
+			},
+		},
+		{
+			name: "IPv4-mapped IPv6 unmaps to the IPv4 bucket",
+			setup: func(r *http.Request, attempt int, other bool) {
+				if other {
+					r.Header.Set("X-Forwarded-For", "192.0.2.11")
+				} else if attempt%2 == 0 {
+					r.Header.Set("X-Forwarded-For", "::ffff:192.0.2.10")
+				} else {
+					r.Header.Set("X-Forwarded-For", "192.0.2.10")
+				}
+			},
+		},
+		{
+			name: "missing X-Forwarded-For falls back to RemoteAddr host",
+			setup: func(r *http.Request, attempt int, other bool) {
+				if other {
+					r.RemoteAddr = "192.0.2.12:40000"
+				} else {
+					r.RemoteAddr = fmt.Sprintf("192.0.2.10:%d", 40000+attempt)
+				}
+			},
+		},
+		{
+			name: "missing X-Forwarded-For and RemoteAddr shares local bucket",
+			setup: func(r *http.Request, _ int, other bool) {
+				if other {
+					r.Header.Set("X-Forwarded-For", "192.0.2.13")
+				} else {
+					r.RemoteAddr = ""
+				}
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newServer(t, nil)
-			attempt := func(address string) *httptest.ResponseRecorder {
-				r := httptest.NewRequest(http.MethodPost, functionURL+"/leetcode/api/session", strings.NewReader(`{"username":"unknown","password":"wrong"}`))
+			attempt := func(n int, other bool) *httptest.ResponseRecorder {
+				r := httptest.NewRequest(http.MethodPost, serviceURL+"/leetcode/api/session", strings.NewReader(`{"username":"unknown","password":"wrong"}`))
 				r.Header.Set("Origin", publicOrigin)
 				r.Header.Set("Content-Type", "application/json")
-				if address != "" {
-					r.Header.Set("CloudFront-Viewer-Address", address)
-				}
+				tt.setup(r, n, other)
 				w := httptest.NewRecorder()
 				s.ServeHTTP(w, r)
 				return w
 			}
 			for i := range 10 {
-				if w := attempt(tt.address(i)); w.Code != 401 {
+				if w := attempt(i, false); w.Code != 401 {
 					t.Fatalf("attempt %d: status %d, want 401", i+1, w.Code)
 				}
 			}
-			if w := attempt(tt.address(10)); w.Code != 429 || w.Body.String() != limited {
+			if w := attempt(10, false); w.Code != 429 || w.Body.String() != limited {
 				t.Errorf("attempt 11: status %d, body %s; want 429 %s", w.Code, w.Body.String(), limited)
 			}
-			if w := attempt(tt.other); w.Code != 401 {
+			if w := attempt(0, true); w.Code != 401 {
 				t.Errorf("attempt from another source: status %d, want 401", w.Code)
 			}
 		})
@@ -396,7 +465,7 @@ func TestSessionCookieOfTheOrigin(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := serverWith(t, database(t), tt.origin, testAccounts)
-			r := httptest.NewRequest(http.MethodPost, functionURL+"/leetcode/api/session", strings.NewReader(`{"username":"student-test","password":"student-test-password-01"}`))
+			r := httptest.NewRequest(http.MethodPost, serviceURL+"/leetcode/api/session", strings.NewReader(`{"username":"student-test","password":"student-test-password-01"}`))
 			r.Header.Set("Origin", tt.origin)
 			r.Header.Set("Content-Type", "application/json")
 			w := httptest.NewRecorder()

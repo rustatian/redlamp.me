@@ -1,21 +1,20 @@
-// Command api serves the notebook. Without -listen it is the Lambda function behind the function URL.
-// With -listen it is a local HTTP server. With -assets the local server also serves the built site.
+// Command api serves the site and learning notebook over HTTP.
+// Without flags it reads PORT, SITE_DIR, CLOUDSQL_*, PUBLIC_ORIGIN, LEETCODE_ACCOUNTS, and VERTEX_* environment variables for Cloud Run.
 package main
 
 import (
 	"cmp"
 	"context"
+	"errors"
 	"flag"
-	"log"
+	"log/slog"
+	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
-	"cloud.google.com/go/auth"
-	"cloud.google.com/go/auth/credentials/externalaccount"
-	"github.com/aws/aws-lambda-go/lambdaurl"
-	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"google.golang.org/genai"
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
@@ -24,132 +23,222 @@ import (
 	"github.com/rustatian/redlamp.me/backend/internal/notebook"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/content"
 	"github.com/rustatian/redlamp.me/backend/internal/site"
-	"github.com/rustatian/redlamp.me/backend/internal/transcribe"
 )
 
+type options struct {
+	listenAddr string
+	dbURL      string
+	assetsDir  string
+}
+
 func main() {
-	listen := flag.String("listen", "", "address of a local HTTP server, for example localhost:8787")
-	url := flag.String("database-url", "", "PostgreSQL connection string, instead of Cloud SQL IAM auth")
-	assets := flag.String("assets", "", "folder of the built site for a local server, for example ../dist")
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{ReplaceAttr: cloudLogAttr})))
+
+	listen := flag.String("listen", "", "HTTP listen address, overriding PORT (default :8080)")
+	dbURL := flag.String("database-url", "", "PostgreSQL connection string, instead of Cloud SQL IAM auth")
+	assets := flag.String("assets", "", "folder of the built site, overriding SITE_DIR")
 	flag.Parse()
 
-	ctx := context.Background()
-	dbURL := cmp.Or(*url, os.Getenv("DATABASE_URL"))
-	var pool *db.Pool
-	// A server with -database-url has no speech service, so its dictation is not available.
-	var speech notebook.Transcriber
-	var err error
-	if dbURL != "" {
-		pool, err = db.OpenURL(ctx, dbURL)
-	} else {
-		cfg, cfgErr := config.LoadDefaultConfig(ctx)
-		if cfgErr != nil {
-			log.Fatal(cfgErr)
-		}
-		speech = transcribe.New(cfg)
-		pool, err = db.Open(ctx, db.Config{
-			Instance: os.Getenv("CLOUDSQL_INSTANCE"),
-			User:     os.Getenv("CLOUDSQL_USER"),
-			Database: cmp.Or(os.Getenv("CLOUDSQL_DATABASE"), "postgres"),
-		})
+	opts := options{
+		listenAddr: cmp.Or(*listen, ":"+cmp.Or(os.Getenv("PORT"), "8080")),
+		dbURL:      cmp.Or(*dbURL, os.Getenv("DATABASE_URL")),
+		assetsDir:  cmp.Or(*assets, os.Getenv("SITE_DIR")),
 	}
+	if err := run(opts); err != nil {
+		slog.Error("server stopped with error", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(opts options) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := openDatabase(ctx, opts.dbURL)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer func() { _ = pool.Close() }()
+
+	if err := pingWithRetry(ctx, pool.Ping, 5, 200*time.Millisecond); err != nil {
+		return err
+	}
+
 	var files http.Handler
-	if *assets != "" {
-		static, staticErr := site.StaticHandler(*assets)
-		if staticErr != nil {
-			log.Fatal(staticErr)
+	if opts.assetsDir != "" {
+		static, err := site.StaticHandler(opts.assetsDir)
+		if err != nil {
+			return err
 		}
 		defer func() { _ = static.Close() }()
 		files = static
 	}
-	srv, err := notebook.New(notebook.Config{DB: pool.Pool, Assets: files, PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), Accounts: secret(ctx, "LEETCODE_ACCOUNTS"), LeetCode: notebook.GraphQL{URL: "https://leetcode.com/graphql"}, Sets: content.Sets, References: content.References, Generators: content.Generators, Bank: bank.Problems, Editorials: editorials.All, Tutor: tutorClient(ctx), Transcriber: speech})
+
+	var speech notebook.Transcriber
+	ai := vertexClient(ctx)
+	if ai != nil {
+		speech = notebook.NewVertexTranscriber(ai)
+	}
+
+	publicOrigin := os.Getenv("PUBLIC_ORIGIN")
+	srv, err := notebook.New(notebook.Config{
+		DB:           pool.Pool,
+		Assets:       files,
+		PublicOrigin: publicOrigin,
+		Accounts:     os.Getenv("LEETCODE_ACCOUNTS"),
+		LeetCode:     notebook.GraphQL{URL: "https://leetcode.com/graphql"},
+		Sets:         content.Sets,
+		References:   content.References,
+		Generators:   content.Generators,
+		Bank:         bank.Problems,
+		Editorials:   editorials.All,
+		Tutor:        ai,
+		Transcriber:  speech,
+	})
 	if err != nil {
-		log.Fatalf("PUBLIC_ORIGIN: %v", err)
+		return err
 	}
-	handler := site.RedirectWWW(os.Getenv("PUBLIC_ORIGIN"), srv)
-	if *listen == "" {
-		// The function URL must have the invoke mode RESPONSE_STREAM.
-		// https://pkg.go.dev/github.com/aws/aws-lambda-go/lambdaurl#Start
-		lambdaurl.Start(handler)
-		return
+
+	ln, err := net.Listen("tcp", opts.listenAddr)
+	if err != nil {
+		return err
 	}
-	if err := pool.Ping(ctx); err != nil {
-		log.Fatalf("database: %v", err)
+
+	httpServer := &http.Server{
+		Handler:           newHandler(pool.Ping, publicOrigin, srv),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		IdleTimeout:       120 * time.Second,
 	}
-	log.Printf("listening on %s", *listen)
-	log.Fatal(http.ListenAndServe(*listen, handler))
+
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- httpServer.Serve(ln)
+	}()
+	slog.Info("listening", "addr", ln.Addr().String())
+
+	select {
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-ctx.Done():
+		slog.Info("shutting down")
+		shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		shutErr := httpServer.Shutdown(shutCtx)
+		serveErr := <-errCh
+		if errors.Is(serveErr, http.ErrServerClosed) {
+			serveErr = nil
+		}
+		return errors.Join(shutErr, serveErr)
+	}
 }
 
-// secret returns the value of the variable name, or the value of the SecureString parameter of SSM Parameter Store that the variable name_PARAMETER names.
-// The Lambda function has the parameter names. A local server has the values.
-func secret(ctx context.Context, name string) string {
-	value := os.Getenv(name)
-	if parameter := os.Getenv(name + "_PARAMETER"); value == "" && parameter != "" {
-		cfg, err := config.LoadDefaultConfig(ctx)
-		if err == nil {
-			var found *ssm.GetParameterOutput
-			if found, err = ssm.NewFromConfig(cfg).GetParameter(ctx, &ssm.GetParameterInput{Name: &parameter, WithDecryption: aws.Bool(true)}); err == nil {
-				value = aws.ToString(found.Parameter.Value)
+func openDatabase(ctx context.Context, dbURL string) (*db.Pool, error) {
+	if dbURL != "" {
+		return db.OpenURL(ctx, dbURL)
+	}
+	return db.Open(ctx, db.Config{
+		Instance: os.Getenv("CLOUDSQL_INSTANCE"),
+		User:     os.Getenv("CLOUDSQL_USER"),
+		Database: cmp.Or(os.Getenv("CLOUDSQL_DATABASE"), "postgres"),
+	})
+}
+
+// cloudLogAttr maps slog level and message keys to Google Cloud Logging structured JSON fields.
+func cloudLogAttr(groups []string, a slog.Attr) slog.Attr {
+	if len(groups) > 0 {
+		return a
+	}
+	switch a.Key {
+	case slog.LevelKey:
+		a.Key = "severity"
+		if level, ok := a.Value.Any().(slog.Level); ok && level == slog.LevelWarn {
+			a.Value = slog.StringValue("WARNING")
+		}
+	case slog.MessageKey:
+		a.Key = "message"
+	}
+	return a
+}
+
+// pingWithRetry probes the database with exponential backoff so transient Direct VPC Egress cold starts recover.
+func pingWithRetry(ctx context.Context, ping func(context.Context) error, attempts int, delay time.Duration) error {
+	var err error
+	for i := range attempts {
+		err = ping(ctx)
+		if err == nil || i == attempts-1 {
+			return err
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return err
+		case <-timer.C:
+		}
+		delay *= 2
+	}
+	return err
+}
+
+// newHandler serves Cloud Run liveness and readiness probes before canonical host redirects.
+func newHandler(ready func(context.Context) error, publicOrigin string, app http.Handler) http.Handler {
+	redirected := site.RedirectWWW(publicOrigin, app)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/healthz":
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				w.Header().Set("Allow", "GET, HEAD")
+				writeProbe(w, r, http.StatusMethodNotAllowed, "method not allowed\n")
+				return
 			}
+			writeProbe(w, r, http.StatusOK, "ok\n")
+		case "/readyz":
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				w.Header().Set("Allow", "GET, HEAD")
+				writeProbe(w, r, http.StatusMethodNotAllowed, "method not allowed\n")
+				return
+			}
+			probeCtx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			defer cancel()
+			if err := pingWithRetry(probeCtx, ready, 3, 100*time.Millisecond); err != nil {
+				slog.Error("readiness check failed", "err", err)
+				writeProbe(w, r, http.StatusServiceUnavailable, "unavailable\n")
+				return
+			}
+			writeProbe(w, r, http.StatusOK, "ok\n")
+		default:
+			redirected.ServeHTTP(w, r)
 		}
-		if err != nil {
-			log.Printf("the parameter of %s is not available: %v", name, err)
-		}
-	}
-	return value
+	})
 }
 
-// tutorClient returns the Vertex AI client for the tutor, or nil when VERTEX_PROJECT is empty or the credentials are not valid.
-// With VERTEX_WIF_PROVIDER and VERTEX_SERVICE_ACCOUNT it exchanges the AWS Lambda IAM role through Google Cloud Workload Identity Federation.
-// Without those two variables it uses Application Default Credentials for local runs.
-// https://pkg.go.dev/cloud.google.com/go/auth/credentials/externalaccount
-func tutorClient(ctx context.Context) *genai.Client {
+func writeProbe(w http.ResponseWriter, r *http.Request, status int, body string) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write([]byte(body))
+	}
+}
+
+// vertexClient returns a Vertex AI client using Application Default Credentials when VERTEX_PROJECT is set.
+func vertexClient(ctx context.Context) *genai.Client {
 	project := os.Getenv("VERTEX_PROJECT")
 	if project == "" {
 		return nil
 	}
-	location := os.Getenv("VERTEX_LOCATION")
-	if location == "" {
-		location = "eu"
-	}
-	provider := os.Getenv("VERTEX_WIF_PROVIDER")
-	serviceAccount := os.Getenv("VERTEX_SERVICE_ACCOUNT")
-	var creds *auth.Credentials
-	if provider != "" || serviceAccount != "" {
-		if provider == "" || serviceAccount == "" {
-			log.Printf("VERTEX_WIF_PROVIDER and VERTEX_SERVICE_ACCOUNT must both be set")
-			return nil
-		}
-		var err error
-		creds, err = externalaccount.NewCredentials(&externalaccount.Options{
-			Audience:                       "//iam.googleapis.com/" + provider,
-			SubjectTokenType:               "urn:ietf:params:aws:token-type:aws4_request",
-			TokenURL:                       "https://sts.googleapis.com/v1/token",
-			ServiceAccountImpersonationURL: "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/" + serviceAccount + ":generateAccessToken",
-			QuotaProjectID:                 project,
-			CredentialSource: &externalaccount.CredentialSource{
-				EnvironmentID:               "aws1",
-				RegionalCredVerificationURL: "https://sts.{region}.amazonaws.com?Action=GetCallerIdentity&Version=2011-06-15",
-			},
-			Scopes: []string{"https://www.googleapis.com/auth/cloud-platform"},
-		})
-		if err != nil {
-			log.Printf("the Vertex AI workload identity credentials are not valid: %v", err)
-			return nil
-		}
-	}
+	location := cmp.Or(os.Getenv("VERTEX_LOCATION"), "eu")
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{
-		Backend:     genai.BackendVertexAI,
-		Project:     project,
-		Location:    location,
-		Credentials: creds,
+		Backend:  genai.BackendVertexAI,
+		Project:  project,
+		Location: location,
 	})
 	if err != nil {
-		log.Printf("the Vertex AI client is not available: %v", err)
+		slog.Warn("vertex ai client unavailable", "err", err)
 		return nil
 	}
 	return client
