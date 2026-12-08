@@ -37,6 +37,7 @@ type AssetPaths struct {
 	Minesweeper string
 	Solitaire   string
 	SkiFree     string
+	BreadRun    string
 	Winamp      string
 	Snow        string
 }
@@ -99,6 +100,10 @@ func Build(opts Options) error {
 	if err != nil {
 		return err
 	}
+	breadRunPath, err := writeHashedAsset("assets/games/breadrun.js", "breadrun", ".js", assetsDir)
+	if err != nil {
+		return err
+	}
 	winampPath, err := writeHashedAsset("assets/winamp.js", "winamp", ".js", assetsDir)
 	if err != nil {
 		return err
@@ -117,6 +122,7 @@ func Build(opts Options) error {
 			Minesweeper: minePath,
 			Solitaire:   solPath,
 			SkiFree:     skiPath,
+			BreadRun:    breadRunPath,
 			Winamp:      winampPath,
 			Snow:        snowPath,
 		},

@@ -1089,6 +1089,26 @@ svg {
   outline: none;
 }
 
+/* --- Поход за хлебом (breadrun.exe) --- */
+.bread-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #162447;
+  padding: 0;
+}
+
+.bread-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+}
+
 /* --- Status Bar --- */
 .w95-statusbar {
   display: flex;
