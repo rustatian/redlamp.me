@@ -43,16 +43,6 @@ resource "google_dns_record_set" "dmarc" {
   rrdatas      = ["\"v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s\""]
 }
 
-resource "google_dns_record_set" "minecraft" {
-  count = var.minecraft_ipv4 != "" ? 1 : 0
-
-  managed_zone = google_dns_managed_zone.main.name
-  name         = "minecraft.${var.domain}."
-  type         = "A"
-  ttl          = 300
-  rrdatas      = [var.minecraft_ipv4]
-}
-
 resource "google_dns_record_set" "apex_a" {
   count = var.enable_domain_mapping ? 1 : 0
 
