@@ -6,7 +6,7 @@ test('desktop shell renders under server CSP with zero scrollbars and clean init
 	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: 0');
 	await expect(page.locator('#taskbar-penalties')).toHaveAttribute('data-state', 'ok');
 	const icons = page.locator('.desktop-icons button[data-desktop-icon] > span');
-	await expect(icons).toHaveText(['Тетрадь LeetCode', 'Word Ladder', 'Простые множители', 'Winamp', 'Игры', 'Сапёр', 'Косынка', 'SkiFree']);
+	await expect(icons).toHaveText(['Тетрадь LeetCode', 'Word Ladder', 'Простые множители', 'Winamp', 'Игры', 'Сапёр', 'Косынка', 'SkiFree', 'Поход за хлебом']);
 	await expect(page.locator('.w95-window[data-open="true"]')).toHaveCount(0);
 	expect(await page.evaluate(() => ({
 		noXScroll: document.documentElement.scrollWidth <= window.innerWidth,
@@ -161,6 +161,7 @@ const gameCases = [
 	{ name: 'Minesweeper lazy-loads board inside its Win95 window', icon: 'Сапёр', winId: 'win-minesweeper', readySelector: '.mine-board' },
 	{ name: 'Solitaire lazy-loads card table inside its Win95 window', icon: 'Косынка', winId: 'win-solitaire', readySelector: '.sol-table' },
 	{ name: 'SkiFree lazy-loads slope canvas inside its Win95 window', icon: 'SkiFree', winId: 'win-skifree', readySelector: '.ski-canvas' },
+	{ name: 'BreadRun (Поход за хлебом) lazy-loads pixel canvas inside its Win95 window', icon: 'Поход за хлебом', winId: 'win-breadrun', readySelector: '.bread-canvas' },
 ];
 
 for (const row of gameCases) {
@@ -184,7 +185,7 @@ for (const row of gameCases) {
 	});
 }
 
-test('Start menu cascading submenu opens Games folder with three games', async ({ page }) => {
+test('Start menu cascading submenu opens Games folder with four games', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('#start-btn').click();
 	await expect(page.locator('#start-menu')).toBeVisible();
@@ -193,7 +194,7 @@ test('Start menu cascading submenu opens Games folder with three games', async (
 	await page.locator('#programs-sub').getByRole('button', { name: 'Папка «Игры»', exact: true }).click();
 	await expect(page.locator('#start-menu')).toBeHidden();
 	await expect(page.locator('#win-games')).toHaveAttribute('data-open', 'true');
-	await expect(page.locator('#games-count')).toHaveText('Объектов: 3');
+	await expect(page.locator('#games-count')).toHaveText('Объектов: 4');
 });
 
 test('404 page renders Russian Win95 dialog under server CSP with desktop link', async ({ page }) => {

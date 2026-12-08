@@ -110,6 +110,22 @@
         </svg>
         <span>SkiFree</span>
       </button>
+
+      <button type="button" class="desktop-icon" data-desktop-icon data-open-app="win-breadrun" title="Нажмите, чтобы запустить Поход за хлебом">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect x="3" y="3" width="26" height="26" fill="#162447" stroke="#000000" stroke-width="2" />
+          <rect x="4" y="21" width="24" height="7" fill="#E6F2FF" />
+          <rect x="7" y="7" width="2" height="2" fill="#FFFFFF" />
+          <rect x="23" y="8" width="2" height="2" fill="#FFFFFF" />
+          <rect x="15" y="6" width="1" height="1" fill="#FFD875" />
+          <rect x="7" y="13" width="18" height="9" rx="4" fill="#E39A32" stroke="#542C0D" stroke-width="2" />
+          <rect x="11" y="14" width="2" height="5" fill="#A85A18" />
+          <rect x="16" y="14" width="2" height="5" fill="#A85A18" />
+          <rect x="21" y="14" width="2" height="5" fill="#A85A18" />
+          <rect x="11" y="23" width="10" height="2" fill="#20242C" />
+        </svg>
+        <span>Поход за хлебом</span>
+      </button>
     </nav>
 
     <!-- Новогоднее оформление рабочего стола: гирлянда, сугробы, снеговик, ёлка -->
@@ -750,6 +766,22 @@
               <span class="folder-label">SkiFree</span>
               <span class="folder-exe">ski32.exe</span>
             </button>
+            <button type="button" class="folder-item" data-folder-icon data-open-app="win-breadrun" data-desc="Пиксельный зимний шутер: защити папу с АК-47 по пути в булочную и обратно домой">
+              <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+                <rect x="3" y="3" width="26" height="26" fill="#162447" stroke="#000000" stroke-width="2" />
+                <rect x="4" y="21" width="24" height="7" fill="#E6F2FF" />
+                <rect x="7" y="7" width="2" height="2" fill="#FFFFFF" />
+                <rect x="23" y="8" width="2" height="2" fill="#FFFFFF" />
+                <rect x="15" y="6" width="1" height="1" fill="#FFD875" />
+                <rect x="7" y="13" width="18" height="9" rx="4" fill="#E39A32" stroke="#542C0D" stroke-width="2" />
+                <rect x="11" y="14" width="2" height="5" fill="#A85A18" />
+                <rect x="16" y="14" width="2" height="5" fill="#A85A18" />
+                <rect x="21" y="14" width="2" height="5" fill="#A85A18" />
+                <rect x="11" y="23" width="10" height="2" fill="#20242C" />
+              </svg>
+              <span class="folder-label">Поход за хлебом</span>
+              <span class="folder-exe">breadrun.exe</span>
+            </button>
           </div>
         </div>
 
@@ -872,6 +904,48 @@
         <div class="game-host" data-game-mount></div>
         <div class="w95-statusbar tabular">
           <span class="status-cell status-grow" data-game-status>Стрелки или мышь - ехать · F - ускорение · Пробел - прыжок</span>
+        </div>
+        <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
+      </section>
+
+      <!-- Поход за хлебом (breadrun.exe) -->
+      <section
+        class="w95-window win-game win-breadrun"
+        id="win-breadrun"
+        aria-label="Поход за хлебом"
+        data-open="false"
+        data-active="false"
+        data-minimized="false"
+        data-maximized="false"
+        data-resizable="true"
+        data-min-w="360"
+        data-min-h="300"
+        data-default-w="700"
+        data-default-h="515"
+        data-game="breadrun"
+        data-game-src="{{.Assets.BreadRun}}"
+        data-task-title="Поход за хлебом"
+      >
+        <div class="w95-titlebar" data-drag-handle>
+          <div class="w95-title-left">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <rect x="1" y="1" width="14" height="14" fill="#162447" stroke="#000000" stroke-width="1" />
+              <rect x="2" y="11" width="12" height="3" fill="#E6F2FF" />
+              <rect x="3" y="6" width="10" height="5" rx="2" fill="#E39A32" stroke="#542C0D" stroke-width="1" />
+              <rect x="6" y="7" width="1" height="3" fill="#A85A18" />
+              <rect x="9" y="7" width="1" height="3" fill="#A85A18" />
+            </svg>
+            <span class="w95-title-text">Поход за хлебом</span>
+          </div>
+          <div class="w95-win-controls">
+            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Поход за хлебом" title="Свернуть">_</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="maximize" aria-label="Развернуть или восстановить Поход за хлебом" title="Развернуть">□</button>
+            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Поход за хлебом" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="game-host" data-game-mount></div>
+        <div class="w95-statusbar tabular">
+          <span class="status-cell status-grow" data-game-status>WASD / Стрелки - идти · Мышь / Пробел - АК-47 · R - перезарядка</span>
         </div>
         <div class="w95-resize-handle" data-resize-handle aria-hidden="true"></div>
       </section>
@@ -1024,6 +1098,7 @@
           <button type="button" class="start-item" data-action="open-app" data-app-id="win-minesweeper">Сапёр</button>
           <button type="button" class="start-item" data-action="open-app" data-app-id="win-solitaire">Косынка</button>
           <button type="button" class="start-item" data-action="open-app" data-app-id="win-skifree">SkiFree</button>
+          <button type="button" class="start-item" data-action="open-app" data-app-id="win-breadrun">Поход за хлебом</button>
         </div>
       </div>
       <button type="button" class="start-item" data-action="open-app" data-app-id="win-leetcode">Тетрадь LeetCode</button>

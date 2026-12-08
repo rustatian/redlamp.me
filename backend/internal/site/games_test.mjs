@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 await import('./assets/games/minesweeper.js');
 await import('./assets/games/solitaire.js');
 await import('./assets/games/skifree.js');
+await import('./assets/games/breadrun.js');
 
 describe('Minesweeper engine', () => {
   const mine = globalThis.RedlampGames.minesweeper;
@@ -323,5 +324,252 @@ describe('SkiFree engine', () => {
       ski.stepGame(state, 0.05, () => 0.5);
     }
     assert.equal(state.status, 'eaten');
+  });
+});
+
+describe('BreadRun (Поход за хлебом) engine', () => {
+  const bread = globalThis.RedlampGames.breadrun;
+
+  it('initializes at Home with full Father HP, 30-round AK-47, and escort leash', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    assert.equal(state.status, 'ready');
+    assert.equal(state.phase, 'to_bakery');
+    assert.equal(state.hasBread, false);
+    assert.equal(state.father.x, bread.HOME_X);
+    assert.equal(state.father.hp, bread.FATHER_MAX_HP);
+    assert.equal(state.son.ammo, bread.AK_MAG_SIZE);
+    assert.equal(state.son.nearFather, true);
+    assert.equal(state.score, 0);
+  });
+
+  it('completes round trip to bakery, buys bread, and wins upon returning home', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+    state.father.hp = 70;
+    state.father.x = bread.BAKERY_X - 2;
+    state.zombies = [];
+
+    bread.stepGame(state, 0.1, {}, () => 0.5);
+    assert.equal(state.phase, 'at_bakery');
+    assert.equal(state.hasBread, false);
+
+    for (let i = 0; i < 30 && state.phase === 'at_bakery'; i += 1) {
+      state.zombies = [];
+      bread.stepGame(state, 0.1, {}, () => 0.5);
+    }
+    assert.equal(state.phase, 'return_home');
+    assert.equal(state.hasBread, true);
+    assert.equal(state.score, 500);
+    assert.equal(state.father.hp, 85);
+
+    state.father.x = bread.HOME_X + 8;
+    state.zombies = [];
+    bread.stepGame(state, 0.1, {}, () => 0.5);
+    assert.equal(state.status, 'won');
+    assert.equal(state.victorySummary.deliveryBonus, 1000);
+    assert.equal(state.victorySummary.hpBonus, 85 * 15);
+    assert.equal(state.score, 500 + 1000 + 85 * 15);
+
+    const next = bread.startNextTrip(state, () => 0.5);
+    assert.equal(next.status, 'playing');
+    assert.equal(next.trip, 2);
+    assert.equal(next.score, state.score);
+    assert.equal(next.father.hp, bread.FATHER_MAX_HP);
+    assert.equal(next.father.x, bread.HOME_X);
+  });
+
+  it('fires AK-47, depletes magazine, reloads faster near Father, and supports rapid x3 spread', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+
+    assert.equal(bread.fireWeapon(state, 0), true);
+    assert.equal(state.son.ammo, bread.AK_MAG_SIZE - 1);
+    assert.equal(state.bullets.length, 1);
+
+    state.son.nearFather = true;
+    assert.equal(bread.reloadWeapon(state), true);
+    assert.equal(state.son.reloadTimer, bread.AK_CLOSE_RELOAD_TIME);
+
+    state.son.reloadTimer = 0;
+    state.son.nearFather = false;
+    assert.equal(bread.reloadWeapon(state), true);
+    assert.equal(state.son.reloadTimer, bread.AK_RELOAD_TIME);
+
+    state.son.reloadTimer = 0;
+    state.son.fireCooldown = 0;
+    state.son.ammo = 1;
+    assert.equal(bread.fireWeapon(state, 0), true);
+    assert.equal(state.son.ammo, 0);
+    assert.ok(state.son.reloadTimer > 0);
+
+    state.son.reloadTimer = 0;
+    state.son.fireCooldown = 0;
+    state.son.ammo = 12;
+    state.son.rapidTimer = 5;
+    state.bullets = [];
+    assert.equal(bread.fireWeapon(state, 0), true);
+    assert.equal(state.bullets.length, 3);
+    assert.equal(state.son.ammo, 12);
+  });
+
+  it('damages and kills zombies with bullets, applies knockback, and multiplies score by combo', () => {
+    const state = bread.createState({ rng: () => 0.99 });
+    state.status = 'playing';
+    state.combo = 2;
+    state.zombies = [
+      {
+        kind: 'walker',
+        x: 200,
+        y: bread.FATHER_LANE_Y,
+        hp: 10,
+        maxHp: 30,
+        speed: 34,
+        damage: 12,
+        score: 100,
+        radius: 10,
+        knockback: 18,
+        guaranteedDrop: false,
+        facing: -1,
+        anim: 0,
+        hitFlash: 0,
+        freezeTimer: 0,
+      },
+    ];
+    state.bullets = [{ x: 196, y: bread.FATHER_LANE_Y - 10, vx: 320, vy: 0, life: 1 }];
+    state.spawnTimer = 99;
+
+    bread.stepGame(state, 0.02, {}, () => 0.99);
+    assert.equal(state.zombies.length, 0);
+    assert.equal(state.kills, 1);
+    assert.equal(state.score, 200);
+    assert.equal(state.combo, 3);
+  });
+
+  const bonusCases = [
+    {
+      name: 'tea heals wounded Father by 25 HP and awards 50 score',
+      kind: 'tea',
+      initialHp: 60,
+      wantHp: 85,
+      wantScore: 50,
+    },
+    {
+      name: 'tea at full Father HP converts to +250 score',
+      kind: 'tea',
+      initialHp: 100,
+      wantHp: 100,
+      wantScore: 250,
+    },
+    {
+      name: 'rapid bonus enables x3 fire, refills mag, and adds 75 score',
+      kind: 'rapid',
+      initialHp: 100,
+      wantHp: 100,
+      wantScore: 75,
+      check: s => assert.equal(s.son.rapidTimer, bread.RAPID_FIRE_DURATION),
+    },
+    {
+      name: 'shield bonus grants 3 shield charges to Father',
+      kind: 'shield',
+      initialHp: 100,
+      wantHp: 100,
+      wantScore: 75,
+      check: s => assert.equal(s.father.shieldHits, bread.SHIELD_MAX_HITS),
+    },
+    {
+      name: 'freeze bonus freezes zombies and deals 15 frost damage',
+      kind: 'freeze',
+      initialHp: 100,
+      wantHp: 100,
+      wantScore: 100,
+      withZombie: true,
+      check: s => {
+        assert.equal(s.zombies[0].freezeTimer, bread.FREEZE_DURATION);
+        assert.equal(s.zombies[0].hp, 15);
+      },
+    },
+    {
+      name: 'bagel bonus adds 300 score and increases combo',
+      kind: 'bagel',
+      initialHp: 100,
+      wantHp: 100,
+      wantScore: 300,
+      check: s => assert.equal(s.combo, 2),
+    },
+  ];
+
+  for (const tc of bonusCases) {
+    it(tc.name, () => {
+      const state = bread.createState({ rng: () => 0.5 });
+      state.status = 'playing';
+      state.father.hp = tc.initialHp;
+      state.son.ammo = 5;
+      if (tc.withZombie) {
+        state.zombies = [{ x: 300, y: 160, hp: 30, maxHp: 30, freezeTimer: 0, hitFlash: 0 }];
+      }
+      bread.collectBonus(state, { kind: tc.kind, x: 100, y: 160 }, () => 0.5);
+      assert.equal(state.father.hp, tc.wantHp);
+      assert.equal(state.score, tc.wantScore);
+      if (tc.check) tc.check(state);
+    });
+  }
+
+  it('shield absorbs zombie bite, while unshielded bite drops HP to 0 and ends game', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+    state.father.shieldHits = 1;
+    state.father.shieldTimer = 10;
+    state.spawnTimer = 99;
+    const makeZombie = () => ({
+      kind: 'brute',
+      x: state.father.x + 2,
+      y: state.father.y,
+      hp: 80,
+      maxHp: 80,
+      speed: 26,
+      damage: 25,
+      score: 300,
+      radius: 13,
+      knockback: 8,
+      guaranteedDrop: true,
+      facing: -1,
+      anim: 0,
+      hitFlash: 0,
+      freezeTimer: 0,
+    });
+    state.zombies = [makeZombie()];
+
+    bread.stepGame(state, 0.05, {}, () => 0.5);
+    assert.equal(state.father.hp, bread.FATHER_MAX_HP);
+    assert.equal(state.father.shieldHits, 0);
+    assert.equal(state.status, 'playing');
+
+    state.father.hurtTimer = 0;
+    state.father.hp = 20;
+    state.zombies = [makeZombie()];
+    bread.stepGame(state, 0.05, {}, () => 0.5);
+    assert.equal(state.father.hp, 0);
+    assert.equal(state.status, 'gameover');
+  });
+
+  it('clamps Son inside street Y-lane and Father escort leash', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+    state.zombies = [];
+    state.spawnTimer = 99;
+
+    for (let i = 0; i < 40; i += 1) {
+      bread.stepGame(state, 0.1, { moveX: 1, moveY: -1 }, () => 0.5);
+    }
+    assert.equal(state.son.y, bread.LANE_TOP);
+    assert.ok(state.son.x <= state.father.x + bread.SON_LEASH_X + 0.01);
+  });
+
+  it('includes pixel bitmap font glyphs for all uppercase Cyrillic, Latin, and HUD text', () => {
+    const required = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?:.,-+/%()·>';
+    for (const ch of required) {
+      const glyph = bread.PIXEL_FONT[ch];
+      assert.ok(Array.isArray(glyph) && glyph.length === 7, `missing 5x7 glyph for ${ch}`);
+    }
   });
 });
