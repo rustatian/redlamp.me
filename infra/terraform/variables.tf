@@ -46,12 +46,6 @@ variable "github_repository" {
   default     = "rustatian/redlamp.me"
 }
 
-variable "minecraft_ipv4" {
-  description = "Optional IPv4 address for the minecraft subdomain A record."
-  type        = string
-  default     = "217.97.104.73"
-}
-
 variable "monthly_budget_pln" {
   description = "Monthly Cloud Billing budget alert amount in PLN."
   type        = number
