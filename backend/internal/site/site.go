@@ -31,15 +31,16 @@ type Options struct {
 
 // AssetPaths lists the content-hashed asset URLs written into OutDir/assets.
 type AssetPaths struct {
-	CSS         string
-	JS          string
-	Favicon     string
-	Minesweeper string
-	Solitaire   string
-	SkiFree     string
-	BreadRun    string
-	Winamp      string
-	Snow        string
+	CSS           string
+	JS            string
+	Favicon       string
+	Minesweeper   string
+	Solitaire     string
+	SkiFree       string
+	BreadRun      string
+	BreadRunPhoto string
+	Winamp        string
+	Snow          string
 }
 
 type pageData struct {
@@ -104,6 +105,10 @@ func Build(opts Options) error {
 	if err != nil {
 		return err
 	}
+	breadRunPhotoPath, err := writeHashedAsset("assets/games/breadrun-father.jpg", "breadrun-father", ".jpg", assetsDir)
+	if err != nil {
+		return err
+	}
 	winampPath, err := writeHashedAsset("assets/winamp.js", "winamp", ".js", assetsDir)
 	if err != nil {
 		return err
@@ -116,15 +121,16 @@ func Build(opts Options) error {
 	base := pageData{
 		ThemeScript: template.JS(InlineThemeScript),
 		Assets: AssetPaths{
-			CSS:         cssPath,
-			JS:          jsPath,
-			Favicon:     favPath,
-			Minesweeper: minePath,
-			Solitaire:   solPath,
-			SkiFree:     skiPath,
-			BreadRun:    breadRunPath,
-			Winamp:      winampPath,
-			Snow:        snowPath,
+			CSS:           cssPath,
+			JS:            jsPath,
+			Favicon:       favPath,
+			Minesweeper:   minePath,
+			Solitaire:     solPath,
+			SkiFree:       skiPath,
+			BreadRun:      breadRunPath,
+			BreadRunPhoto: breadRunPhotoPath,
+			Winamp:        winampPath,
+			Snow:          snowPath,
 		},
 		Version: opts.Version,
 		Year:    now.Year(),

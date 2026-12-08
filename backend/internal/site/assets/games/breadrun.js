@@ -4,6 +4,7 @@
 (root => {
   const VIEW_W = 384;
   const VIEW_H = 240;
+  const RENDER_SCALE = 3;
   const HUD_H = 38;
 
   const WORLD_MIN_X = 0;
@@ -21,6 +22,27 @@
   const FATHER_HURT_COOLDOWN = 0.6;
   const BAKERY_BUY_DURATION = 2.4;
 
+  const FATHER_KARATE_RANGE = 24;
+  const FATHER_KARATE_COOLDOWN = 2.2;
+  const FATHER_KARATE_DAMAGE = 16;
+  const FATHER_KARATE_KNOCKBACK = 34;
+  const FATHER_KARATE_ANIM = 0.34;
+
+  const FATHER_FART_MAX_CHARGE = 100;
+  const FATHER_FART_CHARGE_RATE = 8;
+  const FATHER_FART_RADIUS = 86;
+  const FATHER_FART_ANIM = 0.9;
+
+  const HEADPAT_RADIUS = 26;
+  const HEADPAT_KEY_RADIUS = 48;
+  const HEADPAT_COOLDOWN = 14.0;
+  const HEADPAT_ANIM = 0.75;
+  const ROCKET_DURATION = 5.0;
+  const ROCKET_FIRE_COOLDOWN = 0.42;
+  const ROCKET_SPEED = 240;
+  const ROCKET_EXPLOSION_RADIUS = 56;
+  const ROCKET_DAMAGE = 95;
+
   const SON_SPEED = 112;
   const SON_LEASH_X = 168;
   const SON_CLOSE_RADIUS = 88;
@@ -33,10 +55,18 @@
   const BULLET_DAMAGE = 12;
 
   const RAPID_FIRE_DURATION = 8.0;
+  const MILK_DURATION = 10.0;
+  const MILK_FIRE_COOLDOWN = 0.055;
+  const MILK_BULLET_SPEED = 420;
+  const TURKEY_INSANE_DURATION = 9.0;
+  const TURKEY_SPEED_MULT = 1.55;
+  const TURKEY_FIRE_COOLDOWN = 0.065;
+  const TURKEY_BULLET_DAMAGE = 24;
   const SHIELD_MAX_HITS = 3;
   const SHIELD_DURATION = 12.0;
   const FREEZE_DURATION = 4.2;
   const COMBO_WINDOW = 3.2;
+  const MAX_CORPSES = 140;
 
   const BEST_KEY = 'redlamp-breadrun-best';
 
@@ -89,6 +119,8 @@
     shield: { label: 'ТЁПЛЫЙ ШАРФ', color: '#e63946' },
     freeze: { label: 'МОРОЗ ГРАНАТА', color: '#5ce1ff' },
     bagel: { label: 'БУБЛИК +300', color: '#f4a261' },
+    milk: { label: 'МОЛОКО (ТЕМП)', color: '#ffffff' },
+    turkey: { label: 'ТУРЦИЯ БЕЗУМИЕ', color: '#ff7b00' },
   };
 
   /* 5x7 crisp bitmap pixel font: Cyrillic А-Я + Ё, Latin A-Z, digits 0-9, punctuation. */
@@ -105,6 +137,8 @@
     '%': [24, 25, 2, 4, 8, 19, 3],
     '(': [2, 4, 8, 8, 8, 4, 2],
     ')': [8, 4, 2, 2, 2, 4, 8],
+    '[': [14, 8, 8, 8, 8, 8, 14],
+    ']': [14, 2, 2, 2, 2, 2, 14],
     '·': [0, 0, 0, 4, 0, 0, 0],
     '>': [16, 8, 4, 2, 4, 8, 16],
     '0': [14, 17, 19, 21, 25, 17, 14],
@@ -237,141 +271,10 @@
     }
   };
 
-  /* --- Father HUD Portrait (24x24): modeled on user photo with BREATHE nasal strip & duck lips --- */
-  const PORTRAIT_PALETTE = {
-    O: '#14161a', /* outline & dark hair */
-    B: '#2d241f', /* eyebrows, mustache, chin stubble */
-    H: '#4b382e', /* messy hair strands */
-    S: '#ecc4a4', /* warm skin */
-    D: '#d4a17e', /* skin shadow / nose / cheeks */
-    R: '#c28a68', /* deeper contour */
-    W: '#ffffff', /* sclera, catchlight, strip text */
-    E: '#5c411c', /* hazel eyes */
-    N: '#101216', /* black BREATHE nasal strip */
-    L: '#d97a74', /* duck-face upper/lower lip */
-    P: '#efa19a', /* lip highlight */
-    M: '#9c4b47', /* lip crease */
-    C: '#61c8ff', /* sweat drop / ice */
-    G: '#ffd84d', /* happy bread sparkle */
-    Z: '#a8b5a2', /* pale dead tint */
-  };
-
-  const PORTRAIT_GRIDS = {
-    normal: [
-      '..HHH...OOOOOOOOOOOO....',
-      '.HH.HH.OSSSSSSSSSSSSO...',
-      '.H..H.OSSBBBBSSBBBBSSO..',
-      '....HOSSBWWWWSSWWWWBSSO.',
-      '....OSSBWWEEWSSWEEWWBSSO',
-      '....OSSBWWWEWSSWEWWWBSSO',
-      '....ODSSSOOOSSSSOOOSSDO.',
-      '...ODSSSSSSNNNNNNSSSSDO.',
-      '...ODSSSSNNWNWNWNNSSSDO.',
-      '...ODSSSNWNDDDDDNWNSSDO.',
-      '...ODSSSNSDDDDDDDSNSSDO.',
-      '...ODSSSSDDDDDDDDDSSSDO.',
-      '....OSSDBBBBBBBBBBBDSSO.',
-      '....OBBSSLPPPPPPPLBBSO..',
-      '....OBBSMLLLLLLLLMSBSO..',
-      '....OSSBMLPPPPPPPMBSSO..',
-      '.....OSSBMMMMMMMMBSSO...',
-      '.....OSSDBBSSSSBBDSSO...',
-      '......ODDBBBSSBBBDDO....',
-      '......ODDBBBBBBBBDOO....',
-      '.......OODBBBBBBDOO.....',
-      '........OODDDDDDOO......',
-      '.........OOOOOOOO.......',
-      '........................',
-    ],
-    hurt: [
-      '..HHH...OOOOOOOOOOOO..C.',
-      '.HH.HH.OSSSSSSSSSSSSO.C.',
-      '.H..H.OSSBBBBSSBBBBSSO..',
-      '....HOSSWWWWWWWWWWWWSSO.',
-      '....OSSBWWEEWSSWEEWWBSSO',
-      '....OSSBWWWEWSSWEWWWBSSO',
-      '....ODSSSOOOSSSSOOOSSDO.',
-      '...ODSSSSSSNNNNNNSSSSDO.',
-      '...ODSSSSNNWNWNWNNSSSDO.',
-      '...ODSSSNWNDDDDDNWNSSDO.',
-      '...ODSSSNSDDDDDDDSNSSDO.',
-      '...ODSSSSDDDDDDDDDSSSDO.',
-      '....OSSDBBBBBBBBBBBDSSO.',
-      '....OBBSSLPPPPPPLBBBSO..',
-      '....OBBSMOOOOOOOOOMSBO..',
-      '....OSSBMLPPPPPPPMBSSO..',
-      '.....OSSBMMMMMMMMBSSO...',
-      '.....OSSDBBSSSSBBDSSO...',
-      '......ODDBBBSSBBBDDO....',
-      '......ODDBBBBBBBBDOO....',
-      '.......OODBBBBBBDOO.....',
-      '........OODDDDDDOO......',
-      '.........OOOOOOOO.......',
-      '........................',
-    ],
-    bread: [
-      'G.HHH...OOOOOOOOOOOO...G',
-      '.HH.HH.OSSSSSSSSSSSSO...',
-      '.H..H.OSSBBBBSSBBBBSSO..',
-      '....HOSSBWWWWSSWWWWBSSO.',
-      'G...OSSBWWEEWSSWEEWWBSSG',
-      '....OSSBWWWEWSSWEWWWBSSO',
-      '....ODSSSOOOSSSSOOOSSDO.',
-      '...ODSSSSSSNNNNNNSSSSDO.',
-      '...ODSSSSNNWNWNWNNSSSDO.',
-      '...ODSSSNWNDDDDDNWNSSDO.',
-      '...ODSSSNSDDDDDDDSNSSDO.',
-      '...ORRSSDDRRRRRRRDRSSRO.',
-      '....ORRSDBBBBBBBBBDSRRO.',
-      '....OBBSSLPPPPPPPLBBSO..',
-      '....OBBSMLLLLLLLLMSBSO..',
-      '....OSSBMLPPPPPPPMBSSO..',
-      '.....OSSBMMMMMMMMBSSO...',
-      '.....OSSDBBSSSSBBDSSO...',
-      '......ODDBBBSSBBBDDO....',
-      '......ODDBBBBBBBBDOO....',
-      'G......OODBBBBBBDOO....G',
-      '........OODDDDDDOO......',
-      '.........OOOOOOOO.......',
-      '........................',
-    ],
-    dead: [
-      '..HHH...OOOOOOOOOOOO....',
-      '.HH.HH.OOZZZZZZZZZZOO...',
-      '.H..H.OZZBBBBZZBBBBZZO..',
-      '....HOZZZOOZZZZZZOOZZZO.',
-      '....OZZBZOZZOZZOZZOZBZZO',
-      '....OZZZOOZZOZZOZZOOZZZO',
-      '....ODZZZOOZZZZZZOOZZDO.',
-      '...ODZZZZZZNNNNNNZZZZDO.',
-      '...ODZZZZNNWNWNWNNZZZDO.',
-      '...ODZZZNWNDDDDDNWNZZDO.',
-      '...ODZZZNSZZZZZZZSNZZDO.',
-      '...ODZZZZZZZZZZZZZZZZDO.',
-      '....OZZDBBBBBBBBBBBDZZO.',
-      '....OBBZZMMMMMMMMMBBZO..',
-      '....OBBZMOLLLLLLOMZZZO..',
-      '....OZZBMMMMMMMMMMBZZO..',
-      '.....OZZBZZZZZZZZBZZO...',
-      '.....OZZZBBZZZZBBZZZO...',
-      '......ODDBBBZZBBBDDO....',
-      '......ODDBBBBBBBBDOO....',
-      '.......OODBBBBBBDOO.....',
-      '........OODDDDDDOO......',
-      '.........OOOOOOOO.......',
-      '........................',
-    ],
-  };
-
-  /* --- Small In-Game Father Sprite (14x17): compact, waddling, duck-lips + nasal strip --- */
+  /* --- Small In-Game Father Body (14x11): compact winter body beneath his real photo head --- */
   const FATHER_PALETTE = {
     O: '#14161a',
-    H: '#4b382e',
     S: '#ecc4a4',
-    N: '#101216',
-    W: '#ffffff',
-    L: '#e57b75',
-    B: '#2d241f',
     C: '#d62828', /* red winter scarf */
     J: '#e88435', /* warm orange puffer coat */
     D: '#b55619', /* coat shade */
@@ -381,12 +284,6 @@
 
   const FATHER_FRAMES = [
     [
-      '...H.OOOOO....',
-      '..H.OSSSSSO...',
-      '...OSSOSOSS...',
-      '...OSSNWNSS...',
-      '...OSSLSLSO...',
-      '....OBBBBO....',
       '...OCCCCCCCO..',
       '..OJJJJJJCJJO.',
       '..OJJJJJJDJJO.',
@@ -401,23 +298,31 @@
     ],
     [
       '..............',
-      '...H.OOOOO....',
-      '..H.OSSSSSO...',
-      '...OSSOSOSS...',
-      '...OSSNWNSS...',
-      '...OSSLSLSO...',
-      '....OBBBBO....',
       '...OCCCCCCCO..',
       '..OJJJJJJCJJO.',
       '..OJJJJJJDJJO.',
       '..OSJJJJDDJSO.',
       '...ODDDDDDDO..',
       '...OPPPOPPPO..',
+      '...OPPPOPPPO..',
       '..OKKO...OKKO.',
       '.OKKKO...OKKKO',
       '..............',
-      '..............',
     ],
+  ];
+
+  const FATHER_KARATE_BODY = [
+    '...OCCCCCCCO..',
+    '..OJJJJJJCJJO.',
+    '..OJJJJJJDJJSO',
+    '..OJJJJJJDDJO.',
+    '...ODDDDDDDO..',
+    '...OPPP.OPPPKO',
+    '..OKKO...OOOO.',
+    '..OKKKO.......',
+    '..............',
+    '..............',
+    '..............',
   ];
 
   const BREAD_PALETTE = {
@@ -511,6 +416,25 @@
     'W..OM..MG......',
     '........MG.....',
     '.........M.....',
+  ];
+
+  /* --- RPG-7 Pixel Art (18x6) during 5-second Head-Pat Rocket Launcher --- */
+  const RPG_PALETTE = {
+    O: '#111317',
+    D: '#3c5c34', /* olive launcher tube */
+    H: '#5d8a4f', /* tube highlight */
+    W: '#e63946', /* warhead nose */
+    Y: '#ffb703', /* warhead band */
+    M: '#343a40', /* trigger grip */
+  };
+
+  const RPG_GRID = [
+    '.............OOO..',
+    '..OOOHHHHHHHOWWWO.',
+    'OODDDDDDDDDDDYYYYO',
+    '.OOO.MM...MM.OOO..',
+    '.....MO...MO......',
+    '..................',
   ];
 
   /* --- 4 Winter Zombie Sprites --- */
@@ -709,7 +633,7 @@
     ],
   };
 
-  /* --- 5 Bonus Item Sprites (11x11) --- */
+  /* --- 7 Bonus Item Sprites (11x11) --- */
   const BONUS_PALETTE = {
     O: '#14161a',
     W: '#ffffff',
@@ -788,21 +712,66 @@
       '...OOOOO...',
       '...........',
     ],
+    milk: [
+      '...OOOOO...',
+      '..OIIIIIO..',
+      '..OWWWWWWO.',
+      '.OWWWWWWWO.',
+      '.OWBBBBWWO.',
+      '.OWBWWBWWO.',
+      '.OWBWWBWWO.',
+      '.OWWWWWWWO.',
+      '.OBBBBBBBO.',
+      '.OOOOOOOOO.',
+      '...........',
+    ],
+    turkey: [
+      'OOOOOOOOOOO',
+      'OGGGGGGGGGO',
+      'OGGGRRRGGGO',
+      'OGGGRWRGGGO',
+      'OYGGGGGGGGO',
+      'OYGGWBBWGGO',
+      'OYGGGGGGGGO',
+      'OGGRYYYYRGO',
+      'OGGGGGGGGGO',
+      'OOOOOOOOOOO',
+      '...........',
+    ],
   };
 
+  const FATHER_PHRASES = [
+    'СРАЩО!',
+    'ПОГНАЛИ ЗА БУЛКАМИ!',
+    'УКУСИЛИ ЗА ЯЙЦО!',
+    'ПШЕНИЦА!',
+    'СЫНЧЕЗ, ПРИКРЫВАЙ!',
+    'Я ПОМОЙМУ УСРАЛСЯ!',
+    'ОПА, ХЛЕБУШЕК!',
+    'НА БАААЗУ!',
+    'МАЙВЕЙ!',
+  ];
+
   const FATHER_SPEECH_OUT = [
-    'ПОШЛИ ЗА ХЛЕБОМ!',
-    'СЫНОК, ПРИКРОЙ!',
-    'ОЙ, МОРОЗ!',
-    'ДВА БАТОНА НАДО!',
-    'НЕ ОТСТАВАЙ!',
+    'ПОГНАЛИ ЗА БУЛКАМИ!',
+    'СЫНЧЕЗ, ПРИКРЫВАЙ!',
+    'СРАЩО!',
+    'ПШЕНИЦА!',
+    'МАЙВЕЙ!',
   ];
 
   const FATHER_SPEECH_RETURN = [
-    'ХЛЕБ ТЕПЛЫЙ!',
-    'БЕЖИМ ДОМОЙ!',
-    'НЕ ДАЙ ИМ ХЛЕБ!',
-    'ПОЧТИ ДОМА!',
+    'НА БАААЗУ!',
+    'ОПА, ХЛЕБУШЕК!',
+    'СЫНЧЕЗ, ПРИКРЫВАЙ!',
+    'ПШЕНИЦА!',
+    'МАЙВЕЙ!',
+  ];
+
+  const FATHER_SPEECH_HURT = [
+    'УКУСИЛИ ЗА ЯЙЦО!',
+    'СРАЩО!',
+    'Я ПОМОЙМУ УСРАЛСЯ!',
   ];
 
   const createSnowflakes = (rng = Math.random) =>
@@ -829,8 +798,9 @@
   };
 
   const createInitialBonuses = () => [
-    { kind: 'tea', x: 760, y: LANE_TOP + 44, bob: 0.2, ttl: 999 },
-    { kind: 'rapid', x: 1380, y: LANE_TOP + 62, bob: 1.4, ttl: 999 },
+    { kind: 'milk', x: 520, y: LANE_TOP + 52, bob: 0.4, ttl: 999 },
+    { kind: 'tea', x: 920, y: LANE_TOP + 40, bob: 1.0, ttl: 999 },
+    { kind: 'turkey', x: 1380, y: LANE_TOP + 62, bob: 1.6, ttl: 999 },
     { kind: 'shield', x: 1890, y: LANE_TOP + 38, bob: 2.3, ttl: 999 },
   ];
 
@@ -854,9 +824,16 @@
       hurtTimer: 0,
       shieldHits: 0,
       shieldTimer: 0,
+      karateCooldown: 0.6,
+      karateTimer: 0,
+      karateDir: 1,
+      fartCharge: 0,
+      fartAnimTimer: 0,
+      headpatCooldown: 2.0,
+      headpatTimer: 0,
       facing: 1,
       anim: 0,
-      speech: trip > 1 ? `ДЕНЬ ${trip}: В БУЛОЧНУЮ!` : 'ПОШЛИ ЗА ХЛЕБОМ!',
+      speech: trip > 1 ? `ДЕНЬ ${trip}: ПОГНАЛИ ЗА БУЛКАМИ!` : 'ПОГНАЛИ ЗА БУЛКАМИ!',
       speechTimer: 3.4,
       breathTimer: 0.6,
     },
@@ -869,13 +846,18 @@
       reloadTimer: 0,
       fireCooldown: 0,
       rapidTimer: 0,
+      milkTimer: 0,
+      insaneTimer: 0,
+      rocketTimer: 0,
       muzzleTimer: 0,
       staggerTimer: 0,
       nearFather: true,
       anim: 0,
     },
     zombies: [],
+    corpses: [],
     bullets: [],
+    explosions: [],
     bonuses: createInitialBonuses(),
     particles: [],
     shells: [],
@@ -900,7 +882,7 @@
       rng,
     });
     next.status = 'playing';
-    next.bannerText = `ДЕНЬ ${next.trip}: ПОРА ЗА ХЛЕБОМ!`;
+    next.bannerText = `ДЕНЬ ${next.trip}: ПОГНАЛИ ЗА БУЛКАМИ!`;
     next.bannerTimer = 2.6;
     return next;
   };
@@ -908,7 +890,8 @@
   const reloadWeapon = state => {
     if (state.status !== 'playing') return false;
     if (state.son.reloadTimer > 0 || state.son.ammo >= AK_MAG_SIZE) return false;
-    state.son.reloadTimer = state.son.nearFather ? AK_CLOSE_RELOAD_TIME : AK_RELOAD_TIME;
+    const baseReload = state.son.nearFather ? AK_CLOSE_RELOAD_TIME : AK_RELOAD_TIME;
+    state.son.reloadTimer = state.son.milkTimer > 0 ? baseReload * 0.55 : baseReload;
     return true;
   };
 
@@ -927,40 +910,75 @@
   const fireWeapon = (state, aimAngle) => {
     if (state.status !== 'playing') return false;
     const { son } = state;
-    if (son.fireCooldown > 0 || son.reloadTimer > 0) return false;
+    if (son.fireCooldown > 0) return false;
 
     const angle = Number.isFinite(aimAngle) ? aimAngle : son.aimAngle;
     son.aimAngle = angle;
     son.facing = Math.cos(angle) >= 0 ? 1 : -1;
 
+    const milk = son.milkTimer > 0;
+    const muzzleDist = 11;
+    const ox = son.x + Math.cos(angle) * muzzleDist;
+    const oy = son.y - 6 + Math.sin(angle) * muzzleDist;
+
+    if (son.rocketTimer > 0) {
+      state.bullets.push({
+        x: ox,
+        y: oy,
+        vx: Math.cos(angle) * ROCKET_SPEED,
+        vy: Math.sin(angle) * ROCKET_SPEED,
+        damage: ROCKET_DAMAGE,
+        isRocket: true,
+        life: 1.5,
+      });
+      son.muzzleTimer = 0.09;
+      son.fireCooldown = milk ? ROCKET_FIRE_COOLDOWN * 0.72 : ROCKET_FIRE_COOLDOWN;
+      state.events.push('rocket_launch');
+      return true;
+    }
+
+    if (son.reloadTimer > 0) return false;
+
+    const insane = son.insaneTimer > 0;
     const rapid = son.rapidTimer > 0;
-    if (!rapid && son.ammo <= 0) {
+    if (!rapid && !insane && son.ammo <= 0) {
       reloadWeapon(state);
       return false;
     }
 
-    const offsets = rapid ? [-0.14, 0, 0.14] : [0];
-    const muzzleDist = 11;
-    const ox = son.x + Math.cos(angle) * muzzleDist;
-    const oy = son.y - 6 + Math.sin(angle) * muzzleDist;
+    const offsets = insane ? [-0.24, -0.12, 0, 0.12, 0.24] : rapid ? [-0.14, 0, 0.14] : [0];
+    const speed = (milk ? MILK_BULLET_SPEED : BULLET_SPEED) + (insane ? 50 : 0);
+    const damage = insane ? TURKEY_BULLET_DAMAGE : BULLET_DAMAGE;
 
     for (const off of offsets) {
       const shotAngle = angle + off;
       state.bullets.push({
         x: ox,
         y: oy,
-        vx: Math.cos(shotAngle) * BULLET_SPEED,
-        vy: Math.sin(shotAngle) * BULLET_SPEED,
+        vx: Math.cos(shotAngle) * speed,
+        vy: Math.sin(shotAngle) * speed,
+        damage,
+        isInsane: insane,
+        isRocket: false,
         life: 1.25,
       });
     }
 
     son.muzzleTimer = 0.06;
-    if (rapid) {
+    if (insane && milk) {
+      son.fireCooldown = 0.045;
+    } else if (insane) {
+      son.fireCooldown = TURKEY_FIRE_COOLDOWN;
+    } else if (milk) {
+      son.fireCooldown = MILK_FIRE_COOLDOWN;
+    } else if (rapid) {
       son.fireCooldown = 0.085;
     } else {
-      son.ammo -= 1;
       son.fireCooldown = AK_FIRE_COOLDOWN;
+    }
+
+    if (!rapid && !insane) {
+      son.ammo -= 1;
       if (son.ammo <= 0) {
         reloadWeapon(state);
       }
@@ -976,7 +994,8 @@
     if (state.popups.length > 16) state.popups.shift();
   };
 
-  const addSnowBurst = (state, x, y, color, count = 6, rng = Math.random) => {
+  const addSnowBurst = (state, x, y, color, count = 6, rng = Math.random, noGravity = false) => {
+    const palette = Array.isArray(color) ? color : null;
     for (let i = 0; i < count; i += 1) {
       const a = rng() * Math.PI * 2;
       const spd = 22 + rng() * 48;
@@ -984,15 +1003,192 @@
         x,
         y,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 14,
-        color,
+        vy: noGravity ? -18 - rng() * 18 : Math.sin(a) * spd - 14,
+        color: palette ? palette[Math.floor(rng() * palette.length)] : color,
         size: i % 2 === 0 ? 2 : 1,
-        life: 0.3 + rng() * 0.25,
+        noGravity,
+        life: 0.32 + rng() * 0.28,
       });
     }
-    if (state.particles.length > 80) {
-      state.particles.splice(0, state.particles.length - 80);
+    if (state.particles.length > 100) {
+      state.particles.splice(0, state.particles.length - 100);
     }
+  };
+
+  const BLOOD_COLORS = ['#780000', '#a4161a', '#dc143c', '#ff2a2a'];
+
+  const addBloodBurst = (state, x, y, count = 10, rng = Math.random) => {
+    addSnowBurst(state, x, y, BLOOD_COLORS, count, rng);
+  };
+
+  const killZombie = (state, z, rng = Math.random) => {
+    state.kills += 1;
+    state.comboTimer = COMBO_WINDOW;
+    const pts = (z.score || 100) * state.combo;
+    state.score += pts;
+    addPopup(state, z.x, z.y - 20, `+${pts}`, state.combo > 1 ? '#ffd84d' : '#ffffff');
+    state.combo = Math.min(5, state.combo + 1);
+    state.father.fartCharge = clamp(state.father.fartCharge + 5, 0, FATHER_FART_MAX_CHARGE);
+
+    addBloodBurst(state, z.x, z.y - 8, 12, rng);
+    if (z.kind === 'snowman') {
+      addSnowBurst(state, z.x, z.y - 10, '#e8f6ff', 7, rng);
+    }
+
+    const splatters = [];
+    for (let i = 0; i < 6; i += 1) {
+      splatters.push({
+        dx: (rng() - 0.5) * 20,
+        dy: (rng() - 0.5) * 7,
+        s: rng() < 0.45 ? 2 : 1,
+      });
+    }
+    state.corpses.push({
+      kind: z.kind || 'walker',
+      x: z.x,
+      y: z.y,
+      facing: z.facing || -1,
+      poolW: z.kind === 'brute' ? 18 : 13,
+      poolH: z.kind === 'brute' ? 6 : 4,
+      messy: Boolean(z.killedByExplosion || z.killedByFart),
+      splatters,
+    });
+    if (state.corpses.length > MAX_CORPSES) state.corpses.shift();
+
+    if (z.guaranteedDrop || rng() < 0.24) {
+      state.bonuses.push({
+        kind: pickBonusKind(rng),
+        x: z.x,
+        y: clamp(z.y, LANE_TOP + 6, LANE_BOTTOM - 8),
+        bob: rng() * Math.PI * 2,
+        ttl: 16,
+      });
+    }
+    state.events.push('kill');
+  };
+
+  const detonateRocket = (state, rx, ry, rng = Math.random) => {
+    for (const z of state.zombies) {
+      if (z.hp <= 0) continue;
+      const dist = Math.hypot(z.x - rx, z.y - 10 - ry);
+      if (dist <= ROCKET_EXPLOSION_RADIUS) {
+        z.hp -= ROCKET_DAMAGE;
+        z.hitFlash = 0.16;
+        if (z.hp <= 0) z.killedByExplosion = true;
+        const pushDir = z.x >= rx ? 1 : -1;
+        z.x = clamp(z.x + pushDir * 36, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
+      }
+    }
+    state.explosions.push({
+      x: rx,
+      y: ry,
+      radius: ROCKET_EXPLOSION_RADIUS,
+      life: 0.38,
+      maxLife: 0.38,
+    });
+    addSnowBurst(state, rx, ry, '#ff6d00', 14, rng);
+    addSnowBurst(state, rx, ry, '#ffd166', 10, rng);
+    state.shakeTimer = Math.max(state.shakeTimer, 0.24);
+    state.events.push('rocket_boom');
+  };
+
+  const triggerKarate = (state, rng = Math.random) => {
+    if (state.status !== 'playing') return false;
+    const { father } = state;
+    if (father.karateCooldown > 0) return false;
+
+    const hits = [];
+    for (const z of state.zombies) {
+      if (z.hp <= 0) continue;
+      const dist = Math.hypot(z.x - father.x, z.y - father.y);
+      if (dist <= FATHER_KARATE_RANGE) {
+        hits.push({ z, dist });
+      }
+    }
+    if (!hits.length) return false;
+
+    hits.sort((a, b) => a.dist - b.dist);
+    const chosen = hits.slice(0, 2);
+    const primary = chosen[0].z;
+    father.karateDir = primary.x >= father.x ? 1 : -1;
+    father.facing = father.karateDir;
+
+    for (const { z } of chosen) {
+      const dx = z.x - father.x;
+      const pushDir = Math.abs(dx) > 0.5 ? (dx >= 0 ? 1 : -1) : father.karateDir;
+      z.hp -= FATHER_KARATE_DAMAGE;
+      z.hitFlash = 0.14;
+      z.x = clamp(z.x + pushDir * FATHER_KARATE_KNOCKBACK, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
+      addBloodBurst(state, z.x, z.y - 10, 5, rng);
+    }
+
+    father.karateCooldown = FATHER_KARATE_COOLDOWN;
+    father.karateTimer = FATHER_KARATE_ANIM;
+    addSnowBurst(state, father.x + father.karateDir * 12, father.y - 9, '#ffd84d', 6, rng);
+    addPopup(state, father.x, father.y - 26, 'КИЯ!', '#ffd84d');
+    if (father.speechTimer <= 0.3) {
+      father.speech = rng() < 0.5 ? 'МАЙВЕЙ!' : 'СРАЩО!';
+      father.speechTimer = 1.8;
+    }
+    state.events.push('karate');
+    return true;
+  };
+
+  const triggerMegaFart = (state, rng = Math.random) => {
+    if (state.status !== 'playing') return false;
+    const { father } = state;
+    if (father.fartCharge < FATHER_FART_MAX_CHARGE) return false;
+
+    father.fartAnimTimer = FATHER_FART_ANIM;
+    let blasted = 0;
+
+    for (let zi = state.zombies.length - 1; zi >= 0; zi -= 1) {
+      const z = state.zombies[zi];
+      if (z.hp <= 0) continue;
+      const dist = Math.hypot(z.x - father.x, z.y - father.y);
+      if (dist <= FATHER_FART_RADIUS) {
+        z.hp = 0;
+        z.killedByFart = true;
+        killZombie(state, z, rng);
+        state.zombies.splice(zi, 1);
+        blasted += 1;
+      } else if (dist <= FATHER_FART_RADIUS + 42) {
+        const pushDir = z.x >= father.x ? 1 : -1;
+        z.x = clamp(z.x + pushDir * 30, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
+        z.freezeTimer = Math.max(z.freezeTimer, 0.7);
+      }
+    }
+
+    father.fartCharge = 0;
+    father.speech = 'Я ПОМОЙМУ УСРАЛСЯ!';
+    father.speechTimer = 2.8;
+    state.shakeTimer = Math.max(state.shakeTimer, 0.35);
+    addSnowBurst(state, father.x, father.y - 6, '#80ed99', 14, rng, true);
+    addSnowBurst(state, father.x, father.y - 6, '#aacc00', 8, rng, true);
+    addPopup(state, father.x, father.y - 28, blasted > 0 ? `МЕГА-ПУК! Х${blasted}` : 'МЕГА-ПУК!', '#80ed99');
+    state.events.push('mega_fart');
+    return true;
+  };
+
+  const triggerHeadpat = (state, rng = Math.random, maxRadius = HEADPAT_KEY_RADIUS) => {
+    if (state.status !== 'playing') return false;
+    const { father, son } = state;
+    if (father.headpatCooldown > 0 || son.rocketTimer > 0) return false;
+    const dist = Math.hypot(son.x - father.x, son.y - father.y);
+    if (dist > maxRadius) return false;
+
+    son.rocketTimer = ROCKET_DURATION;
+    son.reloadTimer = 0;
+    father.headpatCooldown = HEADPAT_COOLDOWN;
+    father.headpatTimer = HEADPAT_ANIM;
+    father.facing = son.x >= father.x ? 1 : -1;
+    father.speech = 'СЫНЧЕЗ, ПРИКРЫВАЙ!';
+    father.speechTimer = 2.4;
+
+    addSnowBurst(state, son.x, son.y - 16, '#ff6b9d', 8, rng, true);
+    addPopup(state, son.x, son.y - 26, 'ПОГЛАДИЛ! РПГ 5С!', '#ff85a1');
+    state.events.push('headpat');
+    return true;
   };
 
   const collectBonus = (state, bonus, rng = Math.random) => {
@@ -1008,7 +1204,7 @@
         state.score += 250;
         addPopup(state, bonus.x, bonus.y - 14, '+250 ЧАЙ', '#ffd84d');
       }
-      father.speech = 'ОЙ, ГОРЯЧО И ВКУСНО!';
+      father.speech = 'СРАЩО!';
       father.speechTimer = 2.0;
       state.events.push('pickup');
     } else if (bonus.kind === 'rapid') {
@@ -1022,7 +1218,7 @@
       father.shieldHits = SHIELD_MAX_HITS;
       father.shieldTimer = SHIELD_DURATION;
       state.score += 75;
-      father.speech = 'ТЕПЛЫЙ ШАРФ!';
+      father.speech = 'ПШЕНИЦА!';
       father.speechTimer = 2.0;
       addPopup(state, father.x, father.y - 24, 'ЩИТ Х3', '#ff8585');
       state.events.push('pickup');
@@ -1042,6 +1238,22 @@
       state.comboTimer = COMBO_WINDOW;
       addPopup(state, bonus.x, bonus.y - 14, `+${bagelPts} БУБЛИК`, '#ffd84d');
       state.events.push('pickup');
+    } else if (bonus.kind === 'milk') {
+      son.milkTimer = MILK_DURATION;
+      son.reloadTimer = 0;
+      son.ammo = AK_MAG_SIZE;
+      state.score += 75;
+      addPopup(state, son.x, son.y - 24, 'МОЛОКО! ТЕМП+', '#ffffff');
+      state.events.push('pickup');
+    } else if (bonus.kind === 'turkey') {
+      son.insaneTimer = TURKEY_INSANE_DURATION;
+      son.reloadTimer = 0;
+      son.ammo = AK_MAG_SIZE;
+      state.score += 150;
+      state.bannerText = 'БИЛЕТ В ТУРЦИЮ! БЕЗУМИЕ!';
+      state.bannerTimer = 2.6;
+      addPopup(state, son.x, son.y - 24, 'ТУРЦИЯ БЕЗУМИЕ!', '#ff7b00');
+      state.events.push('insane');
     }
 
     addSnowBurst(state, bonus.x, bonus.y - 4, BONUS_TYPES[bonus.kind]?.color || '#ffffff', 7, rng);
@@ -1060,10 +1272,12 @@
 
   const pickBonusKind = rng => {
     const r = rng();
-    if (r < 0.28) return 'tea';
-    if (r < 0.5) return 'rapid';
-    if (r < 0.7) return 'shield';
-    if (r < 0.86) return 'freeze';
+    if (r < 0.2) return 'tea';
+    if (r < 0.36) return 'milk';
+    if (r < 0.5) return 'turkey';
+    if (r < 0.64) return 'rapid';
+    if (r < 0.78) return 'shield';
+    if (r < 0.89) return 'freeze';
     return 'bagel';
   };
 
@@ -1140,9 +1354,14 @@
       const p = state.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 85 * dt;
+      if (!p.noGravity) p.vy += 85 * dt;
       p.life -= dt;
       if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.explosions.length - 1; i >= 0; i -= 1) {
+      state.explosions[i].life -= dt;
+      if (state.explosions[i].life <= 0) state.explosions.splice(i, 1);
     }
 
     for (let i = state.shells.length - 1; i >= 0; i -= 1) {
@@ -1189,15 +1408,21 @@
 
     const { father, son } = state;
 
-    /* Father timers */
+    /* Father timers & passive Mega Fart charge */
     if (father.hurtTimer > 0) father.hurtTimer = Math.max(0, father.hurtTimer - clampedDt);
+    if (father.karateCooldown > 0) father.karateCooldown = Math.max(0, father.karateCooldown - clampedDt);
+    if (father.karateTimer > 0) father.karateTimer = Math.max(0, father.karateTimer - clampedDt);
+    if (father.fartAnimTimer > 0) father.fartAnimTimer = Math.max(0, father.fartAnimTimer - clampedDt);
+    if (father.headpatCooldown > 0) father.headpatCooldown = Math.max(0, father.headpatCooldown - clampedDt);
+    if (father.headpatTimer > 0) father.headpatTimer = Math.max(0, father.headpatTimer - clampedDt);
+    father.fartCharge = clamp(father.fartCharge + FATHER_FART_CHARGE_RATE * clampedDt, 0, FATHER_FART_MAX_CHARGE);
     if (father.shieldTimer > 0) {
       father.shieldTimer = Math.max(0, father.shieldTimer - clampedDt);
       if (father.shieldTimer <= 0) father.shieldHits = 0;
     }
     if (father.speechTimer > 0) {
       father.speechTimer = Math.max(0, father.speechTimer - clampedDt);
-    } else if (rng() < 0.008) {
+    } else if (rng() < 0.015) {
       const pool = state.hasBread ? FATHER_SPEECH_RETURN : FATHER_SPEECH_OUT;
       father.speech = pool[Math.floor(rng() * pool.length)];
       father.speechTimer = 2.6;
@@ -1212,6 +1437,7 @@
         vy: -11,
         color: '#e6f5ff',
         size: 1,
+        noGravity: true,
         life: 0.48,
       });
     }
@@ -1220,6 +1446,9 @@
     if (son.fireCooldown > 0) son.fireCooldown = Math.max(0, son.fireCooldown - clampedDt);
     if (son.muzzleTimer > 0) son.muzzleTimer = Math.max(0, son.muzzleTimer - clampedDt);
     if (son.rapidTimer > 0) son.rapidTimer = Math.max(0, son.rapidTimer - clampedDt);
+    if (son.milkTimer > 0) son.milkTimer = Math.max(0, son.milkTimer - clampedDt);
+    if (son.insaneTimer > 0) son.insaneTimer = Math.max(0, son.insaneTimer - clampedDt);
+    if (son.rocketTimer > 0) son.rocketTimer = Math.max(0, son.rocketTimer - clampedDt);
     if (son.staggerTimer > 0) son.staggerTimer = Math.max(0, son.staggerTimer - clampedDt);
     if (son.reloadTimer > 0) {
       son.reloadTimer = Math.max(0, son.reloadTimer - clampedDt);
@@ -1228,18 +1457,32 @@
       }
     }
 
+    const moveSpeed = SON_SPEED * (son.insaneTimer > 0 ? TURKEY_SPEED_MULT : 1);
     const mx = Number(input.moveX) || 0;
     const my = Number(input.moveY) || 0;
     const mLen = Math.hypot(mx, my);
     if (mLen > 0.01) {
       const nx = mx / Math.max(1, mLen);
       const ny = my / Math.max(1, mLen);
-      son.x += nx * SON_SPEED * clampedDt;
-      son.y += ny * SON_SPEED * 0.85 * clampedDt;
-      son.anim += clampedDt * 9;
+      son.x += nx * moveSpeed * clampedDt;
+      son.y += ny * moveSpeed * 0.85 * clampedDt;
+      const animStep = clampedDt * (son.insaneTimer > 0 ? 13 : 9);
+      son.anim += animStep;
       if (Math.abs(nx) > 0.15) son.facing = nx > 0 ? 1 : -1;
-      if (Math.floor(son.anim * 2) !== Math.floor((son.anim - clampedDt * 9) * 2)) {
+      if (Math.floor(son.anim * 2) !== Math.floor((son.anim - animStep) * 2)) {
         state.footprints.push({ x: son.x, y: son.y, life: 4.5 });
+      }
+      if (son.insaneTimer > 0 && rng() < 0.35) {
+        state.particles.push({
+          x: son.x + (rng() - 0.5) * 8,
+          y: son.y - 4 - rng() * 10,
+          vx: (rng() - 0.5) * 16,
+          vy: -20,
+          color: rng() < 0.5 ? '#ff7b00' : '#ffd84d',
+          size: 2,
+          noGravity: true,
+          life: 0.25,
+        });
       }
     }
 
@@ -1255,7 +1498,7 @@
         father.x = BAKERY_X;
         state.phase = 'at_bakery';
         state.bakeryTimer = BAKERY_BUY_DURATION;
-        father.speech = 'ДВА БАТОНА, ПОЖАЛУЙСТА!';
+        father.speech = 'ОПА, ХЛЕБУШЕК!';
         father.speechTimer = 2.4;
       }
     } else if (state.phase === 'at_bakery') {
@@ -1267,9 +1510,9 @@
         state.score += 500;
         father.hp = Math.min(father.maxHp, father.hp + 15);
         father.facing = -1;
-        father.speech = 'ХЛЕБ КУПЛЕН! БЕЖИМ ДОМОЙ!';
+        father.speech = 'НА БАААЗУ!';
         father.speechTimer = 3.2;
-        state.bannerText = 'ХЛЕБ КУПЛЕН! ДОМОЙ!';
+        state.bannerText = 'ОПА, ХЛЕБУШЕК! НА БАААЗУ!';
         state.bannerTimer = 2.6;
         addPopup(state, father.x, father.y - 24, '+500 ХЛЕБ! +15 ХП', '#ffd84d');
         state.events.push('bread_bought');
@@ -1294,7 +1537,7 @@
           hpRemaining: Math.round(father.hp),
           totalScore: state.score,
         };
-        father.speech = 'ДОМА! ХЛЕБ СПАСЕН!';
+        father.speech = 'НА БАААЗУ!';
         father.speechTimer = 5;
         state.events.push('won');
         return;
@@ -1306,7 +1549,16 @@
     const minLeashX = Math.max(WORLD_MIN_X + 14, father.x - SON_LEASH_X);
     const maxLeashX = Math.min(WORLD_MAX_X - 14, father.x + SON_LEASH_X);
     son.x = clamp(son.x, minLeashX, maxLeashX);
-    son.nearFather = Math.hypot(son.x - father.x, son.y - father.y) <= SON_CLOSE_RADIUS;
+    const distSonDad = Math.hypot(son.x - father.x, son.y - father.y);
+    son.nearFather = distSonDad <= SON_CLOSE_RADIUS;
+
+    /* Manual powers & automatic close head-pat for 5-second RPG */
+    if (input.megaFart) triggerMegaFart(state, rng);
+    if (input.headpat) {
+      triggerHeadpat(state, rng, HEADPAT_KEY_RADIUS);
+    } else if (father.headpatCooldown <= 0 && son.rocketTimer <= 0 && distSonDad <= HEADPAT_RADIUS) {
+      triggerHeadpat(state, rng, HEADPAT_RADIUS);
+    }
 
     /* Camera tracks ahead of Father based on travel direction */
     const lead = state.hasBread ? VIEW_W * 0.58 : VIEW_W * 0.42;
@@ -1327,13 +1579,26 @@
       fireWeapon(state, aimAngle);
     }
 
-    /* Update bullets */
+    /* Update bullets & rockets */
     for (let i = state.bullets.length - 1; i >= 0; i -= 1) {
       const b = state.bullets[i];
       b.x += b.vx * clampedDt;
       b.y += b.vy * clampedDt;
       b.life -= clampedDt;
+      if (b.isRocket) {
+        state.particles.push({
+          x: b.x,
+          y: b.y,
+          vx: (rng() - 0.5) * 14,
+          vy: (rng() - 0.5) * 14,
+          color: rng() < 0.5 ? '#ff9e00' : '#cbd5e1',
+          size: 2,
+          noGravity: true,
+          life: 0.22,
+        });
+      }
       if (b.life <= 0 || b.x < WORLD_MIN_X || b.x > WORLD_MAX_X) {
+        if (b.isRocket) detonateRocket(state, b.x, b.y, rng);
         state.bullets.splice(i, 1);
       }
     }
@@ -1347,17 +1612,23 @@
       state.spawnTimer = Math.max(0.68, baseInterval - state.trip * 0.2 - progress * 0.38) + rng() * 0.45;
     }
 
-    /* Bullet vs Zombie collisions */
+    /* Bullet / Rocket vs Zombie collisions */
     for (let bi = state.bullets.length - 1; bi >= 0; bi -= 1) {
       const b = state.bullets[bi];
       for (const z of state.zombies) {
         if (z.hp <= 0) continue;
         if (Math.abs(b.x - z.x) <= z.radius && Math.abs(b.y - (z.y - 10)) <= z.radius + 3) {
-          z.hp -= BULLET_DAMAGE;
+          if (b.isRocket) {
+            detonateRocket(state, b.x, b.y, rng);
+            state.bullets.splice(bi, 1);
+            break;
+          }
+          z.hp -= b.damage || BULLET_DAMAGE;
           z.hitFlash = 0.09;
           const kbDir = b.vx >= 0 ? 1 : -1;
           z.x = clamp(z.x + kbDir * z.knockback * 0.35, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-          addSnowBurst(state, b.x, b.y, z.kind === 'snowman' ? '#e8f6ff' : '#9ed48a', 4, rng);
+          addBloodBurst(state, b.x, b.y, 4, rng);
+          if (z.kind === 'snowman') addSnowBurst(state, b.x, b.y, '#e8f6ff', 3, rng);
           state.bullets.splice(bi, 1);
           state.events.push('hit');
           break;
@@ -1365,27 +1636,24 @@
       }
     }
 
+    /* Father automatic karate against approaching zombies */
+    triggerKarate(state, rng);
+
+    /* Auto Mega Fart when charged and any zombie reaches Father's eating range */
+    if (father.fartCharge >= FATHER_FART_MAX_CHARGE) {
+      const threatened = state.zombies.some(
+        z => z.hp > 0 && Math.hypot(father.x - z.x, father.y - z.y) <= z.radius + 10,
+      );
+      if (threatened) {
+        triggerMegaFart(state, rng);
+      }
+    }
+
     /* Resolve zombie deaths, freeze, movement, Son block, and Father bites */
     for (let zi = state.zombies.length - 1; zi >= 0; zi -= 1) {
       const z = state.zombies[zi];
       if (z.hp <= 0) {
-        state.kills += 1;
-        state.comboTimer = COMBO_WINDOW;
-        const pts = z.score * state.combo;
-        state.score += pts;
-        addPopup(state, z.x, z.y - 20, `+${pts}`, state.combo > 1 ? '#ffd84d' : '#ffffff');
-        state.combo = Math.min(5, state.combo + 1);
-        addSnowBurst(state, z.x, z.y - 10, '#e8f6ff', 9, rng);
-        if (z.guaranteedDrop || rng() < 0.24) {
-          state.bonuses.push({
-            kind: pickBonusKind(rng),
-            x: z.x,
-            y: clamp(z.y, LANE_TOP + 6, LANE_BOTTOM - 8),
-            bob: rng() * Math.PI * 2,
-            ttl: 16,
-          });
-        }
-        state.events.push('kill');
+        killZombie(state, z, rng);
         state.zombies.splice(zi, 1);
         continue;
       }
@@ -1427,12 +1695,13 @@
           addSnowBurst(state, father.x, father.y - 10, '#ff8585', 6, rng);
         } else {
           father.hp = Math.max(0, father.hp - z.damage);
+          father.fartCharge = clamp(father.fartCharge + 18, 0, FATHER_FART_MAX_CHARGE);
           state.combo = 1;
           state.comboTimer = 0;
-          father.speech = 'АЙ! КУСАЮТСЯ!';
-          father.speechTimer = 1.6;
+          father.speech = FATHER_SPEECH_HURT[Math.floor(rng() * FATHER_SPEECH_HURT.length)];
+          father.speechTimer = 2.0;
           addPopup(state, father.x, father.y - 24, `-${z.damage} ХП`, '#ff5c5c');
-          addSnowBurst(state, father.x, father.y - 10, '#ff4d4d', 6, rng);
+          addBloodBurst(state, father.x, father.y - 10, 6, rng);
           state.events.push('dad_hurt');
           if (father.hp <= 0) {
             state.status = 'gameover';
@@ -1653,53 +1922,151 @@
     }
   };
 
-  const drawHUD = (ctx, state) => {
+  const drawRealPhoto = (ctx, img, x, y, w, h, opts = {}) => {
+    const ready = Boolean(img && img.complete && img.naturalWidth > 0);
+    ctx.save();
+    if (opts.oval) {
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.clip();
+    } else {
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+    }
+
+    if (ready) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      if (opts.flipX) {
+        ctx.save();
+        ctx.translate(x + w, y);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(img, x, y, w, h);
+      }
+      ctx.imageSmoothingEnabled = false;
+    } else {
+      ctx.fillStyle = opts.dead ? '#96a192' : '#ecc4a4';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#101216';
+      ctx.fillRect(x + w * 0.3, y + h * 0.36, w * 0.4, Math.max(1, h * 0.1));
+      ctx.fillStyle = '#d97a74';
+      ctx.fillRect(x + w * 0.34, y + h * 0.62, w * 0.32, Math.max(1, h * 0.14));
+    }
+
+    if (opts.dead) {
+      ctx.fillStyle = 'rgba(28, 36, 28, 0.5)';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(150, 0, 0, 0.28)';
+      ctx.fillRect(x, y, w, h);
+    } else if (opts.tint) {
+      ctx.fillStyle = opts.tint;
+      ctx.fillRect(x, y, w, h);
+    }
+    ctx.restore();
+
+    if (opts.oval && opts.rimColor) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = opts.rimColor;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      ctx.restore();
+    } else if (opts.borderColor) {
+      ctx.strokeStyle = opts.borderColor;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, w, h);
+    }
+  };
+
+  const drawHUD = (ctx, state, fatherImg) => {
     ctx.fillStyle = '#10192b';
     ctx.fillRect(0, 0, VIEW_W, HUD_H);
     ctx.fillStyle = '#2d456e';
     ctx.fillRect(0, HUD_H - 2, VIEW_W, 2);
 
-    /* Father's reactive 24x24 portrait from photo */
-    let expr = 'normal';
-    if (state.status === 'gameover') expr = 'dead';
-    else if (state.father.hurtTimer > 0 || state.father.hp <= 45) expr = 'hurt';
-    else if (state.hasBread) expr = 'bread';
+    /* Father's reactive real photo portrait */
+    const isDead = state.status === 'gameover';
+    const isFart = state.father.fartAnimTimer > 0;
+    const isKarate = state.father.karateTimer > 0;
+    const isHurt = !isDead && (state.father.hurtTimer > 0 || state.father.hp <= 45);
+    const borderColor = isDead || isHurt
+      ? '#ff4d4d'
+      : isFart
+        ? '#80ed99'
+        : isKarate
+          ? '#ff9f1c'
+          : state.hasBread
+            ? '#ffd84d'
+            : '#7999c9';
+    const tint = isFart
+      ? 'rgba(128, 237, 153, 0.34)'
+      : isHurt
+        ? 'rgba(255, 64, 64, 0.24)'
+        : isKarate
+          ? 'rgba(255, 159, 28, 0.2)'
+          : null;
 
     ctx.fillStyle = '#1e2f4f';
     ctx.fillRect(6, 5, 28, 28);
-    ctx.strokeStyle = expr === 'hurt' ? '#ff4d4d' : expr === 'bread' ? '#ffd84d' : '#7999c9';
+    drawRealPhoto(ctx, fatherImg, 7, 6, 26, 26, {
+      dead: isDead,
+      tint,
+      borderColor: null,
+    });
+    ctx.strokeStyle = borderColor;
     ctx.lineWidth = 1;
     ctx.strokeRect(6, 5, 28, 28);
-    drawPixelGrid(ctx, PORTRAIT_GRIDS[expr], PORTRAIT_PALETTE, 8, 7, 1, false, false);
+    if (isHurt) {
+      ctx.fillStyle = '#61c8ff';
+      ctx.fillRect(30, 7, 2, 4);
+    } else if (state.hasBread && !isDead) {
+      ctx.fillStyle = '#ffd84d';
+      ctx.fillRect(8, 7, 2, 2);
+      ctx.fillRect(30, 29, 2, 2);
+    }
 
-    /* Father HP bar + shield indicator */
+    /* Father HP bar + active status badge */
     const hpRatio = clamp(state.father.hp / state.father.maxHp, 0, 1);
     drawPixelText(ctx, 'ПАПА', 38, 6, '#e2efff', 1);
     ctx.fillStyle = '#1a2336';
-    ctx.fillRect(68, 6, 68, 7);
+    ctx.fillRect(66, 6, 60, 7);
     ctx.fillStyle = hpRatio > 0.5 ? '#2ecc71' : hpRatio > 0.25 ? '#f1c40f' : '#e74c3c';
-    ctx.fillRect(69, 7, Math.round(66 * hpRatio), 5);
-    drawPixelText(ctx, `${Math.ceil(state.father.hp)}`, 140, 6, '#ffffff', 1);
+    ctx.fillRect(67, 7, Math.round(58 * hpRatio), 5);
+    drawPixelText(ctx, `${Math.ceil(state.father.hp)}`, 130, 6, '#ffffff', 1);
 
-    if (state.father.shieldHits > 0) {
-      drawPixelText(ctx, `ЩИТ: ${state.father.shieldHits}`, 166, 6, '#ff8585', 1);
+    if (isKarate) {
+      drawPixelText(ctx, 'КАРАТЭ!', 154, 6, '#ff9f1c', 1);
+    } else if (state.father.shieldHits > 0) {
+      drawPixelText(ctx, `ЩИТ:${state.father.shieldHits}`, 154, 6, '#ff8585', 1);
     } else if (state.son.nearFather) {
-      drawPixelText(ctx, 'РЯДОМ', 166, 6, '#8ce99a', 1);
+      drawPixelText(ctx, 'РЯДОМ', 154, 6, '#8ce99a', 1);
     }
 
-    /* AK-47 ammo / reload / rapid indicator */
-    if (state.son.rapidTimer > 0) {
-      drawPixelText(ctx, `АК47: Х3 ${state.son.rapidTimer.toFixed(0)}С`, 38, 17, '#ffd84d', 1);
+    /* Weapon / Powerup row */
+    if (state.son.rocketTimer > 0) {
+      drawPixelText(ctx, `РПГ: ${Math.ceil(state.son.rocketTimer)}С!`, 38, 17, '#ff6d00', 1);
+    } else if (state.son.insaneTimer > 0) {
+      drawPixelText(ctx, `ТУРЦИЯ! ${Math.ceil(state.son.insaneTimer)}С`, 38, 17, '#ff9f1c', 1);
+    } else if (state.son.rapidTimer > 0) {
+      drawPixelText(ctx, `АК47 Х3: ${Math.ceil(state.son.rapidTimer)}С`, 38, 17, '#ffd84d', 1);
     } else if (state.son.reloadTimer > 0) {
-      drawPixelText(ctx, 'ПЕРЕЗАРЯДКА...', 38, 17, '#70e1ff', 1);
+      drawPixelText(ctx, 'ПЕРЕЗАРЯДКА', 38, 17, '#70e1ff', 1);
     } else {
       drawPixelText(ctx, `АК47: ${state.son.ammo}/${AK_MAG_SIZE}`, 38, 17, '#e2efff', 1);
     }
+    if (state.son.milkTimer > 0) {
+      drawPixelText(ctx, `МОЛОКО ${Math.ceil(state.son.milkTimer)}С`, 132, 17, '#ffffff', 1);
+    }
 
-    /* Route progress bar: ДОМ -> БУЛОЧНАЯ -> ДОМ */
+    /* Route progress bar & Mega Fart charge bar */
     const routeX = 38;
     const routeY = 27;
-    const routeW = 148;
+    const routeW = 108;
     const progress = clamp((state.father.x - HOME_X) / (BAKERY_X - HOME_X), 0, 1);
     ctx.fillStyle = '#1d2d47';
     ctx.fillRect(routeX, routeY, routeW, 4);
@@ -1708,19 +2075,82 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(routeX + Math.round(routeW * progress) - 1, routeY - 1, 3, 6);
 
-    /* Right side: Score, Trip, Bread badge, Combo */
+    const fartRatio = clamp(state.father.fartCharge / FATHER_FART_MAX_CHARGE, 0, 1);
+    const fartReady = fartRatio >= 1;
+    drawPixelText(ctx, 'ПУК', 152, 26, fartReady ? '#80ed99' : '#94b0d1', 1);
+    ctx.fillStyle = '#1a2336';
+    ctx.fillRect(173, 27, 40, 5);
+    ctx.fillStyle = fartReady && Math.floor(state.elapsed * 8) % 2 === 0 ? '#d8ff7a' : '#80ed99';
+    ctx.fillRect(174, 28, Math.round(38 * fartRatio), 3);
+    if (fartReady) {
+      drawPixelText(ctx, '[F]!', 216, 26, '#80ed99', 1);
+    }
+
+    /* Right side: Score, Trip, Combo / Headpat readiness / Bread badge */
     const statusWord = state.hasBread ? 'ДОМОЙ!' : state.phase === 'at_bakery' ? 'ПОКУПКА' : 'В БУЛОЧНУЮ';
     drawPixelText(ctx, `СЧЕТ: ${state.score}`, VIEW_W - 8, 6, '#ffd84d', 1, '#09101f', 'right');
     drawPixelText(ctx, `ДЕНЬ: ${state.trip} · ${statusWord}`, VIEW_W - 8, 17, '#d6e7ff', 1, null, 'right');
     if (state.combo > 1) {
       drawPixelText(ctx, `КОМБО Х${state.combo}`, VIEW_W - 8, 27, '#70ff99', 1, null, 'right');
+    } else if (state.father.headpatCooldown <= 0 && state.son.rocketTimer <= 0) {
+      drawPixelText(ctx, 'ПОГЛАДЬ [E]!', VIEW_W - 8, 27, '#ff9eb5', 1, null, 'right');
     } else if (state.hasBread) {
       drawPixelText(ctx, 'ХЛЕБ С НАМИ!', VIEW_W - 8, 27, '#ffd84d', 1, null, 'right');
     }
   };
 
-  const drawFrame = (ctx, state, bestScore) => {
+  const drawCorpses = (ctx, corpses, camX) => {
+    for (const c of corpses) {
+      const sx = Math.round(c.x - camX);
+      if (sx < -24 || sx > VIEW_W + 24) continue;
+      const sy = Math.round(c.y);
+
+      /* Persistent crimson blood pool & splatter drops */
+      ctx.fillStyle = '#5c0609';
+      ctx.fillRect(sx - Math.floor(c.poolW / 2), sy - 2, c.poolW, c.poolH);
+      ctx.fillStyle = '#b80f0a';
+      ctx.fillRect(sx - Math.floor(c.poolW / 2) + 2, sy - 1, Math.max(4, c.poolW - 4), Math.max(2, c.poolH - 1));
+      ctx.fillStyle = '#dc143c';
+      for (const sp of c.splatters) {
+        ctx.fillRect(Math.round(sx + sp.dx), Math.round(sy + sp.dy), sp.s, sp.s);
+      }
+
+      if (c.messy) {
+        ctx.fillStyle = '#3d5c3a';
+        ctx.fillRect(sx - 5, sy - 3, 4, 2);
+        ctx.fillRect(sx + 2, sy - 2, 4, 2);
+        ctx.fillStyle = '#a4161a';
+        ctx.fillRect(sx - 2, sy - 3, 5, 3);
+      } else if (c.kind === 'snowman') {
+        ctx.fillStyle = '#d9ecff';
+        ctx.fillRect(sx - 6, sy - 3, 12, 3);
+        ctx.fillStyle = '#b80f0a';
+        ctx.fillRect(sx - 2, sy - 2, 5, 2);
+        ctx.fillStyle = '#707b8a';
+        ctx.fillRect(sx + 3, sy - 5, 4, 4);
+        ctx.fillStyle = '#ff7b00';
+        ctx.fillRect(sx - 5, sy - 3, 2, 1);
+      } else {
+        const coatColor = c.kind === 'runner' ? '#344157' : c.kind === 'brute' ? '#4c657d' : '#4d5d4e';
+        const headColor = c.kind === 'runner' ? '#9ed5e8' : '#73b068';
+        ctx.fillStyle = coatColor;
+        ctx.fillRect(sx - 6, sy - 4, 9, 4);
+        ctx.fillStyle = headColor;
+        ctx.fillRect(sx + (c.facing >= 0 ? 3 : -9), sy - 4, 5, 4);
+        ctx.fillStyle = '#e5383b';
+        ctx.fillRect(sx - 2, sy - 4, 4, 2);
+      }
+    }
+  };
+
+  const drawFrame = (ctx, state, bestScore, fatherImg = null) => {
     ctx.save();
+    const renderScale = ctx.canvas && ctx.canvas.width >= VIEW_W * RENDER_SCALE ? RENDER_SCALE : 1;
+    if (renderScale !== 1) {
+      ctx.scale(renderScale, renderScale);
+    }
+    ctx.imageSmoothingEnabled = false;
+
     if (state.shakeTimer > 0 && !state.reducedMotion) {
       const mag = Math.ceil(state.shakeTimer * 10);
       ctx.translate(Math.round((Math.random() - 0.5) * mag), Math.round((Math.random() - 0.5) * mag));
@@ -1743,6 +2173,27 @@
       ctx.fillStyle = fp.life > 1.5 ? '#b3cee8' : '#cce0f5';
       ctx.fillRect(fx - 2, Math.round(fp.y), 2, 1);
       ctx.fillRect(fx + 1, Math.round(fp.y) + 1, 2, 1);
+    }
+
+    /* Persistent bloody corpses stay on the street */
+    drawCorpses(ctx, state.corpses, camX);
+
+    /* Father Mega Fart expanding toxic cloud */
+    if (state.father.fartAnimTimer > 0) {
+      const fx = Math.round(state.father.x - camX);
+      const fy = Math.round(state.father.y) - 6;
+      const pct = 1 - state.father.fartAnimTimer / FATHER_FART_ANIM;
+      const radius = Math.round(10 + pct * FATHER_FART_RADIUS);
+      const alpha = clamp(1 - pct * 0.75, 0.12, 0.72);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(fx, fy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(128, 237, 153, ${alpha * 0.45})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(170, 224, 30, ${alpha})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
     }
 
     /* Y-sorted actors + bonuses */
@@ -1799,22 +2250,69 @@
       });
     }
 
-    /* Small Father sprite */
+    /* Small Father: pixel winter body + crisp real photo head */
     if (state.status !== 'gameover' || state.chompTimer < 0.7) {
       drawables.push({
         y: state.father.y,
         draw: () => {
           const fx = Math.round(state.father.x - camX);
           const fy = Math.round(state.father.y);
-          const frame = FATHER_FRAMES[Math.floor(state.father.anim) % FATHER_FRAMES.length];
+          const isKicking = state.father.karateTimer > 0;
+          const bodyFrame = isKicking
+            ? FATHER_KARATE_BODY
+            : FATHER_FRAMES[Math.floor(state.father.anim) % FATHER_FRAMES.length];
           ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
           ctx.fillRect(fx - 6, fy - 1, 12, 3);
           const flash = state.father.hurtTimer > 0 && Math.floor(state.father.hurtTimer * 20) % 2 === 0;
-          drawPixelGrid(ctx, frame, FATHER_PALETTE, fx - 7, fy - 16, 1, state.father.facing < 0, flash);
+          const flipFather = isKicking ? (state.father.karateDir || 1) < 0 : state.father.facing < 0;
+          drawPixelGrid(ctx, bodyFrame, FATHER_PALETTE, fx - 7, fy - 11, 1, flipFather, flash);
+
+          drawRealPhoto(ctx, fatherImg, fx - 6.5, fy - 22, 13, 13, {
+            oval: true,
+            flipX: flipFather,
+            tint: state.father.hurtTimer > 0 ? 'rgba(255, 64, 64, 0.26)' : null,
+            rimColor: '#14161a',
+          });
+
+          if (isKicking) {
+            const kDir = state.father.karateDir || 1;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(fx - 5, fy - 19, 10, 2);
+            ctx.fillRect(fx - kDir * 7, fy - 19, 2, 1);
+            ctx.fillStyle = '#d62828';
+            ctx.fillRect(fx + (kDir >= 0 ? 1 : -2), fy - 19, 2, 2);
+
+            const arcX = fx + kDir * 12;
+            ctx.fillStyle = '#ff9f1c';
+            ctx.fillRect(arcX - 2, fy - 14, 4, 2);
+            ctx.fillRect(arcX + kDir * 2, fy - 12, 3, 5);
+            ctx.fillRect(arcX - 1, fy - 7, 4, 2);
+            ctx.fillStyle = '#fff3b0';
+            ctx.fillRect(arcX + kDir * 3, fy - 11, 2, 3);
+          }
+
+          if (state.father.headpatTimer > 0) {
+            const sxPos = Math.round(state.son.x - camX);
+            const syPos = Math.round(state.son.y);
+            ctx.strokeStyle = '#ecc4a4';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(fx, fy - 9);
+            ctx.lineTo(sxPos, syPos - 18);
+            ctx.stroke();
+
+            const bob = Math.round((1 - state.father.headpatTimer / HEADPAT_ANIM) * 8);
+            ctx.fillStyle = '#ff4d6d';
+            ctx.fillRect(sxPos - 3, syPos - 24 - bob, 2, 2);
+            ctx.fillRect(sxPos + 1, syPos - 24 - bob, 2, 2);
+            ctx.fillRect(sxPos - 3, syPos - 22 - bob, 6, 2);
+            ctx.fillRect(sxPos - 1, syPos - 20 - bob, 2, 2);
+          }
+
           if (state.father.shieldHits > 0) {
             ctx.strokeStyle = '#ff6b6b';
             ctx.lineWidth = 1;
-            ctx.strokeRect(fx - 9, fy - 18, 18, 19);
+            ctx.strokeRect(fx - 9, fy - 24, 18, 25);
           }
           if (state.hasBread) {
             const bx = fx + (state.father.facing >= 0 ? 4 : -13);
@@ -1828,7 +2326,7 @@
       });
     }
 
-    /* Player (Son) + AK-47 */
+    /* Player (Son) + AK-47 / RPG-7 */
     drawables.push({
       y: state.son.y,
       draw: () => {
@@ -1837,16 +2335,25 @@
         const frame = SON_FRAMES[Math.floor(state.son.anim) % SON_FRAMES.length];
         ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
         ctx.fillRect(sx - 6, sy - 1, 12, 3);
+        if (state.son.insaneTimer > 0) {
+          ctx.strokeStyle = Math.floor(state.elapsed * 16) % 2 === 0 ? '#ff6d00' : '#ffd84d';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(sx - 9, sy - 20, 18, 21);
+        }
         drawPixelGrid(ctx, frame, SON_PALETTE, sx - 7, sy - 18, 1, state.son.facing < 0, false);
 
-        /* Rotated AK-47 */
+        /* Rotated RPG-7 (5s headpat) or AK-47 */
         ctx.save();
         ctx.translate(sx, sy - 7);
         ctx.rotate(state.son.aimAngle);
         if (Math.cos(state.son.aimAngle) < 0) ctx.scale(1, -1);
-        drawPixelGrid(ctx, AK47_GRID, AK47_PALETTE, -2, -2, 1, false, false);
+        if (state.son.rocketTimer > 0) {
+          drawPixelGrid(ctx, RPG_GRID, RPG_PALETTE, -5, -3, 1, false, false);
+        } else {
+          drawPixelGrid(ctx, AK47_GRID, AK47_PALETTE, -2, -2, 1, false, false);
+        }
         if (state.son.muzzleTimer > 0) {
-          ctx.fillStyle = '#fff59d';
+          ctx.fillStyle = state.son.rocketTimer > 0 ? '#ff6d00' : '#fff59d';
           ctx.fillRect(13, -3, 4, 3);
           ctx.fillStyle = '#ff9800';
           ctx.fillRect(15, -2, 3, 2);
@@ -1858,7 +2365,7 @@
     drawables.sort((a, b) => a.y - b.y);
     for (const item of drawables) item.draw();
 
-    /* Shell casings, bullets, particles */
+    /* Shell casings, bullets, rockets, explosions, particles */
     ctx.fillStyle = '#ffd166';
     for (const sh of state.shells) {
       ctx.fillRect(Math.round(sh.x - camX), Math.round(sh.y), 1, 2);
@@ -1867,10 +2374,37 @@
     for (const b of state.bullets) {
       const bx = Math.round(b.x - camX);
       const by = Math.round(b.y);
-      ctx.fillStyle = '#ffe566';
-      ctx.fillRect(bx - 1, by, 3, 1);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(bx, by, 1, 1);
+      if (b.isRocket) {
+        const dirX = b.vx >= 0 ? 1 : -1;
+        ctx.fillStyle = '#ff6d00';
+        ctx.fillRect(bx - dirX * 4, by - 1, 3, 2);
+        ctx.fillStyle = '#495057';
+        ctx.fillRect(bx - 1, by - 1, 4, 2);
+        ctx.fillStyle = '#e63946';
+        ctx.fillRect(bx + dirX * 2, by - 1, 2, 2);
+      } else {
+        ctx.fillStyle = b.isInsane ? '#ff7b00' : '#ffe566';
+        ctx.fillRect(bx - 1, by, 3, 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx, by, 1, 1);
+      }
+    }
+
+    for (const ex of state.explosions) {
+      const exX = Math.round(ex.x - camX);
+      const exY = Math.round(ex.y);
+      const p = 1 - ex.life / ex.maxLife;
+      const r = Math.max(4, Math.round(ex.radius * (0.35 + p * 0.75)));
+      const a = clamp(1 - p * 0.8, 0.15, 0.9);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(exX, exY, r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 109, 0, ${a * 0.45})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 224, 102, ${a})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
     }
 
     for (const p of state.particles) {
@@ -1881,7 +2415,7 @@
     /* Speech bubble above Father */
     if (state.father.speechTimer > 0 && state.father.speech && state.status === 'playing') {
       const fx = Math.round(state.father.x - camX);
-      const fy = Math.round(state.father.y) - 29;
+      const fy = Math.round(state.father.y) - 36;
       const bw = measurePixelText(state.father.speech, 1) + 8;
       const bx = clamp(Math.round(fx - bw / 2), 4, VIEW_W - bw - 4);
       ctx.fillStyle = '#fffdf2';
@@ -1923,26 +2457,28 @@
       drawPixelText(ctx, state.bannerText, VIEW_W / 2, HUD_H + 12, '#ffd84d', 1, '#09101f', 'center');
     }
 
-    drawHUD(ctx, state);
+    drawHUD(ctx, state, fatherImg);
 
     /* Overlay dialogs */
     if (state.status === 'ready') {
-      ctx.fillStyle = 'rgba(13, 21, 38, 0.86)';
-      ctx.fillRect(36, 52, VIEW_W - 72, 162);
+      ctx.fillStyle = 'rgba(13, 21, 38, 0.94)';
+      ctx.fillRect(32, 48, VIEW_W - 64, 174);
       ctx.strokeStyle = '#7999c9';
       ctx.lineWidth = 2;
-      ctx.strokeRect(36, 52, VIEW_W - 72, 162);
-      drawPixelGrid(ctx, PORTRAIT_GRIDS.normal, PORTRAIT_PALETTE, 50, 66, 2, false, false);
-      drawPixelText(ctx, 'ПОХОД ЗА ХЛЕБОМ', 108, 66, '#ffd84d', 1, '#09101f');
-      drawPixelText(ctx, 'ПРИКРОЙ ПАПУ С АК-47!', 108, 82, '#ffffff', 1);
-      drawPixelText(ctx, 'ДОЙДИ ДО БУЛОЧНОЙ И ДОМОЙ', 108, 94, '#b8d7ff', 1);
-      drawPixelText(ctx, 'WASD/СТРЕЛКИ - ИДТИ РЯДОМ', 54, 124, '#e6f2ff', 1);
-      drawPixelText(ctx, 'МЫШЬ/ПРОБЕЛ - СТРЕЛЯТЬ', 54, 136, '#e6f2ff', 1);
-      drawPixelText(ctx, 'R - ПЕРЕЗАРЯДКА · P - ПАУЗА', 54, 148, '#e6f2ff', 1);
-      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 54, 164, '#8ce99a', 1);
+      ctx.strokeRect(32, 48, VIEW_W - 64, 174);
+      drawRealPhoto(ctx, fatherImg, 44, 62, 48, 48, { borderColor: '#ffd84d' });
+      drawPixelText(ctx, 'ПОХОД ЗА ХЛЕБОМ', 102, 62, '#ffd84d', 1, '#09101f');
+      drawPixelText(ctx, 'ПРИКРОЙ ПАПУ С АК-47 И РПГ!', 102, 76, '#ffffff', 1);
+      drawPixelText(ctx, 'ДОЙДИ ДО БУЛОЧНОЙ И ДОМОЙ', 102, 88, '#b8d7ff', 1);
+      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 102, 102, '#8ce99a', 1);
+      drawPixelText(ctx, 'WASD/СТРЕЛКИ - ИДТИ РЯДОМ', 44, 122, '#e6f2ff', 1);
+      drawPixelText(ctx, 'МЫШЬ/ПРОБЕЛ - ОГОНЬ · R - ЗАРЯД', 44, 134, '#e6f2ff', 1);
+      drawPixelText(ctx, 'F - МЕГА-ПУК ПАПЫ (100%)', 44, 146, '#80ed99', 1);
+      drawPixelText(ctx, 'E ИЛИ ПОДОЙТИ - ПОГЛАДИТЬ -> РПГ', 44, 158, '#ff9eb5', 1);
+      drawPixelText(ctx, 'ПАПА САМ БЬЕТ КАРАТЭ ВБЛИЗИ!', 44, 170, '#ffd84d', 1);
       ctx.fillStyle = '#ffd84d';
-      ctx.fillRect(92, 182, VIEW_W - 184, 20);
-      drawPixelText(ctx, 'НАЖМИ ENTER ИЛИ КЛИКНИ', VIEW_W / 2, 189, '#14161a', 1, null, 'center');
+      ctx.fillRect(88, 190, VIEW_W - 176, 20);
+      drawPixelText(ctx, 'НАЖМИ ENTER ИЛИ КЛИКНИ', VIEW_W / 2, 197, '#14161a', 1, null, 'center');
     } else if (state.status === 'paused') {
       ctx.fillStyle = 'rgba(13, 21, 38, 0.82)';
       ctx.fillRect(112, 102, 160, 48);
@@ -1953,32 +2489,32 @@
     } else if (state.status === 'won') {
       const s = state.victorySummary;
       ctx.fillStyle = 'rgba(13, 28, 22, 0.9)';
-      ctx.fillRect(42, 54, VIEW_W - 84, 158);
+      ctx.fillRect(40, 52, VIEW_W - 80, 162);
       ctx.strokeStyle = '#6dff8a';
       ctx.lineWidth = 2;
-      ctx.strokeRect(42, 54, VIEW_W - 84, 158);
-      drawPixelGrid(ctx, PORTRAIT_GRIDS.bread, PORTRAIT_PALETTE, 56, 68, 2, false, false);
-      drawPixelText(ctx, 'ХЛЕБ ДОМА! ПОБЕДА!', 114, 68, '#6dff8a', 1, '#09101f');
-      drawPixelText(ctx, `ДЕНЬ ${s.trip} ПРОЙДЕН!`, 114, 84, '#ffd84d', 1);
-      drawPixelText(ctx, `БОНУС ДОСТАВКИ: +${s.deliveryBonus}`, 114, 100, '#ffffff', 1);
-      drawPixelText(ctx, `ЗДОРОВЬЕ ПАПЫ: +${s.hpBonus}`, 114, 112, '#ffffff', 1);
-      drawPixelText(ctx, `ВСЕГО ОЧКОВ: ${s.totalScore}`, 58, 134, '#ffd84d', 1);
-      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 58, 148, '#8ce99a', 1);
+      ctx.strokeRect(40, 52, VIEW_W - 80, 162);
+      drawRealPhoto(ctx, fatherImg, 54, 66, 48, 48, { borderColor: '#ffd84d' });
+      drawPixelText(ctx, 'НА БАААЗУ! ПОБЕДА!', 112, 66, '#6dff8a', 1, '#09101f');
+      drawPixelText(ctx, `ДЕНЬ ${s.trip} ПРОЙДЕН!`, 112, 82, '#ffd84d', 1);
+      drawPixelText(ctx, `БОНУС ДОСТАВКИ: +${s.deliveryBonus}`, 112, 98, '#ffffff', 1);
+      drawPixelText(ctx, `ЗДОРОВЬЕ ПАПЫ: +${s.hpBonus}`, 112, 110, '#ffffff', 1);
+      drawPixelText(ctx, `ВСЕГО ОЧКОВ: ${s.totalScore}`, 54, 132, '#ffd84d', 1);
+      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 54, 146, '#8ce99a', 1);
       ctx.fillStyle = '#6dff8a';
       ctx.fillRect(72, 174, VIEW_W - 144, 22);
       drawPixelText(ctx, 'ENTER - СЛЕДУЮЩИЙ ДЕНЬ!', VIEW_W / 2, 182, '#10192b', 1, null, 'center');
     } else if (state.status === 'gameover') {
       ctx.fillStyle = 'rgba(34, 10, 14, 0.9)';
-      ctx.fillRect(46, 56, VIEW_W - 92, 154);
+      ctx.fillRect(42, 54, VIEW_W - 84, 158);
       ctx.strokeStyle = '#ff4d4d';
       ctx.lineWidth = 2;
-      ctx.strokeRect(46, 56, VIEW_W - 92, 154);
-      drawPixelGrid(ctx, PORTRAIT_GRIDS.dead, PORTRAIT_PALETTE, 58, 70, 2, false, false);
-      drawPixelText(ctx, 'GAME OVER!', 116, 72, '#ff4d4d', 2, '#140000');
-      drawPixelText(ctx, 'ЗОМБИ СЪЕЛИ ПАПУ...', 116, 94, '#ffd6d6', 1);
-      drawPixelText(ctx, `СЧЕТ: ${state.score}`, 116, 114, '#ffd84d', 1);
-      drawPixelText(ctx, `ЗОМБИ ПОВЕРЖЕНО: ${state.kills}`, 116, 126, '#ffffff', 1);
-      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 116, 140, '#8ce99a', 1);
+      ctx.strokeRect(42, 54, VIEW_W - 84, 158);
+      drawRealPhoto(ctx, fatherImg, 56, 68, 48, 48, { dead: true, borderColor: '#ff4d4d' });
+      drawPixelText(ctx, 'GAME OVER!', 114, 70, '#ff4d4d', 2, '#140000');
+      drawPixelText(ctx, 'ЗОМБИ СЪЕЛИ ПАПУ...', 114, 92, '#ffd6d6', 1);
+      drawPixelText(ctx, `СЧЕТ: ${state.score}`, 114, 112, '#ffd84d', 1);
+      drawPixelText(ctx, `ЗОМБИ ПОВЕРЖЕНО: ${state.kills}`, 114, 124, '#ffffff', 1);
+      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 114, 138, '#8ce99a', 1);
       ctx.fillStyle = '#ff5c5c';
       ctx.fillRect(82, 174, VIEW_W - 164, 22);
       drawPixelText(ctx, 'ENTER - ПОПРОБОВАТЬ СНОВА', VIEW_W / 2, 182, '#ffffff', 1, null, 'center');
@@ -2034,7 +2570,22 @@
       if (ev === 'shot') tone(170, 0.05, 'sawtooth', 0.045, 70);
       else if (ev === 'hit') tone(260, 0.04, 'triangle', 0.035, 130);
       else if (ev === 'kill') tone(320, 0.09, 'square', 0.05, 95);
-      else if (ev === 'pickup') {
+      else if (ev === 'karate') {
+        tone(420, 0.06, 'triangle', 0.06, 180, 0);
+        tone(190, 0.08, 'square', 0.05, 80, 0.04);
+      } else if (ev === 'mega_fart') {
+        tone(140, 0.34, 'sawtooth', 0.09, 44, 0);
+        tone(95, 0.25, 'square', 0.05, 42, 0.08);
+      } else if (ev === 'headpat') {
+        [523, 659, 784].forEach((f, idx) => tone(f, 0.08, 'triangle', 0.06, null, idx * 0.06));
+      } else if (ev === 'insane') {
+        [440, 587, 740, 880, 1174].forEach((f, idx) => tone(f, 0.07, 'square', 0.055, null, idx * 0.05));
+      } else if (ev === 'rocket_launch') {
+        tone(220, 0.14, 'sawtooth', 0.05, 480);
+      } else if (ev === 'rocket_boom') {
+        tone(110, 0.28, 'sawtooth', 0.08, 42, 0);
+        tone(75, 0.22, 'square', 0.06, 40, 0.03);
+      } else if (ev === 'pickup') {
         tone(520, 0.07, 'square', 0.05, null, 0);
         tone(780, 0.09, 'square', 0.05, null, 0.06);
       } else if (ev === 'freeze') {
@@ -2121,8 +2672,8 @@
 
     const canvas = document.createElement('canvas');
     canvas.className = 'bread-canvas';
-    canvas.width = VIEW_W;
-    canvas.height = VIEW_H;
+    canvas.width = VIEW_W * RENDER_SCALE;
+    canvas.height = VIEW_H * RENDER_SCALE;
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Поход за хлебом - игровое поле');
 
@@ -2131,6 +2682,17 @@
 
     const ctx = canvas.getContext('2d');
     if (ctx) ctx.imageSmoothingEnabled = false;
+
+    let fatherImg = null;
+    const fatherPhotoSrc = api.windowEl?.dataset?.fatherPhoto;
+    if (fatherPhotoSrc && typeof Image !== 'undefined') {
+      const img = new Image();
+      img.addEventListener('load', () => {
+        fatherImg = img;
+        if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
+      });
+      img.src = fatherPhotoSrc;
+    }
 
     const setStatusIfChanged = text => {
       if (text !== lastStatusText) {
@@ -2166,7 +2728,7 @@
       state.status = 'playing';
       clearInputs();
       syncButtons();
-      drawFrame(ctx, state, bestScore);
+      drawFrame(ctx, state, bestScore, fatherImg);
       setStatusIfChanged(`Папа ХП: 100 · АК-47: 30/30 · Счёт: 0 · Рекорд: ${bestScore}`);
       ensureLoop();
       canvas.focus();
@@ -2177,7 +2739,7 @@
       state.reducedMotion = reducedMotion;
       clearInputs();
       syncButtons();
-      drawFrame(ctx, state, bestScore);
+      drawFrame(ctx, state, bestScore, fatherImg);
       ensureLoop();
       canvas.focus();
     };
@@ -2186,7 +2748,7 @@
       if (state.status === 'playing') state.status = 'paused';
       else if (state.status === 'paused') state.status = 'playing';
       syncButtons();
-      drawFrame(ctx, state, bestScore);
+      drawFrame(ctx, state, bestScore, fatherImg);
     };
 
     const buildInput = () => {
@@ -2215,7 +2777,9 @@
 
       const firing = mouseDown || keys.has('Space') || touchActive;
       const reload = keys.has('KeyR');
-      return { moveX, moveY, aimAngle, firing, reload };
+      const megaFart = keys.has('KeyF');
+      const headpat = keys.has('KeyE');
+      return { moveX, moveY, aimAngle, firing, reload, megaFart, headpat };
     };
 
     const tick = ts => {
@@ -2247,11 +2811,15 @@
         } else {
           const distM = Math.max(0, Math.round((state.hasBread ? state.father.x - HOME_X : BAKERY_X - state.father.x) / 12));
           const goal = state.hasBread ? `До дома ${distM}м` : state.phase === 'at_bakery' ? 'Покупаем хлеб...' : `До булочной ${distM}м`;
-          setStatusIfChanged(`Папа ХП: ${Math.ceil(state.father.hp)} · АК-47: ${state.son.ammo}/${AK_MAG_SIZE} · ${goal} · Счёт: ${state.score}`);
+          const weaponLabel = state.son.rocketTimer > 0
+            ? `РПГ: ${Math.ceil(state.son.rocketTimer)}с`
+            : `АК-47: ${state.son.ammo}/${AK_MAG_SIZE}`;
+          const fartPct = Math.round(state.father.fartCharge);
+          setStatusIfChanged(`Папа ХП: ${Math.ceil(state.father.hp)} · ${weaponLabel} · Пук: ${fartPct}% · ${goal} · Счёт: ${state.score}`);
         }
       }
 
-      if (ctx) drawFrame(ctx, state, bestScore);
+      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -2377,7 +2945,7 @@
           syncButtons();
         }
       } else {
-        if (ctx) drawFrame(ctx, state, bestScore);
+        if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
         ensureLoop();
       }
     });
@@ -2393,7 +2961,7 @@
 
     syncButtons();
     setStatusIfChanged(`Нажмите Enter или кликните · Рекорд: ${bestScore}`);
-    if (ctx) drawFrame(ctx, state, bestScore);
+    if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
     ensureLoop();
   };
 
@@ -2411,6 +2979,21 @@
     FATHER_SPEED_RETURN,
     FATHER_HURT_COOLDOWN,
     BAKERY_BUY_DURATION,
+    FATHER_KARATE_RANGE,
+    FATHER_KARATE_COOLDOWN,
+    FATHER_KARATE_DAMAGE,
+    FATHER_KARATE_KNOCKBACK,
+    FATHER_FART_MAX_CHARGE,
+    FATHER_FART_CHARGE_RATE,
+    FATHER_FART_RADIUS,
+    HEADPAT_RADIUS,
+    HEADPAT_KEY_RADIUS,
+    HEADPAT_COOLDOWN,
+    ROCKET_DURATION,
+    ROCKET_FIRE_COOLDOWN,
+    ROCKET_SPEED,
+    ROCKET_EXPLOSION_RADIUS,
+    ROCKET_DAMAGE,
     SON_SPEED,
     SON_LEASH_X,
     SON_CLOSE_RADIUS,
@@ -2421,6 +3004,13 @@
     BULLET_SPEED,
     BULLET_DAMAGE,
     RAPID_FIRE_DURATION,
+    MILK_DURATION,
+    MILK_FIRE_COOLDOWN,
+    MILK_BULLET_SPEED,
+    TURKEY_INSANE_DURATION,
+    TURKEY_SPEED_MULT,
+    TURKEY_FIRE_COOLDOWN,
+    TURKEY_BULLET_DAMAGE,
     SHIELD_MAX_HITS,
     SHIELD_DURATION,
     FREEZE_DURATION,
@@ -2428,6 +3018,7 @@
     PIXEL_FONT,
     ZOMBIE_TYPES,
     BONUS_TYPES,
+    FATHER_PHRASES,
     createState,
     startNextTrip,
     fireWeapon,

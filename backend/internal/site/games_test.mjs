@@ -440,6 +440,7 @@ describe('BreadRun (Поход за хлебом) engine', () => {
 
     bread.stepGame(state, 0.02, {}, () => 0.99);
     assert.equal(state.zombies.length, 0);
+    assert.equal(state.corpses.length, 1);
     assert.equal(state.kills, 1);
     assert.equal(state.score, 200);
     assert.equal(state.combo, 3);
@@ -495,6 +496,25 @@ describe('BreadRun (Поход за хлебом) engine', () => {
       wantHp: 100,
       wantScore: 300,
       check: s => assert.equal(s.combo, 2),
+    },
+    {
+      name: 'milk bonus boosts fire rate and refills magazine',
+      kind: 'milk',
+      initialHp: 100,
+      wantHp: 100,
+      wantScore: 75,
+      check: s => {
+        assert.equal(s.son.milkTimer, bread.MILK_DURATION);
+        assert.equal(s.son.ammo, bread.AK_MAG_SIZE);
+      },
+    },
+    {
+      name: 'turkey bonus activates insane mode and adds 150 score',
+      kind: 'turkey',
+      initialHp: 100,
+      wantHp: 100,
+      wantScore: 150,
+      check: s => assert.equal(s.son.insaneTimer, bread.TURKEY_INSANE_DURATION),
     },
   ];
 
@@ -565,11 +585,205 @@ describe('BreadRun (Поход за хлебом) engine', () => {
     assert.ok(state.son.x <= state.father.x + bread.SON_LEASH_X + 0.01);
   });
 
-  it('includes pixel bitmap font glyphs for all uppercase Cyrillic, Latin, and HUD text', () => {
-    const required = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?:.,-+/%()·>';
+  it('includes pixel bitmap font glyphs for all uppercase Cyrillic, Latin, HUD text, and Father phrases', () => {
+    const required = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?:.,-+/%()[]>·';
     for (const ch of required) {
       const glyph = bread.PIXEL_FONT[ch];
       assert.ok(Array.isArray(glyph) && glyph.length === 7, `missing 5x7 glyph for ${ch}`);
     }
+    const wantPhrases = [
+      'СРАЩО!',
+      'ПОГНАЛИ ЗА БУЛКАМИ!',
+      'УКУСИЛИ ЗА ЯЙЦО!',
+      'ПШЕНИЦА!',
+      'СЫНЧЕЗ, ПРИКРЫВАЙ!',
+      'Я ПОМОЙМУ УСРАЛСЯ!',
+      'ОПА, ХЛЕБУШЕК!',
+      'НА БАААЗУ!',
+      'МАЙВЕЙ!',
+    ];
+    for (const phrase of wantPhrases) {
+      assert.ok(bread.FATHER_PHRASES.includes(phrase), `missing Father phrase: ${phrase}`);
+      for (const ch of phrase) {
+        assert.ok(Array.isArray(bread.PIXEL_FONT[ch]), `missing glyph ${ch} in phrase ${phrase}`);
+      }
+    }
+  });
+
+  it('triggers Father automatic karate against approaching zombies and enforces cooldown', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+    state.spawnTimer = 99;
+    state.father.karateCooldown = 0;
+    state.zombies = [
+      {
+        kind: 'walker',
+        x: state.father.x + 16,
+        y: state.father.y,
+        hp: 30,
+        maxHp: 30,
+        speed: 34,
+        damage: 12,
+        score: 100,
+        radius: 10,
+        knockback: 18,
+        facing: -1,
+        anim: 0,
+        hitFlash: 0,
+        freezeTimer: 0,
+      },
+    ];
+
+    bread.stepGame(state, 0.05, {}, () => 0.5);
+    assert.ok(state.events.includes('karate'));
+    assert.equal(state.zombies[0].hp, 30 - bread.FATHER_KARATE_DAMAGE);
+    assert.ok(state.zombies[0].x > state.father.x + 30);
+    assert.ok(state.father.karateCooldown > 1.5);
+  });
+
+  it('auto-triggers Mega Fart when charged and zombies reach Father, leaving bloody corpses', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+    state.spawnTimer = 99;
+    state.father.fartCharge = bread.FATHER_FART_MAX_CHARGE;
+    state.zombies = [
+      {
+        kind: 'walker',
+        x: state.father.x + 10,
+        y: state.father.y,
+        hp: 30,
+        maxHp: 30,
+        speed: 34,
+        damage: 25,
+        score: 100,
+        radius: 10,
+        knockback: 18,
+        facing: -1,
+        anim: 0,
+        hitFlash: 0,
+        freezeTimer: 0,
+      },
+      {
+        kind: 'runner',
+        x: state.father.x - 45,
+        y: state.father.y,
+        hp: 20,
+        maxHp: 20,
+        speed: 58,
+        damage: 8,
+        score: 150,
+        radius: 9,
+        knockback: 22,
+        facing: 1,
+        anim: 0,
+        hitFlash: 0,
+        freezeTimer: 0,
+      },
+    ];
+
+    bread.stepGame(state, 0.05, {}, () => 0.5);
+    assert.ok(state.events.includes('mega_fart'));
+    assert.equal(state.father.hp, bread.FATHER_MAX_HP);
+    assert.equal(state.father.fartCharge, 0);
+    assert.equal(state.father.speech, 'Я ПОМОЙМУ УСРАЛСЯ!');
+    assert.equal(state.zombies.length, 0);
+    assert.equal(state.corpses.length, 2);
+
+    // Dead zombie corpses stay on the street over future frames.
+    for (let i = 0; i < 15; i += 1) {
+      bread.stepGame(state, 0.1, {}, () => 0.5);
+    }
+    assert.equal(state.corpses.length, 2);
+
+    // Manual KeyF (megaFart) also triggers Mega Fart when charged.
+    state.father.fartCharge = bread.FATHER_FART_MAX_CHARGE;
+    state.father.speech = '';
+    bread.stepGame(state, 0.05, { megaFart: true }, () => 0.5);
+    assert.ok(state.events.includes('mega_fart'));
+    assert.equal(state.father.fartCharge, 0);
+    assert.equal(state.father.speech, 'Я ПОМОЙМУ УСРАЛСЯ!');
+  });
+
+  it('applies Milk fast shots and Ticket to Turkey insane 5-way high-damage mode', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+
+    state.son.milkTimer = 5;
+    assert.equal(bread.fireWeapon(state, 0), true);
+    assert.equal(state.son.fireCooldown, bread.MILK_FIRE_COOLDOWN);
+    assert.equal(state.bullets[0].vx, bread.MILK_BULLET_SPEED);
+
+    state.bullets = [];
+    state.son.fireCooldown = 0;
+    state.son.milkTimer = 0;
+    state.son.insaneTimer = 5;
+    const ammoBefore = state.son.ammo;
+    assert.equal(bread.fireWeapon(state, 0), true);
+    assert.equal(state.bullets.length, 5);
+    assert.equal(state.bullets[0].damage, bread.TURKEY_BULLET_DAMAGE);
+    assert.equal(state.son.ammo, ammoBefore);
+    assert.equal(state.son.fireCooldown, bread.TURKEY_FIRE_COOLDOWN);
+  });
+
+  it('head-pats Son to grant 5-second Rocket Launcher that detonates in splash radius', () => {
+    const state = bread.createState({ rng: () => 0.9 });
+    state.status = 'playing';
+    state.spawnTimer = 99;
+    state.father.headpatCooldown = 0;
+    state.son.x = state.father.x + 12;
+    state.son.y = state.father.y;
+
+    bread.stepGame(state, 0.05, {}, () => 0.9);
+    assert.ok(state.events.includes('headpat'));
+    assert.ok(Math.abs(state.son.rocketTimer - bread.ROCKET_DURATION) <= 0.1);
+    assert.equal(state.father.speech, 'СЫНЧЕЗ, ПРИКРЫВАЙ!');
+
+    state.zombies = [
+      {
+        kind: 'walker',
+        x: state.son.x + 60,
+        y: state.son.y,
+        hp: 30,
+        maxHp: 30,
+        speed: 34,
+        damage: 12,
+        score: 100,
+        radius: 10,
+        knockback: 18,
+        facing: -1,
+        anim: 0,
+        hitFlash: 0,
+        freezeTimer: 0,
+      },
+      {
+        kind: 'brute',
+        x: state.son.x + 82,
+        y: state.son.y + 8,
+        hp: 88,
+        maxHp: 88,
+        speed: 26,
+        damage: 20,
+        score: 300,
+        radius: 13,
+        knockback: 8,
+        facing: -1,
+        anim: 0,
+        hitFlash: 0,
+        freezeTimer: 0,
+      },
+    ];
+
+    const ammoBefore = state.son.ammo;
+    assert.equal(bread.fireWeapon(state, 0), true);
+    assert.equal(state.bullets.length, 1);
+    assert.equal(state.bullets[0].isRocket, true);
+    assert.equal(state.son.ammo, ammoBefore);
+
+    for (let i = 0; i < 12 && state.zombies.length > 0; i += 1) {
+      bread.stepGame(state, 0.05, {}, () => 0.9);
+    }
+    assert.equal(state.zombies.length, 0);
+    assert.equal(state.corpses.length, 2);
+    assert.ok(state.explosions.length > 0);
   });
 });
