@@ -382,6 +382,7 @@ func checkEnglishNames(t *testing.T, value any) {
 var setsWithCardFeedback = map[string]bool{
 	"complexity":                    true,
 	"permutations-and-combinations": true,
+	"two-pointers":                  true,
 }
 
 // checkDeckProblems returns consistency problems for a chapter deck. When strict is true, every choice/code card must
