@@ -26,7 +26,7 @@ test('assigns one quiz and completes its homework after a pass', async ({ page, 
 	await answer(page, 5, '15');
 	await answer(page, 6, '66', true);
 	await answer(page, 7, '31', true);
-	await answer(page, 8, '720', false, true);
+	await answer(page, 8, '504', false, true);
 	await expect(page.getByRole('heading', { name: 'Верных ответов: 7 из 8. Квиз засчитан.', exact: true })).toBeVisible();
 	await page.goto(`/leetcode/homework/${homework.id}`);
 	await expect(assignments.getByText('Завершено', { exact: true })).toBeVisible();
@@ -70,7 +70,7 @@ test('passes a deck with 7 of 8 and waits an hour for the next attempt', async (
 	await answer(page, 5, '15'); // pc1-team, code
 	await answer(page, 6, '66', true); // pc1-symmetry
 	await answer(page, 7, '31', true); // pc1-subsets
-	await answer(page, 8, '720', false, true); // pc1-order-matters
+	await answer(page, 8, '504', false, true); // pc1-order-matters
 	await expect(page.getByRole('heading', { name: 'Верных ответов: 7 из 8. Квиз засчитан.', exact: true })).toBeVisible();
 	const sum = page.getByRole('article').filter({ hasText: 'В столовой 3 супа' });
 	await expect(sum).toContainText('Ваш ответ: 24');
@@ -116,7 +116,7 @@ test('a failed attempt shows all cards with answers and reasoning and gives no X
 	await answer(page, 5, '15');
 	await answer(page, 6, '66', true);
 	await answer(page, 7, '32', true); // wrong
-	await answer(page, 8, '720', false, true);
+	await answer(page, 8, '504', false, true);
 	await expect(page.getByRole('heading', { name: 'Верных ответов: 5 из 8. Квиз не засчитан.', exact: true })).toBeVisible();
 	await expect(page.getByRole('article')).toHaveCount(8);
 	const sum = page.getByRole('article').filter({ hasText: 'В столовой 3 супа' });
@@ -141,7 +141,7 @@ test('resumes an active round on reload at the next unanswered card', async ({ p
 	await answer(page, 5, '15');
 	await answer(page, 6, '66', true);
 	await answer(page, 7, '31', true);
-	await answer(page, 8, '720', false, true);
+	await answer(page, 8, '504', false, true);
 	await expect(page.getByRole('heading', { name: 'Верных ответов: 8 из 8. Квиз засчитан.', exact: true })).toBeVisible();
 });
 
