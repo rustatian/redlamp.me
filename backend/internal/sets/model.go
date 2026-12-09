@@ -83,15 +83,20 @@ type TaskTests struct {
 
 // Card is a quiz card. Type is "choice", "short" or "code".
 // Answer is the index of the right option (an int) for a choice card and a code card, and the right text for a short card.
+// OptionExplains holds the mistake and catch for each wrong option of a choice or code card, parallel to Options, with an empty string at Answer.
+// CommonMistakes maps predictable wrong short answers to their mistake and catch; WrongHint explains the typical trap for any other wrong short answer.
 type Card struct {
-	ID       string   `json:"id"`
-	Type     string   `json:"type"`
-	Prompt   string   `json:"prompt"`
-	Language string   `json:"language,omitempty"`
-	Code     string   `json:"code,omitempty"`
-	Options  []string `json:"options,omitempty"`
-	Answer   any      `json:"answer"`
-	Explain  string   `json:"explain"`
+	ID             string            `json:"id"`
+	Type           string            `json:"type"`
+	Prompt         string            `json:"prompt"`
+	Language       string            `json:"language,omitempty"`
+	Code           string            `json:"code,omitempty"`
+	Options        []string          `json:"options,omitempty"`
+	Answer         any               `json:"answer"`
+	Explain        string            `json:"explain"`
+	OptionExplains []string          `json:"optionExplains,omitempty"`
+	CommonMistakes map[string]string `json:"commonMistakes,omitempty"`
+	WrongHint      string            `json:"wrongHint,omitempty"`
 }
 
 // Figure is a lesson figure. The web client draws each frame as rows of cells, with indexes from 0.

@@ -92,17 +92,18 @@ export interface LearningSetSummary extends Omit<LearningSet, 'chapters'> { chap
 export type SetTaskRow = SetTask & { slug: string; label: string; problemId: string | null; accepted: boolean; assignable: boolean; activeTask: Pick<HomeworkTask, 'state'> | null };
 export interface LearningSetDetails extends Omit<LearningSet, 'chapters'> { chapters: { number: number; title: string; summary: string; prerequisites: ChapterRef[]; links: Chapter['links']; tasks: SetTaskRow[]; quiz: QuizDeck }[] }
 export type Card = { id: string; prompt: string; explain: string } & (
-	{ type: 'choice'; options: string[]; answer: number }
-	| { type: 'short'; answer: string }
-	| { type: 'code'; language: string; code: string; options: string[]; answer: number });
-type Strip<T> = T extends unknown ? Omit<T, 'answer' | 'explain'> : never;
+	{ type: 'choice'; options: string[]; answer: number; optionExplains?: string[] }
+	| { type: 'short'; answer: string; commonMistakes?: Record<string, string>; wrongHint?: string }
+	| { type: 'code'; language: string; code: string; options: string[]; answer: number; optionExplains?: string[] });
+type Strip<T> = T extends unknown ? Omit<T, 'answer' | 'explain' | 'optionExplains' | 'commonMistakes' | 'wrongHint'> : never;
 export type QuizCard = Strip<Card>;
+export interface QuizCardResult { cardId: string; given: string | number; correct: boolean; answer: string; explain: string; mistake?: string }
 // best is the most correct answers of a passed attempt, and bestTotal the most cards of a passed attempt: a deck can change its size after a pass.
 // nextAt is the end of the 1 hour pause after the last attempt.
 export interface QuizDeck { slug: string; title: string; chapter: ChapterRef; cardCount: number; best: number | null; bestTotal: number | null; nextAt: string | null }
-export interface QuizRound { title: string; chapter: ChapterRef; cards: QuizCard[]; nextAt: string | null }
-// A failed attempt does not show the right answers and the explanations.
-export interface QuizAttempt { correct: number; total: number; passed: boolean; nextAt: string; results: { cardId: string; correct: boolean; answer?: string; explain?: string }[] }
+export interface QuizRound { title: string; chapter: ChapterRef; cards: QuizCard[]; nextAt: string | null; results: QuizCardResult[] }
+export interface QuizAttempt { correct: number; total: number; passed: boolean; nextAt: string; results: QuizCardResult[] }
+export interface QuizAnswerResponse { result: QuizCardResult; attempt: QuizAttempt | null }
 export interface Distribution { count: number; from: string | null; to: string | null }
 export interface Revision { id: string; problemId: string; result: Understanding; note: string; reviewedOn: string; nextReviewDate: string | null; createdAt: string }
 export interface Dashboard {

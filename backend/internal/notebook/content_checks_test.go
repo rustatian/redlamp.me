@@ -377,33 +377,84 @@ func checkEnglishNames(t *testing.T, value any) {
 	checkNone(t, "Russian names of data structures", names)
 }
 
-// checkDeck is the check "$name has consistent cards".
-func checkDeck(t *testing.T, cards []sets.Card) {
-	t.Helper()
+// setsWithCardFeedback tracks sets migrated under Epic #401 to strict per-option and wrong-hint validation.
+// Ticket #411 removes this allowlist and enforces strict checks on every learning set.
+var setsWithCardFeedback = map[string]bool{}
+
+// checkDeckProblems returns consistency problems for a chapter deck. When strict is true, every choice/code card must
+// populate optionExplains and every short card must populate wrongHint.
+func checkDeckProblems(cards []sets.Card, strict bool) []string {
+	var problems []string
 	if len(cards) == 0 {
-		t.Error("the deck has no cards")
+		return []string{"the deck has no cards"}
 	}
-	var explain, answers, blanks, short []string
 	for _, card := range cards {
 		if strings.TrimSpace(card.Explain) == "" {
-			explain = append(explain, card.ID)
+			problems = append(problems, card.ID+": missing explain")
 		}
-		if index, ok := card.Answer.(int); (card.Type == "choice" || card.Type == "code") && (!ok || index < 0 || index >= len(card.Options)) {
-			answers = append(answers, card.ID)
-		}
-		// A code card shows code to read, or code with one blank to fill.
-		if card.Type == "code" && strings.Count(card.Code, "___") > 1 {
-			blanks = append(blanks, card.ID)
-		}
-		// The grader compares the whole answer string, so a short answer is one integer: "3, 1, 4" typed as "3,1,4" would be wrong.
-		if answer, ok := card.Answer.(string); card.Type == "short" && (!ok || !checkInteger.MatchString(answer)) {
-			short = append(short, card.ID)
+		switch card.Type {
+		case "choice", "code":
+			index, ok := card.Answer.(int)
+			if !ok || index < 0 || index >= len(card.Options) {
+				problems = append(problems, card.ID+": answer outside options")
+			}
+			// A code card shows code to read, or code with one blank to fill.
+			if card.Type == "code" && strings.Count(card.Code, "___") > 1 {
+				problems = append(problems, card.ID+": more than one blank")
+			}
+			if len(card.CommonMistakes) > 0 || card.WrongHint != "" {
+				problems = append(problems, card.ID+": short feedback fields on non-short card")
+			}
+			if len(card.OptionExplains) > 0 {
+				if len(card.OptionExplains) != len(card.Options) {
+					problems = append(problems, card.ID+": optionExplains length mismatch")
+				} else if ok && index >= 0 && index < len(card.Options) {
+					if strings.TrimSpace(card.OptionExplains[index]) != "" {
+						problems = append(problems, card.ID+": right option must have empty optionExplain")
+					}
+					for i, item := range card.OptionExplains {
+						if i != index && strings.TrimSpace(item) == "" {
+							problems = append(problems, fmt.Sprintf("%s: optionExplains[%d] is empty", card.ID, i))
+						}
+					}
+				}
+			} else if strict {
+				problems = append(problems, card.ID+": missing optionExplains")
+			}
+		case "short":
+			// The grader compares the whole answer string, so a short answer is one integer: "3, 1, 4" typed as "3,1,4" would be wrong.
+			answer, ok := card.Answer.(string)
+			if !ok || !checkInteger.MatchString(answer) {
+				problems = append(problems, card.ID+": short answer is not one integer")
+			}
+			if len(card.OptionExplains) > 0 {
+				problems = append(problems, card.ID+": optionExplains on short card")
+			}
+			for _, key := range slices.Sorted(maps.Keys(card.CommonMistakes)) {
+				if !checkInteger.MatchString(key) {
+					problems = append(problems, fmt.Sprintf("%s: commonMistakes key %q is not one integer", card.ID, key))
+				}
+				if ok && key == answer {
+					problems = append(problems, fmt.Sprintf("%s: commonMistakes key %q equals answer", card.ID, key))
+				}
+				if strings.TrimSpace(card.CommonMistakes[key]) == "" {
+					problems = append(problems, fmt.Sprintf("%s: commonMistakes[%q] is empty", card.ID, key))
+				}
+			}
+			if strict && strings.TrimSpace(card.WrongHint) == "" {
+				problems = append(problems, card.ID+": missing wrongHint")
+			}
+		default:
+			problems = append(problems, fmt.Sprintf("%s: unknown card type %q", card.ID, card.Type))
 		}
 	}
-	checkNone(t, "cards without an explanation", explain)
-	checkNone(t, "cards with an answer outside the options", answers)
-	checkNone(t, "code cards with more than one blank", blanks)
-	checkNone(t, "short cards with an answer that is not one integer", short)
+	return problems
+}
+
+// checkDeck is the check "$name has consistent cards".
+func checkDeck(t *testing.T, cards []sets.Card, strict bool) {
+	t.Helper()
+	checkNone(t, "card problems", checkDeckProblems(cards, strict))
 }
 
 func TestSetChapterStatesCostsWithEnglishTopics(t *testing.T) {
@@ -436,17 +487,75 @@ func TestSetNamesDataStructuresInEnglish(t *testing.T) {
 
 func TestSetDeckHasConsistentCards(t *testing.T) {
 	type deckCase struct {
-		name  string
-		cards []sets.Card
+		name   string
+		cards  []sets.Card
+		strict bool
 	}
 	var tests []deckCase
 	for _, c := range checkSets(t) {
+		strict := setsWithCardFeedback[c.set.Slug]
 		for i, chapter := range c.set.Chapters {
-			tests = append(tests, deckCase{name: fmt.Sprintf("%s-%d deck", c.name, i+1), cards: chapter.Cards})
+			tests = append(tests, deckCase{name: fmt.Sprintf("%s-%d deck", c.name, i+1), cards: chapter.Cards, strict: strict})
 		}
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) { checkDeck(t, tt.cards) })
+		t.Run(tt.name, func(t *testing.T) { checkDeck(t, tt.cards, tt.strict) })
+	}
+}
+
+func TestCheckDeckFeedback(t *testing.T) {
+	validChoice := sets.Card{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 1, Explain: "Because b.", OptionExplains: []string{"Trap a.", ""}}
+	validCode := sets.Card{ID: "c2", Type: "code", Prompt: "?", Language: "python", Code: "x = ___", Options: []string{"1", "2"}, Answer: 0, Explain: "Because 1.", OptionExplains: []string{"", "Trap 2."}}
+	validShort := sets.Card{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "Because 5.", CommonMistakes: map[string]string{"6": "Off by one."}, WrongHint: "Recount."}
+	tests := []struct {
+		name   string
+		cards  []sets.Card
+		strict bool
+		want   []string
+	}{
+		{name: "strict accepts valid feedback cards", cards: []sets.Card{validChoice, validCode, validShort}, strict: true},
+		{name: "non-strict accepts legacy cards", cards: []sets.Card{
+			{ID: "l1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok"},
+			{ID: "l2", Type: "short", Prompt: "?", Answer: "4", Explain: "ok"},
+		}, strict: false},
+		{name: "strict rejects choice missing optionExplains", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok"},
+		}, strict: true, want: []string{"c1: missing optionExplains"}},
+		{name: "strict rejects code missing optionExplains", cards: []sets.Card{
+			{ID: "c2", Type: "code", Prompt: "?", Language: "python", Code: "x = ___", Options: []string{"1", "2"}, Answer: 0, Explain: "ok"},
+		}, strict: true, want: []string{"c2: missing optionExplains"}},
+		{name: "strict rejects short missing wrongHint", cards: []sets.Card{
+			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok"},
+		}, strict: true, want: []string{"c3: missing wrongHint"}},
+		{name: "rejects optionExplains length mismatch", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{""}},
+		}, strict: false, want: []string{"c1: optionExplains length mismatch"}},
+		{name: "rejects non-empty optionExplain on right option", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{"No", "Trap"}},
+		}, strict: false, want: []string{"c1: right option must have empty optionExplain"}},
+		{name: "rejects blank optionExplain on wrong option", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{"", "  "}},
+		}, strict: false, want: []string{"c1: optionExplains[1] is empty"}},
+		{name: "rejects short fields on choice card", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", CommonMistakes: map[string]string{"1": "x"}, WrongHint: "y"},
+		}, strict: false, want: []string{"c1: short feedback fields on non-short card"}},
+		{name: "rejects optionExplains on short card", cards: []sets.Card{
+			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", OptionExplains: []string{"x"}},
+		}, strict: false, want: []string{"c3: optionExplains on short card"}},
+		{name: "rejects invalid short commonMistakes entries", cards: []sets.Card{
+			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", CommonMistakes: map[string]string{"5": "same", "abc": "bad", "6": " "}},
+		}, strict: false, want: []string{
+			`c3: commonMistakes key "5" equals answer`,
+			`c3: commonMistakes["6"] is empty`,
+			`c3: commonMistakes key "abc" is not one integer`,
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := checkDeckProblems(tt.cards, tt.strict); !slices.Equal(got, tt.want) {
+				t.Errorf("checkDeckProblems() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

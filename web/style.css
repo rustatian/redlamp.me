@@ -137,6 +137,15 @@ pre code { font:inherit; }
 .prose { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
 .quiz-card > .prose:first-child { font-size:15px; }
 .quiz-card .stack > button { justify-content:start; text-align:left; }
+.quiz-card .stack > button:disabled { cursor:default; }
+.quiz-card .stack > button.quiz-option-right { background:var(--green-bg); color:var(--ink); box-shadow:inset 3px 0 var(--green),var(--sunken); }
+.quiz-card .stack > button.quiz-option-wrong { background:var(--red-bg); color:var(--ink); box-shadow:inset 3px 0 var(--red),var(--sunken); }
+.quiz-feedback { display:grid; gap:8px; padding:8px; background:var(--field); box-shadow:var(--sunken); border-left:3px solid var(--accent); }
+.quiz-feedback.pass { border-left-color:var(--green); }
+.quiz-feedback.fail { border-left-color:var(--red); }
+.quiz-feedback > button { justify-self:start; }
+.quiz-block { display:grid; gap:2px; }
+.quiz-options-list { margin:0; padding-left:18px; display:grid; gap:2px; }
 .quiz-card mark { background:var(--amber-bg); color:var(--amber); }
 .empty { padding:12px; text-align:center; color:var(--muted); }
 .lookup { display:flex; align-items:center; gap:6px; margin-top:-4px; }
