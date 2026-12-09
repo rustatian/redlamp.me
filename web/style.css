@@ -281,12 +281,12 @@ progress::-moz-progress-bar { background:repeating-linear-gradient(90deg,var(--a
 .results .down { color:var(--red); }
 :root[data-holiday="off"] .sidebar-holiday,:root[data-holiday="off"] .login-garland { display:none; }
 .sidebar-holiday { margin-top:auto; padding:4px; display:grid; gap:4px; background:var(--field); box-shadow:var(--sunken); text-align:center; }
-.sidebar-holiday-svg { display:block; width:100%; height:auto; }
+.sidebar-holiday-svg { display:block; width:100%; height:auto; shape-rendering:crispEdges; }
 .sh-sky { fill:#132b38; }
 :root[data-appearance="light"] .sh-sky { fill:#006970; }
 .sidebar-holiday-caption { font:700 11px var(--sans); color:var(--ink); }
 .login-garland { margin:-12px -9px -4px; }
-.login-garland-svg { display:block; width:100%; height:auto; }
+.login-garland-svg { display:block; width:100%; height:auto; shape-rendering:crispEdges; }
 .sh-bulb-a { animation:sh-twinkle 2.2s ease-in-out infinite; }
 .sh-bulb-b { animation:sh-twinkle 2.2s ease-in-out 1.1s infinite; }
 @keyframes sh-twinkle { 0%,100% { opacity:1; } 50% { opacity:.42; } }

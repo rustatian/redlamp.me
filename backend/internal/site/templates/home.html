@@ -128,218 +128,781 @@
       </button>
     </nav>
 
-    <!-- Новогоднее оформление рабочего стола: гирлянда, сугробы, снеговик, ёлка -->
+    <!-- Пиксельное новогоднее оформление рабочего стола: гирлянда, сугробы, снеговик, ёлка -->
     <div class="ny-scene" id="ny-scene">
       <div class="ny-garland" aria-hidden="true">
-        <svg class="ny-garland-svg" viewBox="0 0 1440 104" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-          <!-- Еловая гирлянда по верхнему краю -->
-          <path d="M0,7 Q180,25 360,7 Q540,42 720,7 Q900,42 1080,7 Q1260,42 1440,7" fill="none" stroke="#0B3D20" stroke-width="11" stroke-linecap="round" />
-          <path d="M0,7 Q180,25 360,7 Q540,42 720,7 Q900,42 1080,7 Q1260,42 1440,7" fill="none" stroke="#186E3B" stroke-width="7" stroke-linecap="round" />
-          <path d="M0,7 Q180,25 360,7 Q540,42 720,7 Q900,42 1080,7 Q1260,42 1440,7" fill="none" stroke="#2CA35A" stroke-width="4" stroke-dasharray="6 7" stroke-linecap="round" />
-          <path d="M0,5 Q180,22 360,5 Q540,39 720,5 Q900,39 1080,5 Q1260,39 1440,5" fill="none" stroke="#E4F5FF" stroke-width="1.6" stroke-dasharray="10 18" stroke-linecap="round" />
-
-          <!-- Подвесные украшения (правее колонки значков) -->
-          <!-- Красный шар -->
-          <g>
-            <line x1="270" y1="15" x2="270" y2="41" stroke="#E8C455" stroke-width="1.5" />
-            <rect x="266" y="40" width="8" height="4" fill="#D9D9D9" stroke="#1A1A1A" stroke-width="1" />
-            <circle cx="270" cy="54" r="11" fill="#D92626" stroke="#1A1A1A" stroke-width="1.5" />
-            <path d="M260,54 L264,50 L268,57 L272,50 L276,57 L280,54" fill="none" stroke="#FFD426" stroke-width="1.8" />
-            <rect x="264" y="47" width="3" height="3" fill="#FF9E9E" />
-          </g>
-
-          <!-- Золотая звезда -->
-          <g>
-            <line x1="455" y1="22" x2="455" y2="50" stroke="#E8C455" stroke-width="1.5" />
-            <polygon points="455,48 458.5,56 467,56.5 460.5,62 462.5,70 455,65.5 447.5,70 449.5,62 443,56.5 451.5,56" fill="#FFD426" stroke="#8C5900" stroke-width="1.4" />
-            <polygon points="455,53 457,58 462,58.5 458,61.5 459,66 455,63.5 451,66 452,61.5 448,58.5 453,58" fill="#FFF6B8" />
-          </g>
-
-          <!-- Синий шар со снежинкой -->
-          <g>
-            <line x1="560" y1="24" x2="560" y2="54" stroke="#E8C455" stroke-width="1.5" />
-            <rect x="556" y="53" width="8" height="4" fill="#D9D9D9" stroke="#1A1A1A" stroke-width="1" />
-            <circle cx="560" cy="68" r="12" fill="#1F62D4" stroke="#101820" stroke-width="1.5" />
-            <line x1="560" y1="61" x2="560" y2="75" stroke="#E8F6FF" stroke-width="1.6" />
-            <line x1="553" y1="68" x2="567" y2="68" stroke="#E8F6FF" stroke-width="1.6" />
-            <line x1="555" y1="63" x2="565" y2="73" stroke="#E8F6FF" stroke-width="1.2" />
-            <line x1="565" y1="63" x2="555" y2="73" stroke="#E8F6FF" stroke-width="1.2" />
-            <rect x="553" y="60" width="3" height="3" fill="#9BD0FF" />
-          </g>
-
-          <!-- Красный бант в центре -->
-          <g>
-            <path d="M720,10 L706,4 L709,18 Z" fill="#D92626" stroke="#590D0D" stroke-width="1.2" />
-            <path d="M720,10 L734,4 L731,18 Z" fill="#D92626" stroke="#590D0D" stroke-width="1.2" />
-            <path d="M718,13 L710,30 L716,28 L720,16" fill="#B81D1D" stroke="#590D0D" stroke-width="1" />
-            <path d="M722,13 L730,30 L724,28 L720,16" fill="#B81D1D" stroke="#590D0D" stroke-width="1" />
-            <circle cx="720" cy="11" r="4" fill="#FF4747" stroke="#590D0D" stroke-width="1.2" />
-          </g>
-
-          <!-- Карамельная трость -->
-          <g>
-            <line x1="895" y1="25" x2="895" y2="48" stroke="#E8C455" stroke-width="1.5" />
-            <path d="M899,55 C899,48 889,48 889,55 L889,75" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
-            <path d="M899,55 C899,48 889,48 889,55 L889,75" fill="none" stroke="#D92626" stroke-width="6" stroke-dasharray="4 5" stroke-linecap="butt" />
-            <path d="M899,55 C899,48 889,48 889,55 L889,75" fill="none" stroke="#2B1414" stroke-width="1" stroke-linecap="round" />
-          </g>
-
-          <!-- Красный бант на правом узле -->
-          <g>
-            <path d="M1080,10 L1066,4 L1069,18 Z" fill="#D92626" stroke="#590D0D" stroke-width="1.2" />
-            <path d="M1080,10 L1094,4 L1091,18 Z" fill="#D92626" stroke="#590D0D" stroke-width="1.2" />
-            <path d="M1078,13 L1070,30 L1076,28 L1080,16" fill="#B81D1D" stroke="#590D0D" stroke-width="1" />
-            <path d="M1082,13 L1090,30 L1084,28 L1080,16" fill="#B81D1D" stroke="#590D0D" stroke-width="1" />
-            <circle cx="1080" cy="11" r="4" fill="#FF4747" stroke="#590D0D" stroke-width="1.2" />
-          </g>
-
-          <!-- Изумрудный шар -->
-          <g>
-            <line x1="1180" y1="22" x2="1180" y2="50" stroke="#E8C455" stroke-width="1.5" />
-            <rect x="1176" y="49" width="8" height="4" fill="#D9D9D9" stroke="#1A1A1A" stroke-width="1" />
-            <circle cx="1180" cy="63" r="11" fill="#1C9C4A" stroke="#101820" stroke-width="1.5" />
-            <circle cx="1176" cy="61" r="2" fill="#FFD426" />
-            <circle cx="1184" cy="66" r="2" fill="#FFD426" />
-            <circle cx="1180" cy="70" r="1.5" fill="#FFF2A6" />
-            <rect x="1174" y="56" width="3" height="3" fill="#8BF0AE" />
-          </g>
-
-          <!-- Хрустальная снежинка -->
-          <g>
-            <line x1="1335" y1="18" x2="1335" y2="48" stroke="#E8C455" stroke-width="1.5" />
-            <g stroke="#EAF7FF" stroke-width="2" stroke-linecap="square">
-              <line x1="1335" y1="48" x2="1335" y2="74" />
-              <line x1="1322" y1="61" x2="1348" y2="61" />
-              <line x1="1326" y1="52" x2="1344" y2="70" />
-              <line x1="1344" y1="52" x2="1326" y2="70" />
-            </g>
-            <circle cx="1335" cy="61" r="3" fill="#9EE6FF" stroke="#1C4F78" stroke-width="1" />
-          </g>
-
-          <!-- Огоньки гирлянды (3 фазы мерцания) -->
+        <svg class="ny-garland-svg" viewBox="0 0 360 26" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="0" y="1" width="2" height="1" fill="#E4F5FF" />
+          <rect x="90" y="1" width="2" height="1" fill="#E4F5FF" />
+          <rect x="180" y="1" width="2" height="1" fill="#E4F5FF" />
+          <rect x="270" y="1" width="2" height="1" fill="#E4F5FF" />
+          <rect x="9" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="81" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="99" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="171" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="189" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="261" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="279" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="351" y="3" width="2" height="1" fill="#E4F5FF" />
+          <rect x="73" y="4" width="1" height="1" fill="#E4F5FF" />
+          <rect x="163" y="4" width="1" height="1" fill="#E4F5FF" />
+          <rect x="253" y="4" width="1" height="1" fill="#E4F5FF" />
+          <rect x="343" y="4" width="1" height="1" fill="#E4F5FF" />
+          <rect x="18" y="5" width="2" height="1" fill="#E4F5FF" />
+          <rect x="72" y="5" width="1" height="1" fill="#E4F5FF" />
+          <rect x="108" y="5" width="2" height="1" fill="#E4F5FF" />
+          <rect x="162" y="5" width="1" height="1" fill="#E4F5FF" />
+          <rect x="198" y="5" width="2" height="1" fill="#E4F5FF" />
+          <rect x="252" y="5" width="1" height="1" fill="#E4F5FF" />
+          <rect x="288" y="5" width="2" height="1" fill="#E4F5FF" />
+          <rect x="342" y="5" width="1" height="1" fill="#E4F5FF" />
+          <rect x="27" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="36" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="46" y="6" width="1" height="1" fill="#E4F5FF" />
+          <rect x="54" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="63" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="117" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="126" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="136" y="6" width="1" height="1" fill="#E4F5FF" />
+          <rect x="144" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="153" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="207" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="216" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="226" y="6" width="1" height="1" fill="#E4F5FF" />
+          <rect x="234" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="243" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="297" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="306" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="316" y="6" width="1" height="1" fill="#E4F5FF" />
+          <rect x="324" y="6" width="2" height="1" fill="#E4F5FF" />
+          <rect x="333" y="6" width="1" height="1" fill="#E4F5FF" />
+          <rect x="45" y="7" width="1" height="1" fill="#E4F5FF" />
+          <rect x="135" y="7" width="1" height="1" fill="#E4F5FF" />
+          <rect x="225" y="7" width="1" height="1" fill="#E4F5FF" />
+          <rect x="315" y="7" width="1" height="1" fill="#E4F5FF" />
+          <rect x="334" y="10" width="1" height="1" fill="#E4F5FF" />
+          <rect x="332" y="11" width="1" height="1" fill="#E4F5FF" />
+          <rect x="334" y="11" width="1" height="1" fill="#E4F5FF" />
+          <rect x="336" y="11" width="1" height="1" fill="#E4F5FF" />
+          <rect x="334" y="12" width="1" height="1" fill="#E4F5FF" />
+          <rect x="331" y="13" width="3" height="1" fill="#E4F5FF" />
+          <rect x="335" y="13" width="3" height="1" fill="#E4F5FF" />
+          <rect x="334" y="14" width="1" height="1" fill="#E4F5FF" />
+          <rect x="332" y="15" width="1" height="1" fill="#E4F5FF" />
+          <rect x="334" y="15" width="1" height="1" fill="#E4F5FF" />
+          <rect x="336" y="15" width="1" height="1" fill="#E4F5FF" />
+          <rect x="334" y="16" width="1" height="1" fill="#E4F5FF" />
+          <rect x="2" y="1" width="1" height="1" fill="#0B3D20" />
+          <rect x="88" y="1" width="2" height="1" fill="#0B3D20" />
+          <rect x="92" y="1" width="1" height="1" fill="#0B3D20" />
+          <rect x="179" y="1" width="1" height="1" fill="#0B3D20" />
+          <rect x="269" y="1" width="1" height="1" fill="#0B3D20" />
+          <rect x="358" y="1" width="2" height="1" fill="#0B3D20" />
+          <rect x="3" y="2" width="4" height="1" fill="#0B3D20" />
+          <rect x="84" y="2" width="4" height="1" fill="#0B3D20" />
+          <rect x="93" y="2" width="4" height="1" fill="#0B3D20" />
+          <rect x="174" y="2" width="3" height="1" fill="#0B3D20" />
+          <rect x="184" y="2" width="3" height="1" fill="#0B3D20" />
+          <rect x="264" y="2" width="3" height="1" fill="#0B3D20" />
+          <rect x="274" y="2" width="3" height="1" fill="#0B3D20" />
+          <rect x="354" y="2" width="4" height="1" fill="#0B3D20" />
+          <rect x="7" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="11" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="79" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="83" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="97" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="101" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="169" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="173" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="187" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="191" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="259" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="263" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="277" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="281" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="349" y="3" width="2" height="1" fill="#0B3D20" />
+          <rect x="353" y="3" width="1" height="1" fill="#0B3D20" />
+          <rect x="0" y="4" width="3" height="1" fill="#0B3D20" />
+          <rect x="12" y="4" width="6" height="1" fill="#0B3D20" />
+          <rect x="74" y="4" width="5" height="1" fill="#0B3D20" />
+          <rect x="88" y="4" width="5" height="1" fill="#0B3D20" />
+          <rect x="102" y="4" width="6" height="1" fill="#0B3D20" />
+          <rect x="164" y="4" width="5" height="1" fill="#0B3D20" />
+          <rect x="179" y="4" width="3" height="1" fill="#0B3D20" />
+          <rect x="192" y="4" width="6" height="1" fill="#0B3D20" />
+          <rect x="254" y="4" width="5" height="1" fill="#0B3D20" />
+          <rect x="269" y="4" width="3" height="1" fill="#0B3D20" />
+          <rect x="282" y="4" width="6" height="1" fill="#0B3D20" />
+          <rect x="344" y="4" width="5" height="1" fill="#0B3D20" />
+          <rect x="358" y="4" width="2" height="1" fill="#0B3D20" />
+          <rect x="3" y="5" width="4" height="1" fill="#0B3D20" />
+          <rect x="20" y="5" width="6" height="1" fill="#0B3D20" />
+          <rect x="65" y="5" width="3" height="1" fill="#0B3D20" />
+          <rect x="69" y="5" width="3" height="1" fill="#0B3D20" />
+          <rect x="84" y="5" width="3" height="1" fill="#0B3D20" />
+          <rect x="93" y="5" width="4" height="1" fill="#0B3D20" />
+          <rect x="110" y="5" width="4" height="1" fill="#0B3D20" />
+          <rect x="115" y="5" width="1" height="1" fill="#0B3D20" />
+          <rect x="155" y="5" width="7" height="1" fill="#0B3D20" />
+          <rect x="174" y="5" width="3" height="1" fill="#0B3D20" />
+          <rect x="183" y="5" width="4" height="1" fill="#0B3D20" />
+          <rect x="200" y="5" width="6" height="1" fill="#0B3D20" />
+          <rect x="245" y="5" width="7" height="1" fill="#0B3D20" />
+          <rect x="264" y="5" width="3" height="1" fill="#0B3D20" />
+          <rect x="273" y="5" width="4" height="1" fill="#0B3D20" />
+          <rect x="290" y="5" width="5" height="1" fill="#0B3D20" />
+          <rect x="335" y="5" width="7" height="1" fill="#0B3D20" />
+          <rect x="354" y="5" width="3" height="1" fill="#0B3D20" />
+          <rect x="7" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="26" y="6" width="1" height="1" fill="#0B3D20" />
+          <rect x="29" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="38" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="47" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="56" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="79" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="97" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="116" y="6" width="1" height="1" fill="#0B3D20" />
+          <rect x="119" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="128" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="137" y="6" width="3" height="1" fill="#0B3D20" />
+          <rect x="141" y="6" width="3" height="1" fill="#0B3D20" />
+          <rect x="146" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="169" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="187" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="206" y="6" width="1" height="1" fill="#0B3D20" />
+          <rect x="209" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="218" y="6" width="6" height="1" fill="#0B3D20" />
+          <rect x="227" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="236" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="259" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="277" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="296" y="6" width="1" height="1" fill="#0B3D20" />
+          <rect x="299" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="308" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="317" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="326" y="6" width="7" height="1" fill="#0B3D20" />
+          <rect x="349" y="6" width="5" height="1" fill="#0B3D20" />
+          <rect x="13" y="7" width="5" height="1" fill="#0B3D20" />
+          <rect x="73" y="7" width="6" height="1" fill="#0B3D20" />
+          <rect x="103" y="7" width="5" height="1" fill="#0B3D20" />
+          <rect x="163" y="7" width="6" height="1" fill="#0B3D20" />
+          <rect x="193" y="7" width="5" height="1" fill="#0B3D20" />
+          <rect x="253" y="7" width="6" height="1" fill="#0B3D20" />
+          <rect x="283" y="7" width="5" height="1" fill="#0B3D20" />
+          <rect x="343" y="7" width="6" height="1" fill="#0B3D20" />
+          <rect x="18" y="8" width="8" height="1" fill="#0B3D20" />
+          <rect x="65" y="8" width="3" height="1" fill="#0B3D20" />
+          <rect x="69" y="8" width="3" height="1" fill="#0B3D20" />
+          <rect x="108" y="8" width="6" height="1" fill="#0B3D20" />
+          <rect x="115" y="8" width="1" height="1" fill="#0B3D20" />
+          <rect x="155" y="8" width="7" height="1" fill="#0B3D20" />
+          <rect x="198" y="8" width="8" height="1" fill="#0B3D20" />
+          <rect x="245" y="8" width="7" height="1" fill="#0B3D20" />
+          <rect x="288" y="8" width="7" height="1" fill="#0B3D20" />
+          <rect x="335" y="8" width="7" height="1" fill="#0B3D20" />
+          <rect x="26" y="9" width="1" height="1" fill="#0B3D20" />
+          <rect x="28" y="9" width="14" height="1" fill="#0B3D20" />
+          <rect x="43" y="9" width="2" height="1" fill="#0B3D20" />
+          <rect x="46" y="9" width="11" height="1" fill="#0B3D20" />
+          <rect x="58" y="9" width="7" height="1" fill="#0B3D20" />
+          <rect x="116" y="9" width="1" height="1" fill="#0B3D20" />
+          <rect x="118" y="9" width="14" height="1" fill="#0B3D20" />
+          <rect x="133" y="9" width="2" height="1" fill="#0B3D20" />
+          <rect x="136" y="9" width="4" height="1" fill="#0B3D20" />
+          <rect x="141" y="9" width="6" height="1" fill="#0B3D20" />
+          <rect x="148" y="9" width="7" height="1" fill="#0B3D20" />
+          <rect x="206" y="9" width="1" height="1" fill="#0B3D20" />
+          <rect x="208" y="9" width="14" height="1" fill="#0B3D20" />
+          <rect x="223" y="9" width="1" height="1" fill="#0B3D20" />
+          <rect x="226" y="9" width="11" height="1" fill="#0B3D20" />
+          <rect x="238" y="9" width="7" height="1" fill="#0B3D20" />
+          <rect x="296" y="9" width="1" height="1" fill="#0B3D20" />
+          <rect x="298" y="9" width="14" height="1" fill="#0B3D20" />
+          <rect x="313" y="9" width="2" height="1" fill="#0B3D20" />
+          <rect x="316" y="9" width="11" height="1" fill="#0B3D20" />
+          <rect x="328" y="9" width="6" height="1" fill="#0B3D20" />
+          <rect x="45" y="10" width="1" height="1" fill="#0B3D20" />
+          <rect x="135" y="10" width="1" height="1" fill="#0B3D20" />
+          <rect x="315" y="10" width="1" height="1" fill="#0B3D20" />
+          <rect x="177" y="1" width="2" height="1" fill="#D92626" />
+          <rect x="182" y="1" width="2" height="1" fill="#D92626" />
+          <rect x="267" y="1" width="2" height="1" fill="#D92626" />
+          <rect x="272" y="1" width="2" height="1" fill="#D92626" />
+          <rect x="177" y="2" width="3" height="1" fill="#D92626" />
+          <rect x="181" y="2" width="3" height="1" fill="#D92626" />
+          <rect x="267" y="2" width="3" height="1" fill="#D92626" />
+          <rect x="271" y="2" width="3" height="1" fill="#D92626" />
+          <rect x="177" y="3" width="7" height="1" fill="#D92626" />
+          <rect x="267" y="3" width="7" height="1" fill="#D92626" />
+          <rect x="66" y="10" width="5" height="1" fill="#D92626" />
+          <rect x="223" y="10" width="1" height="1" fill="#D92626" />
+          <rect x="225" y="10" width="1" height="1" fill="#D92626" />
+          <rect x="66" y="11" width="1" height="1" fill="#D92626" />
+          <rect x="68" y="11" width="3" height="1" fill="#D92626" />
+          <rect x="67" y="12" width="3" height="1" fill="#D92626" />
+          <rect x="223" y="12" width="1" height="1" fill="#D92626" />
+          <rect x="66" y="13" width="2" height="1" fill="#D92626" />
+          <rect x="69" y="13" width="2" height="1" fill="#D92626" />
+          <rect x="66" y="14" width="5" height="1" fill="#D92626" />
+          <rect x="223" y="14" width="1" height="1" fill="#D92626" />
+          <rect x="223" y="16" width="1" height="1" fill="#D92626" />
+          <rect x="0" y="2" width="1" height="1" fill="#2CA35A" />
+          <rect x="90" y="2" width="1" height="1" fill="#2CA35A" />
+          <rect x="3" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="6" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="84" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="87" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="93" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="96" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="174" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="186" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="264" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="276" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="354" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="357" y="3" width="1" height="1" fill="#2CA35A" />
+          <rect x="9" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="81" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="99" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="171" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="189" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="261" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="279" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="351" y="4" width="1" height="1" fill="#2CA35A" />
+          <rect x="12" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="15" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="75" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="78" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="102" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="105" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="165" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="168" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="192" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="195" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="255" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="258" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="282" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="285" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="345" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="348" y="5" width="1" height="1" fill="#2CA35A" />
+          <rect x="18" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="21" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="24" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="66" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="69" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="72" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="108" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="111" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="156" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="159" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="162" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="198" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="201" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="204" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="246" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="249" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="252" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="288" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="291" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="294" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="336" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="339" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="342" y="6" width="1" height="1" fill="#2CA35A" />
+          <rect x="27" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="30" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="33" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="36" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="39" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="42" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="48" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="51" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="54" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="57" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="60" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="63" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="117" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="120" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="123" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="126" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="129" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="132" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="138" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="141" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="144" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="147" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="150" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="153" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="207" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="210" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="213" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="216" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="219" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="222" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="228" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="231" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="234" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="237" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="240" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="243" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="297" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="300" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="303" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="306" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="309" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="312" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="318" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="321" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="324" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="327" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="330" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="333" y="7" width="1" height="1" fill="#2CA35A" />
+          <rect x="45" y="8" width="1" height="1" fill="#2CA35A" />
+          <rect x="135" y="8" width="1" height="1" fill="#2CA35A" />
+          <rect x="225" y="8" width="1" height="1" fill="#2CA35A" />
+          <rect x="315" y="8" width="1" height="1" fill="#2CA35A" />
+          <rect x="293" y="11" width="1" height="1" fill="#2CA35A" />
+          <rect x="295" y="11" width="3" height="1" fill="#2CA35A" />
+          <rect x="293" y="12" width="1" height="1" fill="#2CA35A" />
+          <rect x="295" y="12" width="3" height="1" fill="#2CA35A" />
+          <rect x="293" y="13" width="5" height="1" fill="#2CA35A" />
+          <rect x="293" y="14" width="3" height="1" fill="#2CA35A" />
+          <rect x="297" y="14" width="1" height="1" fill="#2CA35A" />
+          <rect x="293" y="15" width="5" height="1" fill="#2CA35A" />
+          <rect x="1" y="2" width="2" height="1" fill="#186E3B" />
+          <rect x="88" y="2" width="2" height="1" fill="#186E3B" />
+          <rect x="91" y="2" width="2" height="1" fill="#186E3B" />
+          <rect x="358" y="2" width="2" height="1" fill="#186E3B" />
+          <rect x="0" y="3" width="3" height="1" fill="#186E3B" />
+          <rect x="4" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="85" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="88" y="3" width="5" height="1" fill="#186E3B" />
+          <rect x="94" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="175" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="184" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="265" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="274" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="355" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="358" y="3" width="2" height="1" fill="#186E3B" />
+          <rect x="3" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="10" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="79" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="82" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="93" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="100" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="169" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="172" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="183" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="190" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="259" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="262" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="273" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="280" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="349" y="4" width="2" height="1" fill="#186E3B" />
+          <rect x="352" y="4" width="6" height="1" fill="#186E3B" />
+          <rect x="7" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="13" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="16" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="73" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="76" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="79" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="97" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="103" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="106" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="163" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="166" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="169" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="187" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="193" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="196" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="253" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="256" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="259" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="277" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="283" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="286" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="343" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="346" y="5" width="2" height="1" fill="#186E3B" />
+          <rect x="349" y="5" width="5" height="1" fill="#186E3B" />
+          <rect x="12" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="19" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="22" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="25" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="65" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="67" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="70" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="73" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="102" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="109" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="112" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="115" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="155" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="157" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="160" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="163" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="192" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="199" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="202" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="205" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="245" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="247" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="250" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="253" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="282" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="289" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="292" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="335" y="6" width="1" height="1" fill="#186E3B" />
+          <rect x="337" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="340" y="6" width="2" height="1" fill="#186E3B" />
+          <rect x="343" y="6" width="6" height="1" fill="#186E3B" />
+          <rect x="18" y="7" width="9" height="1" fill="#186E3B" />
+          <rect x="28" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="31" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="34" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="37" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="40" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="43" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="46" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="49" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="52" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="55" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="58" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="61" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="64" y="7" width="4" height="1" fill="#186E3B" />
+          <rect x="69" y="7" width="4" height="1" fill="#186E3B" />
+          <rect x="108" y="7" width="6" height="1" fill="#186E3B" />
+          <rect x="115" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="118" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="121" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="124" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="127" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="130" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="133" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="136" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="139" y="7" width="1" height="1" fill="#186E3B" />
+          <rect x="142" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="145" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="148" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="151" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="154" y="7" width="9" height="1" fill="#186E3B" />
+          <rect x="198" y="7" width="9" height="1" fill="#186E3B" />
+          <rect x="208" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="211" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="214" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="217" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="220" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="223" y="7" width="1" height="1" fill="#186E3B" />
+          <rect x="226" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="229" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="232" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="235" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="238" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="241" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="244" y="7" width="9" height="1" fill="#186E3B" />
+          <rect x="288" y="7" width="7" height="1" fill="#186E3B" />
+          <rect x="296" y="7" width="1" height="1" fill="#186E3B" />
+          <rect x="298" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="301" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="304" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="307" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="310" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="313" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="316" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="319" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="322" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="325" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="328" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="331" y="7" width="2" height="1" fill="#186E3B" />
+          <rect x="335" y="7" width="8" height="1" fill="#186E3B" />
+          <rect x="26" y="8" width="19" height="1" fill="#186E3B" />
+          <rect x="46" y="8" width="19" height="1" fill="#186E3B" />
+          <rect x="116" y="8" width="19" height="1" fill="#186E3B" />
+          <rect x="136" y="8" width="4" height="1" fill="#186E3B" />
+          <rect x="141" y="8" width="14" height="1" fill="#186E3B" />
+          <rect x="206" y="8" width="18" height="1" fill="#186E3B" />
+          <rect x="226" y="8" width="19" height="1" fill="#186E3B" />
+          <rect x="296" y="8" width="19" height="1" fill="#186E3B" />
+          <rect x="316" y="8" width="18" height="1" fill="#186E3B" />
+          <rect x="45" y="9" width="1" height="1" fill="#186E3B" />
+          <rect x="135" y="9" width="1" height="1" fill="#186E3B" />
+          <rect x="225" y="9" width="1" height="1" fill="#186E3B" />
+          <rect x="315" y="9" width="1" height="1" fill="#186E3B" />
+          <rect x="180" y="2" width="1" height="1" fill="#FF8585" />
+          <rect x="270" y="2" width="1" height="1" fill="#FF8585" />
+          <rect x="67" y="11" width="1" height="1" fill="#FF8585" />
+          <rect x="68" y="4" width="1" height="1" fill="#E8C455" />
+          <rect x="334" y="4" width="1" height="1" fill="#E8C455" />
+          <rect x="68" y="5" width="1" height="1" fill="#E8C455" />
+          <rect x="114" y="5" width="1" height="1" fill="#E8C455" />
+          <rect x="140" y="5" width="1" height="1" fill="#E8C455" />
+          <rect x="224" y="5" width="1" height="1" fill="#E8C455" />
+          <rect x="295" y="5" width="1" height="1" fill="#E8C455" />
+          <rect x="334" y="5" width="1" height="1" fill="#E8C455" />
+          <rect x="68" y="6" width="1" height="1" fill="#E8C455" />
+          <rect x="114" y="6" width="1" height="1" fill="#E8C455" />
+          <rect x="140" y="6" width="1" height="1" fill="#E8C455" />
+          <rect x="224" y="6" width="1" height="1" fill="#E8C455" />
+          <rect x="295" y="6" width="1" height="1" fill="#E8C455" />
+          <rect x="334" y="6" width="1" height="1" fill="#E8C455" />
+          <rect x="68" y="7" width="1" height="1" fill="#E8C455" />
+          <rect x="114" y="7" width="1" height="1" fill="#E8C455" />
+          <rect x="140" y="7" width="1" height="1" fill="#E8C455" />
+          <rect x="224" y="7" width="1" height="1" fill="#E8C455" />
+          <rect x="295" y="7" width="1" height="1" fill="#E8C455" />
+          <rect x="334" y="7" width="1" height="1" fill="#E8C455" />
+          <rect x="68" y="8" width="1" height="1" fill="#E8C455" />
+          <rect x="114" y="8" width="1" height="1" fill="#E8C455" />
+          <rect x="140" y="8" width="1" height="1" fill="#E8C455" />
+          <rect x="224" y="8" width="1" height="1" fill="#E8C455" />
+          <rect x="295" y="8" width="1" height="1" fill="#E8C455" />
+          <rect x="334" y="8" width="1" height="1" fill="#E8C455" />
+          <rect x="114" y="9" width="1" height="1" fill="#E8C455" />
+          <rect x="140" y="9" width="1" height="1" fill="#E8C455" />
+          <rect x="224" y="9" width="1" height="1" fill="#E8C455" />
+          <rect x="295" y="9" width="1" height="1" fill="#E8C455" />
+          <rect x="334" y="9" width="1" height="1" fill="#E8C455" />
+          <rect x="114" y="10" width="1" height="1" fill="#E8C455" />
+          <rect x="178" y="4" width="1" height="1" fill="#B81D1D" />
+          <rect x="182" y="4" width="1" height="1" fill="#B81D1D" />
+          <rect x="268" y="4" width="1" height="1" fill="#B81D1D" />
+          <rect x="272" y="4" width="1" height="1" fill="#B81D1D" />
+          <rect x="178" y="5" width="1" height="1" fill="#B81D1D" />
+          <rect x="182" y="5" width="1" height="1" fill="#B81D1D" />
+          <rect x="268" y="5" width="1" height="1" fill="#B81D1D" />
+          <rect x="272" y="5" width="1" height="1" fill="#B81D1D" />
+          <rect x="177" y="6" width="1" height="1" fill="#B81D1D" />
+          <rect x="183" y="6" width="1" height="1" fill="#B81D1D" />
+          <rect x="267" y="6" width="1" height="1" fill="#B81D1D" />
+          <rect x="273" y="6" width="1" height="1" fill="#B81D1D" />
+          <rect x="87" y="5" width="1" height="1" fill="#1A261F" />
+          <rect x="177" y="5" width="1" height="1" fill="#1A261F" />
+          <rect x="267" y="5" width="1" height="1" fill="#1A261F" />
+          <rect x="357" y="5" width="1" height="1" fill="#1A261F" />
+          <rect x="12" y="7" width="1" height="1" fill="#1A261F" />
+          <rect x="102" y="7" width="1" height="1" fill="#1A261F" />
+          <rect x="192" y="7" width="1" height="1" fill="#1A261F" />
+          <rect x="282" y="7" width="1" height="1" fill="#1A261F" />
+          <rect x="72" y="8" width="1" height="1" fill="#1A261F" />
+          <rect x="162" y="8" width="1" height="1" fill="#1A261F" />
+          <rect x="252" y="8" width="1" height="1" fill="#1A261F" />
+          <rect x="342" y="8" width="1" height="1" fill="#1A261F" />
+          <rect x="27" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="42" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="57" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="117" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="132" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="147" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="207" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="222" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="237" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="297" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="312" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="327" y="9" width="1" height="1" fill="#1A261F" />
+          <rect x="67" y="9" width="3" height="1" fill="#D9D9D9" />
+          <rect x="139" y="10" width="3" height="1" fill="#D9D9D9" />
+          <rect x="294" y="10" width="3" height="1" fill="#D9D9D9" />
+          <rect x="224" y="10" width="1" height="1" fill="#FFFFFF" />
+          <rect x="223" y="11" width="1" height="1" fill="#FFFFFF" />
+          <rect x="225" y="11" width="1" height="1" fill="#FFFFFF" />
+          <rect x="294" y="11" width="1" height="1" fill="#FFFFFF" />
+          <rect x="140" y="12" width="1" height="1" fill="#FFFFFF" />
+          <rect x="114" y="13" width="1" height="1" fill="#FFFFFF" />
+          <rect x="139" y="13" width="3" height="1" fill="#FFFFFF" />
+          <rect x="223" y="13" width="1" height="1" fill="#FFFFFF" />
+          <rect x="140" y="14" width="1" height="1" fill="#FFFFFF" />
+          <rect x="223" y="15" width="1" height="1" fill="#FFFFFF" />
+          <rect x="223" y="17" width="1" height="1" fill="#FFFFFF" />
+          <rect x="114" y="11" width="1" height="1" fill="#FFD426" />
+          <rect x="66" y="12" width="1" height="1" fill="#FFD426" />
+          <rect x="70" y="12" width="1" height="1" fill="#FFD426" />
+          <rect x="112" y="12" width="5" height="1" fill="#FFD426" />
+          <rect x="294" y="12" width="1" height="1" fill="#FFD426" />
+          <rect x="68" y="13" width="1" height="1" fill="#FFD426" />
+          <rect x="112" y="13" width="2" height="1" fill="#FFD426" />
+          <rect x="115" y="13" width="2" height="1" fill="#FFD426" />
+          <rect x="113" y="14" width="3" height="1" fill="#FFD426" />
+          <rect x="296" y="14" width="1" height="1" fill="#FFD426" />
+          <rect x="113" y="15" width="3" height="1" fill="#FFD426" />
+          <rect x="112" y="16" width="1" height="1" fill="#FFD426" />
+          <rect x="116" y="16" width="1" height="1" fill="#FFD426" />
+          <rect x="138" y="11" width="5" height="1" fill="#1F62D4" />
+          <rect x="138" y="12" width="2" height="1" fill="#1F62D4" />
+          <rect x="141" y="12" width="2" height="1" fill="#1F62D4" />
+          <rect x="138" y="13" width="1" height="1" fill="#1F62D4" />
+          <rect x="142" y="13" width="1" height="1" fill="#1F62D4" />
+          <rect x="138" y="14" width="2" height="1" fill="#1F62D4" />
+          <rect x="141" y="14" width="2" height="1" fill="#1F62D4" />
+          <rect x="138" y="15" width="5" height="1" fill="#1F62D4" />
+          <rect x="334" y="13" width="1" height="1" fill="#38D6FF" />
           <g class="ny-bulb ny-bulb-a">
-            <circle class="ny-bulb-halo" cx="48" cy="15" r="8" fill="#FF3B30" />
-            <rect x="46" y="9" width="4" height="3" fill="#1A261F" />
-            <circle cx="48" cy="15" r="4" fill="#FF3B30" />
-            <rect x="46" y="13" width="1.8" height="1.8" fill="#FFE0DE" />
-
-            <circle class="ny-bulb-halo" cx="228" cy="21" r="8" fill="#32E66B" />
-            <rect x="226" y="15" width="4" height="3" fill="#1A261F" />
-            <circle cx="228" cy="21" r="4" fill="#32E66B" />
-            <rect x="226" y="19" width="1.8" height="1.8" fill="#DCFFE7" />
-
-            <circle class="ny-bulb-halo" cx="412" cy="22" r="8" fill="#FFD426" />
-            <rect x="410" y="16" width="4" height="3" fill="#1A261F" />
-            <circle cx="412" cy="22" r="4" fill="#FFD426" />
-            <rect x="410" y="20" width="1.8" height="1.8" fill="#FFF9D6" />
-
-            <circle class="ny-bulb-halo" cx="596" cy="29" r="8" fill="#FF3B30" />
-            <rect x="594" y="23" width="4" height="3" fill="#1A261F" />
-            <circle cx="596" cy="29" r="4" fill="#FF3B30" />
-            <rect x="594" y="27" width="1.8" height="1.8" fill="#FFE0DE" />
-
-            <circle class="ny-bulb-halo" cx="780" cy="22" r="8" fill="#38D6FF" />
-            <rect x="778" y="16" width="4" height="3" fill="#1A261F" />
-            <circle cx="780" cy="22" r="4" fill="#38D6FF" />
-            <rect x="778" y="20" width="1.8" height="1.8" fill="#E3F9FF" />
-
-            <circle class="ny-bulb-halo" cx="964" cy="29" r="8" fill="#FFD426" />
-            <rect x="962" y="23" width="4" height="3" fill="#1A261F" />
-            <circle cx="964" cy="29" r="4" fill="#FFD426" />
-            <rect x="962" y="27" width="1.8" height="1.8" fill="#FFF9D6" />
-
-            <circle class="ny-bulb-halo" cx="1148" cy="22" r="8" fill="#FF5CA8" />
-            <rect x="1146" y="16" width="4" height="3" fill="#1A261F" />
-            <circle cx="1148" cy="22" r="4" fill="#FF5CA8" />
-            <rect x="1146" y="20" width="1.8" height="1.8" fill="#FFE0EF" />
-
-            <circle class="ny-bulb-halo" cx="1332" cy="29" r="8" fill="#32E66B" />
-            <rect x="1330" y="23" width="4" height="3" fill="#1A261F" />
-            <circle cx="1332" cy="29" r="4" fill="#32E66B" />
-            <rect x="1330" y="27" width="1.8" height="1.8" fill="#DCFFE7" />
+            <rect x="11" y="7" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="191" y="7" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="11" y="8" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="191" y="8" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="11" y="9" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="191" y="9" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="101" y="7" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="281" y="7" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="101" y="8" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="281" y="8" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="101" y="9" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="281" y="9" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="56" y="9" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="236" y="9" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="56" y="10" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="236" y="10" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="56" y="11" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="236" y="11" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="146" y="9" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="326" y="9" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="146" y="10" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="326" y="10" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="146" y="11" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="326" y="11" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="12" y="8" width="1" height="1" fill="#FFE0DE" />
+            <rect x="192" y="8" width="1" height="1" fill="#FFE0DE" />
+            <rect x="102" y="8" width="1" height="1" fill="#FFF9D6" />
+            <rect x="282" y="8" width="1" height="1" fill="#FFF9D6" />
+            <rect x="57" y="10" width="1" height="1" fill="#FFD1E8" />
+            <rect x="237" y="10" width="1" height="1" fill="#FFD1E8" />
+            <rect x="147" y="10" width="1" height="1" fill="#C7F3FF" />
+            <rect x="327" y="10" width="1" height="1" fill="#C7F3FF" />
           </g>
-
           <g class="ny-bulb ny-bulb-b">
-            <circle class="ny-bulb-halo" cx="108" cy="19" r="8" fill="#FFD426" />
-            <rect x="106" y="13" width="4" height="3" fill="#1A261F" />
-            <circle cx="108" cy="19" r="4" fill="#FFD426" />
-            <rect x="106" y="17" width="1.8" height="1.8" fill="#FFF9D6" />
-
-            <circle class="ny-bulb-halo" cx="292" cy="17" r="8" fill="#FF5CA8" />
-            <rect x="290" y="11" width="4" height="3" fill="#1A261F" />
-            <circle cx="292" cy="17" r="4" fill="#FF5CA8" />
-            <rect x="290" y="15" width="1.8" height="1.8" fill="#FFE0EF" />
-
-            <circle class="ny-bulb-halo" cx="476" cy="29" r="8" fill="#38D6FF" />
-            <rect x="474" y="23" width="4" height="3" fill="#1A261F" />
-            <circle cx="476" cy="29" r="4" fill="#38D6FF" />
-            <rect x="474" y="27" width="1.8" height="1.8" fill="#E3F9FF" />
-
-            <circle class="ny-bulb-halo" cx="660" cy="22" r="8" fill="#32E66B" />
-            <rect x="658" y="16" width="4" height="3" fill="#1A261F" />
-            <circle cx="660" cy="22" r="4" fill="#32E66B" />
-            <rect x="658" y="20" width="1.8" height="1.8" fill="#DCFFE7" />
-
-            <circle class="ny-bulb-halo" cx="844" cy="29" r="8" fill="#FF3B30" />
-            <rect x="842" y="23" width="4" height="3" fill="#1A261F" />
-            <circle cx="844" cy="29" r="4" fill="#FF3B30" />
-            <rect x="842" y="27" width="1.8" height="1.8" fill="#FFE0DE" />
-
-            <circle class="ny-bulb-halo" cx="1028" cy="22" r="8" fill="#FF5CA8" />
-            <rect x="1026" y="16" width="4" height="3" fill="#1A261F" />
-            <circle cx="1028" cy="22" r="4" fill="#FF5CA8" />
-            <rect x="1026" y="20" width="1.8" height="1.8" fill="#FFE0EF" />
-
-            <circle class="ny-bulb-halo" cx="1212" cy="29" r="8" fill="#FFD426" />
-            <rect x="1210" y="23" width="4" height="3" fill="#1A261F" />
-            <circle cx="1212" cy="29" r="4" fill="#FFD426" />
-            <rect x="1210" y="27" width="1.8" height="1.8" fill="#FFF9D6" />
-
-            <circle class="ny-bulb-halo" cx="1396" cy="20" r="8" fill="#38D6FF" />
-            <rect x="1394" y="14" width="4" height="3" fill="#1A261F" />
-            <circle cx="1396" cy="20" r="4" fill="#38D6FF" />
-            <rect x="1394" y="18" width="1.8" height="1.8" fill="#E3F9FF" />
+            <rect x="71" y="8" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="251" y="8" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="71" y="9" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="251" y="9" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="71" y="10" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="251" y="10" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="161" y="8" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="341" y="8" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="161" y="9" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="341" y="9" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="161" y="10" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="341" y="10" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="26" y="9" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="206" y="9" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="26" y="10" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="206" y="10" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="26" y="11" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="206" y="11" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="116" y="9" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="296" y="9" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="116" y="10" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="296" y="10" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="116" y="11" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="296" y="11" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="72" y="9" width="1" height="1" fill="#FFE0DE" />
+            <rect x="252" y="9" width="1" height="1" fill="#FFE0DE" />
+            <rect x="162" y="9" width="1" height="1" fill="#FFF9D6" />
+            <rect x="342" y="9" width="1" height="1" fill="#FFF9D6" />
+            <rect x="27" y="10" width="1" height="1" fill="#C7F3FF" />
+            <rect x="207" y="10" width="1" height="1" fill="#C7F3FF" />
+            <rect x="117" y="10" width="1" height="1" fill="#FFD1E8" />
+            <rect x="297" y="10" width="1" height="1" fill="#FFD1E8" />
           </g>
-
           <g class="ny-bulb ny-bulb-c">
-            <circle class="ny-bulb-halo" cx="168" cy="22" r="8" fill="#38D6FF" />
-            <rect x="166" y="16" width="4" height="3" fill="#1A261F" />
-            <circle cx="168" cy="22" r="4" fill="#38D6FF" />
-            <rect x="166" y="20" width="1.8" height="1.8" fill="#E3F9FF" />
-
-            <circle class="ny-bulb-halo" cx="354" cy="14" r="8" fill="#FFD426" />
-            <rect x="352" y="8" width="4" height="3" fill="#1A261F" />
-            <circle cx="354" cy="14" r="4" fill="#FFD426" />
-            <rect x="352" y="12" width="1.8" height="1.8" fill="#FFF9D6" />
-
-            <circle class="ny-bulb-halo" cx="536" cy="31" r="8" fill="#FF5CA8" />
-            <rect x="534" y="25" width="4" height="3" fill="#1A261F" />
-            <circle cx="536" cy="31" r="4" fill="#FF5CA8" />
-            <rect x="534" y="29" width="1.8" height="1.8" fill="#FFE0EF" />
-
-            <circle class="ny-bulb-halo" cx="904" cy="31" r="8" fill="#32E66B" />
-            <rect x="902" y="25" width="4" height="3" fill="#1A261F" />
-            <circle cx="904" cy="31" r="4" fill="#32E66B" />
-            <rect x="902" y="29" width="1.8" height="1.8" fill="#DCFFE7" />
-
-            <circle class="ny-bulb-halo" cx="1272" cy="31" r="8" fill="#FF3B30" />
-            <rect x="1270" y="25" width="4" height="3" fill="#1A261F" />
-            <circle cx="1272" cy="31" r="4" fill="#FF3B30" />
-            <rect x="1270" y="29" width="1.8" height="1.8" fill="#FFE0DE" />
+            <rect x="86" y="5" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="266" y="5" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="86" y="6" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="266" y="6" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="86" y="7" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="266" y="7" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="176" y="5" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="356" y="5" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="176" y="6" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="356" y="6" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="176" y="7" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="356" y="7" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="41" y="9" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="221" y="9" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="41" y="10" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="221" y="10" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="41" y="11" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="221" y="11" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="131" y="9" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="311" y="9" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="131" y="10" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="311" y="10" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="131" y="11" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="311" y="11" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="87" y="6" width="1" height="1" fill="#C7F3FF" />
+            <rect x="267" y="6" width="1" height="1" fill="#C7F3FF" />
+            <rect x="177" y="6" width="1" height="1" fill="#FFD1E8" />
+            <rect x="357" y="6" width="1" height="1" fill="#FFD1E8" />
+            <rect x="42" y="10" width="1" height="1" fill="#FFF9D6" />
+            <rect x="222" y="10" width="1" height="1" fill="#FFF9D6" />
+            <rect x="132" y="10" width="1" height="1" fill="#FFE0DE" />
+            <rect x="312" y="10" width="1" height="1" fill="#FFE0DE" />
           </g>
         </svg>
       </div>
 
       <!-- Снежные сугробы вдоль нижнего края рабочего стола -->
       <div class="ny-snowdrifts" aria-hidden="true">
-        <svg class="ny-drifts-svg" viewBox="0 0 1440 84" preserveAspectRatio="none" aria-hidden="true">
-          <path class="ny-drift-back" d="M0,73 Q260,67 540,71 T960,46 Q1180,22 1440,32 L1440,84 L0,84 Z" />
-          <path class="ny-drift-front" d="M0,78 Q300,74 620,76 T1040,54 Q1240,38 1440,44 L1440,84 L0,84 Z" />
-          <path class="ny-drift-rim" d="M0,78 Q300,74 620,76 T1040,54 Q1240,38 1440,44" fill="none" stroke-width="2" />
+        <svg class="ny-drifts-svg" viewBox="0 0 360 21" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+          <g class="ny-drift-back">
+            <rect x="322" y="3" width="38" height="1" />
+            <rect x="307" y="4" width="53" height="1" />
+            <rect x="296" y="5" width="64" height="1" />
+            <rect x="286" y="6" width="74" height="1" />
+            <rect x="277" y="7" width="83" height="1" />
+            <rect x="268" y="8" width="92" height="1" />
+            <rect x="257" y="9" width="103" height="1" />
+            <rect x="243" y="10" width="117" height="1" />
+            <rect x="185" y="11" width="175" height="1" />
+            <rect x="164" y="12" width="196" height="1" />
+            <rect x="151" y="13" width="209" height="1" />
+            <rect x="11" y="14" width="49" height="1" />
+            <rect x="139" y="14" width="221" height="1" />
+            <rect x="0" y="15" width="81" height="1" />
+            <rect x="127" y="15" width="233" height="1" />
+            <rect x="0" y="16" width="360" height="1" />
+            <rect x="0" y="17" width="360" height="1" />
+            <rect x="0" y="18" width="360" height="1" />
+            <rect x="0" y="19" width="360" height="1" />
+            <rect x="0" y="20" width="360" height="1" />
+          </g>
+          <g class="ny-drift-front">
+            <rect x="352" y="7" width="8" height="1" />
+            <rect x="322" y="8" width="38" height="1" />
+            <rect x="304" y="9" width="56" height="1" />
+            <rect x="291" y="10" width="69" height="1" />
+            <rect x="278" y="11" width="82" height="1" />
+            <rect x="266" y="12" width="94" height="1" />
+            <rect x="251" y="13" width="109" height="1" />
+            <rect x="225" y="14" width="135" height="1" />
+            <rect x="178" y="15" width="182" height="1" />
+            <rect x="157" y="16" width="203" height="1" />
+            <rect x="20" y="17" width="31" height="1" />
+            <rect x="140" y="17" width="220" height="1" />
+            <rect x="0" y="18" width="89" height="1" />
+            <rect x="121" y="18" width="239" height="1" />
+            <rect x="0" y="19" width="360" height="1" />
+            <rect x="0" y="20" width="360" height="1" />
+          </g>
+          <g class="ny-drift-rim">
+            <rect x="352" y="7" width="8" height="1" />
+            <rect x="322" y="8" width="38" height="1" />
+            <rect x="304" y="9" width="48" height="1" />
+            <rect x="291" y="10" width="31" height="1" />
+            <rect x="278" y="11" width="26" height="1" />
+            <rect x="266" y="12" width="25" height="1" />
+            <rect x="251" y="13" width="27" height="1" />
+            <rect x="225" y="14" width="41" height="1" />
+            <rect x="178" y="15" width="73" height="1" />
+            <rect x="157" y="16" width="68" height="1" />
+            <rect x="20" y="17" width="31" height="1" />
+            <rect x="140" y="17" width="38" height="1" />
+            <rect x="0" y="18" width="89" height="1" />
+            <rect x="121" y="18" width="36" height="1" />
+            <rect x="0" y="19" width="20" height="1" />
+            <rect x="51" y="19" width="89" height="1" />
+            <rect x="89" y="20" width="32" height="1" />
+          </g>
         </svg>
       </div>
 
-      <!-- Снеговик -->
+      <!-- Пиксельный снеговик -->
       <button
         type="button"
         class="ny-prop ny-snowman"
@@ -349,88 +912,222 @@
         aria-label="Снеговик: нажмите, чтобы он помахал и подбросил снежок"
         title="Снеговик · нажмите, чтобы помахать!"
       >
-        <svg viewBox="0 0 112 146" class="ny-snowman-svg" aria-hidden="true">
-          <ellipse class="ny-shadow" cx="56" cy="136" rx="35" ry="7" />
-
-          <!-- Левая рука-ветка -->
-          <g stroke="#6B3E1E" stroke-width="3.2" stroke-linecap="square">
-            <line x1="36" y1="77" x2="12" y2="66" />
-            <line x1="18" y1="69" x2="10" y2="60" stroke-width="2.2" />
-            <line x1="20" y1="70" x2="12" y2="75" stroke-width="2.2" />
+        <svg viewBox="0 0 36 48" class="ny-snowman-svg" shape-rendering="crispEdges" aria-hidden="true">
+          <g class="ny-shadow">
+            <rect x="14" y="43" width="9" height="1" />
+            <rect x="9" y="44" width="19" height="1" />
+            <rect x="7" y="45" width="23" height="1" />
+            <rect x="9" y="46" width="19" height="1" />
+            <rect x="14" y="47" width="9" height="1" />
           </g>
-
-          <!-- Правая машущая рука-ветка -->
-          <g class="ny-snowman-arm" stroke="#6B3E1E" stroke-width="3.2" stroke-linecap="square">
-            <line x1="75" y1="77" x2="99" y2="57" />
-            <line x1="93" y1="62" x2="102" y2="51" stroke-width="2.2" />
-            <line x1="91" y1="64" x2="104" y2="64" stroke-width="2.2" />
-            <line x1="88" y1="66" x2="94" y2="52" stroke-width="2" />
-          </g>
-
-          <!-- Нижний ком -->
-          <circle cx="56" cy="110" r="26" fill="#FFFFFF" stroke="#1D3647" stroke-width="2" />
-          <path d="M62,85 A25,25 0 0 1 78,122 A24,24 0 0 1 40,130 A25,25 0 0 0 62,85 Z" fill="#CFE6F7" />
-
-          <!-- Средний ком -->
-          <circle cx="56" cy="76" r="20" fill="#FFFFFF" stroke="#1D3647" stroke-width="2" />
-          <path d="M61,57 A19,19 0 0 1 72,88 A19,19 0 0 1 44,92 A19,19 0 0 0 61,57 Z" fill="#CFE6F7" />
-
-          <!-- Пуговицы-угольки -->
-          <circle cx="56" cy="71" r="2.5" fill="#151C26" />
-          <circle cx="56" cy="80" r="2.5" fill="#151C26" />
-          <circle cx="56" cy="89" r="2.5" fill="#151C26" />
-          <rect x="54.8" y="69.8" width="1.1" height="1.1" fill="#8EA2B5" />
-          <rect x="54.8" y="78.8" width="1.1" height="1.1" fill="#8EA2B5" />
-          <rect x="54.8" y="87.8" width="1.1" height="1.1" fill="#8EA2B5" />
-
-          <!-- Шарф -->
-          <path d="M63,62 L73,63 L76,84 L65,86 Z" fill="#D92626" stroke="#6E1111" stroke-width="1.5" />
-          <line x1="65" y1="69" x2="74" y2="69" stroke="#FFD426" stroke-width="2.2" />
-          <line x1="65" y1="77" x2="75" y2="77" stroke="#FFD426" stroke-width="2.2" />
-          <line x1="66" y1="86" x2="66" y2="90" stroke="#FFD426" stroke-width="1.6" />
-          <line x1="70" y1="85" x2="70" y2="90" stroke="#FFD426" stroke-width="1.6" />
-          <line x1="74" y1="84" x2="74" y2="89" stroke="#FFD426" stroke-width="1.6" />
-          <rect x="39" y="56" width="34" height="9" rx="3" fill="#D92626" stroke="#6E1111" stroke-width="1.5" />
-          <rect x="45" y="57" width="4" height="7" fill="#FFD426" />
-          <rect x="55" y="57" width="4" height="7" fill="#FFD426" />
-          <rect x="65" y="57" width="4" height="7" fill="#FFD426" />
-
-          <!-- Голова -->
-          <circle cx="56" cy="45" r="15" fill="#FFFFFF" stroke="#1D3647" stroke-width="2" />
-          <path d="M60,31 A14,14 0 0 1 68,54 A14,14 0 0 1 48,57 A14,14 0 0 0 60,31 Z" fill="#D4E9F7" />
-
-          <!-- Румянец, глаза, улыбка и морковка -->
-          <circle cx="45.5" cy="48" r="2.4" fill="#FF94A4" opacity="0.75" />
-          <circle cx="65.5" cy="48" r="2.4" fill="#FF94A4" opacity="0.75" />
-          <circle cx="50" cy="42" r="2.3" fill="#151C26" />
-          <circle cx="62" cy="42" r="2.3" fill="#151C26" />
-          <rect x="49" y="40.8" width="1.2" height="1.2" fill="#FFFFFF" />
-          <rect x="61" y="40.8" width="1.2" height="1.2" fill="#FFFFFF" />
-          <circle cx="49" cy="51.5" r="1.3" fill="#151C26" />
-          <circle cx="52.5" cy="53.2" r="1.3" fill="#151C26" />
-          <circle cx="56" cy="53.8" r="1.3" fill="#151C26" />
-          <circle cx="59.5" cy="53.2" r="1.3" fill="#151C26" />
-          <circle cx="63" cy="51.5" r="1.3" fill="#151C26" />
-          <polygon points="56,44.5 74,48.5 56,50.5" fill="#FF7B1C" stroke="#A84300" stroke-width="1.3" stroke-linejoin="round" />
-          <line x1="58" y1="46.5" x2="67" y2="48" stroke="#FFC278" stroke-width="1.2" />
-
-          <!-- Классическая шляпа со снегом и остролистом -->
-          <g transform="rotate(-7 56 31)">
-            <rect x="42" y="11" width="28" height="20" rx="2" fill="#212B3D" stroke="#090D14" stroke-width="1.8" />
-            <rect x="44" y="13" width="6" height="15" fill="#374661" />
-            <rect x="42" y="24" width="28" height="5" fill="#D92626" />
-            <rect x="53" y="24" width="6" height="5" fill="none" stroke="#FFD426" stroke-width="1.5" />
-            <rect x="35" y="29" width="42" height="5" rx="2" fill="#1A2230" stroke="#090D14" stroke-width="1.8" />
-            <path d="M43,12 Q51,7 60,11 Q66,8 69,12 Z" fill="#F2FAFF" />
-            <ellipse cx="64" cy="24" rx="4" ry="2.2" transform="rotate(-22 64 24)" fill="#1F9D45" />
-            <ellipse cx="69" cy="26" rx="4" ry="2.2" transform="rotate(18 69 26)" fill="#167A34" />
-            <circle cx="65.5" cy="26.5" r="1.8" fill="#FF3B30" />
-            <circle cx="68.5" cy="24.5" r="1.6" fill="#FF3B30" />
+          <rect x="14" y="2" width="4" height="1" fill="#F2FAFF" />
+          <rect x="19" y="2" width="4" height="1" fill="#F2FAFF" />
+          <rect x="14" y="3" width="9" height="1" fill="#1A2230" />
+          <rect x="14" y="4" width="1" height="1" fill="#1A2230" />
+          <rect x="17" y="4" width="6" height="1" fill="#1A2230" />
+          <rect x="14" y="5" width="1" height="1" fill="#1A2230" />
+          <rect x="17" y="5" width="6" height="1" fill="#1A2230" />
+          <rect x="14" y="6" width="1" height="1" fill="#1A2230" />
+          <rect x="17" y="6" width="6" height="1" fill="#1A2230" />
+          <rect x="14" y="7" width="1" height="1" fill="#1A2230" />
+          <rect x="17" y="7" width="4" height="1" fill="#1A2230" />
+          <rect x="18" y="8" width="1" height="1" fill="#1A2230" />
+          <rect x="18" y="9" width="1" height="1" fill="#1A2230" />
+          <rect x="12" y="10" width="13" height="1" fill="#1A2230" />
+          <rect x="12" y="11" width="13" height="1" fill="#1A2230" />
+          <rect x="15" y="4" width="2" height="1" fill="#374661" />
+          <rect x="15" y="5" width="2" height="1" fill="#374661" />
+          <rect x="15" y="6" width="2" height="1" fill="#374661" />
+          <rect x="15" y="7" width="2" height="1" fill="#374661" />
+          <rect x="21" y="7" width="1" height="1" fill="#1F9D45" />
+          <rect x="23" y="7" width="1" height="1" fill="#1F9D45" />
+          <rect x="22" y="8" width="1" height="1" fill="#1F9D45" />
+          <rect x="22" y="7" width="1" height="1" fill="#D92626" />
+          <rect x="14" y="8" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="8" width="2" height="1" fill="#D92626" />
+          <rect x="14" y="9" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="9" width="3" height="1" fill="#D92626" />
+          <rect x="13" y="19" width="2" height="1" fill="#D92626" />
+          <rect x="16" y="19" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="19" width="2" height="1" fill="#D92626" />
+          <rect x="23" y="19" width="1" height="1" fill="#D92626" />
+          <rect x="13" y="20" width="2" height="1" fill="#D92626" />
+          <rect x="16" y="20" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="20" width="2" height="1" fill="#D92626" />
+          <rect x="23" y="20" width="1" height="1" fill="#D92626" />
+          <rect x="13" y="21" width="2" height="1" fill="#D92626" />
+          <rect x="16" y="21" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="21" width="2" height="1" fill="#D92626" />
+          <rect x="23" y="21" width="1" height="1" fill="#D92626" />
+          <rect x="20" y="22" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="24" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="25" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="27" width="3" height="1" fill="#D92626" />
+          <rect x="20" y="28" width="3" height="1" fill="#D92626" />
+          <rect x="17" y="8" width="1" height="1" fill="#FFD426" />
+          <rect x="19" y="8" width="1" height="1" fill="#FFD426" />
+          <rect x="17" y="9" width="1" height="1" fill="#FFD426" />
+          <rect x="19" y="9" width="1" height="1" fill="#FFD426" />
+          <rect x="15" y="19" width="1" height="1" fill="#FFD426" />
+          <rect x="19" y="19" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="19" width="1" height="1" fill="#FFD426" />
+          <rect x="15" y="20" width="1" height="1" fill="#FFD426" />
+          <rect x="19" y="20" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="20" width="1" height="1" fill="#FFD426" />
+          <rect x="15" y="21" width="1" height="1" fill="#FFD426" />
+          <rect x="19" y="21" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="21" width="1" height="1" fill="#FFD426" />
+          <rect x="20" y="23" width="3" height="1" fill="#FFD426" />
+          <rect x="20" y="26" width="3" height="1" fill="#FFD426" />
+          <rect x="20" y="29" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="29" width="1" height="1" fill="#FFD426" />
+          <rect x="14" y="12" width="2" height="1" fill="#1D3647" />
+          <rect x="21" y="12" width="2" height="1" fill="#1D3647" />
+          <rect x="14" y="13" width="1" height="1" fill="#1D3647" />
+          <rect x="22" y="13" width="1" height="1" fill="#1D3647" />
+          <rect x="13" y="14" width="1" height="1" fill="#1D3647" />
+          <rect x="23" y="14" width="1" height="1" fill="#1D3647" />
+          <rect x="13" y="15" width="1" height="1" fill="#1D3647" />
+          <rect x="13" y="16" width="1" height="1" fill="#1D3647" />
+          <rect x="23" y="16" width="1" height="1" fill="#1D3647" />
+          <rect x="14" y="17" width="1" height="1" fill="#1D3647" />
+          <rect x="22" y="17" width="1" height="1" fill="#1D3647" />
+          <rect x="14" y="18" width="2" height="1" fill="#1D3647" />
+          <rect x="21" y="18" width="2" height="1" fill="#1D3647" />
+          <rect x="13" y="22" width="1" height="1" fill="#1D3647" />
+          <rect x="23" y="22" width="1" height="1" fill="#1D3647" />
+          <rect x="12" y="23" width="1" height="1" fill="#1D3647" />
+          <rect x="24" y="23" width="1" height="1" fill="#1D3647" />
+          <rect x="12" y="24" width="1" height="1" fill="#1D3647" />
+          <rect x="24" y="24" width="1" height="1" fill="#1D3647" />
+          <rect x="12" y="25" width="1" height="1" fill="#1D3647" />
+          <rect x="24" y="25" width="1" height="1" fill="#1D3647" />
+          <rect x="12" y="26" width="1" height="1" fill="#1D3647" />
+          <rect x="24" y="26" width="1" height="1" fill="#1D3647" />
+          <rect x="12" y="27" width="1" height="1" fill="#1D3647" />
+          <rect x="24" y="27" width="1" height="1" fill="#1D3647" />
+          <rect x="13" y="28" width="1" height="1" fill="#1D3647" />
+          <rect x="23" y="28" width="1" height="1" fill="#1D3647" />
+          <rect x="13" y="29" width="1" height="1" fill="#1D3647" />
+          <rect x="23" y="29" width="1" height="1" fill="#1D3647" />
+          <rect x="12" y="30" width="5" height="1" fill="#1D3647" />
+          <rect x="20" y="30" width="5" height="1" fill="#1D3647" />
+          <rect x="11" y="31" width="1" height="1" fill="#1D3647" />
+          <rect x="17" y="31" width="1" height="1" fill="#1D3647" />
+          <rect x="19" y="31" width="1" height="1" fill="#1D3647" />
+          <rect x="25" y="31" width="1" height="1" fill="#1D3647" />
+          <rect x="11" y="32" width="1" height="1" fill="#1D3647" />
+          <rect x="25" y="32" width="1" height="1" fill="#1D3647" />
+          <rect x="10" y="33" width="1" height="1" fill="#1D3647" />
+          <rect x="26" y="33" width="1" height="1" fill="#1D3647" />
+          <rect x="10" y="34" width="1" height="1" fill="#1D3647" />
+          <rect x="26" y="34" width="1" height="1" fill="#1D3647" />
+          <rect x="10" y="35" width="1" height="1" fill="#1D3647" />
+          <rect x="26" y="35" width="1" height="1" fill="#1D3647" />
+          <rect x="9" y="36" width="1" height="1" fill="#1D3647" />
+          <rect x="27" y="36" width="1" height="1" fill="#1D3647" />
+          <rect x="10" y="37" width="1" height="1" fill="#1D3647" />
+          <rect x="26" y="37" width="1" height="1" fill="#1D3647" />
+          <rect x="10" y="38" width="1" height="1" fill="#1D3647" />
+          <rect x="26" y="38" width="1" height="1" fill="#1D3647" />
+          <rect x="10" y="39" width="1" height="1" fill="#1D3647" />
+          <rect x="26" y="39" width="1" height="1" fill="#1D3647" />
+          <rect x="11" y="40" width="1" height="1" fill="#1D3647" />
+          <rect x="25" y="40" width="1" height="1" fill="#1D3647" />
+          <rect x="11" y="41" width="1" height="1" fill="#1D3647" />
+          <rect x="25" y="41" width="1" height="1" fill="#1D3647" />
+          <rect x="12" y="42" width="2" height="1" fill="#1D3647" />
+          <rect x="23" y="42" width="2" height="1" fill="#1D3647" />
+          <rect x="14" y="43" width="3" height="1" fill="#1D3647" />
+          <rect x="20" y="43" width="3" height="1" fill="#1D3647" />
+          <rect x="17" y="44" width="3" height="1" fill="#1D3647" />
+          <rect x="16" y="12" width="5" height="1" fill="#FFFFFF" />
+          <rect x="15" y="13" width="1" height="1" fill="#FFFFFF" />
+          <rect x="17" y="13" width="3" height="1" fill="#FFFFFF" />
+          <rect x="21" y="13" width="1" height="1" fill="#FFFFFF" />
+          <rect x="14" y="14" width="4" height="1" fill="#FFFFFF" />
+          <rect x="14" y="15" width="1" height="1" fill="#FFFFFF" />
+          <rect x="16" y="15" width="2" height="1" fill="#FFFFFF" />
+          <rect x="14" y="16" width="6" height="1" fill="#FFFFFF" />
+          <rect x="15" y="17" width="1" height="1" fill="#FFFFFF" />
+          <rect x="16" y="18" width="4" height="1" fill="#FFFFFF" />
+          <rect x="14" y="22" width="6" height="1" fill="#FFFFFF" />
+          <rect x="13" y="23" width="7" height="1" fill="#FFFFFF" />
+          <rect x="13" y="24" width="7" height="1" fill="#FFFFFF" />
+          <rect x="13" y="25" width="5" height="1" fill="#FFFFFF" />
+          <rect x="19" y="25" width="1" height="1" fill="#FFFFFF" />
+          <rect x="13" y="26" width="7" height="1" fill="#FFFFFF" />
+          <rect x="13" y="27" width="7" height="1" fill="#FFFFFF" />
+          <rect x="14" y="28" width="4" height="1" fill="#FFFFFF" />
+          <rect x="19" y="28" width="1" height="1" fill="#FFFFFF" />
+          <rect x="14" y="29" width="6" height="1" fill="#FFFFFF" />
+          <rect x="17" y="30" width="3" height="1" fill="#FFFFFF" />
+          <rect x="12" y="31" width="5" height="1" fill="#FFFFFF" />
+          <rect x="20" y="31" width="5" height="1" fill="#FFFFFF" />
+          <rect x="12" y="32" width="13" height="1" fill="#FFFFFF" />
+          <rect x="11" y="33" width="15" height="1" fill="#FFFFFF" />
+          <rect x="11" y="34" width="10" height="1" fill="#FFFFFF" />
+          <rect x="11" y="35" width="10" height="1" fill="#FFFFFF" />
+          <rect x="10" y="36" width="11" height="1" fill="#FFFFFF" />
+          <rect x="11" y="37" width="10" height="1" fill="#FFFFFF" />
+          <rect x="11" y="38" width="10" height="1" fill="#FFFFFF" />
+          <rect x="11" y="39" width="10" height="1" fill="#FFFFFF" />
+          <rect x="12" y="40" width="9" height="1" fill="#FFFFFF" />
+          <rect x="12" y="41" width="9" height="1" fill="#FFFFFF" />
+          <rect x="14" y="42" width="7" height="1" fill="#FFFFFF" />
+          <rect x="17" y="43" width="3" height="1" fill="#FFFFFF" />
+          <rect x="16" y="13" width="1" height="1" fill="#151C26" />
+          <rect x="20" y="13" width="1" height="1" fill="#151C26" />
+          <rect x="20" y="16" width="1" height="1" fill="#151C26" />
+          <rect x="16" y="17" width="4" height="1" fill="#151C26" />
+          <rect x="18" y="25" width="1" height="1" fill="#151C26" />
+          <rect x="18" y="28" width="1" height="1" fill="#151C26" />
+          <rect x="18" y="31" width="1" height="1" fill="#151C26" />
+          <rect x="18" y="14" width="1" height="1" fill="#FF7B1C" />
+          <rect x="20" y="14" width="3" height="1" fill="#FF7B1C" />
+          <rect x="18" y="15" width="6" height="1" fill="#FF7B1C" />
+          <rect x="19" y="14" width="1" height="1" fill="#FFC278" />
+          <rect x="15" y="15" width="1" height="1" fill="#FF94A4" />
+          <rect x="21" y="16" width="2" height="1" fill="#CFE6F7" />
+          <rect x="20" y="17" width="2" height="1" fill="#CFE6F7" />
+          <rect x="20" y="18" width="1" height="1" fill="#CFE6F7" />
+          <rect x="23" y="23" width="1" height="1" fill="#CFE6F7" />
+          <rect x="23" y="24" width="1" height="1" fill="#CFE6F7" />
+          <rect x="23" y="25" width="1" height="1" fill="#CFE6F7" />
+          <rect x="23" y="26" width="1" height="1" fill="#CFE6F7" />
+          <rect x="23" y="27" width="1" height="1" fill="#CFE6F7" />
+          <rect x="21" y="29" width="1" height="1" fill="#CFE6F7" />
+          <rect x="21" y="34" width="5" height="1" fill="#CFE6F7" />
+          <rect x="21" y="35" width="5" height="1" fill="#CFE6F7" />
+          <rect x="21" y="36" width="6" height="1" fill="#CFE6F7" />
+          <rect x="21" y="37" width="5" height="1" fill="#CFE6F7" />
+          <rect x="21" y="38" width="5" height="1" fill="#CFE6F7" />
+          <rect x="21" y="39" width="5" height="1" fill="#CFE6F7" />
+          <rect x="21" y="40" width="4" height="1" fill="#CFE6F7" />
+          <rect x="21" y="41" width="4" height="1" fill="#CFE6F7" />
+          <rect x="21" y="42" width="2" height="1" fill="#CFE6F7" />
+          <rect x="5" y="21" width="1" height="1" fill="#6B3E1E" />
+          <rect x="6" y="22" width="2" height="1" fill="#6B3E1E" />
+          <rect x="6" y="23" width="2" height="1" fill="#6B3E1E" />
+          <rect x="5" y="24" width="1" height="1" fill="#6B3E1E" />
+          <rect x="8" y="24" width="2" height="1" fill="#6B3E1E" />
+          <rect x="10" y="25" width="2" height="1" fill="#6B3E1E" />
+          <g class="ny-snowman-arm">
+            <rect x="29" y="18" width="1" height="1" fill="#6B3E1E" />
+            <rect x="31" y="18" width="1" height="1" fill="#6B3E1E" />
+            <rect x="28" y="19" width="1" height="1" fill="#6B3E1E" />
+            <rect x="30" y="19" width="1" height="1" fill="#6B3E1E" />
+            <rect x="29" y="20" width="1" height="1" fill="#6B3E1E" />
+            <rect x="28" y="21" width="4" height="1" fill="#6B3E1E" />
+            <rect x="27" y="22" width="1" height="1" fill="#6B3E1E" />
+            <rect x="26" y="23" width="1" height="1" fill="#6B3E1E" />
+            <rect x="25" y="24" width="1" height="1" fill="#6B3E1E" />
+            <rect x="24" y="25" width="1" height="1" fill="#6B3E1E" />
           </g>
         </svg>
       </button>
 
-      <!-- Новогодняя ёлка с подарками и гирляндой -->
+      <!-- Пиксельная новогодняя ёлка с подарками и гирляндой -->
       <button
         type="button"
         class="ny-prop ny-tree"
@@ -440,128 +1137,532 @@
         aria-label="Новогодняя ёлка: нажмите, чтобы переключить режим огоньков"
         title="Новогодняя ёлка · нажмите, чтобы переключить огоньки"
       >
-        <svg viewBox="0 0 148 192" class="ny-tree-svg" aria-hidden="true">
-          <ellipse class="ny-shadow" cx="74" cy="180" rx="58" ry="9" />
-
-          <!-- Ствол -->
-          <rect x="64" y="148" width="20" height="31" fill="#6E3B18" stroke="#2B1406" stroke-width="1.8" />
-          <rect x="66" y="150" width="5" height="27" fill="#8C5027" />
-          <rect x="78" y="150" width="4" height="27" fill="#4A250D" />
-
-          <!-- 4 яруса хвои со снегом -->
-          <path d="M74,104 L134,150 L114,150 L125,158 L23,158 L34,150 L14,150 Z" fill="#0E522B" stroke="#082E18" stroke-width="1.8" stroke-linejoin="round" />
-          <path d="M74,104 L112,150 L28,150 Z" fill="#17733E" />
-          <path d="M16,150 Q28,144 40,151 Q30,155 21,155 Z M108,151 Q120,144 132,150 Q124,155 114,155 Z" fill="#EBF7FF" />
-
-          <path d="M74,73 L123,118 L106,118 L115,126 L33,126 L42,118 L25,118 Z" fill="#115E32" stroke="#082E18" stroke-width="1.8" stroke-linejoin="round" />
-          <path d="M74,73 L103,118 L37,118 Z" fill="#1C8247" />
-          <path d="M27,118 Q39,112 50,119 Q40,123 32,123 Z M98,119 Q110,112 121,118 Q113,123 104,123 Z" fill="#EBF7FF" />
-
-          <path d="M74,45 L110,86 L96,86 L104,93 L44,93 L52,86 L38,86 Z" fill="#156B39" stroke="#082E18" stroke-width="1.8" stroke-linejoin="round" />
-          <path d="M74,45 L95,86 L46,86 Z" fill="#229452" />
-          <path d="M40,86 Q50,80 59,87 Q51,90 43,90 Z M90,87 Q99,80 108,86 Q101,90 94,90 Z" fill="#EBF7FF" />
-
-          <path d="M74,23 L99,60 L49,60 Z" fill="#197841" stroke="#082E18" stroke-width="1.8" stroke-linejoin="round" />
-          <path d="M74,23 L88,58 L54,58 Z" fill="#28A85E" />
-          <path d="M51,59 Q60,54 67,59 Z M81,59 Q89,54 97,59 Z" fill="#EBF7FF" />
-
-          <!-- Золотая мишура -->
-          <path d="M56,51 Q74,60 92,51" fill="none" stroke="#F7D44A" stroke-width="2.6" stroke-dasharray="4 2" />
-          <path d="M46,79 Q74,92 103,77" fill="none" stroke="#F7D44A" stroke-width="2.8" stroke-dasharray="4 2" />
-          <path d="M34,111 Q74,127 115,109" fill="none" stroke="#F7D44A" stroke-width="3" stroke-dasharray="4 2" />
-          <path d="M23,143 Q74,160 125,141" fill="none" stroke="#F7D44A" stroke-width="3" stroke-dasharray="4 2" />
-
-          <!-- Ёлочные шары -->
-          <g stroke="#101820" stroke-width="1.2">
-            <circle cx="65" cy="48" r="4.5" fill="#E62E2E" />
-            <circle cx="83" cy="69" r="5" fill="#FFD426" />
-            <circle cx="58" cy="76" r="5" fill="#2DA6FF" />
-            <circle cx="75" cy="96" r="5.2" fill="#E62E2E" />
-            <circle cx="98" cy="105" r="5" fill="#FF5CA8" />
-            <circle cx="48" cy="108" r="5" fill="#FFD426" />
-            <circle cx="64" cy="129" r="5.5" fill="#2DA6FF" />
-            <circle cx="92" cy="133" r="5.5" fill="#E62E2E" />
-            <circle cx="114" cy="139" r="5" fill="#FFD426" />
-            <circle cx="37" cy="140" r="5" fill="#FF5CA8" />
+        <svg viewBox="0 0 48 62" class="ny-tree-svg" shape-rendering="crispEdges" aria-hidden="true">
+          <g class="ny-shadow">
+            <rect x="11" y="56" width="27" height="1" />
+            <rect x="7" y="57" width="35" height="1" />
+            <rect x="5" y="58" width="39" height="1" />
+            <rect x="7" y="59" width="35" height="1" />
+            <rect x="11" y="60" width="27" height="1" />
           </g>
-          <g fill="#FFFFFF">
-            <rect x="63" y="45.5" width="1.8" height="1.8" />
-            <rect x="81" y="66.5" width="1.8" height="1.8" />
-            <rect x="56" y="73.5" width="1.8" height="1.8" />
-            <rect x="73" y="93.5" width="2" height="2" />
-            <rect x="96" y="102.5" width="1.8" height="1.8" />
-            <rect x="46" y="105.5" width="1.8" height="1.8" />
-            <rect x="62" y="126.5" width="2" height="2" />
-            <rect x="90" y="130.5" width="2" height="2" />
-            <rect x="112" y="136.5" width="1.8" height="1.8" />
-            <rect x="35" y="137.5" width="1.8" height="1.8" />
+          <g class="ny-star-glow">
+            <rect x="24" y="1" width="1" height="1" fill="#FFD93B" />
+            <rect x="21" y="2" width="7" height="1" fill="#FFD93B" />
+            <rect x="21" y="3" width="7" height="1" fill="#FFD93B" />
+            <rect x="21" y="4" width="7" height="1" fill="#FFD93B" />
+            <rect x="20" y="5" width="9" height="1" fill="#FFD93B" />
+            <rect x="21" y="6" width="7" height="1" fill="#FFD93B" />
+            <rect x="21" y="7" width="7" height="1" fill="#FFD93B" />
+            <rect x="21" y="8" width="7" height="1" fill="#FFD93B" />
+            <rect x="24" y="9" width="1" height="1" fill="#FFD93B" />
           </g>
-
-          <!-- Огоньки на ёлке -->
+          <rect x="24" y="1" width="1" height="1" fill="#9E6200" />
+          <rect x="23" y="3" width="1" height="1" fill="#9E6200" />
+          <rect x="25" y="3" width="1" height="1" fill="#9E6200" />
+          <rect x="21" y="4" width="1" height="1" fill="#9E6200" />
+          <rect x="27" y="4" width="1" height="1" fill="#9E6200" />
+          <rect x="22" y="5" width="1" height="1" fill="#9E6200" />
+          <rect x="26" y="5" width="1" height="1" fill="#9E6200" />
+          <rect x="22" y="7" width="1" height="1" fill="#9E6200" />
+          <rect x="26" y="7" width="1" height="1" fill="#9E6200" />
+          <rect x="22" y="8" width="1" height="1" fill="#9E6200" />
+          <rect x="26" y="8" width="1" height="1" fill="#9E6200" />
+          <rect x="24" y="2" width="1" height="1" fill="#FFD426" />
+          <rect x="24" y="3" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="4" width="2" height="1" fill="#FFD426" />
+          <rect x="25" y="4" width="2" height="1" fill="#FFD426" />
+          <rect x="23" y="5" width="3" height="1" fill="#FFD426" />
+          <rect x="23" y="6" width="3" height="1" fill="#FFD426" />
+          <rect x="23" y="7" width="1" height="1" fill="#FFD426" />
+          <rect x="25" y="7" width="1" height="1" fill="#FFD426" />
+          <rect x="18" y="16" width="1" height="1" fill="#FFD426" />
+          <rect x="30" y="16" width="1" height="1" fill="#FFD426" />
+          <rect x="20" y="17" width="1" height="1" fill="#FFD426" />
+          <rect x="28" y="17" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="18" width="1" height="1" fill="#FFD426" />
+          <rect x="24" y="18" width="1" height="1" fill="#FFD426" />
+          <rect x="26" y="18" width="1" height="1" fill="#FFD426" />
+          <rect x="28" y="22" width="1" height="1" fill="#FFD426" />
+          <rect x="27" y="23" width="2" height="1" fill="#FFD426" />
+          <rect x="16" y="26" width="1" height="1" fill="#FFD426" />
+          <rect x="32" y="26" width="1" height="1" fill="#FFD426" />
+          <rect x="18" y="27" width="1" height="1" fill="#FFD426" />
+          <rect x="30" y="27" width="1" height="1" fill="#FFD426" />
+          <rect x="20" y="28" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="28" width="1" height="1" fill="#FFD426" />
+          <rect x="24" y="28" width="1" height="1" fill="#FFD426" />
+          <rect x="26" y="28" width="1" height="1" fill="#FFD426" />
+          <rect x="28" y="28" width="1" height="1" fill="#FFD426" />
+          <rect x="17" y="35" width="1" height="1" fill="#FFD426" />
+          <rect x="12" y="36" width="1" height="1" fill="#FFD426" />
+          <rect x="16" y="36" width="2" height="1" fill="#FFD426" />
+          <rect x="36" y="36" width="1" height="1" fill="#FFD426" />
+          <rect x="14" y="37" width="1" height="1" fill="#FFD426" />
+          <rect x="16" y="37" width="1" height="1" fill="#FFD426" />
+          <rect x="32" y="37" width="1" height="1" fill="#FFD426" />
+          <rect x="34" y="37" width="1" height="1" fill="#FFD426" />
+          <rect x="18" y="38" width="1" height="1" fill="#FFD426" />
+          <rect x="20" y="38" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="38" width="1" height="1" fill="#FFD426" />
+          <rect x="24" y="38" width="1" height="1" fill="#FFD426" />
+          <rect x="26" y="38" width="1" height="1" fill="#FFD426" />
+          <rect x="28" y="38" width="1" height="1" fill="#FFD426" />
+          <rect x="30" y="38" width="1" height="1" fill="#FFD426" />
+          <rect x="37" y="45" width="1" height="1" fill="#FFD426" />
+          <rect x="8" y="46" width="1" height="1" fill="#FFD426" />
+          <rect x="36" y="46" width="2" height="1" fill="#FFD426" />
+          <rect x="40" y="46" width="1" height="1" fill="#FFD426" />
+          <rect x="10" y="47" width="1" height="1" fill="#FFD426" />
+          <rect x="12" y="47" width="1" height="1" fill="#FFD426" />
+          <rect x="14" y="47" width="1" height="1" fill="#FFD426" />
+          <rect x="34" y="47" width="1" height="1" fill="#FFD426" />
+          <rect x="36" y="47" width="1" height="1" fill="#FFD426" />
+          <rect x="38" y="47" width="1" height="1" fill="#FFD426" />
+          <rect x="16" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="18" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="20" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="22" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="24" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="26" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="28" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="30" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="32" y="48" width="1" height="1" fill="#FFD426" />
+          <rect x="9" y="50" width="1" height="1" fill="#FFD426" />
+          <rect x="11" y="50" width="1" height="1" fill="#FFD426" />
+          <rect x="10" y="51" width="1" height="1" fill="#FFD426" />
+          <rect x="10" y="52" width="1" height="1" fill="#FFD426" />
+          <rect x="10" y="53" width="1" height="1" fill="#FFD426" />
+          <rect x="10" y="54" width="1" height="1" fill="#FFD426" />
+          <rect x="7" y="55" width="7" height="1" fill="#FFD426" />
+          <rect x="10" y="56" width="1" height="1" fill="#FFD426" />
+          <rect x="10" y="57" width="1" height="1" fill="#FFD426" />
+          <rect x="10" y="58" width="1" height="1" fill="#FFD426" />
+          <rect x="24" y="4" width="1" height="1" fill="#FFF9CC" />
+          <rect x="23" y="8" width="1" height="1" fill="#082E18" />
+          <rect x="25" y="8" width="1" height="1" fill="#082E18" />
+          <rect x="22" y="9" width="1" height="1" fill="#082E18" />
+          <rect x="26" y="9" width="1" height="1" fill="#082E18" />
+          <rect x="22" y="10" width="1" height="1" fill="#082E18" />
+          <rect x="26" y="10" width="1" height="1" fill="#082E18" />
+          <rect x="21" y="11" width="1" height="1" fill="#082E18" />
+          <rect x="27" y="11" width="1" height="1" fill="#082E18" />
+          <rect x="20" y="12" width="1" height="1" fill="#082E18" />
+          <rect x="28" y="12" width="1" height="1" fill="#082E18" />
+          <rect x="20" y="13" width="1" height="1" fill="#082E18" />
+          <rect x="28" y="13" width="1" height="1" fill="#082E18" />
+          <rect x="19" y="14" width="1" height="1" fill="#082E18" />
+          <rect x="29" y="14" width="1" height="1" fill="#082E18" />
+          <rect x="18" y="15" width="1" height="1" fill="#082E18" />
+          <rect x="30" y="15" width="1" height="1" fill="#082E18" />
+          <rect x="17" y="17" width="1" height="1" fill="#082E18" />
+          <rect x="31" y="17" width="1" height="1" fill="#082E18" />
+          <rect x="16" y="18" width="1" height="1" fill="#082E18" />
+          <rect x="32" y="18" width="1" height="1" fill="#082E18" />
+          <rect x="16" y="19" width="1" height="1" fill="#082E18" />
+          <rect x="32" y="19" width="1" height="1" fill="#082E18" />
+          <rect x="15" y="20" width="19" height="1" fill="#082E18" />
+          <rect x="19" y="21" width="1" height="1" fill="#082E18" />
+          <rect x="29" y="21" width="1" height="1" fill="#082E18" />
+          <rect x="18" y="22" width="1" height="1" fill="#082E18" />
+          <rect x="30" y="22" width="1" height="1" fill="#082E18" />
+          <rect x="17" y="23" width="1" height="1" fill="#082E18" />
+          <rect x="31" y="23" width="1" height="1" fill="#082E18" />
+          <rect x="17" y="24" width="1" height="1" fill="#082E18" />
+          <rect x="31" y="24" width="1" height="1" fill="#082E18" />
+          <rect x="16" y="25" width="1" height="1" fill="#082E18" />
+          <rect x="32" y="25" width="1" height="1" fill="#082E18" />
+          <rect x="14" y="27" width="1" height="1" fill="#082E18" />
+          <rect x="34" y="27" width="1" height="1" fill="#082E18" />
+          <rect x="14" y="28" width="1" height="1" fill="#082E18" />
+          <rect x="34" y="28" width="1" height="1" fill="#082E18" />
+          <rect x="13" y="29" width="1" height="1" fill="#082E18" />
+          <rect x="35" y="29" width="1" height="1" fill="#082E18" />
+          <rect x="12" y="30" width="25" height="1" fill="#082E18" />
+          <rect x="18" y="31" width="1" height="1" fill="#082E18" />
+          <rect x="30" y="31" width="1" height="1" fill="#082E18" />
+          <rect x="17" y="32" width="1" height="1" fill="#082E18" />
+          <rect x="31" y="32" width="1" height="1" fill="#082E18" />
+          <rect x="15" y="33" width="1" height="1" fill="#082E18" />
+          <rect x="33" y="33" width="1" height="1" fill="#082E18" />
+          <rect x="14" y="34" width="1" height="1" fill="#082E18" />
+          <rect x="34" y="34" width="1" height="1" fill="#082E18" />
+          <rect x="13" y="35" width="1" height="1" fill="#082E18" />
+          <rect x="35" y="35" width="1" height="1" fill="#082E18" />
+          <rect x="11" y="37" width="1" height="1" fill="#082E18" />
+          <rect x="37" y="37" width="1" height="1" fill="#082E18" />
+          <rect x="10" y="38" width="1" height="1" fill="#082E18" />
+          <rect x="38" y="38" width="1" height="1" fill="#082E18" />
+          <rect x="9" y="39" width="1" height="1" fill="#082E18" />
+          <rect x="39" y="39" width="1" height="1" fill="#082E18" />
+          <rect x="8" y="40" width="33" height="1" fill="#082E18" />
+          <rect x="16" y="41" width="1" height="1" fill="#082E18" />
+          <rect x="32" y="41" width="1" height="1" fill="#082E18" />
+          <rect x="15" y="42" width="1" height="1" fill="#082E18" />
+          <rect x="33" y="42" width="1" height="1" fill="#082E18" />
+          <rect x="13" y="43" width="1" height="1" fill="#082E18" />
+          <rect x="35" y="43" width="1" height="1" fill="#082E18" />
+          <rect x="12" y="44" width="1" height="1" fill="#082E18" />
+          <rect x="36" y="44" width="1" height="1" fill="#082E18" />
+          <rect x="11" y="45" width="1" height="1" fill="#082E18" />
+          <rect x="8" y="47" width="1" height="1" fill="#082E18" />
+          <rect x="40" y="47" width="1" height="1" fill="#082E18" />
+          <rect x="7" y="48" width="1" height="1" fill="#082E18" />
+          <rect x="41" y="48" width="1" height="1" fill="#082E18" />
+          <rect x="5" y="49" width="1" height="1" fill="#082E18" />
+          <rect x="43" y="49" width="1" height="1" fill="#082E18" />
+          <rect x="4" y="50" width="5" height="1" fill="#082E18" />
+          <rect x="10" y="50" width="1" height="1" fill="#082E18" />
+          <rect x="12" y="50" width="20" height="1" fill="#082E18" />
+          <rect x="42" y="50" width="3" height="1" fill="#082E18" />
+          <rect x="24" y="8" width="1" height="1" fill="#146936" />
+          <rect x="23" y="9" width="3" height="1" fill="#146936" />
+          <rect x="23" y="10" width="3" height="1" fill="#146936" />
+          <rect x="23" y="11" width="4" height="1" fill="#146936" />
+          <rect x="23" y="12" width="5" height="1" fill="#146936" />
+          <rect x="23" y="13" width="5" height="1" fill="#146936" />
+          <rect x="24" y="14" width="5" height="1" fill="#146936" />
+          <rect x="24" y="15" width="6" height="1" fill="#146936" />
+          <rect x="24" y="16" width="6" height="1" fill="#146936" />
+          <rect x="24" y="17" width="4" height="1" fill="#146936" />
+          <rect x="30" y="17" width="1" height="1" fill="#146936" />
+          <rect x="28" y="18" width="4" height="1" fill="#146936" />
+          <rect x="24" y="19" width="6" height="1" fill="#146936" />
+          <rect x="24" y="21" width="5" height="1" fill="#146936" />
+          <rect x="24" y="22" width="3" height="1" fill="#146936" />
+          <rect x="29" y="22" width="1" height="1" fill="#146936" />
+          <rect x="24" y="23" width="3" height="1" fill="#146936" />
+          <rect x="29" y="23" width="2" height="1" fill="#146936" />
+          <rect x="24" y="24" width="7" height="1" fill="#146936" />
+          <rect x="24" y="25" width="8" height="1" fill="#146936" />
+          <rect x="25" y="26" width="7" height="1" fill="#146936" />
+          <rect x="25" y="27" width="4" height="1" fill="#146936" />
+          <rect x="32" y="27" width="2" height="1" fill="#146936" />
+          <rect x="29" y="28" width="5" height="1" fill="#146936" />
+          <rect x="25" y="29" width="7" height="1" fill="#146936" />
+          <rect x="26" y="31" width="4" height="1" fill="#146936" />
+          <rect x="26" y="32" width="5" height="1" fill="#146936" />
+          <rect x="25" y="33" width="8" height="1" fill="#146936" />
+          <rect x="25" y="34" width="7" height="1" fill="#146936" />
+          <rect x="25" y="35" width="7" height="1" fill="#146936" />
+          <rect x="34" y="35" width="1" height="1" fill="#146936" />
+          <rect x="25" y="36" width="11" height="1" fill="#146936" />
+          <rect x="26" y="37" width="5" height="1" fill="#146936" />
+          <rect x="36" y="37" width="1" height="1" fill="#146936" />
+          <rect x="31" y="38" width="7" height="1" fill="#146936" />
+          <rect x="26" y="39" width="9" height="1" fill="#146936" />
+          <rect x="24" y="41" width="8" height="1" fill="#146936" />
+          <rect x="25" y="42" width="8" height="1" fill="#146936" />
+          <rect x="25" y="43" width="4" height="1" fill="#146936" />
+          <rect x="31" y="43" width="4" height="1" fill="#146936" />
+          <rect x="25" y="44" width="4" height="1" fill="#146936" />
+          <rect x="31" y="44" width="5" height="1" fill="#146936" />
+          <rect x="26" y="45" width="10" height="1" fill="#146936" />
+          <rect x="26" y="46" width="10" height="1" fill="#146936" />
+          <rect x="38" y="46" width="1" height="1" fill="#146936" />
+          <rect x="26" y="47" width="7" height="1" fill="#146936" />
+          <rect x="39" y="47" width="1" height="1" fill="#146936" />
+          <rect x="33" y="48" width="8" height="1" fill="#146936" />
+          <rect x="27" y="49" width="8" height="1" fill="#146936" />
+          <rect x="36" y="49" width="2" height="1" fill="#146936" />
+          <rect x="22" y="11" width="1" height="1" fill="#229452" />
+          <rect x="21" y="12" width="2" height="1" fill="#229452" />
+          <rect x="21" y="13" width="2" height="1" fill="#229452" />
+          <rect x="20" y="14" width="4" height="1" fill="#229452" />
+          <rect x="19" y="15" width="2" height="1" fill="#229452" />
+          <rect x="23" y="15" width="1" height="1" fill="#229452" />
+          <rect x="19" y="16" width="2" height="1" fill="#229452" />
+          <rect x="23" y="16" width="1" height="1" fill="#229452" />
+          <rect x="18" y="17" width="1" height="1" fill="#229452" />
+          <rect x="21" y="17" width="3" height="1" fill="#229452" />
+          <rect x="17" y="18" width="4" height="1" fill="#229452" />
+          <rect x="19" y="19" width="5" height="1" fill="#229452" />
+          <rect x="20" y="21" width="4" height="1" fill="#229452" />
+          <rect x="19" y="22" width="5" height="1" fill="#229452" />
+          <rect x="18" y="23" width="6" height="1" fill="#229452" />
+          <rect x="18" y="24" width="6" height="1" fill="#229452" />
+          <rect x="17" y="25" width="2" height="1" fill="#229452" />
+          <rect x="21" y="25" width="3" height="1" fill="#229452" />
+          <rect x="17" y="26" width="2" height="1" fill="#229452" />
+          <rect x="21" y="26" width="4" height="1" fill="#229452" />
+          <rect x="15" y="27" width="2" height="1" fill="#229452" />
+          <rect x="20" y="27" width="5" height="1" fill="#229452" />
+          <rect x="15" y="28" width="5" height="1" fill="#229452" />
+          <rect x="17" y="29" width="8" height="1" fill="#229452" />
+          <rect x="19" y="31" width="5" height="1" fill="#229452" />
+          <rect x="18" y="32" width="6" height="1" fill="#229452" />
+          <rect x="16" y="33" width="9" height="1" fill="#229452" />
+          <rect x="15" y="34" width="10" height="1" fill="#229452" />
+          <rect x="14" y="35" width="2" height="1" fill="#229452" />
+          <rect x="18" y="35" width="7" height="1" fill="#229452" />
+          <rect x="13" y="36" width="3" height="1" fill="#229452" />
+          <rect x="18" y="36" width="7" height="1" fill="#229452" />
+          <rect x="12" y="37" width="1" height="1" fill="#229452" />
+          <rect x="18" y="37" width="8" height="1" fill="#229452" />
+          <rect x="11" y="38" width="7" height="1" fill="#229452" />
+          <rect x="14" y="39" width="12" height="1" fill="#229452" />
+          <rect x="17" y="41" width="4" height="1" fill="#229452" />
+          <rect x="23" y="41" width="1" height="1" fill="#229452" />
+          <rect x="16" y="42" width="5" height="1" fill="#229452" />
+          <rect x="23" y="42" width="2" height="1" fill="#229452" />
+          <rect x="14" y="43" width="11" height="1" fill="#229452" />
+          <rect x="13" y="44" width="12" height="1" fill="#229452" />
+          <rect x="12" y="45" width="1" height="1" fill="#229452" />
+          <rect x="15" y="45" width="11" height="1" fill="#229452" />
+          <rect x="10" y="46" width="3" height="1" fill="#229452" />
+          <rect x="15" y="46" width="11" height="1" fill="#229452" />
+          <rect x="9" y="47" width="1" height="1" fill="#229452" />
+          <rect x="16" y="47" width="10" height="1" fill="#229452" />
+          <rect x="8" y="48" width="8" height="1" fill="#229452" />
+          <rect x="11" y="49" width="16" height="1" fill="#229452" />
+          <rect x="21" y="15" width="1" height="1" fill="#FFFFFF" />
+          <rect x="27" y="22" width="1" height="1" fill="#FFFFFF" />
+          <rect x="19" y="25" width="1" height="1" fill="#FFFFFF" />
+          <rect x="24" y="31" width="1" height="1" fill="#FFFFFF" />
+          <rect x="32" y="34" width="1" height="1" fill="#FFFFFF" />
+          <rect x="16" y="35" width="1" height="1" fill="#FFFFFF" />
+          <rect x="21" y="41" width="1" height="1" fill="#FFFFFF" />
+          <rect x="29" y="43" width="1" height="1" fill="#FFFFFF" />
+          <rect x="13" y="45" width="1" height="1" fill="#FFFFFF" />
+          <rect x="36" y="45" width="1" height="1" fill="#FFFFFF" />
+          <rect x="35" y="49" width="1" height="1" fill="#FFFFFF" />
+          <rect x="38" y="49" width="1" height="1" fill="#FFFFFF" />
+          <rect x="36" y="50" width="2" height="1" fill="#FFFFFF" />
+          <rect x="36" y="51" width="2" height="1" fill="#FFFFFF" />
+          <rect x="36" y="52" width="2" height="1" fill="#FFFFFF" />
+          <rect x="36" y="53" width="2" height="1" fill="#FFFFFF" />
+          <rect x="33" y="54" width="8" height="1" fill="#FFFFFF" />
+          <rect x="33" y="55" width="8" height="1" fill="#FFFFFF" />
+          <rect x="36" y="56" width="2" height="1" fill="#FFFFFF" />
+          <rect x="36" y="57" width="2" height="1" fill="#FFFFFF" />
+          <rect x="36" y="58" width="2" height="1" fill="#FFFFFF" />
+          <rect x="22" y="15" width="1" height="1" fill="#E62E2E" />
+          <rect x="21" y="16" width="2" height="1" fill="#E62E2E" />
+          <rect x="33" y="34" width="1" height="1" fill="#E62E2E" />
+          <rect x="32" y="35" width="2" height="1" fill="#E62E2E" />
+          <rect x="14" y="45" width="1" height="1" fill="#E62E2E" />
+          <rect x="13" y="46" width="2" height="1" fill="#E62E2E" />
+          <rect x="6" y="51" width="4" height="1" fill="#E62E2E" />
+          <rect x="11" y="51" width="4" height="1" fill="#E62E2E" />
+          <rect x="6" y="52" width="4" height="1" fill="#E62E2E" />
+          <rect x="11" y="52" width="4" height="1" fill="#E62E2E" />
+          <rect x="7" y="53" width="3" height="1" fill="#E62E2E" />
+          <rect x="11" y="53" width="3" height="1" fill="#E62E2E" />
+          <rect x="18" y="53" width="1" height="1" fill="#E62E2E" />
+          <rect x="21" y="53" width="1" height="1" fill="#E62E2E" />
+          <rect x="7" y="54" width="3" height="1" fill="#E62E2E" />
+          <rect x="11" y="54" width="3" height="1" fill="#E62E2E" />
+          <rect x="19" y="54" width="2" height="1" fill="#E62E2E" />
+          <rect x="19" y="55" width="2" height="1" fill="#E62E2E" />
+          <rect x="7" y="56" width="3" height="1" fill="#E62E2E" />
+          <rect x="11" y="56" width="3" height="1" fill="#E62E2E" />
+          <rect x="19" y="56" width="2" height="1" fill="#E62E2E" />
+          <rect x="7" y="57" width="3" height="1" fill="#E62E2E" />
+          <rect x="11" y="57" width="3" height="1" fill="#E62E2E" />
+          <rect x="17" y="57" width="6" height="1" fill="#E62E2E" />
+          <rect x="19" y="58" width="2" height="1" fill="#E62E2E" />
+          <rect x="19" y="59" width="2" height="1" fill="#E62E2E" />
+          <rect x="19" y="17" width="1" height="1" fill="#E6B82E" />
+          <rect x="29" y="17" width="1" height="1" fill="#E6B82E" />
+          <rect x="21" y="18" width="1" height="1" fill="#E6B82E" />
+          <rect x="23" y="18" width="1" height="1" fill="#E6B82E" />
+          <rect x="25" y="18" width="1" height="1" fill="#E6B82E" />
+          <rect x="27" y="18" width="1" height="1" fill="#E6B82E" />
+          <rect x="15" y="26" width="1" height="1" fill="#E6B82E" />
+          <rect x="33" y="26" width="1" height="1" fill="#E6B82E" />
+          <rect x="17" y="27" width="1" height="1" fill="#E6B82E" />
+          <rect x="19" y="27" width="1" height="1" fill="#E6B82E" />
+          <rect x="29" y="27" width="1" height="1" fill="#E6B82E" />
+          <rect x="31" y="27" width="1" height="1" fill="#E6B82E" />
+          <rect x="21" y="28" width="1" height="1" fill="#E6B82E" />
+          <rect x="23" y="28" width="1" height="1" fill="#E6B82E" />
+          <rect x="25" y="28" width="1" height="1" fill="#E6B82E" />
+          <rect x="27" y="28" width="1" height="1" fill="#E6B82E" />
+          <rect x="11" y="36" width="1" height="1" fill="#E6B82E" />
+          <rect x="37" y="36" width="1" height="1" fill="#E6B82E" />
+          <rect x="13" y="37" width="1" height="1" fill="#E6B82E" />
+          <rect x="15" y="37" width="1" height="1" fill="#E6B82E" />
+          <rect x="17" y="37" width="1" height="1" fill="#E6B82E" />
+          <rect x="31" y="37" width="1" height="1" fill="#E6B82E" />
+          <rect x="33" y="37" width="1" height="1" fill="#E6B82E" />
+          <rect x="35" y="37" width="1" height="1" fill="#E6B82E" />
+          <rect x="19" y="38" width="1" height="1" fill="#E6B82E" />
+          <rect x="21" y="38" width="1" height="1" fill="#E6B82E" />
+          <rect x="23" y="38" width="1" height="1" fill="#E6B82E" />
+          <rect x="25" y="38" width="1" height="1" fill="#E6B82E" />
+          <rect x="27" y="38" width="1" height="1" fill="#E6B82E" />
+          <rect x="29" y="38" width="1" height="1" fill="#E6B82E" />
+          <rect x="7" y="46" width="1" height="1" fill="#E6B82E" />
+          <rect x="9" y="46" width="1" height="1" fill="#E6B82E" />
+          <rect x="39" y="46" width="1" height="1" fill="#E6B82E" />
+          <rect x="41" y="46" width="1" height="1" fill="#E6B82E" />
+          <rect x="11" y="47" width="1" height="1" fill="#E6B82E" />
+          <rect x="13" y="47" width="1" height="1" fill="#E6B82E" />
+          <rect x="15" y="47" width="1" height="1" fill="#E6B82E" />
+          <rect x="33" y="47" width="1" height="1" fill="#E6B82E" />
+          <rect x="35" y="47" width="1" height="1" fill="#E6B82E" />
+          <rect x="37" y="47" width="1" height="1" fill="#E6B82E" />
+          <rect x="17" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="19" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="21" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="23" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="25" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="27" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="29" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="31" y="48" width="1" height="1" fill="#E6B82E" />
+          <rect x="17" y="19" width="2" height="1" fill="#EBF7FF" />
+          <rect x="30" y="19" width="2" height="1" fill="#EBF7FF" />
+          <rect x="14" y="29" width="3" height="1" fill="#EBF7FF" />
+          <rect x="32" y="29" width="3" height="1" fill="#EBF7FF" />
+          <rect x="10" y="39" width="4" height="1" fill="#EBF7FF" />
+          <rect x="35" y="39" width="4" height="1" fill="#EBF7FF" />
+          <rect x="6" y="49" width="5" height="1" fill="#EBF7FF" />
+          <rect x="39" y="49" width="4" height="1" fill="#EBF7FF" />
+          <rect x="20" y="25" width="1" height="1" fill="#2DA6FF" />
+          <rect x="19" y="26" width="2" height="1" fill="#2DA6FF" />
+          <rect x="22" y="41" width="1" height="1" fill="#2DA6FF" />
+          <rect x="21" y="42" width="2" height="1" fill="#2DA6FF" />
+          <rect x="25" y="31" width="1" height="1" fill="#FF5CA8" />
+          <rect x="24" y="32" width="2" height="1" fill="#FF5CA8" />
+          <rect x="30" y="43" width="1" height="1" fill="#FF5CA8" />
+          <rect x="29" y="44" width="2" height="1" fill="#FF5CA8" />
+          <rect x="32" y="50" width="4" height="1" fill="#14181F" />
+          <rect x="38" y="50" width="4" height="1" fill="#14181F" />
+          <rect x="32" y="51" width="1" height="1" fill="#14181F" />
+          <rect x="41" y="51" width="1" height="1" fill="#14181F" />
+          <rect x="32" y="52" width="1" height="1" fill="#14181F" />
+          <rect x="41" y="52" width="1" height="1" fill="#14181F" />
+          <rect x="6" y="53" width="1" height="1" fill="#14181F" />
+          <rect x="14" y="53" width="1" height="1" fill="#14181F" />
+          <rect x="32" y="53" width="1" height="1" fill="#14181F" />
+          <rect x="41" y="53" width="1" height="1" fill="#14181F" />
+          <rect x="6" y="54" width="1" height="1" fill="#14181F" />
+          <rect x="14" y="54" width="1" height="1" fill="#14181F" />
+          <rect x="16" y="54" width="3" height="1" fill="#14181F" />
+          <rect x="21" y="54" width="3" height="1" fill="#14181F" />
+          <rect x="32" y="54" width="1" height="1" fill="#14181F" />
+          <rect x="41" y="54" width="1" height="1" fill="#14181F" />
+          <rect x="6" y="55" width="1" height="1" fill="#14181F" />
+          <rect x="14" y="55" width="1" height="1" fill="#14181F" />
+          <rect x="16" y="55" width="1" height="1" fill="#14181F" />
+          <rect x="23" y="55" width="1" height="1" fill="#14181F" />
+          <rect x="32" y="55" width="1" height="1" fill="#14181F" />
+          <rect x="41" y="55" width="1" height="1" fill="#14181F" />
+          <rect x="6" y="56" width="1" height="1" fill="#14181F" />
+          <rect x="14" y="56" width="1" height="1" fill="#14181F" />
+          <rect x="16" y="56" width="1" height="1" fill="#14181F" />
+          <rect x="23" y="56" width="1" height="1" fill="#14181F" />
+          <rect x="32" y="56" width="1" height="1" fill="#14181F" />
+          <rect x="41" y="56" width="1" height="1" fill="#14181F" />
+          <rect x="6" y="57" width="1" height="1" fill="#14181F" />
+          <rect x="14" y="57" width="1" height="1" fill="#14181F" />
+          <rect x="16" y="57" width="1" height="1" fill="#14181F" />
+          <rect x="23" y="57" width="1" height="1" fill="#14181F" />
+          <rect x="32" y="57" width="1" height="1" fill="#14181F" />
+          <rect x="41" y="57" width="1" height="1" fill="#14181F" />
+          <rect x="6" y="58" width="4" height="1" fill="#14181F" />
+          <rect x="11" y="58" width="4" height="1" fill="#14181F" />
+          <rect x="16" y="58" width="1" height="1" fill="#14181F" />
+          <rect x="23" y="58" width="1" height="1" fill="#14181F" />
+          <rect x="32" y="58" width="4" height="1" fill="#14181F" />
+          <rect x="38" y="58" width="4" height="1" fill="#14181F" />
+          <rect x="16" y="59" width="3" height="1" fill="#14181F" />
+          <rect x="21" y="59" width="3" height="1" fill="#14181F" />
+          <rect x="20" y="51" width="1" height="1" fill="#2B1406" />
+          <rect x="27" y="51" width="1" height="1" fill="#2B1406" />
+          <rect x="20" y="52" width="1" height="1" fill="#2B1406" />
+          <rect x="27" y="52" width="1" height="1" fill="#2B1406" />
+          <rect x="20" y="53" width="1" height="1" fill="#2B1406" />
+          <rect x="27" y="53" width="1" height="1" fill="#2B1406" />
+          <rect x="27" y="54" width="1" height="1" fill="#2B1406" />
+          <rect x="27" y="55" width="1" height="1" fill="#2B1406" />
+          <rect x="27" y="56" width="1" height="1" fill="#2B1406" />
+          <rect x="27" y="57" width="1" height="1" fill="#2B1406" />
+          <rect x="24" y="58" width="4" height="1" fill="#2B1406" />
+          <rect x="21" y="51" width="1" height="1" fill="#6E3B18" />
+          <rect x="24" y="51" width="3" height="1" fill="#6E3B18" />
+          <rect x="21" y="52" width="1" height="1" fill="#6E3B18" />
+          <rect x="24" y="52" width="3" height="1" fill="#6E3B18" />
+          <rect x="24" y="53" width="3" height="1" fill="#6E3B18" />
+          <rect x="24" y="54" width="3" height="1" fill="#6E3B18" />
+          <rect x="24" y="55" width="3" height="1" fill="#6E3B18" />
+          <rect x="24" y="56" width="3" height="1" fill="#6E3B18" />
+          <rect x="24" y="57" width="3" height="1" fill="#6E3B18" />
+          <rect x="22" y="51" width="2" height="1" fill="#8C5027" />
+          <rect x="22" y="52" width="2" height="1" fill="#8C5027" />
+          <rect x="22" y="53" width="2" height="1" fill="#8C5027" />
+          <rect x="33" y="51" width="3" height="1" fill="#1F5CA8" />
+          <rect x="38" y="51" width="3" height="1" fill="#1F5CA8" />
+          <rect x="33" y="52" width="3" height="1" fill="#1F5CA8" />
+          <rect x="38" y="52" width="3" height="1" fill="#1F5CA8" />
+          <rect x="33" y="53" width="3" height="1" fill="#1F5CA8" />
+          <rect x="38" y="53" width="3" height="1" fill="#1F5CA8" />
+          <rect x="33" y="56" width="3" height="1" fill="#1F5CA8" />
+          <rect x="38" y="56" width="3" height="1" fill="#1F5CA8" />
+          <rect x="33" y="57" width="3" height="1" fill="#1F5CA8" />
+          <rect x="38" y="57" width="3" height="1" fill="#1F5CA8" />
+          <rect x="17" y="55" width="2" height="1" fill="#1E8E45" />
+          <rect x="21" y="55" width="2" height="1" fill="#1E8E45" />
+          <rect x="17" y="56" width="2" height="1" fill="#1E8E45" />
+          <rect x="21" y="56" width="2" height="1" fill="#1E8E45" />
+          <rect x="17" y="58" width="2" height="1" fill="#1E8E45" />
+          <rect x="21" y="58" width="2" height="1" fill="#1E8E45" />
           <g class="ny-bulb ny-bulb-a">
-            <circle class="ny-bulb-halo" cx="76" cy="40" r="6" fill="#FFD426" />
-            <circle cx="76" cy="40" r="2.6" fill="#FFF29C" />
-            <circle class="ny-bulb-halo" cx="89" cy="84" r="6" fill="#38D6FF" />
-            <circle cx="89" cy="84" r="2.6" fill="#C7F3FF" />
-            <circle class="ny-bulb-halo" cx="54" cy="120" r="6" fill="#FF3B30" />
-            <circle cx="54" cy="120" r="2.6" fill="#FFC4C0" />
-            <circle class="ny-bulb-halo" cx="105" cy="147" r="6" fill="#32E66B" />
-            <circle cx="105" cy="147" r="2.6" fill="#C7FFD9" />
+            <rect x="24" y="12" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="24" y="13" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="24" y="14" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="28" y="26" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="28" y="27" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="28" y="28" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="17" y="38" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="17" y="39" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="17" y="40" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="33" y="47" width="3" height="1" fill="#32E66B" class="ny-bulb-halo" />
+            <rect x="33" y="48" width="3" height="1" fill="#32E66B" class="ny-bulb-halo" />
+            <rect x="33" y="49" width="3" height="1" fill="#32E66B" class="ny-bulb-halo" />
+            <rect x="25" y="13" width="1" height="1" fill="#FFF29C" />
+            <rect x="29" y="27" width="1" height="1" fill="#C7F3FF" />
+            <rect x="18" y="39" width="1" height="1" fill="#FFC4C0" />
+            <rect x="34" y="48" width="1" height="1" fill="#C7FFD9" />
           </g>
           <g class="ny-bulb ny-bulb-b">
-            <circle class="ny-bulb-halo" cx="69" cy="63" r="6" fill="#38D6FF" />
-            <circle cx="69" cy="63" r="2.6" fill="#C7F3FF" />
-            <circle class="ny-bulb-halo" cx="57" cy="96" r="6" fill="#32E66B" />
-            <circle cx="57" cy="96" r="2.6" fill="#C7FFD9" />
-            <circle class="ny-bulb-halo" cx="84" cy="117" r="6" fill="#FFD426" />
-            <circle cx="84" cy="117" r="2.6" fill="#FFF29C" />
-            <circle class="ny-bulb-halo" cx="46" cy="149" r="6" fill="#FF5CA8" />
-            <circle cx="46" cy="149" r="2.6" fill="#FFD1E8" />
+            <rect x="21" y="19" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="21" y="20" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="21" y="21" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="18" y="30" width="3" height="1" fill="#32E66B" class="ny-bulb-halo" />
+            <rect x="18" y="31" width="3" height="1" fill="#32E66B" class="ny-bulb-halo" />
+            <rect x="18" y="32" width="3" height="1" fill="#32E66B" class="ny-bulb-halo" />
+            <rect x="26" y="37" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="26" y="38" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="26" y="39" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="14" y="47" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="14" y="48" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="14" y="49" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="22" y="20" width="1" height="1" fill="#C7F3FF" />
+            <rect x="19" y="31" width="1" height="1" fill="#C7FFD9" />
+            <rect x="27" y="38" width="1" height="1" fill="#FFF29C" />
+            <rect x="15" y="48" width="1" height="1" fill="#FFD1E8" />
           </g>
           <g class="ny-bulb ny-bulb-c">
-            <circle class="ny-bulb-halo" cx="84" cy="54" r="6" fill="#FF5CA8" />
-            <circle cx="84" cy="54" r="2.6" fill="#FFD1E8" />
-            <circle class="ny-bulb-halo" cx="72" cy="81" r="6" fill="#FF3B30" />
-            <circle cx="72" cy="81" r="2.6" fill="#FFC4C0" />
-            <circle class="ny-bulb-halo" cx="105" cy="118" r="6" fill="#38D6FF" />
-            <circle cx="105" cy="118" r="2.6" fill="#C7F3FF" />
-            <circle class="ny-bulb-halo" cx="77" cy="144" r="6" fill="#FFD426" />
-            <circle cx="77" cy="144" r="2.6" fill="#FFF29C" />
-          </g>
-
-          <!-- Звезда на макушке -->
-          <g>
-            <circle class="ny-star-glow" cx="74" cy="16" r="14" fill="#FFD93B" />
-            <polygon points="74,2 78.2,11.2 88.4,12 80.5,18.6 83,28.5 74,23 65,28.5 67.5,18.6 59.6,12 69.8,11.2" fill="#FFD93B" stroke="#9E6200" stroke-width="1.5" stroke-linejoin="round" />
-            <polygon points="74,7.5 76.5,13 82.5,13.5 77.8,17.3 79.3,23.2 74,19.8 68.7,23.2 70.2,17.3 65.5,13.5 71.5,13" fill="#FFF9CC" />
-          </g>
-
-          <!-- Подарки под ёлкой -->
-          <g stroke="#14181F" stroke-width="1.5">
-            <!-- Красный подарок -->
-            <rect x="20" y="160" width="28" height="22" fill="#D62828" />
-            <rect x="18" y="157" width="32" height="5" fill="#E83838" />
-            <rect x="31" y="157" width="6" height="25" fill="#FFD426" />
-            <rect x="20" y="169" width="28" height="4" fill="#FFD426" />
-            <path d="M34,157 L28,151 L33,152 Z M34,157 L40,151 L35,152 Z" fill="#FFD426" />
-
-            <!-- Синий подарок -->
-            <rect x="98" y="158" width="30" height="24" fill="#1F5CA8" />
-            <rect x="96" y="155" width="34" height="5" fill="#2A74CC" />
-            <rect x="110" y="155" width="6" height="27" fill="#F0F7FF" />
-            <rect x="98" y="168" width="30" height="4" fill="#F0F7FF" />
-            <path d="M113,155 L107,149 L112,150 Z M113,155 L119,149 L114,150 Z" fill="#F0F7FF" />
-
-            <!-- Зелёный подарок спереди -->
-            <rect x="52" y="168" width="22" height="16" fill="#1E8E45" />
-            <rect x="60.5" y="168" width="5" height="16" fill="#E62E2E" />
-            <rect x="52" y="174" width="22" height="3.5" fill="#E62E2E" />
-            <path d="M63,168 L58,163 L62.5,164 Z M63,168 L68,163 L63.5,164 Z" fill="#FF4747" />
+            <rect x="26" y="16" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="26" y="17" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="26" y="18" width="3" height="1" fill="#FF5CA8" class="ny-bulb-halo" />
+            <rect x="22" y="25" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="22" y="26" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="22" y="27" width="3" height="1" fill="#FF3B30" class="ny-bulb-halo" />
+            <rect x="33" y="37" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="33" y="38" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="33" y="39" width="3" height="1" fill="#38D6FF" class="ny-bulb-halo" />
+            <rect x="24" y="46" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="24" y="47" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="24" y="48" width="3" height="1" fill="#FFD426" class="ny-bulb-halo" />
+            <rect x="27" y="17" width="1" height="1" fill="#FFD1E8" />
+            <rect x="23" y="26" width="1" height="1" fill="#FFC4C0" />
+            <rect x="34" y="38" width="1" height="1" fill="#C7F3FF" />
+            <rect x="25" y="47" width="1" height="1" fill="#FFF29C" />
           </g>
         </svg>
       </button>
     </div>
-
     <canvas class="snow-canvas" id="snow-canvas" aria-hidden="true"></canvas>
 
     <div class="window-layer" id="window-layer">

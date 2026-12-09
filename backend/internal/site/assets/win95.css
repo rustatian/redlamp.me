@@ -2038,6 +2038,7 @@ svg {
   width: 100%;
   height: 100%;
   display: block;
+  shape-rendering: crispEdges;
 }
 
 .ny-snowdrifts {
@@ -2053,6 +2054,7 @@ svg {
   width: 100%;
   height: 100%;
   display: block;
+  shape-rendering: crispEdges;
 }
 
 .ny-drift-back {
@@ -2064,7 +2066,7 @@ svg {
 }
 
 .ny-drift-rim {
-  stroke: var(--ny-drift-rim);
+  fill: var(--ny-drift-rim);
 }
 
 .ny-shadow {
@@ -2110,6 +2112,7 @@ svg {
   width: 100%;
   height: 100%;
   display: block;
+  shape-rendering: crispEdges;
   filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.22));
 }
 
@@ -2164,7 +2167,7 @@ svg {
 }
 
 .ny-snowman-arm {
-  transform-origin: 75px 77px;
+  transform-origin: 24px 25px;
 }
 
 .ny-snowman[data-waving='true'] .ny-snowman-arm {
