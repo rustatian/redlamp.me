@@ -386,6 +386,7 @@ var setsWithCardFeedback = map[string]bool{
 	"prefix-sums":                   true,
 	"binary-search":                 true,
 	"sliding-window":                true,
+	"heaps-and-queues":              true,
 }
 
 // checkDeckProblems returns consistency problems for a chapter deck. When strict is true, every choice/code card must
