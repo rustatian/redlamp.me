@@ -384,6 +384,7 @@ var setsWithCardFeedback = map[string]bool{
 	"permutations-and-combinations": true,
 	"two-pointers":                  true,
 	"prefix-sums":                   true,
+	"binary-search":                 true,
 }
 
 // checkDeckProblems returns consistency problems for a chapter deck. When strict is true, every choice/code card must
