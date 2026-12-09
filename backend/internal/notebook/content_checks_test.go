@@ -377,22 +377,8 @@ func checkEnglishNames(t *testing.T, value any) {
 	checkNone(t, "Russian names of data structures", names)
 }
 
-// setsWithCardFeedback tracks sets migrated under Epic #401 to strict per-option and wrong-hint validation.
-// Ticket #411 removes this allowlist and enforces strict checks on every learning set.
-var setsWithCardFeedback = map[string]bool{
-	"complexity":                    true,
-	"permutations-and-combinations": true,
-	"two-pointers":                  true,
-	"prefix-sums":                   true,
-	"binary-search":                 true,
-	"sliding-window":                true,
-	"heaps-and-queues":              true,
-	"modular-arithmetic":            true,
-}
-
-// checkDeckProblems returns consistency problems for a chapter deck. When strict is true, every choice/code card must
-// populate optionExplains and every short card must populate wrongHint.
-func checkDeckProblems(cards []sets.Card, strict bool) []string {
+// checkDeckProblems returns consistency and per-card feedback problems for a chapter deck.
+func checkDeckProblems(cards []sets.Card) []string {
 	var problems []string
 	if len(cards) == 0 {
 		return []string{"the deck has no cards"}
@@ -427,7 +413,7 @@ func checkDeckProblems(cards []sets.Card, strict bool) []string {
 						}
 					}
 				}
-			} else if strict {
+			} else {
 				problems = append(problems, card.ID+": missing optionExplains")
 			}
 		case "short":
@@ -450,7 +436,7 @@ func checkDeckProblems(cards []sets.Card, strict bool) []string {
 					problems = append(problems, fmt.Sprintf("%s: commonMistakes[%q] is empty", card.ID, key))
 				}
 			}
-			if strict && strings.TrimSpace(card.WrongHint) == "" {
+			if strings.TrimSpace(card.WrongHint) == "" {
 				problems = append(problems, card.ID+": missing wrongHint")
 			}
 		default:
@@ -461,9 +447,9 @@ func checkDeckProblems(cards []sets.Card, strict bool) []string {
 }
 
 // checkDeck is the check "$name has consistent cards".
-func checkDeck(t *testing.T, cards []sets.Card, strict bool) {
+func checkDeck(t *testing.T, cards []sets.Card) {
 	t.Helper()
-	checkNone(t, "card problems", checkDeckProblems(cards, strict))
+	checkNone(t, "card problems", checkDeckProblems(cards))
 }
 
 func TestSetChapterStatesCostsWithEnglishTopics(t *testing.T) {
@@ -496,19 +482,17 @@ func TestSetNamesDataStructuresInEnglish(t *testing.T) {
 
 func TestSetDeckHasConsistentCards(t *testing.T) {
 	type deckCase struct {
-		name   string
-		cards  []sets.Card
-		strict bool
+		name  string
+		cards []sets.Card
 	}
 	var tests []deckCase
 	for _, c := range checkSets(t) {
-		strict := setsWithCardFeedback[c.set.Slug]
 		for i, chapter := range c.set.Chapters {
-			tests = append(tests, deckCase{name: fmt.Sprintf("%s-%d deck", c.name, i+1), cards: chapter.Cards, strict: strict})
+			tests = append(tests, deckCase{name: fmt.Sprintf("%s-%d deck", c.name, i+1), cards: chapter.Cards})
 		}
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) { checkDeck(t, tt.cards, tt.strict) })
+		t.Run(tt.name, func(t *testing.T) { checkDeck(t, tt.cards) })
 	}
 }
 
@@ -517,43 +501,38 @@ func TestCheckDeckFeedback(t *testing.T) {
 	validCode := sets.Card{ID: "c2", Type: "code", Prompt: "?", Language: "python", Code: "x = ___", Options: []string{"1", "2"}, Answer: 0, Explain: "Because 1.", OptionExplains: []string{"", "Trap 2."}}
 	validShort := sets.Card{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "Because 5.", CommonMistakes: map[string]string{"6": "Off by one."}, WrongHint: "Recount."}
 	tests := []struct {
-		name   string
-		cards  []sets.Card
-		strict bool
-		want   []string
+		name  string
+		cards []sets.Card
+		want  []string
 	}{
-		{name: "strict accepts valid feedback cards", cards: []sets.Card{validChoice, validCode, validShort}, strict: true},
-		{name: "non-strict accepts legacy cards", cards: []sets.Card{
-			{ID: "l1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok"},
-			{ID: "l2", Type: "short", Prompt: "?", Answer: "4", Explain: "ok"},
-		}, strict: false},
-		{name: "strict rejects choice missing optionExplains", cards: []sets.Card{
+		{name: "accepts valid feedback cards", cards: []sets.Card{validChoice, validCode, validShort}},
+		{name: "rejects choice missing optionExplains", cards: []sets.Card{
 			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok"},
-		}, strict: true, want: []string{"c1: missing optionExplains"}},
-		{name: "strict rejects code missing optionExplains", cards: []sets.Card{
+		}, want: []string{"c1: missing optionExplains"}},
+		{name: "rejects code missing optionExplains", cards: []sets.Card{
 			{ID: "c2", Type: "code", Prompt: "?", Language: "python", Code: "x = ___", Options: []string{"1", "2"}, Answer: 0, Explain: "ok"},
-		}, strict: true, want: []string{"c2: missing optionExplains"}},
-		{name: "strict rejects short missing wrongHint", cards: []sets.Card{
+		}, want: []string{"c2: missing optionExplains"}},
+		{name: "rejects short missing wrongHint", cards: []sets.Card{
 			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok"},
-		}, strict: true, want: []string{"c3: missing wrongHint"}},
+		}, want: []string{"c3: missing wrongHint"}},
 		{name: "rejects optionExplains length mismatch", cards: []sets.Card{
 			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{""}},
-		}, strict: false, want: []string{"c1: optionExplains length mismatch"}},
+		}, want: []string{"c1: optionExplains length mismatch"}},
 		{name: "rejects non-empty optionExplain on right option", cards: []sets.Card{
 			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{"No", "Trap"}},
-		}, strict: false, want: []string{"c1: right option must have empty optionExplain"}},
+		}, want: []string{"c1: right option must have empty optionExplain"}},
 		{name: "rejects blank optionExplain on wrong option", cards: []sets.Card{
 			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{"", "  "}},
-		}, strict: false, want: []string{"c1: optionExplains[1] is empty"}},
+		}, want: []string{"c1: optionExplains[1] is empty"}},
 		{name: "rejects short fields on choice card", cards: []sets.Card{
-			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", CommonMistakes: map[string]string{"1": "x"}, WrongHint: "y"},
-		}, strict: false, want: []string{"c1: short feedback fields on non-short card"}},
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{"", "Trap"}, CommonMistakes: map[string]string{"1": "x"}, WrongHint: "y"},
+		}, want: []string{"c1: short feedback fields on non-short card"}},
 		{name: "rejects optionExplains on short card", cards: []sets.Card{
-			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", OptionExplains: []string{"x"}},
-		}, strict: false, want: []string{"c3: optionExplains on short card"}},
+			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", OptionExplains: []string{"x"}, WrongHint: "Hint."},
+		}, want: []string{"c3: optionExplains on short card"}},
 		{name: "rejects invalid short commonMistakes entries", cards: []sets.Card{
-			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", CommonMistakes: map[string]string{"5": "same", "abc": "bad", "6": " "}},
-		}, strict: false, want: []string{
+			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", CommonMistakes: map[string]string{"5": "same", "abc": "bad", "6": " "}, WrongHint: "Hint."},
+		}, want: []string{
 			`c3: commonMistakes key "5" equals answer`,
 			`c3: commonMistakes["6"] is empty`,
 			`c3: commonMistakes key "abc" is not one integer`,
@@ -561,7 +540,7 @@ func TestCheckDeckFeedback(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := checkDeckProblems(tt.cards, tt.strict); !slices.Equal(got, tt.want) {
+			if got := checkDeckProblems(tt.cards); !slices.Equal(got, tt.want) {
 				t.Errorf("checkDeckProblems() = %q, want %q", got, tt.want)
 			}
 		})
