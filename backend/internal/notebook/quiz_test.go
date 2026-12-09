@@ -16,15 +16,13 @@ import (
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 )
 
-// The cases of test/quiz.test.ts.
-
 const (
 	quizSlug = "permutations-and-combinations-1"
 	// quizTime is the format of Date.toISOString.
 	quizTime = "2006-01-02T15:04:05.000Z"
 )
 
-// quizSetup returns an empty database, a server with the whole content and the cookie of the student, as beforeEach of test/quiz.test.ts.
+// quizSetup returns an empty database, a server with the whole content and the cookie of the student.
 func quizSetup(t *testing.T) (*pgxpool.Pool, *Server, string) {
 	t.Helper()
 	pool := database(t)
@@ -62,7 +60,7 @@ func quizHourAfter(t *testing.T, value string) string {
 // quizWrong returns a wrong answer to the card.
 func quizWrong(card sets.Card) any {
 	if card.Type == "short" {
-		return "нет"
+		return "999999"
 	}
 	return (card.Answer.(int) + 1) % len(card.Options)
 }
@@ -87,23 +85,43 @@ func quizWith(answers map[string]any, id string, value any) map[string]any {
 	return changed
 }
 
-// quizWithout returns a copy of the answers without the card id.
-func quizWithout(answers map[string]any, id string) map[string]any {
-	changed := maps.Clone(answers)
-	delete(changed, id)
-	return changed
+// quizPost sends one card answer to a quiz deck.
+func quizPost(t *testing.T, s *Server, deck string, body any, cookie string) *httptest.ResponseRecorder {
+	t.Helper()
+	return request(t, s, "/quiz/"+deck+"/answer", http.MethodPost, body, cookie)
 }
 
-// quizSubmit sends an attempt of a chapter of permutations-and-combinations.
-func quizSubmit(t *testing.T, s *Server, chapter int, body any, cookie string) *httptest.ResponseRecorder {
+// quizSubmitDeck submits answers one card at a time to a chapter of permutations-and-combinations, returning the final response.
+func quizSubmitDeck(t *testing.T, s *Server, chapter int, cards []sets.Card, answers map[string]any, cookie string) *httptest.ResponseRecorder {
 	t.Helper()
-	return request(t, s, fmt.Sprintf("/quiz/permutations-and-combinations-%d/attempts", chapter), http.MethodPost, body, cookie)
+	deck := fmt.Sprintf("permutations-and-combinations-%d", chapter)
+	var last *httptest.ResponseRecorder
+	for i, card := range cards {
+		w := quizPost(t, s, deck, map[string]any{"cardId": card.ID, "answer": answers[card.ID]}, cookie)
+		last = w
+		if i < len(cards)-1 {
+			if w.Code != http.StatusOK {
+				return w
+			}
+			body := decode[map[string]any](t, w)
+			if body["attempt"] != nil {
+				t.Fatalf("card %d/%d returned non-nil attempt: %v", i+1, len(cards), body["attempt"])
+			}
+		}
+	}
+	return last
 }
 
 // quizRows returns the stored attempts in the order of their time.
 func quizRows(t *testing.T, pool *pgxpool.Pool) []map[string]any {
 	t.Helper()
 	return problemsTableRows(t, pool, "SELECT deck,correct,total,passed FROM quiz_attempts ORDER BY created_at")
+}
+
+// quizRoundCount returns the number of active rows in quiz_rounds for deck.
+func quizRoundCount(t *testing.T, pool *pgxpool.Pool, deck string) int64 {
+	t.Helper()
+	return queryValue[int64](t, pool, "SELECT count(*) FROM quiz_rounds WHERE deck=$1", deck)
 }
 
 func TestQuizPassRule(t *testing.T) {
@@ -125,69 +143,228 @@ func TestQuizPassRule(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := quizSetup(t)
-			w := quizSubmit(t, s, tt.chapter, map[string]any{"answers": quizAnswers(quizChapters(t), tt.chapter, tt.right)}, student)
-			if w.Code != http.StatusCreated {
-				t.Errorf("status = %d, want 201; body %s", w.Code, w.Body.String())
+			chapters := quizChapters(t)
+			cards := chapters[tt.chapter-1].Cards
+			deck := fmt.Sprintf("permutations-and-combinations-%d", tt.chapter)
+			answers := quizAnswers(chapters, tt.chapter, tt.right)
+
+			for i, card := range cards {
+				w := quizPost(t, s, deck, map[string]any{"cardId": card.ID, "answer": answers[card.ID]}, student)
+				if i < len(cards)-1 {
+					if w.Code != http.StatusOK {
+						t.Fatalf("card %d status = %d, want 200; body %s", i+1, w.Code, w.Body.String())
+					}
+					if count := quizRoundCount(t, pool, deck); count != 1 {
+						t.Fatalf("quiz_rounds count = %d, want 1", count)
+					}
+					continue
+				}
+				if w.Code != http.StatusCreated {
+					t.Errorf("final card status = %d, want 201; body %s", w.Code, w.Body.String())
+				}
+				body := decode[map[string]any](t, w)
+				problemsMatchBody(t, body["attempt"], map[string]any{"correct": tt.right, "total": tt.total, "passed": tt.passed})
 			}
-			problemsMatchBody(t, decode[any](t, w), map[string]any{"correct": tt.right, "total": tt.total, "passed": tt.passed})
-			reviewsEqualJSON(t, quizRows(t, pool), []map[string]any{{"deck": fmt.Sprintf("permutations-and-combinations-%d", tt.chapter), "correct": tt.right, "total": tt.total, "passed": tt.passed}})
+			if count := quizRoundCount(t, pool, deck); count != 0 {
+				t.Errorf("quiz_rounds count after completion = %d, want 0", count)
+			}
+			reviewsEqualJSON(t, quizRows(t, pool), []map[string]any{{"deck": deck, "correct": tt.right, "total": tt.total, "passed": tt.passed}})
 		})
 	}
 }
 
-func TestQuizPassedAttemptShowsAnswers(t *testing.T) {
-	pool, s, student := quizSetup(t)
-	chapters := quizChapters(t)
-	w := quizSubmit(t, s, 1, map[string]any{"answers": quizWith(quizAnswers(chapters, 1, 7), "pc1-medals", "  126 ")}, student)
-	if w.Code != http.StatusCreated {
-		t.Fatalf("status = %d, want 201; body %s", w.Code, w.Body.String())
-	}
-	created := queryValue[time.Time](t, pool, "SELECT created_at FROM quiz_attempts")
-	results := []any{}
-	for _, card := range chapters[0].Cards {
-		answer := card.Answer
-		if card.Type != "short" {
-			answer = card.Options[card.Answer.(int)]
+func TestQuizImmediateFeedbackAndMistakes(t *testing.T) {
+	deckSet := []sets.LearningSet{{
+		Slug:  "feedback-set",
+		Title: "Feedback set",
+		Chapters: []sets.Chapter{{
+			Title: "Chapter 1",
+			Cards: []sets.Card{
+				{
+					ID: "fb-choice", Type: "choice", Prompt: "Pick 20", Options: []string{"10", "20", "30"}, Answer: 1,
+					Explain: "Step by step to 20.", OptionExplains: []string{"10 is half.", "", "30 is too high."},
+				},
+				{
+					ID: "fb-code", Type: "code", Prompt: "Fill blank", Language: "python", Code: "x = ___", Options: []string{"1", "2"}, Answer: 0,
+					Explain: "Step by step to 1.", OptionExplains: []string{"", "2 overflows."},
+				},
+				{
+					ID: "fb-short", Type: "short", Prompt: "Count items", Answer: "42",
+					Explain: "Step by step to 42.", CommonMistakes: map[string]string{"41": "Forgot +1."}, WrongHint: "Recount all items.",
+				},
+			},
+		}},
+	}}
+
+	t.Run("wrong answers return specific catches and failed attempt keeps full breakdown", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, deckSet)
+		student := loginAs(t, s, "student")
+
+		w1 := quizPost(t, s, "feedback-set-1", map[string]any{"cardId": "fb-choice", "answer": 0}, student)
+		if w1.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body %s", w1.Code, w1.Body.String())
 		}
-		results = append(results, map[string]any{"cardId": card.ID, "correct": card.ID != "pc1-order-matters", "answer": answer, "explain": card.Explain})
-	}
-	reviewsEqualJSON(t, decode[any](t, w), map[string]any{"correct": 7, "total": 8, "passed": true, "nextAt": formatTS(created.Add(time.Hour)), "results": results})
+		reviewsEqualJSON(t, decode[any](t, w1), map[string]any{
+			"result": map[string]any{
+				"cardId": "fb-choice", "given": 0, "correct": false,
+				"answer": "20", "explain": "Step by step to 20.", "mistake": "10 is half.",
+			},
+			"attempt": nil,
+		})
+
+		w2 := quizPost(t, s, "feedback-set-1", map[string]any{"cardId": "fb-code", "answer": 1}, student)
+		if w2.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body %s", w2.Code, w2.Body.String())
+		}
+		reviewsEqualJSON(t, decode[any](t, w2), map[string]any{
+			"result": map[string]any{
+				"cardId": "fb-code", "given": 1, "correct": false,
+				"answer": "1", "explain": "Step by step to 1.", "mistake": "2 overflows.",
+			},
+			"attempt": nil,
+		})
+
+		w3 := quizPost(t, s, "feedback-set-1", map[string]any{"cardId": "fb-short", "answer": " 41 "}, student)
+		if w3.Code != http.StatusCreated {
+			t.Fatalf("status = %d, want 201; body %s", w3.Code, w3.Body.String())
+		}
+		created := queryValue[time.Time](t, pool, "SELECT created_at FROM quiz_attempts")
+		expectedResults := []any{
+			map[string]any{"cardId": "fb-choice", "given": 0, "correct": false, "answer": "20", "explain": "Step by step to 20.", "mistake": "10 is half."},
+			map[string]any{"cardId": "fb-code", "given": 1, "correct": false, "answer": "1", "explain": "Step by step to 1.", "mistake": "2 overflows."},
+			map[string]any{"cardId": "fb-short", "given": "41", "correct": false, "answer": "42", "explain": "Step by step to 42.", "mistake": "Forgot +1."},
+		}
+		reviewsEqualJSON(t, decode[any](t, w3), map[string]any{
+			"result": expectedResults[2],
+			"attempt": map[string]any{
+				"correct": 0, "total": 3, "passed": false,
+				"nextAt": formatTS(created.Add(time.Hour)), "results": expectedResults,
+			},
+		})
+	})
+
+	t.Run("right answers omit mistake and unpredictable short answer falls back to wrongHint", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, deckSet)
+		student := loginAs(t, s, "student")
+
+		w1 := quizPost(t, s, "feedback-set-1", map[string]any{"cardId": "fb-choice", "answer": 1}, student)
+		if w1.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body %s", w1.Code, w1.Body.String())
+		}
+		b1 := decode[map[string]any](t, w1)
+		r1 := b1["result"].(map[string]any)
+		if _, hasMistake := r1["mistake"]; hasMistake {
+			t.Errorf("right answer unexpectedly returned mistake: %v", r1)
+		}
+		reviewsEqualJSON(t, r1, map[string]any{
+			"cardId": "fb-choice", "given": 1, "correct": true, "answer": "20", "explain": "Step by step to 20.",
+		})
+
+		w2 := quizPost(t, s, "feedback-set-1", map[string]any{"cardId": "fb-code", "answer": 0}, student)
+		if w2.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body %s", w2.Code, w2.Body.String())
+		}
+
+		w3 := quizPost(t, s, "feedback-set-1", map[string]any{"cardId": "fb-short", "answer": "99"}, student)
+		if w3.Code != http.StatusCreated {
+			t.Fatalf("status = %d, want 201; body %s", w3.Code, w3.Body.String())
+		}
+		b3 := decode[map[string]any](t, w3)
+		reviewsEqualJSON(t, b3["result"], map[string]any{
+			"cardId": "fb-short", "given": "99", "correct": false,
+			"answer": "42", "explain": "Step by step to 42.", "mistake": "Recount all items.",
+		})
+
+		parent := loginAs(t, s, "parent")
+		wCards := request(t, s, "/quiz/feedback-set-1/cards", http.MethodGet, nil, parent)
+		if wCards.Code != http.StatusOK {
+			t.Fatalf("parent cards status = %d, want 200; body %s", wCards.Code, wCards.Body.String())
+		}
+		reviewsEqualJSON(t, decode[any](t, wCards), deckSet[0].Chapters[0].Cards)
+	})
 }
 
-func TestQuizFailedAttemptHidesAnswers(t *testing.T) {
-	_, s, student := quizSetup(t)
+func TestQuizResumeRound(t *testing.T) {
+	pool, s, student := quizSetup(t)
 	chapters := quizChapters(t)
-	body := decode[map[string]any](t, quizSubmit(t, s, 1, map[string]any{"answers": quizAnswers(chapters, 1, 5)}, student))
-	results := []any{}
-	for i, card := range chapters[0].Cards {
-		results = append(results, map[string]any{"cardId": card.ID, "correct": i < 5})
+	cards := chapters[0].Cards
+	answers := quizWith(quizAnswers(chapters, 1, 7), "pc1-medals", "  126 ")
+
+	for i := range 2 {
+		w := quizPost(t, s, quizSlug, map[string]any{"cardId": cards[i].ID, "answer": answers[cards[i].ID]}, student)
+		if w.Code != http.StatusOK {
+			t.Fatalf("card %d status = %d, want 200; body %s", i+1, w.Code, w.Body.String())
+		}
 	}
-	reviewsEqualJSON(t, body["results"], results)
+
+	// Simulate a deploy that left a stale card ID and an out-of-range option on an unanswered card.
+	exec(t, pool, `UPDATE quiz_rounds SET answers = answers || '{"stale-card":0,"pc1-factorial":99}'::jsonb WHERE deck=$1`, quizSlug)
+
+	round := decode[map[string]any](t, request(t, s, "/quiz/"+quizSlug, http.MethodGet, nil, student))
+	gotResults, _ := round["results"].([]any)
+	if len(gotResults) != 2 {
+		t.Fatalf("results len = %d, want 2; results = %v", len(gotResults), gotResults)
+	}
+	for i := range 2 {
+		item := gotResults[i].(map[string]any)
+		if item["cardId"] != cards[i].ID {
+			t.Errorf("results[%d].cardId = %v, want %s", i, item["cardId"], cards[i].ID)
+		}
+	}
+
+	for i := 2; i < len(cards); i++ {
+		w := quizPost(t, s, quizSlug, map[string]any{"cardId": cards[i].ID, "answer": answers[cards[i].ID]}, student)
+		want := http.StatusOK
+		if i == len(cards)-1 {
+			want = http.StatusCreated
+		}
+		if w.Code != want {
+			t.Fatalf("card %d status = %d, want %d; body %s", i+1, w.Code, want, w.Body.String())
+		}
+		if i == len(cards)-1 {
+			body := decode[map[string]any](t, w)
+			problemsMatchBody(t, body["attempt"], map[string]any{"correct": 7, "total": 8, "passed": true})
+		}
+	}
+	if count := quizRoundCount(t, pool, quizSlug); count != 0 {
+		t.Errorf("quiz_rounds count after completion = %d, want 0", count)
+	}
 }
 
 func TestQuizRefusesAnswers(t *testing.T) {
-	all := quizAnswers(quizChapters(t), 1, 8)
+	cards := quizChapters(t)[0].Cards
 	tests := []struct {
-		name string
-		body any
+		name      string
+		preAnswer bool
+		body      any
+		status    int
 	}{
-		{name: "missing card", body: map[string]any{"answers": quizWithout(all, "pc1-team")}},
-		{name: "unknown card id", body: map[string]any{"answers": quizWith(all, "pc-missing", 1)}},
-		{name: "card from another deck", body: map[string]any{"answers": quizWith(quizWithout(all, "pc1-team"), "pc2-no-pop", 1)}},
-		{name: "option index as text", body: map[string]any{"answers": quizWith(all, "pc1-product-rule", "0")}},
-		{name: "option index out of range", body: map[string]any{"answers": quizWith(all, "pc1-product-rule", 4)}},
-		{name: "empty short answer", body: map[string]any{"answers": quizWith(all, "pc1-factorial", " ")}},
-		{name: "answers not an object", body: map[string]any{"answers": []int{0, 1, 2, 3, 4, 5, 6, 7}}},
-		{name: "unknown field", body: map[string]any{"answers": all, "answeredOn": "2026-10-11"}},
+		{name: "empty card id", body: map[string]any{"cardId": " ", "answer": 0}, status: http.StatusBadRequest},
+		{name: "unknown card id", body: map[string]any{"cardId": "pc-missing", "answer": 1}, status: http.StatusBadRequest},
+		{name: "card from another deck", body: map[string]any{"cardId": "pc2-no-pop", "answer": 1}, status: http.StatusBadRequest},
+		{name: "already answered card", preAnswer: true, body: map[string]any{"cardId": cards[0].ID, "answer": 0}, status: http.StatusConflict},
+		{name: "option index as text", body: map[string]any{"cardId": "pc1-product-rule", "answer": "0"}, status: http.StatusBadRequest},
+		{name: "option index out of range", body: map[string]any{"cardId": "pc1-product-rule", "answer": 4}, status: http.StatusBadRequest},
+		{name: "empty short answer", body: map[string]any{"cardId": "pc1-factorial", "answer": " "}, status: http.StatusBadRequest},
+		{name: "missing answer", body: map[string]any{"cardId": "pc1-product-rule"}, status: http.StatusBadRequest},
+		{name: "unknown field", body: map[string]any{"cardId": "pc1-product-rule", "answer": 0, "answeredOn": "2026-10-11"}, status: http.StatusBadRequest},
+		{name: "body not an object", body: []int{0, 1}, status: http.StatusBadRequest},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := quizSetup(t)
-			if w := quizSubmit(t, s, 1, tt.body, student); w.Code != http.StatusBadRequest {
-				t.Errorf("status = %d, want 400; body %s", w.Code, w.Body.String())
+			if tt.preAnswer {
+				if w := quizPost(t, s, quizSlug, map[string]any{"cardId": cards[0].ID, "answer": cards[0].Answer}, student); w.Code != http.StatusOK {
+					t.Fatalf("preAnswer status = %d, want 200", w.Code)
+				}
+			}
+			if w := quizPost(t, s, quizSlug, tt.body, student); w.Code != tt.status {
+				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
 			}
 			if rows := quizRows(t, pool); len(rows) != 0 {
-				t.Errorf("rows = %v, want none", rows)
+				t.Errorf("quiz_attempts rows = %v, want none", rows)
 			}
 		})
 	}
@@ -210,9 +387,10 @@ func TestQuizCooldown(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := quizSetup(t)
+			chapters := quizChapters(t)
 			createdAt := quizAgo(tt.minutes)
 			exec(t, pool, gameInsertQuiz, newID(), tt.deck, tt.correct, 8, tt.passed, createdAt)
-			w := quizSubmit(t, s, 1, map[string]any{"answers": quizAnswers(quizChapters(t), 1, 8)}, student)
+			w := quizSubmitDeck(t, s, 1, chapters[0].Cards, quizAnswers(chapters, 1, 8), student)
 			if w.Code != tt.status {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
 			}
@@ -235,23 +413,55 @@ func TestQuizCooldown(t *testing.T) {
 	}
 }
 
-// D1 runs one request at a time. Here the two submits run at the same time in goroutines.
 func TestQuizTwoQuickSubmits(t *testing.T) {
-	pool, s, student := quizSetup(t)
-	body := map[string]any{"answers": quizAnswers(quizChapters(t), 1, 8)}
-	statuses := make([]int, 2)
-	var wg sync.WaitGroup
-	for i := range statuses {
-		wg.Go(func() { statuses[i] = quizSubmit(t, s, 1, body, student).Code })
-	}
-	wg.Wait()
-	slices.Sort(statuses)
-	if want := []int{201, 429}; !slices.Equal(statuses, want) {
-		t.Errorf("statuses = %v, want %v", statuses, want)
-	}
-	if rows := quizRows(t, pool); len(rows) != 1 {
-		t.Errorf("rows = %v, want 1 row", rows)
-	}
+	t.Run("final card serializes attempt creation and cooldown", func(t *testing.T) {
+		pool, s, student := quizSetup(t)
+		chapters := quizChapters(t)
+		cards := chapters[0].Cards
+		answers := quizAnswers(chapters, 1, 8)
+		for i := range len(cards) - 1 {
+			if w := quizPost(t, s, quizSlug, map[string]any{"cardId": cards[i].ID, "answer": answers[cards[i].ID]}, student); w.Code != http.StatusOK {
+				t.Fatalf("card %d status = %d, want 200", i+1, w.Code)
+			}
+		}
+		last := cards[len(cards)-1]
+		body := map[string]any{"cardId": last.ID, "answer": answers[last.ID]}
+		statuses := make([]int, 2)
+		var wg sync.WaitGroup
+		for i := range statuses {
+			wg.Go(func() { statuses[i] = quizPost(t, s, quizSlug, body, student).Code })
+		}
+		wg.Wait()
+		slices.Sort(statuses)
+		if want := []int{201, 429}; !slices.Equal(statuses, want) {
+			t.Errorf("statuses = %v, want %v", statuses, want)
+		}
+		if rows := quizRows(t, pool); len(rows) != 1 {
+			t.Errorf("rows = %v, want 1 row", rows)
+		}
+		if count := quizRoundCount(t, pool, quizSlug); count != 0 {
+			t.Errorf("quiz_rounds count = %d, want 0", count)
+		}
+	})
+
+	t.Run("same non-final card rejects duplicate concurrent answer", func(t *testing.T) {
+		pool, s, student := quizSetup(t)
+		cards := quizChapters(t)[0].Cards
+		body := map[string]any{"cardId": cards[0].ID, "answer": cards[0].Answer}
+		statuses := make([]int, 2)
+		var wg sync.WaitGroup
+		for i := range statuses {
+			wg.Go(func() { statuses[i] = quizPost(t, s, quizSlug, body, student).Code })
+		}
+		wg.Wait()
+		slices.Sort(statuses)
+		if want := []int{200, 409}; !slices.Equal(statuses, want) {
+			t.Errorf("statuses = %v, want %v", statuses, want)
+		}
+		if count := quizRoundCount(t, pool, quizSlug); count != 1 {
+			t.Errorf("quiz_rounds count = %d, want 1", count)
+		}
+	})
 }
 
 // previous is nil for no earlier attempt.
@@ -280,6 +490,7 @@ func TestQuizHomework(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := quizSetup(t)
 			parent := loginAs(t, s, "parent")
+			chapters := quizChapters(t)
 			homeworkID := decode[struct {
 				ID string `json:"id"`
 			}](t, request(t, s, "/homework", http.MethodPost, map[string]any{"title": "Quiz homework", "instructions": "", "dueDate": nil}, parent)).ID
@@ -291,7 +502,7 @@ func TestQuizHomework(t *testing.T) {
 				exec(t, pool, gameInsertQuiz, newID(), quizSlug, 8, 8, true, quizAgo(*tt.previous))
 			}
 			before := time.Now().UTC().Format(quizTime)
-			if w := quizSubmit(t, s, 1, map[string]any{"answers": quizAnswers(quizChapters(t), 1, tt.right)}, student); w.Code != tt.status {
+			if w := quizSubmitDeck(t, s, 1, chapters[0].Cards, quizAnswers(chapters, 1, tt.right), student); w.Code != tt.status {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
 			}
 			tasks := homeworkTasks(t, s, homeworkID, student)
@@ -344,10 +555,10 @@ func TestQuizRound(t *testing.T) {
 				card, _ := item.(map[string]any)
 				id, _ := card["id"].(string)
 				ids = append(ids, id)
-				_, answer := card["answer"]
-				_, explain := card["explain"]
-				if answer || explain {
-					t.Errorf("card %s has the answer or the explanation", id)
+				for _, secret := range []string{"answer", "explain", "optionExplains", "commonMistakes", "wrongHint"} {
+					if _, present := card[secret]; present {
+						t.Errorf("card %s leaked %s", id, secret)
+					}
 				}
 			}
 			want := []string{}
@@ -360,13 +571,15 @@ func TestQuizRound(t *testing.T) {
 			if got, ok := round["nextAt"]; !ok || got != nextAt {
 				t.Errorf("nextAt = %v, want %v", got, nextAt)
 			}
+			reviewsEqualJSON(t, round["results"], []any{})
 		})
 	}
 }
 
 // The body of a case is nil for a request without a body.
 func TestQuizAccess(t *testing.T) {
-	all := quizAnswers(quizChapters(t), 1, 8)
+	firstCard := quizChapters(t)[0].Cards[0]
+	oneAnswer := map[string]any{"cardId": firstCard.ID, "answer": firstCard.Answer}
 	tests := []struct {
 		name   string
 		role   string
@@ -375,11 +588,12 @@ func TestQuizAccess(t *testing.T) {
 		body   any
 		status int
 	}{
-		{name: "parent cannot submit", role: "parent", path: "/quiz/" + quizSlug + "/attempts", method: http.MethodPost, body: map[string]any{"answers": all}, status: 403},
+		{name: "parent cannot submit", role: "parent", path: "/quiz/" + quizSlug + "/answer", method: http.MethodPost, body: oneAnswer, status: 403},
 		{name: "parent reads the cards", role: "parent", path: "/quiz/" + quizSlug + "/cards", method: http.MethodGet, status: 200},
 		{name: "student cannot read the cards", role: "student", path: "/quiz/" + quizSlug + "/cards", method: http.MethodGet, status: 403},
 		{name: "unknown deck", role: "student", path: "/quiz/two-sum", method: http.MethodGet, status: 404},
-		{name: "attempt of an unknown deck", role: "student", path: "/quiz/two-sum/attempts", method: http.MethodPost, body: map[string]any{"answers": all}, status: 404},
+		{name: "answer of an unknown deck", role: "student", path: "/quiz/two-sum/answer", method: http.MethodPost, body: oneAnswer, status: 404},
+		{name: "removed batch attempts endpoint", role: "student", path: "/quiz/" + quizSlug + "/attempts", method: http.MethodPost, body: map[string]any{"answers": map[string]any{}}, status: 404},
 		{name: "set slug without a chapter number is not a deck", role: "student", path: "/quiz/permutations-and-combinations", method: http.MethodGet, status: 404},
 	}
 	for _, tt := range tests {

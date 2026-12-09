@@ -92,7 +92,7 @@ it.each([
 });
 
 // The learning sets are Go code. The file sets.json has their text for the checks of this file.
-const sets = content as unknown as { slug: string; summary: string; chapters: { summary: string; lesson: string; tasks: { title: string; statement?: string; note: string }[]; cards: { id: string; prompt: string; explain: string }[] }[] }[];
+const sets = content as unknown as { slug: string; summary: string; chapters: { summary: string; lesson: string; tasks: { title: string; statement?: string; note: string }[]; cards: { id: string; prompt: string; explain: string; optionExplains?: string[]; commonMistakes?: Record<string, string>; wrongHint?: string }[] }[] }[];
 
 // The hard words that need a tip in shared/glossary.ts. The list also has words that no set uses yet, so a new set with such a word fails until the word gets a tip.
 // An English name of a data structure is a word of its own: heapq, dequeue, collections.deque, deque(...) and deque.popleft are code.
@@ -106,7 +106,13 @@ it.each(sets.map(item => ({ name: item.slug, item })))('$name hard words have a 
 	const texts = [['summary', item.summary], ...item.chapters.flatMap((chapter, index) => [
 		[`chapter ${index + 1} summary`, chapter.summary], [`chapter ${index + 1} lesson`, prose(chapter.lesson)],
 		...chapter.tasks.flatMap(task => [[`${task.title} statement`, prose(task.statement ?? '')], [`${task.title} note`, task.note]]),
-		...chapter.cards.flatMap(card => [[`${card.id} prompt`, card.prompt], [`${card.id} explain`, card.explain]]),
+		...chapter.cards.flatMap(card => [
+			[`${card.id} prompt`, card.prompt],
+			[`${card.id} explain`, card.explain],
+			...(card.optionExplains ?? []).flatMap((text, idx) => text ? [[`${card.id} optionExplain ${idx}`, text]] : []),
+			...Object.entries(card.commonMistakes ?? {}).map(([wrong, text]) => [`${card.id} commonMistake ${wrong}`, text]),
+			...(card.wrongHint ? [[`${card.id} wrongHint`, card.wrongHint]] : []),
+		]),
 	])];
 	expect(texts.flatMap(([place, text]) => untipped(text, patterns).map(word => `${place}: ${word}`))).toEqual([]);
 });

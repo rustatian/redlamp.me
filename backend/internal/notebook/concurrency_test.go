@@ -259,7 +259,7 @@ func TestConcurrentRequestsOfHomework(t *testing.T) {
 		{
 			name: "a quiz deck gets one attempt from two submits of the student",
 			setup: func(_ *testing.T, a raceActors) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
-				submit := post(a, "/quiz/race-set-1/attempts", `{"answers":{"race-card":0}}`, a.student)
+				submit := post(a, "/quiz/race-set-1/answer", `{"cardId":"race-card","answer":0}`, a.student)
 				return "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':quiz:race-set-1', 0))", nil, submit, submit
 			},
 			wantConflicts: 0,

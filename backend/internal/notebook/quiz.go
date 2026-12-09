@@ -1,10 +1,14 @@
 package notebook
 
 import (
+	"cmp"
 	"context"
+	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,7 +40,7 @@ type quizDeck struct {
 	NextAt    *string    `json:"nextAt"`
 }
 
-// quizCard is a card without its answer and its explanation.
+// quizCard is a card without its answer, explanation, or wrong-option catches.
 type quizCard struct {
 	ID       string   `json:"id"`
 	Type     string   `json:"type"`
@@ -44,6 +48,23 @@ type quizCard struct {
 	Language string   `json:"language,omitempty"`
 	Code     string   `json:"code,omitempty"`
 	Options  []string `json:"options,omitempty"`
+}
+
+type quizCardResult struct {
+	CardID  string `json:"cardId"`
+	Given   any    `json:"given"`
+	Correct bool   `json:"correct"`
+	Answer  string `json:"answer"`
+	Explain string `json:"explain"`
+	Mistake string `json:"mistake,omitempty"`
+}
+
+type quizAttempt struct {
+	Correct int              `json:"correct"`
+	Total   int              `json:"total"`
+	Passed  bool             `json:"passed"`
+	NextAt  string           `json:"nextAt"`
+	Results []quizCardResult `json:"results"`
 }
 
 // decksOf makes one deck for each chapter of the learning sets.
@@ -101,25 +122,91 @@ func normalize(value string) string {
 	return strings.Join(strings.Fields(strings.ToLower(value)), " ")
 }
 
-// grade checks the answer of one card. shown is the right answer as the student sees it after a passed attempt.
-func grade(card sets.Card, answer any) (correct bool, shown string, err error) {
+// gradeCard validates and grades one answer for card, returning its step-by-step explanation and wrong-option catch.
+func gradeCard(card *sets.Card, raw any) (quizCardResult, error) {
 	if card.Type == "short" {
-		given, err := text(answer, 200, true)
+		given, err := text(raw, 200, true)
 		if err != nil {
-			return false, "", err
+			return quizCardResult{}, err
 		}
 		right, _ := card.Answer.(string)
-		return normalize(given) == normalize(right), right, nil
+		norm := normalize(given)
+		correct := norm == normalize(right)
+		mistake := ""
+		if !correct {
+			mistake = cmp.Or(card.CommonMistakes[norm], card.WrongHint)
+		}
+		return quizCardResult{
+			CardID:  card.ID,
+			Given:   strings.TrimSpace(given),
+			Correct: correct,
+			Answer:  right,
+			Explain: card.Explain,
+			Mistake: mistake,
+		}, nil
 	}
-	given, err := integer(answer, 0, int64(len(card.Options)-1))
+	given, err := integer(raw, 0, int64(len(card.Options)-1))
 	if err != nil {
-		return false, "", err
+		return quizCardResult{}, err
 	}
 	right, _ := card.Answer.(int)
-	return given == int64(right), card.Options[right], nil
+	correct := given == int64(right)
+	mistake := ""
+	if !correct && int(given) < len(card.OptionExplains) {
+		mistake = card.OptionExplains[given]
+	}
+	return quizCardResult{
+		CardID:  card.ID,
+		Given:   int(given),
+		Correct: correct,
+		Answer:  card.Options[right],
+		Explain: card.Explain,
+		Mistake: mistake,
+	}, nil
 }
 
-var quizPath = regexp.MustCompile(`^/leetcode/api/quiz(?:/([^/]+)(?:/(cards|attempts))?)?$`)
+// roundResults grades stored answers in card order and drops any stale entries that no longer match the deck.
+func roundResults(cards []sets.Card, stored map[string]any) ([]quizCardResult, map[string]any) {
+	results := []quizCardResult{}
+	cleaned := map[string]any{}
+	for i := range cards {
+		card := &cards[i]
+		raw, ok := stored[card.ID]
+		if !ok {
+			continue
+		}
+		res, err := gradeCard(card, raw)
+		if err != nil {
+			continue
+		}
+		results = append(results, res)
+		cleaned[card.ID] = res.Given
+	}
+	return results, cleaned
+}
+
+// loadRound reads the active quiz_rounds row for d and resets stale rounds that already cover all cards.
+func loadRound(ctx context.Context, q querier, d *deck) ([]quizCardResult, map[string]any, error) {
+	var rawAnswers []byte
+	err := q.QueryRow(ctx, "SELECT answers FROM quiz_rounds WHERE deck=$1", d.slug).Scan(&rawAnswers)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return []quizCardResult{}, map[string]any{}, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	var stored map[string]any
+	if err := json.Unmarshal(rawAnswers, &stored); err != nil {
+		return nil, nil, err
+	}
+	results, cleaned := roundResults(d.cards, stored)
+	if len(results) >= len(d.cards) {
+		return []quizCardResult{}, map[string]any{}, nil
+	}
+	return results, cleaned, nil
+}
+
+var quizPath = regexp.MustCompile(`^/leetcode/api/quiz(?:/([^/]+)(?:/(cards|answer))?)?$`)
 
 func (s *Server) handleQuiz(w http.ResponseWriter, r *http.Request, user *SessionUser) (bool, error) {
 	match := quizPath.FindStringSubmatch(r.URL.Path)
@@ -149,14 +236,14 @@ func (s *Server) quiz(w http.ResponseWriter, r *http.Request, user *SessionUser,
 			return err
 		}
 		return writeJSON(w, r, http.StatusOK, d.cards)
-	case "attempts":
+	case "answer":
 		if err := methods(r, http.MethodPost); err != nil {
 			return err
 		}
 		if err := requireRole(user, "student"); err != nil {
 			return err
 		}
-		return s.quizAttempt(w, r, d)
+		return s.quizAnswer(w, r, d)
 	}
 	if err := methods(r, http.MethodGet); err != nil {
 		return err
@@ -169,11 +256,12 @@ func (s *Server) quiz(w http.ResponseWriter, r *http.Request, user *SessionUser,
 		return writeJSON(w, r, http.StatusOK, summaries)
 	}
 	round := struct {
-		Title   string     `json:"title"`
-		Chapter chapterRef `json:"chapter"`
-		Cards   []quizCard `json:"cards"`
-		NextAt  *string    `json:"nextAt"`
-	}{Title: d.title, Chapter: d.chapter, Cards: []quizCard{}}
+		Title   string           `json:"title"`
+		Chapter chapterRef       `json:"chapter"`
+		Cards   []quizCard       `json:"cards"`
+		NextAt  *string          `json:"nextAt"`
+		Results []quizCardResult `json:"results"`
+	}{Title: d.title, Chapter: d.chapter, Cards: []quizCard{}, Results: []quizCardResult{}}
 	for _, card := range d.cards {
 		round.Cards = append(round.Cards, quizCard{ID: card.ID, Type: card.Type, Prompt: card.Prompt, Language: card.Language, Code: card.Code, Options: card.Options})
 	}
@@ -182,85 +270,119 @@ func (s *Server) quiz(w http.ResponseWriter, r *http.Request, user *SessionUser,
 			round.NextAt = summary.NextAt
 		}
 	}
+	if user.Role == "student" && round.NextAt == nil {
+		results, _, err := loadRound(ctx, s.db, d)
+		if err != nil {
+			return err
+		}
+		round.Results = results
+	}
 	return writeJSON(w, r, http.StatusOK, round)
 }
 
-// quizAttempt stores one attempt of a deck. An attempt passes with 80 percent of right answers, and the deck then has a pause of one hour.
-// A passed attempt completes the active quiz task of the chapter.
-func (s *Server) quizAttempt(w http.ResponseWriter, r *http.Request, d *deck) error {
+// quizAnswer grades and saves one card answer in quiz_rounds. When the last card is answered, it records the attempt,
+// enforces the 80 percent pass threshold, completes active quiz homework tasks on pass, clears quiz_rounds, and starts the one-hour pause.
+func (s *Server) quizAnswer(w http.ResponseWriter, r *http.Request, d *deck) error {
 	ctx := r.Context()
-	data, err := readObject(r, "answers")
+	data, err := readObject(r, "cardId", "answer")
 	if err != nil {
 		return err
 	}
-	ids := make([]string, len(d.cards))
-	for i, card := range d.cards {
-		ids[i] = card.ID
-	}
-	answers, err := object(data["answers"], ids...)
+	cardID, err := text(data["cardId"], 200, true)
 	if err != nil {
 		return err
 	}
-	type result struct {
-		CardID  string  `json:"cardId"`
-		Correct bool    `json:"correct"`
-		Answer  *string `json:"answer,omitempty"`
-		Explain *string `json:"explain,omitempty"`
+	idx := slices.IndexFunc(d.cards, func(c sets.Card) bool { return c.ID == cardID })
+	if idx < 0 {
+		return invalid("Такой карточки нет в колоде.")
 	}
-	results := make([]result, len(d.cards))
-	correct := 0
-	for i, card := range d.cards {
-		right, shown, err := grade(card, answers[card.ID])
-		if err != nil {
-			return err
-		}
-		if right {
-			correct++
-		}
-		results[i] = result{CardID: card.ID, Correct: right, Answer: &shown, Explain: &d.cards[i].Explain}
-	}
-	total := len(d.cards)
-	passed := correct*5 >= total*4
-	if !passed {
-		// A failed attempt does not show the right answers and the explanations.
-		for i := range results {
-			results[i].Answer, results[i].Explain = nil, nil
-		}
+	res, err := gradeCard(&d.cards[idx], data["answer"])
+	if err != nil {
+		return err
 	}
 	now := s.now().UTC().Truncate(time.Millisecond)
-	id := newID()
-	var nextAt string
+	status := http.StatusOK
+	var attempt *quizAttempt
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// Serialize attempts per deck within this schema without a guard table.
+		// Serialize active round updates and attempt completion per deck within this schema.
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':quiz:' || $1::text, 0))", d.slug); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, "INSERT INTO quiz_attempts SELECT $1,$2,$3,$4,$5,$6 WHERE NOT EXISTS (SELECT 1 FROM quiz_attempts WHERE deck=$2 AND created_at>$7)",
-			id, d.slug, correct, total, passed, now, now.Add(-time.Hour))
-		if err != nil {
-			return err
-		}
-		var last time.Time
+		var last *time.Time
 		if err := tx.QueryRow(ctx, "SELECT max(created_at) FROM quiz_attempts WHERE deck=$1", d.slug).Scan(&last); err != nil {
 			return err
 		}
-		nextAt = formatTS(last.Add(time.Hour))
-		if tag.RowsAffected() == 0 {
-			return &HTTPError{Status: http.StatusTooManyRequests, Code: "quiz_paused", Message: "После попытки квиз закрыт на час.", Fields: map[string]string{"nextAt": nextAt}}
+		if last != nil {
+			if end := last.Add(time.Hour); end.After(now) {
+				return &HTTPError{Status: http.StatusTooManyRequests, Code: "quiz_paused", Message: "После попытки квиз закрыт на час.", Fields: map[string]string{"nextAt": formatTS(end)}}
+			}
+		}
+		prevResults, cleaned, err := loadRound(ctx, tx, d)
+		if err != nil {
+			return err
+		}
+		if _, exists := cleaned[res.CardID]; exists {
+			return &HTTPError{Status: http.StatusConflict, Code: "conflict", Message: "На эту карточку уже есть ответ."}
+		}
+		cleaned[res.CardID] = res.Given
+		if len(cleaned) < len(d.cards) {
+			encoded, err := json.Marshal(cleaned)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, "INSERT INTO quiz_rounds (deck, answers, created_at, updated_at) VALUES ($1,$2,$3,$3) ON CONFLICT (deck) DO UPDATE SET answers = EXCLUDED.answers, updated_at = EXCLUDED.updated_at", d.slug, encoded, now); err != nil {
+				return err
+			}
+			status = http.StatusOK
+			return nil
+		}
+		prevByID := make(map[string]quizCardResult, len(prevResults))
+		for _, item := range prevResults {
+			prevByID[item.CardID] = item
+		}
+		allResults := make([]quizCardResult, 0, len(d.cards))
+		for i := range d.cards {
+			id := d.cards[i].ID
+			if id == res.CardID {
+				allResults = append(allResults, res)
+			} else if item, ok := prevByID[id]; ok {
+				allResults = append(allResults, item)
+			}
+		}
+		correct := 0
+		for _, item := range allResults {
+			if item.Correct {
+				correct++
+			}
+		}
+		total := len(d.cards)
+		passed := correct*5 >= total*4
+		if _, err := tx.Exec(ctx, "INSERT INTO quiz_attempts (id, deck, correct, total, passed, created_at) VALUES ($1,$2,$3,$4,$5,$6)", newID(), d.slug, correct, total, passed, now); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM quiz_rounds WHERE deck=$1", d.slug); err != nil {
+			return err
 		}
 		if passed {
-			_, err = tx.Exec(ctx, "UPDATE homework_tasks SET state='completed',completed_at=$1,updated_at=$1,version=version+1 WHERE kind='quiz' AND set_slug=$2 AND chapter=$3 AND state IN ('assigned','in_progress')", now, d.chapter.Set, d.chapter.Number)
+			if _, err := tx.Exec(ctx, "UPDATE homework_tasks SET state='completed',completed_at=$1,updated_at=$1,version=version+1 WHERE kind='quiz' AND set_slug=$2 AND chapter=$3 AND state IN ('assigned','in_progress')", now, d.chapter.Set, d.chapter.Number); err != nil {
+				return err
+			}
 		}
-		return err
+		status = http.StatusCreated
+		attempt = &quizAttempt{
+			Correct: correct,
+			Total:   total,
+			Passed:  passed,
+			NextAt:  formatTS(now.Add(time.Hour)),
+			Results: allResults,
+		}
+		return nil
 	})
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, r, http.StatusCreated, struct {
-		Correct int      `json:"correct"`
-		Total   int      `json:"total"`
-		Passed  bool     `json:"passed"`
-		NextAt  string   `json:"nextAt"`
-		Results []result `json:"results"`
-	}{correct, total, passed, nextAt, results})
+	return writeJSON(w, r, status, struct {
+		Result  quizCardResult `json:"result"`
+		Attempt *quizAttempt   `json:"attempt"`
+	}{res, attempt})
 }
