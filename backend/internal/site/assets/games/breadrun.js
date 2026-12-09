@@ -68,6 +68,20 @@
   const COMBO_WINDOW = 3.2;
   const MAX_CORPSES = 140;
 
+  const LEVEL_TITLES = ['ДВОР', 'ПРОСПЕКТ', 'АПОКАЛИПСИС'];
+
+  const getLevelConfig = (level = 1) => {
+    const lvl = Math.max(1, Math.floor(Number(level) || 1));
+    const zombieCap = lvl === 1 ? 10 : lvl === 2 ? 15 : Math.min(32, 19 + (lvl - 2) * 4);
+    const spawnBase = lvl === 1 ? 1.65 : lvl === 2 ? 1.3 : Math.max(0.7, 1.3 - (lvl - 2) * 0.14);
+    const minSpawn = lvl === 1 ? 0.6 : lvl === 2 ? 0.46 : 0.34;
+    const spawnBatch = lvl >= 3 ? 2 : 1;
+    const hpBonus = (lvl - 1) * 8;
+    const speedMult = 1 + Math.min(0.45, (lvl - 1) * 0.12);
+    const title = LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, lvl - 1)];
+    return { level: lvl, zombieCap, spawnBase, minSpawn, spawnBatch, hpBonus, speedMult, title };
+  };
+
   const BEST_KEY = 'redlamp-breadrun-best';
 
   const ZOMBIE_TYPES = {
@@ -109,6 +123,46 @@
       score: 300,
       radius: 13,
       knockback: 8,
+      guaranteedDrop: true,
+    },
+    jumper: {
+      label: 'ПРЫГУН',
+      hp: 28,
+      speed: 44,
+      damage: 11,
+      score: 180,
+      radius: 9,
+      knockback: 18,
+      guaranteedDrop: false,
+    },
+    spitter: {
+      label: 'ПЛЕВУН',
+      hp: 34,
+      speed: 32,
+      damage: 10,
+      score: 220,
+      radius: 10,
+      knockback: 16,
+      guaranteedDrop: false,
+    },
+    car_zombie: {
+      label: 'ЗОМБИ НА ТАЧКЕ',
+      hp: 110,
+      speed: 74,
+      damage: 22,
+      score: 400,
+      radius: 16,
+      knockback: 4,
+      guaranteedDrop: true,
+    },
+    boss: {
+      label: 'БОСС: МЕГА-ЗОМБИ',
+      hp: 280,
+      speed: 25,
+      damage: 26,
+      score: 1500,
+      radius: 16,
+      knockback: 3,
       guaranteedDrop: true,
     },
   };
@@ -300,13 +354,39 @@
       '..............',
       '...OCCCCCCCO..',
       '..OJJJJJJCJJO.',
+      '..OJJJJJJDJSO.',
+      '..OJJJJJDDJO..',
+      '...ODDDDDDDO..',
+      '...OPPPOPPPO..',
+      '...OPPO.OPPO..',
+      '...OKKO.OKKO..',
+      '..OKKKO.OKKKO.',
+      '..............',
+    ],
+    [
+      '...OCCCCCCCO..',
+      '..OJJJJJJCJJO.',
       '..OJJJJJJDJJO.',
       '..OSJJJJDDJSO.',
       '...ODDDDDDDO..',
       '...OPPPOPPPO..',
-      '...OPPPOPPPO..',
+      '..OPPO...OPPO.',
       '..OKKO...OKKO.',
       '.OKKKO...OKKKO',
+      '..............',
+      '..............',
+    ],
+    [
+      '..............',
+      '...OCCCCCCCO..',
+      '..OJJJJJJCJJO.',
+      '..OJJJJJJDJSO.',
+      '..OSJJJJDDJO..',
+      '...ODDDDDDDO..',
+      '...OPPPOPPPO..',
+      '...OPPPOPPPO..',
+      '..OKKO...OKKO.',
+      '..OKKKO.OKKKO.',
       '..............',
     ],
   ];
@@ -392,9 +472,51 @@
       '..OMBBBBBBMO..',
       '...OBDDDDDO...',
       '...OPPPOPPO...',
+      '...OPPOOPPO...',
+      '..OKKO...OKKO.',
+      '..OKKO...OKKO.',
+      '..............',
+      '..............',
+    ],
+    [
+      '...OOOOOOO....',
+      '..OFFFFFFFO...',
+      '.OUUUFFUUUO...',
+      '.OUOSSSSSOU...',
+      '.OUOSEOESOU...',
+      '..OOSSSSSOO...',
+      '...OBLLLBO....',
+      '..OBBBBBBBBO..',
+      '..OLBBBBBBDO..',
+      '..OSBDDDDDSO..',
+      '..OMBBBBBBMO..',
+      '...OBDDDDDO...',
+      '...OPPPOPPO...',
       '..OPPO..OPPO..',
       '.OKKKO...OKKO.',
       '.OKKKO...OKKKO',
+      '..............',
+      '..............',
+      '..............',
+    ],
+    [
+      '..............',
+      '...OOOOOOO....',
+      '..OFFFFFFFO...',
+      '.OUUUFFUUUO...',
+      '.OUOSSSSSOU...',
+      '.OUOSEOESOU...',
+      '..OOSSSSSOO...',
+      '...OBLLLBO....',
+      '..OBBBBBBBBO..',
+      '..OLBBBBBBDO..',
+      '..OSBDDDDDSO..',
+      '..OMBBBBBBMO..',
+      '...OBDDDDDO...',
+      '...OPPPOPPO...',
+      '...OPPO.OPPO..',
+      '..OKKO..OKKKO.',
+      '..OKKO..OKKKO.',
       '..............',
       '..............',
     ],
@@ -437,7 +559,7 @@
     '..................',
   ];
 
-  /* --- 4 Winter Zombie Sprites --- */
+  /* --- 8 Winter Zombie Sprites (4-frame animated walkers, runners, snowmen, brutes, jumpers, spitters, cars, boss) --- */
   const ZOMBIE_PALETTES = {
     walker: {
       O: '#101412',
@@ -475,6 +597,49 @@
       D: '#35495c',
       E: '#ff3344',
       S: '#9ab7cf',
+    },
+    jumper: {
+      O: '#11161f',
+      Z: '#88c973',
+      E: '#ff2e2e',
+      A: '#1d4ed8', /* tracksuit blue */
+      W: '#ffffff', /* stripes */
+      P: '#1e293b',
+    },
+    spitter: {
+      O: '#121810',
+      Z: '#a3e635',
+      G: '#4d7c0f',
+      Y: '#eab308',
+      C: '#3f6212',
+      E: '#fef08a',
+      P: '#27301f',
+    },
+    car_zombie: {
+      O: '#101418',
+      B: '#9b2226', /* rusty Zhiguli body */
+      R: '#ca6702', /* rust highlight */
+      G: '#94d2bd', /* frosty window */
+      Z: '#70e000', /* driver zombie */
+      E: '#ff1f1f', /* glowing eyes */
+      W: '#eef7ff', /* snow on roof */
+      L: '#ffd166', /* headlights */
+      M: '#adb5bd', /* chrome bumper */
+      K: '#161a1d', /* tire */
+      H: '#ced4da', /* hubcap */
+    },
+    boss: {
+      O: '#0f0b12',
+      Z: '#6a994e',
+      D: '#386641',
+      E: '#ff002b',
+      F: '#780000', /* burgundy coat */
+      B: '#a4161a', /* coat trim */
+      I: '#bde0fe', /* frost shoulder ice */
+      C: '#6c757d', /* steel lamp club */
+      L: '#ffd166', /* glowing club tip */
+      P: '#212529',
+      K: '#161a1d', /* heavy boots */
     },
   };
 
@@ -514,8 +679,46 @@
         '...OTTTTTTO...',
         '...OPPPOPPO...',
         '..OPPO..OPPO..',
+        '..OOO....OOO..',
+        '..OOO....OOO..',
+        '..............',
+      ],
+      [
+        '....OOOOOO....',
+        '...OZZZZZZO...',
+        '...OZEZZEZO...',
+        '...OZZZZZZO...',
+        '...OZDDDDZO...',
+        '..OCCCCCCCCO..',
+        '.OCCCCCCCCZZO.',
+        '.OCCCCCCZZZZO.',
+        '.OZOTTTTTTTCO.',
+        '..OOTTTTTTTO..',
+        '...OTTTTTTO...',
+        '...OPPPOPPO...',
+        '..OPPO..OPPO..',
         '.OOO......OOO.',
         '.OOO......OOO.',
+        '..............',
+        '..............',
+      ],
+      [
+        '..............',
+        '....OOOOOO....',
+        '...OZZZZZZO...',
+        '...OZEZZEZO...',
+        '...OZZZZZZO...',
+        '...OZDDDDZO...',
+        '..OCCCCCCCCO..',
+        '.OCZZZZCCCCCO.',
+        '.OZZCCCCCCCCO.',
+        '..OOTTTTTTTO..',
+        '...OTTTTTTO...',
+        '...OPPPOPPO...',
+        '...OPPPOPPO...',
+        '...OPPOOPPO...',
+        '..OO..OO..OO..',
+        '..OOO....OOO..',
         '..............',
       ],
     ],
@@ -542,14 +745,46 @@
         '..OZZZZZZO...',
         '..OZEZZEZO...',
         '..OZZZZZZO...',
-        '.ORRRRRRRO...',
-        'ORROCCCCCCO..',
-        'OR.OZZZZCCCO.',
+        'ORRRRRRRRO...',
+        '.OR.OCCCCCC..',
+        '...OZZZZCCCO.',
         '...OZZCCCCO..',
         '...OCCCCCCO..',
         '...OPPPOPPO..',
         '...OPPOOPPO..',
         '..OOO....OOO.',
+        '.............',
+      ],
+      [
+        '...OOOOOO....',
+        '..OZZZZZZO...',
+        '..OZEZZEZO...',
+        '..OZZZZZZO...',
+        '.ORRRRRRRO...',
+        'ORROCCCCCCO..',
+        '.O.OCCCCZZZO.',
+        '...OCCCCCCCO.',
+        '...OPPPOPPO..',
+        '..OPPO..OPPO.',
+        '.OO......OOO.',
+        '.OO......OOO.',
+        '.............',
+        '.............',
+      ],
+      [
+        '.............',
+        '...OOOOOO....',
+        '..OZZZZZZO...',
+        '..OZEZZEZO...',
+        '..OZZZZZZO...',
+        '.ORRRRRRRO...',
+        'ORROCCCCCCO..',
+        'OR.OZZZZCCCO.',
+        '...OCCCCCCO..',
+        '...OPPPOPPO..',
+        '...OPPOOPPO..',
+        '..OOO....OOO.',
+        '.............',
         '.............',
       ],
     ],
@@ -584,6 +819,42 @@
         '..OIIIIIIIIIIO.',
         '.OTWWWWWWWWWWTO',
         '..TOWWWWWWWWOT.',
+        '...OWWWIWWWWO..',
+        '..OIIIIIIIIIIO.',
+        '..OWWWWWWWWWWO.',
+        '..OIIIIIIIIIIO.',
+        '...OOOOOOOOOO..',
+      ],
+      [
+        '....OBBBBBO....',
+        '....ODDDDDO....',
+        '....OOOOOOO....',
+        '...OWWWWWWWWO..',
+        '...OWWEWWEWWO..',
+        '..OWWWNNNWWWWO.',
+        '...OWOOOOOWWO..',
+        '..OIIIIIIIIIIO.',
+        '..TOWWWWWWWWOT.',
+        '.OT.OWWWWWWO.TO',
+        '...OWWWIWWWWO..',
+        '..OIIIIIIIIIIO.',
+        '..OWWWWWWWWWWO.',
+        '..OWWWWWWWWWWO.',
+        '..OIIIIIIIIIIO.',
+        '...OOOOOOOOOO..',
+      ],
+      [
+        '...............',
+        '.....OBBBBBO...',
+        '.....ODDDDDO...',
+        '....OOOOOOOO...',
+        '...OWWWWWWWWO..',
+        '...OWWEWWEWWO..',
+        '..OWWWNNNWWWWO.',
+        '...OWOOOOOWWO..',
+        '..OIIIIIIIIIIO.',
+        '.OTWWWWWWWWWWTO',
+        'OT.OWWWWWWWWO.T',
         '...OWWWIWWWWO..',
         '..OIIIIIIIIIIO.',
         '..OWWWWWWWWWWO.',
@@ -629,6 +900,328 @@
         '..OSSSSO..OSSSSO..',
         '.OOOOOO....OOOOOO.',
         '..................',
+      ],
+      [
+        '.....OOOOOOOO.....',
+        '....OZZZZZZZZO....',
+        '...OZZEEZZEEZZO...',
+        '...OZZZZZZZZZZO...',
+        '..OIIIIIIIIIIIIO..',
+        '.OIIBBBBBBBBBBIIO.',
+        'OIIBBBBBBBBBBBBIIO',
+        'OZZBDDDDDDDDDDBZZO',
+        'OZZBDDDDDDDDDDBZZO',
+        'OZZBDDDDDDDDDDBZZO',
+        '.OOOBBBBBBBBBBOOO.',
+        '...OBBBBBBBBBBO...',
+        '..OSSSSO..OSSSSO..',
+        '.OSSSSO....OSSSSO.',
+        '.OOOOO......OOOOO.',
+        '..................',
+        '..................',
+      ],
+      [
+        '..................',
+        '.....OOOOOOOO.....',
+        '....OZZZZZZZZO....',
+        '...OZZEEZZEEZZO...',
+        '...OZZZZZZZZZZO...',
+        '..OIIIIIIIIIIIIO..',
+        '.OIIBBBBBBBBBBIIO.',
+        'OIIBBBBBBBBBBBBIIO',
+        'OZZBDDDDDDDDDDBZZO',
+        'OZZBDDDDDDDDDDBZZO',
+        'OZZBDDDDDDDDDDBZZO',
+        '.OOOBBBBBBBBBBOOO.',
+        '...OBBBBBBBBBBO...',
+        '...OSSSSOOSSSSO...',
+        '..OSSSSO..OSSSSO..',
+        '..OOOOO....OOOOO..',
+        '..................',
+      ],
+    ],
+    jumper: [
+      [
+        '...OOOOOO....',
+        '..OZZZZZZO...',
+        '..OZEZZEZO...',
+        '..OZZZZZZO...',
+        '..OAWWWWAO...',
+        '.OAAAWWAAAO..',
+        '.OZZAAAAZZO..',
+        '..OAAAAAAO...',
+        '..OPPWWPPO...',
+        '..OPPOOPPO...',
+        '.OPO....OPO..',
+        '.OOO....OOO..',
+        '.............',
+      ],
+      [
+        '.............',
+        '...OOOOOO....',
+        '..OZZZZZZO...',
+        '..OZEZZEZO...',
+        '..OZZZZZZO...',
+        '..OAWWWWAO...',
+        '.OAAAWWAAAO..',
+        '.OZZAAAAZZO..',
+        '..OAAAAAAO...',
+        '.OPPW..WPPO..',
+        'OOO......OOO.',
+        '.............',
+        '.............',
+      ],
+      [
+        '...OOOOOO....',
+        '..OZZZZZZO...',
+        '..OZEZZEZO...',
+        '..OZZZZZZO...',
+        '..OAWWWWAO...',
+        '.OAAAWWAAAO..',
+        '.OAAAAAAZZO..',
+        '..OAAAAAAO...',
+        '..OPPWWPPO...',
+        '..OPPOOPPO...',
+        '..OO....OO...',
+        '.............',
+        '.............',
+      ],
+      [
+        '.............',
+        '...OOOOOO....',
+        '..OZZZZZZO...',
+        '..OZEZZEZO...',
+        '..OZZZZZZO...',
+        '..OAWWWWAO...',
+        '.OAAAWWAAAO..',
+        '.OZZAAAAZZO..',
+        '..OAAAAAAO...',
+        '..OPPWWPPO...',
+        '..OPPOOPPO...',
+        '..OOO..OOO...',
+        '.............',
+      ],
+    ],
+    spitter: [
+      [
+        '...OOOOOO.....',
+        '..OZZZZZZO....',
+        '..OZEZZEEO....',
+        '..OZZGGGZO....',
+        '..OYYYYYYYO...',
+        '.OYYCCCCCCYO..',
+        '.OZZCCCCCCZO..',
+        '..OCCCCCCCO...',
+        '..OCCCCCCCO...',
+        '...OPPPOPPO...',
+        '...OPPOOPPO...',
+        '..OOO....OOO..',
+        '..OOO....OOO..',
+        '..............',
+      ],
+      [
+        '..............',
+        '...OOOOOO.....',
+        '..OZZZZZZO....',
+        '..OZEZZEEO....',
+        '..OZZGGGGZO...',
+        '..OYYYYYYYO...',
+        '.OYYCCCCCCYO..',
+        '.OZZCCCCCCZO..',
+        '..OCCCCCCCO...',
+        '..OCCCCCCCO...',
+        '...OPPPOPPO...',
+        '..OPPO..OPPO..',
+        '..OOO....OOO..',
+        '..............',
+      ],
+      [
+        '...OOOOOO.....',
+        '..OZZZZZZO....',
+        '..OZEZZEEO....',
+        '..OZZGGGZO....',
+        '..OYYYYYYYO...',
+        '.OYYCCCCCCYO..',
+        '..OCCCCCCCCZZO',
+        '..OCCCCCCCO...',
+        '..OCCCCCCCO...',
+        '...OPPPOPPO...',
+        '...OPPOOPPO...',
+        '..OOO....OOO..',
+        '..............',
+        '..............',
+      ],
+      [
+        '..............',
+        '...OOOOOO.....',
+        '..OZZZZZZO....',
+        '..OZEZZEEO....',
+        '..OZZGGGZO....',
+        '..OYYYYYYYO...',
+        '.OYYCCCCCCYO..',
+        '.OZZCCCCCCZO..',
+        '..OCCCCCCCO...',
+        '...OPPPOPPO...',
+        '..OPPO..OPPO..',
+        '.OOO......OOO.',
+        '..............',
+        '..............',
+      ],
+    ],
+    car_zombie: [
+      [
+        '.......WWWWWWWWWWWWWW.........',
+        '......OBBBBBBBBBBBBBBO........',
+        '.....OBBGGGGOGGGGGBBBBO.......',
+        '....OBBGGGGGOZZZEGGBBBBOO.....',
+        '....OBGGGGGGOGZZZGGOBBBWWWO...',
+        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
+        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
+        'OBBBBBBBBBBBBBBBBBBBBBBBBBBLLO',
+        'ORRRRRBBBBBBBBBBBBBBBBBBBRRRRO',
+        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
+        'O..OKKKKO............OKKKKO..O',
+        '...OKHHKO............OKHHKO...',
+        '...OKHHKO............OKHHKO...',
+        '....OOOO..............OOOO....',
+      ],
+      [
+        '.......WWWWWWWWWWWWWW.........',
+        '......OBBBBBBBBBBBBBBO........',
+        '.....OBBGGGGOGGGGGBBBBO.......',
+        '....OBBGGGGGOZZZEGGBBBBOO.....',
+        '....OBGGGGGGOGZZZGGOBBBWWWO...',
+        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
+        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
+        'OBBBBBBBBBBBBBBBBBBBBBBBBBBLLO',
+        'ORRRRRBBBBBBBBBBBBBBBBBBBRRRRO',
+        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
+        'O..OKKKKO............OKKKKO..O',
+        '...OKHKKO............OKHKKO...',
+        '...OKKKHO............OKKKHO...',
+        '....OOOO..............OOOO....',
+      ],
+      [
+        '.......WWWWWWWWWWWWWW.........',
+        '......OBBBBBBBBBBBBBBO........',
+        '.....OBBGGGGOGGGGGBBBBO.......',
+        '....OBBGGGGGOZZZEGGBBBBOO.....',
+        '....OBGGGGGGOGZZZGGOBBBWWWO...',
+        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
+        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
+        'ORRRRBBBBBBBBBBBBBBBBBBBBBLLLO',
+        'ORRRRRBBBBBBBBBBBBBBBBBBBRRRRO',
+        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
+        'O..OKKKKO............OKKKKO..O',
+        '...OKKKHO............OKKKHO...',
+        '...OKHKKO............OKHKKO...',
+        '....OOOO..............OOOO....',
+      ],
+      [
+        '.......WWWWWWWWWWWWWW.........',
+        '......OBBBBBBBBBBBBBBO........',
+        '.....OBBGGGGOGGGGGBBBBO.......',
+        '....OBBGGGGGOZZZEGGBBBBOO.....',
+        '....OBGGGGGGOGZZZGGOBBBWWWO...',
+        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
+        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
+        'OBBBBBBBBBBBBBBBBBBBBBBBBBBLLO',
+        'OBBBBBRRRRRRRRRRRRRRRRRBBBBRRO',
+        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
+        'O..OKKKKO............OKKKKO..O',
+        '...OKKKHO............OKKKHO...',
+        '...OKHHKO............OKHHKO...',
+        '....OOOO..............OOOO....',
+      ],
+    ],
+    boss: [
+      [
+        '.......OOOOOOOOOO......LLL',
+        '......OZZZZZZZZZZO.....LCL',
+        '.....OZZEEZZZZEEZZO....OCO',
+        '.....OZZZZZZZZZZZZO....OCO',
+        '....OOZZZZDDDDZZZZOO...OCO',
+        '...OIIIIFFFFFFFFIIIIO..OCO',
+        '..OIIBBBBBBBBBBBBBBIIO.OCO',
+        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
+        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
+        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
+        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
+        'OZZBFFFFFFFFFFFFFFFFBZZO..',
+        '.OOBBBBBBBBBBBBBBBBBBBO...',
+        '..OFFFFFFFFFFFFFFFFFFO....',
+        '...OBBBBBBBBBBBBBBBBO.....',
+        '...OPPPPPPOOOOPPPPPPO.....',
+        '...OPPPPPPO..OPPPPPPO.....',
+        '...OPPPPPPO..OPPPPPPO.....',
+        '..OOKKKKKKO..OKKKKKKOO....',
+        '..OOOOOOOO....OOOOOOOO....',
+      ],
+      [
+        '.......................LLL',
+        '.......OOOOOOOOOO......LCL',
+        '......OZZZZZZZZZZO.....OCO',
+        '.....OZZEEZZZZEEZZO....OCO',
+        '.....OZZZZZZZZZZZZO....OCO',
+        '....OOZZZZDDDDZZZZOO...OCO',
+        '...OIIIIFFFFFFFFIIIIO..OCO',
+        '..OIIBBBBBBBBBBBBBBIIO.OCO',
+        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
+        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
+        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
+        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
+        '.OOBBBBBBBBBBBBBBBBBBBO...',
+        '..OFFFFFFFFFFFFFFFFFFO....',
+        '...OBBBBBBBBBBBBBBBBO.....',
+        '..OPPPPPPO....OPPPPPPO....',
+        '..OPPPPPPO....OPPPPPPO....',
+        '.OOKKKKKKO....OKKKKKKOO...',
+        '.OOOOOOOO......OOOOOOOO...',
+        '..........................',
+      ],
+      [
+        '.......OOOOOOOOOO......LLL',
+        '......OZZZZZZZZZZO.....LCL',
+        '.....OZZEEZZZZEEZZO....OCO',
+        '.....OZZZZZZZZZZZZO....OCO',
+        '....OOZZZZDDDDZZZZOO...OCO',
+        '...OIIIIFFFFFFFFIIIIO..OCO',
+        '..OIIBBBBBBBBBBBBBBIIO.OCO',
+        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
+        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
+        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
+        'OZZBFFFFFBBBBBBFFFFFBZZO..',
+        'OZZBFFFFFFFFFFFFFFFFBZZO..',
+        '.OOBBBBBBBBBBBBBBBBBBBO...',
+        '..OFFFFFFFFFFFFFFFFFFO....',
+        '...OBBBBBBBBBBBBBBBBO.....',
+        '...OPPPPPPOOOOPPPPPPO.....',
+        '...OPPPPPPO..OPPPPPPO.....',
+        '..OOKKKKKKO..OKKKKKKOO....',
+        '..OOOOOOOO....OOOOOOOO....',
+        '..........................',
+      ],
+      [
+        '.......................LLL',
+        '.......OOOOOOOOOO......LCL',
+        '......OZZZZZZZZZZO.....OCO',
+        '.....OZZEEZZZZEEZZO....OCO',
+        '.....OZZZZZZZZZZZZO....OCO',
+        '....OOZZZZDDDDZZZZOO...OCO',
+        '...OIIIIFFFFFFFFIIIIO..OCO',
+        '..OIIBBBBBBBBBBBBBBIIO.OCO',
+        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
+        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
+        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
+        '.OOBBBBBBBBBBBBBBBBBBBO...',
+        '..OFFFFFFFFFFFFFFFFFFO....',
+        '...OBBBBBBBBBBBBBBBBO.....',
+        '...OPPPPPPOOOOPPPPPPO.....',
+        '..OPPPPPPO....OPPPPPPO....',
+        '..OPPPPPPO....OPPPPPPO....',
+        '.OOKKKKKKO....OKKKKKKOO...',
+        '..........................',
+        '..........................',
       ],
     ],
   };
@@ -804,86 +1397,98 @@
     { kind: 'shield', x: 1890, y: LANE_TOP + 38, bob: 2.3, ttl: 999 },
   ];
 
-  const createState = ({ trip = 1, score = 0, kills = 0, rng = Math.random } = {}) => ({
-    status: 'ready', /* 'ready' | 'playing' | 'paused' | 'won' | 'gameover' */
-    phase: 'to_bakery', /* 'to_bakery' | 'at_bakery' | 'return_home' */
-    trip,
-    score,
-    kills,
-    hasBread: false,
-    bakeryTimer: 0,
-    combo: 1,
-    comboTimer: 0,
-    elapsed: 0,
-    camX: 0,
-    father: {
-      x: HOME_X,
-      y: FATHER_LANE_Y,
-      hp: FATHER_MAX_HP,
-      maxHp: FATHER_MAX_HP,
-      hurtTimer: 0,
-      shieldHits: 0,
-      shieldTimer: 0,
-      karateCooldown: 0.6,
-      karateTimer: 0,
-      karateDir: 1,
-      fartCharge: 0,
-      fartAnimTimer: 0,
-      headpatCooldown: 2.0,
-      headpatTimer: 0,
-      facing: 1,
-      anim: 0,
-      speech: trip > 1 ? `ДЕНЬ ${trip}: ПОГНАЛИ ЗА БУЛКАМИ!` : 'ПОГНАЛИ ЗА БУЛКАМИ!',
-      speechTimer: 3.4,
-      breathTimer: 0.6,
-    },
-    son: {
-      x: HOME_X + 28,
-      y: FATHER_LANE_Y + 14,
-      facing: 1,
-      aimAngle: 0,
-      ammo: AK_MAG_SIZE,
-      reloadTimer: 0,
-      fireCooldown: 0,
-      rapidTimer: 0,
-      milkTimer: 0,
-      insaneTimer: 0,
-      rocketTimer: 0,
-      muzzleTimer: 0,
-      staggerTimer: 0,
-      nearFather: true,
-      anim: 0,
-    },
-    zombies: [],
-    corpses: [],
-    bullets: [],
-    explosions: [],
-    bonuses: createInitialBonuses(),
-    particles: [],
-    shells: [],
-    footprints: [],
-    popups: [],
-    snowflakes: createSnowflakes(rng),
-    props: createStreetProps(),
-    spawnTimer: 1.8,
-    shakeTimer: 0,
-    bannerText: '',
-    bannerTimer: 0,
-    chompTimer: 0,
-    victorySummary: null,
-    events: [],
-  });
+  const createState = ({ trip = 1, level, score = 0, kills = 0, rng = Math.random } = {}) => {
+    const lvl = Math.max(1, Math.floor(Number(level ?? trip) || 1));
+    return {
+      status: 'ready', /* 'ready' | 'playing' | 'paused' | 'won' | 'gameover' */
+      phase: 'to_bakery', /* 'to_bakery' | 'at_bakery' | 'return_home' */
+      trip: lvl,
+      level: lvl,
+      selectedLevel: Math.min(3, lvl),
+      score,
+      kills,
+      hasBread: false,
+      bossSpawned: false,
+      bakeryTimer: 0,
+      combo: 1,
+      comboTimer: 0,
+      elapsed: 0,
+      camX: 0,
+      father: {
+        x: HOME_X,
+        y: FATHER_LANE_Y,
+        hp: FATHER_MAX_HP,
+        maxHp: FATHER_MAX_HP,
+        hurtTimer: 0,
+        shieldHits: 0,
+        shieldTimer: 0,
+        karateCooldown: 0.6,
+        karateTimer: 0,
+        karateDir: 1,
+        fartCharge: 0,
+        fartAnimTimer: 0,
+        headpatCooldown: 2.0,
+        headpatTimer: 0,
+        facing: 1,
+        anim: 0,
+        speech: lvl > 1 ? `УР.${lvl}: ПОГНАЛИ ЗА БУЛКАМИ!` : 'ПОГНАЛИ ЗА БУЛКАМИ!',
+        speechTimer: 3.4,
+        breathTimer: 0.6,
+      },
+      son: {
+        x: HOME_X + 28,
+        y: FATHER_LANE_Y + 14,
+        facing: 1,
+        aimAngle: 0,
+        ammo: AK_MAG_SIZE,
+        reloadTimer: 0,
+        fireCooldown: 0,
+        recoilTimer: 0,
+        rapidTimer: 0,
+        milkTimer: 0,
+        insaneTimer: 0,
+        rocketTimer: 0,
+        muzzleTimer: 0,
+        staggerTimer: 0,
+        nearFather: true,
+        anim: 0,
+      },
+      zombies: [],
+      corpses: [],
+      bullets: [],
+      enemyProjectiles: [],
+      explosions: [],
+      fartClouds: [],
+      tireTracks: [],
+      bonuses: createInitialBonuses(),
+      particles: [],
+      shells: [],
+      footprints: [],
+      popups: [],
+      snowflakes: createSnowflakes(rng),
+      props: createStreetProps(),
+      spawnTimer: 1.5,
+      shakeTimer: 0,
+      bannerText: '',
+      bannerTimer: 0,
+      chompTimer: 0,
+      victorySummary: null,
+      events: [],
+    };
+  };
 
   const startNextTrip = (state, rng = Math.random) => {
+    const nextLvl = (state.level || state.trip || 1) + 1;
+    const cfg = getLevelConfig(nextLvl);
     const next = createState({
-      trip: (state.trip || 1) + 1,
+      level: nextLvl,
       score: state.score || 0,
       kills: state.kills || 0,
       rng,
     });
     next.status = 'playing';
-    next.bannerText = `ДЕНЬ ${next.trip}: ПОГНАЛИ ЗА БУЛКАМИ!`;
-    next.bannerTimer = 2.6;
+    next.bannerText = `УРОВЕНЬ ${nextLvl}: ${cfg.title}!`;
+    next.bannerTimer = 2.8;
     return next;
   };
 
@@ -892,6 +1497,15 @@
     if (state.son.reloadTimer > 0 || state.son.ammo >= AK_MAG_SIZE) return false;
     const baseReload = state.son.nearFather ? AK_CLOSE_RELOAD_TIME : AK_RELOAD_TIME;
     state.son.reloadTimer = state.son.milkTimer > 0 ? baseReload * 0.55 : baseReload;
+    state.particles.push({
+      x: state.son.x,
+      y: state.son.y - 6,
+      vx: -state.son.facing * 18,
+      vy: -24,
+      color: '#2b303a',
+      size: 2,
+      life: 0.45,
+    });
     return true;
   };
 
@@ -932,6 +1546,7 @@
         life: 1.5,
       });
       son.muzzleTimer = 0.09;
+      son.recoilTimer = 0.14;
       son.fireCooldown = milk ? ROCKET_FIRE_COOLDOWN * 0.72 : ROCKET_FIRE_COOLDOWN;
       state.events.push('rocket_launch');
       return true;
@@ -965,6 +1580,7 @@
     }
 
     son.muzzleTimer = 0.06;
+    son.recoilTimer = 0.07;
     if (insane && milk) {
       son.fireCooldown = 0.045;
     } else if (insane) {
@@ -1026,20 +1642,27 @@
     state.comboTimer = COMBO_WINDOW;
     const pts = (z.score || 100) * state.combo;
     state.score += pts;
-    addPopup(state, z.x, z.y - 20, `+${pts}`, state.combo > 1 ? '#ffd84d' : '#ffffff');
+    const tag = z.kind === 'boss' ? `БОСС +${pts}` : z.kind === 'car_zombie' ? `ТАЧКА +${pts}` : `+${pts}`;
+    addPopup(state, z.x, z.y - 20, tag, z.kind === 'boss' || state.combo > 1 ? '#ffd84d' : '#ffffff');
     state.combo = Math.min(5, state.combo + 1);
-    state.father.fartCharge = clamp(state.father.fartCharge + 5, 0, FATHER_FART_MAX_CHARGE);
+    state.father.fartCharge = clamp(state.father.fartCharge + (z.kind === 'boss' ? 25 : 5), 0, FATHER_FART_MAX_CHARGE);
 
-    addBloodBurst(state, z.x, z.y - 8, 12, rng);
+    addBloodBurst(state, z.x, z.y - 8, z.kind === 'boss' ? 24 : 12, rng);
     if (z.kind === 'snowman') {
       addSnowBurst(state, z.x, z.y - 10, '#e8f6ff', 7, rng);
     }
+    if (z.kind === 'car_zombie') {
+      state.explosions.push({ x: z.x, y: z.y - 8, radius: 34, life: 0.34, maxLife: 0.34 });
+      addSnowBurst(state, z.x, z.y - 8, '#ff6d00', 12, rng);
+      state.events.push('car_boom');
+    }
 
     const splatters = [];
-    for (let i = 0; i < 6; i += 1) {
+    const splatterCount = z.kind === 'boss' ? 12 : 6;
+    for (let i = 0; i < splatterCount; i += 1) {
       splatters.push({
-        dx: (rng() - 0.5) * 20,
-        dy: (rng() - 0.5) * 7,
+        dx: (rng() - 0.5) * (z.kind === 'boss' ? 32 : 20),
+        dy: (rng() - 0.5) * (z.kind === 'boss' ? 10 : 7),
         s: rng() < 0.45 ? 2 : 1,
       });
     }
@@ -1048,16 +1671,17 @@
       x: z.x,
       y: z.y,
       facing: z.facing || -1,
-      poolW: z.kind === 'brute' ? 18 : 13,
-      poolH: z.kind === 'brute' ? 6 : 4,
+      poolW: z.kind === 'boss' ? 26 : z.kind === 'car_zombie' ? 28 : z.kind === 'brute' ? 18 : 13,
+      poolH: z.kind === 'boss' ? 8 : z.kind === 'car_zombie' ? 7 : z.kind === 'brute' ? 6 : 4,
       messy: Boolean(z.killedByExplosion || z.killedByFart),
       splatters,
     });
     if (state.corpses.length > MAX_CORPSES) state.corpses.shift();
 
     if (z.guaranteedDrop || rng() < 0.24) {
+      const dropKind = z.kind === 'boss' ? (rng() < 0.5 ? 'turkey' : 'tea') : pickBonusKind(rng);
       state.bonuses.push({
-        kind: pickBonusKind(rng),
+        kind: dropKind,
         x: z.x,
         y: clamp(z.y, LANE_TOP + 6, LANE_BOTTOM - 8),
         bob: rng() * Math.PI * 2,
@@ -1147,11 +1771,25 @@
       if (z.hp <= 0) continue;
       const dist = Math.hypot(z.x - father.x, z.y - father.y);
       if (dist <= FATHER_FART_RADIUS) {
-        z.hp = 0;
-        z.killedByFart = true;
-        killZombie(state, z, rng);
-        state.zombies.splice(zi, 1);
-        blasted += 1;
+        if (z.kind === 'boss') {
+          z.hp = Math.max(0, z.hp - 140);
+          const pushDir = z.x >= father.x ? 1 : -1;
+          z.x = clamp(z.x + pushDir * 32, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
+          z.freezeTimer = Math.max(z.freezeTimer, 1.2);
+          addPopup(state, z.x, z.y - 26, '-140 ПУК!', '#80ed99');
+          if (z.hp <= 0) {
+            z.killedByFart = true;
+            killZombie(state, z, rng);
+            state.zombies.splice(zi, 1);
+            blasted += 1;
+          }
+        } else {
+          z.hp = 0;
+          z.killedByFart = true;
+          killZombie(state, z, rng);
+          state.zombies.splice(zi, 1);
+          blasted += 1;
+        }
       } else if (dist <= FATHER_FART_RADIUS + 42) {
         const pushDir = z.x >= father.x ? 1 : -1;
         z.x = clamp(z.x + pushDir * 30, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
@@ -1163,9 +1801,35 @@
     father.speech = 'Я ПОМОЙМУ УСРАЛСЯ!';
     father.speechTimer = 2.8;
     state.shakeTimer = Math.max(state.shakeTimer, 0.35);
-    addSnowBurst(state, father.x, father.y - 6, '#80ed99', 14, rng, true);
-    addSnowBurst(state, father.x, father.y - 6, '#aacc00', 8, rng, true);
-    addPopup(state, father.x, father.y - 28, blasted > 0 ? `МЕГА-ПУК! Х${blasted}` : 'МЕГА-ПУК!', '#80ed99');
+
+    const backDir = -(father.facing || 1);
+    for (let i = 0; i < 16; i += 1) {
+      const biasAngle = i < 11
+        ? (backDir > 0 ? 0 : Math.PI) + (rng() - 0.5) * 1.5
+        : rng() * Math.PI * 2;
+      const spd = 34 + rng() * 76;
+      const cloudLife = 0.85 + rng() * 0.45;
+      state.fartClouds.push({
+        x: father.x + backDir * (8 + rng() * 14),
+        y: father.y - 6 + (rng() - 0.5) * 10,
+        vx: Math.cos(biasAngle) * spd,
+        vy: Math.sin(biasAngle) * (spd * 0.45) - (8 + rng() * 14),
+        r: 5 + rng() * 3.5,
+        maxR: 10 + rng() * 8,
+        life: cloudLife,
+        maxLife: cloudLife,
+        wobble: rng() * Math.PI * 2,
+        hasFly: i % 3 === 0,
+        hasBubble: i % 2 === 0,
+      });
+    }
+    if (state.fartClouds.length > 48) {
+      state.fartClouds.splice(0, state.fartClouds.length - 48);
+    }
+
+    addSnowBurst(state, father.x, father.y - 6, '#70e000', 12, rng, true);
+    addSnowBurst(state, father.x, father.y - 6, '#b5e48c', 8, rng, true);
+    addPopup(state, father.x - 16, father.y - 46, blasted > 0 ? `МЕГА-ПУК! Х${blasted}` : 'МЕГА-ПУК!', '#80ed99');
     state.events.push('mega_fart');
     return true;
   };
@@ -1261,13 +1925,32 @@
   };
 
   const pickZombieKind = (state, rng) => {
-    const r = rng();
+    const lvl = state.level || state.trip || 1;
     const progress = clamp((state.father.x - HOME_X) / (BAKERY_X - HOME_X), 0, 1);
-    const danger = (state.hasBread ? 0.35 : progress * 0.25) + (state.trip - 1) * 0.12;
-    if (r < 0.45 - Math.min(0.2, danger * 0.35)) return 'walker';
-    if (r < 0.72) return 'runner';
-    if (r < 0.9 - Math.min(0.1, danger * 0.2)) return 'snowman';
-    return 'brute';
+    const danger = (state.hasBread ? 1.0 : progress * 0.65) + (lvl - 1) * 0.55;
+    const pool = [
+      ['walker', Math.max(16, 42 - danger * 9)],
+      ['runner', 24 + (lvl - 1) * 2],
+      ['snowman', 16],
+      ['brute', 14 + (lvl - 1) * 3],
+    ];
+    if (lvl >= 2 || state.hasBread || progress > 0.55) {
+      pool.push(['jumper', 12 + (lvl - 1) * 3]);
+    }
+    if (lvl >= 2) {
+      pool.push(['spitter', 11 + (lvl - 1) * 3]);
+    }
+    if (lvl >= 2 || state.hasBread) {
+      pool.push(['car_zombie', 8 + (lvl - 1) * 3]);
+    }
+    let total = 0;
+    for (const [, weight] of pool) total += weight;
+    let roll = rng() * total;
+    for (const [kind, weight] of pool) {
+      roll -= weight;
+      if (roll <= 0) return kind;
+    }
+    return 'walker';
   };
 
   const pickBonusKind = rng => {
@@ -1281,29 +1964,24 @@
     return 'bagel';
   };
 
-  const spawnZombie = (state, rng = Math.random) => {
-    const cap = 8 + state.trip * 3;
-    if (state.zombies.length >= cap) return null;
-
-    const kind = pickZombieKind(state, rng);
+  const makeZombie = (state, kind, x, y, rng = Math.random) => {
+    const lvl = state.level || state.trip || 1;
+    const cfg = getLevelConfig(lvl);
     const spec = ZOMBIE_TYPES[kind];
-    const forwardBias = state.phase === 'return_home' ? -1 : 1;
-    const fromFront = state.phase === 'at_bakery' ? rng() < 0.5 : rng() < 0.74;
-    const dirSign = fromFront ? forwardBias : -forwardBias;
-    const offset = VIEW_W * 0.58 + 22 + rng() * 48;
-    const x = clamp(state.father.x + dirSign * offset, WORLD_MIN_X + 12, WORLD_MAX_X - 12);
-    const y = LANE_TOP + 6 + rng() * (LANE_BOTTOM - LANE_TOP - 14);
-    const speedScale = 1 + Math.min(0.4, (state.trip - 1) * 0.1) + (state.hasBread ? 0.08 : 0);
+    const speedScale = cfg.speedMult + (state.hasBread ? 0.08 : 0);
+    const hpVal = kind === 'boss'
+      ? spec.hp + (lvl - 1) * 120
+      : spec.hp + cfg.hpBonus;
 
-    const zombie = {
+    return {
       kind,
       x,
       y,
-      hp: spec.hp + (state.trip - 1) * 6,
-      maxHp: spec.hp + (state.trip - 1) * 6,
+      hp: hpVal,
+      maxHp: hpVal,
       speed: spec.speed * speedScale,
       damage: spec.damage,
-      score: spec.score,
+      score: kind === 'boss' ? spec.score * lvl : spec.score,
       radius: spec.radius,
       knockback: spec.knockback,
       guaranteedDrop: spec.guaranteedDrop,
@@ -1311,7 +1989,42 @@
       anim: rng() * 4,
       hitFlash: 0,
       freezeTimer: 0,
+      jumpZ: 0,
+      jumpVz: 0,
+      jumpTimer: 1.4 + rng() * 1.4,
+      spitCooldown: 1.8 + rng(),
+      trackTimer: 0,
+      slamTimer: kind === 'boss' ? 4.5 : 0,
     };
+  };
+
+  const spawnBoss = (state, rng = Math.random) => {
+    const x = clamp(state.father.x - VIEW_W * 0.48, HOME_X + 120, WORLD_MAX_X - 24);
+    const y = FATHER_LANE_Y;
+    const boss = makeZombie(state, 'boss', x, y, rng);
+    state.zombies.push(boss);
+    state.bossSpawned = true;
+    state.bannerText = 'ВНИМАНИЕ! БОСС-ЗОМБИ!';
+    state.bannerTimer = 3.0;
+    state.shakeTimer = Math.max(state.shakeTimer, 0.35);
+    addPopup(state, boss.x, boss.y - 32, 'БОСС ИДЕТ!', '#ff4d4d');
+    state.events.push('boss_spawn');
+    return boss;
+  };
+
+  const spawnZombie = (state, rng = Math.random, forcedKind = null) => {
+    const cfg = getLevelConfig(state.level || state.trip || 1);
+    if (state.zombies.length >= cfg.zombieCap) return null;
+
+    const kind = forcedKind || pickZombieKind(state, rng);
+    const forwardBias = state.phase === 'return_home' ? -1 : 1;
+    const fromFront = state.phase === 'at_bakery' ? rng() < 0.5 : rng() < 0.74;
+    const dirSign = fromFront ? forwardBias : -forwardBias;
+    const offset = VIEW_W * 0.58 + 22 + rng() * 48;
+    const x = clamp(state.father.x + dirSign * offset, WORLD_MIN_X + 12, WORLD_MAX_X - 12);
+    const y = LANE_TOP + 6 + rng() * (LANE_BOTTOM - LANE_TOP - 14);
+
+    const zombie = makeZombie(state, kind, x, y, rng);
     state.zombies.push(zombie);
     return zombie;
   };
@@ -1384,6 +2097,23 @@
       state.footprints[i].life -= dt;
       if (state.footprints[i].life <= 0) state.footprints.splice(i, 1);
     }
+
+    for (let i = state.tireTracks.length - 1; i >= 0; i -= 1) {
+      state.tireTracks[i].life -= dt;
+      if (state.tireTracks[i].life <= 0) state.tireTracks.splice(i, 1);
+    }
+
+    for (let i = state.fartClouds.length - 1; i >= 0; i -= 1) {
+      const c = state.fartClouds[i];
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.vx *= 0.94;
+      c.vy -= 8 * dt;
+      c.r = Math.min(c.maxR, c.r + dt * 12);
+      c.wobble += dt * 7;
+      c.life -= dt;
+      if (c.life <= 0) state.fartClouds.splice(i, 1);
+    }
   };
 
   const stepGame = (state, dt, input = {}, rng = Math.random) => {
@@ -1444,6 +2174,7 @@
 
     /* Son timers and movement */
     if (son.fireCooldown > 0) son.fireCooldown = Math.max(0, son.fireCooldown - clampedDt);
+    if (son.recoilTimer > 0) son.recoilTimer = Math.max(0, son.recoilTimer - clampedDt);
     if (son.muzzleTimer > 0) son.muzzleTimer = Math.max(0, son.muzzleTimer - clampedDt);
     if (son.rapidTimer > 0) son.rapidTimer = Math.max(0, son.rapidTimer - clampedDt);
     if (son.milkTimer > 0) son.milkTimer = Math.max(0, son.milkTimer - clampedDt);
@@ -1516,6 +2247,9 @@
         state.bannerTimer = 2.6;
         addPopup(state, father.x, father.y - 24, '+500 ХЛЕБ! +15 ХП', '#ffd84d');
         state.events.push('bread_bought');
+        if (!state.bossSpawned) {
+          spawnBoss(state, rng);
+        }
       }
     } else if (state.phase === 'return_home') {
       father.facing = -1;
@@ -1527,11 +2261,13 @@
       if (father.x <= HOME_X + 6) {
         father.x = HOME_X + 6;
         state.status = 'won';
-        const deliveryBonus = 1000 * state.trip;
+        const lvl = state.level || state.trip || 1;
+        const deliveryBonus = 1000 * lvl;
         const hpBonus = Math.round(father.hp) * 15;
         state.score += deliveryBonus + hpBonus;
         state.victorySummary = {
-          trip: state.trip,
+          trip: lvl,
+          level: lvl,
           deliveryBonus,
           hpBonus,
           hpRemaining: Math.round(father.hp),
@@ -1603,13 +2339,55 @@
       }
     }
 
-    /* Spawn zombies */
+    /* Spawn zombies scaled by level */
     state.spawnTimer -= clampedDt;
     if (state.spawnTimer <= 0) {
-      spawnZombie(state, rng);
+      const cfg = getLevelConfig(state.level || state.trip || 1);
+      for (let sIdx = 0; sIdx < cfg.spawnBatch; sIdx += 1) {
+        spawnZombie(state, rng);
+      }
       const progress = clamp((father.x - HOME_X) / (BAKERY_X - HOME_X), 0, 1);
-      const baseInterval = state.phase === 'at_bakery' ? 0.85 : 1.75;
-      state.spawnTimer = Math.max(0.68, baseInterval - state.trip * 0.2 - progress * 0.38) + rng() * 0.45;
+      const baseInterval = state.phase === 'at_bakery' ? cfg.spawnBase * 0.6 : cfg.spawnBase;
+      state.spawnTimer = Math.max(cfg.minSpawn, baseInterval - progress * 0.35) + rng() * 0.4;
+    }
+
+    /* Update spitter acid projectiles */
+    for (let pi = state.enemyProjectiles.length - 1; pi >= 0; pi -= 1) {
+      const p = state.enemyProjectiles[pi];
+      p.x += p.vx * clampedDt;
+      p.y += p.vy * clampedDt;
+      p.life -= clampedDt;
+      if (p.life <= 0 || p.x < WORLD_MIN_X || p.x > WORLD_MAX_X) {
+        state.enemyProjectiles.splice(pi, 1);
+        continue;
+      }
+      if (Math.hypot(p.x - father.x, p.y - (father.y - 8)) <= 10) {
+        state.enemyProjectiles.splice(pi, 1);
+        if (father.shieldHits > 0) {
+          father.shieldHits -= 1;
+          if (father.shieldHits <= 0) father.shieldTimer = 0;
+          addPopup(state, father.x, father.y - 24, 'ШАРФ СПАС!', '#ff9696');
+          addSnowBurst(state, father.x, father.y - 10, '#ff8585', 6, rng);
+        } else if (father.hurtTimer <= 0) {
+          father.hurtTimer = FATHER_HURT_COOLDOWN;
+          state.shakeTimer = 0.2;
+          father.hp = Math.max(0, father.hp - p.damage);
+          father.fartCharge = clamp(father.fartCharge + 14, 0, FATHER_FART_MAX_CHARGE);
+          state.combo = 1;
+          state.comboTimer = 0;
+          father.speech = FATHER_SPEECH_HURT[Math.floor(rng() * FATHER_SPEECH_HURT.length)];
+          father.speechTimer = 2.0;
+          addPopup(state, father.x, father.y - 24, `-${p.damage} КИСЛОТА`, '#a3e635');
+          addBloodBurst(state, father.x, father.y - 10, 6, rng);
+          state.events.push('dad_hurt');
+          if (father.hp <= 0) {
+            state.status = 'gameover';
+            state.chompTimer = 0;
+            state.events.push('gameover');
+            return;
+          }
+        }
+      }
     }
 
     /* Bullet / Rocket vs Zombie collisions */
@@ -1667,11 +2445,95 @@
       const dx = father.x - z.x;
       const dy = father.y - z.y;
       const distDad = Math.hypot(dx, dy);
-      if (distDad > 0.5) {
-        z.x += (dx / distDad) * z.speed * clampedDt;
-        z.y += (dy / distDad) * z.speed * clampedDt;
+
+      /* Special behaviors by zombie kind */
+      if (z.kind === 'jumper') {
+        z.jumpTimer -= clampedDt;
+        if (z.jumpZ > 0 || z.jumpVz > 0) {
+          z.jumpZ += z.jumpVz * clampedDt;
+          z.jumpVz -= 340 * clampedDt;
+          if (z.jumpZ <= 0) {
+            z.jumpZ = 0;
+            z.jumpVz = 0;
+            addSnowBurst(state, z.x, z.y, '#e8f6ff', 4, rng);
+          }
+        } else if (z.jumpTimer <= 0 && distDad < 155 && distDad > 22) {
+          z.jumpVz = 135;
+          z.jumpTimer = 2.4 + rng() * 0.8;
+        }
+      }
+
+      if (z.kind === 'spitter') {
+        z.spitCooldown -= clampedDt;
+        if (distDad <= 118 && distDad >= 32) {
+          z.facing = dx >= 0 ? 1 : -1;
+          z.anim += clampedDt * 4;
+          if (z.spitCooldown <= 0) {
+            z.spitCooldown = 2.6 + rng() * 0.6;
+            const d = Math.max(1, distDad);
+            state.enemyProjectiles.push({
+              x: z.x + z.facing * 6,
+              y: z.y - 10,
+              vx: (dx / d) * 145,
+              vy: ((dy - 4) / d) * 145,
+              damage: z.damage,
+              life: 2.0,
+            });
+            state.events.push('spit');
+          }
+        } else if (distDad > 0.5) {
+          z.x += (dx / distDad) * z.speed * clampedDt;
+          z.y += (dy / distDad) * z.speed * clampedDt;
+          z.facing = dx >= 0 ? 1 : -1;
+          z.anim += clampedDt * 5;
+        }
+      } else if (distDad > 0.5) {
+        const moveMult = z.kind === 'jumper' && z.jumpZ > 0 ? 2.2 : 1;
+        z.x += (dx / distDad) * z.speed * moveMult * clampedDt;
+        z.y += (dy / distDad) * z.speed * moveMult * clampedDt;
         z.facing = dx >= 0 ? 1 : -1;
-        z.anim += clampedDt * (z.kind === 'runner' ? 8 : 5);
+        z.anim += clampedDt * (z.kind === 'runner' || z.kind === 'car_zombie' ? 9 : 5);
+      }
+
+      if (z.kind === 'car_zombie') {
+        z.trackTimer -= clampedDt;
+        if (z.trackTimer <= 0) {
+          z.trackTimer = 0.08;
+          state.tireTracks.push({ x: z.x, y: z.y, life: 6.5 });
+          if (state.tireTracks.length > 180) state.tireTracks.shift();
+          if (rng() < 0.65) {
+            state.particles.push({
+              x: z.x - z.facing * 14,
+              y: z.y - 4,
+              vx: -z.facing * 18,
+              vy: -14,
+              color: z.hp < z.maxHp * 0.5 ? '#374151' : '#cbd5e1',
+              size: 2,
+              noGravity: true,
+              life: 0.35,
+            });
+          }
+        }
+      }
+
+      if (z.kind === 'boss') {
+        z.slamTimer -= clampedDt;
+        if (z.slamTimer <= 0 && distDad < 165) {
+          z.slamTimer = 4.5;
+          state.explosions.push({ x: z.x, y: z.y, radius: 42, life: 0.36, maxLife: 0.36 });
+          state.shakeTimer = Math.max(state.shakeTimer, 0.25);
+          addSnowBurst(state, z.x, z.y, '#e8f6ff', 12, rng);
+          addPopup(state, z.x, z.y - 28, 'БАБАХ!', '#ff9f1c');
+          state.events.push('boss_slam');
+          const cfg = getLevelConfig(state.level || state.trip || 1);
+          const minionCount = cfg.level >= 3 ? 2 : 1;
+          for (let m = 0; m < minionCount && state.zombies.length < cfg.zombieCap; m += 1) {
+            const minionKind = m % 2 === 0 ? 'walker' : 'runner';
+            const mx = clamp(z.x + (m === 0 ? -22 : 22), WORLD_MIN_X + 12, WORLD_MAX_X - 12);
+            const my = clamp(z.y + (rng() - 0.5) * 18, LANE_TOP + 6, LANE_BOTTOM - 10);
+            state.zombies.push(makeZombie(state, minionKind, mx, my, rng));
+          }
+        }
       }
 
       /* Brief physical push if zombie walks into Son */
@@ -1759,6 +2621,19 @@
     ctx.fillStyle = '#162447';
     ctx.fillRect(337, HUD_H + 8, 6, 6);
 
+    /* Distant 0.18x snowy forest ridge */
+    const farPx = Math.floor(camX * 0.18);
+    const farSpan = 48;
+    const farStart = Math.floor(farPx / farSpan) - 1;
+    for (let i = farStart; i < farStart + 11; i += 1) {
+      const fx = i * farSpan - farPx;
+      const fh = 12 + (Math.abs(i * 17) % 16);
+      ctx.fillStyle = '#193059';
+      ctx.fillRect(fx, LANE_TOP - fh, farSpan + 1, fh);
+      ctx.fillStyle = '#7599c2';
+      ctx.fillRect(fx, LANE_TOP - fh, farSpan + 1, 2);
+    }
+
     /* Parallax 0.35x khrushchyovka skyline + dark winter spruces */
     const px = Math.floor(camX * 0.35);
     const blockSpacing = 96;
@@ -1787,19 +2662,92 @@
       ctx.fillRect(tx + 5, LANE_TOP - 22, 6, 3);
     }
 
-    /* Snow-covered sidewalk & street */
-    ctx.fillStyle = '#9cb9d6';
-    ctx.fillRect(0, LANE_TOP - 4, VIEW_W, 5);
-    ctx.fillStyle = '#e6f2ff';
-    ctx.fillRect(0, LANE_TOP, VIEW_W, 56);
-    ctx.fillStyle = '#d4e7fa';
-    ctx.fillRect(0, LANE_TOP + 56, VIEW_W, 52);
+    /* Concrete sidewalk flagstones, snowy curb, icicles & textured winter asphalt road */
+    ctx.fillStyle = '#8fa9c4';
+    ctx.fillRect(0, LANE_TOP - 6, VIEW_W, 8);
+    ctx.fillStyle = '#dceeff';
+    ctx.fillRect(0, LANE_TOP - 7, VIEW_W, 2);
 
-    /* Foreground snowbank */
-    ctx.fillStyle = '#c2dbf2';
-    ctx.fillRect(0, LANE_BOTTOM + 1, VIEW_W, 4);
+    const tileW = 24;
+    const tileStart = Math.floor(camX / tileW) * tileW;
+    for (let wx = tileStart; wx < camX + VIEW_W + tileW; wx += tileW) {
+      const sx = Math.round(wx - camX);
+      ctx.fillStyle = '#6c86a3';
+      ctx.fillRect(sx, LANE_TOP - 5, 1, 7);
+      if (wx % 72 === 0) {
+        ctx.fillStyle = '#9fe3ff';
+        ctx.fillRect(sx + 5, LANE_TOP + 1, 1, 2);
+        ctx.fillRect(sx + 13, LANE_TOP + 1, 2, 3);
+      }
+    }
+
+    /* Packed snow upper verge & weathered winter roadbed with dual tire ruts */
+    ctx.fillStyle = '#e6f2ff';
+    ctx.fillRect(0, LANE_TOP + 2, VIEW_W, 18);
+    ctx.fillStyle = '#bfd6ee';
+    ctx.fillRect(0, LANE_TOP + 20, VIEW_W, 50);
+    ctx.fillStyle = '#a3bedc';
+    ctx.fillRect(0, LANE_TOP + 32, VIEW_W, 5);
+    ctx.fillRect(0, LANE_TOP + 54, VIEW_W, 5);
+    ctx.fillStyle = '#d4e7fa';
+    ctx.fillRect(0, LANE_TOP + 70, VIEW_W, 38);
+
+    /* Scrollable street floor details: crosswalks, ice puddles, manhole covers, storm drains */
+    const patchSpan = 160;
+    const patchStart = Math.floor(camX / patchSpan) * patchSpan;
+    for (let wx = patchStart; wx < camX + VIEW_W + patchSpan; wx += patchSpan) {
+      const sx = Math.round(wx - camX);
+      /* Storm drain at sidewalk curb */
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(sx + 20, LANE_TOP + 1, 10, 3);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(sx + 22, LANE_TOP + 2, 2, 1);
+      ctx.fillRect(sx + 26, LANE_TOP + 2, 2, 1);
+
+      /* Cracked ice puddle with crystal glint */
+      ctx.fillStyle = '#99d5f5';
+      ctx.fillRect(sx + 68, LANE_TOP + 42, 22, 6);
+      ctx.fillStyle = '#73bce6';
+      ctx.fillRect(sx + 71, LANE_TOP + 43, 16, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(sx + 74, LANE_TOP + 44, 5, 1);
+      ctx.fillRect(sx + 80, LANE_TOP + 45, 3, 1);
+
+      /* Dark manhole cover every second span */
+      if (Math.round(wx / patchSpan) % 2 === 0) {
+        ctx.fillStyle = '#3b4a62';
+        ctx.fillRect(sx + 124, LANE_TOP + 58, 12, 5);
+        ctx.fillStyle = '#607491';
+        ctx.fillRect(sx + 126, LANE_TOP + 59, 8, 3);
+      }
+
+      /* Foreground snowy wooden bollard */
+      ctx.fillStyle = '#5c3d24';
+      ctx.fillRect(sx + 48, LANE_BOTTOM - 2, 4, 8);
+      ctx.fillStyle = '#f2f8ff';
+      ctx.fillRect(sx + 47, LANE_BOTTOM - 3, 6, 2);
+    }
+
+    /* Crosswalk faded white zebra stripes */
+    for (const cx of [240, 1150, 2080]) {
+      const sx = Math.round(cx - camX);
+      if (sx < -40 || sx > VIEW_W + 40) continue;
+      ctx.fillStyle = '#f8fbff';
+      for (let ry = LANE_TOP + 22; ry <= LANE_TOP + 66; ry += 10) {
+        ctx.fillRect(sx - 12, ry, 24, 5);
+      }
+    }
+
+    /* Sculpted foreground snowbank */
+    ctx.fillStyle = '#b6d2ee';
+    ctx.fillRect(0, LANE_BOTTOM + 1, VIEW_W, 5);
     ctx.fillStyle = '#eff7ff';
-    ctx.fillRect(0, LANE_BOTTOM + 4, VIEW_W, VIEW_H - (LANE_BOTTOM + 4));
+    ctx.fillRect(0, LANE_BOTTOM + 5, VIEW_W, VIEW_H - (LANE_BOTTOM + 5));
+    for (let wx = tileStart; wx < camX + VIEW_W + tileW; wx += tileW * 2) {
+      const sx = Math.round(wx - camX);
+      ctx.fillStyle = '#d9ecff';
+      ctx.fillRect(sx + 6, LANE_BOTTOM + 8, 12, 2);
+    }
   };
 
   const drawHomeBuilding = (ctx, sx, timeSec) => {
@@ -2086,10 +3034,11 @@
       drawPixelText(ctx, '[F]!', 216, 26, '#80ed99', 1);
     }
 
-    /* Right side: Score, Trip, Combo / Headpat readiness / Bread badge */
+    /* Right side: Score, Level, Combo / Headpat readiness / Bread badge */
+    const lvl = state.level || state.trip || 1;
     const statusWord = state.hasBread ? 'ДОМОЙ!' : state.phase === 'at_bakery' ? 'ПОКУПКА' : 'В БУЛОЧНУЮ';
     drawPixelText(ctx, `СЧЕТ: ${state.score}`, VIEW_W - 8, 6, '#ffd84d', 1, '#09101f', 'right');
-    drawPixelText(ctx, `ДЕНЬ: ${state.trip} · ${statusWord}`, VIEW_W - 8, 17, '#d6e7ff', 1, null, 'right');
+    drawPixelText(ctx, `УР.${lvl} · ${statusWord}`, VIEW_W - 8, 17, '#d6e7ff', 1, null, 'right');
     if (state.combo > 1) {
       drawPixelText(ctx, `КОМБО Х${state.combo}`, VIEW_W - 8, 27, '#70ff99', 1, null, 'right');
     } else if (state.father.headpatCooldown <= 0 && state.son.rocketTimer <= 0) {
@@ -2099,10 +3048,95 @@
     }
   };
 
+  const drawBossBar = (ctx, state) => {
+    const boss = state.zombies.find(z => z.kind === 'boss' && z.hp > 0);
+    if (!boss) return;
+    const barW = 216;
+    const barH = 11;
+    const bx = Math.round((VIEW_W - barW) / 2);
+    const by = HUD_H + 3;
+    ctx.fillStyle = '#1d070c';
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.strokeStyle = '#ff4d4d';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, barW, barH);
+    const fillW = Math.max(2, Math.round(((barW - 4) * boss.hp) / Math.max(1, boss.maxHp)));
+    ctx.fillStyle = '#d90429';
+    ctx.fillRect(bx + 2, by + 2, fillW, barH - 4);
+    ctx.fillStyle = '#ff758f';
+    ctx.fillRect(bx + 2, by + 2, fillW, 2);
+    drawPixelText(ctx, `БОСС: ${Math.ceil(boss.hp)}/${Math.ceil(boss.maxHp)}`, VIEW_W / 2, by + 2, '#ffffff', 1, '#140000', 'center');
+  };
+
+  const drawFartClouds = (ctx, fartClouds, camX) => {
+    for (const c of fartClouds) {
+      const cx = Math.round(c.x - camX);
+      if (cx < -28 || cx > VIEW_W + 28) continue;
+      const cy = Math.round(c.y);
+      const r = Math.max(3, Math.round(c.r));
+      const lifeRatio = clamp(c.life / Math.max(0.01, c.maxLife), 0, 1);
+      const alpha = clamp(lifeRatio * 1.15, 0.14, 0.9);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      /* Dark green outer pixel cloud contour */
+      ctx.fillStyle = '#2d6a2e';
+      ctx.fillRect(cx - r, cy - Math.floor(r * 0.55), r * 2, Math.max(4, Math.round(r * 1.1)));
+      ctx.fillRect(cx - Math.floor(r * 0.72), cy - r, Math.round(r * 1.44), Math.round(r * 1.65));
+      ctx.fillRect(cx - r - 2, cy - Math.floor(r * 0.35), 3, Math.round(r * 0.75));
+      ctx.fillRect(cx + r - 1, cy - Math.floor(r * 0.35), 3, Math.round(r * 0.75));
+
+      /* Chartreuse billow fill + lime highlight puff */
+      ctx.fillStyle = '#62b636';
+      ctx.fillRect(cx - r + 1, cy - Math.floor(r * 0.55) + 1, Math.max(3, r * 2 - 2), Math.max(3, Math.round(r * 0.9)));
+      ctx.fillRect(cx - Math.floor(r * 0.62), cy - r + 1, Math.max(3, Math.round(r * 1.24)), Math.max(4, Math.round(r * 1.4)));
+      ctx.fillStyle = '#a7e849';
+      ctx.fillRect(cx - Math.floor(r * 0.5), cy - r + 2, Math.max(2, Math.round(r * 0.7)), Math.max(2, Math.round(r * 0.45)));
+      ctx.fillStyle = '#d9ed92';
+      ctx.fillRect(cx - Math.floor(r * 0.35), cy - r + 2, Math.max(1, Math.floor(r * 0.35)), 2);
+
+      /* Rising wavy comic stink lines (~) */
+      ctx.fillStyle = '#b5e48c';
+      for (let s = 0; s < 5; s += 1) {
+        const wave = Math.round(Math.sin(c.wobble + s * 1.35) * 1.5);
+        ctx.fillRect(cx - 2 + wave, cy - r - 2 - s * 2, 1, 2);
+        if (c.r >= 7) {
+          ctx.fillRect(cx + 3 - wave, cy - r - 3 - s * 2, 1, 2);
+        }
+      }
+
+      /* Hollow rising gas bubble */
+      if (c.hasBubble) {
+        const bx = cx + r - 1;
+        const by = cy - r - 3;
+        ctx.fillStyle = '#80ed99';
+        ctx.fillRect(bx, by, 3, 1);
+        ctx.fillRect(bx, by + 2, 3, 1);
+        ctx.fillRect(bx, by + 1, 1, 1);
+        ctx.fillRect(bx + 2, by + 1, 1, 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx, by, 1, 1);
+      }
+
+      /* Tiny buzzing pixel flies */
+      if (c.hasFly) {
+        const flyX = cx + Math.round(Math.cos(c.wobble * 2.2) * (r + 3));
+        const flyY = cy - r + Math.round(Math.sin(c.wobble * 3.1) * 3);
+        ctx.fillStyle = '#14161a';
+        ctx.fillRect(flyX, flyY, 2, 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(flyX + (Math.floor(c.wobble * 4) % 2 === 0 ? -1 : 1), flyY - 1, 1, 1);
+      }
+
+      ctx.restore();
+    }
+  };
+
   const drawCorpses = (ctx, corpses, camX) => {
     for (const c of corpses) {
       const sx = Math.round(c.x - camX);
-      if (sx < -24 || sx > VIEW_W + 24) continue;
+      if (sx < -34 || sx > VIEW_W + 34) continue;
       const sy = Math.round(c.y);
 
       /* Persistent crimson blood pool & splatter drops */
@@ -2115,7 +3149,30 @@
         ctx.fillRect(Math.round(sx + sp.dx), Math.round(sy + sp.dy), sp.s, sp.s);
       }
 
-      if (c.messy) {
+      if (c.kind === 'car_zombie') {
+        ctx.fillStyle = '#384638';
+        ctx.fillRect(sx - 11, sy - 6, 22, 6);
+        ctx.fillStyle = '#6c757d';
+        ctx.fillRect(sx - 6, sy - 9, 11, 3);
+        ctx.fillStyle = '#8ecae6';
+        ctx.fillRect(sx - 4, sy - 8, 4, 2);
+        ctx.fillStyle = '#14161a';
+        ctx.fillRect(sx - 8, sy - 2, 4, 3);
+        ctx.fillRect(sx + 4, sy - 2, 4, 3);
+        ctx.fillStyle = '#e5383b';
+        ctx.fillRect(sx + 2, sy - 7, 5, 3);
+        ctx.fillStyle = '#ff6d00';
+        ctx.fillRect(sx + (c.facing >= 0 ? 7 : -10), sy - 5, 3, 2);
+      } else if (c.kind === 'boss') {
+        ctx.fillStyle = '#2d4436';
+        ctx.fillRect(sx - 12, sy - 6, 17, 6);
+        ctx.fillStyle = '#73b068';
+        ctx.fillRect(sx + (c.facing >= 0 ? 5 : -17), sy - 6, 8, 6);
+        ctx.fillStyle = '#e5383b';
+        ctx.fillRect(sx - 4, sy - 6, 7, 3);
+        ctx.fillStyle = '#8d5524';
+        ctx.fillRect(sx + (c.facing >= 0 ? -15 : 8), sy - 3, 6, 3);
+      } else if (c.messy) {
         ctx.fillStyle = '#3d5c3a';
         ctx.fillRect(sx - 5, sy - 3, 4, 2);
         ctx.fillRect(sx + 2, sy - 2, 4, 2);
@@ -2131,8 +3188,16 @@
         ctx.fillStyle = '#ff7b00';
         ctx.fillRect(sx - 5, sy - 3, 2, 1);
       } else {
-        const coatColor = c.kind === 'runner' ? '#344157' : c.kind === 'brute' ? '#4c657d' : '#4d5d4e';
-        const headColor = c.kind === 'runner' ? '#9ed5e8' : '#73b068';
+        const coatColor = c.kind === 'runner'
+          ? '#344157'
+          : c.kind === 'brute'
+            ? '#4c657d'
+            : c.kind === 'jumper'
+              ? '#7209b7'
+              : c.kind === 'spitter'
+                ? '#40916c'
+                : '#4d5d4e';
+        const headColor = c.kind === 'runner' ? '#9ed5e8' : c.kind === 'spitter' ? '#9ef01a' : '#73b068';
         ctx.fillStyle = coatColor;
         ctx.fillRect(sx - 6, sy - 4, 9, 4);
         ctx.fillStyle = headColor;
@@ -2166,7 +3231,16 @@
       drawProp(ctx, p, Math.round(p.x - camX));
     }
 
-    /* Snow footprints */
+    /* Car zombie winter tire ruts & snow footprints */
+    for (const tr of state.tireTracks) {
+      const tx = Math.round(tr.x - camX);
+      if (tx < -12 || tx > VIEW_W + 12) continue;
+      const ty = Math.round(tr.y);
+      ctx.fillStyle = `rgba(34, 46, 68, ${clamp(tr.life / 6.5, 0.14, 0.52)})`;
+      ctx.fillRect(tx - 6, ty - 2, 6, 2);
+      ctx.fillRect(tx + 1, ty, 6, 2);
+    }
+
     for (const fp of state.footprints) {
       const fx = Math.round(fp.x - camX);
       if (fx < -4 || fx > VIEW_W + 4) continue;
@@ -2178,22 +3252,9 @@
     /* Persistent bloody corpses stay on the street */
     drawCorpses(ctx, state.corpses, camX);
 
-    /* Father Mega Fart expanding toxic cloud */
-    if (state.father.fartAnimTimer > 0) {
-      const fx = Math.round(state.father.x - camX);
-      const fy = Math.round(state.father.y) - 6;
-      const pct = 1 - state.father.fartAnimTimer / FATHER_FART_ANIM;
-      const radius = Math.round(10 + pct * FATHER_FART_RADIUS);
-      const alpha = clamp(1 - pct * 0.75, 0.12, 0.72);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(fx, fy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(128, 237, 153, ${alpha * 0.45})`;
-      ctx.fill();
-      ctx.strokeStyle = `rgba(170, 224, 30, ${alpha})`;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
+    /* Comic green stink clouds billow cleanly behind Father & Son */
+    if (state.fartClouds && state.fartClouds.length > 0) {
+      drawFartClouds(ctx, state.fartClouds, camX);
     }
 
     /* Y-sorted actors + bonuses */
@@ -2217,34 +3278,48 @@
         y: z.y,
         draw: () => {
           const sx = Math.round(z.x - camX);
-          if (sx < -24 || sx > VIEW_W + 24) return;
-          const frames = ZOMBIE_GRIDS[z.kind];
+          if (sx < -36 || sx > VIEW_W + 36) return;
+          const frames = ZOMBIE_GRIDS[z.kind] || ZOMBIE_GRIDS.walker;
           const frame = frames[Math.floor(z.anim) % frames.length];
           const w = frame[0].length;
           const h = frame.length;
+          const jumpOffset = Math.round(z.jumpZ || 0);
+          const zy = Math.round(z.y) - jumpOffset;
+          const left = sx - Math.floor(w / 2);
+
           ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
-          ctx.fillRect(sx - Math.floor(w / 2), Math.round(z.y) - 1, w, 3);
+          ctx.fillRect(left + (jumpOffset > 2 ? 2 : 0), Math.round(z.y) - 1, Math.max(4, w - (jumpOffset > 2 ? 4 : 0)), 3);
+
+          if (z.kind === 'car_zombie') {
+            const beamDir = z.facing >= 0 ? 1 : -1;
+            const beamOriginX = beamDir > 0 ? left + w : left;
+            ctx.fillStyle = 'rgba(255, 243, 176, 0.34)';
+            ctx.fillRect(beamOriginX + (beamDir > 0 ? 0 : -14), zy - 7, 14, 4);
+            ctx.fillStyle = 'rgba(255, 224, 102, 0.16)';
+            ctx.fillRect(beamOriginX + (beamDir > 0 ? 14 : -30), zy - 9, 16, 7);
+          }
+
           drawPixelGrid(
             ctx,
             frame,
-            ZOMBIE_PALETTES[z.kind],
-            sx - Math.floor(w / 2),
-            Math.round(z.y) - h,
+            ZOMBIE_PALETTES[z.kind] || ZOMBIE_PALETTES.walker,
+            left,
+            zy - h,
             1,
             z.facing < 0,
             z.hitFlash > 0,
           );
           if (z.freezeTimer > 0) {
             ctx.fillStyle = 'rgba(92, 225, 255, 0.38)';
-            ctx.fillRect(sx - Math.floor(w / 2) - 1, Math.round(z.y) - h - 1, w + 2, h + 2);
+            ctx.fillRect(left - 1, zy - h - 1, w + 2, h + 2);
             ctx.fillStyle = '#d9fbff';
-            ctx.fillRect(sx - Math.floor(w / 2) - 1, Math.round(z.y) - h - 1, 3, 1);
+            ctx.fillRect(left - 1, zy - h - 1, 3, 1);
           }
-          if (z.hp < z.maxHp) {
+          if (z.hp < z.maxHp && z.kind !== 'boss') {
             ctx.fillStyle = '#14161a';
-            ctx.fillRect(sx - 6, Math.round(z.y) - h - 4, 12, 2);
+            ctx.fillRect(sx - 6, zy - h - 4, 12, 2);
             ctx.fillStyle = '#ff4d4d';
-            ctx.fillRect(sx - 6, Math.round(z.y) - h - 4, Math.max(1, Math.round((12 * z.hp) / z.maxHp)), 2);
+            ctx.fillRect(sx - 6, zy - h - 4, Math.max(1, Math.round((12 * z.hp) / z.maxHp)), 2);
           }
         },
       });
@@ -2256,13 +3331,16 @@
         y: state.father.y,
         draw: () => {
           const fx = Math.round(state.father.x - camX);
-          const fy = Math.round(state.father.y);
+          const groundY = Math.round(state.father.y);
+          const walkBob = (state.status === 'playing' && state.phase !== 'at_bakery' && Math.floor(state.father.anim) % 2 === 1) ? -1 : 0;
+          const crouchOffset = state.father.fartAnimTimer > 0.45 ? 2 : 0;
+          const fy = groundY + walkBob + crouchOffset;
           const isKicking = state.father.karateTimer > 0;
           const bodyFrame = isKicking
             ? FATHER_KARATE_BODY
             : FATHER_FRAMES[Math.floor(state.father.anim) % FATHER_FRAMES.length];
           ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
-          ctx.fillRect(fx - 6, fy - 1, 12, 3);
+          ctx.fillRect(fx - 6, groundY - 1, 12, 3);
           const flash = state.father.hurtTimer > 0 && Math.floor(state.father.hurtTimer * 20) % 2 === 0;
           const flipFather = isKicking ? (state.father.karateDir || 1) < 0 : state.father.facing < 0;
           drawPixelGrid(ctx, bodyFrame, FATHER_PALETTE, fx - 7, fy - 11, 1, flipFather, flash);
@@ -2336,27 +3414,39 @@
         ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
         ctx.fillRect(sx - 6, sy - 1, 12, 3);
         if (state.son.insaneTimer > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          drawPixelGrid(ctx, frame, SON_PALETTE, sx - 7 - state.son.facing * 4, sy - 18, 1, state.son.facing < 0, true);
+          ctx.globalAlpha = 0.14;
+          drawPixelGrid(ctx, frame, SON_PALETTE, sx - 7 - state.son.facing * 8, sy - 18, 1, state.son.facing < 0, true);
+          ctx.restore();
           ctx.strokeStyle = Math.floor(state.elapsed * 16) % 2 === 0 ? '#ff6d00' : '#ffd84d';
           ctx.lineWidth = 1;
           ctx.strokeRect(sx - 9, sy - 20, 18, 21);
         }
         drawPixelGrid(ctx, frame, SON_PALETTE, sx - 7, sy - 18, 1, state.son.facing < 0, false);
 
-        /* Rotated RPG-7 (5s headpat) or AK-47 */
+        /* Rotated RPG-7 (5s headpat) or AK-47 with recoil & reload mag drop */
+        const recoilPx = state.son.recoilTimer > 0 ? Math.min(3, Math.ceil(state.son.recoilTimer * 24)) : 0;
         ctx.save();
         ctx.translate(sx, sy - 7);
         ctx.rotate(state.son.aimAngle);
         if (Math.cos(state.son.aimAngle) < 0) ctx.scale(1, -1);
         if (state.son.rocketTimer > 0) {
-          drawPixelGrid(ctx, RPG_GRID, RPG_PALETTE, -5, -3, 1, false, false);
+          drawPixelGrid(ctx, RPG_GRID, RPG_PALETTE, -5 - recoilPx, -3, 1, false, false);
         } else {
-          drawPixelGrid(ctx, AK47_GRID, AK47_PALETTE, -2, -2, 1, false, false);
+          drawPixelGrid(ctx, AK47_GRID, AK47_PALETTE, -2 - recoilPx, -2, 1, false, false);
+          if (state.son.reloadTimer > 0.25) {
+            const dropY = Math.round((1 - state.son.reloadTimer / AK_RELOAD_TIME) * 8);
+            ctx.fillStyle = '#495057';
+            ctx.fillRect(3, 1 + dropY, 2, 3);
+          }
         }
         if (state.son.muzzleTimer > 0) {
           ctx.fillStyle = state.son.rocketTimer > 0 ? '#ff6d00' : '#fff59d';
-          ctx.fillRect(13, -3, 4, 3);
+          ctx.fillRect(13 - recoilPx, -3, 4, 3);
           ctx.fillStyle = '#ff9800';
-          ctx.fillRect(15, -2, 3, 2);
+          ctx.fillRect(15 - recoilPx, -2, 3, 2);
         }
         ctx.restore();
       },
@@ -2365,10 +3455,22 @@
     drawables.sort((a, b) => a.y - b.y);
     for (const item of drawables) item.draw();
 
-    /* Shell casings, bullets, rockets, explosions, particles */
+    /* Shell casings, bullets, acid projectiles, rockets, explosions, particles */
     ctx.fillStyle = '#ffd166';
     for (const sh of state.shells) {
       ctx.fillRect(Math.round(sh.x - camX), Math.round(sh.y), 1, 2);
+    }
+
+    for (const ep of state.enemyProjectiles) {
+      const ex = Math.round(ep.x - camX);
+      if (ex < -8 || ex > VIEW_W + 8) continue;
+      const ey = Math.round(ep.y);
+      ctx.fillStyle = '#2d6a4f';
+      ctx.fillRect(ex - 2, ey - 2, 4, 4);
+      ctx.fillStyle = '#70e000';
+      ctx.fillRect(ex - 1, ey - 1, 3, 3);
+      ctx.fillStyle = '#d9ed92';
+      ctx.fillRect(ex - 1, ey - 1, 1, 1);
     }
 
     for (const b of state.bullets) {
@@ -2446,39 +3548,45 @@
     }
 
     /* Phase banner */
+    const bossAlive = state.zombies.some(z => z.kind === 'boss' && z.hp > 0);
     if (state.bannerTimer > 0 && state.bannerText && state.status === 'playing') {
       const bw = measurePixelText(state.bannerText, 1) + 18;
       const bx = Math.round((VIEW_W - bw) / 2);
+      const by = HUD_H + (bossAlive ? 17 : 8);
       ctx.fillStyle = '#162447';
-      ctx.fillRect(bx, HUD_H + 8, bw, 15);
+      ctx.fillRect(bx, by, bw, 15);
       ctx.strokeStyle = '#ffd84d';
       ctx.lineWidth = 1;
-      ctx.strokeRect(bx, HUD_H + 8, bw, 15);
-      drawPixelText(ctx, state.bannerText, VIEW_W / 2, HUD_H + 12, '#ffd84d', 1, '#09101f', 'center');
+      ctx.strokeRect(bx, by, bw, 15);
+      drawPixelText(ctx, state.bannerText, VIEW_W / 2, by + 4, '#ffd84d', 1, '#09101f', 'center');
     }
 
     drawHUD(ctx, state, fatherImg);
+    drawBossBar(ctx, state);
 
     /* Overlay dialogs */
     if (state.status === 'ready') {
+      const selLvl = state.selectedLevel || 1;
+      const selCfg = getLevelConfig(selLvl);
       ctx.fillStyle = 'rgba(13, 21, 38, 0.94)';
-      ctx.fillRect(32, 48, VIEW_W - 64, 174);
+      ctx.fillRect(32, 42, VIEW_W - 64, 184);
       ctx.strokeStyle = '#7999c9';
       ctx.lineWidth = 2;
-      ctx.strokeRect(32, 48, VIEW_W - 64, 174);
-      drawRealPhoto(ctx, fatherImg, 44, 62, 48, 48, { borderColor: '#ffd84d' });
-      drawPixelText(ctx, 'ПОХОД ЗА ХЛЕБОМ', 102, 62, '#ffd84d', 1, '#09101f');
-      drawPixelText(ctx, 'ПРИКРОЙ ПАПУ С АК-47 И РПГ!', 102, 76, '#ffffff', 1);
-      drawPixelText(ctx, 'ДОЙДИ ДО БУЛОЧНОЙ И ДОМОЙ', 102, 88, '#b8d7ff', 1);
-      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 102, 102, '#8ce99a', 1);
-      drawPixelText(ctx, 'WASD/СТРЕЛКИ - ИДТИ РЯДОМ', 44, 122, '#e6f2ff', 1);
-      drawPixelText(ctx, 'МЫШЬ/ПРОБЕЛ - ОГОНЬ · R - ЗАРЯД', 44, 134, '#e6f2ff', 1);
-      drawPixelText(ctx, 'F - МЕГА-ПУК ПАПЫ (100%)', 44, 146, '#80ed99', 1);
-      drawPixelText(ctx, 'E ИЛИ ПОДОЙТИ - ПОГЛАДИТЬ -> РПГ', 44, 158, '#ff9eb5', 1);
-      drawPixelText(ctx, 'ПАПА САМ БЬЕТ КАРАТЭ ВБЛИЗИ!', 44, 170, '#ffd84d', 1);
+      ctx.strokeRect(32, 42, VIEW_W - 64, 184);
+      drawRealPhoto(ctx, fatherImg, 44, 54, 48, 48, { borderColor: '#ffd84d' });
+      drawPixelText(ctx, 'ПОХОД ЗА ХЛЕБОМ', 102, 54, '#ffd84d', 1, '#09101f');
+      drawPixelText(ctx, 'ПРИКРОЙ ПАПУ С АК-47 И РПГ!', 102, 68, '#ffffff', 1);
+      drawPixelText(ctx, 'ДОЙДИ ДО БУЛОЧНОЙ И ДОМОЙ', 102, 80, '#b8d7ff', 1);
+      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 102, 94, '#8ce99a', 1);
+      drawPixelText(ctx, `1/2/3 - УРОВЕНЬ: ${selLvl} (${selCfg.title})`, 44, 112, '#70e1ff', 1);
+      drawPixelText(ctx, 'WASD/СТРЕЛКИ - ИДТИ РЯДОМ', 44, 124, '#e6f2ff', 1);
+      drawPixelText(ctx, 'МЫШЬ/ПРОБЕЛ - ОГОНЬ · R - ЗАРЯД', 44, 136, '#e6f2ff', 1);
+      drawPixelText(ctx, 'F - МЕГА-ПУК ПАПЫ (100%)', 44, 148, '#80ed99', 1);
+      drawPixelText(ctx, 'E ИЛИ ПОДОЙТИ - ПОГЛАДИТЬ -> РПГ', 44, 160, '#ff9eb5', 1);
+      drawPixelText(ctx, 'ПАПА САМ БЬЕТ КАРАТЭ ВБЛИЗИ!', 44, 172, '#ffd84d', 1);
       ctx.fillStyle = '#ffd84d';
-      ctx.fillRect(88, 190, VIEW_W - 176, 20);
-      drawPixelText(ctx, 'НАЖМИ ENTER ИЛИ КЛИКНИ', VIEW_W / 2, 197, '#14161a', 1, null, 'center');
+      ctx.fillRect(88, 192, VIEW_W - 176, 20);
+      drawPixelText(ctx, 'НАЖМИ ENTER ИЛИ КЛИКНИ', VIEW_W / 2, 199, '#14161a', 1, null, 'center');
     } else if (state.status === 'paused') {
       ctx.fillStyle = 'rgba(13, 21, 38, 0.82)';
       ctx.fillRect(112, 102, 160, 48);
@@ -2488,6 +3596,8 @@
       drawPixelText(ctx, 'P - ПРОДОЛЖИТЬ', VIEW_W / 2, 135, '#ffffff', 1, null, 'center');
     } else if (state.status === 'won') {
       const s = state.victorySummary;
+      const lvlNum = s.level || s.trip || 1;
+      const lvlTitle = getLevelConfig(lvlNum).title;
       ctx.fillStyle = 'rgba(13, 28, 22, 0.9)';
       ctx.fillRect(40, 52, VIEW_W - 80, 162);
       ctx.strokeStyle = '#6dff8a';
@@ -2495,14 +3605,14 @@
       ctx.strokeRect(40, 52, VIEW_W - 80, 162);
       drawRealPhoto(ctx, fatherImg, 54, 66, 48, 48, { borderColor: '#ffd84d' });
       drawPixelText(ctx, 'НА БАААЗУ! ПОБЕДА!', 112, 66, '#6dff8a', 1, '#09101f');
-      drawPixelText(ctx, `ДЕНЬ ${s.trip} ПРОЙДЕН!`, 112, 82, '#ffd84d', 1);
+      drawPixelText(ctx, `УР.${lvlNum}: ${lvlTitle}!`, 112, 82, '#ffd84d', 1);
       drawPixelText(ctx, `БОНУС ДОСТАВКИ: +${s.deliveryBonus}`, 112, 98, '#ffffff', 1);
       drawPixelText(ctx, `ЗДОРОВЬЕ ПАПЫ: +${s.hpBonus}`, 112, 110, '#ffffff', 1);
       drawPixelText(ctx, `ВСЕГО ОЧКОВ: ${s.totalScore}`, 54, 132, '#ffd84d', 1);
       drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 54, 146, '#8ce99a', 1);
       ctx.fillStyle = '#6dff8a';
       ctx.fillRect(72, 174, VIEW_W - 144, 22);
-      drawPixelText(ctx, 'ENTER - СЛЕДУЮЩИЙ ДЕНЬ!', VIEW_W / 2, 182, '#10192b', 1, null, 'center');
+      drawPixelText(ctx, 'ENTER - СЛЕДУЮЩИЙ УРОВЕНЬ!', VIEW_W / 2, 182, '#10192b', 1, null, 'center');
     } else if (state.status === 'gameover') {
       ctx.fillStyle = 'rgba(34, 10, 14, 0.9)';
       ctx.fillRect(42, 54, VIEW_W - 84, 158);
@@ -2594,6 +3704,16 @@
         tone(150, 0.14, 'sawtooth', 0.07, 75);
       } else if (ev === 'bread_bought') {
         [523, 659, 784, 1046].forEach((f, idx) => tone(f, 0.09, 'square', 0.055, null, idx * 0.07));
+      } else if (ev === 'boss_spawn') {
+        [180, 140, 110].forEach((f, idx) => tone(f, 0.16, 'sawtooth', 0.08, 60, idx * 0.11));
+      } else if (ev === 'boss_slam') {
+        tone(95, 0.28, 'sawtooth', 0.085, 42, 0);
+        tone(65, 0.24, 'square', 0.06, 38, 0.04);
+      } else if (ev === 'car_boom') {
+        tone(130, 0.24, 'sawtooth', 0.08, 45, 0);
+        tone(85, 0.2, 'square', 0.06, 40, 0.05);
+      } else if (ev === 'spit') {
+        tone(480, 0.09, 'triangle', 0.04, 240);
       } else if (ev === 'won') {
         [523, 659, 784, 1046, 1318].forEach((f, idx) => tone(f, 0.11, 'square', 0.06, null, idx * 0.08));
       } else if (ev === 'gameover') {
@@ -2723,13 +3843,14 @@
     };
 
     const startNewGame = () => {
-      state = createState();
+      const startLvl = state.selectedLevel || 1;
+      state = createState({ level: startLvl });
       state.reducedMotion = reducedMotion;
       state.status = 'playing';
       clearInputs();
       syncButtons();
       drawFrame(ctx, state, bestScore, fatherImg);
-      setStatusIfChanged(`Папа ХП: 100 · АК-47: 30/30 · Счёт: 0 · Рекорд: ${bestScore}`);
+      setStatusIfChanged(`Ур.${startLvl} · Папа ХП: 100 · АК-47: 30/30 · Счёт: 0 · Рекорд: ${bestScore}`);
       ensureLoop();
       canvas.focus();
     };
@@ -2796,7 +3917,7 @@
         for (const ev of state.events) {
           audio.playEvent(ev);
           if (ev === 'bread_bought') api.announce('Хлеб куплен, возвращаемся домой');
-          if (ev === 'won') api.announce(`День ${state.trip} пройден, счёт ${state.score}`);
+          if (ev === 'won') api.announce(`Уровень ${state.level || state.trip} пройден, счёт ${state.score}`);
           if (ev === 'gameover') api.announce(`Игра окончена, счёт ${state.score}`);
         }
         if (state.score > bestScore) {
@@ -2805,7 +3926,7 @@
         }
 
         if (state.status === 'won') {
-          setStatusIfChanged(`Победа! Счёт: ${state.score} · Рекорд: ${bestScore} · Enter - следующий день`);
+          setStatusIfChanged(`Победа! Счёт: ${state.score} · Рекорд: ${bestScore} · Enter - следующий уровень`);
         } else if (state.status === 'gameover') {
           setStatusIfChanged(`GAME OVER · Счёт: ${state.score} · Рекорд: ${bestScore} · Enter - заново`);
         } else {
@@ -2815,7 +3936,8 @@
             ? `РПГ: ${Math.ceil(state.son.rocketTimer)}с`
             : `АК-47: ${state.son.ammo}/${AK_MAG_SIZE}`;
           const fartPct = Math.round(state.father.fartCharge);
-          setStatusIfChanged(`Папа ХП: ${Math.ceil(state.father.hp)} · ${weaponLabel} · Пук: ${fartPct}% · ${goal} · Счёт: ${state.score}`);
+          const lvl = state.level || state.trip || 1;
+          setStatusIfChanged(`Ур.${lvl} · Папа ХП: ${Math.ceil(state.father.hp)} · ${weaponLabel} · Пук: ${fartPct}% · ${goal} · Счёт: ${state.score}`);
         }
       }
 
@@ -2853,6 +3975,17 @@
         event.preventDefault();
         if (state.status === 'ready' || state.status === 'gameover') startNewGame();
         else if (state.status === 'won') advanceNextTrip();
+        return;
+      }
+      if (state.status === 'ready' && (code === 'Digit1' || code === 'Digit2' || code === 'Digit3')) {
+        event.preventDefault();
+        const picked = Number(code.slice(5));
+        state.selectedLevel = picked;
+        state.level = picked;
+        state.trip = picked;
+        const cfg = getLevelConfig(picked);
+        if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
+        setStatusIfChanged(`Уровень ${picked} (${cfg.title}) · Нажмите Enter · Рекорд: ${bestScore}`);
         return;
       }
       if (code === 'KeyP') {
@@ -3016,15 +4149,24 @@
     FREEZE_DURATION,
     COMBO_WINDOW,
     PIXEL_FONT,
+    LEVEL_TITLES,
     ZOMBIE_TYPES,
+    ZOMBIE_GRIDS,
+    ZOMBIE_PALETTES,
+    SON_FRAMES,
+    FATHER_FRAMES,
     BONUS_TYPES,
     FATHER_PHRASES,
+    getLevelConfig,
     createState,
     startNextTrip,
+    spawnBoss,
+    spawnZombie,
     fireWeapon,
     reloadWeapon,
     collectBonus,
     stepGame,
+    drawFrame,
     mount,
   };
 

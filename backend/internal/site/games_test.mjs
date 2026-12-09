@@ -786,4 +786,174 @@ describe('BreadRun (Поход за хлебом) engine', () => {
     assert.equal(state.corpses.length, 2);
     assert.ok(state.explosions.length > 0);
   });
+
+  it('BreadRun level progression scales difficulty and startNextTrip syncs level and trip', () => {
+    const l1 = bread.getLevelConfig(1);
+    const l2 = bread.getLevelConfig(2);
+    const l3 = bread.getLevelConfig(3);
+
+    assert.equal(l1.title, 'ДВОР');
+    assert.equal(l2.title, 'ПРОСПЕКТ');
+    assert.equal(l3.title, 'АПОКАЛИПСИС');
+    assert.ok(l2.zombieCap > l1.zombieCap && l3.zombieCap > l2.zombieCap);
+    assert.ok(l2.spawnBase < l1.spawnBase && l3.spawnBase < l2.spawnBase);
+    assert.ok(l2.hpBonus > l1.hpBonus && l3.hpBonus > l2.hpBonus);
+    assert.ok(l2.speedMult > l1.speedMult && l3.speedMult > l2.speedMult);
+    assert.ok(l3.spawnBatch >= 2);
+
+    const state = bread.createState({ level: 1, score: 500, kills: 4 });
+    const next = bread.startNextTrip(state, () => 0.5);
+    assert.equal(next.level, 2);
+    assert.equal(next.trip, 2);
+    assert.equal(next.status, 'playing');
+    assert.match(next.bannerText, /УРОВЕНЬ 2: ПРОСПЕКТ/);
+  });
+
+  it('BreadRun Mega Fart emits comic stink clouds with bubbles and flies', () => {
+    const state = bread.createState({ rng: () => 0.5 });
+    state.status = 'playing';
+    state.father.fartCharge = bread.FATHER_FART_MAX_CHARGE;
+
+    const walker = bread.spawnZombie(state, () => 0.5, 'walker');
+    walker.x = state.father.x + 20;
+    walker.y = state.father.y;
+    const boss = bread.spawnBoss(state, () => 0.5);
+    boss.x = state.father.x + 25;
+    boss.y = state.father.y;
+    const bossHpBefore = boss.hp;
+
+    bread.stepGame(state, 0.016, { megaFart: true }, () => 0.4);
+    assert.ok(state.fartClouds.length >= 10);
+    assert.ok(state.fartClouds.some(c => c.hasBubble));
+    assert.ok(state.fartClouds.some(c => c.hasFly));
+    assert.equal(state.father.fartCharge, 0);
+    assert.equal(state.zombies.length, 1);
+    assert.equal(state.zombies[0].kind, 'boss');
+    assert.equal(boss.hp, bossHpBefore - 140);
+
+    const beforeR = state.fartClouds[0].r;
+    const beforeLife = state.fartClouds[0].life;
+    bread.stepGame(state, 0.1, {}, () => 0.5);
+    assert.ok(state.fartClouds[0].r >= beforeR);
+    assert.ok(state.fartClouds[0].life < beforeLife);
+  });
+
+  it('BreadRun pixel sprite grids maintain uniform row widths and valid palette keys', () => {
+    assert.equal(bread.SON_FRAMES.length, 4);
+    assert.equal(bread.FATHER_FRAMES.length, 4);
+    for (const frame of bread.SON_FRAMES) {
+      assert.ok(frame.length > 0);
+      const w = frame[0].length;
+      for (const row of frame) assert.equal(row.length, w);
+    }
+    for (const frame of bread.FATHER_FRAMES) {
+      assert.ok(frame.length > 0);
+      const w = frame[0].length;
+      for (const row of frame) assert.equal(row.length, w);
+    }
+
+    const expectedKinds = ['walker', 'runner', 'snowman', 'brute', 'jumper', 'spitter', 'car_zombie', 'boss'];
+    for (const kind of expectedKinds) {
+      const frames = bread.ZOMBIE_GRIDS[kind];
+      const palette = bread.ZOMBIE_PALETTES[kind];
+      assert.equal(frames.length, 4, `${kind} should have 4 animated frames`);
+      assert.ok(palette, `${kind} palette should exist`);
+      const expectedH = frames[0].length;
+      const expectedW = frames[0][0].length;
+      for (const frame of frames) {
+        assert.equal(frame.length, expectedH, `${kind} frame height mismatch`);
+        for (const row of frame) {
+          assert.equal(row.length, expectedW, `${kind} row width mismatch`);
+          for (const ch of row) {
+            if (ch !== '.') {
+              assert.ok(palette[ch], `${kind} missing palette color for '${ch}'`);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('BreadRun car_zombie leaves tireTracks and explodes into persistent car wreck', () => {
+    const state = bread.createState({ level: 2, rng: () => 0.5 });
+    state.status = 'playing';
+    const car = bread.spawnZombie(state, () => 0.5, 'car_zombie');
+    car.x = state.father.x + 80;
+    car.y = state.father.y;
+    car.trackTimer = 0;
+
+    bread.stepGame(state, 0.05, {}, () => 0.5);
+    assert.ok(state.tireTracks.length > 0);
+
+    car.hp = 1;
+    state.bullets.push({
+      x: car.x,
+      y: car.y - 6,
+      vx: 100,
+      vy: 0,
+      damage: 25,
+      isRocket: false,
+      isInsane: false,
+      life: 1,
+    });
+    bread.stepGame(state, 0.016, {}, () => 0.5);
+    assert.equal(state.zombies.length, 0);
+    assert.ok(state.events.includes('car_boom'));
+    assert.ok(state.explosions.length > 0);
+    assert.equal(state.corpses[0].kind, 'car_zombie');
+  });
+
+  it('BreadRun jumper leaps, spitter fires acid projectiles, and boss slams with minions', () => {
+    const state = bread.createState({ level: 3, rng: () => 0.5 });
+    state.status = 'playing';
+
+    /* Jumper leaps when in mid-range */
+    const jumper = bread.spawnZombie(state, () => 0.5, 'jumper');
+    jumper.x = state.father.x + 90;
+    jumper.y = state.father.y;
+    jumper.jumpTimer = 0;
+    bread.stepGame(state, 0.05, {}, () => 0.5);
+    assert.ok(jumper.jumpZ > 0 || jumper.jumpVz > 0);
+
+    /* Spitter shoots toxic projectile that damages Father on impact */
+    state.zombies = [];
+    const hpBeforeSpit = state.father.hp;
+    const spitter = bread.spawnZombie(state, () => 0.5, 'spitter');
+    spitter.x = state.father.x + 80;
+    spitter.y = state.father.y;
+    spitter.spitCooldown = 0;
+    bread.stepGame(state, 0.02, {}, () => 0.5);
+    assert.equal(state.enemyProjectiles.length, 1);
+    assert.ok(state.events.includes('spit'));
+    for (let i = 0; i < 12 && state.enemyProjectiles.length > 0; i += 1) {
+      bread.stepGame(state, 0.05, {}, () => 0.5);
+    }
+    assert.equal(state.enemyProjectiles.length, 0);
+    assert.equal(state.father.hp, hpBeforeSpit - spitter.damage);
+
+    /* Boss ground-slam explodes and summons minions */
+    state.zombies = [];
+    const boss = bread.spawnBoss(state, () => 0.5);
+    assert.equal(boss.kind, 'boss');
+    assert.equal(state.bossSpawned, true);
+    assert.ok(state.events.includes('boss_spawn'));
+    boss.x = state.father.x + 60;
+    boss.slamTimer = 0;
+    bread.stepGame(state, 0.02, {}, () => 0.5);
+    assert.ok(state.events.includes('boss_slam'));
+    assert.ok(state.zombies.length >= 2);
+  });
+
+  it('BreadRun spawnZombie keeps snowman and brute reachable across levels and late routes', () => {
+    const counts = { walker: 0, runner: 0, snowman: 0, brute: 0, jumper: 0, spitter: 0, car_zombie: 0 };
+    for (let i = 0; i < 100; i += 1) {
+      const state = bread.createState({ level: 3, rng: () => i / 100 });
+      state.hasBread = true;
+      const z = bread.spawnZombie(state, () => i / 100);
+      if (z) counts[z.kind] += 1;
+    }
+    for (const [kind, count] of Object.entries(counts)) {
+      assert.ok(count > 0, `level 3 spawnZombie never spawned ${kind}`);
+    }
+  });
 });
