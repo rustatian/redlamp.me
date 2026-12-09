@@ -379,7 +379,9 @@ func checkEnglishNames(t *testing.T, value any) {
 
 // setsWithCardFeedback tracks sets migrated under Epic #401 to strict per-option and wrong-hint validation.
 // Ticket #411 removes this allowlist and enforces strict checks on every learning set.
-var setsWithCardFeedback = map[string]bool{}
+var setsWithCardFeedback = map[string]bool{
+	"complexity": true,
+}
 
 // checkDeckProblems returns consistency problems for a chapter deck. When strict is true, every choice/code card must
 // populate optionExplains and every short card must populate wrongHint.
