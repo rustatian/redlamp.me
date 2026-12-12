@@ -360,7 +360,7 @@ The production infrastructure runs in Google Cloud project `redlamp-me` in `euro
 
 | Area | File | Main resources |
 |---|---|---|
-| Core APIs and artifacts | `infra/terraform/main.tf` | Google APIs, Artifact Registry repository `redlamp` (keeps 10 recent image versions), Secret Manager secret `leetcode-accounts` |
+| Core APIs and artifacts | `infra/terraform/main.tf` | Google APIs, Artifact Registry repository `redlamp` (keeps 3 recent image versions and deletes older images after 24 hours), Secret Manager secret `leetcode-accounts` |
 | Network | `infra/terraform/network.tf` | Custom VPC `redlamp-vpc`, Direct VPC Egress subnet `redlamp-run` (`10.10.0.0/26`), Private Service Access `/24` peering for Cloud SQL |
 | Database | `infra/terraform/database.tf` | Cloud SQL instance `redlamp-pg18` (`POSTGRES_18`, `db-f1-micro`, `ENTERPRISE`, Private IP only, `ENCRYPTED_ONLY` TLS, `cloudsql.iam_authentication = on`, deletion protection, 35 daily backups, 7-day PITR), IAM DB users `redlamp-migrate@redlamp-me.iam` and `redlamp-api@redlamp-me.iam` |
 | IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, and `redlamp-deploy`, scoped IAM bindings, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
