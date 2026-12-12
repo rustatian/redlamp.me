@@ -170,7 +170,11 @@ func (t Task) Label() string {
 
 // Tasks returns the problems of all chapters.
 func (s LearningSet) Tasks() []Task {
-	var tasks []Task
+	total := 0
+	for _, chapter := range s.Chapters {
+		total += len(chapter.Tasks)
+	}
+	tasks := make([]Task, 0, total)
 	for _, chapter := range s.Chapters {
 		tasks = append(tasks, chapter.Tasks...)
 	}

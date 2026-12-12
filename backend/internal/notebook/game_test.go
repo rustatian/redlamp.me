@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -126,15 +125,6 @@ func gameRecalls(count int) []gameReview {
 	return reviews
 }
 
-// gameTaskSlug is taskSlug(): the problem slug of the URL of a set task.
-func gameTaskSlug(task sets.Task) string {
-	parts := strings.Split(strings.Trim(strings.TrimPrefix(task.URL, "https://"), "/"), "/")
-	if parts[0] == "codeforces.com" {
-		return "cf-" + parts[3] + "-" + strings.ToLower(parts[4])
-	}
-	return parts[2]
-}
-
 // gameSetProblems is an accepted problem for each task of the named sets, in the order of sets, without the task with the slug skip.
 func gameSetProblems(content []sets.LearningSet, skip string, slugs ...string) []gameSpec {
 	var specs []gameSpec
@@ -144,7 +134,7 @@ func gameSetProblems(content []sets.LearningSet, skip string, slugs ...string) [
 		}
 		for _, chapter := range set.Chapters {
 			for _, task := range chapter.Tasks {
-				if slug := gameTaskSlug(task); slug != skip {
+				if slug := task.Slug(); slug != skip {
 					specs = append(specs, gameSpec{difficulty: task.Difficulty, slug: slug, attempts: gameAccepted("with_help")})
 				}
 			}

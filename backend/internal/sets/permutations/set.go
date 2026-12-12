@@ -19,10 +19,6 @@ var lesson3 string
 //go:embed chapter4.html
 var lesson4 string
 
-func number(value int64) *int64 { return &value }
-
-func text(value string) *string { return &value }
-
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "permutations-and-combinations",
@@ -69,7 +65,7 @@ var Set = sets.LearningSet{
 1??7
 ?5?
 9??99
-`, Expected: text(`90
+`, Expected: new(`90
 9
 0
 1
@@ -80,25 +76,25 @@ var Set = sets.LearningSet{
 `)},
 						{Input: `1
 ?????
-`, Expected: text(`90000
+`, Expected: new(`90000
 `)},
 						{Input: `3
 ?0
 0?
 10000
-`, Expected: text(`9
+`, Expected: new(`9
 0
 1
 `)},
 						{Input: `2
 ?
 00
-`, Expected: text(`9
+`, Expected: new(`9
 0
 `)},
 						{Input: `1
 5
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 					}},
 				},
@@ -120,18 +116,18 @@ var Set = sets.LearningSet{
 0 1 2 4 5 6 8 9
 1
 8
-`, Expected: text(`6
+`, Expected: new(`6
 216
 `)},
 						{Input: `1
 7
 0 1 2 3 4 5 6
-`, Expected: text(`18
+`, Expected: new(`18
 `)},
 						{Input: `1
 2
 0 9
-`, Expected: text(`168
+`, Expected: new(`168
 `)},
 						{Input: `3
 4
@@ -140,14 +136,14 @@ var Set = sets.LearningSet{
 0 2 4 6 8
 6
 0 1 2 3 4 5
-`, Expected: text(`90
+`, Expected: new(`90
 60
 36
 `)},
 						{Input: `1
 8
 2 3 4 5 6 7 8 9
-`, Expected: text(`6
+`, Expected: new(`6
 `)},
 					}},
 				},
@@ -170,33 +166,33 @@ C..C
 .CC
 C..
 C.C
-`, Expected: text(`4
+`, Expected: new(`4
 `)},
 						{Input: `4
 CC..
 C..C
 .CC.
 .CC.
-`, Expected: text(`9
+`, Expected: new(`9
 `)},
 						{Input: `1
 .
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `1
 C
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `3
 CCC
 CCC
 CCC
-`, Expected: text(`18
+`, Expected: new(`18
 `)},
 						{Input: `2
 C.
 .C
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 					}},
 				},
@@ -229,7 +225,7 @@ ba
 bc
 zx
 zy
-`, Expected: text(`1
+`, Expected: new(`1
 2
 25
 26
@@ -239,27 +235,27 @@ zy
 `)},
 						{Input: `1
 za
-`, Expected: text(`626
+`, Expected: new(`626
 `)},
 						{Input: `2
 yz
 zy
-`, Expected: text(`625
+`, Expected: new(`625
 650
 `)},
 						{Input: `1
 mn
-`, Expected: text(`313
+`, Expected: new(`313
 `)},
 						{Input: `1
 nm
-`, Expected: text(`338
+`, Expected: new(`338
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/number-of-good-pairs/",
-					Number:     number(1512),
+					Number:     new(int64(1512)),
 					Title:      "Number of Good Pairs",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Hash Table", "Combinations"},
@@ -271,12 +267,12 @@ nm
 <strong>Пояснение:</strong> Каждая пара в этом Array хорошая.</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,2,3]
 <strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 100</code></li><li><code>1 ≤ nums[i] ≤ 100</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "numIdenticalPairs"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,1,1,3]]", Expected: text("4")},
-						{Input: "[[1,1,1,1]]", Expected: text("6")},
-						{Input: "[[1,2,3]]", Expected: text("0")},
-						{Input: "[[7]]", Expected: text("0")},
-						{Input: "[[100,100,1,100,1]]", Expected: text("4")},
-						{Input: "[[2,2,2,2,2,2,2,2,2,2]]", Expected: text("45")},
+						{Input: "[[1,2,3,1,1,3]]", Expected: new("4")},
+						{Input: "[[1,1,1,1]]", Expected: new("6")},
+						{Input: "[[1,2,3]]", Expected: new("0")},
+						{Input: "[[7]]", Expected: new("0")},
+						{Input: "[[100,100,1,100,1]]", Expected: new("4")},
+						{Input: "[[2,2,2,2,2,2,2,2,2,2]]", Expected: new("45")},
 					}},
 				},
 			},
@@ -447,7 +443,7 @@ print(count)`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/letter-case-permutation/",
-					Number:     number(784),
+					Number:     new(int64(784)),
 					Title:      "Letter Case Permutation",
 					Difficulty: "medium",
 					Topics:     []string{"String", "Backtracking"},
@@ -456,16 +452,16 @@ print(count)`,
 <strong>Выход:</strong> ["a1b2","a1B2","A1b2","A1B2"]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> s = "3z4"
 <strong>Выход:</strong> ["3z4","3Z4"]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ s.length ≤ 12</code></li><li><code>s</code> состоит из строчных английских букв, заглавных английских букв и цифр</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "letterCasePermutation", Order: "any"}, Cases: []sets.TestCase{
-						{Input: `["a1b2"]`, Expected: text(`["A1B2","A1b2","a1B2","a1b2"]`)},
-						{Input: `["3z4"]`, Expected: text(`["3Z4","3z4"]`)},
-						{Input: `["12345"]`, Expected: text(`["12345"]`)},
-						{Input: `["C"]`, Expected: text(`["C","c"]`)},
-						{Input: `["aB"]`, Expected: text(`["AB","Ab","aB","ab"]`)},
+						{Input: `["a1b2"]`, Expected: new(`["A1B2","A1b2","a1B2","a1b2"]`)},
+						{Input: `["3z4"]`, Expected: new(`["3Z4","3z4"]`)},
+						{Input: `["12345"]`, Expected: new(`["12345"]`)},
+						{Input: `["C"]`, Expected: new(`["C","c"]`)},
+						{Input: `["aB"]`, Expected: new(`["AB","Ab","aB","ab"]`)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/subsets/",
-					Number:     number(78),
+					Number:     new(int64(78)),
 					Title:      "Subsets",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Backtracking"},
@@ -474,16 +470,16 @@ print(count)`,
 <strong>Выход:</strong> [[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3]]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [0]
 <strong>Выход:</strong> [[],[0]]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10</code></li><li><code>-10 ≤ nums[i] ≤ 10</code></li><li>все числа в <code>nums</code> разные</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "subsets", Order: "any-nested"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3]]", Expected: text("[[],[1],[1,2],[1,2,3],[1,3],[2],[2,3],[3]]")},
-						{Input: "[[0]]", Expected: text("[[],[0]]")},
-						{Input: "[[-1,5]]", Expected: text("[[],[-1],[-1,5],[5]]")},
-						{Input: "[[4,-2,0]]", Expected: text("[[],[-2],[-2,0],[-2,0,4],[-2,4],[0],[0,4],[4]]")},
-						{Input: "[[1,2,3,4]]", Expected: text("[[],[1],[1,2],[1,2,3],[1,2,3,4],[1,2,4],[1,3],[1,3,4],[1,4],[2],[2,3],[2,3,4],[2,4],[3],[3,4],[4]]")},
+						{Input: "[[1,2,3]]", Expected: new("[[],[1],[1,2],[1,2,3],[1,3],[2],[2,3],[3]]")},
+						{Input: "[[0]]", Expected: new("[[],[0]]")},
+						{Input: "[[-1,5]]", Expected: new("[[],[-1],[-1,5],[5]]")},
+						{Input: "[[4,-2,0]]", Expected: new("[[],[-2],[-2,0],[-2,0,4],[-2,4],[0],[0,4],[4]]")},
+						{Input: "[[1,2,3,4]]", Expected: new("[[],[1],[1,2],[1,2,3],[1,2,3,4],[1,2,4],[1,3],[1,3,4],[1,4],[2],[2,3],[2,3,4],[2,4],[3],[3,4],[4]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/permutations/",
-					Number:     number(46),
+					Number:     new(int64(46)),
 					Title:      "Permutations",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Backtracking"},
@@ -493,16 +489,16 @@ print(count)`,
 <strong>Выход:</strong> [[0,1],[1,0]]</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1]
 <strong>Выход:</strong> [[1]]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 6</code></li><li><code>-10 ≤ nums[i] ≤ 10</code></li><li>все числа в <code>nums</code> разные</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "permute", Order: "any"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3]]", Expected: text("[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]")},
-						{Input: "[[0,1]]", Expected: text("[[0,1],[1,0]]")},
-						{Input: "[[1]]", Expected: text("[[1]]")},
-						{Input: "[[-10,10]]", Expected: text("[[-10,10],[10,-10]]")},
-						{Input: "[[5,-3,0]]", Expected: text("[[-3,0,5],[-3,5,0],[0,-3,5],[0,5,-3],[5,-3,0],[5,0,-3]]")},
+						{Input: "[[1,2,3]]", Expected: new("[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]")},
+						{Input: "[[0,1]]", Expected: new("[[0,1],[1,0]]")},
+						{Input: "[[1]]", Expected: new("[[1]]")},
+						{Input: "[[-10,10]]", Expected: new("[[-10,10],[10,-10]]")},
+						{Input: "[[5,-3,0]]", Expected: new("[[-3,0,5],[-3,5,0],[0,-3,5],[0,5,-3],[5,-3,0],[5,0,-3]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/combinations/",
-					Number:     number(77),
+					Number:     new(int64(77)),
 					Title:      "Combinations",
 					Difficulty: "medium",
 					Topics:     []string{"Backtracking"},
@@ -514,16 +510,16 @@ print(count)`,
 <strong>Выход:</strong> [[1]]
 <strong>Пояснение:</strong> Combinations для 1 числа по 1 дают один набор.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 20</code></li><li><code>1 ≤ k ≤ n</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "combine", Order: "any-nested"}, Cases: []sets.TestCase{
-						{Input: "[4,2]", Expected: text("[[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]")},
-						{Input: "[1,1]", Expected: text("[[1]]")},
-						{Input: "[3,3]", Expected: text("[[1,2,3]]")},
-						{Input: "[3,1]", Expected: text("[[1],[2],[3]]")},
-						{Input: "[5,3]", Expected: text("[[1,2,3],[1,2,4],[1,2,5],[1,3,4],[1,3,5],[1,4,5],[2,3,4],[2,3,5],[2,4,5],[3,4,5]]")},
+						{Input: "[4,2]", Expected: new("[[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]")},
+						{Input: "[1,1]", Expected: new("[[1]]")},
+						{Input: "[3,3]", Expected: new("[[1,2,3]]")},
+						{Input: "[3,1]", Expected: new("[[1],[2],[3]]")},
+						{Input: "[5,3]", Expected: new("[[1,2,3],[1,2,4],[1,2,5],[1,3,4],[1,3,5],[1,4,5],[2,3,4],[2,3,5],[2,4,5],[3,4,5]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/letter-combinations-of-a-phone-number/",
-					Number:     number(17),
+					Number:     new(int64(17)),
 					Title:      "Letter Combinations of a Phone Number",
 					Difficulty: "medium",
 					Topics:     []string{"String", "Backtracking"},
@@ -532,11 +528,11 @@ print(count)`,
 <strong>Выход:</strong> ["ad","ae","af","bd","be","bf","cd","ce","cf"]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> digits = "2"
 <strong>Выход:</strong> ["a","b","c"]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ digits.length ≤ 4</code></li><li><code>digits[i]</code> это цифра из диапазона <code>['2', '9']</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "letterCombinations", Order: "any"}, Cases: []sets.TestCase{
-						{Input: `["23"]`, Expected: text(`["ad","ae","af","bd","be","bf","cd","ce","cf"]`)},
-						{Input: `["2"]`, Expected: text(`["a","b","c"]`)},
-						{Input: `["7"]`, Expected: text(`["p","q","r","s"]`)},
-						{Input: `["22"]`, Expected: text(`["aa","ab","ac","ba","bb","bc","ca","cb","cc"]`)},
-						{Input: `["79"]`, Expected: text(`["pw","px","py","pz","qw","qx","qy","qz","rw","rx","ry","rz","sw","sx","sy","sz"]`)},
+						{Input: `["23"]`, Expected: new(`["ad","ae","af","bd","be","bf","cd","ce","cf"]`)},
+						{Input: `["2"]`, Expected: new(`["a","b","c"]`)},
+						{Input: `["7"]`, Expected: new(`["p","q","r","s"]`)},
+						{Input: `["22"]`, Expected: new(`["aa","ab","ac","ba","bb","bc","ca","cb","cc"]`)},
+						{Input: `["79"]`, Expected: new(`["pw","px","py","pz","qw","qx","qy","qz","rw","rx","ry","rz","sw","sx","sy","sz"]`)},
 					}},
 				},
 			},
@@ -808,7 +804,7 @@ dfs(0, [])`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/subsets-ii/",
-					Number:     number(90),
+					Number:     new(int64(90)),
 					Title:      "Subsets II",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Backtracking", "Sorting"},
@@ -817,16 +813,16 @@ dfs(0, [])`,
 <strong>Выход:</strong> [[],[1],[1,2],[1,2,2],[2],[2,2]]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [0]
 <strong>Выход:</strong> [[],[0]]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10</code></li><li><code>-10 ≤ nums[i] ≤ 10</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "subsetsWithDup", Order: "any-nested"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,2]]", Expected: text("[[],[1],[1,2],[1,2,2],[2],[2,2]]")},
-						{Input: "[[0]]", Expected: text("[[],[0]]")},
-						{Input: "[[2,2,2]]", Expected: text("[[],[2],[2,2],[2,2,2]]")},
-						{Input: "[[4,4,4,1,4]]", Expected: text("[[],[1],[1,4],[1,4,4],[1,4,4,4],[1,4,4,4,4],[4],[4,4],[4,4,4],[4,4,4,4]]")},
-						{Input: "[[-1,1,-1]]", Expected: text("[[],[-1],[-1,-1],[-1,-1,1],[-1,1],[1]]")},
+						{Input: "[[1,2,2]]", Expected: new("[[],[1],[1,2],[1,2,2],[2],[2,2]]")},
+						{Input: "[[0]]", Expected: new("[[],[0]]")},
+						{Input: "[[2,2,2]]", Expected: new("[[],[2],[2,2],[2,2,2]]")},
+						{Input: "[[4,4,4,1,4]]", Expected: new("[[],[1],[1,4],[1,4,4],[1,4,4,4],[1,4,4,4,4],[4],[4,4],[4,4,4],[4,4,4,4]]")},
+						{Input: "[[-1,1,-1]]", Expected: new("[[],[-1],[-1,-1],[-1,-1,1],[-1,1],[1]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/permutations-ii/",
-					Number:     number(47),
+					Number:     new(int64(47)),
 					Title:      "Permutations II",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Backtracking", "Sorting"},
@@ -835,16 +831,16 @@ dfs(0, [])`,
 <strong>Выход:</strong> [[1,1,2],[1,2,1],[2,1,1]]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,2,3]
 <strong>Выход:</strong> [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 8</code></li><li><code>-10 ≤ nums[i] ≤ 10</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "permuteUnique", Order: "any"}, Cases: []sets.TestCase{
-						{Input: "[[1,1,2]]", Expected: text("[[1,1,2],[1,2,1],[2,1,1]]")},
-						{Input: "[[1,2,3]]", Expected: text("[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]")},
-						{Input: "[[0]]", Expected: text("[[0]]")},
-						{Input: "[[2,2,2]]", Expected: text("[[2,2,2]]")},
-						{Input: "[[-1,-1,3,3]]", Expected: text("[[-1,-1,3,3],[-1,3,-1,3],[-1,3,3,-1],[3,-1,-1,3],[3,-1,3,-1],[3,3,-1,-1]]")},
+						{Input: "[[1,1,2]]", Expected: new("[[1,1,2],[1,2,1],[2,1,1]]")},
+						{Input: "[[1,2,3]]", Expected: new("[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]")},
+						{Input: "[[0]]", Expected: new("[[0]]")},
+						{Input: "[[2,2,2]]", Expected: new("[[2,2,2]]")},
+						{Input: "[[-1,-1,3,3]]", Expected: new("[[-1,-1,3,3],[-1,3,-1,3],[-1,3,3,-1],[3,-1,-1,3],[3,-1,3,-1],[3,3,-1,-1]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/combination-sum/",
-					Number:     number(39),
+					Number:     new(int64(39)),
 					Title:      "Combination Sum",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Backtracking"},
@@ -858,16 +854,16 @@ dfs(0, [])`,
 <strong>Выход:</strong> [[2,2,2,2],[2,3,3],[3,5]]</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> candidates = [2], target = 1
 <strong>Выход:</strong> []</pre><h3>Ограничения</h3><ul><li><code>1 ≤ candidates.length ≤ 30</code></li><li><code>2 ≤ candidates[i] ≤ 40</code></li><li>все элементы <code>candidates</code> разные</li><li><code>1 ≤ target ≤ 40</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "combinationSum", Order: "any-nested"}, Cases: []sets.TestCase{
-						{Input: "[[2,3,6,7],7]", Expected: text("[[2,2,3],[7]]")},
-						{Input: "[[2,3,5],8]", Expected: text("[[2,2,2,2],[2,3,3],[3,5]]")},
-						{Input: "[[2],1]", Expected: text("[]")},
-						{Input: "[[8,7,4,3],11]", Expected: text("[[3,4,4],[3,8],[4,7]]")},
-						{Input: "[[5],15]", Expected: text("[[5,5,5]]")},
+						{Input: "[[2,3,6,7],7]", Expected: new("[[2,2,3],[7]]")},
+						{Input: "[[2,3,5],8]", Expected: new("[[2,2,2,2],[2,3,3],[3,5]]")},
+						{Input: "[[2],1]", Expected: new("[]")},
+						{Input: "[[8,7,4,3],11]", Expected: new("[[3,4,4],[3,8],[4,7]]")},
+						{Input: "[[5],15]", Expected: new("[[5,5,5]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/generate-parentheses/",
-					Number:     number(22),
+					Number:     new(int64(22)),
 					Title:      "Generate Parentheses",
 					Difficulty: "medium",
 					Topics:     []string{"String", "Backtracking"},
@@ -876,10 +872,10 @@ dfs(0, [])`,
 <strong>Выход:</strong> ["((()))","(()())","(())()","()(())","()()()"]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> n = 1
 <strong>Выход:</strong> ["()"]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 8</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "generateParenthesis", Order: "any"}, Cases: []sets.TestCase{
-						{Input: "[3]", Expected: text(`["((()))","(()())","(())()","()(())","()()()"]`)},
-						{Input: "[1]", Expected: text(`["()"]`)},
-						{Input: "[2]", Expected: text(`["(())","()()"]`)},
-						{Input: "[4]", Expected: text(`["(((())))","((()()))","((())())","((()))()","(()(()))","(()()())","(()())()","(())(())","(())()()","()((()))","()(()())","()(())()","()()(())","()()()()"]`)},
+						{Input: "[3]", Expected: new(`["((()))","(()())","(())()","()(())","()()()"]`)},
+						{Input: "[1]", Expected: new(`["()"]`)},
+						{Input: "[2]", Expected: new(`["(())","()()"]`)},
+						{Input: "[4]", Expected: new(`["(((())))","((()()))","((())())","((()))()","(()(()))","(()()())","(()())()","(())(())","(())()()","()((()))","()(()())","()(())()","()()(())","()()()()"]`)},
 					}},
 				},
 				{
@@ -903,23 +899,23 @@ dfs(0, [])`,
 10
 20
 30
-`, Expected: text(`YES
+`, Expected: new(`YES
 `)},
 						{Input: `3
 10
 10
 10
-`, Expected: text(`NO
+`, Expected: new(`NO
 `)},
 						{Input: `3
 120
 120
 120
-`, Expected: text(`YES
+`, Expected: new(`YES
 `)},
 						{Input: `1
 180
-`, Expected: text(`NO
+`, Expected: new(`NO
 `)},
 						{Input: `15
 24
@@ -937,7 +933,7 @@ dfs(0, [])`,
 24
 24
 24
-`, Expected: text(`YES
+`, Expected: new(`YES
 `)},
 						{Input: `15
 1
@@ -955,7 +951,7 @@ dfs(0, [])`,
 1
 1
 1
-`, Expected: text(`NO
+`, Expected: new(`NO
 `)},
 					}},
 				},
@@ -1155,7 +1151,7 @@ dfs(0, 7, [])`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/next-permutation/",
-					Number:     number(31),
+					Number:     new(int64(31)),
 					Title:      "Next Permutation",
 					Difficulty: "medium",
 					Topics:     []string{"Permutations", "Lexicographic Order"},
@@ -1165,17 +1161,17 @@ dfs(0, 7, [])`,
 <strong>Выход:</strong> [1,2,3]</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,1,5]
 <strong>Выход:</strong> [1,5,1]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 100</code></li><li><code>0 ≤ nums[i] ≤ 100</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "nextPermutation", Check: "arg0"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3]]", Expected: text("[1,3,2]")},
-						{Input: "[[3,2,1]]", Expected: text("[1,2,3]")},
-						{Input: "[[1,1,5]]", Expected: text("[1,5,1]")},
-						{Input: "[[7]]", Expected: text("[7]")},
-						{Input: "[[1,5,1]]", Expected: text("[5,1,1]")},
-						{Input: "[[2,2,0,4,3,1]]", Expected: text("[2,2,1,0,3,4]")},
+						{Input: "[[1,2,3]]", Expected: new("[1,3,2]")},
+						{Input: "[[3,2,1]]", Expected: new("[1,2,3]")},
+						{Input: "[[1,1,5]]", Expected: new("[1,5,1]")},
+						{Input: "[[7]]", Expected: new("[7]")},
+						{Input: "[[1,5,1]]", Expected: new("[5,1,1]")},
+						{Input: "[[2,2,0,4,3,1]]", Expected: new("[2,2,1,0,3,4]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/unique-paths/",
-					Number:     number(62),
+					Number:     new(int64(62)),
 					Title:      "Unique Paths",
 					Difficulty: "medium",
 					Topics:     []string{"Combinations", "Dynamic Programming"},
@@ -1188,17 +1184,17 @@ dfs(0, 7, [])`,
 2. Вниз -&gt; Вниз -&gt; Вправо
 3. Вниз -&gt; Вправо -&gt; Вниз</pre><h3>Ограничения</h3><ul><li><code>1 ≤ m, n ≤ 100</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "uniquePaths"}, Cases: []sets.TestCase{
-						{Input: "[3,7]", Expected: text("28")},
-						{Input: "[3,2]", Expected: text("3")},
-						{Input: "[1,1]", Expected: text("1")},
-						{Input: "[1,100]", Expected: text("1")},
-						{Input: "[10,10]", Expected: text("48620")},
-						{Input: "[23,12]", Expected: text("193536720")},
+						{Input: "[3,7]", Expected: new("28")},
+						{Input: "[3,2]", Expected: new("3")},
+						{Input: "[1,1]", Expected: new("1")},
+						{Input: "[1,100]", Expected: new("1")},
+						{Input: "[10,10]", Expected: new("48620")},
+						{Input: "[23,12]", Expected: new("193536720")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/permutation-sequence/",
-					Number:     number(60),
+					Number:     new(int64(60)),
 					Title:      "Permutation Sequence",
 					Difficulty: "hard",
 					Topics:     []string{"Permutations", "Factorial"},
@@ -1208,17 +1204,17 @@ dfs(0, 7, [])`,
 <strong>Выход:</strong> "2314"</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> n = 3, k = 1
 <strong>Выход:</strong> "123"</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 9</code></li><li><code>1 ≤ k ≤ n!</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "getPermutation"}, Cases: []sets.TestCase{
-						{Input: "[3,3]", Expected: text(`"213"`)},
-						{Input: "[4,9]", Expected: text(`"2314"`)},
-						{Input: "[3,1]", Expected: text(`"123"`)},
-						{Input: "[1,1]", Expected: text(`"1"`)},
-						{Input: "[3,6]", Expected: text(`"321"`)},
-						{Input: "[9,362880]", Expected: text(`"987654321"`)},
+						{Input: "[3,3]", Expected: new(`"213"`)},
+						{Input: "[4,9]", Expected: new(`"2314"`)},
+						{Input: "[3,1]", Expected: new(`"123"`)},
+						{Input: "[1,1]", Expected: new(`"1"`)},
+						{Input: "[3,6]", Expected: new(`"321"`)},
+						{Input: "[9,362880]", Expected: new(`"987654321"`)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/n-queens/",
-					Number:     number(51),
+					Number:     new(int64(51)),
 					Title:      "N-Queens",
 					Difficulty: "hard",
 					Topics:     []string{"Backtracking", "Pruning"},
@@ -1232,12 +1228,12 @@ Q...   ...Q
 ..Q.   .Q..</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> n = 1
 <strong>Выход:</strong> [["Q"]]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 9</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "solveNQueens", Order: "any"}, Cases: []sets.TestCase{
-						{Input: "[4]", Expected: text(`[["..Q.","Q...","...Q",".Q.."],[".Q..","...Q","Q...","..Q."]]`)},
-						{Input: "[1]", Expected: text(`[["Q"]]`)},
-						{Input: "[2]", Expected: text("[]")},
-						{Input: "[3]", Expected: text("[]")},
-						{Input: "[5]", Expected: text(`[["....Q","..Q..","Q....","...Q.",".Q..."],["....Q",".Q...","...Q.","Q....","..Q.."],["...Q.",".Q...","....Q","..Q..","Q...."],["...Q.","Q....","..Q..","....Q",".Q..."],["..Q..","....Q",".Q...","...Q.","Q...."],["..Q..","Q....","...Q.",".Q...","....Q"],[".Q...","....Q","..Q..","Q....","...Q."],[".Q...","...Q.","Q....","..Q..","....Q"],["Q....","...Q.",".Q...","....Q","..Q.."],["Q....","..Q..","....Q",".Q...","...Q."]]`)},
-						{Input: "[6]", Expected: text(`[["....Q.","..Q...","Q.....",".....Q","...Q..",".Q...."],["...Q..","Q.....","....Q.",".Q....",".....Q","..Q..."],["..Q...",".....Q",".Q....","....Q.","Q.....","...Q.."],[".Q....","...Q..",".....Q","Q.....","..Q...","....Q."]]`)},
+						{Input: "[4]", Expected: new(`[["..Q.","Q...","...Q",".Q.."],[".Q..","...Q","Q...","..Q."]]`)},
+						{Input: "[1]", Expected: new(`[["Q"]]`)},
+						{Input: "[2]", Expected: new("[]")},
+						{Input: "[3]", Expected: new("[]")},
+						{Input: "[5]", Expected: new(`[["....Q","..Q..","Q....","...Q.",".Q..."],["....Q",".Q...","...Q.","Q....","..Q.."],["...Q.",".Q...","....Q","..Q..","Q...."],["...Q.","Q....","..Q..","....Q",".Q..."],["..Q..","....Q",".Q...","...Q.","Q...."],["..Q..","Q....","...Q.",".Q...","....Q"],[".Q...","....Q","..Q..","Q....","...Q."],[".Q...","...Q.","Q....","..Q..","....Q"],["Q....","...Q.",".Q...","....Q","..Q.."],["Q....","..Q..","....Q",".Q...","...Q."]]`)},
+						{Input: "[6]", Expected: new(`[["....Q.","..Q...","Q.....",".....Q","...Q..",".Q...."],["...Q..","Q.....","....Q.",".Q....",".....Q","..Q..."],["..Q...",".....Q",".Q....","....Q.","Q.....","...Q.."],[".Q....","...Q..",".....Q","Q.....","..Q...","....Q."]]`)},
 					}},
 				},
 			},

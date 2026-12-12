@@ -3,7 +3,6 @@ package notebook
 import (
 	"encoding/json"
 	"net/http"
-	"reflect"
 	"slices"
 	"strconv"
 	"testing"
@@ -22,7 +21,7 @@ const (
 	setsInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,$3,'{}','',$4,'with_help','now','now')"
 )
 
-// setsSetup returns an empty database, a server with the learning sets of the Worker and the cookie of the student, as beforeEach of test/sets.test.ts.
+// setsSetup returns an empty database, a server with the learning sets, and the cookie of the student.
 func setsSetup(t *testing.T) (*pgxpool.Pool, *Server, string) {
 	t.Helper()
 	pool := database(t)
@@ -49,30 +48,6 @@ func setsFind(t *testing.T, content []sets.LearningSet, slug string) sets.Learni
 		t.Fatalf("the content has no learning set %q", slug)
 	}
 	return content[i]
-}
-
-// setsJSON returns a value in the form of a decoded JSON body: numbers are float64, slices are []any and structs are maps.
-func setsJSON(t *testing.T, value any) any {
-	t.Helper()
-	data, err := json.Marshal(value)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var decoded any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatal(err)
-	}
-	return decoded
-}
-
-// setsEqual fails the test unless got and want have the same JSON form, as toEqual of Vitest.
-func setsEqual(t *testing.T, what string, got, want any) {
-	t.Helper()
-	if got, want := setsJSON(t, got), setsJSON(t, want); !reflect.DeepEqual(got, want) {
-		gotText, _ := json.Marshal(got)
-		wantText, _ := json.Marshal(want)
-		t.Errorf("%s = %s, want %s", what, gotText, wantText)
-	}
 }
 
 // setsDetails is the body of GET /sets/{slug}, with the fields of each chapter as JSON values.
@@ -138,8 +113,8 @@ func TestSetsSummary(t *testing.T) {
 					item = value
 				}
 			}
-			setsEqual(t, "slugs", got, slugs)
-			setsEqual(t, "set summary", item, map[string]any{"slug": set.Slug, "title": set.Title, "group": "Комбинаторика", "summary": set.Summary, "topics": set.Topics, "chapterCount": 4, "taskCount": len(set.Tasks()), "acceptedCount": tt.acceptedCount})
+			equalJSON(t, got, slugs)
+			equalJSON(t, item, map[string]any{"slug": set.Slug, "title": set.Title, "group": "Комбинаторика", "summary": set.Summary, "topics": set.Topics, "chapterCount": 4, "taskCount": len(set.Tasks()), "acceptedCount": tt.acceptedCount})
 		})
 	}
 }
@@ -209,16 +184,23 @@ func TestSetsDetails(t *testing.T) {
 				}
 				gotOutline = append(gotOutline, map[string]any{"number": chapter.Number, "title": chapter.Title, "summary": chapter.Summary, "prerequisites": chapter.Prerequisites, "tasks": slugs})
 			}
-			setsEqual(t, "chapter links", gotLinks, links)
-			setsEqual(t, "chapters", gotOutline, outline)
-			want, _ := setsJSON(t, subsets).(map[string]any)
+			equalJSON(t, gotLinks, links)
+			equalJSON(t, gotOutline, outline)
+			data, err := json.Marshal(subsets)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var want map[string]any
+			if err := json.Unmarshal(data, &want); err != nil {
+				t.Fatal(err)
+			}
 			want["slug"], want["label"], want["problemId"], want["accepted"] = "subsets", "LeetCode 78", problemID, tt.accepted
-			setsEqual(t, "subsets row", row, want)
+			equalJSON(t, row, want)
 			wantState := []string{}
 			if tt.inLibrary {
 				wantState = []string{"subsets"}
 			}
-			setsEqual(t, "rows with a problem or an acceptance", withState, wantState)
+			equalJSON(t, withState, wantState)
 		})
 	}
 }
@@ -269,7 +251,7 @@ func TestSetsChapterQuiz(t *testing.T) {
 				nextAt = now.Add(time.Duration(*tt.nextMinutes) * time.Minute).Format("2006-01-02T15:04:05.000Z")
 			}
 			number := strconv.Itoa(tt.chapter)
-			setsEqual(t, "quiz", chapters[tt.chapter-1].Quiz, map[string]any{
+			equalJSON(t, chapters[tt.chapter-1].Quiz, map[string]any{
 				"slug": set.Slug + "-" + number, "title": set.Title + ", глава " + number,
 				"chapter":   map[string]any{"set": set.Slug, "setTitle": set.Title, "number": tt.chapter, "title": set.Chapters[tt.chapter-1].Title},
 				"cardCount": tt.cardCount, "best": tt.best, "bestTotal": tt.bestTotal,
@@ -319,7 +301,7 @@ func TestSetsLesson(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			setsEqual(t, "lesson", decode[any](t, w), tt.body)
+			equalJSON(t, decode[any](t, w), tt.body)
 		})
 	}
 }
@@ -385,7 +367,7 @@ func TestSetsLinks(t *testing.T) {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.expected, w.Body.String())
 			}
 			linked := decode[map[string]any](t, request(t, s, "/problems/"+problemID+"/sets", http.MethodGet, nil, student))
-			setsEqual(t, "linked sets", linked["sets"], tt.linked)
+			equalJSON(t, linked["sets"], tt.linked)
 		})
 	}
 }
@@ -408,7 +390,7 @@ func TestSetsChapters(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			setsEqual(t, "body", decode[any](t, w), map[string]any{"chapters": tt.chapters, "sets": []any{}})
+			equalJSON(t, decode[any](t, w), map[string]any{"chapters": tt.chapters, "sets": []any{}})
 		})
 	}
 }

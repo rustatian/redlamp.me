@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -70,7 +71,7 @@ func loginAs(t *testing.T, s *Server, role string) string {
 // exec runs one SQL statement with PostgreSQL placeholders ($1, $2, ...) on the test database.
 func exec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 	t.Helper()
-	if _, err := pool.Exec(context.Background(), sql, args...); err != nil {
+	if _, err := pool.Exec(t.Context(), sql, args...); err != nil {
 		t.Fatalf("%s: %v", sql, err)
 	}
 }
@@ -79,7 +80,7 @@ func exec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 func queryValue[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
 	t.Helper()
 	var value T
-	if err := pool.QueryRow(context.Background(), sql, args...).Scan(&value); err != nil {
+	if err := pool.QueryRow(t.Context(), sql, args...).Scan(&value); err != nil {
 		t.Fatalf("%s: %v", sql, err)
 	}
 	return value
@@ -151,7 +152,7 @@ func addProblem(t *testing.T, s *Server, cookie string, body any) string {
 // Each request must wait for that lock. When all of them wait, the transaction rolls back and the requests continue.
 func race(t *testing.T, pool *pgxpool.Pool, hold string, args []any, requests ...func() *httptest.ResponseRecorder) []*httptest.ResponseRecorder {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -195,7 +196,28 @@ func rowMap(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) map[strin
 	return values[0]
 }
 
-// goldenSets returns the learning sets of the Worker, as the content of a test server.
+// equalJSON fails the test unless got and want have the same JSON value.
+func equalJSON(t *testing.T, got, want any) {
+	t.Helper()
+	normal := func(value any) (any, string) {
+		text, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var decoded any
+		if err := json.Unmarshal(text, &decoded); err != nil {
+			t.Fatal(err)
+		}
+		return decoded, string(text)
+	}
+	gotValue, gotText := normal(got)
+	wantValue, wantText := normal(want)
+	if !reflect.DeepEqual(gotValue, wantValue) {
+		t.Errorf("value = %s, want %s", gotText, wantText)
+	}
+}
+
+// goldenSets returns an isolated copy of the learning sets as the content of a test server.
 func goldenSets(t *testing.T) []sets.LearningSet {
 	t.Helper()
 	return settest.Golden(t)

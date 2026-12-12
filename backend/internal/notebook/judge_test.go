@@ -1,7 +1,6 @@
 package notebook
 
 import (
-	"context"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -68,7 +67,7 @@ func TestJudgeVerdict(t *testing.T) {
 			if err != nil {
 				t.Fatalf("judge: %v", err)
 			}
-			reviewsEqualJSON(t, got, tt.want)
+			equalJSON(t, got, tt.want)
 		})
 	}
 }
@@ -80,7 +79,7 @@ func TestJudgeHiddenAnswerAboveOwnTestLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("judge: %v", err)
 	}
-	reviewsEqualJSON(t, got, map[string]any{"verdict": "accepted", "failed": nil})
+	equalJSON(t, got, map[string]any{"verdict": "accepted", "failed": nil})
 }
 
 func TestJudgeReferencePanic(t *testing.T) {
@@ -158,7 +157,7 @@ func TestJudgeExpectedOf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reviewsEqualJSON(t, expectedOf(tt.reference, tt.input), tt.want)
+			equalJSON(t, expectedOf(tt.reference, tt.input), tt.want)
 		})
 	}
 }
@@ -179,7 +178,7 @@ func judgeTestGenerator(random func() float64) []string {
 // judgeAnswers are the right outputs for seed 1. With seed 1 the last input is [[0, 628], 628].
 var judgeAnswers = []map[string]any{{"value": "[1, 2]"}, {"value": "[1, 3]"}, {"value": "[1, 2]"}}
 
-// judgeContent is the mock of contentOf in beforeEach: the learning sets of the Worker, and Two Sum II with its reference and the test generator.
+// judgeContent provides the learning sets and Two Sum II with its reference and test generator.
 func judgeContent(t *testing.T) Config {
 	t.Helper()
 	return Config{Sets: goldenSets(t), References: map[string]sets.Reference{judgeTwoSumII: content.References[judgeTwoSumII]}, Generators: map[string]sets.Generator{judgeTwoSumII: judgeTestGenerator}}
@@ -239,10 +238,10 @@ func judgeWantError(t *testing.T, w *httptest.ResponseRecorder, status int, code
 	}
 }
 
-// judgeFirstRow returns the first row of a query as a map from the column name to the value, or nil for no rows, as first() of D1.
+// judgeFirstRow returns the first row of a query as a map from the column name to the value, or nil for no rows.
 func judgeFirstRow(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) map[string]any {
 	t.Helper()
-	rows, err := pool.Query(context.Background(), sql, args...)
+	rows, err := pool.Query(t.Context(), sql, args...)
 	if err != nil {
 		t.Fatalf("%s: %v", sql, err)
 	}
@@ -323,7 +322,7 @@ func TestJudgeOutputs(t *testing.T) {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.wantStatus, w.Body.String())
 			}
 			problemsMatchBody(t, decode[any](t, w), tt.wantBody)
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT state,acceptance FROM attempts"), map[string]any{"state": "draft", "acceptance": "not_submitted"})
+			equalJSON(t, judgeFirstRow(t, f.pool, "SELECT state,acceptance FROM attempts"), map[string]any{"state": "draft", "acceptance": "not_submitted"})
 		})
 	}
 }
@@ -423,12 +422,12 @@ func TestJudgeDisclosure(t *testing.T) {
 				exec(t, f.pool, testsInsertProblem, id, slug)
 			}
 			disclosure := request(t, f.s, "/problems/"+id+"/tests/expected", http.MethodPost, map[string]any{"inputs": []string{"2"}}, loginAs(t, f.s, tt.role))
-			reviewsEqualJSON(t, decode[any](t, disclosure), map[string]any{"expected": tt.wantExpected})
+			equalJSON(t, decode[any](t, disclosure), map[string]any{"expected": tt.wantExpected})
 			outputs := []map[string]any{{"value": "2\n"}, {"value": "4\n"}}
 			judgeWantError(t, judgePostOutputs(t, f, first, outputs, f.student), http.StatusConflict, "stale_seed")
 			judgeWantError(t, judgePostOutputs(t, f, second, outputs, f.student), http.StatusConflict, "stale_seed")
 			fresh := judgeStartSeed(t, f)
-			reviewsEqualJSON(t, decode[any](t, judgePostOutputs(t, f, fresh, outputs, f.student)), map[string]any{"verdict": "accepted", "failed": nil})
+			equalJSON(t, decode[any](t, judgePostOutputs(t, f, fresh, outputs, f.student)), map[string]any{"verdict": "accepted", "failed": nil})
 			judgeWantError(t, judgePostOutputs(t, f, fresh, outputs, f.student), http.StatusConflict, "stale_seed")
 		})
 	}
@@ -485,7 +484,7 @@ func TestJudgeRejectsOutputsOfAChangedDraft(t *testing.T) {
 	w := request(t, f.s, "/problems/"+f.problemID+"/judge", http.MethodPost, map[string]any{"seed": 1, "attemptId": f.attemptID, "version": draft.Version, "outputs": judgeAnswers}, f.student)
 	judgeWantError(t, w, http.StatusConflict, "conflict")
 	problemsMatchBody(t, decode[any](t, request(t, f.s, path, http.MethodGet, nil, f.student)), map[string]any{"state": "draft", "acceptance": "not_submitted", "version": draft.Version + 1, "document": draft.Document})
-	reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": "needs_practice", "progress_version": 1})
+	equalJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": "needs_practice", "progress_version": 1})
 }
 
 func TestJudgeDraftVersion(t *testing.T) {
@@ -539,9 +538,9 @@ func TestJudgeAccepted(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			reviewsEqualJSON(t, decode[any](t, w), map[string]any{"verdict": "accepted", "failed": nil})
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT state,acceptance,understanding,version FROM attempts"), map[string]any{"state": "saved", "acceptance": "accepted", "understanding": tt.understanding, "version": 2})
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": tt.understanding, "progress_version": 2})
+			equalJSON(t, decode[any](t, w), map[string]any{"verdict": "accepted", "failed": nil})
+			equalJSON(t, judgeFirstRow(t, f.pool, "SELECT state,acceptance,understanding,version FROM attempts"), map[string]any{"state": "saved", "acceptance": "accepted", "understanding": tt.understanding, "version": 2})
+			equalJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": tt.understanding, "progress_version": 2})
 		})
 	}
 }
@@ -570,7 +569,7 @@ func TestJudgeAcceptedOutputsRejected(t *testing.T) {
 			}
 			w := request(t, f.s, "/problems/"+f.problemID+"/judge", http.MethodPost, map[string]any{"seed": 1, "attemptId": attemptID, "version": 1, "outputs": judgeAnswers}, f.student)
 			judgeWantError(t, w, tt.wantStatus, tt.wantCode)
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT acceptance,understanding FROM attempts"), map[string]any{"acceptance": "not_submitted", "understanding": "needs_practice"})
+			equalJSON(t, judgeFirstRow(t, f.pool, "SELECT acceptance,understanding FROM attempts"), map[string]any{"acceptance": "not_submitted", "understanding": "needs_practice"})
 		})
 	}
 }
@@ -599,7 +598,7 @@ func TestJudgeSolved(t *testing.T) {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
 			problemsMatchBody(t, decode[any](t, w), map[string]any{"id": f.attemptID, "state": "saved", "acceptance": "accepted", "understanding": tt.understanding, "version": 2})
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": tt.understanding, "progress_version": 2})
+			equalJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": tt.understanding, "progress_version": 2})
 		})
 	}
 }
@@ -638,7 +637,54 @@ func TestJudgeSolvedRejected(t *testing.T) {
 			}
 			w := request(t, f.s, "/problems/"+f.problemID+"/solved", http.MethodPost, map[string]any{"attemptId": attemptID}, loginAs(t, f.s, tt.role))
 			judgeWantError(t, w, tt.wantStatus, tt.wantCode)
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT acceptance,understanding FROM attempts"), map[string]any{"acceptance": "not_submitted", "understanding": "needs_practice"})
+			equalJSON(t, judgeFirstRow(t, f.pool, "SELECT acceptance,understanding FROM attempts"), map[string]any{"acceptance": "not_submitted", "understanding": "needs_practice"})
+		})
+	}
+}
+
+func TestJudgeUnitsAndHead(t *testing.T) {
+	unitCases := []struct {
+		name  string
+		value string
+		want  int
+	}{
+		{name: "empty", value: "", want: 0},
+		{name: "ASCII", value: "hello", want: 5},
+		{name: "Cyrillic", value: "привет", want: 6},
+		{name: "4-byte emoji surrogate pair", value: "😀", want: 2},
+		{name: "mixed ASCII Cyrillic and emoji", value: "aб😀c", want: 5},
+	}
+	for _, tt := range unitCases {
+		t.Run("units/"+tt.name, func(t *testing.T) {
+			if got := units(tt.value); got != tt.want {
+				t.Errorf("units(%q) = %d, want %d", tt.value, got, tt.want)
+			}
+		})
+	}
+
+	headCases := []struct {
+		name     string
+		value    string
+		limit    int
+		want     string
+		wantLong bool
+	}{
+		{name: "ASCII fits", value: "abc", limit: 3, want: "abc", wantLong: false},
+		{name: "ASCII truncated", value: "abcd", limit: 3, want: "abc", wantLong: true},
+		{name: "Cyrillic fits even when UTF-8 bytes exceed limit", value: "абвгд", limit: 5, want: "абвгд", wantLong: false},
+		{name: "Cyrillic truncated", value: "абвгде", limit: 5, want: "абвгд", wantLong: true},
+		{name: "emoji fits exactly", value: "a😀b", limit: 4, want: "a😀b", wantLong: false},
+		{name: "emoji truncated cleanly after pair", value: "a😀b", limit: 3, want: "a😀", wantLong: true},
+		{name: "emoji split mid-surrogate emits replacement rune", value: "a😀b", limit: 2, want: "a\uFFFD", wantLong: true},
+		{name: "emoji cut before pair", value: "a😀b", limit: 1, want: "a", wantLong: true},
+		{name: "zero limit on multi-byte text", value: "😀", limit: 0, want: "", wantLong: true},
+	}
+	for _, tt := range headCases {
+		t.Run("head/"+tt.name, func(t *testing.T) {
+			got, long := head(tt.value, tt.limit)
+			if got != tt.want || long != tt.wantLong {
+				t.Errorf("head(%q, %d) = (%q, %v), want (%q, %v)", tt.value, tt.limit, got, long, tt.want, tt.wantLong)
+			}
 		})
 	}
 }

@@ -76,25 +76,6 @@ func testsUnreachable(string, string) (json.RawMessage, error) {
 
 func testsNoAnswer(string, string) (json.RawMessage, error) { return nil, context.DeadlineExceeded }
 
-// testsSameJSON reports a difference between the JSON text got and the JSON form of want.
-func testsSameJSON(t *testing.T, got []byte, want any) {
-	t.Helper()
-	text, err := json.Marshal(want)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var gotValue, wantValue any
-	if err := json.Unmarshal(text, &wantValue); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(got, &gotValue); err != nil {
-		t.Fatalf("body %q: %v", got, err)
-	}
-	if !reflect.DeepEqual(gotValue, wantValue) {
-		t.Errorf("body = %s, want %s", got, text)
-	}
-}
-
 // The cases of test/tests.test.ts for GET /problems/{id}/tests.
 // spec and standard are JSON text. own is always empty.
 // subset is expect.arrayContaining: the response has each listed standard case and can have more.
@@ -251,26 +232,22 @@ func TestTestsStandard(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			got := w.Body.Bytes()
+			got := decode[map[string]any](t, w)
 			if tt.subset {
 				var listed []any
 				if err := json.Unmarshal([]byte(tt.standard), &listed); err != nil {
 					t.Fatal(err)
 				}
-				body := decode[map[string]any](t, w)
-				standard, _ := body["standard"].([]any)
+				standard, _ := got["standard"].([]any)
 				for _, item := range listed {
 					if !slices.ContainsFunc(standard, func(value any) bool { return reflect.DeepEqual(value, item) }) {
-						t.Errorf("standard = %v, want the case %v", body["standard"], item)
+						t.Errorf("standard = %v, want the case %v", got["standard"], item)
 					}
 				}
 				// The other fields are compared exactly.
-				body["standard"] = listed
-				if got, err = json.Marshal(body); err != nil {
-					t.Fatal(err)
-				}
+				got["standard"] = listed
 			}
-			testsSameJSON(t, got, map[string]any{"spec": json.RawMessage(tt.spec), "source": tt.source, "standard": json.RawMessage(tt.standard), "own": []any{}, "skeleton": tt.skeleton})
+			equalJSON(t, got, map[string]any{"spec": json.RawMessage(tt.spec), "source": tt.source, "standard": json.RawMessage(tt.standard), "own": []any{}, "skeleton": tt.skeleton})
 			if tt.reply == nil {
 				if len(fake.calls) != 0 {
 					t.Errorf("LeetCode calls = %+v, want none", fake.calls)
@@ -346,7 +323,7 @@ func TestTestsStatement(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			testsSameJSON(t, w.Body.Bytes(), map[string]any{"html": tt.wantHTML, "text": tt.wantText, "editorial": tt.wantEditorial})
+			equalJSON(t, decode[any](t, w), map[string]any{"html": tt.wantHTML, "text": tt.wantText, "editorial": tt.wantEditorial})
 			wantCalls := 0
 			if tt.reply != nil {
 				wantCalls = 1
@@ -619,7 +596,7 @@ func TestTestsRecordRun(t *testing.T) {
 				if createdAt == "" {
 					t.Errorf("body = %s, want createdAt as a string", w.Body.String())
 				}
-				testsSameJSON(t, w.Body.Bytes(), map[string]any{"approachId": testsX, "codeHash": tt.codeHash, "passed": tt.passed, "total": tt.total, "createdAt": createdAt})
+				equalJSON(t, decode[any](t, w), map[string]any{"approachId": testsX, "codeHash": tt.codeHash, "passed": tt.passed, "total": tt.total, "createdAt": createdAt})
 			}
 			if got := queryValue[int](t, pool, "SELECT count(*) FROM test_runs"); got != tt.wantCount {
 				t.Errorf("runs = %d, want %d", got, tt.wantCount)
@@ -714,11 +691,7 @@ func TestTestsLatestRuns(t *testing.T) {
 			slices.SortFunc(got, func(a, b map[string]any) int {
 				return strings.Compare(fmt.Sprint(a["approachId"]), fmt.Sprint(b["approachId"]))
 			})
-			sorted, err := json.Marshal(got)
-			if err != nil {
-				t.Fatal(err)
-			}
-			testsSameJSON(t, sorted, tt.latest)
+			equalJSON(t, got, tt.latest)
 		})
 	}
 }

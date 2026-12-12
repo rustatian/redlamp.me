@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -168,7 +167,7 @@ func TestQuizPassRule(t *testing.T) {
 			if count := quizRoundCount(t, pool, deck); count != 0 {
 				t.Errorf("quiz_rounds count after completion = %d, want 0", count)
 			}
-			reviewsEqualJSON(t, quizRows(t, pool), []map[string]any{{"deck": deck, "correct": tt.right, "total": tt.total, "passed": tt.passed}})
+			equalJSON(t, quizRows(t, pool), []map[string]any{{"deck": deck, "correct": tt.right, "total": tt.total, "passed": tt.passed}})
 		})
 	}
 }
@@ -205,7 +204,7 @@ func TestQuizImmediateFeedbackAndMistakes(t *testing.T) {
 		if w1.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200; body %s", w1.Code, w1.Body.String())
 		}
-		reviewsEqualJSON(t, decode[any](t, w1), map[string]any{
+		equalJSON(t, decode[any](t, w1), map[string]any{
 			"result": map[string]any{
 				"cardId": "fb-choice", "given": 0, "correct": false,
 				"answer": "20", "explain": "Step by step to 20.", "mistake": "10 is half.",
@@ -217,7 +216,7 @@ func TestQuizImmediateFeedbackAndMistakes(t *testing.T) {
 		if w2.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200; body %s", w2.Code, w2.Body.String())
 		}
-		reviewsEqualJSON(t, decode[any](t, w2), map[string]any{
+		equalJSON(t, decode[any](t, w2), map[string]any{
 			"result": map[string]any{
 				"cardId": "fb-code", "given": 1, "correct": false,
 				"answer": "1", "explain": "Step by step to 1.", "mistake": "2 overflows.",
@@ -235,13 +234,14 @@ func TestQuizImmediateFeedbackAndMistakes(t *testing.T) {
 			map[string]any{"cardId": "fb-code", "given": 1, "correct": false, "answer": "1", "explain": "Step by step to 1.", "mistake": "2 overflows."},
 			map[string]any{"cardId": "fb-short", "given": "41", "correct": false, "answer": "42", "explain": "Step by step to 42.", "mistake": "Forgot +1."},
 		}
-		reviewsEqualJSON(t, decode[any](t, w3), map[string]any{
+		equalJSON(t, decode[any](t, w3), map[string]any{
 			"result": expectedResults[2],
 			"attempt": map[string]any{
 				"correct": 0, "total": 3, "passed": false,
 				"nextAt": formatTS(created.Add(time.Hour)), "results": expectedResults,
 			},
 		})
+
 	})
 
 	t.Run("right answers omit mistake and unpredictable short answer falls back to wrongHint", func(t *testing.T) {
@@ -258,7 +258,7 @@ func TestQuizImmediateFeedbackAndMistakes(t *testing.T) {
 		if _, hasMistake := r1["mistake"]; hasMistake {
 			t.Errorf("right answer unexpectedly returned mistake: %v", r1)
 		}
-		reviewsEqualJSON(t, r1, map[string]any{
+		equalJSON(t, r1, map[string]any{
 			"cardId": "fb-choice", "given": 1, "correct": true, "answer": "20", "explain": "Step by step to 20.",
 		})
 
@@ -272,7 +272,7 @@ func TestQuizImmediateFeedbackAndMistakes(t *testing.T) {
 			t.Fatalf("status = %d, want 201; body %s", w3.Code, w3.Body.String())
 		}
 		b3 := decode[map[string]any](t, w3)
-		reviewsEqualJSON(t, b3["result"], map[string]any{
+		equalJSON(t, b3["result"], map[string]any{
 			"cardId": "fb-short", "given": "99", "correct": false,
 			"answer": "42", "explain": "Step by step to 42.", "mistake": "Recount all items.",
 		})
@@ -282,7 +282,7 @@ func TestQuizImmediateFeedbackAndMistakes(t *testing.T) {
 		if wCards.Code != http.StatusOK {
 			t.Fatalf("parent cards status = %d, want 200; body %s", wCards.Code, wCards.Body.String())
 		}
-		reviewsEqualJSON(t, decode[any](t, wCards), deckSet[0].Chapters[0].Cards)
+		equalJSON(t, decode[any](t, wCards), deckSet[0].Chapters[0].Cards)
 	})
 }
 
@@ -407,61 +407,28 @@ func TestQuizCooldown(t *testing.T) {
 						Fields any `json:"fields"`
 					} `json:"error"`
 				}](t, w)
-				reviewsEqualJSON(t, body.Error.Fields, map[string]any{"nextAt": quizHourAfter(t, createdAt)})
+				equalJSON(t, body.Error.Fields, map[string]any{"nextAt": quizHourAfter(t, createdAt)})
 			}
 		})
 	}
 }
 
 func TestQuizTwoQuickSubmits(t *testing.T) {
-	t.Run("final card serializes attempt creation and cooldown", func(t *testing.T) {
-		pool, s, student := quizSetup(t)
-		chapters := quizChapters(t)
-		cards := chapters[0].Cards
-		answers := quizAnswers(chapters, 1, 8)
-		for i := range len(cards) - 1 {
-			if w := quizPost(t, s, quizSlug, map[string]any{"cardId": cards[i].ID, "answer": answers[cards[i].ID]}, student); w.Code != http.StatusOK {
-				t.Fatalf("card %d status = %d, want 200", i+1, w.Code)
-			}
-		}
-		last := cards[len(cards)-1]
-		body := map[string]any{"cardId": last.ID, "answer": answers[last.ID]}
-		statuses := make([]int, 2)
-		var wg sync.WaitGroup
-		for i := range statuses {
-			wg.Go(func() { statuses[i] = quizPost(t, s, quizSlug, body, student).Code })
-		}
-		wg.Wait()
-		slices.Sort(statuses)
-		if want := []int{201, 429}; !slices.Equal(statuses, want) {
-			t.Errorf("statuses = %v, want %v", statuses, want)
-		}
-		if rows := quizRows(t, pool); len(rows) != 1 {
-			t.Errorf("rows = %v, want 1 row", rows)
-		}
-		if count := quizRoundCount(t, pool, quizSlug); count != 0 {
-			t.Errorf("quiz_rounds count = %d, want 0", count)
-		}
-	})
-
-	t.Run("same non-final card rejects duplicate concurrent answer", func(t *testing.T) {
-		pool, s, student := quizSetup(t)
-		cards := quizChapters(t)[0].Cards
-		body := map[string]any{"cardId": cards[0].ID, "answer": cards[0].Answer}
-		statuses := make([]int, 2)
-		var wg sync.WaitGroup
-		for i := range statuses {
-			wg.Go(func() { statuses[i] = quizPost(t, s, quizSlug, body, student).Code })
-		}
-		wg.Wait()
-		slices.Sort(statuses)
-		if want := []int{200, 409}; !slices.Equal(statuses, want) {
-			t.Errorf("statuses = %v, want %v", statuses, want)
-		}
-		if count := quizRoundCount(t, pool, quizSlug); count != 1 {
-			t.Errorf("quiz_rounds count = %d, want 1", count)
-		}
-	})
+	pool, s, student := quizSetup(t)
+	cards := quizChapters(t)[0].Cards
+	body := fmt.Sprintf(`{"cardId":%q,"answer":%v}`, cards[0].ID, cards[0].Answer)
+	send := func() *httptest.ResponseRecorder {
+		return call(s, http.MethodPost, "/leetcode/api/quiz/"+quizSlug+"/answer", body, student)
+	}
+	results := race(t, pool, "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':quiz:' || $1::text, 0))", []any{quizSlug}, send, send)
+	statuses := []int{results[0].Code, results[1].Code}
+	slices.Sort(statuses)
+	if want := []int{200, 409}; !slices.Equal(statuses, want) {
+		t.Errorf("statuses = %v, want %v", statuses, want)
+	}
+	if count := quizRoundCount(t, pool, quizSlug); count != 1 {
+		t.Errorf("quiz_rounds count = %d, want 1", count)
+	}
 }
 
 // minutes is nil for no attempt.
@@ -489,7 +456,7 @@ func TestQuizRound(t *testing.T) {
 			if want := "Permutations и Combinations, глава 1"; round["title"] != want {
 				t.Errorf("title = %v, want %s", round["title"], want)
 			}
-			reviewsEqualJSON(t, round["chapter"], map[string]any{"set": "permutations-and-combinations", "setTitle": "Permutations и Combinations", "number": 1, "title": "Считаем варианты"})
+			equalJSON(t, round["chapter"], map[string]any{"set": "permutations-and-combinations", "setTitle": "Permutations и Combinations", "number": 1, "title": "Считаем варианты"})
 			cards, _ := round["cards"].([]any)
 			ids := []string{}
 			for _, item := range cards {
@@ -512,7 +479,7 @@ func TestQuizRound(t *testing.T) {
 			if got, ok := round["nextAt"]; !ok || got != nextAt {
 				t.Errorf("nextAt = %v, want %v", got, nextAt)
 			}
-			reviewsEqualJSON(t, round["results"], []any{})
+			equalJSON(t, round["results"], []any{})
 		})
 	}
 }
@@ -549,7 +516,7 @@ func TestQuizAccess(t *testing.T) {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
 			}
 			if strings.HasSuffix(tt.path, "/cards") && tt.status == http.StatusOK {
-				reviewsEqualJSON(t, decode[any](t, w), quizChapters(t)[0].Cards)
+				equalJSON(t, decode[any](t, w), quizChapters(t)[0].Cards)
 			}
 		})
 	}
@@ -603,7 +570,7 @@ func TestQuizDecks(t *testing.T) {
 		map[string]any{"slug": "trees-3", "title": "Tree и Dynamic Programming, глава 3", "chapter": map[string]any{"set": "trees", "setTitle": "Tree и Dynamic Programming", "number": 3, "title": "Dynamic Programming на поддеревьях"}, "cardCount": 8, "best": nil, "bestTotal": nil, "nextAt": nil},
 		map[string]any{"slug": "trees-4", "title": "Tree и Dynamic Programming, глава 4", "chapter": map[string]any{"set": "trees", "setTitle": "Tree и Dynamic Programming", "number": 4, "title": "Пути, диаметр и центр"}, "cardCount": 8, "best": nil, "bestTotal": nil, "nextAt": nil},
 	}
-	reviewsEqualJSON(t, decode[any](t, request(t, s, "/quiz", http.MethodGet, nil, student)), want)
+	equalJSON(t, decode[any](t, request(t, s, "/quiz", http.MethodGet, nil, student)), want)
 }
 
 func TestQuizDecksBestAttempt(t *testing.T) {

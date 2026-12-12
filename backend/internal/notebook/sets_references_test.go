@@ -18,7 +18,7 @@ import (
 
 // The cases of test/sets.test.ts that need the references and the generators of the Go content.
 
-// setReferencesServer returns a server with the Go content, as contentOf of the Worker. The tests send no requests, so the server has no database.
+// setReferencesServer returns a server with the Go content. The tests send no requests, so the server has no database.
 func setReferencesServer(t *testing.T) *Server {
 	t.Helper()
 	s, err := New(Config{PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: &fakeLeetCode{}, Sets: content.Sets, References: content.References, Generators: content.Generators})
@@ -80,7 +80,7 @@ func TestSetReferencesResolve(t *testing.T) {
 			if task.Tests.TestSpec != tt.spec {
 				t.Errorf("test spec = %+v, want %+v", task.Tests.TestSpec, tt.spec)
 			}
-			reviewsEqualJSON(t, expectedOf(s.references[tt.slug], tt.input), map[string]any{"value": tt.answer})
+			equalJSON(t, expectedOf(s.references[tt.slug], tt.input), map[string]any{"value": tt.answer})
 			want := []chapterRef{{Set: "permutations-and-combinations", SetTitle: "Permutations и Combinations", Number: tt.chapter, Title: tt.title}}
 			chapters := s.chaptersOf(tt.slug)
 			if !slices.Equal(chapters, want) {
@@ -190,7 +190,7 @@ func TestSetReferencesCodeforces1800C2StackChoices(t *testing.T) {
 				t.Errorf("best total of the legal choices = %d, want %d", best, tt.total)
 			}
 			input := fmt.Sprintf("1\n%d\n%s\n", len(tt.cards), strings.Trim(fmt.Sprint(tt.cards), "[]"))
-			reviewsEqualJSON(t, expectedOf(content.References["cf-1800-c2"], input), map[string]any{"value": strconv.Itoa(tt.total) + "\n"})
+			equalJSON(t, expectedOf(content.References["cf-1800-c2"], input), map[string]any{"value": strconv.Itoa(tt.total) + "\n"})
 		})
 	}
 }
@@ -252,6 +252,9 @@ func TestSetReferencesGeneratorsGiveValidHiddenTests(t *testing.T) {
 			}
 			if len(first) < 10 || len(first) > 16 {
 				t.Errorf("seed 1 gives %d inputs, want 10 to 16", len(first))
+			}
+			if len(last) < 10 || len(last) > 16 {
+				t.Errorf("seed %d gives %d inputs, want 10 to 16", uint32(math.MaxUint32), len(last))
 			}
 			var bad []string
 			for i, input := range slices.Concat(first, last) {

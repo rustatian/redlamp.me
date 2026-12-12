@@ -481,6 +481,9 @@ func (s *Server) listProblems(w http.ResponseWriter, r *http.Request, query url.
 			continue
 		}
 		items = append(items, problem)
+		if filtered && int64(len(items)) > offset+limit {
+			break
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return err

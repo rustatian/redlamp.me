@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"unicode/utf16"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -45,16 +44,38 @@ type expected struct {
 
 // units returns the length of a text in UTF-16 code units, the length unit of the web client.
 func units(value string) int {
-	return len(utf16.Encode([]rune(value)))
+	n := 0
+	for _, r := range value {
+		if r > 0xffff {
+			n += 2
+		} else {
+			n++
+		}
+	}
+	return n
 }
 
 // head returns the first max UTF-16 code units of a text, and true when the text is longer.
 func head(value string, max int) (string, bool) {
-	encoded := utf16.Encode([]rune(value))
-	if len(encoded) <= max {
+	if len(value) <= max {
 		return value, false
 	}
-	return string(utf16.Decode(encoded[:max])), true
+	n := 0
+	for i, r := range value {
+		step := 1
+		if r > 0xffff {
+			step = 2
+		}
+		if n+step > max {
+			if n < max {
+				// Truncating mid-surrogate pair matches UTF-16 slice decoding to U+FFFD.
+				return value[:i] + "\uFFFD", true
+			}
+			return value[:i], true
+		}
+		n += step
+	}
+	return value, false
 }
 
 // cut keeps the first 2000 characters of a long text.

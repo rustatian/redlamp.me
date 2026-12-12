@@ -155,19 +155,25 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		return err
 	}
 	view.EndsAt = formatTS(endsAt)
-	rows, err := s.db.Query(ctx, "SELECT verdict,failed_test,error,created_at FROM contest_submissions WHERE contest_id=$1 AND position=$2 ORDER BY created_at,id", id, position)
-	if err != nil {
-		return err
-	}
-	var item contestSubmission
-	var createdAt time.Time
-	if _, err := pgx.ForEachRow(rows, []any{&item.Verdict, &item.Test, &item.Error, &createdAt}, func() error {
-		item.CreatedAt = formatTS(createdAt)
-		view.Solved = view.Solved || item.Verdict == "accepted"
-		view.Submissions = append(view.Submissions, item)
-		return nil
-	}); err != nil {
-		return err
+	if action == "" {
+		rows, err := s.db.Query(ctx, "SELECT verdict,failed_test,error,created_at FROM contest_submissions WHERE contest_id=$1 AND position=$2 ORDER BY created_at,id", id, position)
+		if err != nil {
+			return err
+		}
+		var item contestSubmission
+		var createdAt time.Time
+		if _, err := pgx.ForEachRow(rows, []any{&item.Verdict, &item.Test, &item.Error, &createdAt}, func() error {
+			item.CreatedAt = formatTS(createdAt)
+			view.Solved = view.Solved || item.Verdict == "accepted"
+			view.Submissions = append(view.Submissions, item)
+			return nil
+		}); err != nil {
+			return err
+		}
+	} else {
+		if err := s.db.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM contest_submissions WHERE contest_id=$1 AND position=$2 AND verdict='accepted')", id, position).Scan(&view.Solved); err != nil {
+			return err
+		}
 	}
 	problem, inBank := s.bankBySlug[slug]
 	active := now.Before(endsAt)
@@ -236,6 +242,9 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		if !inBank {
 			return removed
 		}
+		if view.Solved {
+			return solved
+		}
 		// 16 outputs of 1,000,000 ASCII characters fit in 16 MiB, the code and the rest of the JSON in 1 MiB.
 		body, err := readJSON(r, 17_825_792)
 		if err != nil {
@@ -259,7 +268,7 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 				return err
 			}
 		}
-		verdict, test, message := contestVerdict(problem, outputs)
+		verdict, test, message := contestVerdict(*problem, outputs)
 		result := submissionVerdict{Verdict: verdict}
 		if test > 0 {
 			result.Test = &test
@@ -287,15 +296,15 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		}
 		return writeJSON(w, r, http.StatusCreated, result)
 	}
-	view.IgnoreCase = problem.IgnoreCase
-	view.Examples = append(view.Examples, problem.Examples...)
 	if inBank {
+		view.IgnoreCase = problem.IgnoreCase
+		view.Examples = append(view.Examples, problem.Examples...)
 		view.Statement = &problem.Statement
 	}
 	if !active {
 		url := sets.URL(slug)
 		view.URL = &url
-		if editorial, ok := s.editorials[slug]; ok {
+		if editorial, ok := s.editorial(slug); ok {
 			view.Editorial = &editorial
 		}
 	}
@@ -566,7 +575,7 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 		return invalid("Выберите от 1 до 4 задач.")
 	}
 	type pick struct {
-		problem           bank.Problem
+		problem           *bank.Problem
 		topic, difficulty string
 	}
 	picks := make([]pick, len(items))
@@ -606,8 +615,7 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 		for i, p := range picks {
 			tag, err := tx.Exec(ctx, "INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) SELECT $1,$2,$3,$4,$5,$6,$7,$8 WHERE NOT EXISTS (SELECT 1 FROM problems WHERE slug=$3)",
 				id, i+1, p.problem.Slug, p.problem.Title, p.problem.Rating, p.topic, p.difficulty, bank.Points(p.difficulty))
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 				// The unique index contest_problems_slug: the problem was in an earlier contest.
 				return used
 			}

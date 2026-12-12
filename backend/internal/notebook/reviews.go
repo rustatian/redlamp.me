@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/rustatian/redlamp.me/backend/internal/db"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 )
 
@@ -279,71 +280,79 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) error {
 		DueReviews  []Problem    `json:"dueReviews"`
 		RecallPicks []recallPick `json:"recallPicks"`
 	}
-	count := func(condition string) string {
-		return "coalesce(sum(CASE WHEN " + condition + " THEN 1 ELSE 0 END),0)"
-	}
-	if err := s.db.QueryRow(ctx, "SELECT count(*),"+count(solvedSQL)+","+count(solvedSQL+" AND p.understanding='independent'")+","+count("p.next_review_date<=$1")+" FROM problems p WHERE p.archived_at IS NULL", today).
-		Scan(&result.Counts.Recorded, &result.Counts.Solved, &result.Counts.Independent, &result.Counts.DueReviews); err != nil {
-		return err
-	}
-	rows, err := s.db.Query(ctx, "SELECT p.slug,p.topics,p.understanding FROM problems p WHERE p.archived_at IS NULL AND "+solvedSQL)
-	if err != nil {
-		return err
-	}
-	byTopic := map[string]*topicCount{}
-	var slug, understanding string
-	var stored []string
-	_, err = pgx.ForEachRow(rows, []any{&slug, &stored, &understanding}, func() error {
-		for _, topic := range normalizeTopics(stored, slug) {
-			counts := byTopic[topic]
-			if counts == nil {
-				counts = &topicCount{Topic: topic}
-				byTopic[topic] = counts
+	if err := db.TxReadOnly(ctx, s.db, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, "SELECT count(*),count(*) FILTER (WHERE "+solvedSQL+"),count(*) FILTER (WHERE "+solvedSQL+" AND p.understanding='independent'),count(*) FILTER (WHERE p.next_review_date<=$1) FROM problems p WHERE p.archived_at IS NULL", today).
+			Scan(&result.Counts.Recorded, &result.Counts.Solved, &result.Counts.Independent, &result.Counts.DueReviews); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, "SELECT p.slug,p.topics,p.understanding FROM problems p WHERE p.archived_at IS NULL AND "+solvedSQL)
+		if err != nil {
+			return err
+		}
+		byTopic := map[string]*topicCount{}
+		var slug, understanding string
+		var stored []string
+		_, err = pgx.ForEachRow(rows, []any{&slug, &stored, &understanding}, func() error {
+			for _, topic := range normalizeTopics(stored, slug) {
+				counts := byTopic[topic]
+				if counts == nil {
+					counts = &topicCount{Topic: topic}
+					byTopic[topic] = counts
+				}
+				counts.Solved++
+				if understanding == "independent" {
+					counts.Independent++
+				}
 			}
-			counts.Solved++
-			if understanding == "independent" {
-				counts.Independent++
-			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		names := make([]string, 0, len(byTopic))
+		for topic := range byTopic {
+			names = append(names, topic)
+		}
+		slices.Sort(names)
+		result.Topics = make([]topicCount, 0, min(len(names), 50))
+		for _, topic := range names[:min(len(names), 50)] {
+			result.Topics = append(result.Topics, *byTopic[topic])
+		}
+		// The work window opens a draft of an accepted problem after the acceptance, so that draft is not a next step.
+		rows, err = tx.Query(ctx, "SELECT a.id,a.problem_id,a.state,a.acceptance,a.understanding,a.version,a.created_at,a.updated_at,a.saved_at,p.title FROM attempts a JOIN problems p ON p.id=a.problem_id WHERE a.state='draft' AND p.archived_at IS NULL AND NOT "+solvedSQL+" ORDER BY a.updated_at DESC,a.id LIMIT 5")
+		if err != nil {
+			return err
+		}
+		drafts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (draft, error) {
+			var d draft
+			var err error
+			d.Attempt, err = scanAttempt(row, false, &d.ProblemTitle)
+			return d, err
+		})
+		if err != nil {
+			return err
+		}
+		if drafts == nil {
+			drafts = []draft{}
+		}
+		result.Drafts = drafts
+		rows, err = tx.Query(ctx, "SELECT "+problemColumns+" FROM problems p WHERE p.archived_at IS NULL AND p.next_review_date<=$1 ORDER BY p.next_review_date,p.id LIMIT 10", today)
+		if err != nil {
+			return err
+		}
+		due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Problem, error) { return scanProblem(row) })
+		if err != nil {
+			return err
+		}
+		if due == nil {
+			due = []Problem{}
+		}
+		result.DueReviews = due
+		if result.RecallPicks, err = s.recallPicks(ctx, tx, today); err != nil {
+			return err
 		}
 		return nil
-	})
-	if err != nil {
-		return err
-	}
-	names := make([]string, 0, len(byTopic))
-	for topic := range byTopic {
-		names = append(names, topic)
-	}
-	slices.Sort(names)
-	result.Topics = []topicCount{}
-	for _, topic := range names[:min(len(names), 50)] {
-		result.Topics = append(result.Topics, *byTopic[topic])
-	}
-	// The work window opens a draft of an accepted problem after the acceptance, so that draft is not a next step.
-	rows, err = s.db.Query(ctx, "SELECT "+attemptColumns+",(SELECT title FROM problems p WHERE p.id=attempts.problem_id) FROM attempts WHERE state='draft' AND EXISTS(SELECT 1 FROM problems p WHERE p.id=attempts.problem_id AND p.archived_at IS NULL AND NOT "+solvedSQL+") ORDER BY updated_at DESC,id LIMIT 5")
-	if err != nil {
-		return err
-	}
-	drafts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (draft, error) {
-		var d draft
-		var err error
-		d.Attempt, err = scanAttempt(row, false, &d.ProblemTitle)
-		return d, err
-	})
-	if err != nil {
-		return err
-	}
-	result.Drafts = append([]draft{}, drafts...)
-	rows, err = s.db.Query(ctx, "SELECT "+problemColumns+" FROM problems p WHERE p.archived_at IS NULL AND p.next_review_date<=$1 ORDER BY p.next_review_date,p.id LIMIT 10", today)
-	if err != nil {
-		return err
-	}
-	due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Problem, error) { return scanProblem(row) })
-	if err != nil {
-		return err
-	}
-	result.DueReviews = append([]Problem{}, due...)
-	if result.RecallPicks, err = s.recallPicks(ctx, s.db, today); err != nil {
+	}); err != nil {
 		return err
 	}
 	return writeJSON(w, r, http.StatusOK, result)
@@ -381,27 +390,40 @@ func (s *Server) distribute(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	now := isoNow()
+	ids := make([]string, 0, len(days))
+	dayVals := make([]string, 0, len(days))
+	versions := make([]int64, 0, len(days))
+	for _, p := range problems {
+		if day, ok := days[p.ID]; ok {
+			ids = append(ids, p.ID)
+			dayVals = append(dayVals, day)
+			versions = append(versions, p.ProgressVersion)
+		}
+	}
 	var dates []string
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		dates = nil
-		for _, p := range problems {
-			day, ok := days[p.ID]
-			if !ok {
-				continue
+	if len(ids) > 0 {
+		err = s.tx(ctx, func(tx pgx.Tx) error {
+			// Lock target problem rows in deterministic id order before the set-based update.
+			if _, err := tx.Exec(ctx, "SELECT 1 FROM problems WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE", ids); err != nil {
+				return err
 			}
 			// The version check keeps a recall that was recorded after the read. The answer reports only the dates that this request changed.
-			tag, err := tx.Exec(ctx, "UPDATE problems p SET next_review_date=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3 AND progress_version=$4 AND "+accepted, day, now, p.ID, p.ProgressVersion)
+			rows, err := tx.Query(ctx, `
+				UPDATE problems p
+				SET next_review_date = u.day, progress_version = p.progress_version + 1, updated_at = $1
+				FROM unnest($2::uuid[], $3::date[], $4::bigint[]) AS u(id, day, ver)
+				WHERE p.id = u.id AND p.progress_version = u.ver AND `+accepted+`
+				RETURNING p.next_review_date::text`,
+				now, ids, dayVals, versions)
 			if err != nil {
 				return err
 			}
-			if tag.RowsAffected() == 1 {
-				dates = append(dates, day)
-			}
+			dates, err = pgx.CollectRows(rows, pgx.RowTo[string])
+			return err
+		})
+		if err != nil {
+			return err
 		}
-		return nil
-	})
-	if err != nil {
-		return err
 	}
 	slices.Sort(dates)
 	var distribution struct {
@@ -495,9 +517,6 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 		}
 		setSlugs = append(setSlugs, slugs)
 	}
-	count := func(condition string) string {
-		return "coalesce(sum(CASE WHEN " + condition + " THEN 1 ELSE 0 END),0)"
-	}
 	var result game
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// The web client reads the game on each page change, so this read records the visit day of the student.
@@ -508,14 +527,14 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 		}
 		var t gameTotals
 		// cards are the correct answers of the single-card quiz and the best passed attempt of each deck.
-		err := tx.QueryRow(ctx, "SELECT count(*),"+count("p.difficulty='hard'")+",coalesce(sum(CASE p.difficulty WHEN 'easy' THEN 10 WHEN 'medium' THEN 20 ELSE 40 END),0),"+
-			count("EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.understanding='independent') OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id=p.id AND r.result='independent')")+","+
+		err := tx.QueryRow(ctx, "SELECT count(*),count(*) FILTER (WHERE p.difficulty='hard'),coalesce(sum(CASE p.difficulty WHEN 'easy' THEN 10 WHEN 'medium' THEN 20 ELSE 40 END),0),"+
+			"count(*) FILTER (WHERE EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.understanding='independent') OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id=p.id AND r.result='independent')),"+
 			"(SELECT count(*) FROM (SELECT DISTINCT problem_id,reviewed_on FROM reviews) recalls),"+
 			"(SELECT count(*) FROM card_answers WHERE correct)+(SELECT coalesce(sum(best),0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed GROUP BY deck) decks),"+
 			"(SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed=total AND total>0),"+
 			"(SELECT coalesce(sum(least(fails,3)),0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed<total GROUP BY problem_id,run_on) days),"+
 			"(SELECT count(*) FROM test_runs r WHERE r.passed=r.total AND r.total>0 AND r.created_at=(SELECT min(created_at) FROM test_runs WHERE problem_id=r.problem_id)),"+
-			count("p.slug LIKE 'cf-%'")+" FROM problems p WHERE "+solvedSQL).
+			"count(*) FILTER (WHERE p.slug LIKE 'cf-%') FROM problems p WHERE "+solvedSQL).
 			Scan(&t.accepted, &t.hard, &t.acceptedXP, &t.independent, &t.recalls, &t.cards, &t.passedTests, &t.failedRuns, &t.firstTry, &t.codeforces)
 		if err != nil {
 			return err
@@ -545,11 +564,15 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 		}
 		result = gameOf(t)
 		// An award stays after its condition ends. The level award follows the current XP, so it has no row.
+		earned := make([]string, 0, len(result.Badges))
 		for _, b := range result.Badges {
 			if b.Earned && b.ID != "level-five" {
-				if _, err := tx.Exec(ctx, "INSERT INTO earned_badges (id) VALUES ($1) ON CONFLICT DO NOTHING", b.ID); err != nil {
-					return err
-				}
+				earned = append(earned, b.ID)
+			}
+		}
+		if len(earned) > 0 {
+			if _, err := tx.Exec(ctx, "INSERT INTO earned_badges (id) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING", earned); err != nil {
+				return err
 			}
 		}
 		rows, err = tx.Query(ctx, "SELECT id FROM earned_badges")

@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// The expected messages are the messages of src/leetcode/http.ts.
+// The expected HTTP error messages.
 const (
 	badNumber = "Проверьте числовые поля."
 	badChoice = "Выберите допустимое значение."
@@ -37,8 +37,7 @@ func checkInvalid(t *testing.T, err error, message string) {
 		}
 		return
 	}
-	var failure *HTTPError
-	if !errors.As(err, &failure) || failure.Status != http.StatusBadRequest || failure.Code != "invalid_input" || failure.Message != message {
+	if failure, ok := errors.AsType[*HTTPError](err); !ok || failure.Status != http.StatusBadRequest || failure.Code != "invalid_input" || failure.Message != message {
 		t.Errorf("error = %#v, want 400 invalid_input %q", err, message)
 	}
 }
@@ -124,7 +123,6 @@ func TestUUID(t *testing.T) {
 }
 
 func TestCalendarDate(t *testing.T) {
-	date := func(value string) *string { return &value }
 	tests := []struct {
 		name    string
 		value   any
@@ -132,8 +130,8 @@ func TestCalendarDate(t *testing.T) {
 		wantErr string
 	}{
 		{name: "accepts null", value: nil, want: nil},
-		{name: "accepts a date", value: "2026-10-07", want: date("2026-10-07")},
-		{name: "accepts 29 February of a leap year", value: "2028-02-29", want: date("2028-02-29")},
+		{name: "accepts a date", value: "2026-10-07", want: new("2026-10-07")},
+		{name: "accepts 29 February of a leap year", value: "2028-02-29", want: new("2028-02-29")},
 		{name: "rejects 29 February of a common year", value: "2026-02-29", wantErr: badDate},
 		{name: "rejects month 13", value: "2026-13-01", wantErr: badDate},
 		{name: "rejects day zero", value: "2026-10-00", wantErr: badDate},
@@ -188,7 +186,6 @@ func TestPagination(t *testing.T) {
 }
 
 func TestPage(t *testing.T) {
-	next := func(value int64) *int64 { return &value }
 	tests := []struct {
 		name   string
 		items  []string
@@ -196,7 +193,7 @@ func TestPage(t *testing.T) {
 		offset int64
 		want   Page[string]
 	}{
-		{name: "an extra item gives the next offset", items: []string{"a", "b", "c"}, limit: 2, offset: 4, want: Page[string]{Items: []string{"a", "b"}, NextOffset: next(6)}},
+		{name: "an extra item gives the next offset", items: []string{"a", "b", "c"}, limit: 2, offset: 4, want: Page[string]{Items: []string{"a", "b"}, NextOffset: new(int64(6))}},
 		{name: "a full page without an extra item is the last page", items: []string{"a", "b"}, limit: 2, offset: 4, want: Page[string]{Items: []string{"a", "b"}}},
 		{name: "no rows give an empty list", items: nil, limit: 2, offset: 0, want: Page[string]{Items: []string{}}},
 	}
@@ -299,8 +296,7 @@ func TestReadJSON(t *testing.T) {
 				}
 				return
 			}
-			var failure *HTTPError
-			if !errors.As(err, &failure) || failure.Status != tt.wantStatus || failure.Code != tt.wantCode || failure.Message != tt.wantMessage {
+			if failure, ok := errors.AsType[*HTTPError](err); !ok || failure.Status != tt.wantStatus || failure.Code != tt.wantCode || failure.Message != tt.wantMessage {
 				t.Errorf("error = %#v, want %d %s %q", err, tt.wantStatus, tt.wantCode, tt.wantMessage)
 			}
 		})
@@ -322,9 +318,8 @@ func TestReadBodyChecksTheSizeOfAStream(t *testing.T) {
 			// A request without Content-Length reaches the size check of the stream.
 			r.ContentLength = -1
 			body, err := readBody(r, 32)
-			var failure *HTTPError
 			if tt.wantErr {
-				if !errors.As(err, &failure) || failure.Status != 413 || failure.Code != "too_large" || failure.Message != tooLarge {
+				if failure, ok := errors.AsType[*HTTPError](err); !ok || failure.Status != 413 || failure.Code != "too_large" || failure.Message != tooLarge {
 					t.Errorf("error = %#v, want 413 too_large", err)
 				}
 				return

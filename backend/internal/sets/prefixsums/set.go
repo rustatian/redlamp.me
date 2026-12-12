@@ -19,10 +19,6 @@ var lesson3 string
 //go:embed chapter4.html
 var lesson4 string
 
-func number(value int64) *int64 { return &value }
-
-func text(value string) *string { return &value }
-
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "prefix-sums",
@@ -39,7 +35,7 @@ var Set = sets.LearningSet{
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/find-pivot-index/",
-					Number:     number(724),
+					Number:     new(int64(724)),
 					Title:      "Find Pivot Index",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Prefix Sum"},
@@ -59,12 +55,12 @@ var Set = sets.LearningSet{
 Сумма слева = 0 (слева от индекса 0 нет элементов)
 Сумма справа = nums[1] + nums[2] = 1 + (−1) = 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>4</sup></code></li><li><code>-1000 ≤ nums[i] ≤ 1000</code></li></ul><p><strong>Примечание:</strong> эта задача совпадает с LeetCode 1991.</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "pivotIndex"}, Cases: []sets.TestCase{
-						{Input: "[[1,7,3,6,5,6]]", Expected: text("3")},
-						{Input: "[[1,2,3]]", Expected: text("-1")},
-						{Input: "[[2,1,-1]]", Expected: text("0")},
-						{Input: "[[5]]", Expected: text("0")},
-						{Input: "[[0,0,0]]", Expected: text("0")},
-						{Input: "[[1,-1,3]]", Expected: text("2")},
+						{Input: "[[1,7,3,6,5,6]]", Expected: new("3")},
+						{Input: "[[1,2,3]]", Expected: new("-1")},
+						{Input: "[[2,1,-1]]", Expected: new("0")},
+						{Input: "[[5]]", Expected: new("0")},
+						{Input: "[[0,0,0]]", Expected: new("0")},
+						{Input: "[[1,-1,3]]", Expected: new("2")},
 					}},
 				},
 				{
@@ -113,7 +109,7 @@ YES</pre><h3>Примечание</h3><p>Первый набор:</p><ul><li>Е�
 3 8 10
 1 10 2
 1 9 100
-`, Expected: text(`YES
+`, Expected: new(`YES
 YES
 YES
 NO
@@ -129,7 +125,7 @@ YES
 1
 1 1 2
 1 1 1
-`, Expected: text(`NO
+`, Expected: new(`NO
 YES
 `)},
 						{Input: `1
@@ -137,7 +133,7 @@ YES
 1000000000 1000000000 1000000000
 1 3 999999999
 2 2 1000000000
-`, Expected: text(`YES
+`, Expected: new(`YES
 NO
 `)},
 						{Input: `2
@@ -148,7 +144,7 @@ NO
 1 1
 1 1 1
 1 2 1
-`, Expected: text(`YES
+`, Expected: new(`YES
 NO
 NO
 `)},
@@ -157,14 +153,14 @@ NO
 1 1 1 1
 2 3 2
 1 1 2
-`, Expected: text(`NO
+`, Expected: new(`NO
 YES
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/product-of-array-except-self/",
-					Number:     number(238),
+					Number:     new(int64(238)),
 					Title:      "Product of Array Except Self",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Prefix Sum"},
@@ -173,12 +169,12 @@ YES
 <strong>Выход:</strong> [24,12,8,6]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [-1,1,0,-3,3]
 <strong>Выход:</strong> [0,0,9,0,0]</pre><h3>Ограничения</h3><ul><li><code>2 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>-30 ≤ nums[i] ≤ 30</code></li><li>Вход составлен так, что <code>answer[i]</code> <strong>гарантированно</strong> помещается в <strong>32-битное</strong> целое число.</li></ul><p><strong>Дополнительный вопрос:</strong> можете ли вы решить задачу с <code>O(1)</code> дополнительной памяти? (Array ответа <strong>не считается</strong> дополнительной памятью в этой оценке.)</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "productExceptSelf"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,4]]", Expected: text("[24,12,8,6]")},
-						{Input: "[[-1,1,0,-3,3]]", Expected: text("[0,0,9,0,0]")},
-						{Input: "[[0,0]]", Expected: text("[0,0]")},
-						{Input: "[[2,3]]", Expected: text("[3,2]")},
-						{Input: "[[0,4,5]]", Expected: text("[20,0,0]")},
-						{Input: "[[-2,-3,30,-1]]", Expected: text("[90,60,-6,180]")},
+						{Input: "[[1,2,3,4]]", Expected: new("[24,12,8,6]")},
+						{Input: "[[-1,1,0,-3,3]]", Expected: new("[0,0,9,0,0]")},
+						{Input: "[[0,0]]", Expected: new("[0,0]")},
+						{Input: "[[2,3]]", Expected: new("[3,2]")},
+						{Input: "[[0,4,5]]", Expected: new("[20,0,0]")},
+						{Input: "[[-2,-3,30,-1]]", Expected: new("[90,60,-6,180]")},
 					}},
 				},
 				{
@@ -223,7 +219,7 @@ YES
 2 3 6
 1 3 4
 1 1 6
-`, Expected: text(`24
+`, Expected: new(`24
 9
 28
 `)},
@@ -240,7 +236,7 @@ YES
 1 1 3
 1 4 4
 1 2 2
-`, Expected: text(`10
+`, Expected: new(`10
 15
 5
 15
@@ -256,7 +252,7 @@ YES
 2
 1 1 1
 2 1 1
-`, Expected: text(`7
+`, Expected: new(`7
 7
 `)},
 						{Input: `3
@@ -266,7 +262,7 @@ YES
 2 1 2
 2 3 3
 1 2 2
-`, Expected: text(`2000000001
+`, Expected: new(`2000000001
 1000000001
 1000000000
 1
@@ -278,7 +274,7 @@ YES
 1 1 1
 1 1 2
 2 2 3
-`, Expected: text(`1
+`, Expected: new(`1
 3
 4
 5
@@ -581,7 +577,7 @@ print(pv[2] - pv[0])`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/contains-duplicate/",
-					Number:     number(217),
+					Number:     new(int64(217)),
 					Title:      "Contains Duplicate",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Hash Table", "Sorting"},
@@ -595,17 +591,17 @@ print(pv[2] - pv[0])`,
 Все элементы разные.</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,1,1,3,3,4,3,2,4,2]
 <strong>Выход:</strong> True</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>-10<sup>9</sup> ≤ nums[i] ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "containsDuplicate"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,1]]", Expected: text("True")},
-						{Input: "[[1,2,3,4]]", Expected: text("False")},
-						{Input: "[[1,1,1,3,3,4,3,2,4,2]]", Expected: text("True")},
-						{Input: "[[7]]", Expected: text("False")},
-						{Input: "[[5,5]]", Expected: text("True")},
-						{Input: "[[-1000000000,1000000000,0,-1000000000]]", Expected: text("True")},
+						{Input: "[[1,2,3,1]]", Expected: new("True")},
+						{Input: "[[1,2,3,4]]", Expected: new("False")},
+						{Input: "[[1,1,1,3,3,4,3,2,4,2]]", Expected: new("True")},
+						{Input: "[[7]]", Expected: new("False")},
+						{Input: "[[5,5]]", Expected: new("True")},
+						{Input: "[[-1000000000,1000000000,0,-1000000000]]", Expected: new("True")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/subarray-sum-equals-k/",
-					Number:     number(560),
+					Number:     new(int64(560)),
 					Title:      "Subarray Sum Equals K",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Prefix Sum"},
@@ -614,17 +610,17 @@ print(pv[2] - pv[0])`,
 <strong>Выход:</strong> 2</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,2,3], k = 3
 <strong>Выход:</strong> 2</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 2 · 10<sup>4</sup></code></li><li><code>-1000 ≤ nums[i] ≤ 1000</code></li><li><code>-10<sup>7</sup> ≤ k ≤ 10<sup>7</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "subarraySum"}, Cases: []sets.TestCase{
-						{Input: "[[1,1,1],2]", Expected: text("2")},
-						{Input: "[[1,2,3],3]", Expected: text("2")},
-						{Input: "[[1,-1,1,1,-1],1]", Expected: text("7")},
-						{Input: "[[0,0,0],0]", Expected: text("6")},
-						{Input: "[[1,-2,1,-2],-1]", Expected: text("3")},
-						{Input: "[[5],-5]", Expected: text("0")},
+						{Input: "[[1,1,1],2]", Expected: new("2")},
+						{Input: "[[1,2,3],3]", Expected: new("2")},
+						{Input: "[[1,-1,1,1,-1],1]", Expected: new("7")},
+						{Input: "[[0,0,0],0]", Expected: new("6")},
+						{Input: "[[1,-2,1,-2],-1]", Expected: new("3")},
+						{Input: "[[5],-5]", Expected: new("0")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/contiguous-array/",
-					Number:     number(525),
+					Number:     new(int64(525)),
 					Title:      "Contiguous Array",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Prefix Sum"},
@@ -637,12 +633,12 @@ print(pv[2] - pv[0])`,
 <strong>Выход:</strong> 6
 <strong>Пояснение:</strong> [1,1,1,0,0,0] это самый длинный Subarray, в котором поровну 0 и 1.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>nums[i]</code> равно <code>0</code> или <code>1</code>.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "findMaxLength"}, Cases: []sets.TestCase{
-						{Input: "[[0,1]]", Expected: text("2")},
-						{Input: "[[0,1,0]]", Expected: text("2")},
-						{Input: "[[0,1,1,1,1,1,0,0,0]]", Expected: text("6")},
-						{Input: "[[1]]", Expected: text("0")},
-						{Input: "[[1,1,1,0]]", Expected: text("2")},
-						{Input: "[[0,0,1,0,0,0,1,1]]", Expected: text("6")},
+						{Input: "[[0,1]]", Expected: new("2")},
+						{Input: "[[0,1,0]]", Expected: new("2")},
+						{Input: "[[0,1,1,1,1,1,0,0,0]]", Expected: new("6")},
+						{Input: "[[1]]", Expected: new("0")},
+						{Input: "[[1,1,1,0]]", Expected: new("2")},
+						{Input: "[[0,0,1,0,0,0,1,1]]", Expected: new("6")},
 					}},
 				},
 				{
@@ -683,7 +679,7 @@ YES</pre><h3>Примечание</h3><p>В первом наборе Юлия �
 2 6 1 5 7 8
 9
 2 5 10 4 4 9 6 7 8
-`, Expected: text(`YES
+`, Expected: new(`YES
 YES
 NO
 YES
@@ -693,24 +689,24 @@ YES
 						{Input: `1
 1
 5
-`, Expected: text(`NO
+`, Expected: new(`NO
 `)},
 						{Input: `1
 2
 7 7
-`, Expected: text(`YES
+`, Expected: new(`YES
 `)},
 						{Input: `1
 4
 1 2 3 2
-`, Expected: text(`YES
+`, Expected: new(`YES
 `)},
 						{Input: `2
 3
 1 2 4
 2
 3 5
-`, Expected: text(`NO
+`, Expected: new(`NO
 NO
 `)},
 					}},
@@ -738,36 +734,36 @@ NO
 11011
 6
 600005
-`, Expected: text(`3
+`, Expected: new(`3
 6
 1
 `)},
 						{Input: `1
 1
 1
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `1
 1
 0
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `1
 4
 1201
-`, Expected: text(`6
+`, Expected: new(`6
 `)},
 						{Input: `1
 5
 11111
-`, Expected: text(`15
+`, Expected: new(`15
 `)},
 						{Input: `2
 2
 20
 3
 111
-`, Expected: text(`1
+`, Expected: new(`1
 6
 `)},
 					}},
@@ -1035,7 +1031,7 @@ print(best)`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/maximum-population-year/",
-					Number:     number(1854),
+					Number:     new(int64(1854)),
 					Title:      "Maximum Population Year",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Counting", "Prefix Sum"},
@@ -1048,17 +1044,17 @@ print(best)`,
 Наибольшее население равно 2, так было в 1960 и в 1970 году.
 Более ранний из этих двух годов 1960.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ logs.length ≤ 100</code></li><li><code>1950 ≤ birth<sub>i</sub> &lt; death<sub>i</sub> ≤ 2050</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maximumPopulation"}, Cases: []sets.TestCase{
-						{Input: "[[[1993,1999],[2000,2010]]]", Expected: text("1993")},
-						{Input: "[[[1950,1961],[1960,1971],[1970,1981]]]", Expected: text("1960")},
-						{Input: "[[[1950,2050]]]", Expected: text("1950")},
-						{Input: "[[[2000,2001],[2001,2002]]]", Expected: text("2000")},
-						{Input: "[[[2040,2050],[2045,2050],[2049,2050]]]", Expected: text("2049")},
-						{Input: "[[[1980,1990],[1985,1995],[1985,1987],[1990,2000]]]", Expected: text("1985")},
+						{Input: "[[[1993,1999],[2000,2010]]]", Expected: new("1993")},
+						{Input: "[[[1950,1961],[1960,1971],[1970,1981]]]", Expected: new("1960")},
+						{Input: "[[[1950,2050]]]", Expected: new("1950")},
+						{Input: "[[[2000,2001],[2001,2002]]]", Expected: new("2000")},
+						{Input: "[[[2040,2050],[2045,2050],[2049,2050]]]", Expected: new("2049")},
+						{Input: "[[[1980,1990],[1985,1995],[1985,1987],[1990,2000]]]", Expected: new("1985")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/corporate-flight-bookings/",
-					Number:     number(1109),
+					Number:     new(int64(1109)),
 					Title:      "Corporate Flight Bookings",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Prefix Sum"},
@@ -1080,11 +1076,11 @@ print(best)`,
 Всего мест:      10  25
 Поэтому answer = [10,25]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 2 · 10<sup>4</sup></code></li><li><code>1 ≤ bookings.length ≤ 2 · 10<sup>4</sup></code></li><li><code>bookings[i].length == 3</code></li><li><code>1 ≤ first<sub>i</sub> ≤ last<sub>i</sub> ≤ n</code></li><li><code>1 ≤ seats<sub>i</sub> ≤ 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "corpFlightBookings"}, Cases: []sets.TestCase{
-						{Input: "[[[1,2,10],[2,3,20],[2,5,25]],5]", Expected: text("[10,55,45,25,25]")},
-						{Input: "[[[1,2,10],[2,2,15]],2]", Expected: text("[10,25]")},
-						{Input: "[[[1,1,7]],1]", Expected: text("[7]")},
-						{Input: "[[[3,3,5],[1,3,2]],4]", Expected: text("[2,2,7,0]")},
-						{Input: "[[[1,5,10000],[5,5,10000]],5]", Expected: text("[10000,10000,10000,10000,20000]")},
+						{Input: "[[[1,2,10],[2,3,20],[2,5,25]],5]", Expected: new("[10,55,45,25,25]")},
+						{Input: "[[[1,2,10],[2,2,15]],2]", Expected: new("[10,25]")},
+						{Input: "[[[1,1,7]],1]", Expected: new("[7]")},
+						{Input: "[[[3,3,5],[1,3,2]],4]", Expected: new("[2,2,7,0]")},
+						{Input: "[[[1,5,10000],[5,5,10000]],5]", Expected: new("[10000,10000,10000,10000,20000]")},
 					}},
 				},
 				{
@@ -1116,7 +1112,7 @@ print(best)`,
 93 97
 95 96
 90 100
-`, Expected: text(`3
+`, Expected: new(`3
 3
 0
 4
@@ -1125,12 +1121,12 @@ print(best)`,
 1 1
 200000 200000
 90 100
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `1 1 1
 1 200000
 1 200000
-`, Expected: text(`200000
+`, Expected: new(`200000
 `)},
 						{Input: `3 3 2
 1 10
@@ -1138,7 +1134,7 @@ print(best)`,
 6 20
 1 20
 6 6
-`, Expected: text(`1
+`, Expected: new(`1
 1
 `)},
 						{Input: `2 2 2
@@ -1146,7 +1142,7 @@ print(best)`,
 200000 200000
 1 200000
 199999 199999
-`, Expected: text(`1
+`, Expected: new(`1
 0
 `)},
 					}},
@@ -1187,13 +1183,13 @@ print(best)`,
 1 2
 1 3
 2 3
-`, Expected: text(`9 18 17
+`, Expected: new(`9 18 17
 `)},
 						{Input: `1 1 1
 1
 1 1 1
 1 1
-`, Expected: text(`2
+`, Expected: new(`2
 `)},
 						{Input: `4 3 6
 1 2 3 4
@@ -1206,13 +1202,13 @@ print(best)`,
 1 2
 1 3
 2 3
-`, Expected: text(`5 18 31 20
+`, Expected: new(`5 18 31 20
 `)},
 						{Input: `2 1 1
 5 6
 1 2 0
 1 1
-`, Expected: text(`5 6
+`, Expected: new(`5 6
 `)},
 						{Input: `2 2 3
 0 0
@@ -1221,7 +1217,7 @@ print(best)`,
 1 2
 1 2
 2 2
-`, Expected: text(`200000 300000
+`, Expected: new(`200000 300000
 `)},
 					}},
 				},
@@ -1469,7 +1465,7 @@ print(year, best)`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/image-smoother/",
-					Number:     number(661),
+					Number:     new(int64(661)),
 					Title:      "Image Smoother",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Matrix", "Prefix Sum"},
@@ -1486,17 +1482,17 @@ print(year, best)`,
 Для клеток (0,1), (1,0), (1,2), (2,1): floor((200+200+50+200+100+100)/6) = floor(141.666667) = 141
 Для клетки (1,1): floor((50+200+200+200+200+100+100+100+100)/9) = floor(138.888889) = 138</pre><h3>Ограничения</h3><ul><li><code>m == img.length</code></li><li><code>n == img[i].length</code></li><li><code>1 ≤ m, n ≤ 200</code></li><li><code>0 ≤ img[i][j] ≤ 255</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "imageSmoother"}, Cases: []sets.TestCase{
-						{Input: "[[[1,1,1],[1,0,1],[1,1,1]]]", Expected: text("[[0,0,0],[0,0,0],[0,0,0]]")},
-						{Input: "[[[100,200,100],[200,50,200],[100,200,100]]]", Expected: text("[[137,141,137],[141,138,141],[137,141,137]]")},
-						{Input: "[[[7]]]", Expected: text("[[7]]")},
-						{Input: "[[[1,2,3,4]]]", Expected: text("[[1,2,3,3]]")},
-						{Input: "[[[255,0],[0,255]]]", Expected: text("[[127,127],[127,127]]")},
-						{Input: "[[[0],[5],[10]]]", Expected: text("[[2],[5],[7]]")},
+						{Input: "[[[1,1,1],[1,0,1],[1,1,1]]]", Expected: new("[[0,0,0],[0,0,0],[0,0,0]]")},
+						{Input: "[[[100,200,100],[200,50,200],[100,200,100]]]", Expected: new("[[137,141,137],[141,138,141],[137,141,137]]")},
+						{Input: "[[[7]]]", Expected: new("[[7]]")},
+						{Input: "[[[1,2,3,4]]]", Expected: new("[[1,2,3,3]]")},
+						{Input: "[[[255,0],[0,255]]]", Expected: new("[[127,127],[127,127]]")},
+						{Input: "[[[0],[5],[10]]]", Expected: new("[[2],[5],[7]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/matrix-block-sum/",
-					Number:     number(1314),
+					Number:     new(int64(1314)),
 					Title:      "Matrix Block Sum",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Matrix", "Prefix Sum"},
@@ -1505,16 +1501,16 @@ print(year, best)`,
 <strong>Выход:</strong> [[12,21,16],[27,45,33],[24,39,28]]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> mat = [[1,2,3],[4,5,6],[7,8,9]], k = 2
 <strong>Выход:</strong> [[45,45,45],[45,45,45],[45,45,45]]</pre><h3>Ограничения</h3><ul><li><code>m == mat.length</code></li><li><code>n == mat[i].length</code></li><li><code>1 ≤ m, n, k ≤ 100</code></li><li><code>1 ≤ mat[i][j] ≤ 100</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "matrixBlockSum"}, Cases: []sets.TestCase{
-						{Input: "[[[1,2,3],[4,5,6],[7,8,9]],1]", Expected: text("[[12,21,16],[27,45,33],[24,39,28]]")},
-						{Input: "[[[1,2,3],[4,5,6],[7,8,9]],2]", Expected: text("[[45,45,45],[45,45,45],[45,45,45]]")},
-						{Input: "[[[5]],100]", Expected: text("[[5]]")},
-						{Input: "[[[1,2,3,4]],1]", Expected: text("[[3,6,9,7]]")},
-						{Input: "[[[1,1,1,1],[1,2,2,1],[1,1,1,1]],1]", Expected: text("[[5,8,8,5],[7,11,11,7],[5,8,8,5]]")},
+						{Input: "[[[1,2,3],[4,5,6],[7,8,9]],1]", Expected: new("[[12,21,16],[27,45,33],[24,39,28]]")},
+						{Input: "[[[1,2,3],[4,5,6],[7,8,9]],2]", Expected: new("[[45,45,45],[45,45,45],[45,45,45]]")},
+						{Input: "[[[5]],100]", Expected: new("[[5]]")},
+						{Input: "[[[1,2,3,4]],1]", Expected: new("[[3,6,9,7]]")},
+						{Input: "[[[1,1,1,1],[1,2,2,1],[1,1,1,1]],1]", Expected: new("[[5,8,8,5],[7,11,11,7],[5,8,8,5]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/increment-submatrices-by-one/",
-					Number:     number(2536),
+					Number:     new(int64(2536)),
 					Title:      "Increment Submatrices by One",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Matrix", "Prefix Sum"},
@@ -1528,11 +1524,11 @@ print(year, best)`,
 <strong>Пояснение:</strong> Matrix в начале [[0,0],[0,0]], после первого запроса [[1,1],[1,1]].
 - Первый запрос прибавляет 1 к каждому элементу Matrix.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 500</code></li><li><code>1 ≤ queries.length ≤ 10<sup>4</sup></code></li><li><code>0 ≤ row1<sub>i</sub> ≤ row2<sub>i</sub> &lt; n</code></li><li><code>0 ≤ col1<sub>i</sub> ≤ col2<sub>i</sub> &lt; n</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "rangeAddQueries"}, Cases: []sets.TestCase{
-						{Input: "[3,[[1,1,2,2],[0,0,1,1]]]", Expected: text("[[1,1,0],[1,2,1],[0,1,1]]")},
-						{Input: "[2,[[0,0,1,1]]]", Expected: text("[[1,1],[1,1]]")},
-						{Input: "[1,[[0,0,0,0],[0,0,0,0]]]", Expected: text("[[2]]")},
-						{Input: "[3,[[0,2,2,2],[2,0,2,2]]]", Expected: text("[[0,0,1],[0,0,1],[1,1,2]]")},
-						{Input: "[4,[[1,1,2,2],[0,0,3,3],[2,2,2,2]]]", Expected: text("[[1,1,1,1],[1,2,2,1],[1,2,3,1],[1,1,1,1]]")},
+						{Input: "[3,[[1,1,2,2],[0,0,1,1]]]", Expected: new("[[1,1,0],[1,2,1],[0,1,1]]")},
+						{Input: "[2,[[0,0,1,1]]]", Expected: new("[[1,1],[1,1]]")},
+						{Input: "[1,[[0,0,0,0],[0,0,0,0]]]", Expected: new("[[2]]")},
+						{Input: "[3,[[0,2,2,2],[2,0,2,2]]]", Expected: new("[[0,0,1],[0,0,1],[1,1,2]]")},
+						{Input: "[4,[[1,1,2,2],[0,0,3,3],[2,2,2,2]]]", Expected: new("[[1,1,1,1],[1,2,2,1],[1,2,3,1],[1,1,1,1]]")},
 					}},
 				},
 				{
@@ -1590,7 +1586,7 @@ print(year, best)`,
 999 999
 999 998
 1 1 1000 1000
-`, Expected: text(`6
+`, Expected: new(`6
 41
 9
 0
@@ -1603,7 +1599,7 @@ print(year, best)`,
 5 5
 4 4 6 6
 5 5 6 6
-`, Expected: text(`25
+`, Expected: new(`25
 0
 `)},
 						{Input: `1
@@ -1611,7 +1607,7 @@ print(year, best)`,
 999 999
 1000 1000
 1 1 1000 1000
-`, Expected: text(`998001
+`, Expected: new(`998001
 `)},
 						{Input: `1
 3 1
@@ -1619,7 +1615,7 @@ print(year, best)`,
 2 3
 2 4
 1 2 3 4
-`, Expected: text(`12
+`, Expected: new(`12
 `)},
 						{Input: `2
 1 1
@@ -1628,7 +1624,7 @@ print(year, best)`,
 1 1
 20 20
 9 9 11 11
-`, Expected: text(`100
+`, Expected: new(`100
 0
 `)},
 					}},

@@ -135,16 +135,16 @@ func TestJudgeAcceptanceIsAtomic(t *testing.T) {
 			}
 			exec(t, f.pool, "CREATE FUNCTION fail_problem() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'the problem change failed'; END $$")
 			exec(t, f.pool, "CREATE TRIGGER fail_problem BEFORE UPDATE ON problems FOR EACH ROW EXECUTE FUNCTION fail_problem()")
-			// The router answers an error of the database with 503, as the Worker does.
+			// The router returns 503 on database errors.
 			if w := send("1"); w.Code != http.StatusServiceUnavailable {
 				t.Fatalf("status with the failure = %d, want 503; body %s", w.Code, w.Body.String())
 			}
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "draft", "acceptance": "not_submitted", "progress": 1})
+			equalJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "draft", "acceptance": "not_submitted", "progress": 1})
 			exec(t, f.pool, "DROP TRIGGER fail_problem ON problems")
 			if w := send("2"); w.Code != http.StatusOK {
 				t.Fatalf("status without the failure = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "saved", "acceptance": "accepted", "progress": 2})
+			equalJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "saved", "acceptance": "accepted", "progress": 2})
 		})
 	}
 }

@@ -19,10 +19,6 @@ var lesson3 string
 //go:embed chapter4.html
 var lesson4 string
 
-func number(value int64) *int64 { return &value }
-
-func text(value string) *string { return &value }
-
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "two-pointers",
@@ -39,7 +35,7 @@ var Set = sets.LearningSet{
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
-					Number:     number(167),
+					Number:     new(int64(167)),
 					Title:      "Two Sum II - Input Array Is Sorted",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers"},
@@ -52,17 +48,17 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> [1,2]
 <strong>Пояснение:</strong> Сумма -1 и 0 равна -1. Значит, index1 = 1, index2 = 2. Верните [1, 2].</pre><h3>Ограничения</h3><ul><li><code>2 ≤ numbers.length ≤ 3 · 10<sup>4</sup></code></li><li><code>-1000 ≤ numbers[i] ≤ 1000</code></li><li><code>numbers</code> отсортирован по неубыванию</li><li><code>-1000 ≤ target ≤ 1000</code></li><li>тесты составлены так, что решение ровно одно</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "twoSum"}, Cases: []sets.TestCase{
-						{Input: "[[2,7,11,15],9]", Expected: text("[1,2]")},
-						{Input: "[[2,3,4],6]", Expected: text("[1,3]")},
-						{Input: "[[-1,0],-1]", Expected: text("[1,2]")},
-						{Input: "[[5,25,75],100]", Expected: text("[2,3]")},
-						{Input: "[[1,2,3,4,4,9,56,90],8]", Expected: text("[4,5]")},
-						{Input: "[[-1000,-3,0,1000],0]", Expected: text("[1,4]")},
+						{Input: "[[2,7,11,15],9]", Expected: new("[1,2]")},
+						{Input: "[[2,3,4],6]", Expected: new("[1,3]")},
+						{Input: "[[-1,0],-1]", Expected: new("[1,2]")},
+						{Input: "[[5,25,75],100]", Expected: new("[2,3]")},
+						{Input: "[[1,2,3,4,4,9,56,90],8]", Expected: new("[4,5]")},
+						{Input: "[[-1000,-3,0,1000],0]", Expected: new("[1,4]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/valid-palindrome/",
-					Number:     number(125),
+					Number:     new(int64(125)),
 					Title:      "Valid Palindrome",
 					Difficulty: "easy",
 					Topics:     []string{"String", "Two Pointers"},
@@ -76,17 +72,17 @@ var Set = sets.LearningSet{
 <strong>Пояснение:</strong> После удаления всех символов, кроме букв и цифр, s становится пустой String "".
 Пустая String читается одинаково в обоих направлениях, поэтому это Palindrome.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ s.length ≤ 2 · 10<sup>5</sup></code></li><li><code>s</code> состоит только из печатаемых символов ASCII</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "isPalindrome"}, Cases: []sets.TestCase{
-						{Input: `["A man, a plan, a canal: Panama"]`, Expected: text("True")},
-						{Input: `["race a car"]`, Expected: text("False")},
-						{Input: `[" "]`, Expected: text("True")},
-						{Input: `["0P"]`, Expected: text("False")},
-						{Input: `[".,"]`, Expected: text("True")},
-						{Input: `["ab_a"]`, Expected: text("True")},
+						{Input: `["A man, a plan, a canal: Panama"]`, Expected: new("True")},
+						{Input: `["race a car"]`, Expected: new("False")},
+						{Input: `[" "]`, Expected: new("True")},
+						{Input: `["0P"]`, Expected: new("False")},
+						{Input: `[".,"]`, Expected: new("True")},
+						{Input: `["ab_a"]`, Expected: new("True")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/max-number-of-k-sum-pairs/",
-					Number:     number(1679),
+					Number:     new(int64(1679)),
 					Title:      "Max Number of K-Sum Pairs",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers", "Sorting"},
@@ -102,17 +98,17 @@ var Set = sets.LearningSet{
 - Удаляем первые две тройки, получаем nums = [1,4,3]
 Пар с суммой 6 больше нет, поэтому всего 1 операция.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>1 ≤ nums[i] ≤ 10<sup>9</sup></code></li><li><code>1 ≤ k ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxOperations"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,4],5]", Expected: text("2")},
-						{Input: "[[3,1,3,4,3],6]", Expected: text("1")},
-						{Input: "[[5],10]", Expected: text("0")},
-						{Input: "[[2,2,2,2,2],4]", Expected: text("2")},
-						{Input: "[[1,999999999],1000000000]", Expected: text("1")},
-						{Input: "[[4,4,1,3,1,3,2,2,5,5,1,5,2,1,2,3,5,4],2]", Expected: text("2")},
+						{Input: "[[1,2,3,4],5]", Expected: new("2")},
+						{Input: "[[3,1,3,4,3],6]", Expected: new("1")},
+						{Input: "[[5],10]", Expected: new("0")},
+						{Input: "[[2,2,2,2,2],4]", Expected: new("2")},
+						{Input: "[[1,999999999],1000000000]", Expected: new("1")},
+						{Input: "[[4,4,1,3,1,3,2,2,5,5,1,5,2,1,2,3,5,4],2]", Expected: new("2")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/container-with-most-water/",
-					Number:     number(11),
+					Number:     new(int64(11)),
 					Title:      "Container With Most Water",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers"},
@@ -122,17 +118,17 @@ var Set = sets.LearningSet{
 <strong>Пояснение:</strong> Вертикальные линии заданы Array [1,8,6,2,5,4,8,3,7]. Наибольшая площадь равна 49: линии с индексами 1 и 8 дают min(8,7) · (8-1) = 49.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> height = [1,1]
 <strong>Выход:</strong> 1</pre><h3>Ограничения</h3><ul><li><code>n == height.length</code></li><li><code>2 ≤ n ≤ 10<sup>5</sup></code></li><li><code>0 ≤ height[i] ≤ 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxArea"}, Cases: []sets.TestCase{
-						{Input: "[[1,8,6,2,5,4,8,3,7]]", Expected: text("49")},
-						{Input: "[[1,1]]", Expected: text("1")},
-						{Input: "[[0,0]]", Expected: text("0")},
-						{Input: "[[4,3,2,1,4]]", Expected: text("16")},
-						{Input: "[[1,2,1]]", Expected: text("2")},
-						{Input: "[[2,3,4,5,18,17,6]]", Expected: text("17")},
+						{Input: "[[1,8,6,2,5,4,8,3,7]]", Expected: new("49")},
+						{Input: "[[1,1]]", Expected: new("1")},
+						{Input: "[[0,0]]", Expected: new("0")},
+						{Input: "[[4,3,2,1,4]]", Expected: new("16")},
+						{Input: "[[1,2,1]]", Expected: new("2")},
+						{Input: "[[2,3,4,5,18,17,6]]", Expected: new("17")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/boats-to-save-people/",
-					Number:     number(881),
+					Number:     new(int64(881)),
 					Title:      "Boats to Save People",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers", "Sorting"},
@@ -145,12 +141,12 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> 4
 <strong>Пояснение:</strong> 4 лодки: (3), (3), (4), (5)</pre><h3>Ограничения</h3><ul><li><code>1 ≤ people.length ≤ 5 · 10<sup>4</sup></code></li><li><code>1 ≤ people[i] ≤ limit ≤ 3 · 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "numRescueBoats"}, Cases: []sets.TestCase{
-						{Input: "[[1,2],3]", Expected: text("1")},
-						{Input: "[[3,2,2,1],3]", Expected: text("3")},
-						{Input: "[[3,5,3,4],5]", Expected: text("4")},
-						{Input: "[[5],5]", Expected: text("1")},
-						{Input: "[[2,2,2,2],4]", Expected: text("2")},
-						{Input: "[[1,1,1,1,1],3]", Expected: text("3")},
+						{Input: "[[1,2],3]", Expected: new("1")},
+						{Input: "[[3,2,2,1],3]", Expected: new("3")},
+						{Input: "[[3,5,3,4],5]", Expected: new("4")},
+						{Input: "[[5],5]", Expected: new("1")},
+						{Input: "[[2,2,2,2],4]", Expected: new("2")},
+						{Input: "[[1,1,1,1,1],3]", Expected: new("3")},
 					}},
 				},
 			},
@@ -438,7 +434,7 @@ return ops`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/remove-duplicates-from-sorted-array/",
-					Number:     number(26),
+					Number:     new(int64(26)),
 					Title:      "Remove Duplicates from Sorted Array",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Two Pointers"},
@@ -451,16 +447,16 @@ return ops`,
 <strong>Пояснение:</strong> Метод должен вернуть k = 5, и первые пять элементов nums должны быть 0, 1, 2, 3 и 4.
 Что лежит после первых k элементов, не важно (поэтому там стоят подчёркивания).</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 3 · 10<sup>4</sup></code></li><li><code>-100 ≤ nums[i] ≤ 100</code></li><li><code>nums</code> отсортирован по неубыванию</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "removeDuplicates", Check: "prefix"}, Cases: []sets.TestCase{
-						{Input: "[[1,1,2]]", Expected: text("[1,2]")},
-						{Input: "[[0,0,1,1,1,2,2,3,3,4]]", Expected: text("[0,1,2,3,4]")},
-						{Input: "[[7]]", Expected: text("[7]")},
-						{Input: "[[-100,-100,-100]]", Expected: text("[-100]")},
-						{Input: "[[-3,-1,0,2]]", Expected: text("[-3,-1,0,2]")},
+						{Input: "[[1,1,2]]", Expected: new("[1,2]")},
+						{Input: "[[0,0,1,1,1,2,2,3,3,4]]", Expected: new("[0,1,2,3,4]")},
+						{Input: "[[7]]", Expected: new("[7]")},
+						{Input: "[[-100,-100,-100]]", Expected: new("[-100]")},
+						{Input: "[[-3,-1,0,2]]", Expected: new("[-3,-1,0,2]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/remove-element/",
-					Number:     number(27),
+					Number:     new(int64(27)),
 					Title:      "Remove Element",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Two Pointers"},
@@ -474,16 +470,16 @@ return ops`,
 Эти пять элементов могут идти в любом порядке.
 Что лежит после первых k элементов, не важно (поэтому там стоят подчёркивания).</pre><h3>Ограничения</h3><ul><li><code>0 ≤ nums.length ≤ 100</code></li><li><code>0 ≤ nums[i] ≤ 50</code></li><li><code>0 ≤ val ≤ 100</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "removeElement", Check: "prefix", Order: "any"}, Cases: []sets.TestCase{
-						{Input: "[[3,2,2,3],3]", Expected: text("[2,2]")},
-						{Input: "[[0,1,2,2,3,0,4,2],2]", Expected: text("[0,0,1,3,4]")},
-						{Input: "[[],0]", Expected: text("[]")},
-						{Input: "[[1],1]", Expected: text("[]")},
-						{Input: "[[4,5],3]", Expected: text("[4,5]")},
+						{Input: "[[3,2,2,3],3]", Expected: new("[2,2]")},
+						{Input: "[[0,1,2,2,3,0,4,2],2]", Expected: new("[0,0,1,3,4]")},
+						{Input: "[[],0]", Expected: new("[]")},
+						{Input: "[[1],1]", Expected: new("[]")},
+						{Input: "[[4,5],3]", Expected: new("[4,5]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/move-zeroes/",
-					Number:     number(283),
+					Number:     new(int64(283)),
 					Title:      "Move Zeroes",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Two Pointers"},
@@ -492,16 +488,16 @@ return ops`,
 <strong>Выход:</strong> [1,3,12,0,0]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [0]
 <strong>Выход:</strong> [0]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>4</sup></code></li><li><code>-2<sup>31</sup> ≤ nums[i] ≤ 2<sup>31</sup> - 1</code></li></ul><p><strong>Дополнительный вопрос:</strong> Можете ли вы сделать как можно меньше операций?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "moveZeroes", Check: "arg0"}, Cases: []sets.TestCase{
-						{Input: "[[0,1,0,3,12]]", Expected: text("[1,3,12,0,0]")},
-						{Input: "[[0]]", Expected: text("[0]")},
-						{Input: "[[1,2,3]]", Expected: text("[1,2,3]")},
-						{Input: "[[0,0,1]]", Expected: text("[1,0,0]")},
-						{Input: "[[-1,0,0,-2147483648,2147483647]]", Expected: text("[-1,-2147483648,2147483647,0,0]")},
+						{Input: "[[0,1,0,3,12]]", Expected: new("[1,3,12,0,0]")},
+						{Input: "[[0]]", Expected: new("[0]")},
+						{Input: "[[1,2,3]]", Expected: new("[1,2,3]")},
+						{Input: "[[0,0,1]]", Expected: new("[1,0,0]")},
+						{Input: "[[-1,0,0,-2147483648,2147483647]]", Expected: new("[-1,-2147483648,2147483647,0,0]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/",
-					Number:     number(80),
+					Number:     new(int64(80)),
 					Title:      "Remove Duplicates from Sorted Array II",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers"},
@@ -514,16 +510,16 @@ return ops`,
 <strong>Пояснение:</strong> Метод должен вернуть k = 7, и первые семь элементов nums должны быть 0, 0, 1, 1, 2, 3 и 3.
 Что лежит после первых k элементов, не важно (поэтому там стоят подчёркивания).</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 3 · 10<sup>4</sup></code></li><li><code>-10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li><li><code>nums</code> отсортирован по неубыванию</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "removeDuplicates", Check: "prefix"}, Cases: []sets.TestCase{
-						{Input: "[[1,1,1,2,2,3]]", Expected: text("[1,1,2,2,3]")},
-						{Input: "[[0,0,1,1,1,1,2,3,3]]", Expected: text("[0,0,1,1,2,3,3]")},
-						{Input: "[[5]]", Expected: text("[5]")},
-						{Input: "[[1,1]]", Expected: text("[1,1]")},
-						{Input: "[[-2,-2,-2,-2,0,1,1,1]]", Expected: text("[-2,-2,0,1,1]")},
+						{Input: "[[1,1,1,2,2,3]]", Expected: new("[1,1,2,2,3]")},
+						{Input: "[[0,0,1,1,1,1,2,3,3]]", Expected: new("[0,0,1,1,2,3,3]")},
+						{Input: "[[5]]", Expected: new("[5]")},
+						{Input: "[[1,1]]", Expected: new("[1,1]")},
+						{Input: "[[-2,-2,-2,-2,0,1,1,1]]", Expected: new("[-2,-2,0,1,1]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/sort-colors/",
-					Number:     number(75),
+					Number:     new(int64(75)),
 					Title:      "Sort Colors",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers", "Sorting"},
@@ -534,12 +530,12 @@ return ops`,
 <strong>Выход:</strong> [0,1,2]
 <strong>Пояснение:</strong> В Array по одному 0, 1 и 2. После Sorting на месте они идут в порядке 0, 1, 2.</pre><h3>Ограничения</h3><ul><li><code>n == nums.length</code></li><li><code>1 ≤ n ≤ 300</code></li><li><code>nums[i]</code> равно <code>0</code>, <code>1</code> или <code>2</code></li></ul><p><strong>Дополнительный вопрос:</strong> Можете ли вы придумать алгоритм, который делает один проход по Array и использует только постоянную дополнительную память?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "sortColors", Check: "arg0"}, Cases: []sets.TestCase{
-						{Input: "[[2,0,2,1,1,0]]", Expected: text("[0,0,1,1,2,2]")},
-						{Input: "[[2,0,1]]", Expected: text("[0,1,2]")},
-						{Input: "[[1]]", Expected: text("[1]")},
-						{Input: "[[2,2,2]]", Expected: text("[2,2,2]")},
-						{Input: "[[1,0]]", Expected: text("[0,1]")},
-						{Input: "[[2,1,0,0,1,2,1]]", Expected: text("[0,0,1,1,1,2,2]")},
+						{Input: "[[2,0,2,1,1,0]]", Expected: new("[0,0,1,1,2,2]")},
+						{Input: "[[2,0,1]]", Expected: new("[0,1,2]")},
+						{Input: "[[1]]", Expected: new("[1]")},
+						{Input: "[[2,2,2]]", Expected: new("[2,2,2]")},
+						{Input: "[[1,0]]", Expected: new("[0,1]")},
+						{Input: "[[2,1,0,0,1,2,1]]", Expected: new("[0,0,1,1,1,2,2]")},
 					}},
 				},
 			},
@@ -770,7 +766,7 @@ return write`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/merge-sorted-array/",
-					Number:     number(88),
+					Number:     new(int64(88)),
 					Title:      "Merge Sorted Array",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Two Pointers", "Sorting"},
@@ -784,17 +780,17 @@ return write`,
 <strong>Выход:</strong> [1]
 <strong>Пояснение:</strong> При m = 0 в nums1 нет значимых элементов. Ноль обозначает свободную ячейку для числа 1.</pre><h3>Ограничения</h3><ul><li><code>nums1.length == m + n</code></li><li><code>nums2.length == n</code></li><li><code>0 ≤ m, n ≤ 200</code></li><li><code>1 ≤ m + n ≤ 200</code></li><li><code>-10<sup>9</sup> ≤ nums1[i], nums2[j] ≤ 10<sup>9</sup></code></li></ul><p><strong>Дополнительный вопрос:</strong> Можете ли вы выполнить Merge за <code>O(m + n)</code> времени?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "merge", Check: "arg0"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,0,0,0],3,[2,5,6],3]", Expected: text("[1,2,2,3,5,6]")},
-						{Input: "[[1],1,[],0]", Expected: text("[1]")},
-						{Input: "[[0],0,[1],1]", Expected: text("[1]")},
-						{Input: "[[4,5,6,0,0,0],3,[1,2,3],3]", Expected: text("[1,2,3,4,5,6]")},
-						{Input: "[[-5,0,0,0,0],1,[-5,-5,2,3],4]", Expected: text("[-5,-5,-5,2,3]")},
-						{Input: "[[0,0,3,0,0,0],3,[-1,1,1],3]", Expected: text("[-1,0,0,1,1,3]")},
+						{Input: "[[1,2,3,0,0,0],3,[2,5,6],3]", Expected: new("[1,2,2,3,5,6]")},
+						{Input: "[[1],1,[],0]", Expected: new("[1]")},
+						{Input: "[[0],0,[1],1]", Expected: new("[1]")},
+						{Input: "[[4,5,6,0,0,0],3,[1,2,3],3]", Expected: new("[1,2,3,4,5,6]")},
+						{Input: "[[-5,0,0,0,0],1,[-5,-5,2,3],4]", Expected: new("[-5,-5,-5,2,3]")},
+						{Input: "[[0,0,3,0,0,0],3,[-1,1,1],3]", Expected: new("[-1,0,0,1,1,3]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/is-subsequence/",
-					Number:     number(392),
+					Number:     new(int64(392)),
 					Title:      "Is Subsequence",
 					Difficulty: "easy",
 					Topics:     []string{"String", "Two Pointers"},
@@ -803,16 +799,16 @@ return write`,
 <strong>Выход:</strong> True</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> s = "axc", t = "ahbgdc"
 <strong>Выход:</strong> False</pre><h3>Ограничения</h3><ul><li><code>0 ≤ s.length ≤ 100</code></li><li><code>0 ≤ t.length ≤ 10<sup>4</sup></code></li><li><code>s</code> и <code>t</code> состоят только из строчных английских букв</li></ul><p><strong>Дополнительный вопрос:</strong> Пусть String <code>s</code> много: <code>s<sub>1</sub>, s<sub>2</sub>, ..., s<sub>k</sub></code>, где <code>k ≥ 10<sup>9</sup></code>. Нужно по очереди проверить, является ли каждая из них Subsequence от <code>t</code>. Как изменить код?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "isSubsequence"}, Cases: []sets.TestCase{
-						{Input: `["abc","ahbgdc"]`, Expected: text("True")},
-						{Input: `["axc","ahbgdc"]`, Expected: text("False")},
-						{Input: `["",""]`, Expected: text("True")},
-						{Input: `["a",""]`, Expected: text("False")},
-						{Input: `["aab","ab"]`, Expected: text("False")},
+						{Input: `["abc","ahbgdc"]`, Expected: new("True")},
+						{Input: `["axc","ahbgdc"]`, Expected: new("False")},
+						{Input: `["",""]`, Expected: new("True")},
+						{Input: `["a",""]`, Expected: new("False")},
+						{Input: `["aab","ab"]`, Expected: new("False")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/merge-strings-alternately/",
-					Number:     number(1768),
+					Number:     new(int64(1768)),
 					Title:      "Merge Strings Alternately",
 					Difficulty: "easy",
 					Topics:     []string{"String", "Two Pointers"},
@@ -834,16 +830,16 @@ word1:  a   b   c   d
 word2:    p   q
 итог:   a p b q c   d</pre><h3>Ограничения</h3><ul><li><code>1 ≤ word1.length, word2.length ≤ 100</code></li><li><code>word1</code> и <code>word2</code> состоят из строчных английских букв</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "mergeAlternately"}, Cases: []sets.TestCase{
-						{Input: `["abc","pqr"]`, Expected: text(`"apbqcr"`)},
-						{Input: `["ab","pqrs"]`, Expected: text(`"apbqrs"`)},
-						{Input: `["abcd","pq"]`, Expected: text(`"apbqcd"`)},
-						{Input: `["a","b"]`, Expected: text(`"ab"`)},
-						{Input: `["x","yzzz"]`, Expected: text(`"xyzzz"`)},
+						{Input: `["abc","pqr"]`, Expected: new(`"apbqcr"`)},
+						{Input: `["ab","pqrs"]`, Expected: new(`"apbqrs"`)},
+						{Input: `["abcd","pq"]`, Expected: new(`"apbqcd"`)},
+						{Input: `["a","b"]`, Expected: new(`"ab"`)},
+						{Input: `["x","yzzz"]`, Expected: new(`"xyzzz"`)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/intersection-of-two-arrays/",
-					Number:     number(349),
+					Number:     new(int64(349)),
 					Title:      "Intersection of Two Arrays",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Two Pointers", "Sorting"},
@@ -853,11 +849,11 @@ word2:    p   q
 <strong>Выход:</strong> [9,4]
 <strong>Пояснение:</strong> Ответ [4,9] тоже правильный.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums1.length, nums2.length ≤ 1000</code></li><li><code>0 ≤ nums1[i], nums2[i] ≤ 1000</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "intersection", Order: "any"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,2,1],[2,2]]", Expected: text("[2]")},
-						{Input: "[[4,9,5],[9,4,9,8,4]]", Expected: text("[4,9]")},
-						{Input: "[[1,3],[2,4]]", Expected: text("[]")},
-						{Input: "[[0],[0]]", Expected: text("[0]")},
-						{Input: "[[1000,0,7,7],[7,1000,1000]]", Expected: text("[7,1000]")},
+						{Input: "[[1,2,2,1],[2,2]]", Expected: new("[2]")},
+						{Input: "[[4,9,5],[9,4,9,8,4]]", Expected: new("[4,9]")},
+						{Input: "[[1,3],[2,4]]", Expected: new("[]")},
+						{Input: "[[0],[0]]", Expected: new("[0]")},
+						{Input: "[[1000,0,7,7],[7,1000,1000]]", Expected: new("[7,1000]")},
 					}},
 				},
 			},
@@ -1207,7 +1203,7 @@ return res`,
 1 1 1 1
 5 9 13
 2 5 5 1 1
-`, Expected: text(`2
+`, Expected: new(`2
 7
 0
 1
@@ -1215,28 +1211,28 @@ return res`,
 						{Input: `1
 1 1 2
 1
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `1
 2 2 2
 1 1
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `1
 4 1 1000000000
 1000000000 1 1 1
-`, Expected: text(`3
+`, Expected: new(`3
 `)},
 						{Input: `1
 5 2 2
 1 1 1 1 1
-`, Expected: text(`10
+`, Expected: new(`10
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/3sum/",
-					Number:     number(15),
+					Number:     new(int64(15)),
 					Title:      "3Sum",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers", "Sorting"},
@@ -1254,17 +1250,17 @@ nums[0] + nums[3] + nums[4] = (-1) + 2 + (-1) = 0.
 <strong>Выход:</strong> [[0,0,0]]
 <strong>Пояснение:</strong> Единственная возможная тройка даёт в сумме 0.</pre><h3>Ограничения</h3><ul><li><code>3 ≤ nums.length ≤ 3000</code></li><li><code>-10<sup>5</sup> ≤ nums[i] ≤ 10<sup>5</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "threeSum", Order: "any-nested"}, Cases: []sets.TestCase{
-						{Input: "[[-1,0,1,2,-1,-4]]", Expected: text("[[-1,-1,2],[-1,0,1]]")},
-						{Input: "[[0,1,1]]", Expected: text("[]")},
-						{Input: "[[0,0,0]]", Expected: text("[[0,0,0]]")},
-						{Input: "[[0,0,0,0]]", Expected: text("[[0,0,0]]")},
-						{Input: "[[-2,0,1,1,2]]", Expected: text("[[-2,0,2],[-2,1,1]]")},
-						{Input: "[[-4,-2,-2,-2,0,1,2,2,2,3,3,4,4,6,6]]", Expected: text("[[-4,-2,6],[-4,0,4],[-4,1,3],[-4,2,2],[-2,-2,4],[-2,0,2]]")},
+						{Input: "[[-1,0,1,2,-1,-4]]", Expected: new("[[-1,-1,2],[-1,0,1]]")},
+						{Input: "[[0,1,1]]", Expected: new("[]")},
+						{Input: "[[0,0,0]]", Expected: new("[[0,0,0]]")},
+						{Input: "[[0,0,0,0]]", Expected: new("[[0,0,0]]")},
+						{Input: "[[-2,0,1,1,2]]", Expected: new("[[-2,0,2],[-2,1,1]]")},
+						{Input: "[[-4,-2,-2,-2,0,1,2,2,2,3,3,4,4,6,6]]", Expected: new("[[-4,-2,6],[-4,0,4],[-4,1,3],[-4,2,2],[-2,-2,4],[-2,0,2]]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/string-compression/",
-					Number:     number(443),
+					Number:     new(int64(443)),
 					Title:      "String Compression",
 					Difficulty: "medium",
 					Topics:     []string{"String", "Two Pointers"},
@@ -1280,12 +1276,12 @@ nums[0] + nums[3] + nums[4] = (-1) + 2 + (-1) = 0.
 <strong>Пояснение:</strong> Группы: "a" и "bbbbbbbbbbbb". Итоговая String: "ab12".
 Первые 4 символа chars после записи на месте: ["a","b","1","2"].</pre><h3>Ограничения</h3><ul><li><code>1 ≤ chars.length ≤ 2000</code></li><li><code>chars[i]</code> это строчная английская буква, заглавная английская буква, цифра или другой символ</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "compress", Check: "prefix"}, Cases: []sets.TestCase{
-						{Input: `[["a","a","b","b","c","c","c"]]`, Expected: text(`["a","2","b","2","c","3"]`)},
-						{Input: `[["a"]]`, Expected: text(`["a"]`)},
-						{Input: `[["a","b","b","b","b","b","b","b","b","b","b","b","b"]]`, Expected: text(`["a","b","1","2"]`)},
-						{Input: `[["a","a","a","b","b","a","a"]]`, Expected: text(`["a","3","b","2","a","2"]`)},
-						{Input: `[["#","#","1"]]`, Expected: text(`["#","2","1"]`)},
-						{Input: `[["z","z","z","z","z","z","z","z","z","z"]]`, Expected: text(`["z","1","0"]`)},
+						{Input: `[["a","a","b","b","c","c","c"]]`, Expected: new(`["a","2","b","2","c","3"]`)},
+						{Input: `[["a"]]`, Expected: new(`["a"]`)},
+						{Input: `[["a","b","b","b","b","b","b","b","b","b","b","b","b"]]`, Expected: new(`["a","b","1","2"]`)},
+						{Input: `[["a","a","a","b","b","a","a"]]`, Expected: new(`["a","3","b","2","a","2"]`)},
+						{Input: `[["#","#","1"]]`, Expected: new(`["#","2","1"]`)},
+						{Input: `[["z","z","z","z","z","z","z","z","z","z"]]`, Expected: new(`["z","1","0"]`)},
 					}},
 				},
 			},

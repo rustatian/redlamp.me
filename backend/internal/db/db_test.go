@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"sync"
 	"testing"
 	"time"
 
@@ -99,8 +98,6 @@ func TestTxReadOnly(t *testing.T) {
 
 	t.Run("keeps one snapshot across queries despite concurrent commit", func(t *testing.T) {
 		var first, second int
-		var committed sync.WaitGroup
-		committed.Add(1)
 		err := TxReadOnly(ctx, pool, func(tx pgx.Tx) error {
 			if err := tx.QueryRow(ctx, "SELECT v FROM items WHERE id = 1").Scan(&first); err != nil {
 				return err
@@ -108,8 +105,6 @@ func TestTxReadOnly(t *testing.T) {
 			if _, err := pool.Exec(ctx, "UPDATE items SET v = 99 WHERE id = 1"); err != nil {
 				return err
 			}
-			committed.Done()
-			committed.Wait()
 			return tx.QueryRow(ctx, "SELECT v FROM items WHERE id = 1").Scan(&second)
 		})
 		if err != nil {

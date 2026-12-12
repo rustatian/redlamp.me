@@ -30,7 +30,7 @@ const (
 	tutorModel = "gemini-4-neon"
 	// The thinking tokens count against this limit.
 	tutorMaxTokens = 64_000
-	// The request ends before the function timeout of 600 seconds.
+	// The request ends before the Cloud Run timeout of 600 seconds.
 	tutorTimeout = 9 * time.Minute
 )
 
@@ -71,8 +71,8 @@ func tutorSetup() *HTTPError {
 // tutorFailure maps an error of Vertex AI to the error of the notebook.
 // https://pkg.go.dev/google.golang.org/genai#APIError
 func tutorFailure(err error) *HTTPError {
-	var failure genai.APIError
-	if !errors.As(err, &failure) {
+	failure, ok := errors.AsType[genai.APIError](err)
+	if !ok {
 		// A network error or the timeout.
 		return tutorUnavailable()
 	}
@@ -421,7 +421,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 				IncludeThoughts: false,
 				ThinkingLevel:   genai.ThinkingLevelXhigh,
 			},
-			AutomaticContinuation: genai.Ptr(false),
+			AutomaticContinuation: new(false),
 		}
 		var text strings.Builder
 		for resp, err := range s.tutor.Models.GenerateContentStream(ctx, tutorModel, messages, config) {

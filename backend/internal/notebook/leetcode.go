@@ -3,13 +3,13 @@ package notebook
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
+	stdUUID "uuid"
 )
 
 // LeetCode reads the data of one question from leetcode.com.
@@ -76,10 +76,5 @@ func (g GraphQL) Question(ctx context.Context, titleSlug, fields string) (json.R
 
 // newID returns a random UUID of version 4: https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-4
 func newID() string {
-	var b [16]byte
-	// rand.Read always fills b.
-	_, _ = rand.Read(b[:])
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+	return stdUUID.NewV4().String()
 }

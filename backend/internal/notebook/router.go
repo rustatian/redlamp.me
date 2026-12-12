@@ -33,11 +33,13 @@ type Server struct {
 	decks      []deck
 	references map[string]sets.Reference
 	generators map[string]sets.Generator
-	// bank is the bank of the contest problems. bankBySlug has the same problems by slug.
+	// bank is the bank of the contest problems. bankBySlug indexes elements of bank by slug.
 	bank       []bank.Problem
-	bankBySlug map[string]bank.Problem
-	// editorials are the Editorials of the learning set tasks and the bank problems, by problem slug.
-	editorials map[string]editorials.Editorial
+	bankBySlug map[string]*bank.Problem
+	// editorials holds injected Editorials for tests; editorialFn resolves Editorials on demand in production.
+	editorials  map[string]editorials.Editorial
+	editorialFn func(slug string) (editorials.Editorial, bool)
+	handlers    []func(http.ResponseWriter, *http.Request, *SessionUser) (bool, error)
 	// now is the clock of the rules that depend on the current day.
 	now func() time.Time
 	// random returns a random number from 0 to count-1. It chooses the recall days.
@@ -69,8 +71,10 @@ type Config struct {
 	Generators map[string]sets.Generator
 	// Bank is the bank of the Codeforces problems of the contests.
 	Bank []bank.Problem
-	// Editorials are the Editorials of the learning set tasks and the bank problems, by problem slug.
+	// Editorials are injected Editorials by problem slug (used by tests).
 	Editorials map[string]editorials.Editorial
+	// Editorial looks up an Editorial on demand by problem slug.
+	Editorial func(slug string) (editorials.Editorial, bool)
 	// Tutor is the Vertex AI client for the tutor, or nil when the server has no Vertex AI configuration.
 	Tutor *genai.Client
 	// Transcriber is the speech service of the dictation, or nil when the server has none.
@@ -91,9 +95,33 @@ func New(cfg Config) (*Server, error) {
 	if err != nil || u.Scheme == "" || u.Host == "" || cfg.PublicOrigin != strings.ToLower(u.Scheme+"://"+u.Host) {
 		return nil, fmt.Errorf("the public origin %q does not have the form https://host", cfg.PublicOrigin)
 	}
-	s := &Server{db: cfg.DB, origin: cfg.PublicOrigin, cookieName: siteCookie, leetcode: cfg.LeetCode, sets: cfg.Sets, decks: decksOf(cfg.Sets), references: cfg.References, generators: cfg.Generators, bank: cfg.Bank, bankBySlug: map[string]bank.Problem{}, editorials: cfg.Editorials, now: time.Now, random: rand.IntN, tutor: cfg.Tutor, thinkingEvery: 10 * time.Second, transcriber: cfg.Transcriber, assets: cfg.Assets}
-	for _, p := range cfg.Bank {
-		s.bankBySlug[p.Slug] = p
+	s := &Server{
+		db:            cfg.DB,
+		origin:        cfg.PublicOrigin,
+		cookieName:    siteCookie,
+		leetcode:      cfg.LeetCode,
+		sets:          cfg.Sets,
+		decks:         decksOf(cfg.Sets),
+		references:    cfg.References,
+		generators:    cfg.Generators,
+		bank:          cfg.Bank,
+		bankBySlug:    make(map[string]*bank.Problem, len(cfg.Bank)),
+		editorials:    cfg.Editorials,
+		editorialFn:   cfg.Editorial,
+		now:           time.Now,
+		random:        rand.IntN,
+		tutor:         cfg.Tutor,
+		thinkingEvery: 10 * time.Second,
+		transcriber:   cfg.Transcriber,
+		assets:        cfg.Assets,
+	}
+	s.handlers = []func(http.ResponseWriter, *http.Request, *SessionUser) (bool, error){
+		s.handleProblems, s.handleAttempts, s.handleReviews, s.handleSets,
+		s.handleQuiz, s.handleJudge, s.handleTests, s.handleStatement,
+		s.handleRuns, s.handleTutor, s.handleDictation, s.handleContests,
+	}
+	for i := range s.bank {
+		s.bankBySlug[s.bank[i].Slug] = &s.bank[i]
 	}
 	if u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1") {
 		s.cookieName = localCookie
@@ -102,6 +130,14 @@ func New(cfg Config) (*Server, error) {
 		slog.Warn("the accounts secret is not valid, so sign-in is not available", "err", err)
 	}
 	return s, nil
+}
+
+func (s *Server) editorial(slug string) (editorials.Editorial, bool) {
+	if s.editorialFn != nil {
+		return s.editorialFn(slug)
+	}
+	editorial, ok := s.editorials[slug]
+	return editorial, ok
 }
 
 func isNotebookPath(path string) bool {
@@ -160,7 +196,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, path string, user
 			return &HTTPError{Status: http.StatusUnauthorized, Code: "unauthorized", Message: "Войдите, чтобы продолжить."}
 		}
 		// The first handler that knows the path answers the request.
-		for _, handle := range []func(http.ResponseWriter, *http.Request, *SessionUser) (bool, error){s.handleProblems, s.handleAttempts, s.handleReviews, s.handleSets, s.handleQuiz, s.handleJudge, s.handleTests, s.handleStatement, s.handleRuns, s.handleTutor, s.handleDictation, s.handleContests} {
+		for _, handle := range s.handlers {
 			if handled, err := handle(w, r, user); handled || err != nil {
 				return err
 			}

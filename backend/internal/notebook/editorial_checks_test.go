@@ -67,23 +67,31 @@ func checkEditorial(t *testing.T, slug string, editorial editorials.Editorial, s
 }
 
 func TestEditorialContent(t *testing.T) {
+	problems, err := bank.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := editorials.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	scope := map[string]bool{}
 	for _, set := range content.Sets {
 		for _, task := range set.Tasks() {
 			scope[task.Slug()] = true
 		}
 	}
-	for _, problem := range bank.Problems {
+	for _, problem := range problems {
 		scope[problem.Slug] = true
 	}
 	var missing []string
 	for _, slug := range slices.Sorted(maps.Keys(scope)) {
-		if _, ok := editorials.All[slug]; !ok {
+		if _, ok := all[slug]; !ok {
 			missing = append(missing, slug)
 		}
 	}
 	checkNone(t, "problems without an Editorial", missing)
-	for _, slug := range slices.Sorted(maps.Keys(editorials.All)) {
-		t.Run(slug, func(t *testing.T) { checkEditorial(t, slug, editorials.All[slug], scope) })
+	for _, slug := range slices.Sorted(maps.Keys(all)) {
+		t.Run(slug, func(t *testing.T) { checkEditorial(t, slug, all[slug], scope) })
 	}
 }

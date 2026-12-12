@@ -17,35 +17,6 @@ import (
 
 // The content checks of the learning sets.
 
-// checkSource is all learning sets of one source: "go".
-type checkSource struct {
-	name string
-	all  []sets.LearningSet
-}
-
-func checkSources(t *testing.T) []checkSource {
-	t.Helper()
-	return []checkSource{{name: "go", all: content.Sets}}
-}
-
-// checkSet is one learning set of a source. name is the source and the slug, for example go/two-pointers.
-type checkSet struct {
-	name string
-	all  []sets.LearningSet
-	set  sets.LearningSet
-}
-
-func checkSets(t *testing.T) []checkSet {
-	t.Helper()
-	var cases []checkSet
-	for _, source := range checkSources(t) {
-		for _, set := range source.all {
-			cases = append(cases, checkSet{name: source.name + "/" + set.Slug, all: source.all, set: set})
-		}
-	}
-	return cases
-}
-
 // checkNone fails the test when the list of bad items is not empty.
 func checkNone(t *testing.T, what string, bad []string) {
 	t.Helper()
@@ -115,10 +86,32 @@ func checkPython(text string) (any, error) {
 	return value, err
 }
 
-// checkBadTests reports a task without tests, with a wrong number of cases, with a mode that does not match its source, or with a wrong method name.
+// checkBadTests reports a task without tests, with a wrong number of cases, an invalid mode/check/order,
+// cross-mode fields, or a wrong method name.
 func checkBadTests(task sets.Task) bool {
 	tests := task.Tests
-	return tests == nil || len(tests.Cases) < 4 || len(tests.Cases) > 6 || (tests.Mode == "stdio") != strings.HasPrefix(task.Slug(), "cf-") || tests.Mode == "call" && !checkMethod.MatchString(tests.Method)
+	if tests == nil || len(tests.Cases) < 4 || len(tests.Cases) > 6 {
+		return true
+	}
+	switch tests.Check {
+	case "", "return", "arg0", "prefix":
+	default:
+		return true
+	}
+	switch tests.Order {
+	case "", "exact", "any", "any-nested":
+	default:
+		return true
+	}
+	isCF := strings.HasPrefix(task.Slug(), "cf-")
+	switch tests.Mode {
+	case "stdio":
+		return !isCF || tests.Method != "" || tests.Check != "" || tests.Order != ""
+	case "call":
+		return isCF || !checkMethod.MatchString(tests.Method) || tests.IgnoreCase
+	default:
+		return true
+	}
 }
 
 // checkBadCase reports a case without an expected answer, or with an input or an answer that the runner cannot read.
@@ -226,7 +219,7 @@ func checkSetContent(t *testing.T, all []sets.LearningSet, set sets.LearningSet)
 	if want := normalizeTopics(set.Topics, ""); !slices.Equal(set.Topics, want) {
 		t.Errorf("topics = %q, want %q", set.Topics, want)
 	}
-	var slugs, topics, badSlugs, specs, cases, statements []string
+	var slugs, topics, badSlugs, badTitles, badDifficulties, specs, cases, statements []string
 	for _, task := range set.Tasks() {
 		slug := task.Slug()
 		slugs = append(slugs, slug)
@@ -235,6 +228,14 @@ func checkSetContent(t *testing.T, all []sets.LearningSet, set sets.LearningSet)
 		}
 		if !checkSlug.MatchString(slug) {
 			badSlugs = append(badSlugs, slug)
+		}
+		if strings.TrimSpace(task.Title) == "" {
+			badTitles = append(badTitles, slug)
+		}
+		switch task.Difficulty {
+		case "easy", "medium", "hard":
+		default:
+			badDifficulties = append(badDifficulties, fmt.Sprintf("%s (%q)", slug, task.Difficulty))
 		}
 		if checkBadTests(task) {
 			specs = append(specs, slug)
@@ -252,11 +253,13 @@ func checkSetContent(t *testing.T, all []sets.LearningSet, set sets.LearningSet)
 	}
 	checkNone(t, "tasks with topics that are not normalized", topics)
 	checkNone(t, "task slugs with a wrong format", badSlugs)
+	checkNone(t, "tasks without a title", badTitles)
+	checkNone(t, "tasks with an invalid difficulty", badDifficulties)
 	checkNone(t, "repeated tasks", checkRepeated(slugs))
 	checkNone(t, "tasks with wrong tests", specs)
 	checkNone(t, "test cases with a wrong input or answer", cases)
 	checkNone(t, "tasks with a wrong statement", statements)
-	var blank, sizes, linkCounts, links, insecure, long, tags, lessons, figures []string
+	var blank, sizes, linkCounts, links, insecure, badLinks, long, tags, lessons, figures []string
 	for i, chapter := range set.Chapters {
 		number := fmt.Sprint(i + 1)
 		if strings.TrimSpace(chapter.Title) == "" || strings.TrimSpace(chapter.Summary) == "" {
@@ -274,8 +277,11 @@ func checkSetContent(t *testing.T, all []sets.LearningSet, set sets.LearningSet)
 		}
 		for _, link := range chapter.Links {
 			links = append(links, link.URL)
-			if u, err := url.Parse(link.URL); err != nil || u.Scheme != "https" {
+			if u, err := url.Parse(link.URL); err != nil || u.Scheme != "https" || u.Host == "" {
 				insecure = append(insecure, link.URL)
+			}
+			if strings.TrimSpace(link.Title) == "" || strings.TrimSpace(link.Source) == "" {
+				badLinks = append(badLinks, link.URL)
 			}
 		}
 		// The length of a JavaScript string is its count of UTF-16 code units.
@@ -297,7 +303,8 @@ func checkSetContent(t *testing.T, all []sets.LearningSet, set sets.LearningSet)
 	checkNone(t, "chapters without a title or a summary", blank)
 	checkNone(t, "chapters with a wrong number of tasks or cards", sizes)
 	checkNone(t, "chapters with a wrong number of links", linkCounts)
-	checkNone(t, "links that are not https", insecure)
+	checkNone(t, "links that are not https with a host", insecure)
+	checkNone(t, "links without a title or a source", badLinks)
 	checkNone(t, "repeated links", checkRepeated(links))
 	checkNone(t, "lessons with 24000 or more characters of text", long)
 	checkNone(t, "lesson tags outside the list", tags)
@@ -384,18 +391,34 @@ func checkDeckProblems(cards []sets.Card) []string {
 		return []string{"the deck has no cards"}
 	}
 	for _, card := range cards {
+		if strings.TrimSpace(card.Prompt) == "" {
+			problems = append(problems, card.ID+": missing prompt")
+		}
 		if strings.TrimSpace(card.Explain) == "" {
 			problems = append(problems, card.ID+": missing explain")
 		}
 		switch card.Type {
 		case "choice", "code":
+			if len(card.Options) < 2 {
+				problems = append(problems, card.ID+": fewer than 2 options")
+			}
+			if len(checkRepeated(card.Options)) > 0 {
+				problems = append(problems, card.ID+": duplicate options")
+			}
 			index, ok := card.Answer.(int)
 			if !ok || index < 0 || index >= len(card.Options) {
 				problems = append(problems, card.ID+": answer outside options")
 			}
-			// A code card shows code to read, or code with one blank to fill.
-			if card.Type == "code" && strings.Count(card.Code, "___") > 1 {
-				problems = append(problems, card.ID+": more than one blank")
+			if card.Type == "code" {
+				if strings.TrimSpace(card.Code) == "" || strings.TrimSpace(card.Language) == "" {
+					problems = append(problems, card.ID+": missing code or language")
+				}
+				// A code card shows code to read, or code with one blank to fill.
+				if strings.Count(card.Code, "___") > 1 {
+					problems = append(problems, card.ID+": more than one blank")
+				}
+			} else if card.Code != "" || card.Language != "" {
+				problems = append(problems, card.ID+": code or language on non-code card")
 			}
 			if len(card.CommonMistakes) > 0 || card.WrongHint != "" {
 				problems = append(problems, card.ID+": short feedback fields on non-short card")
@@ -417,6 +440,12 @@ func checkDeckProblems(cards []sets.Card) []string {
 				problems = append(problems, card.ID+": missing optionExplains")
 			}
 		case "short":
+			if card.Code != "" || card.Language != "" {
+				problems = append(problems, card.ID+": code or language on non-code card")
+			}
+			if len(card.Options) > 0 {
+				problems = append(problems, card.ID+": options on short card")
+			}
 			// The grader compares the whole answer string, so a short answer is one integer: "3, 1, 4" typed as "3,1,4" would be wrong.
 			answer, ok := card.Answer.(string)
 			if !ok || !checkInteger.MatchString(answer) {
@@ -453,46 +482,34 @@ func checkDeck(t *testing.T, cards []sets.Card) {
 }
 
 func TestSetChapterStatesCostsWithEnglishTopics(t *testing.T) {
-	type chapterCase struct {
-		name    string
-		chapter sets.Chapter
-	}
-	var tests []chapterCase
-	for _, c := range checkSets(t) {
-		for i, chapter := range c.set.Chapters {
-			tests = append(tests, chapterCase{name: fmt.Sprintf("%s/%d", c.name, i+1), chapter: chapter})
+	for _, set := range content.Sets {
+		for i, chapter := range set.Chapters {
+			t.Run(fmt.Sprintf("%s/%d", set.Slug, i+1), func(t *testing.T) {
+				checkChapterCosts(t, chapter)
+			})
 		}
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) { checkChapterCosts(t, tt.chapter) })
 	}
 }
 
 func TestSetContent(t *testing.T) {
-	for _, tt := range checkSets(t) {
-		t.Run(tt.name, func(t *testing.T) { checkSetContent(t, tt.all, tt.set) })
+	for _, set := range content.Sets {
+		t.Run(set.Slug, func(t *testing.T) { checkSetContent(t, content.Sets, set) })
 	}
 }
 
 func TestSetNamesDataStructuresInEnglish(t *testing.T) {
-	for _, tt := range checkSets(t) {
-		t.Run(tt.name, func(t *testing.T) { checkEnglishNames(t, tt.set) })
+	for _, set := range content.Sets {
+		t.Run(set.Slug, func(t *testing.T) { checkEnglishNames(t, set) })
 	}
 }
 
 func TestSetDeckHasConsistentCards(t *testing.T) {
-	type deckCase struct {
-		name  string
-		cards []sets.Card
-	}
-	var tests []deckCase
-	for _, c := range checkSets(t) {
-		for i, chapter := range c.set.Chapters {
-			tests = append(tests, deckCase{name: fmt.Sprintf("%s-%d deck", c.name, i+1), cards: chapter.Cards})
+	for _, set := range content.Sets {
+		for i, chapter := range set.Chapters {
+			t.Run(fmt.Sprintf("%s-%d deck", set.Slug, i+1), func(t *testing.T) {
+				checkDeck(t, chapter.Cards)
+			})
 		}
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) { checkDeck(t, tt.cards) })
 	}
 }
 
@@ -530,6 +547,24 @@ func TestCheckDeckFeedback(t *testing.T) {
 		{name: "rejects optionExplains on short card", cards: []sets.Card{
 			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", OptionExplains: []string{"x"}, WrongHint: "Hint."},
 		}, want: []string{"c3: optionExplains on short card"}},
+		{name: "rejects choice missing prompt", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: " ", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{"", "Trap"}},
+		}, want: []string{"c1: missing prompt"}},
+		{name: "rejects choice with fewer than 2 options", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a"}, Answer: 0, Explain: "ok", OptionExplains: []string{""}},
+		}, want: []string{"c1: fewer than 2 options"}},
+		{name: "rejects choice with duplicate options", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"a", "a"}, Answer: 0, Explain: "ok", OptionExplains: []string{"", "Trap"}},
+		}, want: []string{"c1: duplicate options"}},
+		{name: "rejects choice with code or language", cards: []sets.Card{
+			{ID: "c1", Type: "choice", Prompt: "?", Language: "python", Code: "x = 1", Options: []string{"a", "b"}, Answer: 0, Explain: "ok", OptionExplains: []string{"", "Trap"}},
+		}, want: []string{"c1: code or language on non-code card"}},
+		{name: "rejects code missing code or language", cards: []sets.Card{
+			{ID: "c2", Type: "code", Prompt: "?", Options: []string{"1", "2"}, Answer: 0, Explain: "ok", OptionExplains: []string{"", "Trap"}},
+		}, want: []string{"c2: missing code or language"}},
+		{name: "rejects short with code or options", cards: []sets.Card{
+			{ID: "c3", Type: "short", Prompt: "?", Language: "python", Options: []string{"5"}, Answer: "5", Explain: "ok", WrongHint: "Hint."},
+		}, want: []string{"c3: code or language on non-code card", "c3: options on short card"}},
 		{name: "rejects invalid short commonMistakes entries", cards: []sets.Card{
 			{ID: "c3", Type: "short", Prompt: "?", Answer: "5", Explain: "ok", CommonMistakes: map[string]string{"5": "same", "abc": "bad", "6": " "}, WrongHint: "Hint."},
 		}, want: []string{
@@ -547,26 +582,77 @@ func TestCheckDeckFeedback(t *testing.T) {
 	}
 }
 
-func TestSetsUseEachProblemInOnlyOneChapter(t *testing.T) {
-	for _, tt := range checkSources(t) {
+func TestCheckBadTests(t *testing.T) {
+	validCases := make([]sets.TestCase, 4)
+	for i := range validCases {
+		validCases[i] = sets.TestCase{Input: "[1]", Expected: new("1")}
+	}
+	tests := []struct {
+		name string
+		task sets.Task
+		want bool
+	}{
+		{
+			name: "valid call spec",
+			task: sets.Task{URL: "https://leetcode.com/problems/two-sum/", Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "twoSum", Check: "return", Order: "any"}, Cases: validCases}},
+			want: false,
+		},
+		{
+			name: "valid stdio spec",
+			task: sets.Task{URL: "https://codeforces.com/problemset/problem/1/A", Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio", IgnoreCase: true}, Cases: validCases}},
+			want: false,
+		},
+		{
+			name: "invalid check value",
+			task: sets.Task{URL: "https://leetcode.com/problems/two-sum/", Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "twoSum", Check: "stdout"}, Cases: validCases}},
+			want: true,
+		},
+		{
+			name: "invalid order value",
+			task: sets.Task{URL: "https://leetcode.com/problems/two-sum/", Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "twoSum", Order: "sorted"}, Cases: validCases}},
+			want: true,
+		},
+		{
+			name: "stdio with call fields",
+			task: sets.Task{URL: "https://codeforces.com/problemset/problem/1/A", Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio", Method: "solve"}, Cases: validCases}},
+			want: true,
+		},
+		{
+			name: "stdio with order",
+			task: sets.Task{URL: "https://codeforces.com/problemset/problem/1/A", Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio", Order: "any"}, Cases: validCases}},
+			want: true,
+		},
+		{
+			name: "call with ignoreCase",
+			task: sets.Task{URL: "https://leetcode.com/problems/two-sum/", Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "twoSum", IgnoreCase: true}, Cases: validCases}},
+			want: true,
+		},
+	}
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			chapters := map[string]string{}
-			var repeated []string
-			for _, set := range tt.all {
-				for i, chapter := range set.Chapters {
-					place := fmt.Sprintf("%s/%d", set.Slug, i+1)
-					for _, task := range chapter.Tasks {
-						if first, ok := chapters[task.Slug()]; ok {
-							repeated = append(repeated, fmt.Sprintf("%s in %s and %s", task.Slug(), first, place))
-							continue
-						}
-						chapters[task.Slug()] = place
-					}
-				}
+			if got := checkBadTests(tt.task); got != tt.want {
+				t.Errorf("checkBadTests() = %v, want %v", got, tt.want)
 			}
-			checkNone(t, "problems in more than one chapter", repeated)
 		})
 	}
+}
+
+func TestSetsUseEachProblemInOnlyOneChapter(t *testing.T) {
+	chapters := map[string]string{}
+	var repeated []string
+	for _, set := range content.Sets {
+		for i, chapter := range set.Chapters {
+			place := fmt.Sprintf("%s/%d", set.Slug, i+1)
+			for _, task := range chapter.Tasks {
+				if first, ok := chapters[task.Slug()]; ok {
+					repeated = append(repeated, fmt.Sprintf("%s in %s and %s", task.Slug(), first, place))
+					continue
+				}
+				chapters[task.Slug()] = place
+			}
+		}
+	}
+	checkNone(t, "problems in more than one chapter", repeated)
 }
 
 // checkPrerequisites returns each prerequisite that is not an earlier chapter, names the previous chapter of the same set, or repeats an earlier prerequisite of the same chapter.
@@ -624,11 +710,7 @@ func TestCheckPrerequisites(t *testing.T) {
 }
 
 func TestSetsNamePrerequisitesBeforeTheChapter(t *testing.T) {
-	for _, tt := range checkSources(t) {
-		t.Run(tt.name, func(t *testing.T) {
-			checkNone(t, "prerequisites that are not an earlier chapter", checkPrerequisites(tt.all))
-		})
-	}
+	checkNone(t, "prerequisites that are not an earlier chapter", checkPrerequisites(content.Sets))
 }
 
 // checkSetGroups returns each learning set with an empty group or with a group that repeats after another group.
@@ -697,43 +779,31 @@ func TestCheckSetGroups(t *testing.T) {
 }
 
 func TestSetsHaveContiguousGroups(t *testing.T) {
-	for _, tt := range checkSources(t) {
-		t.Run(tt.name, func(t *testing.T) {
-			checkNone(t, "learning sets with wrong groups", checkSetGroups(tt.all))
-		})
-	}
+	checkNone(t, "learning sets with wrong groups", checkSetGroups(content.Sets))
 }
 
 func TestSetsHaveUniqueCardIDs(t *testing.T) {
-	for _, tt := range checkSources(t) {
-		t.Run(tt.name, func(t *testing.T) {
-			var ids []string
-			for _, set := range tt.all {
-				for _, chapter := range set.Chapters {
-					for _, card := range chapter.Cards {
-						ids = append(ids, card.ID)
-					}
-				}
+	var ids []string
+	for _, set := range content.Sets {
+		for _, chapter := range set.Chapters {
+			for _, card := range chapter.Cards {
+				ids = append(ids, card.ID)
 			}
-			checkNone(t, "repeated card IDs", checkRepeated(ids))
-		})
+		}
 	}
+	checkNone(t, "repeated card IDs", checkRepeated(ids))
 }
 
 func TestSetsHaveUniqueFigureIDs(t *testing.T) {
-	for _, tt := range checkSources(t) {
-		t.Run(tt.name, func(t *testing.T) {
-			var ids []string
-			for _, set := range tt.all {
-				for _, chapter := range set.Chapters {
-					for _, figure := range chapter.Figures {
-						ids = append(ids, figure.ID)
-					}
-				}
+	var ids []string
+	for _, set := range content.Sets {
+		for _, chapter := range set.Chapters {
+			for _, figure := range chapter.Figures {
+				ids = append(ids, figure.ID)
 			}
-			checkNone(t, "repeated figure IDs", checkRepeated(ids))
-		})
+		}
 	}
+	checkNone(t, "repeated figure IDs", checkRepeated(ids))
 }
 
 // The cases of taskSlug and taskLabel of test/sets.test.ts. number is nil for a task without a number.

@@ -72,7 +72,7 @@ var References = map[string]sets.Reference{
 	// O((n + q) log n): sort the prices; the answer of a day is the count of prices <= m (upper bound).
 	"cf-706-b": {Stdio: func(stdin string) string {
 		input := sets.NewReader(stdin)
-		x := from(input.Int(1, 1e5), func(int) int { return input.Int(1, 1e5) })
+		x := sets.From(input.Int(1, 1e5), func(int) int { return input.Int(1, 1e5) })
 		slices.Sort(x)
 		var out strings.Builder
 		for q := input.Int(1, 1e5); q > 0; q-- {
@@ -101,7 +101,7 @@ var References = map[string]sets.Reference{
 		potions := sets.Ints(args[1], 1, 1e5, 1, 1e5)
 		success := sets.Int(args[2], 1, 1e10)
 		slices.Sort(potions)
-		return sets.Py(from(len(spells), func(i int) int {
+		return sets.Py(sets.From(len(spells), func(i int) int {
 			weak, _ := slices.BinarySearch(potions, (success+spells[i]-1)/spells[i])
 			return len(potions) - weak
 		}))
@@ -110,10 +110,11 @@ var References = map[string]sets.Reference{
 	"cf-474-b": {Stdio: func(stdin string) string {
 		input := sets.NewReader(stdin)
 		sum := 0
-		p := from(input.Int(1, 1e5), func(int) int {
+		p := sets.From(input.Int(1, 1e5), func(int) int {
 			sum += input.Int(1, 1e3)
 			return sum
 		})
+
 		sets.Need(sum <= 1e6)
 		var out strings.Builder
 		for m := input.Int(1, 1e5); m > 0; m-- {
@@ -137,7 +138,7 @@ var References = map[string]sets.Reference{
 			n, x := input.Int(1, 2e5), input.Int(1, 1e9)
 			total += n
 			sets.Need(total <= 2e5)
-			a := from(n, func(int) int { return input.Int(1, 1e9) })
+			a := sets.From(n, func(int) int { return input.Int(1, 1e9) })
 			// The water of h = max(a) + x + 1 is more than x, so the first h with too much water is at most this value.
 			h := sort.Search(slices.Max(a)+x+1, func(h int) bool {
 				water := 0
@@ -191,7 +192,7 @@ var References = map[string]sets.Reference{
 		n := input.Int(1, 2e5)
 		sets.Need(n%2 == 1)
 		k := input.Int(1, 1e9)
-		a := from(n, func(int) int { return input.Int(1, 1e9) })
+		a := sets.From(n, func(int) int { return input.Int(1, 1e9) })
 		input.End()
 		slices.Sort(a)
 		upper := a[n/2:]

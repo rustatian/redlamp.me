@@ -15,7 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -111,8 +110,7 @@ type Page[T any] struct {
 // page makes a page from the rows of a query that asked for limit+1 rows.
 func page[T any](items []T, limit, offset int64) Page[T] {
 	if int64(len(items)) > limit {
-		next := offset + limit
-		return Page[T]{Items: items[:limit], NextOffset: &next}
+		return Page[T]{Items: items[:limit], NextOffset: new(offset + limit)}
 	}
 	if items == nil {
 		items = []T{}
@@ -145,7 +143,7 @@ func object(value any, keys ...string) (map[string]any, error) {
 // text checks a decoded JSON value: a string of at most max UTF-16 code units, the length unit of the web client.
 func text(value any, max int, required bool) (string, error) {
 	s, ok := value.(string)
-	if !ok || len(utf16.Encode([]rune(s))) > max || (required && strings.TrimSpace(s) == "") {
+	if !ok || (len(s) > max && units(s) > max) || (required && strings.TrimSpace(s) == "") {
 		return "", invalid("Проверьте текстовые поля.")
 	}
 	return s, nil

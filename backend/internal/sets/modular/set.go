@@ -19,10 +19,6 @@ var lesson3 string
 //go:embed chapter4.html
 var lesson4 string
 
-func number(value int64) *int64 { return &value }
-
-func text(value string) *string { return &value }
-
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "modular-arithmetic",
@@ -39,7 +35,7 @@ var Set = sets.LearningSet{
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/binary-prefix-divisible-by-5/",
-					Number:     number(1018),
+					Number:     new(int64(1018)),
 					Title:      "Binary Prefix Divisible By 5",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Bit Manipulation", "Math"},
@@ -50,11 +46,11 @@ var Set = sets.LearningSet{
 Только первое число делится на 5, поэтому только answer[0] равно True.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,1,1]
 <strong>Выход:</strong> [False,False,False]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>nums[i]</code> равно <code>0</code> или <code>1</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "prefixesDivBy5"}, Cases: []sets.TestCase{
-						{Input: "[[0,1,1]]", Expected: text("[True,False,False]")},
-						{Input: "[[1,1,1]]", Expected: text("[False,False,False]")},
-						{Input: "[[1,0,1,0]]", Expected: text("[False,False,True,True]")},
-						{Input: "[[0]]", Expected: text("[True]")},
-						{Input: "[[1,1,1,1,0,1,1,1,1,0]]", Expected: text("[False,False,False,True,True,False,False,False,True,True]")},
+						{Input: "[[0,1,1]]", Expected: new("[True,False,False]")},
+						{Input: "[[1,1,1]]", Expected: new("[False,False,False]")},
+						{Input: "[[1,0,1,0]]", Expected: new("[False,False,True,True]")},
+						{Input: "[[0]]", Expected: new("[True]")},
+						{Input: "[[1,1,1,1,0,1,1,1,1,0]]", Expected: new("[False,False,False,True,True,False,False,False,True,True]")},
 					}},
 				},
 				{
@@ -85,7 +81,7 @@ var Set = sets.LearningSet{
 7 1 3 4 2 10 3 9 6
 6
 0 1 2 3 4 5
-`, Expected: text(`3
+`, Expected: new(`3
 1
 3
 0
@@ -95,29 +91,29 @@ var Set = sets.LearningSet{
 0 0 0
 3
 2 2 2
-`, Expected: text(`3
+`, Expected: new(`3
 3
 `)},
 						{Input: `1
 6
 1 1 1 1 1 1
-`, Expected: text(`6
+`, Expected: new(`6
 `)},
 						{Input: `1
 6
 0 3 6 2 5 8
-`, Expected: text(`3
+`, Expected: new(`3
 `)},
 						{Input: `1
 3
 100 100 99
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/check-if-array-pairs-are-divisible-by-k/",
-					Number:     number(1497),
+					Number:     new(int64(1497)),
 					Title:      "Check If Array Pairs Are Divisible by k",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Counting", "Math"},
@@ -130,17 +126,17 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> False
 <strong>Пояснение:</strong> проверка всех возможных пар показывает, что arr нельзя разбить на 3 пары с суммой, кратной 10.</pre><h3>Ограничения</h3><ul><li><code>arr.length == n</code></li><li><code>1 ≤ n ≤ 10<sup>5</sup></code></li><li><code>n</code> чётное</li><li><code>-10<sup>9</sup> ≤ arr[i] ≤ 10<sup>9</sup></code></li><li><code>1 ≤ k ≤ 10<sup>5</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "canArrange"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,4,5,10,6,7,8,9],5]", Expected: text("True")},
-						{Input: "[[1,2,3,4,5,6],7]", Expected: text("True")},
-						{Input: "[[1,2,3,4,5,6],10]", Expected: text("False")},
-						{Input: "[[-1,4,-2,-4],3]", Expected: text("True")},
-						{Input: "[[4,2,1,3],4]", Expected: text("False")},
-						{Input: "[[-1000000000,999999999],1]", Expected: text("True")},
+						{Input: "[[1,2,3,4,5,10,6,7,8,9],5]", Expected: new("True")},
+						{Input: "[[1,2,3,4,5,6],7]", Expected: new("True")},
+						{Input: "[[1,2,3,4,5,6],10]", Expected: new("False")},
+						{Input: "[[-1,4,-2,-4],3]", Expected: new("True")},
+						{Input: "[[4,2,1,3],4]", Expected: new("False")},
+						{Input: "[[-1000000000,999999999],1]", Expected: new("True")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/subarray-sums-divisible-by-k/",
-					Number:     number(974),
+					Number:     new(int64(974)),
 					Title:      "Subarray Sums Divisible by K",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Prefix Sum", "Math"},
@@ -151,12 +147,12 @@ var Set = sets.LearningSet{
 [4, 5, 0, -2, -3, 1], [5], [5, 0], [5, 0, -2, -3], [0], [0, -2, -3], [-2, -3]</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [5], k = 9
 <strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 3 · 10<sup>4</sup></code></li><li><code>-10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li><li><code>2 ≤ k ≤ 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "subarraysDivByK"}, Cases: []sets.TestCase{
-						{Input: "[[4,5,0,-2,-3,1],5]", Expected: text("7")},
-						{Input: "[[5],9]", Expected: text("0")},
-						{Input: "[[0,0,0],2]", Expected: text("6")},
-						{Input: "[[-1,2,9],2]", Expected: text("2")},
-						{Input: "[[2,-2,2,-2,2],4]", Expected: text("6")},
-						{Input: "[[-10000,-10000],10000]", Expected: text("3")},
+						{Input: "[[4,5,0,-2,-3,1],5]", Expected: new("7")},
+						{Input: "[[5],9]", Expected: new("0")},
+						{Input: "[[0,0,0],2]", Expected: new("6")},
+						{Input: "[[-1,2,9],2]", Expected: new("2")},
+						{Input: "[[2,-2,2,-2,2],4]", Expected: new("6")},
+						{Input: "[[-10000,-10000],10000]", Expected: new("3")},
 					}},
 				},
 				{
@@ -202,7 +198,7 @@ var Set = sets.LearningSet{
 14 6 1 15 12 15 8 2 15
 10 5 7
 13 3 3 2 12 11 3 7 13 14
-`, Expected: text(`2
+`, Expected: new(`2
 0
 1
 3
@@ -213,22 +209,22 @@ var Set = sets.LearningSet{
 						{Input: `1
 2 1 1
 1 1
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `1
 4 2 3
 5 5 5 5
-`, Expected: text(`6
+`, Expected: new(`6
 `)},
 						{Input: `1
 3 1000000000 1000000000
 1000000000 1000000000 1
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `1
 3 3 1
 3 6 9
-`, Expected: text(`3
+`, Expected: new(`3
 `)},
 					}},
 				},
@@ -514,33 +510,33 @@ for bit in nums:
 3 4
 2 12
 105 564
-`, Expected: text(`9
+`, Expected: new(`9
 12
 3595374
 `)},
 						{Input: `1
 2 1
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `1
 2 1000000000
-`, Expected: text(`1000000000
+`, Expected: new(`1000000000
 `)},
 						{Input: `2
 10 7
 10 8
-`, Expected: text(`111
+`, Expected: new(`111
 1000
 `)},
 						{Input: `1
 1000000000 1000000000
-`, Expected: text(`165493999
+`, Expected: new(`165493999
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/double-modular-exponentiation/",
-					Number:     number(2961),
+					Number:     new(int64(2961)),
 					Title:      "Double Modular Exponentiation",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Math", "Simulation"},
@@ -557,16 +553,16 @@ for bit in nums:
 1) для номера 0, variables[0] = [39,3,1000,1000], (39<sup>3</sup> % 10)<sup>1000</sup> % 1000 = 1.
 Поэтому ответ [].</pre><h3>Ограничения</h3><ul><li><code>1 ≤ variables.length ≤ 100</code></li><li><code>variables[i] == [a<sub>i</sub>, b<sub>i</sub>, c<sub>i</sub>, m<sub>i</sub>]</code></li><li><code>1 ≤ a<sub>i</sub>, b<sub>i</sub>, c<sub>i</sub>, m<sub>i</sub> ≤ 10<sup>3</sup></code></li><li><code>0 ≤ target ≤ 10<sup>3</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "getGoodIndices", Order: "any"}, Cases: []sets.TestCase{
-						{Input: "[[[2,3,3,10],[3,3,3,1],[6,1,1,4]],2]", Expected: text("[0,2]")},
-						{Input: "[[[39,3,1000,1000]],17]", Expected: text("[]")},
-						{Input: "[[[5,5,5,1],[7,1,1,1]],0]", Expected: text("[0,1]")},
-						{Input: "[[[1000,1000,1000,1000]],0]", Expected: text("[0]")},
-						{Input: "[[[7,1000,1000,13],[3,999,1000,7]],1]", Expected: text("[0]")},
+						{Input: "[[[2,3,3,10],[3,3,3,1],[6,1,1,4]],2]", Expected: new("[0,2]")},
+						{Input: "[[[39,3,1000,1000]],17]", Expected: new("[]")},
+						{Input: "[[[5,5,5,1],[7,1,1,1]],0]", Expected: new("[0,1]")},
+						{Input: "[[[1000,1000,1000,1000]],0]", Expected: new("[0]")},
+						{Input: "[[[7,1000,1000,13],[3,999,1000,7]],1]", Expected: new("[0]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/count-good-numbers/",
-					Number:     number(1922),
+					Number:     new(int64(1922)),
 					Title:      "Count Good Numbers",
 					Difficulty: "medium",
 					Topics:     []string{"Math", "Product Rule"},
@@ -577,17 +573,17 @@ for bit in nums:
 <strong>Выход:</strong> 400</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> n = 50
 <strong>Выход:</strong> 564908303</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 10<sup>15</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "countGoodNumbers"}, Cases: []sets.TestCase{
-						{Input: "[1]", Expected: text("5")},
-						{Input: "[4]", Expected: text("400")},
-						{Input: "[50]", Expected: text("564908303")},
-						{Input: "[2]", Expected: text("20")},
-						{Input: "[3]", Expected: text("100")},
-						{Input: "[1000000000000000]", Expected: text("711414395")},
+						{Input: "[1]", Expected: new("5")},
+						{Input: "[4]", Expected: new("400")},
+						{Input: "[50]", Expected: new("564908303")},
+						{Input: "[2]", Expected: new("20")},
+						{Input: "[3]", Expected: new("100")},
+						{Input: "[1000000000000000]", Expected: new("711414395")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/super-pow/",
-					Number:     number(372),
+					Number:     new(int64(372)),
 					Title:      "Super Pow",
 					Difficulty: "medium",
 					Topics:     []string{"Math", "Divide and Conquer"},
@@ -600,12 +596,12 @@ for bit in nums:
 <strong>Выход:</strong> 1
 <strong>Пояснение:</strong> Array b = [4, 3, 3, 8, 5, 2] задаёт положительный показатель. Так как a = 1, любая положительная степень 1 равна 1. Поэтому ответ 1.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ a ≤ 2<sup>31</sup> - 1</code></li><li><code>1 ≤ b.length ≤ 2000</code></li><li><code>0 ≤ b[i] ≤ 9</code></li><li>в <code>b</code> нет ведущих нулей</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "superPow"}, Cases: []sets.TestCase{
-						{Input: "[2,[3]]", Expected: text("8")},
-						{Input: "[2,[1,0]]", Expected: text("1024")},
-						{Input: "[1,[4,3,3,8,5,2]]", Expected: text("1")},
-						{Input: "[1337,[1]]", Expected: text("0")},
-						{Input: "[2147483647,[2,0,0]]", Expected: text("1198")},
-						{Input: "[2,[1,0,0,0]]", Expected: text("345")},
+						{Input: "[2,[3]]", Expected: new("8")},
+						{Input: "[2,[1,0]]", Expected: new("1024")},
+						{Input: "[1,[4,3,3,8,5,2]]", Expected: new("1")},
+						{Input: "[1337,[1]]", Expected: new("0")},
+						{Input: "[2147483647,[2,0,0]]", Expected: new("1198")},
+						{Input: "[2,[1,0,0,0]]", Expected: new("345")},
 					}},
 				},
 				{
@@ -617,22 +613,22 @@ for bit in nums:
 					Statement:  `<p>В последние дни Алиса получила много подарков. Она решила упаковать их в коробки и отправить друзьям.</p><p>Есть <code>n</code> видов подарков. Подарки одного вида одинаковые (два подарка одного вида нельзя различить). Подарки разных видов различны (два подарка разных видов можно различить). Подарков каждого вида у Алисы очень много, поэтому можно считать, что у неё бесконечно много подарков каждого вида.</p><p>Также есть <code>m</code> коробок. Все они для разных людей, поэтому все коробки различны (считайте, что на коробках написаны имена <code>m</code> друзей). Например, такие два способа различны: подарок первого вида лежит в первой коробке, но не во второй; подарок первого вида лежит во второй коробке, но не в первой.</p><p>Алиса хочет упаковать подарки по таким правилам:</p><ul><li>в одну коробку она не положит больше одного подарка каждого вида, поэтому в каждой коробке подарки разных видов (каждая коробка содержит Subset из <code>n</code> видов, пустые коробки разрешены);</li><li>подарок каждого вида должен лежать хотя бы в одной коробке.</li></ul><p>Теперь Алиса хочет знать, сколько существует разных способов упаковать подарки. Помогите ей посчитать это число. Ответ может быть очень большим, поэтому выведите его по модулю <code>10<sup>9</sup> + 7</code>.</p><p>Смотрите примеры и пояснения к ним.</p><h3>Входные данные</h3><p>В первой строке записаны два целых числа <code>n</code> и <code>m</code> через пробел (<code>1 ≤ n, m ≤ 10<sup>9</sup></code>): число видов подарков и число коробок у Алисы.</p><h3>Выходные данные</h3><p>Выведите одно целое число: число способов упаковать подарки по правилам Алисы, по модулю <code>10<sup>9</sup> + 7</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>1 3</pre><p><strong>Выходные данные:</strong></p><pre>7</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>2 2</pre><p><strong>Выходные данные:</strong></p><pre>9</pre><h3>Примечание</h3><p>В первом примере семь способов упаковать подарки:</p><ul><li><code>{1}{}{}</code></li><li><code>{}{1}{}</code></li><li><code>{}{}{1}</code></li><li><code>{1}{1}{}</code></li><li><code>{}{1}{1}</code></li><li><code>{1}{}{1}</code></li><li><code>{1}{1}{1}</code></li></ul><p>Во втором примере девять способов упаковать подарки:</p><ul><li><code>{}{1,2}</code></li><li><code>{1}{2}</code></li><li><code>{1}{1,2}</code></li><li><code>{2}{1}</code></li><li><code>{2}{1,2}</code></li><li><code>{1,2}{}</code></li><li><code>{1,2}{1}</code></li><li><code>{1,2}{2}</code></li><li><code>{1,2}{1,2}</code></li></ul><p>Например, способ <code>{2}{2}</code> неверный: подарок первого вида должен лежать хотя бы в одной коробке.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n, m ≤ 10<sup>9</sup></code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
 						{Input: `1 3
-`, Expected: text(`7
+`, Expected: new(`7
 `)},
 						{Input: `2 2
-`, Expected: text(`9
+`, Expected: new(`9
 `)},
 						{Input: `1 1
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `5 2
-`, Expected: text(`243
+`, Expected: new(`243
 `)},
 						{Input: `1000000000 1000000000
-`, Expected: text(`751201557
+`, Expected: new(`751201557
 `)},
 						{Input: `1 500000003
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 					}},
 				},
@@ -815,7 +811,7 @@ for bit in nums:
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/prime-arrangements/",
-					Number:     number(1175),
+					Number:     new(int64(1175)),
 					Title:      "Prime Arrangements",
 					Difficulty: "easy",
 					Topics:     []string{"Math", "Factorial", "Permutations"},
@@ -825,12 +821,12 @@ for bit in nums:
 <strong>Пояснение:</strong> например, [1,2,5,4,3] подходит, а [5,2,3,4,1] не подходит: простое число 5 стоит на номере 1.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> n = 100
 <strong>Выход:</strong> 682289015</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 100</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "numPrimeArrangements"}, Cases: []sets.TestCase{
-						{Input: "[5]", Expected: text("12")},
-						{Input: "[100]", Expected: text("682289015")},
-						{Input: "[1]", Expected: text("1")},
-						{Input: "[2]", Expected: text("1")},
-						{Input: "[3]", Expected: text("2")},
-						{Input: "[10]", Expected: text("17280")},
+						{Input: "[5]", Expected: new("12")},
+						{Input: "[100]", Expected: new("682289015")},
+						{Input: "[1]", Expected: new("1")},
+						{Input: "[2]", Expected: new("1")},
+						{Input: "[3]", Expected: new("2")},
+						{Input: "[10]", Expected: new("17280")},
 					}},
 				},
 				{
@@ -856,29 +852,29 @@ for bit in nums:
 2 2 2 4
 5
 1 2 3 4 5
-`, Expected: text(`7
+`, Expected: new(`7
 6
 500000012
 `)},
 						{Input: `1
 2
 0 0
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `1
 2
 1000000000 1000000000
-`, Expected: text(`49
+`, Expected: new(`49
 `)},
 						{Input: `1
 3
 1 1 2
-`, Expected: text(`666666673
+`, Expected: new(`666666673
 `)},
 						{Input: `1
 4
 0 1000000000 0 1000000000
-`, Expected: text(`166666676
+`, Expected: new(`166666676
 `)},
 					}},
 				},
@@ -910,7 +906,7 @@ for bit in nums:
 1 3 3 7
 6
 3 4 2 1 3 3
-`, Expected: text(`1
+`, Expected: new(`1
 6
 0
 540
@@ -918,33 +914,33 @@ for bit in nums:
 						{Input: `1
 2
 7 7
-`, Expected: text(`2
+`, Expected: new(`2
 `)},
 						{Input: `1
 3
 1 1 3
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `1
 3
 2 2 3
-`, Expected: text(`4
+`, Expected: new(`4
 `)},
 						{Input: `1
 5
 1000000000 999999999 1 1 1
-`, Expected: text(`60
+`, Expected: new(`60
 `)},
 						{Input: `1
 13
 5 4 4 4 1 1 1 1 1 1 1 1 1
-`, Expected: text(`677288188
+`, Expected: new(`677288188
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/count-anagrams/",
-					Number:     number(2514),
+					Number:     new(int64(2514)),
 					Title:      "Count Anagrams",
 					Difficulty: "hard",
 					Topics:     []string{"Hash Table", "Math", "String", "Combinatorics", "Counting", "Factorial"},
@@ -955,12 +951,12 @@ for bit in nums:
 <strong>Выход:</strong> 1
 <strong>Пояснение:</strong> у данной String только одна анаграмма.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ s.length ≤ 10<sup>5</sup></code></li><li><code>s</code> состоит из строчных английских букв и пробелов <code>' '</code></li><li>между соседними словами ровно один пробел</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "countAnagrams"}, Cases: []sets.TestCase{
-						{Input: "[\"too hot\"]", Expected: text("18")},
-						{Input: "[\"aa\"]", Expected: text("1")},
-						{Input: "[\"a\"]", Expected: text("1")},
-						{Input: "[\"abc def\"]", Expected: text("36")},
-						{Input: "[\"aab bba ccc\"]", Expected: text("9")},
-						{Input: "[\"aaaaaaaaaaaaaaabbbbbbbbbbbbbbb\"]", Expected: text("155117520")},
+						{Input: "[\"too hot\"]", Expected: new("18")},
+						{Input: "[\"aa\"]", Expected: new("1")},
+						{Input: "[\"a\"]", Expected: new("1")},
+						{Input: "[\"abc def\"]", Expected: new("36")},
+						{Input: "[\"aab bba ccc\"]", Expected: new("9")},
+						{Input: "[\"aaaaaaaaaaaaaaabbbbbbbbbbbbbbb\"]", Expected: new("155117520")},
 					}},
 				},
 			},
@@ -1189,7 +1185,7 @@ for i in range(N, 0, -1):
 						{Input: `7
 2 5 5 100000 100000 100000 100000
 1 2 3 1 33333 66666 99999
-`, Expected: text(`2
+`, Expected: new(`2
 4
 8
 2
@@ -1200,25 +1196,25 @@ for i in range(N, 0, -1):
 						{Input: `1
 2
 1
-`, Expected: text(`2
+`, Expected: new(`2
 `)},
 						{Input: `3
 3 4 4
 2 1 3
-`, Expected: text(`4
+`, Expected: new(`4
 2
 8
 `)},
 						{Input: `2
 31 31
 30 29
-`, Expected: text(`73741817
+`, Expected: new(`73741817
 536870912
 `)},
 						{Input: `3
 6 6 6
 3 4 5
-`, Expected: text(`8
+`, Expected: new(`8
 16
 32
 `)},
@@ -1226,7 +1222,7 @@ for i in range(N, 0, -1):
 				},
 				{
 					URL:        "https://leetcode.com/problems/find-the-n-th-value-after-k-seconds/",
-					Number:     number(3179),
+					Number:     new(int64(3179)),
 					Title:      "Find the N-th Value After K Seconds",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Math", "Simulation", "Combinatorics", "Prefix Sum"},
@@ -1237,17 +1233,17 @@ for i in range(N, 0, -1):
 <strong>Выход:</strong> 35
 <strong>Пояснение:</strong> состояние Array после каждой секунды:</pre><table><thead><tr><th>Секунда</th><th>Состояние после</th></tr></thead><tbody><tr><td>0</td><td>[1,1,1,1,1]</td></tr><tr><td>1</td><td>[1,2,3,4,5]</td></tr><tr><td>2</td><td>[1,3,6,10,15]</td></tr><tr><td>3</td><td>[1,4,10,20,35]</td></tr></tbody></table><h3>Ограничения</h3><ul><li><code>1 ≤ n, k ≤ 1000</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "valueAfterKSeconds"}, Cases: []sets.TestCase{
-						{Input: "[4,5]", Expected: text("56")},
-						{Input: "[5,3]", Expected: text("35")},
-						{Input: "[1,1000]", Expected: text("1")},
-						{Input: "[1000,1]", Expected: text("1000")},
-						{Input: "[2,2]", Expected: text("3")},
-						{Input: "[1000,1000]", Expected: text("36237869")},
+						{Input: "[4,5]", Expected: new("56")},
+						{Input: "[5,3]", Expected: new("35")},
+						{Input: "[1,1000]", Expected: new("1")},
+						{Input: "[1000,1]", Expected: new("1000")},
+						{Input: "[2,2]", Expected: new("3")},
+						{Input: "[1000,1000]", Expected: new("36237869")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/number-of-ways-to-reach-a-position-after-exactly-k-steps/",
-					Number:     number(2400),
+					Number:     new(int64(2400)),
 					Title:      "Number of Ways to Reach a Position After Exactly k Steps",
 					Difficulty: "medium",
 					Topics:     []string{"Math", "Dynamic Programming", "Combinatorics", "Combinations"},
@@ -1262,17 +1258,17 @@ for i in range(N, 0, -1):
 <strong>Выход:</strong> 0
 <strong>Пояснение:</strong> из позиции 2 нельзя попасть в позицию 5 ровно за 10 шагов.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ startPos, endPos, k ≤ 1000</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "numberOfWays"}, Cases: []sets.TestCase{
-						{Input: "[1,2,3]", Expected: text("3")},
-						{Input: "[2,5,10]", Expected: text("0")},
-						{Input: "[5,5,2]", Expected: text("2")},
-						{Input: "[1,1000,999]", Expected: text("1")},
-						{Input: "[7,3,6]", Expected: text("6")},
-						{Input: "[500,500,1000]", Expected: text("159835829")},
+						{Input: "[1,2,3]", Expected: new("3")},
+						{Input: "[2,5,10]", Expected: new("0")},
+						{Input: "[5,5,2]", Expected: new("2")},
+						{Input: "[1,1000,999]", Expected: new("1")},
+						{Input: "[7,3,6]", Expected: new("6")},
+						{Input: "[500,500,1000]", Expected: new("159835829")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/number-of-sets-of-k-non-overlapping-line-segments/",
-					Number:     number(1621),
+					Number:     new(int64(1621)),
 					Title:      "Number of Sets of K Non-Overlapping Line Segments",
 					Difficulty: "medium",
 					Topics:     []string{"Math", "Dynamic Programming", "Combinatorics", "Combinations"},
@@ -1285,12 +1281,12 @@ for i in range(N, 0, -1):
 <strong>Выход:</strong> 796297179
 <strong>Пояснение:</strong> всего есть 3796297200 способов нарисовать 7 отрезков. Остаток от деления этого числа на 10<sup>9</sup> + 7 равен 796297179.</pre><h3>Ограничения</h3><ul><li><code>2 ≤ n ≤ 1000</code></li><li><code>1 ≤ k ≤ n - 1</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "numberOfSets"}, Cases: []sets.TestCase{
-						{Input: "[4,2]", Expected: text("5")},
-						{Input: "[3,1]", Expected: text("3")},
-						{Input: "[30,7]", Expected: text("796297179")},
-						{Input: "[2,1]", Expected: text("1")},
-						{Input: "[1000,1]", Expected: text("499500")},
-						{Input: "[1000,500]", Expected: text("70047606")},
+						{Input: "[4,2]", Expected: new("5")},
+						{Input: "[3,1]", Expected: new("3")},
+						{Input: "[30,7]", Expected: new("796297179")},
+						{Input: "[2,1]", Expected: new("1")},
+						{Input: "[1000,1]", Expected: new("499500")},
+						{Input: "[1000,500]", Expected: new("70047606")},
 					}},
 				},
 				{
@@ -1302,22 +1298,22 @@ for i in range(N, 0, -1):
 					Statement:  `<p>В свободное время Чоути любит заниматься домашними делами. У него появилось новое задание: покрасить кирпичи во дворе.</p><p>На земле в ряд лежат <code>n</code> кирпичей. У Чоути под рукой <code>m</code> вёдер с красками разных цветов, и он покрасил каждый кирпич в один из этих <code>m</code> цветов.</p><p>Закончив покраску, Чоути остался доволен. Он отошёл назад и решил найти в кирпичах что-нибудь интересное. Он посчитал и нашёл <code>k</code> кирпичей, цвет которых отличается от цвета кирпича слева от них (первый кирпич, конечно, не считается).</p><p>Как обычно, ему нужна ваша помощь: посчитайте, сколькими способами он мог покрасить кирпичи. Два способа покраски разные, если хотя бы один кирпич в них покрашен в разные цвета. Ответ может быть довольно большим, поэтому выведите только число способов по модулю <code>998 244 353</code>.</p><h3>Входные данные</h3><p>В первой и единственной строке записаны три целых числа <code>n</code>, <code>m</code> и <code>k</code> (<code>1 ≤ n, m ≤ 2000</code>, <code>0 ≤ k ≤ n - 1</code>): число кирпичей, число цветов и число кирпичей, цвет которых отличается от цвета кирпича слева от них.</p><h3>Выходные данные</h3><p>Выведите одно целое число: число способов покрасить кирпичи по модулю <code>998 244 353</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3 3 0</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 2 1</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><h3>Примечание</h3><p>В первом примере <code>k = 0</code>, поэтому все кирпичи должны быть одного цвета. Значит, способов ровно <code>m = 3</code>.</p><p>Во втором примере пусть в вёдрах жёлтая и салатовая краска. Вот все <code>4</code> возможные раскраски (Ж - жёлтый кирпич, С - салатовый): ЖЖС, ЖСС, ССЖ, СЖЖ.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n, m ≤ 2000</code></li><li><code>0 ≤ k ≤ n - 1</code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
 						{Input: `3 3 0
-`, Expected: text(`3
+`, Expected: new(`3
 `)},
 						{Input: `3 2 1
-`, Expected: text(`4
+`, Expected: new(`4
 `)},
 						{Input: `1 1 0
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `2000 1 1
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `4 3 2
-`, Expected: text(`36
+`, Expected: new(`36
 `)},
 						{Input: `2000 2000 1000
-`, Expected: text(`161680257
+`, Expected: new(`161680257
 `)},
 					}},
 				},

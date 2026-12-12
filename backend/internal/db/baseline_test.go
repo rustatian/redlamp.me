@@ -81,17 +81,29 @@ func TestBaselineIndexes(t *testing.T) {
 		unique  bool
 	}{
 		{name: "sessions_expiry", table: "sessions", columns: "expires_at"},
-		{name: "problems_topics", table: "problems", columns: "topics"},
 		{name: "one_draft_per_problem", table: "attempts", columns: "problem_id", unique: true},
 		{name: "attempts_problem_state", table: "attempts", columns: "problem_id,state,saved_at"},
 		{name: "reviews_problem_date", table: "reviews", columns: "problem_id,reviewed_on"},
 		{name: "tutor_messages_thread", table: "tutor_messages", columns: "context_kind,context_ref,created_at"},
 		{name: "problem_tests_problem", table: "problem_tests", columns: "problem_id,created_at"},
 		{name: "test_runs_problem", table: "test_runs", columns: "problem_id,run_on"},
+		{name: "test_runs_attempt_approach", table: "test_runs", columns: "problem_id,attempt_id,approach_id,created_at,id"},
+		{name: "quiz_attempts_deck_created", table: "quiz_attempts", columns: "deck,created_at"},
 		{name: "contest_problems_slug", table: "contest_problems", columns: "slug", unique: true},
+		{name: "contest_submissions_problem", table: "contest_submissions", columns: "contest_id,position,created_at,id"},
+		{name: "contest_submissions_accepted", table: "contest_submissions", columns: "contest_id,position", unique: true},
 	}
 	ctx := t.Context()
 	pool := baseline(t)
+	t.Run("problems_topics is dropped", func(t *testing.T) {
+		var dropped *string
+		if err := pool.QueryRow(ctx, "SELECT to_regclass('problems_topics')::text").Scan(&dropped); err != nil {
+			t.Fatal(err)
+		}
+		if dropped != nil {
+			t.Errorf("problems_topics index = %q, want dropped", *dropped)
+		}
+	})
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var table, columns string
@@ -124,14 +136,14 @@ func TestBaselineRules(t *testing.T) {
 	ctx := t.Context()
 	pool := baseline(t)
 	const (
-		ts   = "2026-10-07T00:00:00Z"
-		p1   = "00000000-0000-4000-8000-000000000001"
-		p2   = "00000000-0000-4000-8000-000000000002"
-		a1   = "00000000-0000-4000-8000-000000000011"
-		a2   = "00000000-0000-4000-8000-000000000012"
-		a3   = "00000000-0000-4000-8000-000000000013"
-		a4   = "00000000-0000-4000-8000-000000000014"
-		a5   = "00000000-0000-4000-8000-000000000015"
+		ts  = "2026-10-07T00:00:00Z"
+		p1  = "00000000-0000-4000-8000-000000000001"
+		p2  = "00000000-0000-4000-8000-000000000002"
+		a1  = "00000000-0000-4000-8000-000000000011"
+		a2  = "00000000-0000-4000-8000-000000000012"
+		a3  = "00000000-0000-4000-8000-000000000013"
+		a4  = "00000000-0000-4000-8000-000000000014"
+		a5  = "00000000-0000-4000-8000-000000000015"
 		a6  = "00000000-0000-4000-8000-000000000016"
 		c1  = "00000000-0000-4000-8000-000000000051"
 		c2  = "00000000-0000-4000-8000-000000000052"
@@ -141,6 +153,9 @@ func TestBaselineRules(t *testing.T) {
 		cs1 = "00000000-0000-4000-8000-000000000081"
 		cs2 = "00000000-0000-4000-8000-000000000082"
 		cs3 = "00000000-0000-4000-8000-000000000083"
+		cs4 = "00000000-0000-4000-8000-000000000084"
+		cs5 = "00000000-0000-4000-8000-000000000085"
+		cs6 = "00000000-0000-4000-8000-000000000086"
 	)
 	for _, sql := range []string{
 		"INSERT INTO problems (id, slug, title, difficulty, topics, summary, search_text, created_at, updated_at) VALUES ('" + p1 + "', 'two-sum', 'Two Sum', 'easy', '{\"Array\"}', '', 'two sum', '" + ts + "', '" + ts + "')",
@@ -174,6 +189,8 @@ func TestBaselineRules(t *testing.T) {
 		{name: "a judge seed uses 32 bits without a sign", sql: "INSERT INTO judge_runs VALUES ('" + p1 + "', 4294967295, '" + ts + "')"},
 		{name: "a session time is in milliseconds", sql: "INSERT INTO sessions VALUES ('hash', 'student', 'fingerprint', 1794787200000, 1795392000000)"},
 		{name: "contest submission accepts existing contest problem", sql: "INSERT INTO contest_submissions VALUES ('" + cs1 + "', '" + k1 + "', 1, 'accepted', NULL, NULL, 'pass', '" + ts + "')"},
+		{name: "contest_submissions_accepted rejects a second accepted row for the same problem", sql: "INSERT INTO contest_submissions VALUES ('" + cs4 + "', '" + k1 + "', 1, 'accepted', NULL, NULL, 'pass2', '" + ts + "')", wantCode: "23505"},
+		{name: "contest_submissions_accepted allows multiple non-accepted rows for the same problem", sql: "INSERT INTO contest_submissions VALUES ('" + cs5 + "', '" + k1 + "', 1, 'wrong', 1, NULL, 'fail1', '" + ts + "'), ('" + cs6 + "', '" + k1 + "', 1, 'wrong', 2, NULL, 'fail2', '" + ts + "')"},
 		{name: "contest submission rejects nonexistent problem position", sql: "INSERT INTO contest_submissions VALUES ('" + cs2 + "', '" + k1 + "', 2, 'wrong', 1, NULL, 'pass', '" + ts + "')", wantCode: "23503"},
 		{name: "contest submission rejects position outside 1..4", sql: "INSERT INTO contest_submissions VALUES ('" + cs3 + "', '" + k1 + "', 5, 'wrong', 1, NULL, 'pass', '" + ts + "')", wantCode: "23514"},
 		{name: "the ChatGPT connection has no table", sql: "SELECT 1 FROM tutor_account", wantCode: "42P01"},
@@ -240,10 +257,10 @@ func TestRemoveHomeworkMigration(t *testing.T) {
 
 	applied, err := Migrate(ctx, pool, migrations.FS)
 	if err != nil {
-		t.Fatalf("Migrate(0003): %v", err)
+		t.Fatalf("Migrate(0003..0004): %v", err)
 	}
-	if !slices.Equal(applied, []string{"0003_remove_homework"}) {
-		t.Errorf("applied = %v, want [0003_remove_homework]", applied)
+	if !slices.Equal(applied, []string{"0003_remove_homework", "0004_indexes"}) {
+		t.Errorf("applied = %v, want [0003_remove_homework 0004_indexes]", applied)
 	}
 
 	var badges []string
