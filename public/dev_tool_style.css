@@ -28,12 +28,11 @@
   --surface: #16161e;      /* card/panel background */
   --border: #2a2a38;       /* subtle borders */
   --text: #e0e0f0;         /* primary text */
-  --muted: #6b6b8a;        /* secondary/dimmed text */
+  --muted: #aaaac4;        /* secondary/dimmed text */
   --accent: #7c6af7;       /* primary accent (purple) */
-  --accent2: #f7a26a;      /* secondary accent (orange) — used for run button */
+  --accent2: #f7a26a;      /* secondary accent (orange) - used for run button */
   --green: #5cf7a2;        /* success/path start+end color */
   --red: #f75c7c;          /* error/visited-not-on-path color */
-  --node-default: #1e1e2e; /* default graph node fill */
   --node-border: #3a3a5c;  /* default graph node border */
 }
 
@@ -52,6 +51,7 @@ header {
   padding: 24px 32px 16px;
   border-bottom: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 16px;
 }
@@ -59,7 +59,7 @@ header {
 header h1 {
   font-family: 'JetBrains Mono', monospace;
   font-size: 1.1rem;
-  color: var(--accent);
+  color: #b8b0f7;
   letter-spacing: 0.05em;
 }
 
@@ -87,13 +87,11 @@ header span {
   overflow-y: auto;
 }
 
-/* Small all-caps label above sidebar sections */
+/* Label above sidebar sections */
 .section-label {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
+  font-size: 0.85rem;
   color: var(--muted);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   margin-bottom: 8px;
 }
 
@@ -114,7 +112,6 @@ header span {
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text);
-  cursor: pointer;
   transition: border-color 0.15s, color 0.15s;
   display: flex;
   align-items: center;
@@ -320,4 +317,50 @@ canvas {
 .empty-state p {
   font-size: 0.82rem;
   line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 3px;
+}
+
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  text-align: left;
+  color: var(--muted);
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+th {
+  font-weight: 400;
+}
+
+td {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--accent2);
+}
+
+@media (max-width: 700px) {
+  header {
+    padding: 20px;
+  }
 }

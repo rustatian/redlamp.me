@@ -1,3 +1,6 @@
+(() => {
+'use strict';
+
 let history = [];
 
 function primeFactors(n) {
@@ -226,3 +229,4 @@ document.getElementById('clearHistoryBtn').addEventListener('click', clearHistor
 for (const btn of document.querySelectorAll('[data-example]')) {
   btn.addEventListener('click', () => loadExample(Number(btn.dataset.example)));
 }
+})();

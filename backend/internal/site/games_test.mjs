@@ -372,7 +372,7 @@ describe('BreadRun (Поход за хлебом) engine', () => {
 
     const next = bread.startNextTrip(state, () => 0.5);
     assert.equal(next.status, 'playing');
-    assert.equal(next.trip, 2);
+    assert.equal(next.level, 2);
     assert.equal(next.score, state.score);
     assert.equal(next.father.hp, bread.FATHER_MAX_HP);
     assert.equal(next.father.x, bread.HOME_X);
@@ -602,8 +602,13 @@ describe('BreadRun (Поход за хлебом) engine', () => {
       'НА БАААЗУ!',
       'МАЙВЕЙ!',
     ];
+    const speechPool = new Set([
+      ...bread.FATHER_SPEECH_OUT,
+      ...bread.FATHER_SPEECH_RETURN,
+      ...bread.FATHER_SPEECH_HURT,
+    ]);
     for (const phrase of wantPhrases) {
-      assert.ok(bread.FATHER_PHRASES.includes(phrase), `missing Father phrase: ${phrase}`);
+      assert.ok(speechPool.has(phrase), `missing Father phrase: ${phrase}`);
       for (const ch of phrase) {
         assert.ok(Array.isArray(bread.PIXEL_FONT[ch]), `missing glyph ${ch} in phrase ${phrase}`);
       }
@@ -787,7 +792,7 @@ describe('BreadRun (Поход за хлебом) engine', () => {
     assert.ok(state.explosions.length > 0);
   });
 
-  it('BreadRun level progression scales difficulty and startNextTrip syncs level and trip', () => {
+  it('BreadRun level progression scales difficulty and startNextTrip advances level', () => {
     const l1 = bread.getLevelConfig(1);
     const l2 = bread.getLevelConfig(2);
     const l3 = bread.getLevelConfig(3);
@@ -804,7 +809,6 @@ describe('BreadRun (Поход за хлебом) engine', () => {
     const state = bread.createState({ level: 1, score: 500, kills: 4 });
     const next = bread.startNextTrip(state, () => 0.5);
     assert.equal(next.level, 2);
-    assert.equal(next.trip, 2);
     assert.equal(next.status, 'playing');
     assert.match(next.bannerText, /УРОВЕНЬ 2: ПРОСПЕКТ/);
   });
@@ -955,5 +959,23 @@ describe('BreadRun (Поход за хлебом) engine', () => {
     for (const [kind, count] of Object.entries(counts)) {
       assert.ok(count > 0, `level 3 spawnZombie never spawned ${kind}`);
     }
+  });
+
+  it('collectBonus freeze removes weak zombies (hp <= 15) immediately and increments kills and corpses', () => {
+    const state = bread.createState({ rng: () => 0.99 });
+    state.status = 'playing';
+    state.zombies = [
+      { kind: 'walker', x: 240, y: 160, hp: 15, maxHp: 30, score: 100, freezeTimer: 0, hitFlash: 0 },
+      { kind: 'runner', x: 260, y: 170, hp: 10, maxHp: 20, score: 150, freezeTimer: 0, hitFlash: 0 },
+      { kind: 'snowman', x: 300, y: 180, hp: 30, maxHp: 46, score: 120, freezeTimer: 0, hitFlash: 0 },
+    ];
+
+    bread.collectBonus(state, { kind: 'freeze', x: 100, y: 160 }, () => 0.99);
+    assert.equal(state.kills, 2);
+    assert.equal(state.corpses.length, 2);
+    assert.equal(state.zombies.length, 1);
+    assert.equal(state.zombies[0].kind, 'snowman');
+    assert.equal(state.zombies[0].hp, 15);
+    assert.equal(state.zombies[0].freezeTimer, bread.FREEZE_DURATION);
   });
 });

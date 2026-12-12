@@ -39,6 +39,7 @@ func RedirectWWW(publicOrigin string, next http.Handler) http.Handler {
 		if h, _, err := net.SplitHostPort(reqHost); err == nil {
 			reqHost = h
 		}
+		reqHost = strings.TrimSuffix(reqHost, ".")
 		if !strings.EqualFold(reqHost, wwwHost) {
 			next.ServeHTTP(w, r)
 			return
@@ -55,7 +56,9 @@ func RedirectWWW(publicOrigin string, next http.Handler) http.Handler {
 
 // StaticFiles serves the generated static site with clean URLs, custom 404 responses, and security headers.
 type StaticFiles struct {
-	root *os.Root
+	root         *os.Root
+	notFoundBody []byte
+	hasNotFound  bool
 }
 
 // StaticHandler opens dir with os.OpenRoot to serve the built static site.
@@ -64,7 +67,16 @@ func StaticHandler(dir string) (*StaticFiles, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &StaticFiles{root: root}, nil
+	s := &StaticFiles{root: root}
+	if f, _, ok := s.openRegular("404.html"); ok {
+		body, readErr := io.ReadAll(f)
+		_ = f.Close()
+		if readErr == nil {
+			s.notFoundBody = body
+			s.hasNotFound = true
+		}
+	}
+	return s, nil
 }
 
 // Close closes the underlying directory root.
@@ -102,8 +114,14 @@ func (s *StaticFiles) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(cleaned, "/assets/"):
 		setAssetHeaders(w.Header(), "public, max-age=31536000, immutable")
+		if strings.EqualFold(path.Ext(rel), ".svg") {
+			setSVGSecurityHeaders(w.Header())
+		}
 	case strings.HasPrefix(cleaned, "/leetcode/assets/"):
 		setAssetHeaders(w.Header(), "public, max-age=0, must-revalidate")
+		if strings.EqualFold(path.Ext(rel), ".svg") {
+			setSVGSecurityHeaders(w.Header())
+		}
 	default:
 		setSiteSecurityHeaders(w.Header())
 	}
@@ -125,30 +143,34 @@ func (s *StaticFiles) openRegular(rel string) (*os.File, os.FileInfo, bool) {
 
 func (s *StaticFiles) serveNotFound(w http.ResponseWriter, r *http.Request) {
 	setSiteSecurityHeaders(w.Header())
-	f, info, ok := s.openRegular("404.html")
-	if !ok {
+	if !s.hasNotFound {
 		if r.Method == http.MethodHead {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
 		http.NotFound(w, r)
 		return
 	}
-	defer func() { _ = f.Close() }()
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
+	w.Header().Set("Content-Length", strconv.Itoa(len(s.notFoundBody)))
 	w.WriteHeader(http.StatusNotFound)
 	if r.Method == http.MethodHead {
 		return
 	}
-	_, _ = io.Copy(w, f)
+	_, _ = w.Write(s.notFoundBody)
 }
 
 func setAssetHeaders(h http.Header, cacheControl string) {
 	h.Set("Cache-Control", cacheControl)
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+}
+
+func setSVGSecurityHeaders(h http.Header) {
+	h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload")
+	h.Set("Content-Security-Policy", ContentSecurityPolicy())
 }
 
 func setSiteSecurityHeaders(h http.Header) {

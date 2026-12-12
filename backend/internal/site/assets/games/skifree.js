@@ -506,8 +506,10 @@
       }
     };
 
+    const needsLoop = () => state.status === 'playing' || state.status === 'eaten';
+
     const tick = ts => {
-      if (!api.isVisible()) {
+      if (!api.isVisible() || !needsLoop()) {
         stopLoop();
         return;
       }
@@ -533,21 +535,25 @@
       }
 
       drawFrame();
-      rafId = window.requestAnimationFrame(tick);
+      if (needsLoop()) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
     };
 
     const ensureLoop = () => {
-      if (rafId || !api.isVisible()) return;
+      if (rafId || !api.isVisible() || !needsLoop()) return;
       lastTs = 0;
       rafId = window.requestAnimationFrame(tick);
     };
 
     const resetRun = () => {
+      stopLoop();
       state = createState();
       syncButtons();
       api.setStatus(`Стрелки или мышь - ехать · F - ускорение · Рекорд: ${bestMeters} м`);
       drawFrame();
-      ensureLoop();
       canvas.focus();
     };
 
@@ -592,11 +598,18 @@
         event.preventDefault();
         state.fast = !state.fast;
         syncButtons();
+        drawFrame();
       } else if (key === 'p' || key === 'P' || key === 'з' || key === 'З') {
         event.preventDefault();
-        if (state.status === 'playing') state.status = 'paused';
-        else if (state.status === 'paused') state.status = 'playing';
+        if (state.status === 'playing') {
+          state.status = 'paused';
+          stopLoop();
+        } else if (state.status === 'paused') {
+          state.status = 'playing';
+          ensureLoop();
+        }
         syncButtons();
+        drawFrame();
       } else if ((key === 'Enter' || key === 'r' || key === 'R' || key === 'к' || key === 'К') && state.status === 'eaten') {
         event.preventDefault();
         resetRun();
@@ -644,14 +657,20 @@
 
     newBtn.addEventListener('click', resetRun);
     pauseBtn.addEventListener('click', () => {
-      if (state.status === 'playing') state.status = 'paused';
-      else if (state.status === 'paused') state.status = 'playing';
+      if (state.status === 'playing') {
+        state.status = 'paused';
+        stopLoop();
+      } else if (state.status === 'paused') {
+        state.status = 'playing';
+        ensureLoop();
+      }
       syncButtons();
       drawFrame();
     });
     fastBtn.addEventListener('click', () => {
       state.fast = !state.fast;
       syncButtons();
+      drawFrame();
     });
 
     api.onVisibilityChange(visible => {
@@ -664,6 +683,14 @@
       } else {
         drawFrame();
         ensureLoop();
+      }
+    });
+
+    api.onClose?.(() => {
+      stopLoop();
+      if (state.status === 'playing') {
+        state.status = 'paused';
+        syncButtons();
       }
     });
 

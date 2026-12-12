@@ -408,8 +408,12 @@
       }
     };
 
+    let cascadeTick = null;
+    let activeDragCleanup = null;
+
     const stopCascade = () => {
       cascadeActive = false;
+      cascadeTick = null;
       if (cascadeRaf) {
         window.cancelAnimationFrame(cascadeRaf);
         cascadeRaf = 0;
@@ -496,10 +500,18 @@
       };
 
       const tick = () => {
-        if (!cascadeActive || !api.isVisible()) return;
+        if (!cascadeActive || !api.isVisible()) {
+          cascadeRaf = 0;
+          return;
+        }
         if (!activeCard) {
           activeCard = spawnNext();
-          if (!activeCard) return;
+          if (!activeCard) {
+            cascadeActive = false;
+            cascadeTick = null;
+            cascadeRaf = 0;
+            return;
+          }
         }
         activeCard.x += activeCard.vx;
         activeCard.vy += 0.55;
@@ -515,6 +527,7 @@
         cascadeRaf = window.requestAnimationFrame(tick);
       };
 
+      cascadeTick = tick;
       cascadeRaf = window.requestAnimationFrame(tick);
     };
 
@@ -554,14 +567,23 @@
         const moving = peekSourceCards(state, from);
         if (!moving || moving.length === 0) return;
 
+        activeDragCleanup?.();
+
         const startX = event.clientX;
         const startY = event.clientY;
+        const pointerId = event.pointerId;
         const cardRect = cardEl.getBoundingClientRect();
         const offsetX = startX - cardRect.left;
         const offsetY = startY - cardRect.top;
         let ghost = null;
         let dragging = false;
         const preventSelect = e => e.preventDefault();
+
+        try {
+          cardEl.setPointerCapture?.(pointerId);
+        } catch {
+          // Synthetic pointer events may not have an active pointer id.
+        }
 
         const onMove = moveEvent => {
           const dx = moveEvent.clientX - startX;
@@ -590,13 +612,25 @@
         };
 
         const cleanup = () => {
+          if (activeDragCleanup === cleanup) activeDragCleanup = null;
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
           window.removeEventListener('pointercancel', onCancel);
+          window.removeEventListener('blur', onCancel);
           window.removeEventListener('selectstart', preventSelect);
+          if (cardEl.hasPointerCapture?.(pointerId)) {
+            try {
+              cardEl.releasePointerCapture(pointerId);
+            } catch {
+              // Capture may already have been released.
+            }
+          }
           delete document.body.dataset.dragging;
           delete cardEl.dataset.dragging;
-          if (ghost) ghost.remove();
+          if (ghost) {
+            ghost.remove();
+            ghost = null;
+          }
         };
 
         const onCancel = () => {
@@ -620,9 +654,11 @@
           }
         };
 
+        activeDragCleanup = cleanup;
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', onCancel);
+        window.addEventListener('blur', onCancel);
       });
     };
 
@@ -833,14 +869,23 @@
 
     api.onVisibilityChange(visible => {
       if (!visible) {
+        activeDragCleanup?.();
         stopTimers();
         if (cascadeRaf) {
           window.cancelAnimationFrame(cascadeRaf);
           cascadeRaf = 0;
         }
+      } else if (cascadeActive && cascadeTick && !cascadeRaf) {
+        cascadeRaf = window.requestAnimationFrame(cascadeTick);
       } else if (state.moves > 0 && !isWon(state)) {
         ensureTimer();
       }
+    });
+
+    api.onClose?.(() => {
+      activeDragCleanup?.();
+      stopTimers();
+      stopCascade();
     });
 
     render();

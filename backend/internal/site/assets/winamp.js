@@ -525,20 +525,27 @@
       }
     };
 
+    const isCurrentTrackLoaded = () => audio.dataset.loadedSrc === deck.current().src;
+
     const effectiveDuration = () => {
-      if (Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+      if (isCurrentTrackLoaded() && Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
       return deck.current().durationSec;
     };
 
     const renderTime = () => {
+      const loaded = isCurrentTrackLoaded();
       const dur = effectiveDuration();
-      const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      const cur = loaded && Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
       const formatted = formatClock(cur, deck.state.remainingTime, dur);
       timeBtn.textContent = formatted;
       shadeTime.textContent = formatted;
       plCurrentEl.textContent = `${formatPlaylistDuration(cur)} / ${formatPlaylistDuration(dur)}`;
-      if (!seeking && Number.isFinite(audio.duration) && audio.duration > 0) {
-        seekInput.value = String(Math.round((cur / audio.duration) * 1000));
+      if (!seeking) {
+        if (loaded && Number.isFinite(audio.duration) && audio.duration > 0) {
+          seekInput.value = String(Math.round((cur / audio.duration) * 1000));
+        } else {
+          seekInput.value = '0';
+        }
       }
     };
 
@@ -595,10 +602,10 @@
     };
 
     const startLoop = () => {
-      if (rafId) return;
+      if (rafId || (api?.isVisible && !api.isVisible())) return;
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const tick = () => {
-        if (audio.paused) {
+        if (audio.paused || (api?.isVisible && !api.isVisible())) {
           stopLoop();
           return;
         }
@@ -783,7 +790,7 @@
     });
 
     const applySeek = () => {
-      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      if (!isCurrentTrackLoaded() || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
       audio.currentTime = (Number(seekInput.value) / 1000) * audio.duration;
       renderTime();
     };
@@ -827,6 +834,15 @@
         return;
       }
       void playTrack(deck.state.index);
+    });
+
+    api?.onVisibilityChange?.(visible => {
+      if (!visible) {
+        stopLoop();
+      } else {
+        renderUI();
+        if (!audio.paused) startLoop();
+      }
     });
 
     api?.onClose?.(() => {

@@ -77,77 +77,51 @@ func Build(opts Options) error {
 		return fmt.Errorf("create assets dir: %w", err)
 	}
 
-	cssPath, err := writeHashedAsset("assets/win95.css", "win95", ".css", assetsDir)
-	if err != nil {
-		return err
+	var assets AssetPaths
+	specs := []struct {
+		dst       *string
+		embedPath string
+		prefix    string
+		ext       string
+	}{
+		{&assets.CSS, "assets/win95.css", "win95", ".css"},
+		{&assets.JS, "assets/app.js", "app", ".js"},
+		{&assets.Favicon, "assets/favicon.svg", "favicon", ".svg"},
+		{&assets.Minesweeper, "assets/games/minesweeper.js", "minesweeper", ".js"},
+		{&assets.Solitaire, "assets/games/solitaire.js", "solitaire", ".js"},
+		{&assets.SkiFree, "assets/games/skifree.js", "skifree", ".js"},
+		{&assets.BreadRun, "assets/games/breadrun.js", "breadrun", ".js"},
+		{&assets.BreadRunPhoto, "assets/games/breadrun-father.jpg", "breadrun-father", ".jpg"},
+		{&assets.Winamp, "assets/winamp.js", "winamp", ".js"},
+		{&assets.Snow, "assets/snow.js", "snow", ".js"},
 	}
-	jsPath, err := writeHashedAsset("assets/app.js", "app", ".js", assetsDir)
-	if err != nil {
-		return err
-	}
-	favPath, err := writeHashedAsset("assets/favicon.svg", "favicon", ".svg", assetsDir)
-	if err != nil {
-		return err
-	}
-	minePath, err := writeHashedAsset("assets/games/minesweeper.js", "minesweeper", ".js", assetsDir)
-	if err != nil {
-		return err
-	}
-	solPath, err := writeHashedAsset("assets/games/solitaire.js", "solitaire", ".js", assetsDir)
-	if err != nil {
-		return err
-	}
-	skiPath, err := writeHashedAsset("assets/games/skifree.js", "skifree", ".js", assetsDir)
-	if err != nil {
-		return err
-	}
-	breadRunPath, err := writeHashedAsset("assets/games/breadrun.js", "breadrun", ".js", assetsDir)
-	if err != nil {
-		return err
-	}
-	breadRunPhotoPath, err := writeHashedAsset("assets/games/breadrun-father.jpg", "breadrun-father", ".jpg", assetsDir)
-	if err != nil {
-		return err
-	}
-	winampPath, err := writeHashedAsset("assets/winamp.js", "winamp", ".js", assetsDir)
-	if err != nil {
-		return err
-	}
-	snowPath, err := writeHashedAsset("assets/snow.js", "snow", ".js", assetsDir)
-	if err != nil {
-		return err
+	for _, spec := range specs {
+		urlPath, err := writeHashedAsset(spec.embedPath, spec.prefix, spec.ext, assetsDir)
+		if err != nil {
+			return err
+		}
+		*spec.dst = urlPath
 	}
 
 	base := pageData{
 		ThemeScript: template.JS(InlineThemeScript),
-		Assets: AssetPaths{
-			CSS:           cssPath,
-			JS:            jsPath,
-			Favicon:       favPath,
-			Minesweeper:   minePath,
-			Solitaire:     solPath,
-			SkiFree:       skiPath,
-			BreadRun:      breadRunPath,
-			BreadRunPhoto: breadRunPhotoPath,
-			Winamp:        winampPath,
-			Snow:          snowPath,
-		},
-		Version: opts.Version,
-		Year:    now.Year(),
+		Assets:      assets,
+		Version:     opts.Version,
+		Year:        now.Year(),
 	}
 
 	home := base
 	home.Title = "redlamp.me - REDLAMP 95"
 	home.Description = "Рабочий стол redlamp.me: Тетрадь LeetCode, визуализаторы алгоритмов и классические игры."
 	home.Canonical = "https://redlamp.me/"
-	if err := renderPage("templates/home.html", home, filepath.Join(opts.OutDir, "index.html")); err != nil {
+	if err := renderPage("templates/home.html", &home, filepath.Join(opts.OutDir, "index.html")); err != nil {
 		return err
 	}
 
 	notFound := base
 	notFound.Title = "Ошибка 404 - REDLAMP 95"
 	notFound.Description = "Страница на redlamp.me не найдена."
-	if err := renderPage("templates/404.html", notFound, filepath.Join(opts.OutDir, "404.html")); err != nil {
+	if err := renderPage("templates/404.html", &notFound, filepath.Join(opts.OutDir, "404.html")); err != nil {
 		return err
 	}
 
@@ -167,8 +141,8 @@ func writeHashedAsset(embedPath, prefix, ext, assetsDir string) (string, error) 
 	return "/assets/" + name, nil
 }
 
-func renderPage(tmplPath string, data pageData, outPath string) error {
-	tmpl, err := template.New(filepath.Base(tmplPath)).ParseFS(embedded, tmplPath)
+func renderPage(tmplPath string, data *pageData, outPath string) error {
+	tmpl, err := template.New(filepath.Base(tmplPath)).ParseFS(embedded, tmplPath, "templates/partials.html")
 	if err != nil {
 		return fmt.Errorf("parse %s: %w", tmplPath, err)
 	}
