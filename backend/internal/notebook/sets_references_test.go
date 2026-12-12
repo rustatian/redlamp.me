@@ -116,6 +116,26 @@ func TestSetReferencesPassStandardTests(t *testing.T) {
 	}
 }
 
+func TestBitmaskProblemConstraints(t *testing.T) {
+	tests := []struct{ name, slug, input string }{
+		{"unequal widths", "cf-61-a", "01\n1\n"},
+		{"non-binary digit", "cf-61-a", "11\n12\n"},
+		{"two unpaired values", "single-number", "[[1,2,2,3]]"},
+		{"value occurs three times", "single-number", "[[1,1,1,2]]"},
+		{"no unpaired value", "single-number", "[[1,1]]"},
+		{"repeated allowed letter", "count-the-number-of-consistent-strings", `["aba",["b"]]`},
+		{"empty word", "count-the-number-of-consistent-strings", `["abc",[""]]`},
+		{"odd length in second case", "cf-1494-a", "2\nAB\nABC\n"},
+		{"unknown bracket letter", "cf-1494-a", "1\nAD\n"},
+		{"too many positions", "count-number-of-maximum-bitwise-or-subsets", "[[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]]"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			equalJSON(t, expectedOf(content.References[tt.slug], tt.input), map[string]any{"error": "constraints"})
+		})
+	}
+}
+
 // Each output letter can use either case: https://codeforces.com/problemset/problem/1097/B
 func TestSetReferencesCodeforces1097BJudges(t *testing.T) {
 	tests := []struct {

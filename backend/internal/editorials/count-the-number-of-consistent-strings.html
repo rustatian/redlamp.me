@@ -1,0 +1,22 @@
+<h3>Убираем всё, кроме разрешённых букв</h3>
+<p>Пусть разрешены <code>ab</code>. Слово <code>aaab</code> подходит, хотя буква <code>a</code> повторяется. Слово <code>ad</code> не подходит, хотя одна буква разрешена. Значит, достаточно помнить, какие буквы встречались, и проверять нужно все буквы слова.</p>
+<p>Отдадим места 0, 1, 2, 3 буквам <code>a, b, c, d</code>. У <code>ab</code> маска <code>0011</code>. У <code>aaab</code> тоже <code>0011</code>: повторный OR с единицей оставляет её на месте. У <code>ad</code> запись <code>1001</code>. После AND с разрешёнными буквами останется <code>0001</code>, потеряли букву <code>d</code>.</p>
+<figure data-figure="allowed"></figure>
+<p>AND оставляет единицу, только если она есть в обеих масках. Если в слове есть хотя бы одна запрещённая буква, её единица исчезнет. Если все буквы разрешены, не исчезнет ни одна. Поэтому сравниваем результат AND с маской <strong>слова</strong>. Сравнение с маской разрешённых букв ошибочно отбросило бы слово <code>a</code>.</p>
+<pre class="no-run"><code class="language-python">class Solution:
+    def countConsistentStrings(self, allowed: str, words: list[str]) -&gt; int:
+        def letters(text):
+            mask = 0
+            for c in text:
+                mask |= 1 &lt;&lt; (ord(c) - ord("a"))
+            return mask
+
+        permitted = letters(allowed)
+        count = 0
+        for word in words:
+            mask = letters(word)
+            if (mask &amp; permitted) == mask:
+                count += 1
+        return count</code></pre>
+<p>Слова <code>aaab</code> и <code>baa</code> дают одинаковую маску. Считаем каждое отдельно, так как цикл проверяет каждое место в <code>words</code>.</p>
+<p><strong>Время:</strong> O(m), где m обозначает общее число букв в <code>allowed</code> и всех словах. Каждую букву читаем один раз. <strong>Дополнительная память:</strong> O(1), маски занимают не более 26 битов каждая. Для следующего слова собираем новую маску с нуля.</p>
