@@ -109,3 +109,64 @@ test('the parent sees no dictation button in the problem form', async ({ page, b
 		await expect(parent.getByRole('button', { name: 'Голосовой ввод' })).toHaveCount(0);
 	} finally { await context.close(); }
 });
+
+test('dictation reports unsupported browser without requesting microphone access', async ({ page, notebook }) => {
+	void notebook;
+	await page.evaluate(() => {
+		const win = window as Window & { __micRequested?: boolean };
+		win.__micRequested = false;
+		MediaRecorder.isTypeSupported = () => false;
+		navigator.mediaDevices.getUserMedia = async () => {
+			win.__micRequested = true;
+			throw new Error('should not be called');
+		};
+	});
+	const field = page.getByLabel('Основная идея', { exact: true }), button = mic(field);
+	await button.click();
+	await expect(field.locator('..').getByRole('alert')).toHaveText('Голосовой ввод не поддерживается в этом браузере.');
+	await expect(button).toBeEnabled();
+	await expect(button).toHaveAttribute('aria-pressed', 'false');
+	expect(await page.evaluate(() => (window as Window & { __micRequested?: boolean }).__micRequested)).toBe(false);
+});
+
+test('dictation stops microphone tracks and resets to idle when MediaRecorder fails', async ({ page, notebook }) => {
+	void notebook;
+	await microphone(page);
+	await page.evaluate(() => {
+		const win = window as unknown as {
+			MediaRecorder: unknown;
+			__trackStates?: MediaStreamTrackState[];
+			__stoppedTracks?: number;
+		};
+		const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+		win.__stoppedTracks = 0;
+		navigator.mediaDevices.getUserMedia = async constraints => {
+			const stream = await original(constraints);
+			const tracks = stream.getTracks();
+			win.__trackStates = tracks.map(t => t.readyState);
+			for (const track of tracks) {
+				const stop = track.stop.bind(track);
+				track.stop = () => {
+					win.__stoppedTracks! += 1;
+					stop();
+					win.__trackStates = tracks.map(t => t.readyState);
+				};
+			}
+			return stream;
+		};
+		win.MediaRecorder = class {
+			static isTypeSupported() { return true; }
+			constructor() { throw new Error('recorder failed'); }
+		};
+	});
+	const field = page.getByLabel('Основная идея', { exact: true }), button = mic(field);
+	await button.click();
+	await expect(field.locator('..').getByRole('alert')).toHaveText('Не удалось запустить запись.');
+	await expect(button).toBeEnabled();
+	await expect(button).toHaveAttribute('aria-pressed', 'false');
+	await expect(button).toHaveAttribute('data-tip', 'Записать голос и вставить текст в поле.');
+	expect(await page.evaluate(() => {
+		const win = window as unknown as { __trackStates?: MediaStreamTrackState[]; __stoppedTracks?: number };
+		return { stopped: win.__stoppedTracks, states: win.__trackStates };
+	})).toEqual({ stopped: 1, states: ['ended'] });
+});

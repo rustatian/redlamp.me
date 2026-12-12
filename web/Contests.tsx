@@ -7,14 +7,14 @@ import { clock } from './contestTime';
 import { go } from './navigate';
 import { difficultyLabels } from './Problems';
 import { plural } from './text';
-import { useResource } from './useResource';
+import { loginHref, useResource } from './useResource';
 
 export const points = (count: number) => plural(count, ['очко', 'очка', 'очков']);
 
 export function Contests({ user }: { user: SessionUser }) {
-	const { data, error } = useResource<ContestList>('/contests');
+	const { data, error, unauthorized } = useResource<ContestList>('/contests');
 	const [starting, setStarting] = useState(false);
-	if (!data) return <div className="stack"><h1>Мясорубка</h1><p role="status">{error || 'Открываем контесты...'}</p></div>;
+	if (!data) return <div className="stack"><h1>Мясорубка</h1><p role="status">{error || 'Открываем контесты...'}{unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p></div>;
 	const { best, active } = data, finished = data.items.filter(c => !c.active);
 	const stats = [{ label: 'Рейтинг', value: data.rating }, { label: 'Лучший рейтинг', value: data.bestRating }, { label: best?.solved ? `Очки лучшего контеста, финиш ${clock(best.finishSeconds)}` : 'Очки лучшего контеста', value: best?.score ?? '-' }, { label: 'Контестов', value: finished.length }];
 	return <div className="stack"><div className="heading"><div><h1>Мясорубка</h1><p>90 минут на задачи Codeforces. Время не остановить.</p></div>{active ? <a className="button primary" href={`/leetcode/contests/${active.id}`} data-tip="Открыть контест, который идёт сейчас.">Идёт контест</a> : user.role === 'student' && <button className="primary" onClick={() => setStarting(true)} data-tip="Выбрать задачи и начать контест на 90 минут.">В мясорубку</button>}</div>

@@ -176,3 +176,63 @@ test('own tests of a contest problem show only the output', async ({ page, db })
 	await expect(page.getByText(/^Пройдено/)).toHaveText('Пройдено 3 из 3', { timeout: 30_000 });
 	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem', { name: 'Тест 4' })).toHaveText('Тест 4: без проверки Ввод: 10 4 Ваш ответ: 12', { useInnerText: true });
 });
+
+test('navigation from a contest problem flushes code edits before leaving', async ({ page, db }) => {
+	await signIn(page);
+	const id = await addContest(db, Date.now());
+	await page.goto(`/leetcode/contests/${id}/1`);
+	const code = page.getByLabel('Код решения', { exact: true });
+	await expect(code).toBeVisible();
+
+	let release!: () => void, entered!: () => void, putCode = '';
+	const held = new Promise<void>(resolve => { release = resolve; });
+	const putStarted = new Promise<void>(resolve => { entered = resolve; });
+	let dialogShown = false;
+	page.on('dialog', dialog => { dialogShown = true; void dialog.dismiss(); });
+
+	await page.route(`**/leetcode/api/contests/${id}/problems/1/code`, async route => {
+		if (route.request().method() !== 'PUT') return route.continue();
+		putCode = (route.request().postDataJSON() as { code: string }).code;
+		entered();
+		await held;
+		await route.continue();
+	});
+
+	try {
+		await code.fill(solution);
+		await page.getByRole('link', { name: 'Контест', exact: true }).click();
+		await putStarted;
+		await expect(page).toHaveURL(`/leetcode/contests/${id}/1`);
+		expect(putCode).toBe(solution);
+	} finally {
+		release();
+	}
+
+	await expect(page).toHaveURL(`/leetcode/contests/${id}`);
+	await expect(page.getByRole('heading', { name: /^Контест / })).toBeVisible();
+	expect(dialogShown).toBe(false);
+	await page.unrouteAll();
+	await page.goto(`/leetcode/contests/${id}/1`);
+	await expect(page.getByLabel('Код решения', { exact: true }).locator('.cm-line')).toHaveText(['n, k = map(int, input().split())', 'print((n // k + 1) * k)', '']);
+});
+
+test('navigation shows confirmation dialog when flushing contest code fails', async ({ page, db }) => {
+	await signIn(page);
+	const id = await addContest(db, Date.now());
+	await page.goto(`/leetcode/contests/${id}/1`);
+	const code = page.getByLabel('Код решения', { exact: true });
+	await expect(code).toBeVisible();
+	await page.route(`**/leetcode/api/contests/${id}/problems/1/code`, route => route.abort());
+	await code.fill(solution);
+
+	const dismissed = new Promise<string>(resolve => page.once('dialog', dialog => { resolve(dialog.message()); void dialog.dismiss(); }));
+	await page.getByRole('link', { name: 'Контест', exact: true }).click();
+	expect(await dismissed).toBe('Удалить несохранённую работу и уйти с этой страницы?');
+	await expect(page).toHaveURL(`/leetcode/contests/${id}/1`);
+	await expect(code.locator('.cm-line')).toHaveText(['n, k = map(int, input().split())', 'print((n // k + 1) * k)', '']);
+
+	const accepted = new Promise<string>(resolve => page.once('dialog', dialog => { resolve(dialog.message()); void dialog.accept(); }));
+	await page.getByRole('link', { name: 'Контест', exact: true }).click();
+	expect(await accepted).toBe('Удалить несохранённую работу и уйти с этой страницы?');
+	await expect(page).toHaveURL(`/leetcode/contests/${id}`);
+});

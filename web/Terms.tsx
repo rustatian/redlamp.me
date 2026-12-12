@@ -17,7 +17,7 @@ export function TermTips() {
 // The pass runs before React draws the figures and the samples, so it sees only the lesson HTML.
 export function markTerms(root: HTMLElement) {
 	const seen = new Set<number>(), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts: Text[] = [];
-	for (let n; (n = walker.nextNode() as Text | null);) if (!n.parentElement!.closest('pre,code,a,summary,.katex')) texts.push(n);
+	for (let n; (n = walker.nextNode() as Text | null);) if (!n.parentElement!.closest('pre,code,a,summary,.katex,.term,dfn')) texts.push(n);
 	for (const text of texts) {
 		const parts = splitTerms(text.data, seen);
 		if (parts.some(part => typeof part !== 'string')) text.replaceWith(...parts.map(part => typeof part === 'string' ? part : dfn(part)));

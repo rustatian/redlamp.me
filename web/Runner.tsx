@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { sha256, type Expected, type Judgement, type ProblemTests, type TestCase, type TestRun } from '../shared/leetcode';
 import { api, message } from './api';
 import { checkCode, runTests, type Diagnostic, type RunResult } from './python';
+import { previewText } from './text';
 
 const notes = { constraints: 'Ввод нарушает ограничения задачи.', input: 'Решение-образец не смогло прочитать ввод.', size: 'Верный ответ слишком большой для проверки.', none: 'Для этой задачи нет решения-образца.' };
 type Case = TestCase & { note?: string };
@@ -13,23 +14,31 @@ export function Runner({ problemId, code, tests, live, latest, record, before, a
 	const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]), [results, setResults] = useState<RunResult[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), [hash, setHash] = useState('');
 	// The results show the cases of their run. A later change of the own tests does not move them.
 	const [ran, setRan] = useState<Case[]>([]), total = ran.filter(item => item.expected !== null).length;
+	const activeRun = useRef<AbortController | null>(null);
+	useEffect(() => () => activeRun.current?.abort(), []);
 	useEffect(() => {
 		if (!live || !code.trim()) { setDiagnostics([]); return; }
-		const timer = setTimeout(() => void checkCode(code).then(setDiagnostics, () => setDiagnostics([])), 400);
-		return () => clearTimeout(timer);
+		let current = true;
+		const timer = setTimeout(() => void checkCode(code).then(value => { if (current) setDiagnostics(value); }, () => { if (current) setDiagnostics([]); }), 400);
+		return () => { current = false; clearTimeout(timer); };
 	}, [code, live]);
 	useEffect(() => { let current = true; void sha256(code).then(value => { if (current) setHash(value); }); return () => { current = false; }; }, [code]);
 	async function run() {
+		activeRun.current?.abort();
+		const controller = new AbortController();
+		activeRun.current = controller;
 		setBusy(true); setError(''); setResults([]); setRan([]);
 		let passed = 0;
 		try {
-			const { own, standard, spec } = tests!, answers = problemId && own.length ? (await api<{ expected: Expected[] }>(`/problems/${problemId}/tests/expected`, { method: 'POST', body: JSON.stringify({ inputs: own.map(test => test.input) }) })).expected : [];
+			const { own, standard, spec } = tests!, answers = problemId && own.length ? (await api<{ expected: Expected[] }>(`/problems/${problemId}/tests/expected`, { method: 'POST', body: JSON.stringify({ inputs: own.map(test => test.input) }), signal: controller.signal })).expected : [];
+			if (controller.signal.aborted) return;
 			// Without a problem there is no reference solution, so an own test shows only the output.
 			const cases = [...standard, ...own.map((test, index) => problemId ? ownCase(test.input, answers[index]) : { input: test.input, expected: null })];
 			setRan(cases);
-			await runTests(code, spec!, cases, result => { passed += Number(result.ok === true); setResults(items => [...items, result]); });
+			await runTests(code, spec!, cases, result => { passed += Number(result.ok === true); setResults(items => [...items, result]); }, 2, controller.signal);
+			if (controller.signal.aborted) return;
 			await record?.({ passed, total: cases.filter(item => item.expected !== null).length, codeHash: await sha256(code) });
-		} catch (error) { setError(message(error)); } finally { setBusy(false); }
+		} catch (error) { if (!controller.signal.aborted) setError(message(error)); } finally { if (!controller.signal.aborted) setBusy(false); }
 	}
 	return <div className="stack">
 		{diagnostics.length > 0 && <ul className="messages" aria-label="Замечания к коду">{diagnostics.map((item, index) => <li key={index}>{item.message}</li>)}</ul>}
@@ -41,8 +50,8 @@ export function Runner({ problemId, code, tests, live, latest, record, before, a
 			<strong>Тест {index + 1}: {result.ok === null ? 'без проверки' : result.ok ? '✓' : '✗'}</strong>
 			<span className="prose">Ввод: <code>{ran[index].input}</code></span>
 			{ran[index].expected !== null ? <span className="prose">Верный ответ: <code>{ran[index].expected}</code></span> : ran[index].note && <span>{ran[index].note}</span>}
-			{result.output && <span className="prose">Ваш ответ: <code>{result.output}</code></span>}
-			{result.stdout && <span className="prose">Печать: <code>{result.stdout}</code></span>}
+			{result.output && <span className="prose">Ваш ответ: <code>{previewText(result.output)}</code></span>}
+			{result.stdout && <span className="prose">Печать: <code>{previewText(result.stdout)}</code></span>}
 			{result.error && <span className="error">{result.error.line ? `Строка ${result.error.line}: ` : ''}{result.error.message}</span>}
 		</li>)}</ol>}
 		{!busy && results.length > 0 && total > 0 && <p role="status">Пройдено {results.filter(result => result.ok).length} из {total}</p>}

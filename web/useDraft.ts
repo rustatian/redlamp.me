@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Attempt, DraftValue, SessionUser } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 
-export interface LeaveGuard { flush(): Promise<Attempt | null>; discard(): void }
+export interface LeaveGuard { flush(): Promise<unknown>; discard(): void }
 export type RegisterGuard = (guard: LeaveGuard | null) => void;
 type Recovery = { attemptId: string; baseVersion: number; value: DraftValue; editedAt: string };
 function content(attempt: DraftValue): DraftValue { return { document: attempt.document }; }

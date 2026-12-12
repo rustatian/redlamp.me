@@ -15,7 +15,7 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
 	const response = await send(path, init);
 	if (response.status === 204) return undefined as T;
 	if (!response.ok) throw await apiError(response);
-	return response.json().catch(() => null);
+	return response.json();
 }
 
 export async function apiError(response: Response): Promise<ApiError> {

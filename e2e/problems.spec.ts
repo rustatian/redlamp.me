@@ -17,6 +17,21 @@ for (const row of topicFilters) {
 	});
 }
 
+test('submitting whitespace-only topic navigates to /leetcode/problems with zero alert errors', async ({ page, notebook }) => {
+	await page.goto('/leetcode/problems?topic=Array');
+	await expect(page.getByRole('region', { name: 'Библиотека задач' }).getByRole('link', { name: notebook.problem.title, exact: true })).toBeVisible();
+	await page.getByRole('textbox', { name: 'Тема', exact: true }).fill('   ');
+	const [response] = await Promise.all([
+		page.waitForResponse(res => new URL(res.url()).pathname === '/leetcode/api/problems'),
+		page.getByRole('button', { name: 'Применить фильтры' }).click(),
+	]);
+	expect(response.status()).toBe(200);
+	expect(new URL(response.url()).search).toBe('');
+	await expect(page).toHaveURL('/leetcode/problems');
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Библиотека задач' }).getByRole('link', { name: notebook.problem.title, exact: true })).toBeVisible();
+});
+
 test('adds metadata and finds the problem by its summary', async ({ page }) => {
 	await signIn(page);
 	await page.route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: null } }));

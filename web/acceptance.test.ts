@@ -75,3 +75,19 @@ it('hidden outputs stop at the first error and fill the rest with timeouts', asy
 	expect(progress.mock.calls).toEqual([[0, 3], [1, 3], [2, 3]]);
 	expect(request).not.toHaveBeenCalled();
 });
+
+it('hidden outputs throw AbortError when signal aborts instead of padding timeouts', async () => {
+	const controller = new AbortController();
+	const request = vi.spyOn(transport, 'api');
+	const run = vi.spyOn(python, 'runTests').mockImplementation(async (_code, _spec, tests, onResult) => {
+		onResult({ ...result, output: tests[0].input });
+		controller.abort();
+	});
+	const progress = vi.fn();
+	const error = await hiddenOutputs('print(input())', spec, ['1', '2', '3'], progress, controller.signal).catch(reason => reason);
+	expect(error).toBeInstanceOf(DOMException);
+	expect((error as DOMException).name).toBe('AbortError');
+	expect(run.mock.calls).toEqual([['print(input())', spec, [{ input: '1', expected: null }, { input: '2', expected: null }, { input: '3', expected: null }], expect.any(Function), 3, controller.signal]]);
+	expect(progress.mock.calls).toEqual([[0, 3], [1, 3]]);
+	expect(request).not.toHaveBeenCalled();
+});
