@@ -20,6 +20,13 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool, files fs.FS) ([]string, er
 	}
 	defer conn.Release()
 
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock(hashtextextended(current_schema() || ':migrate', 0))"); err != nil {
+		return nil, err
+	}
+	defer func() {
+		_, _ = conn.Exec(context.Background(), "SELECT pg_advisory_unlock(hashtextextended(current_schema() || ':migrate', 0))")
+	}()
+
 	if _, err := conn.Exec(ctx, "CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"); err != nil {
 		return nil, err
 	}

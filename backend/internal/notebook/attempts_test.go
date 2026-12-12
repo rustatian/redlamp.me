@@ -359,3 +359,28 @@ func TestAttemptsMissingTargets(t *testing.T) {
 		})
 	}
 }
+
+func TestAttemptsInvalidCopyID(t *testing.T) {
+	tests := []struct {
+		name   string
+		copyID any
+	}{
+		{name: "boolean false", copyID: false},
+		{name: "number zero", copyID: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pool := database(t)
+			s := newServer(t, pool)
+			cookie := loginAs(t, s, "student")
+			problemID := addProblem(t, s, cookie, map[string]any{"url": "https://leetcode.com/problems/two-sum/", "number": 1, "title": "Two Sum", "difficulty": "easy", "topics": []string{}, "summary": ""})
+			w := request(t, s, "/problems/"+problemID+"/attempts", http.MethodPost, map[string]any{"copyAttemptId": tt.copyID}, cookie)
+			if w.Code != http.StatusBadRequest || errorCode(w) != "invalid_input" {
+				t.Errorf("status = %d, code = %q; want 400 invalid_input; body %s", w.Code, errorCode(w), w.Body.String())
+			}
+			if got := queryValue[int64](t, pool, "SELECT count(*) FROM attempts"); got != 0 {
+				t.Errorf("attempts = %d, want 0", got)
+			}
+		})
+	}
+}

@@ -336,7 +336,7 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request, user *SessionUser,
 			return err
 		}
 		// The latest run of each approach of an attempt.
-		rows, err := s.db.Query(ctx, "SELECT DISTINCT ON (approach_id) approach_id,passed,total,code_hash,created_at FROM test_runs WHERE problem_id=$1 AND attempt_id=$2 ORDER BY approach_id,created_at DESC", problemID, attemptID)
+		rows, err := s.db.Query(ctx, "SELECT DISTINCT ON (approach_id) approach_id,passed,total,code_hash,created_at FROM test_runs WHERE problem_id=$1 AND attempt_id=$2 ORDER BY approach_id,created_at DESC,id DESC", problemID, attemptID)
 		if err != nil {
 			return err
 		}
@@ -407,6 +407,12 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request, user *SessionUser,
 
 var (
 	hiddenElement = regexp.MustCompile(`(?i)<(script|style|template|svg)\b`)
+	hiddenClosing = map[string]*regexp.Regexp{
+		"script":   regexp.MustCompile(`(?i)</script\s*>`),
+		"style":    regexp.MustCompile(`(?i)</style\s*>`),
+		"template": regexp.MustCompile(`(?i)</template\s*>`),
+		"svg":      regexp.MustCompile(`(?i)</svg\s*>`),
+	}
 	superscript   = regexp.MustCompile(`(?is)<sup\b[^>]*>(.*?)</sup\s*>`)
 	heading       = regexp.MustCompile(`(?i)<h([1-4])\b[^>]*>`)
 	blockTag      = regexp.MustCompile(`(?i)</?(?:address|article|aside|blockquote|br|dd|details|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|td|th|tr|ul)\b[^>]*>`)
@@ -425,7 +431,7 @@ func htmlText(html string) string {
 		if open == nil {
 			break
 		}
-		closing := regexp.MustCompile(`(?i)</` + html[open[2]:open[3]] + `\s*>`).FindStringIndex(html[open[1]:])
+		closing := hiddenClosing[strings.ToLower(html[open[2]:open[3]])].FindStringIndex(html[open[1]:])
 		if closing == nil {
 			visible.WriteString(html[:open[1]])
 			html = html[open[1]:]

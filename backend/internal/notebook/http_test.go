@@ -1,7 +1,10 @@
 package notebook
 
 import (
+	"bytes"
+	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -334,34 +337,54 @@ func TestReadBodyChecksTheSizeOfAStream(t *testing.T) {
 }
 
 func TestWriteError(t *testing.T) {
+	var logBuf bytes.Buffer
+	prevLogger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelError})))
+	t.Cleanup(func() { slog.SetDefault(prevLogger) })
+
 	tests := []struct {
-		name       string
-		err        error
-		wantStatus int
-		wantAllow  string
-		wantBody   string
+		name            string
+		err             error
+		cancelCtx       bool
+		wantStatus      int
+		wantAllow       string
+		wantContentType string
+		wantBody        string
+		wantErrorLog    bool
 	}{
-		{name: "an HTTP error gives its status, code and message", err: &HTTPError{Status: 401, Code: "unauthorized", Message: "Войдите, чтобы продолжить."}, wantStatus: 401, wantBody: `{"error":{"code":"unauthorized","message":"Войдите, чтобы продолжить."}}`},
-		{name: "an HTTP error gives its fields", err: &HTTPError{Status: 409, Code: "draft_exists", Message: "Откройте текущий черновик, прежде чем начинать новую попытку.", Fields: map[string]string{"attemptId": "a1"}}, wantStatus: 409, wantBody: `{"error":{"code":"draft_exists","message":"Откройте текущий черновик, прежде чем начинать новую попытку.","fields":{"attemptId":"a1"}}}`},
-		{name: "a method error gives the Allow header and a fixed message", err: methods(httptest.NewRequest(http.MethodPost, "/leetcode/login", nil), http.MethodGet, http.MethodHead), wantStatus: 405, wantAllow: "GET, HEAD", wantBody: `{"error":{"code":"method_not_allowed","message":"Этот метод недоступен."}}`},
-		{name: "a statement that changed no row gives a conflict", err: changed(pgconn.NewCommandTag("UPDATE 0")), wantStatus: 409, wantBody: `{"error":{"code":"conflict","message":"Эта запись изменилась. Обновите страницу и повторите."}}`},
-		{name: "another error gives 503 without its text", err: errors.New("connection refused"), wantStatus: 503, wantBody: `{"error":{"code":"unavailable","message":"Тетрадь недоступна. Сохраните работу и попробуйте снова."}}`},
+		{name: "an HTTP error gives its status, code and message", err: &HTTPError{Status: 401, Code: "unauthorized", Message: "Войдите, чтобы продолжить."}, wantStatus: 401, wantContentType: "application/json", wantBody: `{"error":{"code":"unauthorized","message":"Войдите, чтобы продолжить."}}`},
+		{name: "an HTTP error gives its fields", err: &HTTPError{Status: 409, Code: "draft_exists", Message: "Откройте текущий черновик, прежде чем начинать новую попытку.", Fields: map[string]string{"attemptId": "a1"}}, wantStatus: 409, wantContentType: "application/json", wantBody: `{"error":{"code":"draft_exists","message":"Откройте текущий черновик, прежде чем начинать новую попытку.","fields":{"attemptId":"a1"}}}`},
+		{name: "a method error gives the Allow header and a fixed message", err: methods(httptest.NewRequest(http.MethodPost, "/leetcode/login", nil), http.MethodGet, http.MethodHead), wantStatus: 405, wantAllow: "GET, HEAD", wantContentType: "application/json", wantBody: `{"error":{"code":"method_not_allowed","message":"Этот метод недоступен."}}`},
+		{name: "a statement that changed no row gives a conflict", err: changed(pgconn.NewCommandTag("UPDATE 0")), wantStatus: 409, wantContentType: "application/json", wantBody: `{"error":{"code":"conflict","message":"Эта запись изменилась. Обновите страницу и повторите."}}`},
+		{name: "another error gives 503 without its text", err: errors.New("connection refused"), wantStatus: 503, wantContentType: "application/json", wantBody: `{"error":{"code":"unavailable","message":"Тетрадь недоступна. Сохраните работу и попробуйте снова."}}`, wantErrorLog: true},
+		{name: "canceled request gives 499 without body or error log", err: context.Canceled, cancelCtx: true, wantStatus: statusClientClosed, wantContentType: "", wantBody: "", wantErrorLog: false},
+		{name: "context.Canceled without canceled request context gives 503 and logs error", err: context.Canceled, cancelCtx: false, wantStatus: 503, wantContentType: "application/json", wantBody: `{"error":{"code":"unavailable","message":"Тетрадь недоступна. Сохраните работу и попробуйте снова."}}`, wantErrorLog: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			logBuf.Reset()
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			if tt.cancelCtx {
+				cancel()
+			}
+			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/leetcode/api/problems", nil)
 			w := httptest.NewRecorder()
-			writeError(w, httptest.NewRequest(http.MethodGet, "/leetcode/api/problems", nil), tt.err)
+			writeError(w, r, tt.err)
 			if w.Code != tt.wantStatus {
 				t.Errorf("status = %d, want %d", w.Code, tt.wantStatus)
 			}
-			if got := w.Header().Get("Content-Type"); got != "application/json" {
-				t.Errorf("Content-Type = %q, want application/json", got)
+			if got := w.Header().Get("Content-Type"); got != tt.wantContentType {
+				t.Errorf("Content-Type = %q, want %q", got, tt.wantContentType)
 			}
 			if got := w.Header().Get("Allow"); got != tt.wantAllow {
 				t.Errorf("Allow = %q, want %q", got, tt.wantAllow)
 			}
 			if got := w.Body.String(); got != tt.wantBody {
-				t.Errorf("body = %s, want %s", got, tt.wantBody)
+				t.Errorf("body = %q, want %q", got, tt.wantBody)
+			}
+			if gotLog := logBuf.Len() > 0; gotLog != tt.wantErrorLog {
+				t.Errorf("logged error = %v (%q), want %v", gotLog, logBuf.String(), tt.wantErrorLog)
 			}
 		})
 	}

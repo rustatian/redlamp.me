@@ -9,8 +9,8 @@ resource "google_logging_project_bucket_config" "default" {
 
 resource "google_logging_metric" "notebook_503" {
   name        = "redlamp_notebook_503"
-  description = "Count of notebook HTTP 503 handler error logs from redlamp-api."
-  filter      = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.api.name}\" AND severity>=ERROR AND (jsonPayload.message=\"notebook request failed\" OR textPayload:\"notebook request failed\")"
+  description = "Count of ERROR logs from redlamp-api (notebook 503s, tutor failures, dictation failures, and readiness errors)."
+  filter      = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.api.name}\" AND severity>=ERROR"
 
   metric_descriptor {
     metric_kind = "DELTA"

@@ -2,6 +2,7 @@ package notebook
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -114,6 +115,9 @@ func (s *Server) dictation(w http.ResponseWriter, r *http.Request, user *Session
 	}
 	text, err := s.transcriber.Transcribe(r.Context(), kind, audio)
 	if err != nil {
+		if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+			return err
+		}
 		slog.Error("dictation failed", "err", err)
 		return unavailable
 	}

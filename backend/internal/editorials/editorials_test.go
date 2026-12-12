@@ -28,6 +28,7 @@ func TestLoad(t *testing.T) {
 		{name: "HTML without figures", files: fstest.MapFS{"cf-1-a.html": {Data: []byte("<p>Разбор.</p>")}}, wantErr: "cf-1-a.json"},
 		{name: "figures without HTML", files: fstest.MapFS{"cf-1-a.html": {Data: []byte("<p>Разбор.</p>")}, "cf-1-a.json": {Data: []byte("[]")}, "cf-2-a.json": {Data: []byte("[]")}}, wantErr: "cf-2-a.html"},
 		{name: "unknown figure field", files: fstest.MapFS{"cf-1-a.html": {Data: []byte("<p>Разбор.</p>")}, "cf-1-a.json": {Data: []byte(strings.Replace(figures, "window", "mark", 1))}}, wantErr: `unknown field "mark"`},
+		{name: "trailing JSON tokens after figure array", files: fstest.MapFS{"cf-1-a.html": {Data: []byte("<p>Разбор.</p>")}, "cf-1-a.json": {Data: []byte("[] {}")}}, wantErr: "trailing data after JSON value"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

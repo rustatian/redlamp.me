@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync/atomic"
@@ -335,6 +336,74 @@ func TestLimiterDropsOldSources(t *testing.T) {
 	if got := len(l.windows); got != 2 {
 		t.Errorf("the limiter holds %d sources, want the 2 sources of the last 60 seconds", got)
 	}
+}
+
+func TestLimiterSweepAndCap(t *testing.T) {
+	start := time.Unix(1_794_787_200, 0)
+
+	t.Run("sweep rebuilds the map after loginPeriod", func(t *testing.T) {
+		l := &limiter{}
+		for i := range 500 {
+			l.allow(fmt.Sprint("burst-", i), start)
+		}
+		l.allow("active", start.Add((loginPeriod-1)*time.Second))
+		beforeMap := reflect.ValueOf(l.windows).Pointer()
+
+		if !l.allow("fresh", start.Add(loginPeriod*time.Second)) {
+			t.Fatal("allow(fresh) = false after loginPeriod, want true")
+		}
+		afterMap := reflect.ValueOf(l.windows).Pointer()
+		if afterMap == beforeMap {
+			t.Error("l.windows map pointer did not change on sweep; expected rebuilt map")
+		}
+		if len(l.windows) != 2 {
+			t.Errorf("len(l.windows) = %d, want 2 (active and fresh)", len(l.windows))
+		}
+	})
+
+	t.Run("full map rejects new unknown keys while allowing active keys within limit", func(t *testing.T) {
+		l := &limiter{}
+		for i := range maxLoginWindows {
+			if !l.allow(fmt.Sprint("known-", i), start) {
+				t.Fatalf("initial allow(known-%d) = false, want true", i)
+			}
+		}
+		now := start.Add(30 * time.Second)
+		if l.allow("unknown-overflow", now) {
+			t.Error("allow(unknown-overflow) = true at maxLoginWindows capacity, want false")
+		}
+		if len(l.windows) != maxLoginWindows {
+			t.Errorf("len(l.windows) = %d, want %d", len(l.windows), maxLoginWindows)
+		}
+		for attempt := 2; attempt <= loginAttempts; attempt++ {
+			if !l.allow("known-0", now) {
+				t.Fatalf("active key attempt %d = false, want true", attempt)
+			}
+		}
+		if l.allow("known-0", now) {
+			t.Error("active key 11th attempt = true, want false")
+		}
+	})
+
+	t.Run("full map evicts expired entries early before rejecting new keys", func(t *testing.T) {
+		l := &limiter{}
+		l.allow("seed", start)
+		l.allow("expiring", start.Add(50*time.Second))
+		// At start+60s, sweep runs (drops "seed", keeps "expiring", sets l.swept = start+60s).
+		fillAt := start.Add(61 * time.Second)
+		for i := range maxLoginWindows - 1 {
+			if !l.allow(fmt.Sprint("fill-", i), fillAt) {
+				t.Fatalf("allow(fill-%d) = false, want true", i)
+			}
+		}
+		// At start+110s, seconds-l.swept is 50 < 60, but "expiring" (start+50s) is 60s old.
+		if !l.allow("admitted-after-evict", start.Add(110*time.Second)) {
+			t.Error("allow(admitted-after-evict) = false when expired entry existed, want true")
+		}
+		if _, ok := l.windows["expiring"]; ok {
+			t.Error("expired key remained in map after emergency sweep")
+		}
+	})
 }
 
 // The case "limits the eleventh attempt from one source" of test/auth.test.ts. The source is the viewer address without its port.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -64,10 +65,24 @@ func cut(value string) string {
 	return value
 }
 
+// answerReference invokes reference.Answer and converts any panic into an error.
+func answerReference(reference sets.Reference, input string) (answer string, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("reference solution failed: %v", r)
+		}
+	}()
+	return reference.Answer(input), nil
+}
+
 // judge compares the outputs with the answers of the reference. The first failed test gives the verdict, so the reference answers only the tests up to it.
-func judge(reference sets.Reference, spec sets.TestSpec, inputs []string, outputs []judgeOutput) judgement {
+func judge(reference sets.Reference, spec sets.TestSpec, inputs []string, outputs []judgeOutput) (judgement, error) {
 	for i, input := range inputs {
-		want, output := reference.Answer(input), outputs[i]
+		want, err := answerReference(reference, input)
+		if err != nil {
+			return judgement{}, err
+		}
+		output := outputs[i]
 		if output.Value != nil && answers.Same(answers.Spec{Mode: spec.Mode, Order: spec.Order, IgnoreCase: spec.IgnoreCase}, want, *output.Value) {
 			continue
 		}
@@ -78,9 +93,9 @@ func judge(reference sets.Reference, spec sets.TestSpec, inputs []string, output
 		case output.Error != nil:
 			verdict, shown = "error", *output.Error
 		}
-		return judgement{Verdict: verdict, Failed: &failedTest{Index: i, Input: cut(input), Expected: cut(want), Output: cut(shown)}}
+		return judgement{Verdict: verdict, Failed: &failedTest{Index: i, Input: cut(input), Expected: cut(want), Output: cut(shown)}}, nil
 	}
-	return judgement{Verdict: "accepted"}
+	return judgement{Verdict: "accepted"}, nil
 }
 
 // expectedOf returns the answer of the reference to an own test.
@@ -245,7 +260,10 @@ func (s *Server) judgeRoute(w http.ResponseWriter, r *http.Request, user *Sessio
 		}
 		// A task with a generator has a reference and a test spec.
 		task, _ := s.setTask(problem.Slug)
-		result = judge(s.references[problem.Slug], task.Tests.TestSpec, inputs, outputs)
+		result, err = judge(s.references[problem.Slug], task.Tests.TestSpec, inputs, outputs)
+		if err != nil {
+			return err
+		}
 		if result.Verdict != "accepted" {
 			return writeJSON(w, r, http.StatusOK, result)
 		}

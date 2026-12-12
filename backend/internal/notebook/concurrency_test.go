@@ -1,6 +1,7 @@
 package notebook
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -237,5 +238,49 @@ func TestConcurrentRequestsOfQuizzesAndSlugs(t *testing.T) {
 				t.Errorf("%s = %d, want %d", tt.count, got, tt.wantCount)
 			}
 		})
+	}
+}
+
+func TestConcurrentContestSubmissionAndCode(t *testing.T) {
+	pool, s := contestServer(t)
+	seedContests(t, pool, contestSeed{
+		start:    -30 * time.Minute,
+		problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}},
+	})
+	student := loginAs(t, s, "student")
+	const acceptedCode = "print('accepted')"
+	const draftCode = "print('stale draft')"
+
+	submitReq := func() *httptest.ResponseRecorder {
+		body := fmt.Sprintf(`{"code":%q,"outputs":[{"value":"hidden-answer-5519"},{"value":"4"}]}`, acceptedCode)
+		return call(s, http.MethodPost, "/leetcode/api/contests/"+contestID(0)+"/problems/1/submissions", body, student)
+	}
+	saveCodeReq := func() *httptest.ResponseRecorder {
+		body := fmt.Sprintf(`{"code":%q}`, draftCode)
+		return call(s, http.MethodPut, "/leetcode/api/contests/"+contestID(0)+"/problems/1/code", body, student)
+	}
+
+	results := race(t, pool, "UPDATE contest_problems SET code=code WHERE contest_id=$1 AND position=1", []any{contestID(0)}, submitReq, saveCodeReq)
+	submitRes, codeRes := results[0], results[1]
+
+	if submitRes.Code != http.StatusCreated {
+		t.Fatalf("submission status = %d, want 201; body %s", submitRes.Code, submitRes.Body.String())
+	}
+	switch codeRes.Code {
+	case http.StatusNoContent:
+		// PUT ran before POST; POST then overwrote code with acceptedCode.
+	case http.StatusConflict:
+		if errorCode(codeRes) != "solved" {
+			t.Errorf("code conflict error code = %q, want solved; body %s", errorCode(codeRes), codeRes.Body.String())
+		}
+	default:
+		t.Errorf("code save status = %d, want 204 or 409; body %s", codeRes.Code, codeRes.Body.String())
+	}
+
+	if got := queryValue[string](t, pool, "SELECT code FROM contest_problems WHERE contest_id=$1 AND position=1", contestID(0)); got != acceptedCode {
+		t.Errorf("stored contest_problems.code = %q, want %q", got, acceptedCode)
+	}
+	if got := queryValue[int64](t, pool, "SELECT count(*) FROM contest_submissions WHERE contest_id=$1 AND position=1 AND verdict='accepted'", contestID(0)); got != 1 {
+		t.Errorf("accepted submissions = %d, want 1", got)
 	}
 }

@@ -36,28 +36,47 @@ func TestPoolConfig(t *testing.T) {
 	dial := func(context.Context, string, string) (net.Conn, error) {
 		return nil, errors.New("unused")
 	}
-	pc, err := poolConfig(Config{
-		Instance: "redlamp-me:europe-west4:redlamp",
-		User:     "redlamp-api@redlamp-me.iam",
-		Database: "redlamp",
-	}, dial)
-	if err != nil {
-		t.Fatal(err)
+	if defaultMaxConns != 3 {
+		t.Fatalf("defaultMaxConns = %d, want 3", defaultMaxConns)
 	}
-	if pc.MaxConnLifetime != 55*time.Minute {
-		t.Errorf("MaxConnLifetime = %v, want 55m", pc.MaxConnLifetime)
+	tests := []struct {
+		name         string
+		maxConns     int32
+		wantMaxConns int32
+	}{
+		{name: "default max conns", maxConns: 0, wantMaxConns: defaultMaxConns},
+		{name: "custom max conns", maxConns: 1, wantMaxConns: 1},
 	}
-	if pc.ConnConfig.User != "redlamp-api@redlamp-me.iam" || pc.ConnConfig.Database != "redlamp" || pc.ConnConfig.Host != "localhost" {
-		t.Errorf("conn config = %s@%s/%s", pc.ConnConfig.User, pc.ConnConfig.Host, pc.ConnConfig.Database)
-	}
-	if pc.ConnConfig.RuntimeParams["TimeZone"] != "UTC" {
-		t.Errorf("TimeZone = %q, want UTC", pc.ConnConfig.RuntimeParams["TimeZone"])
-	}
-	if pc.ConnConfig.TLSConfig != nil {
-		t.Error("driver TLS must be nil when using Cloud SQL connector tunnel")
-	}
-	if pc.ConnConfig.DialFunc == nil {
-		t.Error("DialFunc is nil")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pc, err := poolConfig(Config{
+				Instance: "redlamp-me:europe-west4:redlamp",
+				User:     "redlamp-api@redlamp-me.iam",
+				Database: "redlamp",
+				MaxConns: tt.maxConns,
+			}, dial)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if pc.MaxConns != tt.wantMaxConns {
+				t.Errorf("MaxConns = %d, want %d", pc.MaxConns, tt.wantMaxConns)
+			}
+			if pc.MaxConnLifetime != 55*time.Minute {
+				t.Errorf("MaxConnLifetime = %v, want 55m", pc.MaxConnLifetime)
+			}
+			if pc.ConnConfig.User != "redlamp-api@redlamp-me.iam" || pc.ConnConfig.Database != "redlamp" || pc.ConnConfig.Host != "localhost" {
+				t.Errorf("conn config = %s@%s/%s", pc.ConnConfig.User, pc.ConnConfig.Host, pc.ConnConfig.Database)
+			}
+			if pc.ConnConfig.RuntimeParams["TimeZone"] != "UTC" {
+				t.Errorf("TimeZone = %q, want UTC", pc.ConnConfig.RuntimeParams["TimeZone"])
+			}
+			if pc.ConnConfig.TLSConfig != nil {
+				t.Error("driver TLS must be nil when using Cloud SQL connector tunnel")
+			}
+			if pc.ConnConfig.DialFunc == nil {
+				t.Error("DialFunc is nil")
+			}
+		})
 	}
 }
 

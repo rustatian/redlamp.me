@@ -179,6 +179,9 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		if !active {
 			return over
 		}
+		if view.Solved {
+			return solved
+		}
 		// 100,000 UTF-16 units of code fit in 1 MiB of JSON, also with escapes.
 		body, err := readJSON(r, 1_048_576)
 		if err != nil {
@@ -192,7 +195,21 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		if err != nil {
 			return err
 		}
-		if _, err := s.db.Exec(ctx, "UPDATE contest_problems SET code=$1 WHERE contest_id=$2 AND position=$3", code, id, position); err != nil {
+		err = s.tx(ctx, func(tx pgx.Tx) error {
+			// Updating the problem row serializes concurrent saves and submissions on the same task.
+			if _, err := tx.Exec(ctx, "UPDATE contest_problems SET code=$1 WHERE contest_id=$2 AND position=$3", code, id, position); err != nil {
+				return err
+			}
+			var alreadySolved bool
+			if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM contest_submissions WHERE contest_id=$1 AND position=$2 AND verdict='accepted')", id, position).Scan(&alreadySolved); err != nil {
+				return err
+			}
+			if alreadySolved {
+				return solved
+			}
+			return nil
+		})
+		if err != nil {
 			return err
 		}
 		w.WriteHeader(http.StatusNoContent)

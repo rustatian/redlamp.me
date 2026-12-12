@@ -6,9 +6,11 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/rustatian/redlamp.me/backend/internal/dbtest"
@@ -96,6 +98,50 @@ func TestMigrate(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMigrateConcurrent(t *testing.T) {
+	ctx := t.Context()
+	pool := dbtest.New(t)
+	files := sqlFiles(map[string]string{
+		"0001_init.sql": "CREATE TABLE a (id int PRIMARY KEY); CREATE TABLE b (id int REFERENCES a (id));",
+		"0002_seed.sql": "INSERT INTO a VALUES (1); INSERT INTO b VALUES (1);",
+	})
+
+	const workers = 2
+	applied := make([][]string, workers)
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	for i := range workers {
+		wg.Go(func() {
+			applied[i], errs[i] = Migrate(ctx, pool, files)
+		})
+	}
+	wg.Wait()
+
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("worker %d Migrate: %v", i, err)
+		}
+	}
+	want := []string{"0001_init", "0002_seed"}
+	combined := slices.Concat(applied[0], applied[1])
+	slices.Sort(combined)
+	if !slices.Equal(combined, want) {
+		t.Errorf("combined applied = %v, want %v (per worker: %v)", combined, want, applied)
+	}
+
+	rows, err := pool.Query(ctx, "SELECT version FROM schema_migrations ORDER BY version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	versions, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(versions, want) {
+		t.Errorf("schema_migrations = %v, want %v", versions, want)
 	}
 }
 

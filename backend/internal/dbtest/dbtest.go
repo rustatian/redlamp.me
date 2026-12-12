@@ -26,6 +26,13 @@ func New(t testing.TB) *pgxpool.Pool {
 	ctx := t.Context()
 	schema := fmt.Sprintf("t_%x", rand.Uint64())
 	exec(t, url, "CREATE SCHEMA "+schema)
+	var pool *pgxpool.Pool
+	t.Cleanup(func() {
+		if pool != nil {
+			pool.Close()
+		}
+		exec(t, url, "DROP SCHEMA "+schema+" CASCADE")
+	})
 
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
@@ -34,14 +41,10 @@ func New(t testing.TB) *pgxpool.Pool {
 	cfg.ConnConfig.RuntimeParams["search_path"] = schema
 	cfg.ConnConfig.RuntimeParams["application_name"] = schema
 	cfg.ConnConfig.RuntimeParams["TimeZone"] = "UTC"
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	pool, err = pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		pool.Close()
-		exec(t, url, "DROP SCHEMA "+schema+" CASCADE")
-	})
 	return pool
 }
 

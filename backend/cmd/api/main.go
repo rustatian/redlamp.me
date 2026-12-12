@@ -128,6 +128,9 @@ func run(opts options) error {
 		shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		shutErr := httpServer.Shutdown(shutCtx)
+		if shutErr != nil {
+			_ = httpServer.Close()
+		}
 		serveErr := <-errCh
 		if errors.Is(serveErr, http.ErrServerClosed) {
 			serveErr = nil
@@ -144,6 +147,7 @@ func openDatabase(ctx context.Context, dbURL string) (*db.Pool, error) {
 		Instance: os.Getenv("CLOUDSQL_INSTANCE"),
 		User:     os.Getenv("CLOUDSQL_USER"),
 		Database: cmp.Or(os.Getenv("CLOUDSQL_DATABASE"), "postgres"),
+		MaxConns: 3,
 	})
 }
 

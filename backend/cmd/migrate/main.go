@@ -5,6 +5,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -15,6 +16,12 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
 	urlFlag := flag.String("database-url", "", "PostgreSQL connection string (or set DATABASE_URL)")
 	instanceFlag := flag.String("instance", "", "Cloud SQL instance connection name (or set CLOUDSQL_INSTANCE)")
 	userFlag := flag.String("user", "", "Cloud SQL IAM database user (or set CLOUDSQL_USER)")
@@ -29,7 +36,7 @@ func main() {
 	appRole := cmp.Or(*appRoleFlag, os.Getenv("CLOUDSQL_APP_ROLE"))
 
 	if (dbURL == "") == (instance == "") {
-		log.Fatal("set either -database-url/DATABASE_URL or -instance/CLOUDSQL_INSTANCE")
+		return errors.New("set either -database-url/DATABASE_URL or -instance/CLOUDSQL_INSTANCE")
 	}
 
 	ctx := context.Background()
@@ -38,10 +45,10 @@ func main() {
 	if dbURL != "" {
 		pool, err = db.OpenURL(ctx, dbURL)
 	} else {
-		pool, err = db.Open(ctx, db.Config{Instance: instance, User: user, Database: database})
+		pool, err = db.Open(ctx, db.Config{Instance: instance, User: user, Database: database, MaxConns: 1})
 	}
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer func() { _ = pool.Close() }()
 
@@ -50,12 +57,13 @@ func main() {
 		fmt.Println("applied", v)
 	}
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	if appRole != "" {
 		if err := db.GrantAppRole(ctx, pool.Pool, appRole); err != nil {
-			log.Fatal(err)
+			return err
 		}
 		fmt.Println("role ready", appRole)
 	}
+	return nil
 }

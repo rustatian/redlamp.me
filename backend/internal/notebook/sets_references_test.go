@@ -136,7 +136,10 @@ func TestSetReferencesCodeforces1097BJudges(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := judge(s.references["cf-1097-b"], task.Tests.TestSpec, []string{tt.input}, []judgeOutput{{Value: &tt.output}})
+			got, err := judge(s.references["cf-1097-b"], task.Tests.TestSpec, []string{tt.input}, []judgeOutput{{Value: &tt.output}})
+			if err != nil {
+				t.Fatalf("judge: %v", err)
+			}
 			if got.Verdict != tt.verdict {
 				t.Errorf("verdict = %q, want %q", got.Verdict, tt.verdict)
 			}

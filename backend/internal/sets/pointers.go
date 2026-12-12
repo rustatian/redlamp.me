@@ -3,6 +3,7 @@ package sets
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 )
 
 // Pointers are the named marks under the cells of a figure row, in the order of the content.
@@ -42,20 +43,39 @@ func (p Pointers) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON reads an object and keeps the order of its names.
 func (p *Pointers) UnmarshalJSON(data []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	if _, err := decoder.Token(); err != nil {
+	tok, err := decoder.Token()
+	if err != nil {
 		return err
+	}
+	if tok == nil {
+		*p = nil
+		return nil
+	}
+	if delim, ok := tok.(json.Delim); !ok || delim != '{' {
+		return fmt.Errorf("pointers: expected object, got %v", tok)
 	}
 	*p = Pointers{}
 	for decoder.More() {
-		name, err := decoder.Token()
+		nameTok, err := decoder.Token()
 		if err != nil {
 			return err
+		}
+		name, ok := nameTok.(string)
+		if !ok {
+			return fmt.Errorf("pointers: expected string key, got %v", nameTok)
 		}
 		var cell int
 		if err := decoder.Decode(&cell); err != nil {
 			return err
 		}
-		*p = append(*p, Pointer{Name: name.(string), Cell: cell})
+		*p = append(*p, Pointer{Name: name, Cell: cell})
+	}
+	endTok, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	if delim, ok := endTok.(json.Delim); !ok || delim != '}' {
+		return fmt.Errorf("pointers: expected closing brace, got %v", endTok)
 	}
 	return nil
 }

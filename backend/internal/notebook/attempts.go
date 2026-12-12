@@ -288,7 +288,7 @@ func (s *Server) startAttempt(w http.ResponseWriter, r *http.Request, problemID,
 	}
 	doc := attemptDocument{Approaches: []approach{{ID: newID()}}}
 	acceptance, understanding := "not_submitted", "needs_practice"
-	if copyID := data["copyAttemptId"]; copyID != nil && copyID != "" && copyID != false && copyID != 0.0 {
+	if copyID := data["copyAttemptId"]; copyID != nil && copyID != "" {
 		sourceID, err := uuid(copyID)
 		if err != nil {
 			return err
@@ -315,17 +315,25 @@ func (s *Server) startAttempt(w http.ResponseWriter, r *http.Request, problemID,
 	id := newID()
 	var attempt Attempt
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		var err error
-		attempt, err = scanAttempt(tx.QueryRow(ctx, "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$7) ON CONFLICT DO NOTHING RETURNING "+attemptColumns+",document",
-			id, problemID, string(document), attemptSearch(doc), acceptance, understanding, now), true)
-		if errors.Is(err, pgx.ErrNoRows) {
+		for range 3 {
+			var err error
+			attempt, err = scanAttempt(tx.QueryRow(ctx, "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$7) ON CONFLICT (problem_id) WHERE state = 'draft' DO NOTHING RETURNING "+attemptColumns+",document",
+				id, problemID, string(document), attemptSearch(doc), acceptance, understanding, now), true)
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
 			var draft string
-			if err := tx.QueryRow(ctx, "SELECT id FROM attempts WHERE problem_id=$1 AND state='draft'", problemID).Scan(&draft); err != nil {
+			err = tx.QueryRow(ctx, "SELECT id FROM attempts WHERE problem_id=$1 AND state='draft'", problemID).Scan(&draft)
+			if errors.Is(err, pgx.ErrNoRows) {
+				// The conflicting draft finished concurrently before this READ COMMITTED snapshot.
+				continue
+			}
+			if err != nil {
 				return err
 			}
 			return &HTTPError{Status: http.StatusConflict, Code: "draft_exists", Message: "Откройте текущий черновик, прежде чем начинать новую попытку.", Fields: map[string]string{"attemptId": draft}}
 		}
-		return err
+		return &HTTPError{Status: http.StatusConflict, Code: "draft_exists", Message: "Откройте текущий черновик, прежде чем начинать новую попытку."}
 	})
 	if err != nil {
 		return err
