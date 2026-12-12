@@ -1,7 +1,10 @@
 import { cp } from 'node:fs/promises';
 
 const { version } = await Bun.file('package.json').json() as { version: string };
-const sitegen = Bun.spawnSync(['go', 'run', './cmd/sitegen', '-out', '../dist', '-public', '../public', '-version', version], { cwd: 'backend', stdout: 'inherit', stderr: 'inherit' });
+const sitegenBin = process.env.SITEGEN_BIN;
+const sitegen = sitegenBin
+	? Bun.spawnSync([sitegenBin, '-out', 'dist', '-public', 'public', '-version', version], { stdout: 'inherit', stderr: 'inherit' })
+	: Bun.spawnSync(['go', 'run', './cmd/sitegen', '-out', '../dist', '-public', '../public', '-version', version], { cwd: 'backend', stdout: 'inherit', stderr: 'inherit' });
 if (sitegen.exitCode !== 0) throw new Error(`sitegen failed with exit code ${sitegen.exitCode}`);
 const result = await Bun.build({
 	entrypoints: ['web/main.tsx', 'web/style.css', 'web/python.worker.ts', 'web/math.ts'],

@@ -7,21 +7,18 @@ RUN go mod download
 COPY backend/ ./
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sitegen ./cmd/sitegen
 
 FROM docker.io/oven/bun:1.4.4-slim AS web-builder
 WORKDIR /src
-COPY --from=go-builder /usr/local/go /usr/local/go
-COPY --from=go-builder /go/pkg/mod /go/pkg/mod
-ENV GOPATH=/go
-ENV PATH="/usr/local/go/bin:${PATH}"
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
+COPY --from=go-builder /out/sitegen /usr/local/bin/sitegen
 COPY web ./web
 COPY shared ./shared
 COPY scripts ./scripts
 COPY public ./public
-COPY backend ./backend
-RUN bun run build
+RUN SITEGEN_BIN=/usr/local/bin/sitegen bun run build
 
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /srv
