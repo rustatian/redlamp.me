@@ -49,40 +49,41 @@ const labelSize = (link: Locator) => link.evaluate(element => {
 	return { lines: new Set(rects.map(rect => rect.top)).size, height: box.height, contained: rects.every(rect => rect.left >= box.left && rect.right <= box.right && rect.top >= box.top && rect.bottom <= box.bottom) };
 });
 for (const row of navigation) {
-	test(`homework navigation: ${row.name}`, async ({ page }) => {
+	test(`lectures navigation: ${row.name}`, async ({ page }) => {
 		await page.setViewportSize({ width: row.width, height: 1000 });
 		await signIn(page, row.role);
 		if (row.theme === 'light') await page.getByRole('button', { name: 'Светлая тема', exact: true }).click();
 		await page.locator('.sidebar').evaluate((sidebar, size) => {
 			if (size) for (const link of sidebar.querySelectorAll<HTMLElement>('nav a')) link.style.fontSize = `${size}px`;
 		}, row.enlarged ? row.width > 620 ? 26 : 22 : 0);
-		const nav = page.getByRole('navigation', { name: 'Тетрадь' }), homework = nav.getByRole('link', { name: 'Домашняя работа', exact: true });
-		await expect(homework).not.toHaveAttribute('aria-current');
-		await expect(homework).toHaveCSS('font-weight', '400');
-		await homework.scrollIntoViewIfNeeded();
-		const inactive = await labelSize(homework);
+		const nav = page.getByRole('navigation', { name: 'Тетрадь' }), lectures = nav.getByRole('link', { name: 'Лекции', exact: true });
+		await expect(nav.getByRole('link', { name: 'Домашняя работа', exact: true })).toHaveCount(0);
+		await expect(lectures).not.toHaveAttribute('aria-current');
+		await expect(lectures).toHaveCSS('font-weight', '400');
+		await lectures.scrollIntoViewIfNeeded();
+		const inactive = await labelSize(lectures);
 		expect(inactive.contained).toBe(true);
-		await homework.hover();
-		await expect(homework).toHaveCSS('background-color', row.theme === 'light' ? 'rgb(223, 223, 223)' : 'rgb(58, 64, 75)');
+		await lectures.hover();
+		await expect(lectures).toHaveCSS('background-color', row.theme === 'light' ? 'rgb(223, 223, 223)' : 'rgb(58, 64, 75)');
 		await nav.getByRole('link', { name: 'Задачи', exact: true }).focus();
 		await page.keyboard.press('Tab');
-		await expect(homework).toBeFocused();
-		await expect(homework).toHaveCSS('outline-style', 'dotted');
+		await expect(lectures).toBeFocused();
+		await expect(lectures).toHaveCSS('outline-style', 'dotted');
 		await page.keyboard.press('Enter');
-		await expect(page).toHaveURL('/leetcode/homework');
-		await expect(homework).toHaveAttribute('aria-current', 'page');
-		await expect(homework).toHaveCSS('font-weight', '700');
-		await expect(homework).toHaveCSS('background-color', row.theme === 'light' ? 'rgb(0, 0, 128)' : 'rgb(20, 47, 99)');
-		await expect(homework).toHaveCSS('outline-style', 'dotted');
-		await expect(homework.locator('svg')).toBeVisible();
-		const active = await labelSize(homework);
+		await expect(page).toHaveURL('/leetcode/sets');
+		await expect(lectures).toHaveAttribute('aria-current', 'page');
+		await expect(lectures).toHaveCSS('font-weight', '700');
+		await expect(lectures).toHaveCSS('background-color', row.theme === 'light' ? 'rgb(0, 0, 128)' : 'rgb(20, 47, 99)');
+		await expect(lectures).toHaveCSS('outline-style', 'dotted');
+		await expect(lectures.locator('svg')).toBeVisible();
+		const active = await labelSize(lectures);
 		expect(active.contained).toBe(true);
 		if (row.width > 850 && !row.enlarged) {
 			expect(inactive.lines).toBe(1);
 			expect(active.lines).toBe(1);
 			expect(active.height).toBe(inactive.height);
 		}
-		await expect(homework).toBeInViewport();
+		await expect(lectures).toBeInViewport();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	});
 }

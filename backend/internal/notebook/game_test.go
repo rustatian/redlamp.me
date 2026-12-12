@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -20,20 +19,17 @@ import (
 
 // The prepared statements of test/game.test.ts.
 const (
-	gameInsertProblem    = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,archived_at,created_at,updated_at) VALUES ($1,$2,'Problem',$3,'{}','','',$4,'now','now')"
-	gameInsertAttempt    = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,saved_at,created_at,updated_at) VALUES ($1,$2,$3,'{}','',$4,$5,$6,'now','now')"
-	gameInsertReview     = "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,created_at) VALUES ($1,$2,$3,'',$4,'now')"
-	gameInsertBundle     = "INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,'Week 41','',$2,'now','now')"
-	gameInsertTask       = "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,'now')"
-	gameInsertCard       = "INSERT INTO card_answers (id,card_id,correct,interval_days,answered_on,next_date,created_at) VALUES ($1,'pc1-factorial',$2,3,$3,$4,'now')"
-	gameInsertQuiz       = "INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,$3,$4,$5,$6)"
-	gameInsertSubmission = "INSERT INTO submissions (id,task_id,attempt_id,task_version,created_at) VALUES ($1,$2,$3,1,$4)"
-	gameInsertRun        = "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) VALUES ($1,$2,$3,'00000000-0000-4000-8000-000000000001','hash',$4,$5,$6,$7)"
-	gameInsertVisit      = "INSERT INTO visits (day) VALUES ($1)"
+	gameInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,archived_at,created_at,updated_at) VALUES ($1,$2,'Problem',$3,'{}','','',$4,'now','now')"
+	gameInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,saved_at,created_at,updated_at) VALUES ($1,$2,$3,'{}','',$4,$5,$6,'now','now')"
+	gameInsertReview  = "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,created_at) VALUES ($1,$2,$3,'',$4,'now')"
+	gameInsertCard    = "INSERT INTO card_answers (id,card_id,correct,interval_days,answered_on,next_date,created_at) VALUES ($1,'pc1-factorial',$2,3,$3,$4,'now')"
+	gameInsertQuiz    = "INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,$3,$4,$5,$6)"
+	gameInsertRun     = "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) VALUES ($1,$2,$3,'00000000-0000-4000-8000-000000000001','hash',$4,$5,$6,$7)"
+	gameInsertVisit   = "INSERT INTO visits (day) VALUES ($1)"
 )
 
 // gameOrder is the badge order of a Game.
-var gameOrder = []string{"first-accept", "three-day-streak", "first-hard", "ten-accepted", "independent-five", "set-cleared", "week-no-miss", "month-no-miss", "twenty-five-accepted", "fifty-accepted", "fifty-cards", "ten-recalls", "first-codeforces", "first-try", "two-sets", "on-time-five", "level-five"}
+var gameOrder = []string{"first-accept", "three-day-streak", "first-hard", "ten-accepted", "independent-five", "set-cleared", "week-no-miss", "month-no-miss", "twenty-five-accepted", "fifty-accepted", "fifty-cards", "ten-recalls", "first-codeforces", "first-try", "two-sets", "level-five"}
 
 // gameAttempt is an attempt of a Spec. An empty state is "saved", an empty understanding is "with_help", an empty savedAt is NULL.
 type gameAttempt struct{ state, acceptance, understanding, savedAt string }
@@ -45,14 +41,12 @@ type gameRun struct {
 	on            string
 }
 
-// gameSpec is Spec of the TypeScript test: one problem and its rows. An empty slug is the problem ID. An empty due is NULL.
+// gameSpec is Spec of the TypeScript test: one problem and its rows. An empty slug is the problem ID.
 type gameSpec struct {
 	difficulty, slug string
 	archived         bool
 	attempts         []gameAttempt
 	reviews          []gameReview
-	task, due        string
-	submitted, added string
 	runs             []gameRun
 }
 
@@ -132,15 +126,6 @@ func gameRecalls(count int) []gameReview {
 	return reviews
 }
 
-// gameOnTime is onTime(): a task submitted on the due date, or the day after it when late is true.
-func gameOnTime(late bool) gameSpec {
-	submitted := "2026-10-01T12:00:00.000Z"
-	if late {
-		submitted = "2026-10-02T12:00:00.000Z"
-	}
-	return gameSpec{difficulty: "medium", task: "submitted", due: "2026-10-01", submitted: submitted}
-}
-
 // gameTaskSlug is taskSlug(): the problem slug of the URL of a set task.
 func gameTaskSlug(task sets.Task) string {
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(task.URL, "https://"), "/"), "/")
@@ -171,7 +156,7 @@ func gameSetProblems(content []sets.LearningSet, skip string, slugs ...string) [
 // gameSeed inserts the rows of one Spec in the order of the TypeScript batch.
 func gameSeed(t *testing.T, pool *pgxpool.Pool, spec gameSpec) {
 	t.Helper()
-	id, homeworkID, taskID, attemptID := newID(), newID(), newID(), newID()
+	id, attemptID := newID(), newID()
 	var archived any
 	if spec.archived {
 		archived = "now"
@@ -183,89 +168,17 @@ func gameSeed(t *testing.T, pool *pgxpool.Pool, spec gameSpec) {
 	for _, review := range spec.reviews {
 		exec(t, pool, gameInsertReview, newID(), id, review.result, review.on)
 	}
-	if spec.task != "" {
-		exec(t, pool, gameInsertBundle, homeworkID, gameNull(spec.due))
-		exec(t, pool, gameInsertTask, taskID, homeworkID, id, spec.task, cmp.Or(spec.added, "2026-09-01T00:00:00.000Z"))
-	}
-	if len(spec.runs) > 0 || spec.submitted != "" {
+	if len(spec.runs) > 0 {
 		exec(t, pool, gameInsertAttempt, attemptID, id, "draft", "not_submitted", "needs_practice", nil)
 	}
 	// The list order is the time order of the runs.
 	for i, run := range spec.runs {
 		exec(t, pool, gameInsertRun, newID(), id, attemptID, run.passed, run.total, run.on, fmt.Sprintf("%sT12:00:00.%03dZ", run.on, i))
 	}
-	if spec.submitted != "" {
-		exec(t, pool, gameInsertSubmission, newID(), taskID, attemptID, spec.submitted)
-	}
-}
-
-func TestGameContentHomework(t *testing.T) {
-	today := gameDay(0)
-	// An empty due or completed is NULL.
-	tests := []struct {
-		name, kind, state, due, created, completed string
-		xp, late                                   int
-	}{
-		{name: "chapter completed before the due date", kind: "chapter", state: "completed", due: "2026-10-01", created: "2026-09-01", completed: "2026-09-30T12:00:00.000Z", xp: 15, late: 0},
-		{name: "quiz completed on the due date", kind: "quiz", state: "completed", due: "2026-10-01", created: "2026-09-01", completed: "2026-10-01T23:59:00.000Z", xp: 15, late: 0},
-		{name: "quiz completed after the due date", kind: "quiz", state: "completed", due: "2026-10-01", created: "2026-09-01", completed: "2026-10-02T00:01:00.000Z", xp: 0, late: 1},
-		{name: "chapter still assigned after the due date", kind: "chapter", state: "assigned", due: "2026-10-01", created: "2026-09-01", completed: "", xp: 0, late: 1},
-		{name: "quiz still assigned on the due date", kind: "quiz", state: "assigned", due: today, created: "2026-09-01", completed: "", xp: 0, late: 0},
-		{name: "cancelled chapter after the due date", kind: "chapter", state: "cancelled", due: "2026-10-01", created: "2026-09-01", completed: "", xp: 0, late: 0},
-		{name: "chapter assigned after the due date", kind: "chapter", state: "assigned", due: "2026-10-01", created: "2026-10-02", completed: "", xp: 0, late: 0},
-		{name: "chapter completed without a due date", kind: "chapter", state: "completed", due: "", created: "2026-09-01", completed: "2026-10-02T12:00:00.000Z", xp: 15, late: 0},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			pool := database(t)
-			s := newServerWithSets(t, pool, goldenSets(t))
-			student := loginAs(t, s, "student")
-			homeworkID := newID()
-			exec(t, pool, gameInsertBundle, homeworkID, gameNull(tt.due))
-			exec(t, pool, "INSERT INTO homework_tasks (id,homework_id,kind,set_slug,chapter,state,created_at,updated_at,completed_at) VALUES ($1,$2,$3,'complexity',1,$4,$5,$6,$7)",
-				newID(), homeworkID, tt.kind, tt.state, tt.created, cmp.Or(tt.completed, tt.created), gameNull(tt.completed))
-			w := request(t, s, "/game", http.MethodGet, nil, student)
-			if w.Code != http.StatusOK {
-				t.Fatalf("status = %d, body %s", w.Code, w.Body.String())
-			}
-			problemsMatchBody(t, decode[any](t, w), map[string]any{"xp": tt.xp, "late": tt.late, "missed": 0})
-		})
-	}
-}
-
-func TestGameCountsFiveContentTasksOnTime(t *testing.T) {
-	pool := database(t)
-	s := newServerWithSets(t, pool, goldenSets(t))
-	student := loginAs(t, s, "student")
-	homeworkID := newID()
-	content := []struct {
-		name, kind, set string
-		chapter         int
-	}{
-		{name: "complexity reading", kind: "chapter", set: "complexity", chapter: 1},
-		{name: "complexity quiz", kind: "quiz", set: "complexity", chapter: 1},
-		{name: "counting reading", kind: "chapter", set: "permutations-and-combinations", chapter: 1},
-		{name: "counting quiz", kind: "quiz", set: "permutations-and-combinations", chapter: 1},
-		{name: "two pointers reading", kind: "chapter", set: "two-pointers", chapter: 1},
-	}
-	exec(t, pool, gameInsertBundle, homeworkID, "2026-10-01")
-	for _, task := range content {
-		exec(t, pool, "INSERT INTO homework_tasks (id,homework_id,kind,set_slug,chapter,state,created_at,updated_at,completed_at) VALUES ($1,$2,$3,$4,$5,'completed','2026-09-01','2026-10-01','2026-10-01')",
-			newID(), homeworkID, task.kind, task.set, task.chapter)
-	}
-	w := request(t, s, "/game", http.MethodGet, nil, student)
-	if w.Code != http.StatusOK {
-		t.Fatalf("status = %d, body %s", w.Code, w.Body.String())
-	}
-	problemsMatchBody(t, decode[any](t, w), map[string]any{"xp": 75, "late": 0})
-	if badges := decode[gameView](t, w).Badges; !slices.Contains(badges, gameBadge{ID: "on-time-five", Earned: true}) {
-		t.Errorf("badges = %v, want on-time-five earned", badges)
-	}
 }
 
 func TestGameXPLevelAndBadges(t *testing.T) {
 	content := goldenSets(t)
-	today := gameDay(0)
 	tests := []struct {
 		name                        string
 		role                        string
@@ -273,7 +186,7 @@ func TestGameXPLevelAndBadges(t *testing.T) {
 		cards                       []gameCard
 		quizzes                     []gameQuizAttempt
 		visits                      []int
-		xp, late, missed            int
+		xp                          int
 		level, levelXp, nextLevelXp int
 		earned                      []string
 	}{
@@ -290,8 +203,6 @@ func TestGameXPLevelAndBadges(t *testing.T) {
 		{name: "independent attempt and independent recall count once", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("independent"), reviews: []gameReview{{result: "independent", on: "2026-10-01"}}}}, xp: 25, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "two recalls on one day", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help"), reviews: []gameReview{{result: "with_help", on: "2026-10-01"}, {result: "needs_practice", on: "2026-10-01"}}}}, xp: 15, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "recalls of two problems on one day", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help"), reviews: []gameReview{{result: "with_help", on: "2026-10-01"}}}, {difficulty: "easy", attempts: gameAccepted("with_help"), reviews: []gameReview{{result: "with_help", on: "2026-10-01"}}}}, xp: 30, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "completed task", problems: []gameSpec{{difficulty: "medium", task: "completed"}}, xp: 15, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
-		{name: "cancelled task", problems: []gameSpec{{difficulty: "medium", task: "cancelled"}}, xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
 		{name: "archived accepted problem", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help"), archived: true}}, xp: 10, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "95 XP stays level 1", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}, {difficulty: "medium", attempts: gameAccepted("with_help")}, {difficulty: "medium", attempts: gameAccepted("with_help")}, {difficulty: "medium", attempts: gameAccepted("with_help"), reviews: []gameReview{{result: "with_help", on: "2026-10-01"}, {result: "with_help", on: "2026-10-02"}, {result: "needs_practice", on: "2026-10-03"}}}}, xp: 95, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "exactly 100 XP is level 2", problems: slices.Repeat([]gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}}, 5), xp: 100, level: 2, levelXp: 100, nextLevelXp: 300, earned: []string{"first-accept"}},
@@ -313,22 +224,14 @@ func TestGameXPLevelAndBadges(t *testing.T) {
 		{name: "four failed runs on one day", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), runs: slices.Repeat([]gameRun{gameRunOf(4, "2026-10-01")}, 4)}}, xp: 14, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "failed runs on two days", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), runs: slices.Concat(slices.Repeat([]gameRun{gameRunOf(4, "2026-10-01")}, 3), slices.Repeat([]gameRun{gameRunOf(4, "2026-10-02")}, 3))}}, xp: 8, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "failed runs of two problems on one day", problems: slices.Repeat([]gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), runs: slices.Repeat([]gameRun{gameRunOf(4, "2026-10-01")}, 3)}}, 2), xp: 28, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "submitted on the due date", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), task: "submitted", due: "2026-10-01", submitted: "2026-10-01T23:59:00.000Z"}}, xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "submitted the day after the due date", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), task: "submitted", due: "2026-10-01", submitted: "2026-10-02T00:01:00.000Z"}}, xp: 5, late: 1, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "not submitted and overdue", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), task: "assigned", due: "2026-10-01"}}, xp: 5, late: 1, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "not submitted and due today", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), task: "assigned", due: today}}, xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "cancelled and overdue", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), task: "cancelled", due: "2026-10-01"}}, xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "added after the due date and not submitted", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), task: "assigned", due: "2026-10-01", added: "2026-10-02T09:00:00.000Z"}}, xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "added on the due date and not submitted", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), task: "assigned", due: "2026-10-01", added: "2026-10-01T09:00:00.000Z"}}, xp: 5, late: 1, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "late penalty below 0 XP", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help"), task: "assigned", due: "2026-10-01"}}, xp: 0, late: 1, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "visit only today", visits: []int{0}, xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
-		{name: "two missed days", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}}, visits: []int{-3, 0}, xp: 10, missed: 2, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "yesterday missed before the visit of today", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}}, visits: []int{-2}, xp: 15, missed: 1, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
-		{name: "missed days below 0 XP", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help")}}, visits: []int{-10, 0}, xp: 0, missed: 9, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
+		{name: "two missed days incur no XP penalty", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}}, visits: []int{-3, 0}, xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
+		{name: "yesterday missed before today incurs no XP penalty", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}}, visits: []int{-2}, xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
+		{name: "many missed days incur no XP penalty", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help")}}, visits: []int{-10, 0}, xp: 10, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
 		{name: "six visit days in a row", visits: gameDays(-5, 0), xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
 		{name: "seven visit days in a row", visits: gameDays(-6, 0), xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"week-no-miss"}},
-		{name: "seven visit days with a gap", visits: slices.Concat(gameDays(-7, -4), gameDays(-2, 0)), xp: 0, missed: 1, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
-		{name: "seven visit days that ended before", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}}, visits: append(gameDays(-9, -3), 0), xp: 10, missed: 2, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept", "week-no-miss"}},
+		{name: "seven visit days with a gap", visits: slices.Concat(gameDays(-7, -4), gameDays(-2, 0)), xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
+		{name: "seven visit days that ended before", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help")}}, visits: append(gameDays(-9, -3), 0), xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept", "week-no-miss"}},
 		{name: "twenty-nine visit days in a row", visits: gameDays(-28, 0), xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"week-no-miss"}},
 		{name: "thirty visit days in a row", visits: gameDays(-29, 0), xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"week-no-miss", "month-no-miss"}},
 		{name: "24 accepted", problems: slices.Repeat([]gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help")}}, 24), xp: 240, level: 2, levelXp: 100, nextLevelXp: 300, earned: []string{"first-accept", "ten-accepted"}},
@@ -351,9 +254,6 @@ func TestGameXPLevelAndBadges(t *testing.T) {
 		{name: "accepted Codeforces problem", problems: []gameSpec{{difficulty: "medium", attempts: gameAccepted("with_help"), slug: "cf-1538-c"}}, xp: 20, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept", "first-codeforces"}},
 		{name: "Codeforces problem not accepted", problems: []gameSpec{{difficulty: "medium", slug: "cf-1538-c", attempts: []gameAttempt{{acceptance: "not_accepted"}}}}, xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
 		{name: "two sets cleared", problems: gameSetProblems(content, "", "permutations-and-combinations", "two-pointers"), xp: 630, level: 4, levelXp: 600, nextLevelXp: 1000, earned: []string{"first-accept", "first-hard", "ten-accepted", "set-cleared", "twenty-five-accepted", "two-sets", "first-codeforces"}},
-		{name: "four tasks on time", problems: slices.Repeat([]gameSpec{gameOnTime(false)}, 4), xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
-		{name: "five tasks on time", problems: slices.Repeat([]gameSpec{gameOnTime(false)}, 5), xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"on-time-five"}},
-		{name: "four on time and one late", problems: append(slices.Repeat([]gameSpec{gameOnTime(false)}, 4), gameOnTime(true)), xp: 0, late: 1, level: 1, levelXp: 0, nextLevelXp: 100, earned: nil},
 		{name: "level 4 at 960 XP", problems: slices.Repeat([]gameSpec{{difficulty: "hard", attempts: gameAccepted("with_help")}}, 24), xp: 960, level: 4, levelXp: 600, nextLevelXp: 1000, earned: []string{"first-accept", "first-hard", "ten-accepted"}},
 		{name: "level 5 at 1000 XP", problems: slices.Repeat([]gameSpec{{difficulty: "hard", attempts: gameAccepted("with_help")}}, 25), xp: 1000, level: 5, levelXp: 1000, nextLevelXp: 1500, earned: []string{"first-accept", "first-hard", "ten-accepted", "twenty-five-accepted", "level-five"}},
 		{name: "failed runs below 0 XP", problems: []gameSpec{{difficulty: "easy", attempts: gameAccepted("with_help"), runs: slices.Concat(slices.Repeat([]gameRun{gameRunOf(0, "2026-10-01")}, 3), slices.Repeat([]gameRun{gameRunOf(0, "2026-10-02")}, 3))}}, xp: 0, level: 1, levelXp: 0, nextLevelXp: 100, earned: []string{"first-accept"}},
@@ -391,7 +291,7 @@ func TestGameXPLevelAndBadges(t *testing.T) {
 			}
 			// json.Marshal sorts the keys of a map, so equal values give equal text.
 			got, _ := json.Marshal(decode[any](t, w))
-			want, _ := json.Marshal(map[string]any{"xp": tt.xp, "level": tt.level, "levelXp": tt.levelXp, "nextLevelXp": tt.nextLevelXp, "late": tt.late, "missed": tt.missed, "badges": badges})
+			want, _ := json.Marshal(map[string]any{"xp": tt.xp, "level": tt.level, "levelXp": tt.levelXp, "nextLevelXp": tt.nextLevelXp, "badges": badges})
 			if string(got) != string(want) {
 				t.Errorf("game =\n%s\nwant\n%s", got, want)
 			}
@@ -434,111 +334,33 @@ func TestGameRecordsTheVisitDay(t *testing.T) {
 	}
 }
 
-func TestPenalties(t *testing.T) {
-	firstVisit := gameDay(-3)
+func TestPenaltiesRemoved(t *testing.T) {
 	tests := []struct {
 		name       string
 		method     string
 		role       string
-		seed       bool
-		wantLate   int64
-		wantMissed int64
-		wantVisits []string
+		wantStatus int
+		wantCode   string
 	}{
-		{name: "anonymous request on empty database", method: http.MethodGet, role: "", seed: false, wantLate: 0, wantMissed: 0, wantVisits: nil},
-		{name: "anonymous request counts late non-cancelled tasks and missed days without recording a visit", method: http.MethodGet, role: "", seed: true, wantLate: 1, wantMissed: 2, wantVisits: []string{firstVisit}},
-		{name: "student request reads penalties without recording today as a visit", method: http.MethodGet, role: "student", seed: true, wantLate: 1, wantMissed: 2, wantVisits: []string{firstVisit}},
-		{name: "anonymous HEAD request succeeds with empty body", method: http.MethodHead, role: "", seed: true, wantLate: 0, wantMissed: 0, wantVisits: []string{firstVisit}},
+		{name: "anonymous GET returns 401", method: http.MethodGet, role: "", wantStatus: http.StatusUnauthorized, wantCode: "unauthorized"},
+		{name: "anonymous HEAD returns 401", method: http.MethodHead, role: "", wantStatus: http.StatusUnauthorized},
+		{name: "student GET returns 404", method: http.MethodGet, role: "student", wantStatus: http.StatusNotFound, wantCode: "not_found"},
+		{name: "parent GET returns 404", method: http.MethodGet, role: "parent", wantStatus: http.StatusNotFound, wantCode: "not_found"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool := database(t)
 			s := newServerWithSets(t, pool, goldenSets(t))
-			if tt.seed {
-				hwID, lateProblem, cancelledProblem := newID(), newID(), newID()
-				exec(t, pool, gameInsertBundle, hwID, "2020-01-01")
-				exec(t, pool, gameInsertProblem, lateProblem, "late-prob", "easy", nil)
-				exec(t, pool, gameInsertProblem, cancelledProblem, "cancelled-prob", "easy", nil)
-				exec(t, pool, gameInsertTask, newID(), hwID, lateProblem, "assigned", "2019-12-20T00:00:00.000Z")
-				exec(t, pool, gameInsertTask, newID(), hwID, cancelledProblem, "cancelled", "2019-12-20T00:00:00.000Z")
-				exec(t, pool, "INSERT INTO visits (day) VALUES ($1)", firstVisit)
-			}
 			cookie := ""
 			if tt.role != "" {
 				cookie = loginAs(t, s, tt.role)
 			}
 			w := request(t, s, "/penalties", tt.method, nil, cookie)
-			if w.Code != http.StatusOK {
-				t.Fatalf("status = %d, want 200, body = %s", w.Code, w.Body.String())
+			if w.Code != tt.wantStatus {
+				t.Fatalf("status = %d, want %d; body %s", w.Code, tt.wantStatus, w.Body.String())
 			}
-			if got := w.Header().Get("Content-Type"); got != "application/json" {
-				t.Errorf("Content-Type = %q, want application/json", got)
-			}
-			if tt.method == http.MethodHead {
-				if body := w.Body.String(); body != "" {
-					t.Errorf("HEAD body = %q, want empty", body)
-				}
-			} else {
-				got := decode[penalties](t, w)
-				if got.Late != tt.wantLate || got.Missed != tt.wantMissed {
-					t.Errorf("penalties = %+v, want late=%d missed=%d", got, tt.wantLate, tt.wantMissed)
-				}
-			}
-			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day::text ORDER BY day),'{}') FROM visits"); !slices.Equal(days, tt.wantVisits) {
-				t.Errorf("visits = %v, want %v", days, tt.wantVisits)
-			}
-		})
-	}
-}
-
-// Earned badges stay after edits.
-func TestGameKeepsTheOnTimeAward(t *testing.T) {
-	// An empty dueDate is null.
-	tests := []struct {
-		name         string
-		dueDate      string
-		cancel, read bool
-	}{
-		{name: "removes the due date before the first game read", dueDate: "", cancel: false, read: false},
-		{name: "moves the due date before the submissions", dueDate: "2026-09-30", cancel: false, read: false},
-		{name: "cancels a submitted task before the first game read", dueDate: "2026-10-01", cancel: true, read: false},
-		{name: "keeps an award recorded by an earlier game read", dueDate: "", cancel: false, read: true},
-	}
-	onTimeFive := gameBadge{ID: "on-time-five", Earned: true}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			pool := database(t)
-			s := newServerWithSets(t, pool, goldenSets(t))
-			student := loginAs(t, s, "student")
-			parent, homeworkID := loginAs(t, s, "parent"), newID()
-			taskIDs := make([]string, 5)
-			exec(t, pool, gameInsertBundle, homeworkID, "2026-10-01")
-			for i := range taskIDs {
-				problemID, attemptID := newID(), newID()
-				taskIDs[i] = newID()
-				exec(t, pool, gameInsertProblem, problemID, problemID, "medium", nil)
-				exec(t, pool, gameInsertAttempt, attemptID, problemID, "saved", "not_accepted", "with_help", "2026-10-01T12:00:00.000Z")
-				exec(t, pool, gameInsertTask, taskIDs[i], homeworkID, problemID, "submitted", "2026-09-01T00:00:00.000Z")
-				exec(t, pool, gameInsertSubmission, newID(), taskIDs[i], attemptID, "2026-10-01T12:00:00.000Z")
-			}
-			if tt.read {
-				if badges := decode[gameView](t, request(t, s, "/game", http.MethodGet, nil, student)).Badges; !slices.Contains(badges, onTimeFive) {
-					t.Errorf("first read: badges = %v, want on-time-five earned", badges)
-				}
-			}
-			var w *httptest.ResponseRecorder
-			if tt.cancel {
-				w = request(t, s, "/tasks/"+taskIDs[0]+"/cancel", http.MethodPost, map[string]any{"version": 1}, parent)
-			} else {
-				w = request(t, s, "/homework/"+homeworkID, http.MethodPatch, map[string]any{"version": 1, "title": "Week 41", "instructions": "", "dueDate": gameNull(tt.dueDate)}, parent)
-			}
-			if w.Code != http.StatusOK {
-				t.Fatalf("edit: status = %d, body %s", w.Code, w.Body.String())
-			}
-			for _, cookie := range []string{student, parent} {
-				if badges := decode[gameView](t, request(t, s, "/game", http.MethodGet, nil, cookie)).Badges; !slices.Contains(badges, onTimeFive) {
-					t.Errorf("badges = %v, want on-time-five earned", badges)
-				}
+			if tt.wantCode != "" && errorCode(w) != tt.wantCode {
+				t.Errorf("error code = %q, want %q; body %s", errorCode(w), tt.wantCode, w.Body.String())
 			}
 		})
 	}

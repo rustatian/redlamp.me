@@ -427,7 +427,6 @@ func TestJudgeDisclosureEnvelope(t *testing.T) {
 
 func TestJudgeRejectsOutputsOfAChangedDraft(t *testing.T) {
 	f := judgeSetup(t, judgeContent(t))
-	problemsAddTask(t, f.pool, f.problemID, "in_progress")
 	path := "/problems/" + f.problemID + "/attempts/" + f.attemptID
 	draft := decode[struct {
 		Version  int            `json:"version"`
@@ -446,7 +445,6 @@ func TestJudgeRejectsOutputsOfAChangedDraft(t *testing.T) {
 	judgeWantError(t, w, http.StatusConflict, "conflict")
 	problemsMatchBody(t, decode[any](t, request(t, f.s, path, http.MethodGet, nil, f.student)), map[string]any{"state": "draft", "acceptance": "not_submitted", "version": draft.Version + 1, "document": draft.Document})
 	reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": "needs_practice", "progress_version": 1})
-	reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT state,(SELECT count(*) FROM submissions) AS submissions,(SELECT count(*) FROM feedback) AS feedback FROM homework_tasks"), map[string]any{"state": "in_progress", "submissions": 0, "feedback": 0})
 }
 
 func TestJudgeDraftVersion(t *testing.T) {
@@ -474,25 +472,16 @@ func TestJudgeDraftVersion(t *testing.T) {
 }
 
 func TestJudgeAccepted(t *testing.T) {
-	completed := map[string]any{"state": "completed", "version": 2, "taskVersion": 2, "author": "student", "kind": "completed", "body": "Принято проверкой."}
 	tests := []struct {
 		name          string
 		messageKind   string
 		messageAuthor string
-		task          string
 		understanding string
-		after         map[string]any
 	}{
-		{name: "accepted without tutor messages", messageKind: "", messageAuthor: "", task: "", understanding: "independent", after: nil},
-		{name: "accepted after a student message to the tutor", messageKind: "problem", messageAuthor: "student", task: "", understanding: "with_help", after: nil},
-		{name: "accepted after only tutor answers", messageKind: "problem", messageAuthor: "assistant", task: "", understanding: "independent", after: nil},
-		{name: "accepted after a message in the set thread", messageKind: "set", messageAuthor: "student", task: "", understanding: "independent", after: nil},
-		{name: "accepted task in progress", messageKind: "", messageAuthor: "", task: "in_progress", understanding: "independent", after: completed},
-		{name: "accepted assigned task", messageKind: "", messageAuthor: "", task: "assigned", understanding: "independent", after: completed},
-		{name: "accepted submitted task", messageKind: "", messageAuthor: "", task: "submitted", understanding: "independent", after: completed},
-		{name: "accepted task with requested changes", messageKind: "", messageAuthor: "", task: "changes_requested", understanding: "independent", after: completed},
-		{name: "completed task stays", messageKind: "", messageAuthor: "", task: "completed", understanding: "independent", after: map[string]any{"state": "completed", "version": 1, "taskVersion": nil, "author": nil, "kind": nil, "body": nil}},
-		{name: "cancelled task stays", messageKind: "", messageAuthor: "", task: "cancelled", understanding: "independent", after: map[string]any{"state": "cancelled", "version": 1, "taskVersion": nil, "author": nil, "kind": nil, "body": nil}},
+		{name: "accepted without tutor messages", messageKind: "", messageAuthor: "", understanding: "independent"},
+		{name: "accepted after a student message to the tutor", messageKind: "problem", messageAuthor: "student", understanding: "with_help"},
+		{name: "accepted after only tutor answers", messageKind: "problem", messageAuthor: "assistant", understanding: "independent"},
+		{name: "accepted after a message in the set thread", messageKind: "set", messageAuthor: "student", understanding: "independent"},
 	}
 	content := judgeContent(t)
 	for _, tt := range tests {
@@ -505,9 +494,6 @@ func TestJudgeAccepted(t *testing.T) {
 				}
 				exec(t, f.pool, judgeInsertMessage, newID(), tt.messageKind, thread, tt.messageAuthor)
 			}
-			if tt.task != "" {
-				problemsAddTask(t, f.pool, f.problemID, tt.task)
-			}
 			w := judgePostOutputs(t, f, 1, judgeAnswers, f.student)
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
@@ -515,7 +501,6 @@ func TestJudgeAccepted(t *testing.T) {
 			reviewsEqualJSON(t, decode[any](t, w), map[string]any{"verdict": "accepted", "failed": nil})
 			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT state,acceptance,understanding,version FROM attempts"), map[string]any{"state": "saved", "acceptance": "accepted", "understanding": tt.understanding, "version": 2})
 			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": tt.understanding, "progress_version": 2})
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, `SELECT t.state,t.version,s.task_version AS "taskVersion",f.author,f.kind,f.body FROM homework_tasks t LEFT JOIN submissions s ON s.id=t.current_submission_id AND s.attempt_id=$1 LEFT JOIN feedback f ON f.submission_id=s.id AND f.task_id=t.id`, f.attemptID), tt.after)
 		})
 	}
 }
@@ -535,7 +520,6 @@ func TestJudgeAcceptedOutputsRejected(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := judgeSetup(t, content)
-			problemsAddTask(t, f.pool, f.problemID, "in_progress")
 			if tt.saved {
 				exec(t, f.pool, "UPDATE attempts SET state='saved'")
 			}
@@ -546,7 +530,6 @@ func TestJudgeAcceptedOutputsRejected(t *testing.T) {
 			w := request(t, f.s, "/problems/"+f.problemID+"/judge", http.MethodPost, map[string]any{"seed": 1, "attemptId": attemptID, "version": 1, "outputs": judgeAnswers}, f.student)
 			judgeWantError(t, w, tt.wantStatus, tt.wantCode)
 			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT acceptance,understanding FROM attempts"), map[string]any{"acceptance": "not_submitted", "understanding": "needs_practice"})
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT t.state,(SELECT count(*) FROM submissions) AS submissions,(SELECT count(*) FROM feedback) AS feedback FROM homework_tasks t"), map[string]any{"state": "in_progress", "submissions": 0, "feedback": 0})
 		})
 	}
 }
@@ -556,18 +539,10 @@ func TestJudgeSolved(t *testing.T) {
 	tests := []struct {
 		name          string
 		message       bool
-		task          string
 		understanding string
-		after         map[string]any
 	}{
-		{name: "solved without tutor messages", message: false, task: "", understanding: "independent", after: nil},
-		{name: "solved after a student message to the tutor", message: true, task: "", understanding: "with_help", after: nil},
-		{name: "solved assigned task", message: false, task: "assigned", understanding: "independent", after: map[string]any{"state": "submitted", "version": 2, "taskVersion": 2, "feedback": 0}},
-		{name: "solved task in progress", message: false, task: "in_progress", understanding: "independent", after: map[string]any{"state": "submitted", "version": 2, "taskVersion": 2, "feedback": 0}},
-		{name: "solved task with requested changes", message: false, task: "changes_requested", understanding: "independent", after: map[string]any{"state": "submitted", "version": 2, "taskVersion": 2, "feedback": 0}},
-		{name: "submitted task stays", message: false, task: "submitted", understanding: "independent", after: map[string]any{"state": "submitted", "version": 1, "taskVersion": nil, "feedback": 0}},
-		{name: "completed task stays", message: false, task: "completed", understanding: "independent", after: map[string]any{"state": "completed", "version": 1, "taskVersion": nil, "feedback": 0}},
-		{name: "cancelled task stays", message: false, task: "cancelled", understanding: "independent", after: map[string]any{"state": "cancelled", "version": 1, "taskVersion": nil, "feedback": 0}},
+		{name: "solved without tutor messages", message: false, understanding: "independent"},
+		{name: "solved after a student message to the tutor", message: true, understanding: "with_help"},
 	}
 	content := judgeContent(t)
 	content.Generators = nil
@@ -578,16 +553,12 @@ func TestJudgeSolved(t *testing.T) {
 			if tt.message {
 				exec(t, f.pool, judgeInsertMessage, newID(), "problem", f.problemID, "student")
 			}
-			if tt.task != "" {
-				problemsAddTask(t, f.pool, f.problemID, tt.task)
-			}
 			w := request(t, f.s, "/problems/"+f.problemID+"/solved", http.MethodPost, map[string]any{"attemptId": f.attemptID}, f.student)
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
 			problemsMatchBody(t, decode[any](t, w), map[string]any{"id": f.attemptID, "state": "saved", "acceptance": "accepted", "understanding": tt.understanding, "version": 2})
 			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT understanding,progress_version FROM problems"), map[string]any{"understanding": tt.understanding, "progress_version": 2})
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, `SELECT t.state,t.version,s.task_version AS "taskVersion",(SELECT count(*) FROM feedback) AS feedback FROM homework_tasks t LEFT JOIN submissions s ON s.id=t.current_submission_id AND s.attempt_id=$1`, f.attemptID), tt.after)
 		})
 	}
 }
@@ -617,7 +588,6 @@ func TestJudgeSolvedRejected(t *testing.T) {
 			}
 			f := judgeSetup(t, cfg)
 			exec(t, f.pool, judgeWithNotes, tt.notes)
-			problemsAddTask(t, f.pool, f.problemID, "in_progress")
 			if tt.attempt == "saved" {
 				exec(t, f.pool, "UPDATE attempts SET state='saved'")
 			}
@@ -628,7 +598,6 @@ func TestJudgeSolvedRejected(t *testing.T) {
 			w := request(t, f.s, "/problems/"+f.problemID+"/solved", http.MethodPost, map[string]any{"attemptId": attemptID}, loginAs(t, f.s, tt.role))
 			judgeWantError(t, w, tt.wantStatus, tt.wantCode)
 			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT acceptance,understanding FROM attempts"), map[string]any{"acceptance": "not_submitted", "understanding": "needs_practice"})
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, "SELECT t.state,(SELECT count(*) FROM submissions) AS submissions FROM homework_tasks t"), map[string]any{"state": "in_progress", "submissions": 0})
 		})
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -26,9 +25,9 @@ const (
 
 // reviewsFixture is the state that beforeEach of test/reviews.test.ts makes.
 type reviewsFixture struct {
-	pool                              *pgxpool.Pool
-	s                                 *Server
-	cookie, first, taskID, homeworkID string
+	pool          *pgxpool.Pool
+	s             *Server
+	cookie, first string
 }
 
 // as returns the student cookie of beforeEach, or a new parent session for the role "parent".
@@ -40,7 +39,7 @@ func (f reviewsFixture) as(t *testing.T, role string) string {
 	return f.cookie
 }
 
-// reviewsSetup adds three problems with one saved attempt each, due on 2026-10-07, and the homework "Week 41" with an assigned task of the first problem.
+// reviewsSetup adds three problems with one saved attempt each, due on 2026-10-07.
 func reviewsSetup(t *testing.T) reviewsFixture {
 	t.Helper()
 	pool := database(t)
@@ -64,9 +63,6 @@ func reviewsSetup(t *testing.T) reviewsFixture {
 		exec(t, pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,understanding,next_review_date,created_at,updated_at) VALUES ($1,$2,$3,'medium',$4,'','',$5,'2026-10-07','now','now')", id, row.slug, row.name, row.topics, row.understanding)
 		exec(t, pool, reviewsInsertAttempt, newID(), id, "saved", row.acceptance, row.understanding)
 	}
-	f.taskID, f.homeworkID = newID(), newID()
-	exec(t, pool, "INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,'Week 41','Explain','2026-10-07','now','now')", f.homeworkID)
-	exec(t, pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,'assigned','now','now')", f.taskID, f.homeworkID, f.first)
 	return f
 }
 
@@ -123,108 +119,6 @@ func reviewsNull(set bool, value any) any {
 		return nil
 	}
 	return value
-}
-
-func TestReviewsDashboardContentHomework(t *testing.T) {
-	tests := []struct {
-		name    string
-		kind    string
-		state   string
-		visible bool
-		href    string
-	}{
-		{name: "assigned chapter", kind: "chapter", state: "assigned", visible: true, href: "/leetcode/sets/permutations-and-combinations/1"},
-		{name: "quiz in progress", kind: "quiz", state: "in_progress", visible: true, href: "/leetcode/quiz/permutations-and-combinations-1"},
-		{name: "completed chapter", kind: "chapter", state: "completed", visible: false, href: "/leetcode/sets/permutations-and-combinations/1"},
-		{name: "cancelled quiz", kind: "quiz", state: "cancelled", visible: false, href: "/leetcode/quiz/permutations-and-combinations-1"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			f := reviewsSetup(t)
-			id := newID()
-			exec(t, f.pool, "INSERT INTO homework_tasks (id,homework_id,kind,set_slug,chapter,state,created_at,updated_at,completed_at) VALUES ($1,$2,$3,'permutations-and-combinations',1,$4,'now','now',$5)", id, f.homeworkID, tt.kind, tt.state, reviewsNull(tt.state == "completed", "2026-10-07"))
-			dashboard := reviewsDashboard(t, f, "2026-10-07", f.cookie)
-			problemsMatchBody(t, dashboard["counts"], map[string]any{"recorded": 3, "solved": 2, "waitingReview": 0})
-			homework := reviewsItems(t, dashboard["homework"])
-			var mine []map[string]any
-			for _, task := range homework {
-				if task["id"] == id {
-					mine = append(mine, task)
-				}
-			}
-			switch {
-			case !tt.visible && len(mine) != 0:
-				t.Errorf("content task = %v, want no task", mine)
-			case tt.visible && len(mine) != 1:
-				t.Errorf("content tasks = %v, want one task", mine)
-			case tt.visible:
-				title, _ := mine[0]["title"].(string)
-				if !problemsMatch(mine[0], map[string]any{"kind": tt.kind, "state": tt.state, "href": tt.href, "unread": false}) || !strings.Contains(title, "Считаем варианты") {
-					t.Errorf("content task = %v, want kind %s, state %s, href %s, unread false and a title with «Считаем варианты»", mine[0], tt.kind, tt.state, tt.href)
-				}
-			}
-			want := map[string]any{"id": f.taskID, "kind": "problem", "title": "accepted independently", "href": "/leetcode/problems/" + f.first}
-			if !slices.ContainsFunc(homework, func(task map[string]any) bool { return problemsMatch(task, want) }) {
-				t.Errorf("homework = %v, want a task with the fields %v", homework, want)
-			}
-		})
-	}
-}
-
-func TestReviewsDashboardTenTaskLimit(t *testing.T) {
-	tests := []struct {
-		name   string
-		role   string
-		order  []string
-		unread []string
-	}{
-		{name: "parent sees submissions first, then the oldest updates", role: "parent", order: []string{"01", "02", "11", "10", "09", "08", "07", "06", "05", "04"}, unread: []string{"11"}},
-		{name: "student sees work first, then submissions, by due date", role: "student", order: []string{"03", "04", "05", "07", "08", "09", "10", "06", "11", "02"}, unread: []string{"05"}},
-	}
-	const prefix = "00000000-0000-4000-8000-0000000000"
-	// chapter and due are nil for NULL.
-	rows := []struct {
-		name, id, kind, state string
-		chapter, due          any
-		updated               string
-		archived              bool
-	}{
-		{name: "older submission", id: "01", kind: "problem", state: "submitted", chapter: nil, due: "2026-10-20", updated: "2026-10-01", archived: false},
-		{name: "newer submission", id: "02", kind: "problem", state: "submitted", chapter: nil, due: "2026-10-01", updated: "2026-10-02", archived: false},
-		{name: "reading with the first due date", id: "03", kind: "chapter", state: "assigned", chapter: 1, due: "2026-10-01", updated: "2026-10-09", archived: false},
-		{name: "quiz with the same due date", id: "04", kind: "quiz", state: "in_progress", chapter: 1, due: "2026-10-01", updated: "2026-10-08", archived: false},
-		{name: "problem returned for changes", id: "05", kind: "problem", state: "changes_requested", chapter: nil, due: "2026-10-02", updated: "2026-10-07", archived: false},
-		{name: "reading without a due date", id: "06", kind: "chapter", state: "assigned", chapter: 2, due: nil, updated: "2026-10-06", archived: false},
-		{name: "later quiz", id: "07", kind: "quiz", state: "assigned", chapter: 2, due: "2026-10-03", updated: "2026-10-05", archived: false},
-		{name: "problem in progress", id: "08", kind: "problem", state: "in_progress", chapter: nil, due: "2026-10-04", updated: "2026-10-04", archived: false},
-		{name: "later reading", id: "09", kind: "chapter", state: "assigned", chapter: 3, due: "2026-10-05", updated: "2026-10-03", archived: false},
-		{name: "quiz with the last due date", id: "10", kind: "quiz", state: "assigned", chapter: 3, due: "2026-10-06", updated: "2026-10-02", archived: false},
-		{name: "problem without a due date", id: "11", kind: "problem", state: "assigned", chapter: nil, due: nil, updated: "2026-10-01", archived: false},
-		{name: "archived submission", id: "12", kind: "problem", state: "submitted", chapter: nil, due: "2026-09-01", updated: "2026-09-01", archived: true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			f := reviewsSetup(t)
-			exec(t, f.pool, "UPDATE homework_tasks SET state='cancelled'")
-			for _, row := range rows {
-				id := prefix + row.id
-				problem := row.kind == "problem"
-				if problem {
-					exec(t, f.pool, "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,archived_at,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','','',$4,'now','now')", id, id, row.name, reviewsNull(row.archived, "now"))
-				}
-				exec(t, f.pool, "INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,$2,'',$3,'now','now')", id, row.name, row.due)
-				exec(t, f.pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,kind,set_slug,chapter,state,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,'now',$8)", id, id, reviewsNull(problem, id), row.kind, reviewsNull(!problem, "permutations-and-combinations"), row.chapter, row.state, row.updated)
-			}
-			exec(t, f.pool, "INSERT INTO feedback (id,problem_id,author,kind,body,created_at) VALUES ($1,$2,'parent','reply','Add a proof.','2026-10-07')", newID(), prefix+"05")
-			exec(t, f.pool, "INSERT INTO feedback (id,problem_id,author,kind,body,created_at) VALUES ($1,$2,'student','reply','Please check.','2026-10-07')", newID(), prefix+"11")
-			homework := reviewsItems(t, reviewsDashboard(t, f, "2026-10-07", f.as(t, tt.role))["homework"])
-			want := []any{}
-			for _, id := range tt.order {
-				want = append(want, map[string]any{"id": prefix + id, "unread": slices.Contains(tt.unread, id)})
-			}
-			reviewsEqualJSON(t, homeworkFields(homework, "id", "unread"), want)
-		})
-	}
 }
 
 func TestReviewsAddCalendarDays(t *testing.T) {
@@ -333,29 +227,7 @@ func TestReviewsDueReviewCount(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := reviewsSetup(t)
-			reviewsEqualJSON(t, reviewsDashboard(t, f, tt.today, f.cookie)["counts"], map[string]any{"recorded": 3, "solved": 2, "independent": 1, "waitingReview": 0, "dueReviews": tt.dueReviews})
-		})
-	}
-}
-
-func TestReviewsDashboardHomeworkByState(t *testing.T) {
-	tests := []struct {
-		name  string
-		state string
-		rows  int
-	}{
-		{name: "active task with its homework", state: "assigned", rows: 1},
-		{name: "submitted task waits for review", state: "submitted", rows: 1},
-		{name: "completed task leaves the dashboard", state: "completed", rows: 0},
-		{name: "cancelled task leaves the dashboard", state: "cancelled", rows: 0},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			f := reviewsSetup(t)
-			exec(t, f.pool, "UPDATE homework_tasks SET state=$1,created_at='2026-10-06T00:00:00.000Z',updated_at='2026-10-06T00:00:00.000Z'", tt.state)
-			homework := reviewsDashboard(t, f, "2026-10-07", f.cookie)["homework"]
-			want := []any{map[string]any{"id": f.taskID, "homeworkId": f.homeworkID, "homeworkTitle": "Week 41", "instructions": "Explain", "dueDate": "2026-10-07", "problemId": f.first, "title": "accepted independently", "href": "/leetcode/problems/" + f.first, "kind": "problem", "setSlug": nil, "chapter": nil, "completedAt": nil, "difficulty": "medium", "state": tt.state, "submissionId": nil, "submissionAttemptId": nil, "version": 1, "createdAt": "2026-10-06T00:00:00.000Z", "updatedAt": "2026-10-06T00:00:00.000Z", "unread": false}}
-			reviewsEqualJSON(t, homework, want[:tt.rows])
+			reviewsEqualJSON(t, reviewsDashboard(t, f, tt.today, f.cookie)["counts"], map[string]any{"recorded": 3, "solved": 2, "independent": 1, "dueReviews": tt.dueReviews})
 		})
 	}
 }
@@ -411,8 +283,6 @@ func TestReviewsDashboardCounts(t *testing.T) {
 	}{
 		{name: "repeated accepted attempt counts one solved problem", change: "attempt", counts: map[string]any{"recorded": 3, "solved": 2, "independent": 1, "dueReviews": 3}},
 		{name: "archived problem leaves the counts", change: "archive", counts: map[string]any{"recorded": 2, "solved": 2, "independent": 1, "dueReviews": 2}},
-		{name: "submitted homework waits for review", change: "submit", counts: map[string]any{"waitingReview": 1}},
-		{name: "archived problem hides submitted homework", change: "submit archived", counts: map[string]any{"waitingReview": 0}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -422,12 +292,6 @@ func TestReviewsDashboardCounts(t *testing.T) {
 			}
 			if tt.change == "archive" {
 				exec(t, f.pool, "UPDATE problems SET archived_at='now' WHERE slug='three'")
-			}
-			if strings.HasPrefix(tt.change, "submit") {
-				exec(t, f.pool, "UPDATE homework_tasks SET state='submitted'")
-			}
-			if tt.change == "submit archived" {
-				exec(t, f.pool, "UPDATE problems SET archived_at='now' WHERE id=$1", f.first)
 			}
 			problemsMatchBody(t, reviewsDashboard(t, f, "2026-10-07", f.cookie), map[string]any{"counts": tt.counts})
 		})
@@ -457,9 +321,7 @@ func TestReviewsProgressVersion(t *testing.T) {
 			write := func(kind string) int {
 				switch kind {
 				case "solved":
-					// The route /problems/{id}/solved is not in Go. homeworkSolve writes its rows.
-					homeworkSolve(t, homeworkFixture{pool: f.pool, problemID: f.first, attemptID: draftID})
-					return http.StatusOK
+					return request(t, f.s, "/problems/"+f.first+"/solved", http.MethodPost, map[string]any{"attemptId": draftID}, f.cookie).Code
 				case "edit":
 					return request(t, f.s, "/problems/"+f.first, http.MethodPatch, map[string]any{"url": "https://leetcode.com/problems/one/", "number": nil, "title": "Edited", "difficulty": "medium", "topics": []string{}, "summary": "", "version": problem["version"]}, parent).Code
 				default:
@@ -543,6 +405,7 @@ func TestReviewsDistribute(t *testing.T) {
 		name            string
 		role            string
 		state           string
+		acceptance      string
 		archived        bool
 		today           string
 		expected        int
@@ -550,26 +413,32 @@ func TestReviewsDistribute(t *testing.T) {
 		date            string
 		progressVersion int64
 	}{
-		{name: "student spreads a completed task", role: "student", state: "completed", archived: false, today: "2026-10-07", expected: 200, body: map[string]any{"count": 1, "from": "2026-10-08", "to": "2026-10-08"}, date: "2026-10-08", progressVersion: 2},
-		{name: "parent spreads a completed task", role: "parent", state: "completed", archived: false, today: "2026-10-07", expected: 200, body: map[string]any{"count": 1, "from": "2026-10-08", "to": "2026-10-08"}, date: "2026-10-08", progressVersion: 2},
-		{name: "archived problem is skipped", role: "student", state: "completed", archived: true, today: "2026-10-07", expected: 200, body: map[string]any{"count": 0, "from": nil, "to": nil}, date: "2026-10-07", progressVersion: 1},
-		{name: "no completed tasks", role: "student", state: "assigned", archived: false, today: "2026-10-07", expected: 200, body: map[string]any{"count": 0, "from": nil, "to": nil}, date: "2026-10-07", progressVersion: 1},
-		{name: "impossible today", role: "student", state: "completed", archived: false, today: "2026-02-30", expected: 400, body: map[string]any{"error": map[string]any{"code": "invalid_input"}}, date: "2026-10-07", progressVersion: 1},
+		{name: "student spreads an accepted problem", role: "student", state: "saved", acceptance: "accepted", archived: false, today: "2026-10-07", expected: 200, body: map[string]any{"count": 1, "from": "2026-10-08", "to": "2026-10-08"}, date: "2026-10-08", progressVersion: 2},
+		{name: "parent spreads an accepted problem", role: "parent", state: "saved", acceptance: "accepted", archived: false, today: "2026-10-07", expected: 200, body: map[string]any{"count": 1, "from": "2026-10-08", "to": "2026-10-08"}, date: "2026-10-08", progressVersion: 2},
+		{name: "archived problem is skipped", role: "student", state: "saved", acceptance: "accepted", archived: true, today: "2026-10-07", expected: 200, body: map[string]any{"count": 0, "from": nil, "to": nil}, date: "2026-10-07", progressVersion: 1},
+		{name: "unaccepted problem is skipped", role: "student", state: "saved", acceptance: "not_accepted", archived: false, today: "2026-10-07", expected: 200, body: map[string]any{"count": 0, "from": nil, "to": nil}, date: "2026-10-07", progressVersion: 1},
+		{name: "draft accepted attempt is skipped", role: "student", state: "draft", acceptance: "accepted", archived: false, today: "2026-10-07", expected: 200, body: map[string]any{"count": 0, "from": nil, "to": nil}, date: "2026-10-07", progressVersion: 1},
+		{name: "impossible today", role: "student", state: "saved", acceptance: "accepted", archived: false, today: "2026-02-30", expected: 400, body: map[string]any{"error": map[string]any{"code": "invalid_input"}}, date: "2026-10-07", progressVersion: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := reviewsSetup(t)
 			// getRandomValues returns the unchanged array, so the random value is 0.
 			f.s.random = func(int) int { return 0 }
-			exec(t, f.pool, "UPDATE homework_tasks SET state=$1", tt.state)
+			// Leave only the first problem eligible by default; three is already unaccepted.
+			exec(t, f.pool, "UPDATE attempts SET acceptance='not_accepted' WHERE problem_id=(SELECT id FROM problems WHERE slug='two')")
+			exec(t, f.pool, "UPDATE attempts SET state=$1,acceptance=$2 WHERE problem_id=$3", tt.state, tt.acceptance, f.first)
 			exec(t, f.pool, "UPDATE problems SET archived_at=$1 WHERE id=$2", reviewsNull(tt.archived, "now"), f.first)
 			w := request(t, f.s, "/reviews/distribute", http.MethodPost, map[string]any{"today": tt.today}, f.as(t, tt.role))
 			if w.Code != tt.expected {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.expected, w.Body.String())
 			}
 			problemsMatchBody(t, decode[any](t, w), tt.body)
-			if got, want := homeworkRow(t, f.pool, reviewsSelectDates, f.first), map[string]any{"next_review_date": tt.date, "progress_version": tt.progressVersion}; !reflect.DeepEqual(got, want) {
+			if got, want := rowMap(t, f.pool, reviewsSelectDates, f.first), map[string]any{"next_review_date": tt.date, "progress_version": tt.progressVersion}; !reflect.DeepEqual(got, want) {
 				t.Errorf("problem = %v, want %v", got, want)
+			}
+			if got, want := rowMap(t, f.pool, "SELECT next_review_date::text,progress_version FROM problems WHERE slug='three'"), map[string]any{"next_review_date": "2026-10-07", "progress_version": int64(1)}; !reflect.DeepEqual(got, want) {
+				t.Errorf("unaccepted problem = %v, want %v", got, want)
 			}
 		})
 	}
@@ -588,9 +457,8 @@ func TestReviewsDistributeKeepsConcurrentRecall(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := reviewsSetup(t)
-			exec(t, f.pool, "UPDATE homework_tasks SET state='completed'")
-			if tt.another {
-				exec(t, f.pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) SELECT $1,$2,id,'completed','now','now' FROM problems WHERE slug='two'", newID(), f.homeworkID)
+			if !tt.another {
+				exec(t, f.pool, "UPDATE attempts SET acceptance='not_accepted' WHERE problem_id=(SELECT id FROM problems WHERE slug='two')")
 			}
 			calls := 0
 			f.s.random = func(int) int {
@@ -610,7 +478,7 @@ func TestReviewsDistributeKeepsConcurrentRecall(t *testing.T) {
 			if calls == 0 {
 				t.Error("the handler did not call s.random, so no recall ran between the read and the write")
 			}
-			if got, want := homeworkRow(t, f.pool, reviewsSelectDates, f.first), map[string]any{"next_review_date": "2026-10-25", "progress_version": int64(2)}; !reflect.DeepEqual(got, want) {
+			if got, want := rowMap(t, f.pool, reviewsSelectDates, f.first), map[string]any{"next_review_date": "2026-10-25", "progress_version": int64(2)}; !reflect.DeepEqual(got, want) {
 				t.Errorf("problem = %v, want %v", got, want)
 			}
 			var date any
@@ -656,33 +524,9 @@ func TestReviewsPractice(t *testing.T) {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
 			}
 			problemsMatchBody(t, decode[any](t, w), tt.body)
-			if got := homeworkRow(t, f.pool, "SELECT understanding,next_review_date::text AS next_review_date,progress_version FROM problems WHERE id=$1", f.first); !reflect.DeepEqual(got, tt.after) {
+			if got := rowMap(t, f.pool, "SELECT understanding,next_review_date::text AS next_review_date,progress_version FROM problems WHERE id=$1", f.first); !reflect.DeepEqual(got, tt.after) {
 				t.Errorf("problem = %v, want %v", got, tt.after)
 			}
-		})
-	}
-}
-
-func TestReviewsDueReviewFromHomework(t *testing.T) {
-	tests := []struct {
-		name         string
-		state        string
-		fromHomework bool
-	}{
-		{name: "due problem with a completed task opens a pick", state: "completed", fromHomework: true},
-		{name: "due problem with an active task opens the review", state: "assigned", fromHomework: false},
-		{name: "due problem with a cancelled task opens the review", state: "cancelled", fromHomework: false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			f := reviewsSetup(t)
-			exec(t, f.pool, "UPDATE homework_tasks SET state=$1", tt.state)
-			got := map[string]any{}
-			for _, problem := range reviewsItems(t, reviewsDashboard(t, f, "2026-10-07", f.cookie)["dueReviews"]) {
-				slug, _ := problem["slug"].(string)
-				got[slug] = problem["fromHomework"]
-			}
-			reviewsEqualJSON(t, got, map[string]any{"one": tt.fromHomework, "two": false, "three": false})
 		})
 	}
 }

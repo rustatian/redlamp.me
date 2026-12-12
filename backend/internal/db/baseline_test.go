@@ -2,9 +2,11 @@ package db
 
 import (
 	"errors"
+	"io/fs"
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -32,12 +34,7 @@ func TestBaselineTables(t *testing.T) {
 		{name: "contest_problems", columns: "contest_id,position,slug,title,rating,topic,difficulty,points,code"},
 		{name: "contest_submissions", columns: "id,contest_id,position,verdict,failed_test,error,code,created_at"},
 		{name: "contests", columns: "id,started_at,ends_at"},
-		{name: "discussion_reads", columns: "role,problem_id,read_at"},
 		{name: "earned_badges", columns: "id"},
-		{name: "feedback", columns: "id,problem_id,task_id,submission_id,author,kind,body,created_at"},
-		{name: "homework", columns: "id,title,instructions,due_date,version,created_at,updated_at"},
-		{name: "homework_sets", columns: "homework_id,set_slug"},
-		{name: "homework_tasks", columns: "id,homework_id,problem_id,state,current_submission_id,version,created_at,updated_at,kind,set_slug,chapter,completed_at"},
 		{name: "judge_runs", columns: "problem_id,seed,created_at"},
 		{name: "problem_sets", columns: "problem_id,set_slug"},
 		{name: "problem_tests", columns: "id,problem_id,input,created_at"},
@@ -46,7 +43,6 @@ func TestBaselineTables(t *testing.T) {
 		{name: "quiz_rounds", columns: "deck,answers,created_at,updated_at"},
 		{name: "reviews", columns: "id,problem_id,result,note,reviewed_on,next_review_date,created_at"},
 		{name: "sessions", columns: "token_hash,role,credential_fingerprint,created_at,expires_at"},
-		{name: "submissions", columns: "id,task_id,attempt_id,task_version,created_at"},
 		{name: "test_runs", columns: "id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at"},
 		{name: "tutor_messages", columns: "id,context_kind,context_ref,author,body,quote,created_at"},
 		{name: "visits", columns: "day"},
@@ -88,10 +84,6 @@ func TestBaselineIndexes(t *testing.T) {
 		{name: "problems_topics", table: "problems", columns: "topics"},
 		{name: "one_draft_per_problem", table: "attempts", columns: "problem_id", unique: true},
 		{name: "attempts_problem_state", table: "attempts", columns: "problem_id,state,saved_at"},
-		{name: "one_active_task", table: "homework_tasks", columns: "problem_id", unique: true},
-		{name: "one_active_content", table: "homework_tasks", columns: "kind,set_slug,chapter", unique: true},
-		{name: "homework_tasks_homework", table: "homework_tasks", columns: "homework_id"},
-		{name: "feedback_problem", table: "feedback", columns: "problem_id,created_at"},
 		{name: "reviews_problem_date", table: "reviews", columns: "problem_id,reviewed_on"},
 		{name: "tutor_messages_thread", table: "tutor_messages", columns: "context_kind,context_ref,created_at"},
 		{name: "problem_tests_problem", table: "problem_tests", columns: "problem_id,created_at"},
@@ -140,39 +132,19 @@ func TestBaselineRules(t *testing.T) {
 		a3   = "00000000-0000-4000-8000-000000000013"
 		a4   = "00000000-0000-4000-8000-000000000014"
 		a5   = "00000000-0000-4000-8000-000000000015"
-		a6   = "00000000-0000-4000-8000-000000000016"
-		h1   = "00000000-0000-4000-8000-000000000021"
-		t1   = "00000000-0000-4000-8000-000000000031"
-		t2   = "00000000-0000-4000-8000-000000000032"
-		t3   = "00000000-0000-4000-8000-000000000033"
-		t4   = "00000000-0000-4000-8000-000000000034"
-		t5   = "00000000-0000-4000-8000-000000000035"
-		t6   = "00000000-0000-4000-8000-000000000036"
-		t7   = "00000000-0000-4000-8000-000000000037"
-		t8   = "00000000-0000-4000-8000-000000000038"
-		t9   = "00000000-0000-4000-8000-000000000039"
-		t10  = "00000000-0000-4000-8000-00000000003a"
-		t11  = "00000000-0000-4000-8000-00000000003b"
-		s1   = "00000000-0000-4000-8000-000000000041"
-		s2   = "00000000-0000-4000-8000-000000000042"
-		s3   = "00000000-0000-4000-8000-000000000043"
-		c1   = "00000000-0000-4000-8000-000000000051"
-		c2   = "00000000-0000-4000-8000-000000000052"
-		c3   = "00000000-0000-4000-8000-000000000053"
-		q1   = "00000000-0000-4000-8000-000000000061"
-		k1   = "00000000-0000-4000-8000-000000000071"
-		cs1  = "00000000-0000-4000-8000-000000000081"
-		cs2  = "00000000-0000-4000-8000-000000000082"
-		cs3  = "00000000-0000-4000-8000-000000000083"
-		miss = "ffffffff-ffff-4fff-8fff-ffffffffffff"
+		a6  = "00000000-0000-4000-8000-000000000016"
+		c1  = "00000000-0000-4000-8000-000000000051"
+		c2  = "00000000-0000-4000-8000-000000000052"
+		c3  = "00000000-0000-4000-8000-000000000053"
+		q1  = "00000000-0000-4000-8000-000000000061"
+		k1  = "00000000-0000-4000-8000-000000000071"
+		cs1 = "00000000-0000-4000-8000-000000000081"
+		cs2 = "00000000-0000-4000-8000-000000000082"
+		cs3 = "00000000-0000-4000-8000-000000000083"
 	)
 	for _, sql := range []string{
 		"INSERT INTO problems (id, slug, title, difficulty, topics, summary, search_text, created_at, updated_at) VALUES ('" + p1 + "', 'two-sum', 'Two Sum', 'easy', '{\"Array\"}', '', 'two sum', '" + ts + "', '" + ts + "')",
 		"INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at) VALUES ('" + a1 + "', '" + p1 + "', 'draft', '{}', '', 'not_submitted', 'needs_practice', '" + ts + "', '" + ts + "')",
-		"INSERT INTO homework (id, title, instructions, created_at, updated_at) VALUES ('" + h1 + "', 'Week 41', '', '" + ts + "', '" + ts + "')",
-		"INSERT INTO homework_tasks (id, homework_id, problem_id, state, created_at, updated_at) VALUES ('" + t1 + "', '" + h1 + "', '" + p1 + "', 'assigned', '" + ts + "', '" + ts + "')",
-		"INSERT INTO homework_tasks (id, homework_id, state, created_at, updated_at, kind, set_slug, chapter) VALUES ('" + t2 + "', '" + h1 + "', 'assigned', '" + ts + "', '" + ts + "', 'chapter', 'two-pointers', 1)",
-		"INSERT INTO submissions VALUES ('" + s1 + "', '" + t1 + "', '" + a1 + "', 2, '" + ts + "')",
 		"INSERT INTO card_answers VALUES ('" + c1 + "', 'card', true, 1, '2026-10-07', '2026-10-08', '" + ts + "')",
 		"INSERT INTO contests VALUES ('" + k1 + "', '" + ts + "', '2026-10-07T01:30:00Z')",
 		"INSERT INTO contest_problems VALUES ('" + k1 + "', 1, 'cf-1-a', 'Watermelon', 800, 'Math', 'easy', 3, '')",
@@ -182,8 +154,6 @@ func TestBaselineRules(t *testing.T) {
 		}
 	}
 	const attempt = "INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at) VALUES "
-	const problemTask = "INSERT INTO homework_tasks (id, homework_id, problem_id, state, created_at, updated_at) VALUES "
-	const contentTask = "INSERT INTO homework_tasks (id, homework_id, problem_id, state, created_at, updated_at, kind, set_slug, chapter) VALUES "
 	tests := []struct {
 		name     string
 		sql      string
@@ -191,19 +161,6 @@ func TestBaselineRules(t *testing.T) {
 	}{
 		{name: "one_draft_per_problem rejects a second draft of a problem", sql: attempt + "('" + a2 + "', '" + p1 + "', 'draft', '{}', '', 'not_submitted', 'needs_practice', '" + ts + "', '" + ts + "')", wantCode: "23505"},
 		{name: "one_draft_per_problem accepts a saved attempt next to the draft", sql: attempt + "('" + a3 + "', '" + p1 + "', 'saved', '{}', '', 'accepted', 'with_help', '" + ts + "', '" + ts + "')"},
-		{name: "one_active_task rejects a second active homework task of a problem", sql: problemTask + "('" + t3 + "', '" + h1 + "', '" + p1 + "', 'changes_requested', '" + ts + "', '" + ts + "')", wantCode: "23505"},
-		{name: "one_active_task accepts a completed homework task next to the active one", sql: problemTask + "('" + t4 + "', '" + h1 + "', '" + p1 + "', 'completed', '" + ts + "', '" + ts + "')"},
-		{name: "one_active_content rejects a second active homework task of a chapter", sql: contentTask + "('" + t5 + "', '" + h1 + "', NULL, 'in_progress', '" + ts + "', '" + ts + "', 'chapter', 'two-pointers', 1)", wantCode: "23505"},
-		{name: "one_active_content accepts a quiz task of the same chapter", sql: contentTask + "('" + t6 + "', '" + h1 + "', NULL, 'assigned', '" + ts + "', '" + ts + "', 'quiz', 'two-pointers', 1)"},
-		{name: "one_active_content accepts a completed homework task of the chapter", sql: contentTask + "('" + t7 + "', '" + h1 + "', NULL, 'completed', '" + ts + "', '" + ts + "', 'chapter', 'two-pointers', 1)"},
-		{name: "a homework task rejects a current submission that does not exist", sql: "UPDATE homework_tasks SET current_submission_id = '" + miss + "' WHERE id = '" + t1 + "'", wantCode: "23503"},
-		{name: "a homework task accepts its submission as the current one", sql: "UPDATE homework_tasks SET current_submission_id = '" + s1 + "' WHERE id = '" + t1 + "'"},
-		{name: "a submission rejects a homework task that does not exist", sql: "INSERT INTO submissions VALUES ('" + s2 + "', '" + miss + "', '" + a1 + "', 1, '" + ts + "')", wantCode: "23503"},
-		{name: "a homework task version has one submission", sql: "INSERT INTO submissions VALUES ('" + s3 + "', '" + t1 + "', '" + a1 + "', 2, '" + ts + "')", wantCode: "23505"},
-		{name: "a chapter task has no problem", sql: contentTask + "('" + t8 + "', '" + h1 + "', '" + p1 + "', 'completed', '" + ts + "', '" + ts + "', 'chapter', 'heap', 1)", wantCode: "23514"},
-		{name: "a chapter task has no review state", sql: contentTask + "('" + t9 + "', '" + h1 + "', NULL, 'submitted', '" + ts + "', '" + ts + "', 'chapter', 'heap', 1)", wantCode: "23514"},
-		{name: "a chapter number is above zero", sql: contentTask + "('" + t10 + "', '" + h1 + "', NULL, 'completed', '" + ts + "', '" + ts + "', 'chapter', 'heap', 0)", wantCode: "23514"},
-		{name: "a problem task has a problem", sql: problemTask + "('" + t11 + "', '" + h1 + "', NULL, 'completed', '" + ts + "', '" + ts + "')", wantCode: "23514"},
 		{name: "an attempt document is JSON", sql: attempt + "('" + a4 + "', '" + p1 + "', 'saved', '{', '', 'accepted', 'with_help', '" + ts + "', '" + ts + "')", wantCode: "23514"},
 		{name: "an attempt document of 256000 bytes is stored", sql: attempt + "('" + a5 + "', '" + p1 + "', 'saved', '\"' || repeat('я', 127999) || '\"', '', 'accepted', 'with_help', '" + ts + "', '" + ts + "')"},
 		{name: "an attempt document of 256002 bytes in 128002 characters is too large", sql: attempt + "('" + a6 + "', '" + p1 + "', 'saved', '\"' || repeat('я', 128000) || '\"', '', 'accepted', 'with_help', '" + ts + "', '" + ts + "')", wantCode: "23514"},
@@ -222,6 +179,12 @@ func TestBaselineRules(t *testing.T) {
 		{name: "the ChatGPT connection has no table", sql: "SELECT 1 FROM tutor_account", wantCode: "42P01"},
 		{name: "quiz_decks guard table is absent", sql: "SELECT 1 FROM quiz_decks", wantCode: "42P01"},
 		{name: "contest_starts guard table is absent", sql: "SELECT 1 FROM contest_starts", wantCode: "42P01"},
+		{name: "homework table is absent", sql: "SELECT 1 FROM homework", wantCode: "42P01"},
+		{name: "homework_tasks table is absent", sql: "SELECT 1 FROM homework_tasks", wantCode: "42P01"},
+		{name: "submissions table is absent", sql: "SELECT 1 FROM submissions", wantCode: "42P01"},
+		{name: "feedback table is absent", sql: "SELECT 1 FROM feedback", wantCode: "42P01"},
+		{name: "discussion_reads table is absent", sql: "SELECT 1 FROM discussion_reads", wantCode: "42P01"},
+		{name: "homework_sets table is absent", sql: "SELECT 1 FROM homework_sets", wantCode: "42P01"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -231,14 +194,71 @@ func TestBaselineRules(t *testing.T) {
 			}
 		})
 	}
-	t.Run("homework_tasks current submission FK is validated", func(t *testing.T) {
-		var validated bool
-		err := pool.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid = to_regclass('homework_tasks') AND conname = 'homework_tasks_current_submission_id_fkey' AND convalidated)").Scan(&validated)
+}
+
+func TestRemoveHomeworkMigration(t *testing.T) {
+	ctx := t.Context()
+	pool := dbtest.New(t)
+
+	before := fstest.MapFS{}
+	for _, name := range []string{"0001_baseline.sql", "0002_quiz_rounds.sql"} {
+		data, err := fs.ReadFile(migrations.FS, name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !validated {
-			t.Error("homework_tasks_current_submission_id_fkey is missing or not validated")
+		before[name] = &fstest.MapFile{Data: data}
+	}
+	if _, err := Migrate(ctx, pool, before); err != nil {
+		t.Fatal(err)
+	}
+
+	const (
+		ts = "2026-10-07T00:00:00Z"
+		p1 = "00000000-0000-4000-8000-000000000001"
+		a1 = "00000000-0000-4000-8000-000000000011"
+		h1 = "00000000-0000-4000-8000-000000000021"
+		t1 = "00000000-0000-4000-8000-000000000031"
+		s1 = "00000000-0000-4000-8000-000000000041"
+		f1 = "00000000-0000-4000-8000-000000000051"
+	)
+	for _, stmt := range []string{
+		"INSERT INTO problems (id, slug, title, difficulty, topics, summary, search_text, created_at, updated_at) VALUES ('" + p1 + "', 'two-sum', 'Two Sum', 'easy', '{\"Array\"}', '', 'two sum', '" + ts + "', '" + ts + "')",
+		"INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at) VALUES ('" + a1 + "', '" + p1 + "', 'saved', '{}', '', 'accepted', 'independent', '" + ts + "', '" + ts + "')",
+		"INSERT INTO homework (id, title, instructions, due_date, created_at, updated_at) VALUES ('" + h1 + "', 'Week 41', '', '2026-10-01', '" + ts + "', '" + ts + "')",
+		"INSERT INTO homework_sets (homework_id, set_slug) VALUES ('" + h1 + "', 'two-pointers')",
+		"INSERT INTO homework_tasks (id, homework_id, problem_id, state, created_at, updated_at) VALUES ('" + t1 + "', '" + h1 + "', '" + p1 + "', 'submitted', '" + ts + "', '" + ts + "')",
+		"INSERT INTO submissions (id, task_id, attempt_id, task_version, created_at) VALUES ('" + s1 + "', '" + t1 + "', '" + a1 + "', 1, '" + ts + "')",
+		"UPDATE homework_tasks SET current_submission_id = '" + s1 + "' WHERE id = '" + t1 + "'",
+		"INSERT INTO feedback (id, problem_id, task_id, submission_id, author, kind, body, created_at) VALUES ('" + f1 + "', '" + p1 + "', '" + t1 + "', '" + s1 + "', 'parent', 'completed', 'Good', '" + ts + "')",
+		"INSERT INTO discussion_reads (role, problem_id, read_at) VALUES ('student', '" + p1 + "', '" + ts + "')",
+		"INSERT INTO earned_badges (id) VALUES ('first-accept'), ('on-time-five')",
+	} {
+		if _, err := pool.Exec(ctx, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
 		}
-	})
+	}
+
+	applied, err := Migrate(ctx, pool, migrations.FS)
+	if err != nil {
+		t.Fatalf("Migrate(0003): %v", err)
+	}
+	if !slices.Equal(applied, []string{"0003_remove_homework"}) {
+		t.Errorf("applied = %v, want [0003_remove_homework]", applied)
+	}
+
+	var badges []string
+	if err := pool.QueryRow(ctx, "SELECT coalesce(array_agg(id ORDER BY id), '{}') FROM earned_badges").Scan(&badges); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(badges, []string{"first-accept"}) {
+		t.Errorf("earned_badges = %v, want [first-accept]", badges)
+	}
+
+	var kept int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM attempts WHERE id = $1", a1).Scan(&kept); err != nil {
+		t.Fatal(err)
+	}
+	if kept != 1 {
+		t.Errorf("kept attempts = %d, want 1", kept)
+	}
 }

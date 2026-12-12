@@ -1,4 +1,4 @@
-/* REDLAMP 95 desktop shell, window manager, taskbar penalties, and lazy game loader.
+/* REDLAMP 95 desktop shell, window manager, and lazy game loader.
    Zero frameworks. Zero HTML inline style attributes (CSP style-src safe). */
 
 (() => {
@@ -230,81 +230,6 @@
     });
     return;
   }
-
-  /* --- Taskbar Penalties --- */
-  const penaltiesBtn = document.getElementById('taskbar-penalties');
-  const penaltiesText = document.getElementById('taskbar-penalties-text');
-  const penaltiesLateEl = document.getElementById('penalties-late');
-  const penaltiesMissedEl = document.getElementById('penalties-missed');
-  const penaltiesTotalEl = document.getElementById('penalties-total-xp');
-  const penaltiesNoteEl = document.getElementById('penalties-note');
-
-  const renderPenalties = data => {
-    const late = Number(data.late) || 0;
-    const missed = Number(data.missed) || 0;
-    const totalXP = late * 15 + missed * 5;
-    const hasPenalty = late > 0 || missed > 0;
-
-    if (penaltiesBtn) {
-      penaltiesBtn.dataset.state = hasPenalty ? 'warn' : 'ok';
-      penaltiesBtn.title = hasPenalty
-        ? `Просрочено заданий: ${late} (−${late * 15} XP) · Дней без алгоритмов: ${missed} (−${missed * 5} XP). Нажмите для подробностей.`
-        : 'Штрафов нет. Нажмите для подробностей.';
-    }
-    if (penaltiesText) {
-      penaltiesText.textContent = hasPenalty
-        ? `Штрафы: ДЗ ${late} · Дни ${missed}`
-        : 'Штрафы: 0';
-    }
-    if (penaltiesLateEl) {
-      penaltiesLateEl.textContent = `${late} (−${late * 15} XP)`;
-    }
-    if (penaltiesMissedEl) {
-      penaltiesMissedEl.textContent = `${missed} (−${missed * 5} XP)`;
-    }
-    if (penaltiesTotalEl) {
-      penaltiesTotalEl.textContent = totalXP > 0 ? `−${totalXP} XP` : '0 XP';
-      penaltiesTotalEl.dataset.warn = hasPenalty ? 'true' : 'false';
-    }
-    if (penaltiesNoteEl) {
-      penaltiesNoteEl.textContent = hasPenalty
-        ? 'Сдавайте домашние задания вовремя и открывайте тетрадь каждый день, чтобы не копить штрафы.'
-        : 'Штрафов нет. Отличная работа!';
-    }
-  };
-
-  let penaltiesInFlight = false;
-  const fetchPenalties = async () => {
-    if (penaltiesInFlight) return;
-    penaltiesInFlight = true;
-    try {
-      const response = await fetch('/leetcode/api/penalties', { cache: 'no-store' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      renderPenalties(data);
-    } catch {
-      if (penaltiesBtn) {
-        penaltiesBtn.dataset.state = 'loading';
-        penaltiesBtn.title = 'Не удалось загрузить штрафы. Нажмите, чтобы открыть окно и повторить.';
-      }
-      if (penaltiesText) penaltiesText.textContent = 'Штрафы: —';
-      if (penaltiesNoteEl) penaltiesNoteEl.textContent = 'Не удалось загрузить данные о штрафах.';
-    } finally {
-      penaltiesInFlight = false;
-    }
-  };
-
-  void fetchPenalties();
-  window.setInterval(() => {
-    if (document.visibilityState === 'visible') {
-      void fetchPenalties();
-    }
-  }, 60_000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      void fetchPenalties();
-    }
-  });
 
   window.RedlampGames = window.RedlampGames || {};
 
@@ -604,9 +529,6 @@
     if (win.dataset.game) {
       void ensureGameMounted(win);
     }
-    if (win.id === 'win-penalties') {
-      void fetchPenalties();
-    }
   };
 
   const minimizeWindow = win => {
@@ -614,9 +536,6 @@
     win.dataset.minimized = 'true';
     win.dataset.active = 'false';
     notifyVisibility(win, false);
-    if (win.id === 'win-leetcode') {
-      void fetchPenalties();
-    }
     focusTopVisibleWindow();
   };
 
@@ -631,9 +550,6 @@
     notifyClose(win);
     if (win.dataset.iframeSrc) {
       unloadIframe(win);
-    }
-    if (win.id === 'win-leetcode') {
-      void fetchPenalties();
     }
     focusTopVisibleWindow();
   };
@@ -656,14 +572,13 @@
     return win;
   };
 
-  /* Sync theme and penalties whenever the LeetCode iframe navigates or loads */
+  /* Sync theme whenever the LeetCode iframe navigates or loads */
   const leetcodeFrame = document.querySelector('#win-leetcode iframe[data-app-iframe]');
   if (leetcodeFrame) {
     leetcodeFrame.addEventListener('load', () => {
       if (!leetcodeFrame.dataset.loadedSrc) return;
       syncLeetcodeDataset('appearance', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
       syncLeetcodeDataset('holiday', document.documentElement.dataset.holiday === 'off' ? 'off' : 'on');
-      void fetchPenalties();
     });
   }
 
@@ -915,8 +830,6 @@
       cycleTreeLights(trigger);
     } else if (action === 'open-app') {
       openAppById(trigger.dataset.appId);
-    } else if (action === 'refresh-penalties') {
-      void fetchPenalties();
     }
   });
 })();

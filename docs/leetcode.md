@@ -1,6 +1,6 @@
 # LeetCode notebook
 
-The private notebook at `https://redlamp.me/leetcode` supports one parent and one student. Use LeetCode for code runs and submissions. Use this notebook for explanations, saved attempts, homework, feedback, learning sets, timed contests, and review reminders.
+The private notebook at `https://redlamp.me/leetcode` supports one parent and one student. Use LeetCode for code runs and submissions. Use this notebook for explanations, saved attempts, learning sets, timed contests, and review reminders.
 
 The notebook server is a Go program in `backend/`. In production, it runs in one Cloud Run container on Google Cloud and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18. The web client uses React and Bun.
 
@@ -84,18 +84,12 @@ A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a 
 - A task of a learning set has a reference solution on the server. The reference solution gives the correct answer of each own test. The result of a test shows the correct answer and the answer of the student. The result is green when the two answers are the same and red when they are different. An input outside the constraints of the task gets a note and no check. A problem outside the sets has no reference solution, so its own tests show only the answer of the student.
 - A task of a learning set has its standard tests in the set. For another LeetCode problem, the standard tests are the examples of the statement from LeetCode. A problem with a `TreeNode`, a `ListNode` or a class to design has no runner. A Codeforces problem outside the sets has only own tests.
 - The notebook records each test run of the student. An approach shows **Tests passed** when its latest run passed all tests and its code did not change after that run. The attempt history shows the same mark for the attempt.
-- As the parent, create homework on the **Homework** page. Give it a title, instructions, and an optional due date. Use **Edit homework** to change these details later. Use **Изменить срок** next to the due date to change only the date.
-- On the homework page, use **Add a task** to add a problem from the library. Each homework task has its own state. A problem, chapter, or quiz deck can have only one active task in all homework.
-- As the parent, open **Все домашние работы** to find homework, including homework with no tasks yet. Use **Ещё домашние работы** to reach older homework.
-- The **Homework** page shows the tasks of all homework in three sections. **В процессе** has the active tasks of the homework with the earliest due date. **Будущее** has the active tasks of the other homework, by due date. **Принятое** has the completed tasks, with the newest first. The page does not show cancelled tasks.
-- In **Принятое**, use **Распределить повторения на 30 дней**. Each problem of a completed task gets a random review date from tomorrow to 30 days after today. Two problems get the same date only when there are more than 30 problems. A problem with a review date in this period keeps its date. On the review date, **Today** shows the problem in **Пора повторить**. The link opens the recall page of a pick, so the student solves the problem again without the saved work.
-- The parent can link learning sets to problems and homework in **Materials**. **Materials** also shows the set chapters that contain the problem. For homework, it shows assigned chapters and the chapters of its problems and quizzes.
+- On **Today**, use **Распределить повторения на 30 дней** in **Пора повторить**. Each accepted non-archived problem gets a random review date from tomorrow to 30 days after today. Two problems get the same date only when there are more than 30 problems. A problem with a review date in this period keeps its date. On the review date, **Today** shows the problem in **Пора повторить**.
+- The parent can link learning sets to problems in **Materials**. **Materials** also shows the set chapters that contain the problem.
 - A task of a learning set can have an Editorial: its solutions with their explanations and figures. Then the problem page shows **Показать разбор** under the statement. The press opens the panel **Разбор**, and **Скрыть разбор** closes it. Both roles see the button. See [Editorials](#editorials).
-- A problem task opens the problem page. The page shows the homework, the due date, the review state, and the newest attempt. As the student, open a task from **Today** or the homework page. **Решено** submits the attempt for review. The parent can request another attempt or complete the task. An attempt that passes the hidden tests completes the task. The parent can still return a completed problem task.
-- A red dot before a homework or a task shows a message or a review decision from the other account that you did not read. Open the discussion of the task or the problem to remove the dot.
 - Use **Recall this problem** to practise before revealing saved work. Record the result. Choose the next review date. When revealing saved work, use **Старые попытки** and **Новые попытки** to page through the saved attempts.
-- **Today** also shows random recall picks from the library: three problems of the Two Pointers set and two problems of the first permutations homework. The picks change every day. A pick that you recall today leaves the list. The recall page of a pick does not show the summary or the saved work. Use **Start a new attempt** to solve the problem again. If the problem has a draft, the button saves the draft as an attempt and starts a new empty draft. This save does not change the understanding of the problem.
-- **Archive problem** moves a problem to **Archived problems** in the library and blocks new homework tasks for it. **Restore problem** returns it. Restore the problem before returning a completed homework task for another attempt.
+- **Today** also shows random recall picks from the library: three problems of the Two Pointers set and two problems from the saved permutations list. The picks change every day. A pick that you recall today leaves the list. The recall page of a pick does not show the summary or the saved work. Use **Start a new attempt** to solve the problem again. If the problem has a draft, the button saves the draft as an attempt and starts a new empty draft. This save does not change the understanding of the problem.
+- **Archive problem** moves a problem to **Archived problems** in the library. **Restore problem** returns it.
 - As the student, use **Голосовой ввод** (the microphone button) to dictate Russian text into a notes field, the review note, the tutor message, or the problem description. Select the button again to stop. A recording stops after 100 seconds. The notebook puts the text at the cursor, or at the end when you did not select a position in the field. The browser sends recorded WebM audio to the server, which sends it to Vertex AI model `gemini-3.5-transcribe` with Russian language hints and does not store the audio.
 - If a save fails, keep the page open. Use **Retry save** or **Copy unsaved work**. Reload recovery is available in the same tab when browser session storage works. Conflicting edits require an explicit choice of the server copy.
 
@@ -103,7 +97,7 @@ A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a 
 
 A learning set is a sequence of chapters about one subject. Each chapter has a lesson, a list of problems and a deck of quiz cards. The sets are content in the repository. A deployment publishes them. The **Лекции** page shows the sets as one numbered path in the display order. The rows of the path go left to right and right to left in turn. A narrow window shows one column. Each set on the path shows its group, its accepted problems and its passed quizzes, and links to the set page. The first set of a group shows the group as a heading. A set is finished when all its problems are accepted and all its quizzes are passed. The current set is the first set that is not finished. A finished set, the current set and the later sets have different colours and icons. The page is read-only for both roles.
 
-A set page shows the reading links and the chapters. A chapter row shows the accepted problem count and the quiz status. A chapter page shows the chapter lesson, the problems, the quiz status and a link to the chapter quiz. When the lesson uses earlier chapters, **Перед этой главой:** above the lesson links to them. A lesson can show figures. A figure with more than one step shows **Назад** and **Вперёд**. A hard word, for example "инвариант", has a dotted line at its first use in a lesson, a statement, a summary or a quiz card. Its tip shows on hover, on keyboard focus and after a tap. A problem row shows **Принято** when the library problem has an accepted saved attempt. A problem row with an active homework task shows the task state. The state links to the problem page.
+A set page shows the reading links and the chapters. A chapter row shows the accepted problem count and the quiz status. A chapter page shows the chapter lesson, the problems, the quiz status and a link to the chapter quiz. When the lesson uses earlier chapters, **Перед этой главой:** above the lesson links to them. A lesson can show figures. A figure with more than one step shows **Назад** and **Вперёд**. A hard word, for example "инвариант", has a dotted line at its first use in a lesson, a statement, a summary or a quiz card. Its tip shows on hover, on keyboard focus and after a tap. A problem row shows **Принято** when the library problem has an accepted saved attempt.
 
 Learning explanations use Russian. Algorithm and data-structure names use English, including titles, topics, figures, quiz cards, and reading-link labels. Use the canonical topic names in `shared/topics.ts`. For example, `Hash Table`, `HashTable`, and `Хеш-таблица` refer to one `Hash Table` progress topic. A problem counts once for each topic. The progress count uses accepted saved attempts and excludes archived problems.
 
@@ -111,13 +105,9 @@ Each worked example gives its input sizes and the counts that its argument needs
 
 Keep each lesson below 24,000 text characters, including collapsed sections. Keep the main explanation short. Put longer comparisons in `details` elements. The figures are data in `set.go`, outside the lesson HTML. Put their main count and conclusion in the lesson text too, so the tutor also receives them. The tutor allows 90,000 lesson characters for a set and 27,000 characters for a problem chapter and its outline.
 
-As the parent, use **Добавить главу в домашнюю работу** on a chapter page. This adds the chapter reading, its quiz deck, and its available problems together. The dialog shows active homework. Use the search box to find homework by title. Use **Назначить** to add the chapter to that homework. Use **Создать и назначить** to create homework with the chapter. The notebook adds missing problems to the library. It skips problems that are complete, archived, or already assigned. The result lists each skipped item and its reason.
-
-To assign only a quiz, open its page as the parent and use **Добавить квиз в домашнюю работу**. A new passing attempt completes the quiz homework task. An earlier pass does not complete a new assignment. As the student, use **Прочитал главу** on an assigned chapter to complete its reading task. As the parent, use **Отменить** on the homework page to cancel an active chapter or quiz task.
-
 For the student, a chapter page shows **Объяснить с ИИ** below the text that is selected in the lesson. Ctrl+Enter or Cmd+Enter does the same. The AI tutor then explains the selected text. When an answer quotes the lesson, **Показать в уроке** marks the passage. A formula of the passage gets no mark. The parent does not see these controls.
 
-The parent can also link a set to a problem or to homework. Choose the set in **Materials**. The link opens the set page.
+The parent can also link a set to a problem. Choose the set in **Materials**. The link opens the set page.
 
 The **Квиз** page shows one deck for each chapter. An attempt answers all cards of one deck, one card at a time. When the student answers a card, the server grades it right away and stores the answer in PostgreSQL (`quiz_rounds`), so the page resumes on the next unanswered card when the student returns or reloads. After each answer, the page shows whether it is right or wrong, the step-by-step reasoning, and, when wrong, the right answer plus the mistake catch in the chosen option or typed answer. An attempt passes with 80 % or more correct answers: 8 cards need 7, 7 cards need 6, 6 cards need 5. After the last card, the page shows all cards with the answer of the student, the right answer, the mistake catch when wrong, and the step-by-step reasoning, whether the attempt passed or failed. After each attempt, passed or failed, the notebook closes the deck for 1 hour. The quiz status is **Пройден** with the best passed result, or **Не пройден**, and the time of the next attempt during the pause. The parent sees all cards of a deck with their options, the right answer, the mistake catches, and the reasoning. A quiz round shows no AI tutor.
 
@@ -295,7 +285,7 @@ An Editorial is two files in `backend/internal/editorials/` with the slug of the
 
 The AI tutor uses Google Cloud Vertex AI with the model `gemini-4-neon` in the `eu` multi-region and thinking level `XHIGH`. On Cloud Run, the container uses Application Default Credentials from the runtime service account `redlamp-api`. The server reads `VERTEX_PROJECT` and `VERTEX_LOCATION` (default `eu`) when it starts. For local runs, sign in with `gcloud auth application-default login` and set `VERTEX_PROJECT`.
 
-Each question of the student goes to Vertex AI under the Google Cloud project of the parent, with the earlier messages of the chat and the context of the open page. This context can contain the problem, the LeetCode or Codeforces statement, the homework instructions, the lesson text, and the draft or the newest saved attempt of the student with its notes and code. For a problem in a set chapter, the context also has the lesson text of the first such chapter.
+Each question of the student goes to Vertex AI under the Google Cloud project of the parent, with the earlier messages of the chat and the context of the open page. This context can contain the problem, the LeetCode or Codeforces statement, the lesson text, and the draft or the newest saved attempt of the student with its notes and code. For a problem in a set chapter, the context also has the lesson text of the first such chapter.
 
 The notebook has no usage cap. The parent sets spend caps or quotas in Google Cloud Billing and IAM.
 
@@ -326,19 +316,16 @@ The notebook uses the Arcade theme. Dark is the default appearance. Use the appe
 
 The top bar shows the level and the progress to the next level. The bar is hidden on screens of 620 px or less. **Today** shows the level, the XP, and the badges.
 
-The notebook calculates XP from saved records. Failed test runs, late homework and missed days decrease the XP. The XP is never less than 0. Archived problems keep their XP. The notebook records a visit day when the student opens a notebook page or moves to another page. A missed day is a UTC day without a visit, from the first visit day to yesterday.
+The notebook calculates XP from saved records. Failed test runs decrease the XP. The XP is never less than 0. Archived problems keep their XP. The notebook records a visit day when the student opens a notebook page or moves to another page.
 
 | Source | XP |
 |---|---|
 | A problem with an accepted saved attempt, one time for each problem | easy 10, medium 20, hard 40 |
 | An accepted problem with a saved attempt or a review with the understanding "independent", one time for each problem | 10 |
-| A completed homework task | 15 |
 | A review, one time for each problem and day | 5 |
 | A correct answer in the best passed quiz attempt of each deck | 2 |
 | A test run that passed all tests, one time for each problem | 10 |
 | A test run with a failed test, at most three runs for each problem and day | -2 |
-| A problem task without a submission, or a chapter or quiz task without completion, by its due date | -15 |
-| A missed day | -5 |
 
 The correct answers of the earlier quiz, which saved one answer for each card, keep their 2 XP and count for **50 карточек**.
 
@@ -363,7 +350,6 @@ A badge stays earned, except Уровень 5: it shows the current level. The s
 | Первая с Codeforces | One Codeforces problem with an accepted saved attempt. |
 | С первого раза | The first test run of a problem passed all tests. |
 | Два набора | An accepted saved attempt for each problem of two learning sets. |
-| Вовремя | 5 homework tasks submitted or completed by the due date. |
 | Уровень 5 | Level 5, which starts at 1000 XP. |
 
 The hidden tests or **Решено** set the acceptance, and the understanding is automatic. The **Today** counts do not include archived problems, so they can be different from the XP.

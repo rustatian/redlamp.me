@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
@@ -178,6 +179,20 @@ func race(t *testing.T, pool *pgxpool.Pool, hold string, args []any, requests ..
 		t.Fatalf("%d of %d requests waited for the lock of the other transaction", waiting, len(requests))
 	}
 	return results
+}
+
+// rowMap returns the first row of a query as a map from the column name to the value.
+func rowMap(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) map[string]any {
+	t.Helper()
+	rows, err := pool.Query(t.Context(), sql, args...)
+	if err != nil {
+		t.Fatalf("%s: %v", sql, err)
+	}
+	values, err := pgx.CollectRows(rows, pgx.RowToMap)
+	if err != nil || len(values) == 0 {
+		t.Fatalf("%s: %d rows, %v", sql, len(values), err)
+	}
+	return values[0]
 }
 
 // goldenSets returns the learning sets of the Worker, as the content of a test server.

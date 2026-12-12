@@ -61,17 +61,9 @@ func lockProblem(ctx context.Context, tx pgx.Tx, id string) error {
 	return err
 }
 
-func lockProblemBySlug(ctx context.Context, tx pgx.Tx, slug string) error {
-	_, err := tx.Exec(ctx, "SELECT 1 FROM problems WHERE slug=$1 FOR NO KEY UPDATE", slug)
-	return err
-}
-
 const (
 	solvedSQL      = "EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.acceptance='accepted')"
 	problemColumns = "p.id,p.slug,p.number,p.title,p.difficulty,p.topics,p.summary,p.version,p.progress_version,p.understanding,p.next_review_date,p.archived_at,p.created_at,p.updated_at," + solvedSQL
-	// activeTaskSQL is true for a problem with a homework task that is not completed and not cancelled.
-	activeTaskSQL = "EXISTS(SELECT 1 FROM homework_tasks t WHERE t.problem_id=p.id AND t.state NOT IN ('completed','cancelled'))"
-	assignableSQL = "p.archived_at IS NULL AND NOT " + solvedSQL + " AND NOT EXISTS(SELECT 1 FROM homework_tasks t WHERE t.problem_id=p.id AND t.state<>'cancelled')"
 )
 
 // Problem is a problem of the library in the form of the API.
@@ -313,7 +305,7 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		status, target = http.StatusOK, id
 		if id != "" {
-			// Lock the problem row before reading state or evaluating activeTaskSQL so READ COMMITTED waits see committed tasks.
+			// Lock the problem row before reading or updating state so concurrent mutations serialize cleanly.
 			if err := lockProblem(ctx, tx, id); err != nil {
 				return err
 			}
@@ -337,18 +329,9 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 			if err != nil {
 				return err
 			}
-			tag, err := tx.Exec(ctx, "UPDATE problems p SET archived_at=$1,version=version+1,updated_at=$1 WHERE id=$2 AND version=$3 AND NOT "+activeTaskSQL, now, id, version)
+			tag, err := tx.Exec(ctx, "UPDATE problems SET archived_at=$1,version=version+1,updated_at=$1 WHERE id=$2 AND version=$3", now, id, version)
 			if err != nil {
 				return err
-			}
-			if tag.RowsAffected() == 0 {
-				var active bool
-				if err := tx.QueryRow(ctx, "SELECT "+activeTaskSQL+" FROM problems p WHERE p.id=$1", id).Scan(&active); err != nil {
-					return err
-				}
-				if active {
-					return &HTTPError{Status: http.StatusConflict, Code: "active_homework", Message: "Завершите или отмените активное задание, прежде чем отправлять задачу в архив."}
-				}
 			}
 			return changed(tag)
 		}
@@ -376,13 +359,13 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 		if other {
 			return duplicate
 		}
-		// The judge and the solved mark follow the slug, so an accepted problem or a problem in homework keeps its slug.
+		// The judge and the solved mark follow the slug, so an accepted problem keeps its slug.
 		var locked bool
-		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM problems p WHERE id=$1 AND slug<>$2 AND ("+solvedSQL+" OR EXISTS(SELECT 1 FROM homework_tasks WHERE problem_id=p.id AND state<>'cancelled')))", id, value.slug).Scan(&locked); err != nil {
+		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM problems p WHERE id=$1 AND slug<>$2 AND "+solvedSQL+")", id, value.slug).Scan(&locked); err != nil {
 			return err
 		}
 		if locked {
-			return &HTTPError{Status: http.StatusConflict, Code: "slug_locked", Message: "Ссылку принятой задачи или задачи из домашней работы изменить нельзя."}
+			return &HTTPError{Status: http.StatusConflict, Code: "slug_locked", Message: "Ссылку принятой задачи изменить нельзя."}
 		}
 		version, err := integer(data["version"], 1, maxSafeInteger)
 		if err != nil {
@@ -460,16 +443,6 @@ func (s *Server) listProblems(w http.ResponseWriter, r *http.Request, query url.
 			return err
 		}
 		where = append(where, solvedSQL+"="+arg(value == "1"))
-	}
-	if query.Has("homework") {
-		value, err := choice(query.Get("homework"), "0", "1")
-		if err != nil {
-			return err
-		}
-		where = append(where, activeTaskSQL+"="+arg(value == "1"))
-	}
-	if query.Get("assignable") == "1" {
-		where = append(where, assignableSQL)
 	}
 	if query.Has("due") {
 		date, err := calendarDate(query.Get("due"))

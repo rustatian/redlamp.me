@@ -190,6 +190,15 @@ func readJSON(r *http.Request, maxBytes int64) (any, error) {
 	return value, nil
 }
 
+// readObject reads a JSON request of at most 32,768 bytes and checks that it is an object with no key outside keys.
+func readObject(r *http.Request, keys ...string) (map[string]any, error) {
+	body, err := readJSON(r, 32_768)
+	if err != nil {
+		return nil, err
+	}
+	return object(body, keys...)
+}
+
 // stringify encodes a value as JSON without the escapes of <, > and &, as JSON.stringify does.
 // The line separators U+2028 and U+2029 become \u2028 and \u2029, which JSON.stringify writes as they are.
 func stringify(value any) ([]byte, error) {

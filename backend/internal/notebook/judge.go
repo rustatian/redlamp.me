@@ -250,7 +250,7 @@ func (s *Server) judgeRoute(w http.ResponseWriter, r *http.Request, user *Sessio
 			return writeJSON(w, r, http.StatusOK, result)
 		}
 	}
-	if err := s.accept(ctx, problem.ID, attemptID, version, now, solved); err != nil {
+	if err := s.accept(ctx, problem.ID, attemptID, version, now); err != nil {
 		return err
 	}
 	if !solved {
@@ -263,14 +263,8 @@ func (s *Server) judgeRoute(w http.ResponseWriter, r *http.Request, user *Sessio
 	return writeJSON(w, r, http.StatusOK, attempt)
 }
 
-// accept makes the draft the accepted attempt of the problem and changes the active homework task of the problem, in one transaction.
-// The acceptance check completes the task. The solved route submits the task for the review of the parent.
-func (s *Server) accept(ctx context.Context, problemID, attemptID string, version int64, now string, solved bool) error {
-	states, state := "'assigned','in_progress','changes_requested','submitted'", "completed"
-	if solved {
-		states, state = "'assigned','in_progress','changes_requested'", "submitted"
-	}
-	submissionID := newID()
+// accept makes the draft the accepted attempt of the problem and updates problem understanding in one transaction.
+func (s *Server) accept(ctx context.Context, problemID, attemptID string, version int64, now string) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		// The understanding is "with help" when the student asked the tutor about the problem.
 		var understanding string
@@ -285,28 +279,7 @@ func (s *Server) accept(ctx context.Context, problemID, attemptID string, versio
 		if err != nil {
 			return err
 		}
-		// Update problems and lock homework_tasks in attempts -> problems -> homework_tasks order.
-		if _, err := tx.Exec(ctx, "UPDATE problems SET understanding=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3", understanding, now, problemID); err != nil {
-			return err
-		}
-		var taskID string
-		var taskVersion int64
-		err = tx.QueryRow(ctx, "SELECT id,version FROM homework_tasks WHERE problem_id=$1 AND state IN ("+states+") FOR NO KEY UPDATE", problemID).Scan(&taskID, &taskVersion)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, "INSERT INTO submissions (id,task_id,attempt_id,task_version,created_at) VALUES ($1,$2,$3,$4,$5)", submissionID, taskID, attemptID, taskVersion+1, now); err != nil {
-			return err
-		}
-		if !solved {
-			if _, err := tx.Exec(ctx, "INSERT INTO feedback (id,problem_id,task_id,submission_id,author,kind,body,created_at) VALUES ($1,$2,$3,$4,'student','completed','Принято проверкой.',$5)", newID(), problemID, taskID, submissionID, now); err != nil {
-				return err
-			}
-		}
-		_, err = tx.Exec(ctx, "UPDATE homework_tasks SET state=$1,current_submission_id=$2,version=version+1,updated_at=$3 WHERE id=$4", state, submissionID, now, taskID)
+		_, err = tx.Exec(ctx, "UPDATE problems SET understanding=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3", understanding, now, problemID)
 		return err
 	})
 }

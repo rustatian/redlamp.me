@@ -19,7 +19,6 @@ import (
 
 const (
 	tutorContextProblem       = "11111111-1111-4111-8111-111111111111"
-	tutorContextHomework      = "77777777-7777-4777-8777-777777777777"
 	tutorContextInsertProblem = `INSERT INTO problems (id,slug,number,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'two-sum',1,'Two Sum','easy','{"Array"}','Find two numbers.','','now','now')`
 	tutorContextInsertMessage = "INSERT INTO tutor_messages (id,context_kind,context_ref,author,body,quote,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)"
 	tutorContextInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at,saved_at) VALUES ($1,$2,$3,$4,'','not_submitted','needs_practice','now','now',$5)"
@@ -363,13 +362,12 @@ type tutorContextAttempt struct {
 	savedAt any
 }
 
-// The context block has the problem, the statement, the homework, the chapter of the problem and the newest work, or the learning set.
+// The context block has the problem, the statement, the chapter of the problem and the newest work, or the learning set.
 func TestTutorContext(t *testing.T) {
 	tests := []struct {
 		name string
 		kind string
-		// task adds an in-progress homework task of the problem. slug is the slug of the problem in place of two-sum.
-		task bool
+		// slug is the slug of the problem in place of two-sum.
 		slug string
 		// lessons gives tutorSet the lessons tutorContextLessons.
 		lessons bool
@@ -384,8 +382,8 @@ func TestTutorContext(t *testing.T) {
 		wantCutDraft bool
 		wantExcludes []string
 	}{
-		{name: "task instructions and code", kind: "problem", task: true, work: []tutorContextAttempt{{"draft", "return seen", nil}}, statement: tutorContextStatement("<p>Given an array <code>nums</code>.</p>"), leetcode: true,
-			wantIncludes: []string{"Problem: 1. Two Sum (easy)", "LeetCode statement:\nGiven an array nums.", "Homework instructions:\nUse a hash map.", "Week 41", "return seen"}},
+		{name: "problem statement and code", kind: "problem", work: []tutorContextAttempt{{"draft", "return seen", nil}}, statement: tutorContextStatement("<p>Given an array <code>nums</code>.</p>"), leetcode: true,
+			wantIncludes: []string{"Problem: 1. Two Sum (easy)", "LeetCode statement:\nGiven an array nums.", "return seen"}, wantExcludes: []string{"Homework"}},
 		{name: "newest saved attempt", kind: "problem", work: []tutorContextAttempt{{"saved", "old code", "2026-10-01T10:00:00.000Z"}, {"saved", "new code", "2026-10-02T10:00:00.000Z"}}, statement: tutorContextStatement("<p>Text</p>"), leetcode: true,
 			wantIncludes: []string{"new code"}, wantExcludes: []string{"old code"}},
 		{name: "draft before a newer saved attempt", kind: "problem", work: []tutorContextAttempt{{"draft", "draft code", nil}, {"saved", "saved code", "2026-10-02T10:00:00.000Z"}}, statement: tutorContextStatement("<p>Text</p>"), leetcode: true,
@@ -400,9 +398,9 @@ func TestTutorContext(t *testing.T) {
 			wantIncludes: []string{"Codeforces statement:\n", "В первой строке целое n.", "Выведите наибольшее число принятых зелий.", "1 ≤ n ≤ 200000", "-10^(9) ≤ ai ≤ 10^(9)"}, wantExcludes: []string{"LeetCode statement"}},
 		{name: "local LeetCode statement wins over the remote statement", kind: "problem", slug: "subsets", statement: tutorContextStatement("<p>Remote statement</p>"),
 			wantIncludes: []string{"LeetCode statement:\nДан Array целых чисел nums.", "1 ≤ nums.length ≤ 10"}, wantExcludes: []string{"Remote statement"}},
-		{name: "chapter of the problem after the homework", kind: "problem", slug: "subsets", lessons: true, task: true, work: []tutorContextAttempt{{"draft", "return seen", nil}}, statement: tutorContextStatement("<p>Text</p>"),
-			wantIncludes: []string{"Homework instructions:\nUse a hash map.\n\nChapter: Permutations и Combinations, глава 2. Backtracking: Subsets, Permutations, Combinations\nLesson outline:\n## 1. Выбор\n## 2. Call Stack\n\nLesson text (sections 1-3 of 3).\nBacktracking.\n## 1. Выбор\nДобавьте элемент.\n## 2. Call Stack\nCall Stack хранит незавершённые вызовы.\n\nCurrent draft:\n"},
-			wantExcludes: []string{"Просмотрите Array.", "Learning set", "The rest is cut"}},
+		{name: "chapter of the problem between the statement and the draft", kind: "problem", slug: "subsets", lessons: true, work: []tutorContextAttempt{{"draft", "return seen", nil}}, statement: tutorContextStatement("<p>Text</p>"),
+			wantIncludes: []string{"\n\nChapter: Permutations и Combinations, глава 2. Backtracking: Subsets, Permutations, Combinations\nLesson outline:\n## 1. Выбор\n## 2. Call Stack\n\nLesson text (sections 1-3 of 3).\nBacktracking.\n## 1. Выбор\nДобавьте элемент.\n## 2. Call Stack\nCall Stack хранит незавершённые вызовы.\n\nCurrent draft:\n"},
+			wantExcludes: []string{"Homework", "Просмотрите Array.", "Learning set", "The rest is cut"}},
 		{name: "quote selects a chapter section", kind: "problem", slug: "subsets", lessons: true, statement: tutorContextStatement("<p>Text</p>"), quote: "Call Stack  хранит\nнезавершённые вызовы.",
 			wantIncludes: []string{"Lesson text (sections 3-3 of 3). The rest is cut.\n## 2. Call Stack\nCall Stack хранит незавершённые вызовы."}, wantExcludes: []string{"Добавьте элемент."}},
 		{name: "problem in no chapter", kind: "problem", statement: tutorContextStatement("<p>Text</p>"), leetcode: true,
@@ -425,10 +423,6 @@ func TestTutorContext(t *testing.T) {
 			if tt.slug != "" {
 				slug = tt.slug
 				exec(t, pool, "UPDATE problems SET slug=$1 WHERE id=$2", slug, tutorContextProblem)
-			}
-			if tt.task {
-				exec(t, pool, "INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,'Week 41','Use a hash map.','2026-10-12','now','now')", tutorContextHomework)
-				exec(t, pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,'in_progress','now','now')", newID(), tutorContextHomework, tutorContextProblem)
 			}
 			for _, attempt := range tt.work {
 				exec(t, pool, tutorContextInsertAttempt, newID(), tutorContextProblem, attempt.state, tutorContextJSON(t, tutorContextWork("My notes", attempt.code)), attempt.savedAt)

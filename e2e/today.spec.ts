@@ -1,4 +1,9 @@
-import { test, expect, addTask, signIn } from './fixtures';
+import { readFileSync } from 'node:fs';
+import { test, expect, signIn } from './fixtures';
+import { localDate } from '../shared/dates';
+import type { LearningSet } from '../shared/leetcode';
+
+const content = JSON.parse(readFileSync('backend/internal/sets/settest/sets.json', 'utf8')) as LearningSet[];
 
 test('counts each solved problem once across legacy Hash Table topics', async ({ page, db }) => {
 	const problems = [
@@ -25,28 +30,16 @@ test('counts each solved problem once across legacy Hash Table topics', async ({
 	expect((await db.query('SELECT id,problem_id,document,acceptance,understanding FROM attempts ORDER BY id')).rows).toEqual(stored.rows);
 });
 
-const dueDates = [
-	{ name: 'submitted homework past its due date is not overdue', state: 'submitted', due: 'Срок 2020-01-01' },
-	{ name: 'assigned homework past its due date is overdue', state: 'assigned', due: 'Срок 2020-01-01 - Просрочено' },
-];
-for (const row of dueDates) {
-	test(row.name, async ({ page, db, notebook }) => {
-		await addTask(db, notebook.problem.id, row.state, '2020-01-01');
-		await page.goto('/leetcode');
-		await expect(page.getByText(row.due, { exact: true })).toBeVisible();
-		await expect(page.getByRole('heading', { level: 3, name: notebook.problem.title }).getByRole('link')).toHaveAttribute('href', `/leetcode/problems/${notebook.problem.id}`);
-		await expect(page.getByText('Week 41', { exact: true })).toBeVisible();
-	});
-}
-
 const nextSteps = [
-	{ name: 'student with only completed homework sees the problem library', homework: 'completed' },
-	{ name: 'student with only submitted homework sees the problem library', homework: 'submitted' },
+	{ name: 'student with only a saved attempt sees the problem library', accept: false, newDraft: false },
+	{ name: 'student with an accepted problem and a newer draft sees the problem library', accept: true, newDraft: true },
 ];
 for (const row of nextSteps) {
 	test(row.name, async ({ page, db, notebook }) => {
-		await db.query("UPDATE attempts SET state='saved',saved_at='now' WHERE id=$1", [notebook.attempt.id]);
-		await addTask(db, notebook.problem.id, row.homework, '2020-01-01');
+		await db.query("UPDATE attempts SET state='saved',acceptance=$2,saved_at='now' WHERE id=$1", [notebook.attempt.id, row.accept ? 'accepted' : 'not_submitted']);
+		if (row.newDraft) {
+			await db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'draft','{}','','accepted','independent','now','now')", [crypto.randomUUID(), notebook.problem.id]);
+		}
 		await page.goto('/leetcode');
 		await expect(page.getByRole('heading', { name: 'Выберите следующую задачу.' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Открыть библиотеку задач' })).toHaveAttribute('href', '/leetcode/problems');
@@ -55,15 +48,14 @@ for (const row of nextSteps) {
 }
 
 const focus = [
-	{ name: 'draft of a task opens the problem window', task: 'in_progress' },
-	{ name: 'draft of a library problem opens the problem window', task: null },
-	{ name: 'draft beside a submitted task opens the problem window', task: 'submitted' },
+	{ name: 'draft of a library problem opens the problem window for student', role: 'student' as const, label: 'Продолжить работу' },
+	{ name: 'draft of a library problem opens the problem window for parent', role: 'parent' as const, label: 'Открыть тетрадь' },
 ];
 for (const row of focus) {
-	test(row.name, async ({ page, db, notebook }) => {
-		if (row.task) await addTask(db, notebook.problem.id, row.task);
-		await page.goto('/leetcode');
-		await expect(page.getByRole('link', { name: 'Продолжить работу', exact: true })).toHaveAttribute('href', `/leetcode/problems/${notebook.problem.id}`);
+	test(row.name, async ({ page, notebook }) => {
+		if (row.role === 'parent') await signIn(page, 'parent');
+		else await page.goto('/leetcode');
+		await expect(page.getByRole('link', { name: row.label, exact: true })).toHaveAttribute('href', `/leetcode/problems/${notebook.problem.id}`);
 	});
 }
 
@@ -75,40 +67,68 @@ test('student sees the level and the earned badge after an accepted attempt', as
 	await expect(bar).toHaveAttribute('value', '10');
 	await expect(bar).toHaveAttribute('max', '100');
 	const badges = page.getByRole('list', { name: 'Значки' });
-	await expect(badges.getByRole('listitem')).toHaveCount(17);
+	await expect(badges.getByRole('listitem')).toHaveCount(16);
 	await expect(badges.getByRole('listitem').filter({ hasText: 'Первая принятая' })).toBeVisible();
 	await expect(badges.getByRole('listitem').filter({ hasText: 'Первая принятая' }).getByRole('img', { name: 'Не получен' })).toHaveCount(0);
-	await expect(badges.getByRole('img', { name: 'Не получен' })).toHaveCount(16);
+	await expect(badges.getByRole('img', { name: 'Не получен' })).toHaveCount(15);
 	const chip = page.getByRole('banner').getByRole('progressbar', { name: 'Прогресс до уровня 2', exact: true });
 	await expect(chip).toHaveAttribute('value', '10');
 	await page.setViewportSize({ width: 1024, height: 1000 });
 	expect((await chip.boundingBox())!.width).toBe(96);
 });
 
-test('shows the late tasks in the desktop taskbar and not in the level card', async ({ page, db, notebook }) => {
-	const { taskId } = await addTask(db, notebook.problem.id, 'assigned', '2020-01-01');
-	await db.query("UPDATE homework_tasks SET created_at='2019-12-01T00:00:00.000Z' WHERE id=$1", [taskId]);
+test('missed visit days incur zero XP penalty', async ({ page, db, notebook }) => {
+	await db.query("UPDATE attempts SET state='saved',saved_at='now',acceptance='accepted',understanding='with_help' WHERE id=$1", [notebook.attempt.id]);
+	// The first visit was 5 UTC days ago; visiting /leetcode records today with 4 missed days between.
+	await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - 5)");
 	await page.goto('/leetcode');
-	await expect(page.getByText('Просрочено: 1 (−15 XP каждое)', { exact: true })).toHaveCount(0);
-	await page.goto('/');
-	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: ДЗ 1 · Дни 0');
-	await page.locator('#taskbar-penalties').click();
-	await expect(page.locator('#penalties-late')).toHaveText('1 (−15 XP)');
-	await expect(page.locator('#penalties-total-xp')).toHaveText('−15 XP');
+	await expect(page.getByRole('heading', { name: 'Уровень 1', exact: true })).toBeVisible();
+	await expect(page.getByText('10 XP. До уровня 2: 90 XP.', { exact: true })).toBeVisible();
+	await expect(page.getByRole('main').getByRole('progressbar', { name: 'Прогресс до уровня 2', exact: true })).toHaveAttribute('value', '10');
 });
 
-test('shows the missed days in the desktop taskbar and not in the level card', async ({ page, db, notebook }) => {
-	void notebook;
-	// The first visit was 3 UTC days ago. Opening the desktop reads /penalties without recording today,
-	// and visiting /leetcode records today, leaving 2 missed days between.
-	await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - 3)");
+test('shows the lecture progress card and links to lectures', async ({ page, db }) => {
+	const problemId = crypto.randomUUID();
+	await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'subsets','Subsets','medium','{}','','','now','now')", [problemId]);
+	await db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,saved_at,created_at,updated_at) VALUES ($1,$2,'saved','{}','','accepted','independent','now','now','now')", [crypto.randomUUID(), problemId]);
+	for (const deck of ['complexity-1', 'complexity-2', 'permutations-and-combinations-1']) {
+		await db.query("INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,8,8,true,'2026-10-01T10:00:00.000Z')", [crypto.randomUUID(), deck]);
+	}
+	await signIn(page);
+	await expect(page.getByRole('link', { name: 'Открыть лекции', exact: true })).toHaveAttribute('href', '/leetcode/sets');
+	const card = page.locator('section.card').filter({ has: page.getByRole('heading', { name: 'Прогресс по лекциям', exact: true }) });
+	await expect(card.getByRole('link', { name: 'Все лекции', exact: true })).toHaveAttribute('href', '/leetcode/sets');
+	const rows = card.getByRole('article');
+	await expect(rows).toHaveCount(content.length);
+	await expect(rows.locator('h3 a')).toHaveText(content.map(set => set.title));
+	for (const [i, set] of content.entries()) {
+		await expect(rows.nth(i).getByRole('link', { name: set.title, exact: true })).toHaveAttribute('href', `/leetcode/sets/${set.slug}`);
+	}
+	await expect(rows.nth(0)).toContainText('Практика в уроке · Квизов пройдено 2 из 2');
+	await expect(rows.nth(0)).toContainText('Пройдена');
+	await expect(rows.nth(1)).toContainText('Задач принято 1 из 19 · Квизов пройдено 1 из 4');
+	await expect(rows.nth(1)).toContainText('Текущая');
+	await expect(rows.nth(2)).toContainText('Задач принято 0 из 17 · Квизов пройдено 0 из 4');
+	await expect(rows.nth(2)).toContainText('Впереди');
+});
+
+test('distributes accepted problems over 30 days and links due reviews', async ({ page, db, notebook }) => {
+	await db.query("UPDATE attempts SET state='saved',saved_at='now',acceptance='accepted',understanding='independent' WHERE id=$1", [notebook.attempt.id]);
+	const unsolvedId = crypto.randomUUID();
+	await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'3sum','3Sum','medium','{}','','','now','now')", [unsolvedId]);
 	await page.goto('/leetcode');
-	await expect(page.getByText('Пропущено дней: 2 (−5 XP каждый)', { exact: true })).toHaveCount(0);
-	await page.goto('/');
-	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: ДЗ 0 · Дни 2');
-	await page.locator('#taskbar-penalties').click();
-	await expect(page.locator('#penalties-missed')).toHaveText('2 (−10 XP)');
-	await expect(page.locator('#penalties-total-xp')).toHaveText('−10 XP');
+	const due = page.locator('section.card').filter({ has: page.getByRole('heading', { name: 'Пора повторить', exact: true }) });
+	const spread = due.getByRole('button', { name: 'Распределить повторения на 30 дней', exact: true });
+	await spread.click();
+	await expect(due.getByRole('status')).toHaveText(/^1 задача распределена с (\d\d\.\d\d) по \1\.$/);
+	await spread.click();
+	await expect(due.getByRole('status')).toHaveText('Новые даты повторения не назначены.');
+	await db.query('UPDATE problems SET next_review_date=$1 WHERE id=$2', [localDate(), notebook.problem.id]);
+	await page.reload();
+	await expect(due.getByText('1 к повторению', { exact: true })).toBeVisible();
+	const reviewPath = `/leetcode/problems/${notebook.problem.id}/review`;
+	await expect(due.getByRole('heading', { level: 3, name: notebook.problem.title }).getByRole('link')).toHaveAttribute('href', reviewPath);
+	await expect(due.locator(':scope > article').filter({ hasText: notebook.problem.title }).getByRole('link', { name: 'Повторить', exact: true })).toHaveAttribute('href', reviewPath);
 });
 
 const picks = [

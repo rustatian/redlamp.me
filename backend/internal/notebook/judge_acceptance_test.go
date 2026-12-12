@@ -59,29 +59,12 @@ func TestJudgeConcurrentRequests(t *testing.T) {
 			name: "a draft gets one acceptance from two requests with two seeds",
 			setup: func(t *testing.T, f judgeFixture) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
 				exec(t, f.pool, "INSERT INTO judge_runs VALUES ($1,2,'now')", f.problemID)
-				problemsAddTask(t, f.pool, f.problemID, "assigned")
 				return "UPDATE attempts SET version=version WHERE id=$1", []any{f.attemptID}, acceptancePost(f, "1", acceptanceRight), acceptancePost(f, "2", acceptanceRight)
 			},
 			wantStatuses: [][]int{{200, 409}},
 			wantCode:     "conflict",
-			count:        "SELECT count(*) FROM submissions",
+			count:        "SELECT count(*) FROM attempts WHERE state='saved' AND acceptance='accepted'",
 			wantCount:    1,
-		},
-		{
-			// The acceptance completes a task that was assigned before it, and a solved problem gets no new task.
-			name: "an acceptance and a new homework task leave no active task on a solved problem",
-			setup: func(t *testing.T, f judgeFixture) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
-				parent := loginAs(t, f.s, "parent")
-				homework := decode[Homework](t, request(t, f.s, "/homework", http.MethodPost, `{"title":"Week 41","instructions":"","dueDate":null}`, parent)).ID
-				return "UPDATE problems SET version=version WHERE id=$1", []any{f.problemID}, acceptancePost(f, "1", acceptanceRight),
-					func() *httptest.ResponseRecorder {
-						return call(f.s, http.MethodPost, "/leetcode/api/tasks", `{"homeworkId":"`+homework+`","problemId":"`+f.problemID+`"}`, parent)
-					}
-			},
-			wantStatuses: [][]int{{200, 201}, {200, 409}},
-			wantCode:     "completed_homework",
-			count:        "SELECT count(*) FROM homework_tasks WHERE state NOT IN ('completed','cancelled')",
-			wantCount:    0,
 		},
 		{
 			// A check that comes first uses the seed. Expected answers that come first make the seed stale.
@@ -96,23 +79,6 @@ func TestJudgeConcurrentRequests(t *testing.T) {
 			wantStatuses: [][]int{{200, 200}, {200, 409}},
 			wantCode:     "stale_seed",
 			count:        "SELECT count(*) FROM judge_runs",
-			wantCount:    0,
-		},
-		{
-			// A cancel that comes first leaves no active task for the acceptance. An acceptance that comes first completes the task, so the cancel fails.
-			name: "an acceptance and a cancel of the task",
-			setup: func(t *testing.T, f judgeFixture) (string, []any, func() *httptest.ResponseRecorder, func() *httptest.ResponseRecorder) {
-				problemsAddTask(t, f.pool, f.problemID, "assigned")
-				task := queryValue[string](t, f.pool, "SELECT id FROM homework_tasks")
-				parent := loginAs(t, f.s, "parent")
-				return "UPDATE homework_tasks SET version=version WHERE problem_id=$1", []any{f.problemID}, acceptancePost(f, "1", acceptanceRight),
-					func() *httptest.ResponseRecorder {
-						return call(f.s, http.MethodPost, "/leetcode/api/tasks/"+task+"/cancel", `{"version":1}`, parent)
-					}
-			},
-			wantStatuses: [][]int{{200, 200}, {200, 409}},
-			wantCode:     "conflict",
-			count:        "SELECT count(*) FROM homework_tasks t WHERE (t.state='completed') <> EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id)",
 			wantCount:    0,
 		},
 	}
@@ -139,19 +105,17 @@ func TestJudgeConcurrentRequests(t *testing.T) {
 	}
 }
 
-// A failure of the homework task change leaves the draft, the problem and the task as they were.
+// A failure of the problem update leaves the draft and the problem as they were.
 // The same request without the failure changes them together.
 func TestJudgeAcceptanceIsAtomic(t *testing.T) {
-	const state = `SELECT a.state AS attempt,a.acceptance,p.progress_version AS progress,t.state AS task,(SELECT count(*) FROM submissions) AS submissions,(SELECT count(*) FROM feedback) AS feedback FROM attempts a JOIN problems p ON p.id=a.problem_id JOIN homework_tasks t ON t.problem_id=p.id`
+	const state = `SELECT a.state AS attempt,a.acceptance,p.progress_version AS progress FROM attempts a JOIN problems p ON p.id=a.problem_id`
 	tests := []struct {
 		name string
 		// judged is true for a problem with hidden tests: the request is an acceptance check. For false, the request is the solved route.
-		judged       bool
-		wantTask     string
-		wantFeedback int
+		judged bool
 	}{
-		{name: "acceptance check that completes the task", judged: true, wantTask: "completed", wantFeedback: 1},
-		{name: "solved route that submits the task", judged: false, wantTask: "submitted", wantFeedback: 0},
+		{name: "acceptance check", judged: true},
+		{name: "solved route", judged: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -162,7 +126,6 @@ func TestJudgeAcceptanceIsAtomic(t *testing.T) {
 			f := judgeSetup(t, content)
 			exec(t, f.pool, judgeWithNotes, "Two pointers.")
 			exec(t, f.pool, "INSERT INTO judge_runs VALUES ($1,2,'now')", f.problemID)
-			problemsAddTask(t, f.pool, f.problemID, "assigned")
 			// The first acceptance check uses its seed also when the transaction fails, so the second one has its own seed.
 			send := func(seed string) *httptest.ResponseRecorder {
 				if tt.judged {
@@ -170,18 +133,18 @@ func TestJudgeAcceptanceIsAtomic(t *testing.T) {
 				}
 				return request(t, f.s, "/problems/"+f.problemID+"/solved", http.MethodPost, map[string]any{"attemptId": f.attemptID}, f.student)
 			}
-			exec(t, f.pool, "CREATE FUNCTION fail_task() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'the task change failed'; END $$")
-			exec(t, f.pool, "CREATE TRIGGER fail_task BEFORE UPDATE ON homework_tasks FOR EACH ROW EXECUTE FUNCTION fail_task()")
+			exec(t, f.pool, "CREATE FUNCTION fail_problem() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'the problem change failed'; END $$")
+			exec(t, f.pool, "CREATE TRIGGER fail_problem BEFORE UPDATE ON problems FOR EACH ROW EXECUTE FUNCTION fail_problem()")
 			// The router answers an error of the database with 503, as the Worker does.
 			if w := send("1"); w.Code != http.StatusServiceUnavailable {
 				t.Fatalf("status with the failure = %d, want 503; body %s", w.Code, w.Body.String())
 			}
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "draft", "acceptance": "not_submitted", "progress": 1, "task": "assigned", "submissions": 0, "feedback": 0})
-			exec(t, f.pool, "DROP TRIGGER fail_task ON homework_tasks")
+			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "draft", "acceptance": "not_submitted", "progress": 1})
+			exec(t, f.pool, "DROP TRIGGER fail_problem ON problems")
 			if w := send("2"); w.Code != http.StatusOK {
 				t.Fatalf("status without the failure = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "saved", "acceptance": "accepted", "progress": 2, "task": tt.wantTask, "submissions": 1, "feedback": tt.wantFeedback})
+			reviewsEqualJSON(t, judgeFirstRow(t, f.pool, state), map[string]any{"attempt": "saved", "acceptance": "accepted", "progress": 2})
 		})
 	}
 }

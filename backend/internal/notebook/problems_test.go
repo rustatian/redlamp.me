@@ -46,13 +46,6 @@ func problemsPost(t *testing.T, s *Server, cookie string, body any) map[string]a
 	return decode[map[string]any](t, w)
 }
 
-// problemsAddTask adds the homework "Week 41" with one task of the problem, as addTask of test/problems.test.ts.
-func problemsAddTask(t *testing.T, pool *pgxpool.Pool, problemID, state string) {
-	t.Helper()
-	exec(t, pool, "INSERT INTO homework (id,title,instructions,created_at,updated_at) VALUES ('77777777-7777-4777-8777-777777777777','Week 41','Explain','now','now')")
-	exec(t, pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,'77777777-7777-4777-8777-777777777777',$2,$3,'now','now')", newID(), problemID, state)
-}
-
 // problemsAddAttempt adds an attempt of the problem, as insertAttempt of test/problems.test.ts.
 func problemsAddAttempt(t *testing.T, pool *pgxpool.Pool, problemID, state, acceptance string) {
 	t.Helper()
@@ -229,7 +222,7 @@ func TestProblemsCanonicalTopics(t *testing.T) {
 }
 
 func TestProblemsMetadataEditKeepsWorkAndProgress(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	pool, s, cookie := problemsSetup(t)
 	problem := problemsPost(t, s, cookie, problemsInput(nil))
 	id, _ := problem["id"].(string)
@@ -238,10 +231,8 @@ func TestProblemsMetadataEditKeepsWorkAndProgress(t *testing.T) {
 	exec(t, pool, `UPDATE problems SET topics='{"Хеш-таблица"}',summary=$1,progress_version=7,understanding='with_help',next_review_date='2026-11-01' WHERE id=$2`, summary, id)
 	exec(t, pool, "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'saved',$3,'перебор и таблица','accepted','with_help','now','now')", newID(), id, document)
 	exec(t, pool, "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,created_at) VALUES ($1,$2,'with_help','Таблица','2026-10-27','now')", newID(), id)
-	problemsAddTask(t, pool, id, "completed")
 	attempts := problemsTableRows(t, pool, "SELECT * FROM attempts")
 	reviews := problemsTableRows(t, pool, "SELECT * FROM reviews")
-	tasks := problemsTableRows(t, pool, "SELECT * FROM homework_tasks")
 	w := request(t, s, "/problems/"+id, http.MethodPatch, problemsInput(map[string]any{"topics": []string{"HashTable", "Массив", "Хеш-таблица"}, "summary": summary, "version": 1}), cookie)
 	if w.Code != http.StatusOK {
 		t.Errorf("status = %d, want 200; body %s", w.Code, w.Body.String())
@@ -263,9 +254,6 @@ func TestProblemsMetadataEditKeepsWorkAndProgress(t *testing.T) {
 	}
 	if got := problemsTableRows(t, pool, "SELECT * FROM reviews"); !reflect.DeepEqual(got, reviews) {
 		t.Errorf("reviews = %v, want %v", got, reviews)
-	}
-	if got := problemsTableRows(t, pool, "SELECT * FROM homework_tasks"); !reflect.DeepEqual(got, tasks) {
-		t.Errorf("homework_tasks = %v, want %v", got, tasks)
 	}
 }
 
@@ -481,75 +469,20 @@ func TestProblemsEditVersion(t *testing.T) {
 	}
 }
 
-// The cases "homework picker filters $name" of test/problems.test.ts. An empty task or attempt means none.
-func TestProblemsHomeworkPicker(t *testing.T) {
-	tests := []struct {
-		name      string
-		task      string
-		attempt   string
-		available bool
-	}{
-		{name: "unassigned problem", task: "", attempt: "", available: true},
-		{name: "assigned problem", task: "assigned", attempt: "", available: false},
-		{name: "problem in progress", task: "in_progress", attempt: "", available: false},
-		{name: "submitted problem", task: "submitted", attempt: "", available: false},
-		{name: "problem returned for changes", task: "changes_requested", attempt: "", available: false},
-		{name: "completed problem without acceptance", task: "completed", attempt: "", available: false},
-		{name: "cancelled unsolved problem", task: "cancelled", attempt: "", available: true},
-		{name: "accepted problem without homework", task: "", attempt: "saved", available: false},
-		{name: "accepted problem with cancelled homework", task: "cancelled", attempt: "saved", available: false},
-		{name: "draft acceptance is not a solved problem", task: "", attempt: "draft", available: true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			pool, s, cookie := problemsSetup(t)
-			id := addProblem(t, s, cookie, problemsInput(nil))
-			if tt.task != "" {
-				problemsAddTask(t, pool, id, tt.task)
-			}
-			if tt.attempt != "" {
-				problemsAddAttempt(t, pool, id, tt.attempt, "accepted")
-			}
-			w := request(t, s, "/problems?assignable=1&q=Two", http.MethodGet, nil, cookie)
-			if w.Code != http.StatusOK {
-				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
-			}
-			ids := []string{}
-			for _, item := range decode[problemsListBody](t, w).Items {
-				ids = append(ids, item.ID)
-			}
-			want := []string{}
-			if tt.available {
-				want = []string{id}
-			}
-			if !slices.Equal(ids, want) {
-				t.Errorf("assignable ids = %q, want %q", ids, want)
-			}
-			if items := decode[problemsListBody](t, request(t, s, "/problems", http.MethodGet, nil, cookie)).Items; len(items) != 1 {
-				t.Errorf("library has %d problems, want 1", len(items))
-			}
-		})
-	}
-}
-
-// The URL change cases of test/problems.test.ts. An empty attempt or task means none.
+// The URL change cases of test/problems.test.ts. An empty attempt means none.
 func TestProblemsURLChange(t *testing.T) {
 	const moveZeroes = "https://leetcode.com/problems/move-zeroes/"
 	tests := []struct {
 		name    string
 		attempt string
-		task    string
 		url     string
 		status  int
 		slug    string
 	}{
-		{name: "URL change of a problem without work", attempt: "", task: "", url: moveZeroes, status: 200, slug: "move-zeroes"},
-		{name: "URL change of a problem with a draft", attempt: "draft", task: "", url: moveZeroes, status: 200, slug: "move-zeroes"},
-		{name: "URL change of a problem with an accepted attempt", attempt: "accepted", task: "", url: moveZeroes, status: 409, slug: "two-sum"},
-		{name: "URL change of a problem with an assigned task", attempt: "", task: "assigned", url: moveZeroes, status: 409, slug: "two-sum"},
-		{name: "URL change of a problem with a completed task", attempt: "", task: "completed", url: moveZeroes, status: 409, slug: "two-sum"},
-		{name: "URL change of a problem with a cancelled task", attempt: "", task: "cancelled", url: moveZeroes, status: 200, slug: "move-zeroes"},
-		{name: "other form of the same URL of a problem with an accepted attempt", attempt: "accepted", task: "", url: "https://leetcode.com/problems/two-sum/description/", status: 200, slug: "two-sum"},
+		{name: "URL change of a problem without work", attempt: "", url: moveZeroes, status: 200, slug: "move-zeroes"},
+		{name: "URL change of a problem with a draft", attempt: "draft", url: moveZeroes, status: 200, slug: "move-zeroes"},
+		{name: "URL change of a problem with an accepted attempt", attempt: "accepted", url: moveZeroes, status: 409, slug: "two-sum"},
+		{name: "other form of the same URL of a problem with an accepted attempt", attempt: "accepted", url: "https://leetcode.com/problems/two-sum/description/", status: 200, slug: "two-sum"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -561,15 +494,12 @@ func TestProblemsURLChange(t *testing.T) {
 			case "accepted":
 				problemsAddAttempt(t, pool, id, "saved", "accepted")
 			}
-			if tt.task != "" {
-				problemsAddTask(t, pool, id, tt.task)
-			}
 			w := request(t, s, "/problems/"+id, http.MethodPatch, problemsInput(map[string]any{"url": tt.url, "version": 1, "title": "Updated"}), cookie)
 			if w.Code != tt.status {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
 			}
 			if tt.status == http.StatusConflict {
-				problemsMatchBody(t, decode[any](t, w), map[string]any{"error": map[string]any{"code": "slug_locked"}})
+				problemsMatchBody(t, decode[any](t, w), map[string]any{"error": map[string]any{"code": "slug_locked", "message": "Ссылку принятой задачи изменить нельзя."}})
 			}
 			title := "Two Sum"
 			if tt.status == http.StatusOK {
@@ -580,17 +510,12 @@ func TestProblemsURLChange(t *testing.T) {
 	}
 }
 
-func TestProblemsArchiveAfterActiveHomeworkCompletes(t *testing.T) {
-	pool, s, cookie := problemsSetup(t)
+func TestProblemsArchive(t *testing.T) {
+	_, s, cookie := problemsSetup(t)
 	id := addProblem(t, s, cookie, problemsInput(nil))
 	path := "/problems/" + id
-	problemsAddTask(t, pool, id, "assigned")
-	if w := request(t, s, path+"/archive", http.MethodPost, map[string]any{"version": 1}, cookie); w.Code != http.StatusConflict {
-		t.Errorf("archive with an assigned task: status = %d, want 409", w.Code)
-	}
-	exec(t, pool, "UPDATE homework_tasks SET state='completed'")
 	if w := request(t, s, path+"/archive", http.MethodPost, map[string]any{"version": 1}, cookie); w.Code != http.StatusOK {
-		t.Errorf("archive with a completed task: status = %d, want 200; body %s", w.Code, w.Body.String())
+		t.Errorf("archive: status = %d, want 200; body %s", w.Code, w.Body.String())
 	}
 	problemsMatchBody(t, decode[any](t, request(t, s, "/problems", http.MethodGet, nil, cookie)), map[string]any{"items": []any{}})
 	problemsMatchBody(t, decode[any](t, request(t, s, path, http.MethodGet, nil, cookie)), map[string]any{"title": "Two Sum"})
@@ -601,13 +526,11 @@ func TestProblemsArchiveConflicts(t *testing.T) {
 		name      string
 		action    string
 		archived  bool
-		homework  string
 		stored    int64
 		wantError map[string]any
 	}{
-		{name: "archive with active homework", action: "archive", archived: false, homework: "assigned", stored: 1, wantError: map[string]any{"code": "active_homework", "message": "Завершите или отмените активное задание, прежде чем отправлять задачу в архив."}},
-		{name: "stale archive", action: "archive", archived: false, homework: "completed", stored: 2, wantError: map[string]any{"code": "conflict"}},
-		{name: "stale restore", action: "restore", archived: true, homework: "completed", stored: 2, wantError: map[string]any{"code": "conflict"}},
+		{name: "stale archive", action: "archive", archived: false, stored: 2, wantError: map[string]any{"code": "conflict"}},
+		{name: "stale restore", action: "restore", archived: true, stored: 2, wantError: map[string]any{"code": "conflict"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -618,7 +541,6 @@ func TestProblemsArchiveConflicts(t *testing.T) {
 				initialArchived = "now"
 			}
 			exec(t, pool, "UPDATE problems SET archived_at=$1,version=$2", initialArchived, tt.stored)
-			problemsAddTask(t, pool, id, tt.homework)
 			w := request(t, s, "/problems/"+id+"/"+tt.action, http.MethodPost, map[string]any{"version": 1}, cookie)
 			if w.Code != http.StatusConflict {
 				t.Errorf("status = %d, want 409", w.Code)
@@ -626,7 +548,7 @@ func TestProblemsArchiveConflicts(t *testing.T) {
 			problemsMatchBody(t, decode[any](t, w), map[string]any{"error": tt.wantError})
 			var archivedAt *time.Time
 			var version int64
-			if err := pool.QueryRow(context.Background(), "SELECT archived_at,version FROM problems").Scan(&archivedAt, &version); err != nil {
+			if err := pool.QueryRow(t.Context(), "SELECT archived_at,version FROM problems").Scan(&archivedAt, &version); err != nil {
 				t.Fatal(err)
 			}
 			if (archivedAt != nil) != tt.archived || version != tt.stored {
@@ -763,7 +685,7 @@ func TestProblemsDetailsLeetCodeRequest(t *testing.T) {
 	}
 }
 
-func TestProblemsRestoreToLibraryAndHomework(t *testing.T) {
+func TestProblemsRestoreToLibrary(t *testing.T) {
 	_, s, cookie := problemsSetup(t)
 	id := addProblem(t, s, cookie, problemsInput(nil))
 	parent := loginAs(t, s, "parent")
@@ -776,10 +698,4 @@ func TestProblemsRestoreToLibraryAndHomework(t *testing.T) {
 	}
 	problemsMatchBody(t, decode[any](t, restored), map[string]any{"id": id, "archivedAt": nil, "version": 3})
 	problemsMatchBody(t, decode[any](t, request(t, s, "/problems", http.MethodGet, nil, cookie)), map[string]any{"items": []any{map[string]any{"id": id}}})
-	homework := decode[struct {
-		ID string `json:"id"`
-	}](t, request(t, s, "/homework", http.MethodPost, map[string]any{"title": "Week 41", "instructions": "", "dueDate": nil}, parent))
-	if w := request(t, s, "/tasks", http.MethodPost, map[string]any{"homeworkId": homework.ID, "problemId": id}, parent); w.Code != http.StatusCreated {
-		t.Errorf("task: status = %d, want 201; body %s", w.Code, w.Body.String())
-	}
 }

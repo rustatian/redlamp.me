@@ -206,27 +206,12 @@ func (s *Server) recallPicks(ctx context.Context, q querier, today string) ([]re
 	return picks, nil
 }
 
-// dashboardHomework returns the number of tasks that wait for a review and the first 10 active tasks for the role.
-func (s *Server) dashboardHomework(ctx context.Context, q querier, role string) (int64, []HomeworkTask, error) {
-	var waiting int64
-	if err := q.QueryRow(ctx, "SELECT count(*) FROM homework_tasks t JOIN problems p ON p.id=t.problem_id WHERE t.state='submitted' AND p.archived_at IS NULL").Scan(&waiting); err != nil {
-		return 0, nil, err
-	}
-	// The parent sees the submitted tasks first. The student sees the tasks with the earliest due date first.
-	order := "(t.state='submitted') ASC,h.due_date IS NULL,h.due_date ASC"
-	if role == "parent" {
-		order = "(t.state='submitted') DESC,t.updated_at ASC"
-	}
-	tasks, err := s.tasks(ctx, q, "SELECT "+taskColumns+" FROM "+taskTables+" WHERE p.archived_at IS NULL AND t.state NOT IN ('completed','cancelled') ORDER BY "+order+",t.id LIMIT 10", role)
-	return waiting, tasks, err
-}
-
 var reviewsPath = regexp.MustCompile(`^/leetcode/api/problems/([^/]+)/(reviews|practice)$`)
 
 func (s *Server) handleReviews(w http.ResponseWriter, r *http.Request, user *SessionUser) (bool, error) {
 	switch r.URL.Path {
 	case "/leetcode/api/dashboard":
-		return true, s.dashboard(w, r, user)
+		return true, s.dashboard(w, r)
 	case "/leetcode/api/reviews/distribute":
 		return true, s.distribute(w, r)
 	case "/leetcode/api/game":
@@ -260,7 +245,7 @@ func todayValue(value any) (string, error) {
 	return *date, nil
 }
 
-func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, user *SessionUser) error {
+func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	if err := methods(r, http.MethodGet); err != nil {
 		return err
@@ -282,23 +267,17 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, user *Session
 		Attempt
 		ProblemTitle string `json:"problemTitle"`
 	}
-	type dueReview struct {
-		Problem
-		FromHomework bool `json:"fromHomework"`
-	}
 	var result struct {
 		Counts struct {
-			Recorded      int64 `json:"recorded"`
-			Solved        int64 `json:"solved"`
-			Independent   int64 `json:"independent"`
-			DueReviews    int64 `json:"dueReviews"`
-			WaitingReview int64 `json:"waitingReview"`
+			Recorded    int64 `json:"recorded"`
+			Solved      int64 `json:"solved"`
+			Independent int64 `json:"independent"`
+			DueReviews  int64 `json:"dueReviews"`
 		} `json:"counts"`
-		Topics      []topicCount   `json:"topics"`
-		Homework    []HomeworkTask `json:"homework"`
-		Drafts      []draft        `json:"drafts"`
-		DueReviews  []dueReview    `json:"dueReviews"`
-		RecallPicks []recallPick   `json:"recallPicks"`
+		Topics      []topicCount `json:"topics"`
+		Drafts      []draft      `json:"drafts"`
+		DueReviews  []Problem    `json:"dueReviews"`
+		RecallPicks []recallPick `json:"recallPicks"`
 	}
 	count := func(condition string) string {
 		return "coalesce(sum(CASE WHEN " + condition + " THEN 1 ELSE 0 END),0)"
@@ -355,30 +334,22 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, user *Session
 		return err
 	}
 	result.Drafts = append([]draft{}, drafts...)
-	rows, err = s.db.Query(ctx, "SELECT "+problemColumns+",EXISTS(SELECT 1 FROM homework_tasks t WHERE t.problem_id=p.id AND t.state='completed') FROM problems p WHERE p.archived_at IS NULL AND p.next_review_date<=$1 ORDER BY p.next_review_date,p.id LIMIT 10", today)
+	rows, err = s.db.Query(ctx, "SELECT "+problemColumns+" FROM problems p WHERE p.archived_at IS NULL AND p.next_review_date<=$1 ORDER BY p.next_review_date,p.id LIMIT 10", today)
 	if err != nil {
 		return err
 	}
-	due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (dueReview, error) {
-		var d dueReview
-		var err error
-		d.Problem, err = scanProblem(row, &d.FromHomework)
-		return d, err
-	})
+	due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Problem, error) { return scanProblem(row) })
 	if err != nil {
 		return err
 	}
-	result.DueReviews = append([]dueReview{}, due...)
-	if result.Counts.WaitingReview, result.Homework, err = s.dashboardHomework(ctx, s.db, user.Role); err != nil {
-		return err
-	}
+	result.DueReviews = append([]Problem{}, due...)
 	if result.RecallPicks, err = s.recallPicks(ctx, s.db, today); err != nil {
 		return err
 	}
 	return writeJSON(w, r, http.StatusOK, result)
 }
 
-// distribute spreads the recall dates of the problems with a completed homework task over the next 30 days.
+// distribute spreads the recall dates of accepted problems over the next 30 days.
 func (s *Server) distribute(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	if err := methods(r, http.MethodPost); err != nil {
@@ -388,8 +359,8 @@ func (s *Server) distribute(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	const completed = "archived_at IS NULL AND EXISTS(SELECT 1 FROM homework_tasks t WHERE t.problem_id=p.id AND t.state='completed')"
-	rows, err := s.db.Query(ctx, "SELECT id,next_review_date,progress_version FROM problems p WHERE "+completed+" ORDER BY p.id")
+	const accepted = "archived_at IS NULL AND " + solvedSQL
+	rows, err := s.db.Query(ctx, "SELECT id,next_review_date,progress_version FROM problems p WHERE "+accepted+" ORDER BY p.id")
 	if err != nil {
 		return err
 	}
@@ -419,7 +390,7 @@ func (s *Server) distribute(w http.ResponseWriter, r *http.Request) error {
 				continue
 			}
 			// The version check keeps a recall that was recorded after the read. The answer reports only the dates that this request changed.
-			tag, err := tx.Exec(ctx, "UPDATE problems p SET next_review_date=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3 AND progress_version=$4 AND "+completed, day, now, p.ID, p.ProgressVersion)
+			tag, err := tx.Exec(ctx, "UPDATE problems p SET next_review_date=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3 AND progress_version=$4 AND "+accepted, day, now, p.ID, p.ProgressVersion)
 			if err != nil {
 				return err
 			}
@@ -445,15 +416,15 @@ func (s *Server) distribute(w http.ResponseWriter, r *http.Request) error {
 }
 
 // badgeIDs is the order of the awards in the answer of the game.
-var badgeIDs = []string{"first-accept", "three-day-streak", "first-hard", "ten-accepted", "independent-five", "set-cleared", "week-no-miss", "month-no-miss", "twenty-five-accepted", "fifty-accepted", "fifty-cards", "ten-recalls", "first-codeforces", "first-try", "two-sets", "on-time-five", "level-five"}
+var badgeIDs = []string{"first-accept", "three-day-streak", "first-hard", "ten-accepted", "independent-five", "set-cleared", "week-no-miss", "month-no-miss", "twenty-five-accepted", "fifty-accepted", "fifty-cards", "ten-recalls", "first-codeforces", "first-try", "two-sets", "level-five"}
 
 // gameTotals are the counts of the notebook that give the XP and the awards.
 type gameTotals struct {
-	accepted, hard, acceptedXP, independent, completed, recalls, cards, passedTests, failedRuns, late, onTime, firstTry, codeforces int64
+	accepted, hard, acceptedXP, independent, recalls, cards, passedTests, failedRuns, firstTry, codeforces int64
 	// streak is true when attempts were saved on three days in a row.
 	streak bool
-	// missed is the number of days without a visit from the first visit to yesterday. longest is the longest run of visit days.
-	missed, longest int64
+	// longest is the longest run of consecutive UTC visit days.
+	longest int64
 	// cleared is the number of learning sets with all problems accepted.
 	cleared int
 }
@@ -463,45 +434,18 @@ type badge struct {
 	Earned bool   `json:"earned"`
 }
 
-// penalties is the answer of GET /leetcode/api/penalties.
-type penalties struct {
-	Late   int64 `json:"late"`
-	Missed int64 `json:"missed"`
-}
-
-const (
-	// lateTasksSQL counts non-cancelled homework tasks past due_date ($1 is UTC today) with no timely completion or submission.
-	lateTasksSQL = "SELECT count(*) FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.state<>'cancelled' AND h.due_date<$1 AND (t.created_at AT TIME ZONE 'UTC')::date<=h.due_date AND (t.completed_at IS NULL OR (t.completed_at AT TIME ZONE 'UTC')::date>h.due_date) AND NOT EXISTS(SELECT 1 FROM submissions s WHERE s.task_id=t.id AND (s.created_at AT TIME ZONE 'UTC')::date<=h.due_date)"
-	// missedDaysSQL counts UTC calendar days without a visit from the first visit through yesterday ($1 is UTC today).
-	missedDaysSQL = "SELECT coalesce(($1::date-min(day))-coalesce(sum(CASE WHEN day<$1 THEN 1 ELSE 0 END),0),0)::bigint FROM visits"
-)
-
-func (s *Server) handlePenalties(w http.ResponseWriter, r *http.Request) error {
-	if err := methods(r, http.MethodGet, http.MethodHead); err != nil {
-		return err
-	}
-	today := s.now().UTC().Format(time.DateOnly)
-	var result penalties
-	if err := s.db.QueryRow(r.Context(), "SELECT ("+lateTasksSQL+"),("+missedDaysSQL+")", today).Scan(&result.Late, &result.Missed); err != nil {
-		return err
-	}
-	return writeJSON(w, r, http.StatusOK, result)
-}
-
 // game is the answer of GET /leetcode/api/game.
 type game struct {
 	XP          int64   `json:"xp"`
 	Level       int64   `json:"level"`
 	LevelXP     int64   `json:"levelXp"`
 	NextLevelXP int64   `json:"nextLevelXp"`
-	Late        int64   `json:"late"`
-	Missed      int64   `json:"missed"`
 	Badges      []badge `json:"badges"`
 }
 
 // gameOf computes the XP, the level and the awards from the counts. Level n starts at 50*n*(n-1) XP.
 func gameOf(t gameTotals) game {
-	xp := max(0, t.acceptedXP+10*t.independent+15*t.completed+5*t.recalls+2*t.cards+10*t.passedTests-2*t.failedRuns-15*t.late-5*t.missed)
+	xp := max(0, t.acceptedXP+10*t.independent+5*t.recalls+2*t.cards+10*t.passedTests-2*t.failedRuns)
 	level := int64(1)
 	for xp >= 50*level*(level+1) {
 		level++
@@ -509,9 +453,9 @@ func gameOf(t gameTotals) game {
 	earned := map[string]bool{
 		"first-accept": t.accepted >= 1, "three-day-streak": t.streak, "first-hard": t.hard >= 1, "ten-accepted": t.accepted >= 10, "independent-five": t.independent >= 5, "set-cleared": t.cleared >= 1,
 		"week-no-miss": t.longest >= 7, "month-no-miss": t.longest >= 30, "twenty-five-accepted": t.accepted >= 25, "fifty-accepted": t.accepted >= 50, "fifty-cards": t.cards >= 50, "ten-recalls": t.recalls >= 10,
-		"first-codeforces": t.codeforces >= 1, "first-try": t.firstTry >= 1, "two-sets": t.cleared >= 2, "on-time-five": t.onTime >= 5, "level-five": level >= 5,
+		"first-codeforces": t.codeforces >= 1, "first-try": t.firstTry >= 1, "two-sets": t.cleared >= 2, "level-five": level >= 5,
 	}
-	result := game{XP: xp, Level: level, LevelXP: 50 * level * (level - 1), NextLevelXP: 50 * level * (level + 1), Late: t.late, Missed: t.missed}
+	result := game{XP: xp, Level: level, LevelXP: 50 * level * (level - 1), NextLevelXP: 50 * level * (level + 1)}
 	for _, id := range badgeIDs {
 		result.Badges = append(result.Badges, badge{ID: id, Earned: earned[id]})
 	}
@@ -542,7 +486,6 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 	if err := methods(r, http.MethodGet); err != nil {
 		return err
 	}
-	// A task is late after its due date in UTC. A task added after the due date is not late.
 	today := s.now().UTC().Format(time.DateOnly)
 	var setSlugs [][]string
 	for _, set := range s.sets {
@@ -567,16 +510,13 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 		// cards are the correct answers of the single-card quiz and the best passed attempt of each deck.
 		err := tx.QueryRow(ctx, "SELECT count(*),"+count("p.difficulty='hard'")+",coalesce(sum(CASE p.difficulty WHEN 'easy' THEN 10 WHEN 'medium' THEN 20 ELSE 40 END),0),"+
 			count("EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.understanding='independent') OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id=p.id AND r.result='independent')")+","+
-			"(SELECT count(*) FROM homework_tasks WHERE state='completed'),"+
 			"(SELECT count(*) FROM (SELECT DISTINCT problem_id,reviewed_on FROM reviews) recalls),"+
 			"(SELECT count(*) FROM card_answers WHERE correct)+(SELECT coalesce(sum(best),0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed GROUP BY deck) decks),"+
 			"(SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed=total AND total>0),"+
 			"(SELECT coalesce(sum(least(fails,3)),0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed<total GROUP BY problem_id,run_on) days),"+
-			"("+lateTasksSQL+"),"+
-			"("+onTimeSQL+"),"+
 			"(SELECT count(*) FROM test_runs r WHERE r.passed=r.total AND r.total>0 AND r.created_at=(SELECT min(created_at) FROM test_runs WHERE problem_id=r.problem_id)),"+
-			count("p.slug LIKE 'cf-%'")+" FROM problems p WHERE "+solvedSQL, today).
-			Scan(&t.accepted, &t.hard, &t.acceptedXP, &t.independent, &t.completed, &t.recalls, &t.cards, &t.passedTests, &t.failedRuns, &t.late, &t.onTime, &t.firstTry, &t.codeforces)
+			count("p.slug LIKE 'cf-%'")+" FROM problems p WHERE "+solvedSQL).
+			Scan(&t.accepted, &t.hard, &t.acceptedXP, &t.independent, &t.recalls, &t.cards, &t.passedTests, &t.failedRuns, &t.firstTry, &t.codeforces)
 		if err != nil {
 			return err
 		}
@@ -589,8 +529,8 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 			return err
 		}
 		t.streak = hasStreak(days)
-		// The missed days run from the first visit to yesterday. Days in a row have the same date minus row number.
-		if err := tx.QueryRow(ctx, "SELECT coalesce(($1::date-min(day))-"+count("day<$1")+",0)::bigint,(SELECT coalesce(max(n),0) FROM (SELECT count(*) AS n FROM (SELECT day-(row_number() OVER (ORDER BY day))::int AS run FROM visits) runs GROUP BY run) lengths) FROM visits", today).Scan(&t.missed, &t.longest); err != nil {
+		// Consecutive UTC visit days share the same date minus row number.
+		if err := tx.QueryRow(ctx, "SELECT coalesce(max(n),0) FROM (SELECT count(*) AS n FROM (SELECT day-(row_number() OVER (ORDER BY day))::int AS run FROM visits) runs GROUP BY run) lengths").Scan(&t.longest); err != nil {
 			return err
 		}
 		accepted, err := s.acceptedSetSlugs(ctx, tx)

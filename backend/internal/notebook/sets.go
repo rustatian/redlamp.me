@@ -84,13 +84,13 @@ func (s *Server) acceptedSetSlugs(ctx context.Context, q querier) ([]string, err
 }
 
 var (
-	setLinksPath = regexp.MustCompile(`^/leetcode/api/(problems|homework)/([^/]+)/sets(?:/([^/]+))?$`)
+	setLinksPath = regexp.MustCompile(`^/leetcode/api/problems/([^/]+)/sets(?:/([^/]+))?$`)
 	setsPath     = regexp.MustCompile(`^/leetcode/api/sets(?:/([^/]+)(?:/lesson/([1-9][0-9]?))?)?$`)
 )
 
 func (s *Server) handleSets(w http.ResponseWriter, r *http.Request, user *SessionUser) (bool, error) {
 	if match := setLinksPath.FindStringSubmatch(r.URL.Path); match != nil {
-		return true, s.setLinks(w, r, user, match[1] == "homework", match[2], match[3])
+		return true, s.setLinks(w, r, user, match[1], match[2])
 	}
 	match := setsPath.FindStringSubmatch(r.URL.Path)
 	if match == nil {
@@ -120,11 +120,11 @@ func (s *Server) handleSets(w http.ResponseWriter, r *http.Request, user *Sessio
 	return true, s.setDetails(w, r, set)
 }
 
-// setLinks reads and changes the links from a problem or a homework to learning sets.
-// The read also lists the chapters of the problems and the chapters that the homework assigns.
-func (s *Server) setLinks(w http.ResponseWriter, r *http.Request, user *SessionUser, homework bool, ownerID, slug string) error {
+// setLinks reads and changes the links from a problem to learning sets.
+// The read also lists the chapters that contain the problem.
+func (s *Server) setLinks(w http.ResponseWriter, r *http.Request, user *SessionUser, problemID, slug string) error {
 	ctx := r.Context()
-	if _, err := uuid(ownerID); err != nil {
+	if _, err := uuid(problemID); err != nil {
 		return err
 	}
 	allowed := []string{http.MethodGet}
@@ -134,57 +134,18 @@ func (s *Server) setLinks(w http.ResponseWriter, r *http.Request, user *SessionU
 	if err := methods(r, allowed...); err != nil {
 		return err
 	}
-	table, field := "problem_sets", "problem_id"
-	var slugs []string
-	if homework {
-		table, field = "homework_sets", "homework_id"
-		if _, err := getHomework(ctx, s.db, ownerID); err != nil {
-			return err
-		}
-	} else {
-		problem, err := getProblem(ctx, s.db, ownerID)
-		if err != nil {
-			return err
-		}
-		slugs = []string{problem.Slug}
+	problem, err := getProblem(ctx, s.db, problemID)
+	if err != nil {
+		return err
 	}
 	if slug == "" {
-		rows, err := s.db.Query(ctx, "SELECT set_slug FROM "+table+" WHERE "+field+"=$1", ownerID)
+		rows, err := s.db.Query(ctx, "SELECT set_slug FROM problem_sets WHERE problem_id=$1", problemID)
 		if err != nil {
 			return err
 		}
 		linked, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
 			return err
-		}
-		var chapters []chapterRef
-		if homework {
-			rows, err := s.db.Query(ctx, "SELECT set_slug,chapter FROM homework_tasks WHERE homework_id=$1 AND set_slug IS NOT NULL AND state<>'cancelled' ORDER BY created_at,id", ownerID)
-			if err != nil {
-				return err
-			}
-			var setSlug string
-			var number int64
-			if _, err := pgx.ForEachRow(rows, []any{&setSlug, &number}, func() error {
-				set, _ := s.set(setSlug)
-				chapter, ok := s.chapter(setSlug, number)
-				if !ok {
-					return fmt.Errorf("the homework %s names chapter %d of the learning set %q, which is not in the content", ownerID, number, setSlug)
-				}
-				chapters = append(chapters, chapterRef{Set: set.Slug, SetTitle: set.Title, Number: number, Title: chapter.Title})
-				return nil
-			}); err != nil {
-				return err
-			}
-			if rows, err = s.db.Query(ctx, "SELECT p.slug FROM homework_tasks t JOIN problems p ON p.id=t.problem_id WHERE t.homework_id=$1 ORDER BY t.created_at,t.id", ownerID); err != nil {
-				return err
-			}
-			if slugs, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
-				return err
-			}
-		}
-		for _, problem := range slugs {
-			chapters = append(chapters, s.chaptersOf(problem)...)
 		}
 		type setLink struct {
 			Slug  string `json:"slug"`
@@ -196,7 +157,7 @@ func (s *Server) setLinks(w http.ResponseWriter, r *http.Request, user *SessionU
 		}{[]chapterRef{}, []setLink{}}
 		// A chapter shows one time.
 		seen := map[string]bool{}
-		for _, chapter := range chapters {
+		for _, chapter := range s.chaptersOf(problem.Slug) {
 			if key := fmt.Sprintf("%s/%d", chapter.Set, chapter.Number); !seen[key] {
 				seen[key] = true
 				result.Chapters = append(result.Chapters, chapter)
@@ -217,34 +178,11 @@ func (s *Server) setLinks(w http.ResponseWriter, r *http.Request, user *SessionU
 	if _, ok := s.set(slug); !ok {
 		return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такого набора нет."}
 	}
-	change := "INSERT INTO " + table + " VALUES ($1,$2) ON CONFLICT DO NOTHING"
+	change := "INSERT INTO problem_sets VALUES ($1,$2) ON CONFLICT DO NOTHING"
 	if r.Method == http.MethodDelete {
-		change = "DELETE FROM " + table + " WHERE " + field + "=$1 AND set_slug=$2"
+		change = "DELETE FROM problem_sets WHERE problem_id=$1 AND set_slug=$2"
 	}
-	if !homework {
-		if _, err := s.db.Exec(ctx, change, ownerID, slug); err != nil {
-			return err
-		}
-		w.WriteHeader(http.StatusNoContent)
-		return nil
-	}
-	version, err := readVersion(r)
-	if err != nil {
-		return err
-	}
-	// A change of the links is a change of the homework, so it needs the current version.
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, "UPDATE homework SET version=version+1,updated_at=$1 WHERE id=$2 AND version=$3", isoNow(), ownerID, version)
-		if err != nil {
-			return err
-		}
-		if err := changed(tag); err != nil {
-			return err
-		}
-		_, err = tx.Exec(ctx, change, ownerID, slug)
-		return err
-	})
-	if err != nil {
+	if _, err := s.db.Exec(ctx, change, problemID, slug); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -282,7 +220,7 @@ func (s *Server) setList(w http.ResponseWriter, r *http.Request) error {
 	return writeJSON(w, r, http.StatusOK, list)
 }
 
-// setDetails writes a learning set with the state of each problem for the student: accepted, assignable, and its active homework task.
+// setDetails writes a learning set with the library ID and accepted status of each problem.
 func (s *Server) setDetails(w http.ResponseWriter, r *http.Request, set sets.LearningSet) error {
 	ctx := r.Context()
 	var slugs []string
@@ -290,19 +228,17 @@ func (s *Server) setDetails(w http.ResponseWriter, r *http.Request, set sets.Lea
 		slugs = append(slugs, task.Slug())
 	}
 	type libraryRow struct {
-		problemID  string
-		accepted   bool
-		assignable bool
-		state      *string
+		problemID string
+		accepted  bool
 	}
 	library := map[string]libraryRow{}
-	rows, err := s.db.Query(ctx, "SELECT p.slug,p.id,"+solvedSQL+",("+assignableSQL+"),t.state FROM problems p LEFT JOIN homework_tasks t ON t.problem_id=p.id AND t.state NOT IN ('completed','cancelled') WHERE p.slug=ANY($1)", slugs)
+	rows, err := s.db.Query(ctx, "SELECT p.slug,p.id,"+solvedSQL+" FROM problems p WHERE p.slug=ANY($1)", slugs)
 	if err != nil {
 		return err
 	}
 	var slug string
 	var row libraryRow
-	if _, err := pgx.ForEachRow(rows, []any{&slug, &row.problemID, &row.accepted, &row.assignable, &row.state}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&slug, &row.problemID, &row.accepted}, func() error {
 		library[slug] = row
 		return nil
 	}); err != nil {
@@ -312,17 +248,12 @@ func (s *Server) setDetails(w http.ResponseWriter, r *http.Request, set sets.Lea
 	if err != nil {
 		return err
 	}
-	type activeTask struct {
-		State string `json:"state"`
-	}
 	type taskRow struct {
 		sets.Task
-		Slug       string      `json:"slug"`
-		Label      string      `json:"label"`
-		ProblemID  *string     `json:"problemId"`
-		Accepted   bool        `json:"accepted"`
-		Assignable bool        `json:"assignable"`
-		ActiveTask *activeTask `json:"activeTask"`
+		Slug      string  `json:"slug"`
+		Label     string  `json:"label"`
+		ProblemID *string `json:"problemId"`
+		Accepted  bool    `json:"accepted"`
 	}
 	type chapterDetails struct {
 		Number        int          `json:"number"`
@@ -355,13 +286,9 @@ func (s *Server) setDetails(w http.ResponseWriter, r *http.Request, set sets.Lea
 			}
 		}
 		for _, task := range chapter.Tasks {
-			// A problem that is not in the library can be assigned: the assignment adds it.
-			entry := taskRow{Task: task, Slug: task.Slug(), Label: task.Label(), Assignable: true}
+			entry := taskRow{Task: task, Slug: task.Slug(), Label: task.Label()}
 			if row, ok := library[entry.Slug]; ok {
-				entry.ProblemID, entry.Accepted, entry.Assignable = &row.problemID, row.accepted, row.assignable
-				if row.state != nil {
-					entry.ActiveTask = &activeTask{*row.state}
-				}
+				entry.ProblemID, entry.Accepted = &row.problemID, row.accepted
 			}
 			item.Tasks = append(item.Tasks, entry)
 		}

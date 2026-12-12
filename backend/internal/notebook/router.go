@@ -109,7 +109,7 @@ func isNotebookPath(path string) bool {
 }
 
 // notebookPage matches the paths of the web client pages. It equals NOTEBOOK_PAGE of shared/leetcode.ts.
-var notebookPage = regexp.MustCompile(`^/leetcode(?:/(?:problems|homework)(?:/[a-f0-9-]{36}(?:/review)?)?|/sets(?:/[a-z0-9-]+(?:/(?:[1-9][0-9]?|problems/[a-z0-9-]+))?)?|/quiz(?:/[a-z0-9-]+)?|/contests(?:/[a-f0-9-]{36}(?:/[1-4])?)?)?$`)
+var notebookPage = regexp.MustCompile(`^/leetcode(?:/problems(?:/[a-f0-9-]{36}(?:/review)?)?|/sets(?:/[a-z0-9-]+(?:/(?:[1-9][0-9]?|problems/[a-z0-9-]+))?)?|/quiz(?:/[a-z0-9-]+)?|/contests(?:/[a-f0-9-]{36}(?:/[1-4])?)?)?$`)
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
@@ -140,9 +140,6 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, path string) erro
 	if path == "/leetcode/api/session" {
 		return s.handleSession(w, r)
 	}
-	if path == "/leetcode/api/penalties" {
-		return s.handlePenalties(w, r)
-	}
 	if path == "/leetcode/login" {
 		if err := methods(r, http.MethodGet, http.MethodHead); err != nil {
 			return err
@@ -163,7 +160,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, path string, user
 			return &HTTPError{Status: http.StatusUnauthorized, Code: "unauthorized", Message: "Войдите, чтобы продолжить."}
 		}
 		// The first handler that knows the path answers the request.
-		for _, handle := range []func(http.ResponseWriter, *http.Request, *SessionUser) (bool, error){s.handleProblems, s.handleAttempts, s.handleHomework, s.handleReviews, s.handleSets, s.handleQuiz, s.handleJudge, s.handleTests, s.handleStatement, s.handleRuns, s.handleTutor, s.handleDictation, s.handleContests} {
+		for _, handle := range []func(http.ResponseWriter, *http.Request, *SessionUser) (bool, error){s.handleProblems, s.handleAttempts, s.handleReviews, s.handleSets, s.handleQuiz, s.handleJudge, s.handleTests, s.handleStatement, s.handleRuns, s.handleTutor, s.handleDictation, s.handleContests} {
 			if handled, err := handle(w, r, user); handled || err != nil {
 				return err
 			}

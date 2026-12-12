@@ -65,7 +65,6 @@ export function Problems({ user }: { user: SessionUser }) {
 			<label>Тема<input name="topic" maxLength={40} defaultValue={normalizeTopic(query.get('topic') ?? '')} /></label>
 			<label>Статус<select name="solved" defaultValue={query.get('solved') ?? ''}><option value="">Все задачи</option><option value="1">Принято</option><option value="0">Ещё не принято</option></select></label>
 			<label>Понимание<select name="understanding" defaultValue={query.get('understanding') ?? ''}><option value="">Любое понимание</option><option value="needs_practice">Нужно потренироваться</option><option value="with_help">Решил с подсказкой</option><option value="independent">Решил сам</option></select></label>
-			<label>Домашняя работа<select name="homework" defaultValue={query.get('homework') ?? ''}><option value="">Все задачи</option><option value="1">Есть активное задание</option><option value="0">Нет активного задания</option></select></label>
 			<label>Повторение до<input type="date" name="due" defaultValue={query.get('due') ?? ''} /></label>
 			<label>Библиотека<select name="archived" defaultValue={query.get('archived') ?? ''}><option value="">Активные задачи</option><option value="1">Задачи в архиве</option></select></label>
 		</div><div className="row"><button data-tip="Показать задачи, которые подходят под фильтры.">Применить фильтры</button><a href="/leetcode/problems">Сбросить фильтры</a></div></form>

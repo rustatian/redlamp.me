@@ -65,10 +65,10 @@ func TestRedirectWWW(t *testing.T) {
 		{
 			name:         "preserves path and query string",
 			publicOrigin: "https://redlamp.me/",
-			target:       "/leetcode/login?return=%2Fleetcode%2Fhomework",
+			target:       "/leetcode/login?return=%2Fleetcode%2Fsets",
 			host:         "www.redlamp.me",
 			wantStatus:   http.StatusFound,
-			wantLocation: "https://redlamp.me/leetcode/login?return=%2Fleetcode%2Fhomework",
+			wantLocation: "https://redlamp.me/leetcode/login?return=%2Fleetcode%2Fsets",
 		},
 		{
 			name:         "strips port and matches host case-insensitively",

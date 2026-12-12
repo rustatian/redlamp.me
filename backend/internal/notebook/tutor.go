@@ -169,7 +169,7 @@ func setNotFound() *HTTPError {
 	return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такого набора нет."}
 }
 
-// tutorContext is the text that shows the model the page of the student: the learning set with its lessons, or the problem with its statement, homework, chapter and work.
+// tutorContext is the text that shows the model the page of the student: the learning set with its lessons, or the problem with its statement, chapter and work.
 func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *string) (string, error) {
 	if kind == "set" {
 		set, ok := s.set(id)
@@ -198,35 +198,11 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 		// A problem for paid accounts has no content.
 		statement = s.leetcodeContent(ctx, problem.Slug)
 	}
-	// The active homework task of the problem.
-	var homework *struct {
-		title, instructions, state string
-		dueDate                    *string
-	}
-	var title, instructions, taskState string
-	var dueDate *string
-	err = s.db.QueryRow(ctx, "SELECT h.title,h.instructions,h.due_date::text,t.state FROM homework_tasks t JOIN homework h ON h.id=t.homework_id WHERE t.problem_id=$1 AND t.state NOT IN ('completed','cancelled') LIMIT 1", id).Scan(&title, &instructions, &dueDate, &taskState)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", err
-	}
-	if err == nil {
-		homework = &struct {
-			title, instructions, state string
-			dueDate                    *string
-		}{title, instructions, taskState, dueDate}
-	}
 	lines := []string{"Problem: ", "Topics: " + strings.Join(problem.Topics, ", "), "Summary: " + problem.Summary}
 	if problem.Number != nil {
 		lines[0] += strconv.FormatInt(*problem.Number, 10) + ". "
 	}
 	lines[0] += problem.Title + " (" + problem.Difficulty + ")"
-	if homework != nil {
-		due := "none"
-		if homework.dueDate != nil {
-			due = *homework.dueDate
-		}
-		lines = append(lines, "Homework: "+homework.title+". State: "+homework.state+". Due date: "+due+".")
-	}
 	parts := []string{clip(strings.Join(lines, "\n"), 4000)}
 	if statement != "" {
 		site := "LeetCode"
@@ -234,9 +210,6 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 			site = "Codeforces"
 		}
 		parts = append(parts, site+" statement:\n"+clip(htmlText(statement), 6000))
-	}
-	if homework != nil {
-		parts = append(parts, "Homework instructions:\n"+clip(homework.instructions, 2000))
 	}
 	if chapters := s.chaptersOf(problem.Slug); len(chapters) > 0 {
 		ref := chapters[0]

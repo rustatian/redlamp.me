@@ -22,7 +22,7 @@ const (
 	recallInsertReview  = "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,created_at) VALUES ($1,$2,'with_help','',$3,'now')"
 )
 
-// The homework slugs of test/recall.test.ts.
+// The manual recall slugs of test/recall.test.ts.
 const (
 	recallXor        = "sum-of-all-subset-xor-totals"
 	recallLetterCase = "letter-case-permutation"
@@ -141,13 +141,13 @@ func TestRecallPicks(t *testing.T) {
 	}{
 		{name: "set tasks without a library row", library: due, picks: kept},
 		{name: "set tasks with a library row", library: slices.Concat(keptRows, due), picks: kept},
-		{name: "homework slugs outside the library are skipped", library: slices.Concat(due, []recallProblem{{slug: recallXor}}), picks: slices.Concat(kept, []string{recallXor})},
-		{name: "homework problem due today leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, due: "2026-10-11"}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
-		{name: "overdue homework problem leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, due: "2026-10-01"}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
-		{name: "homework problem due tomorrow stays in the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallPhone, due: "2026-10-12"}}), picks: slices.Concat(kept, []string{recallXor, recallPhone})},
-		{name: "homework problem reviewed today leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, reviewedOn: "2026-10-11"}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
-		{name: "homework problem reviewed yesterday stays in the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallPhone, reviewedOn: "2026-10-10"}}), picks: slices.Concat(kept, []string{recallXor, recallPhone})},
-		{name: "archived homework problem leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, archived: true}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
+		{name: "manual recall slugs outside the library are skipped", library: slices.Concat(due, []recallProblem{{slug: recallXor}}), picks: slices.Concat(kept, []string{recallXor})},
+		{name: "manual recall problem due today leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, due: "2026-10-11"}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
+		{name: "overdue manual recall problem leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, due: "2026-10-01"}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
+		{name: "manual recall problem due tomorrow stays in the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallPhone, due: "2026-10-12"}}), picks: slices.Concat(kept, []string{recallXor, recallPhone})},
+		{name: "manual recall problem reviewed today leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, reviewedOn: "2026-10-11"}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
+		{name: "manual recall problem reviewed yesterday stays in the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallPhone, reviewedOn: "2026-10-10"}}), picks: slices.Concat(kept, []string{recallXor, recallPhone})},
+		{name: "archived manual recall problem leaves the pool", library: slices.Concat(due, []recallProblem{{slug: recallXor}, {slug: recallLetterCase}, {slug: recallPhone, archived: true}}), picks: slices.Concat(kept, []string{recallXor, recallLetterCase})},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -204,7 +204,7 @@ func TestRecallNormalizesTopics(t *testing.T) {
 			pool, s := recallSetup(t)
 			ids := recallAddLibrary(t, pool, slices.Concat(due, []recallProblem{{slug: tt.slug}}))
 			exec(t, pool, "UPDATE problems SET topics=$1,summary='Мои заметки',progress_version=9,understanding='with_help' WHERE slug=$2", tt.topics, tt.slug)
-			before := homeworkRow(t, pool, "SELECT * FROM problems WHERE slug=$1", tt.slug)
+			before := rowMap(t, pool, "SELECT * FROM problems WHERE slug=$1", tt.slug)
 			picks := recallPicksOf(t, pool, s, "2026-10-11")
 			index := slices.IndexFunc(picks, func(pick recallPick) bool { return pick.Slug == tt.slug })
 			if index < 0 {
@@ -219,7 +219,7 @@ func TestRecallNormalizesTopics(t *testing.T) {
 				t.Fatal(err)
 			}
 			problemsMatchBody(t, pick, map[string]any{"problemId": ids[tt.slug], "slug": tt.slug, "topics": tt.expected, "note": "Мои заметки"})
-			if after := homeworkRow(t, pool, "SELECT * FROM problems WHERE slug=$1", tt.slug); !reflect.DeepEqual(after, before) {
+			if after := rowMap(t, pool, "SELECT * FROM problems WHERE slug=$1", tt.slug); !reflect.DeepEqual(after, before) {
 				t.Errorf("problem after the picks = %v, want %v", after, before)
 			}
 		})

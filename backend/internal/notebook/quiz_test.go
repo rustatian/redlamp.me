@@ -464,65 +464,6 @@ func TestQuizTwoQuickSubmits(t *testing.T) {
 	})
 }
 
-// previous is nil for no earlier attempt.
-func TestQuizHomework(t *testing.T) {
-	tests := []struct {
-		name     string
-		state    string
-		setSlug  string
-		chapter  int
-		right    int
-		previous *int
-		status   int
-		expected string
-		version  int
-	}{
-		{name: "pass completes an assigned quiz", state: "assigned", setSlug: "permutations-and-combinations", chapter: 1, right: 8, previous: nil, status: 201, expected: "completed", version: 2},
-		{name: "pass completes a started quiz", state: "in_progress", setSlug: "permutations-and-combinations", chapter: 1, right: 7, previous: nil, status: 201, expected: "completed", version: 2},
-		{name: "failure keeps the quiz assigned", state: "assigned", setSlug: "permutations-and-combinations", chapter: 1, right: 6, previous: nil, status: 201, expected: "assigned", version: 1},
-		{name: "blocked pass keeps the quiz assigned", state: "assigned", setSlug: "permutations-and-combinations", chapter: 1, right: 8, previous: new(30), status: 429, expected: "assigned", version: 1},
-		{name: "old pass does not complete a new assignment after failure", state: "assigned", setSlug: "permutations-and-combinations", chapter: 1, right: 6, previous: new(120), status: 201, expected: "assigned", version: 1},
-		{name: "pass leaves another chapter assigned", state: "assigned", setSlug: "permutations-and-combinations", chapter: 2, right: 8, previous: nil, status: 201, expected: "assigned", version: 1},
-		{name: "pass leaves another set assigned", state: "assigned", setSlug: "two-pointers", chapter: 1, right: 8, previous: nil, status: 201, expected: "assigned", version: 1},
-		{name: "pass keeps a cancelled assignment cancelled", state: "cancelled", setSlug: "permutations-and-combinations", chapter: 1, right: 8, previous: nil, status: 201, expected: "cancelled", version: 1},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			pool, s, student := quizSetup(t)
-			parent := loginAs(t, s, "parent")
-			chapters := quizChapters(t)
-			homeworkID := decode[struct {
-				ID string `json:"id"`
-			}](t, request(t, s, "/homework", http.MethodPost, map[string]any{"title": "Quiz homework", "instructions": "", "dueDate": nil}, parent)).ID
-			if w := request(t, s, "/homework/"+homeworkID+"/content", http.MethodPost, map[string]any{"kind": "quiz", "setSlug": tt.setSlug, "chapter": tt.chapter}, parent); w.Code != http.StatusCreated {
-				t.Fatalf("add quiz: status %d, want 201; body %s", w.Code, w.Body.String())
-			}
-			exec(t, pool, "UPDATE homework_tasks SET state=$1 WHERE homework_id=$2", tt.state, homeworkID)
-			if tt.previous != nil {
-				exec(t, pool, gameInsertQuiz, newID(), quizSlug, 8, 8, true, quizAgo(*tt.previous))
-			}
-			before := time.Now().UTC().Format(quizTime)
-			if w := quizSubmitDeck(t, s, 1, chapters[0].Cards, quizAnswers(chapters, 1, tt.right), student); w.Code != tt.status {
-				t.Errorf("status = %d, want %d; body %s", w.Code, tt.status, w.Body.String())
-			}
-			tasks := homeworkTasks(t, s, homeworkID, student)
-			if len(tasks) != 1 {
-				t.Fatalf("tasks = %v, want 1 task", tasks)
-			}
-			problemsMatchBody(t, tasks[0], map[string]any{"state": tt.expected, "version": tt.version})
-			completedAt, ok := tasks[0]["completedAt"]
-			if tt.expected == "completed" {
-				text, _ := completedAt.(string)
-				if after := time.Now().UTC().Format(quizTime); text < before || text > after {
-					t.Errorf("completedAt = %v, want a time from %s to %s", completedAt, before, after)
-				}
-			} else if !ok || completedAt != nil {
-				t.Errorf("completedAt = %v, want null", completedAt)
-			}
-		})
-	}
-}
-
 // minutes is nil for no attempt.
 func TestQuizRound(t *testing.T) {
 	tests := []struct {

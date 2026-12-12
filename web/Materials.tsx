@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import type { ChapterRef, Homework, LearningSet, LearningSetSummary, SessionUser } from '../shared/leetcode';
+import type { ChapterRef, LearningSet, LearningSetSummary, SessionUser } from '../shared/leetcode';
 import { api, message } from './api';
 import { useResource } from './useResource';
 
 type Links = { chapters: ChapterRef[]; sets: Pick<LearningSet, 'slug' | 'title'>[] };
 
-export function Materials({ problemId, homework, user, changed }: { problemId?: string; homework?: Homework; user: SessionUser; changed?: () => void }) {
-	const path = homework ? `/homework/${homework.id}` : `/problems/${problemId}`;
+export function Materials({ problemId, user }: { problemId: string; user: SessionUser }) {
+	const path = `/problems/${problemId}`;
 	const links = useResource<Links>(`${path}/sets`), chapters = links.data?.chapters;
 	const editable = user.role === 'parent';
 	const sets = useResource<LearningSetSummary[]>(editable ? '/sets' : null);
 	const [error, setError] = useState(''), [busy, setBusy] = useState(false);
 	async function change(slug: string, method: string) {
 		setBusy(true); setError('');
-		try { await api(`${path}/sets/${slug}`, { method, body: JSON.stringify(homework ? { version: homework.version } : {}) }); links.reload(); changed?.(); }
+		try { await api(`${path}/sets/${slug}`, { method }); links.reload(); }
 		catch (error) { setError(message(error)); } finally { setBusy(false); }
 	}
 	const options = sets.data?.filter(s => !links.data?.sets.some(link => link.slug === s.slug)) ?? [];
