@@ -211,6 +211,8 @@ func TestTutorAnswerStream(t *testing.T) {
 			wantEvents: []any{map[string]any{"delta": "Hi "}, tutorUnavailableEvent}, wantRows: []map[string]any{}},
 		{name: "rate limit in the stream", steps: []any{tutorOpen + tutorRateLimit},
 			wantEvents: []any{tutorUsageLimitEvent}, wantRows: []map[string]any{}},
+		{name: "empty answer with stop", steps: []any{tutorOpen + tutorEnd},
+			wantEvents: []any{tutorInterruptedEvent}, wantRows: []map[string]any{}},
 	}
 	content := goldenSets(t)
 	for _, tt := range tests {
@@ -347,6 +349,96 @@ func TestTutorThinkingEvents(t *testing.T) {
 			}
 		})
 	}
+}
+
+type tutorHeaderCounter struct {
+	*httptest.ResponseRecorder
+	writeHeaders int
+	onWrite      func()
+}
+
+func (c *tutorHeaderCounter) WriteHeader(code int) {
+	c.writeHeaders++
+	c.ResponseRecorder.WriteHeader(code)
+}
+
+func (c *tutorHeaderCounter) Write(b []byte) (int, error) {
+	if c.onWrite != nil {
+		c.onWrite()
+	}
+	return c.ResponseRecorder.Write(b)
+}
+
+func TestTutorWriteHeaderOnceOnEarlyThinking(t *testing.T) {
+	pool := database(t)
+	firstThinking := make(chan struct{})
+	var once sync.Once
+	counter := &tutorHeaderCounter{
+		ResponseRecorder: httptest.NewRecorder(),
+		onWrite: func() {
+			once.Do(func() { close(firstThinking) })
+		},
+	}
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-firstThinking:
+		case <-r.Context().Done():
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, tutorOpen)
+		_ = http.NewResponseController(w).Flush()
+		_, _ = io.WriteString(w, tutorText("Hi")+tutorEnd)
+		_ = http.NewResponseController(w).Flush()
+	}))
+	t.Cleanup(upstream.Close)
+
+	client, err := genai.NewClient(t.Context(), &genai.ClientConfig{
+		Backend:     genai.BackendVertexAI,
+		Project:     "test-project",
+		Location:    "eu",
+		HTTPClient:  upstream.Client(),
+		HTTPOptions: genai.HTTPOptions{BaseURL: upstream.URL},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(Config{DB: pool, Sets: goldenSets(t), PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: &fakeLeetCode{}, Tutor: client})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.thinkingEvery = 10 * time.Millisecond
+
+	body, err := json.Marshal(tutorSend(map[string]any{"quote": "Each circle is one call"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodPost, serviceURL+"/leetcode/api/tutor/messages", strings.NewReader(string(body)))
+	r.Header.Set("Origin", publicOrigin)
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Cookie", loginAs(t, s, "student"))
+	s.ServeHTTP(counter, r)
+
+	if counter.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", counter.Code, counter.Body.String())
+	}
+	if counter.writeHeaders != 1 {
+		t.Errorf("WriteHeader calls = %d, want 1", counter.writeHeaders)
+	}
+	events := tutorEvents(t, counter.ResponseRecorder)
+	if len(events) == 0 || !reflect.DeepEqual(events[0], map[string]any{"thinking": true}) {
+		t.Fatalf("events = %v, want thinking event first", events)
+	}
+	rest := slices.DeleteFunc(events, func(event any) bool {
+		return reflect.DeepEqual(event, map[string]any{"thinking": true})
+	})
+	wantRest := []any{map[string]any{"delta": "Hi"}, map[string]any{"done": true}}
+	if !reflect.DeepEqual(rest, wantRest) {
+		t.Errorf("events without thinking = %v, want %v", rest, wantRest)
+	}
+	reviewsEqualJSON(t, tutorStored(t, pool), tutorTurn("Hi"))
 }
 
 // tutorClosedBrowser is a response of a browser that closed the connection: each write fails.

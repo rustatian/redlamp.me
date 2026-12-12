@@ -2,6 +2,7 @@
 package db
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -14,11 +15,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Config selects a Cloud SQL instance connection name, IAM database user, and database name.
+// defaultMaxConns caps per-instance Cloud SQL connections so 5 Cloud Run instances fit inside db-f1-micro max_connections (25).
+const defaultMaxConns int32 = 3
+
+// Config selects a Cloud SQL instance connection name, IAM database user, database name, and optional pool limit.
 type Config struct {
 	Instance string
 	User     string
 	Database string
+	MaxConns int32
+}
+
+func (c Config) validate() error {
+	if c.Instance == "" || c.User == "" || c.Database == "" {
+		return errors.New("cloud sql instance, user, and database must all be set")
+	}
+	return nil
 }
 
 // Pool wraps pgxpool.Pool together with an optional Cloud SQL connector dialer.
@@ -43,8 +55,8 @@ func (p *Pool) Close() error {
 
 // Open returns a pool authenticated via Cloud SQL IAM over Private IP.
 func Open(ctx context.Context, cfg Config) (*Pool, error) {
-	if cfg.Instance == "" || cfg.User == "" || cfg.Database == "" {
-		return nil, errors.New("cloud sql instance, user, and database must all be set")
+	if err := cfg.validate(); err != nil {
+		return nil, err
 	}
 	dialer, err := cloudsqlconn.NewDialer(
 		ctx,
@@ -90,14 +102,15 @@ func OpenURL(ctx context.Context, url string) (*Pool, error) {
 }
 
 func poolConfig(cfg Config, dial func(ctx context.Context, network, addr string) (net.Conn, error)) (*pgxpool.Config, error) {
-	if cfg.Instance == "" || cfg.User == "" || cfg.Database == "" {
-		return nil, errors.New("cloud sql instance, user, and database must all be set")
+	if err := cfg.validate(); err != nil {
+		return nil, err
 	}
 	// The Cloud SQL connector wraps TCP in TLS 1.3 and handles server verification, so driver TLS is disabled.
 	pc, err := pgxpool.ParseConfig("sslmode=disable")
 	if err != nil {
 		return nil, err
 	}
+	pc.MaxConns = cmp.Or(cfg.MaxConns, defaultMaxConns)
 	pc.ConnConfig.User = cfg.User
 	pc.ConnConfig.Database = cfg.Database
 	pc.ConnConfig.Host = "localhost"

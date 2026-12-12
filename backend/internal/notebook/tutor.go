@@ -380,6 +380,9 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 	if asked && (evaluate != true || kind != "problem") {
 		return invalid("Проверьте поля запроса.")
 	}
+	if s.tutor == nil {
+		return tutorSetup()
+	}
 	at := isoNow()
 	block, err := s.tutorContext(r.Context(), kind, id, quote)
 	if err != nil {
@@ -388,9 +391,6 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 	messages, err := s.tutorHistory(r.Context(), kind, id)
 	if err != nil {
 		return err
-	}
-	if s.tutor == nil {
-		return tutorSetup()
 	}
 	system := tutorPrompt
 	if asked {
@@ -457,6 +457,9 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 
 	started, open := false, true
 	start := func() {
+		if started {
+			return
+		}
 		w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		_ = http.NewResponseController(w).Flush()
@@ -467,11 +470,11 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 		if !started {
 			start()
 		}
-		// An event always encodes.
-		data, _ := stringify(event)
 		if !open {
 			return
 		}
+		// An event always encodes.
+		data, _ := stringify(event)
 		if _, err := w.Write([]byte("data: " + string(data) + "\n\n")); err != nil {
 			open = false
 			return
@@ -502,7 +505,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 	var failure *HTTPError
 	upstream, isAPI := errors.AsType[genai.APIError](answer.err)
 	switch {
-	case answer.err == nil && answer.finish == genai.FinishReasonStop && answer.blocked == "":
+	case answer.err == nil && answer.finish == genai.FinishReasonStop && answer.blocked == "" && strings.TrimSpace(answer.text) != "":
 		// A turn is the question and its complete answer.
 		err := s.tx(ctx, func(tx pgx.Tx) error {
 			const insert = "INSERT INTO tutor_messages (id,context_kind,context_ref,author,body,quote,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)"
@@ -523,10 +526,10 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request) error {
 	case answer.blocked != "" || isTutorRefusal(answer.finish):
 		failure = &HTTPError{Status: http.StatusBadGateway, Code: "ai_refused", Message: "ИИ-репетитор не может ответить на это сообщение. Измените вопрос и отправьте его снова."}
 	default:
-		// The stream ended before the end of the message, or the answer reached the token limit.
+		// The stream ended before the end of the message, returned empty text, or reached the token limit.
 		failure = tutorInterrupted()
 	}
-	slog.Error("tutor answer failed", "code", failure.Code, "finish", answer.finish, "blocked", answer.blocked, "status", upstream.Status)
+	slog.Error("tutor answer failed", "code", failure.Code, "finish", answer.finish, "blocked", answer.blocked, "status", upstream.Status, "httpStatus", upstream.Code, "err", answer.err)
 	if !started {
 		return failure
 	}

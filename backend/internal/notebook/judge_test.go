@@ -64,7 +64,11 @@ func TestJudgeVerdict(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reviewsEqualJSON(t, judge(judgeDouble, sets.TestSpec{Mode: "stdio"}, tt.inputs, tt.outputs), tt.want)
+			got, err := judge(judgeDouble, sets.TestSpec{Mode: "stdio"}, tt.inputs, tt.outputs)
+			if err != nil {
+				t.Fatalf("judge: %v", err)
+			}
+			reviewsEqualJSON(t, got, tt.want)
 		})
 	}
 }
@@ -72,7 +76,44 @@ func TestJudgeVerdict(t *testing.T) {
 func TestJudgeHiddenAnswerAboveOwnTestLimit(t *testing.T) {
 	answer := strings.Repeat("x", 100_001)
 	reference := sets.Reference{Stdio: func(string) string { return answer }}
-	reviewsEqualJSON(t, judge(reference, sets.TestSpec{Mode: "stdio"}, []string{"1"}, []judgeOutput{{Value: &answer}}), map[string]any{"verdict": "accepted", "failed": nil})
+	got, err := judge(reference, sets.TestSpec{Mode: "stdio"}, []string{"1"}, []judgeOutput{{Value: &answer}})
+	if err != nil {
+		t.Fatalf("judge: %v", err)
+	}
+	reviewsEqualJSON(t, got, map[string]any{"verdict": "accepted", "failed": nil})
+}
+
+func TestJudgeReferencePanic(t *testing.T) {
+	tests := []struct {
+		name      string
+		reference sets.Reference
+		spec      sets.TestSpec
+		input     string
+	}{
+		{
+			name:      "panicking stdio reference returns error",
+			reference: sets.Reference{Stdio: func(string) string { panic("unexpected stdio failure") }},
+			spec:      sets.TestSpec{Mode: "stdio"},
+			input:     "1",
+		},
+		{
+			name:      "panicking call reference returns error",
+			reference: sets.Reference{Arity: 1, Call: func([]any) any { panic("unexpected call failure") }},
+			spec:      sets.TestSpec{Mode: "call"},
+			input:     "[1]",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := judge(tt.reference, tt.spec, []string{tt.input}, []judgeOutput{{Value: new("1")}})
+			if err == nil {
+				t.Fatalf("judge returned (%+v, nil), want non-nil error", got)
+			}
+			if !strings.Contains(err.Error(), "reference solution failed") {
+				t.Errorf("error = %q, want reference solution failure message", err)
+			}
+		})
+	}
 }
 
 // The fake references check their arguments the way the set references check the statement constraints.

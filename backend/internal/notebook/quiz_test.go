@@ -605,3 +605,69 @@ func TestQuizDecks(t *testing.T) {
 	}
 	reviewsEqualJSON(t, decode[any](t, request(t, s, "/quiz", http.MethodGet, nil, student)), want)
 }
+
+func TestQuizDecksBestAttempt(t *testing.T) {
+	type attemptSeed struct {
+		correct int
+		total   int
+		passed  bool
+		agoMin  int
+	}
+	tests := []struct {
+		name      string
+		attempts  []attemptSeed
+		wantBest  int64
+		wantTotal int64
+	}{
+		{
+			name: "equal correct picks higher percentage instead of mixing larger old total",
+			attempts: []attemptSeed{
+				{correct: 7, total: 8, passed: true, agoMin: 180},
+				{correct: 7, total: 7, passed: true, agoMin: 90},
+			},
+			wantBest:  7,
+			wantTotal: 7,
+		},
+		{
+			name: "higher correct keeps its own smaller total",
+			attempts: []attemptSeed{
+				{correct: 7, total: 9, passed: true, agoMin: 180},
+				{correct: 8, total: 8, passed: true, agoMin: 90},
+			},
+			wantBest:  8,
+			wantTotal: 8,
+		},
+		{
+			name: "failed newer attempt with larger total does not affect passed total",
+			attempts: []attemptSeed{
+				{correct: 6, total: 7, passed: true, agoMin: 180},
+				{correct: 5, total: 8, passed: false, agoMin: 90},
+			},
+			wantBest:  6,
+			wantTotal: 7,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pool, s, student := quizSetup(t)
+			for _, a := range tt.attempts {
+				exec(t, pool, gameInsertQuiz, newID(), quizSlug, a.correct, a.total, a.passed, quizAgo(a.agoMin))
+			}
+			decks := decode[[]struct {
+				Slug      string `json:"slug"`
+				Best      *int64 `json:"best"`
+				BestTotal *int64 `json:"bestTotal"`
+			}](t, request(t, s, "/quiz", http.MethodGet, nil, student))
+			for _, d := range decks {
+				if d.Slug != quizSlug {
+					continue
+				}
+				if d.Best == nil || d.BestTotal == nil || *d.Best != tt.wantBest || *d.BestTotal != tt.wantTotal {
+					t.Fatalf("deck %s best = (%v, %v), want (%d, %d)", quizSlug, d.Best, d.BestTotal, tt.wantBest, tt.wantTotal)
+				}
+				return
+			}
+			t.Fatalf("deck %s not found in /quiz response", quizSlug)
+		})
+	}
+}

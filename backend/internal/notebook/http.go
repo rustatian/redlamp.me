@@ -2,6 +2,7 @@ package notebook
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -219,8 +220,15 @@ func send(w http.ResponseWriter, r *http.Request, status int, body []byte) {
 	}
 }
 
+// statusClientClosed is the non-standard 499 status for requests canceled by the client.
+const statusClientClosed = 499
+
 // writeError writes err as the error JSON of the notebook. An error that is not an HTTPError is logged and gives 503.
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+		w.WriteHeader(statusClientClosed)
+		return
+	}
 	failure, ok := errors.AsType[*HTTPError](err)
 	if !ok {
 		slog.Error("notebook request failed", "method", r.Method, "path", r.URL.Path, "err", err)

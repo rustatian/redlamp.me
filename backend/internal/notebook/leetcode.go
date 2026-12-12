@@ -21,8 +21,11 @@ type LeetCode interface {
 
 // GraphQL is the LeetCode client for the GraphQL endpoint at URL, for example https://leetcode.com/graphql.
 type GraphQL struct {
-	URL string
+	URL    string
+	Client *http.Client
 }
+
+var leetcodeHTTPClient = &http.Client{}
 
 // Question asks for one question and waits at most 5 seconds.
 func (g GraphQL) Question(ctx context.Context, titleSlug, fields string) (json.RawMessage, error) {
@@ -41,7 +44,11 @@ func (g GraphQL) Question(ctx context.Context, titleSlug, fields string) (json.R
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Referer", "https://leetcode.com/problems/"+titleSlug+"/")
-	response, err := http.DefaultClient.Do(request)
+	client := g.Client
+	if client == nil {
+		client = leetcodeHTTPClient
+	}
+	response, err := client.Do(request)
 	if err != nil {
 		return nil, err
 	}

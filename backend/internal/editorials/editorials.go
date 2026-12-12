@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"strings"
 
@@ -62,6 +64,10 @@ func load(fsys fs.FS) (map[string]Editorial, error) {
 		var figures []sets.Figure
 		if err := decoder.Decode(&figures); err != nil {
 			return nil, fmt.Errorf("editorial %s.json: %w", slug, err)
+		}
+		var extra any
+		if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+			return nil, fmt.Errorf("editorial %s.json: trailing data after JSON value", slug)
 		}
 		all[slug] = Editorial{HTML: string(html), Figures: figures}
 	}

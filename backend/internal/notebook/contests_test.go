@@ -625,6 +625,18 @@ func TestContestSubmission(t *testing.T) {
 			wantSubmissions: 1,
 		},
 		{name: "check of a solved problem", contests: active(solved), role: "student", method: http.MethodPost, path: "/problems/1/check", wantStatus: http.StatusConflict, wantCode: "solved", wantSubmissions: 1},
+		{
+			name:            "code save on a solved problem",
+			contests:        active(solved),
+			role:            "student",
+			method:          http.MethodPut,
+			path:            "/problems/1/code",
+			body:            map[string]any{"code": "print(2)"},
+			wantStatus:      http.StatusConflict,
+			wantCode:        "solved",
+			wantView:        map[string]any{"code": "", "solved": true},
+			wantSubmissions: 1,
+		},
 		{name: "parent submission", contests: active(easy), role: "parent", method: http.MethodPost, path: "/problems/1/submissions", body: submit("print(1)", right...), wantStatus: http.StatusForbidden, wantCode: "forbidden"},
 		{name: "wrong number of outputs", contests: active(easy), role: "student", method: http.MethodPost, path: "/problems/1/submissions", body: submit("print(1)", right[0]), wantStatus: http.StatusBadRequest, wantCode: "invalid_input"},
 		{

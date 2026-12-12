@@ -90,7 +90,21 @@ func (s *Server) quizDecks(ctx context.Context, q querier) ([]quizDeck, error) {
 		best, bestTotal *int64
 	}
 	states := map[string]state{}
-	rows, err := q.Query(ctx, "SELECT deck,max(created_at),max(CASE WHEN passed THEN correct END),max(CASE WHEN passed THEN total END) FROM quiz_attempts GROUP BY deck")
+	rows, err := q.Query(ctx, `
+		WITH latest AS (
+			SELECT deck, max(created_at) AS last
+			FROM quiz_attempts
+			GROUP BY deck
+		),
+		best AS (
+			SELECT DISTINCT ON (deck) deck, correct, total
+			FROM quiz_attempts
+			WHERE passed
+			ORDER BY deck, correct DESC, (correct::double precision / total) DESC, created_at DESC
+		)
+		SELECT l.deck, l.last, b.correct, b.total
+		FROM latest l
+		LEFT JOIN best b ON b.deck = l.deck`)
 	if err != nil {
 		return nil, err
 	}

@@ -251,12 +251,12 @@ func parseAddr(value string) (netip.Addr, bool) {
 }
 
 const (
-	loginAttempts = 10
-	loginPeriod   = 60
+	loginAttempts   = 10
+	loginPeriod     = 60
+	maxLoginWindows = 4096
 )
 
-// limiter counts the sign-in attempts of each source address in periods of 60 seconds.
-// shortcut: the count is in the memory of one function instance, so the limit applies for each instance. Move the count to a database table if the function cannot reserve concurrency.
+// limiter counts sign-in attempts per source address in 60-second windows in instance memory.
 type limiter struct {
 	mu      sync.Mutex
 	windows map[string]window
@@ -269,6 +269,22 @@ type window struct {
 	count int
 }
 
+// sweep rebuilds l.windows with only unexpired entries so Go frees grown map buckets after bursts.
+func (l *limiter) sweep(seconds int64) {
+	if len(l.windows) == 0 {
+		l.swept = seconds
+		return
+	}
+	active := map[string]window{}
+	for source, w := range l.windows {
+		if seconds-w.start < loginPeriod {
+			active[source] = w
+		}
+	}
+	l.windows = active
+	l.swept = seconds
+}
+
 // allow counts one attempt of key at the time now. It returns false above 10 attempts in the period.
 func (l *limiter) allow(key string, now time.Time) bool {
 	l.mu.Lock()
@@ -278,14 +294,15 @@ func (l *limiter) allow(key string, now time.Time) bool {
 		l.windows = map[string]window{}
 	}
 	if seconds-l.swept >= loginPeriod {
-		for source, w := range l.windows {
-			if seconds-w.start >= loginPeriod {
-				delete(l.windows, source)
-			}
-		}
-		l.swept = seconds
+		l.sweep(seconds)
 	}
 	w, ok := l.windows[key]
+	if !ok && len(l.windows) >= maxLoginWindows {
+		l.sweep(seconds)
+		if len(l.windows) >= maxLoginWindows {
+			return false
+		}
+	}
 	if !ok || seconds-w.start >= loginPeriod {
 		w = window{start: seconds}
 	}

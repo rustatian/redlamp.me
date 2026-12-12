@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -19,6 +20,7 @@ import (
 type fakeTranscriber struct {
 	text  string
 	err   error
+	fn    func(context.Context) (string, error)
 	calls []dictationCall
 }
 
@@ -27,8 +29,11 @@ type dictationCall struct {
 	audio    []byte
 }
 
-func (f *fakeTranscriber) Transcribe(_ context.Context, mimeType string, audio []byte) (string, error) {
+func (f *fakeTranscriber) Transcribe(ctx context.Context, mimeType string, audio []byte) (string, error) {
 	f.calls = append(f.calls, dictationCall{mimeType: mimeType, audio: audio})
+	if f.fn != nil {
+		return f.fn(ctx)
+	}
 	return f.text, f.err
 }
 
@@ -130,6 +135,58 @@ func TestDictationReportsAFailedTranscription(t *testing.T) {
 				t.Errorf("status = %d, want 503", w.Code)
 			}
 			reviewsEqualJSON(t, decode[any](t, w), want)
+		})
+	}
+}
+
+func TestDictationCancellation(t *testing.T) {
+	var logBuf bytes.Buffer
+	prevLogger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelError})))
+	t.Cleanup(func() { slog.SetDefault(prevLogger) })
+
+	tests := []struct {
+		name         string
+		cancelClient bool
+		wantStatus   int
+		wantErrorLog bool
+	}{
+		{name: "client cancels request mid-transcribe returns 499 without error log", cancelClient: true, wantStatus: statusClientClosed, wantErrorLog: false},
+		{name: "upstream context.Canceled without client cancel returns 503 and logs error", cancelClient: false, wantStatus: http.StatusServiceUnavailable, wantErrorLog: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			logBuf.Reset()
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			speech := &fakeTranscriber{
+				fn: func(reqCtx context.Context) (string, error) {
+					if tt.cancelClient {
+						cancel()
+						<-reqCtx.Done()
+						return "", reqCtx.Err()
+					}
+					return "", context.Canceled
+				},
+			}
+			s := dictationServer(t, speech)
+			r := httptest.NewRequestWithContext(ctx, http.MethodPost, serviceURL+"/leetcode/api/dictation", bytes.NewReader([]byte{0x1a, 0x45, 0xdf, 0xa3}))
+			r.Header.Set("Origin", publicOrigin)
+			r.Header.Set("Content-Type", "audio/webm")
+			r.Header.Set("Cookie", loginAs(t, s, "student"))
+			w := httptest.NewRecorder()
+			s.ServeHTTP(w, r)
+
+			if w.Code != tt.wantStatus {
+				t.Errorf("status = %d, want %d; body %s", w.Code, tt.wantStatus, w.Body.String())
+			}
+			if tt.wantStatus == statusClientClosed && w.Body.Len() != 0 {
+				t.Errorf("body = %q, want empty body for 499", w.Body.String())
+			}
+			if gotLog := logBuf.Len() > 0; gotLog != tt.wantErrorLog {
+				t.Errorf("logged error = %v (%q), want %v", gotLog, logBuf.String(), tt.wantErrorLog)
+			}
 		})
 	}
 }
