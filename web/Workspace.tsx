@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { hasWork, type Approach, type Attempt, type AttemptSummary, type ChapterRef, type DraftValue, type Editorial, type Feedback, type Figure, type HomeworkTask, type Judgement, type Page, type Problem, type ProblemTests, type SessionUser, type TestRun } from '../shared/leetcode';
+import { hasWork, type Approach, type Attempt, type AttemptSummary, type ChapterRef, type DraftValue, type Editorial, type Figure, type Judgement, type Page, type Problem, type ProblemTests, type SessionUser, type TestRun } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { useResource } from './useResource';
 import { useDraft, type LeaveGuard, type RegisterGuard } from './useDraft';
 import { difficultyLabels, ProblemForm } from './Problems';
-import { homeworkLabels } from './Homework';
 import { Materials } from './Materials';
 import { EditorialPanel, Lesson } from './Sets';
 import { CodeField } from './Code';
@@ -53,24 +52,23 @@ export function AttemptContent({ value, change, locked, chapter, problemId, test
 	return <div className="stack"><Panes left={chapter ?? notes} right={code} />{chapter && notes}</div>;
 }
 
-export function DraftEditor({ initial, user, registerGuard, saved, task, chapter, onCode, notice }: { initial: Attempt; user: SessionUser; registerGuard: RegisterGuard; saved: (attempt: Attempt, action?: 'save' | 'submit' | 'judge') => Promise<void>; task?: HomeworkTask; chapter?: ReactNode; onCode: (code: string) => void; notice?: ReactNode }) {
+export function DraftEditor({ initial, user, registerGuard, saved, chapter, onCode, notice }: { initial: Attempt; user: SessionUser; registerGuard: RegisterGuard; saved: (attempt: Attempt, action?: 'save' | 'judge') => Promise<void>; chapter?: ReactNode; onCode: (code: string) => void; notice?: ReactNode }) {
 	const draft = useDraft(initial, user), code = draft.value.document.approaches[0].code;
 	useEffect(() => onCode(code), [code]);
 	const tests = useResource<ProblemTests>(`/problems/${initial.problemId}/tests`);
 	const runs = useResource<TestRun[]>(`/problems/${initial.problemId}/runs?attemptId=${initial.id}`);
 	const [busy, setBusy] = useState(false), [error, setError] = useState(''), [progress, setProgress] = useState(''), [judgement, setJudgement] = useState<Judgement | null>(null), [practice, setPractice] = useState('');
 	const editable = user.role === 'student' && initial.state === 'draft';
-	const submittable = editable && task && ['assigned', 'in_progress', 'changes_requested'].includes(task.state);
 	useEffect(() => { registerGuard(draft); return () => registerGuard(null); }, [draft.flush]);
 	async function useServerCopy() { const server = await draft.reload(); if (server) await saved(server); }
-	// The server saves the attempt as accepted. An active homework task goes to the parent for review.
+	// The server saves the attempt as accepted.
 	async function solve() {
 		setBusy(true); setError('');
 		try {
 			const persisted = await draft.flush();
 			// The server does not know the starter code, so the editor refuses it with the message of the server.
 			if (persisted && !hasWork(persisted.document, tests.data?.skeleton)) setError('Добавьте объяснение, заметки или код перед отправкой.');
-			else if (persisted) await saved(await api<Attempt>(`/problems/${initial.problemId}/solved`, { method: 'POST', body: JSON.stringify({ attemptId: persisted.id }) }), submittable ? 'submit' : 'save');
+			else if (persisted) await saved(await api<Attempt>(`/problems/${initial.problemId}/solved`, { method: 'POST', body: JSON.stringify({ attemptId: persisted.id }) }), 'save');
 		} catch (error) { setError(message(error)); } finally { setBusy(false); }
 	}
 	async function repeat() {
@@ -92,7 +90,7 @@ export function DraftEditor({ initial, user, registerGuard, saved, task, chapter
 	// The starter code waits for the recovery choice, so it does not replace the recovery copy in the session storage.
 	const skeleton = draft.recovery ? undefined : tests.data?.skeleton;
 	// The tip of a button shows below it, so a result line is beside its button and the failed test is above the button.
-	const finish = editable && tests.data && (tests.data.source === 'set' ? <button type="button" className="primary" onClick={() => void send()} data-tip="Проверить решение на тестах, которые сайт не показывает. Если всё верно, задача засчитывается.">Отправить</button> : <button type="button" className="primary" onClick={() => void solve()} data-tip={submittable ? 'Засчитать задачу и отправить задание родителю на проверку.' : 'Засчитать задачу как решённую.'}>Решено</button>);
+	const finish = editable && tests.data && (tests.data.source === 'set' ? <button type="button" className="primary" onClick={() => void send()} data-tip="Проверить решение на тестах, которые сайт не показывает. Если всё верно, задача засчитывается.">Отправить</button> : <button type="button" className="primary" onClick={() => void solve()} data-tip="Засчитать задачу как решённую.">Решено</button>);
 	const status = progress || (judgement ? '' : notice);
 	// A disabled fieldset does not lock the code editor, which is not a form control.
 	const locked = busy || Boolean(draft.recovery);
@@ -109,22 +107,18 @@ export function DraftEditor({ initial, user, registerGuard, saved, task, chapter
 	</div>;
 }
 
-// The window of a problem. The newest task of the problem shows its homework and its review state.
+// The window of a problem.
 export function Workspace({ problemId: id, user, registerGuard }: { problemId: string; user: SessionUser; registerGuard: RegisterGuard }) {
 	const student = user.role === 'student';
 	const problem = useResource<Problem>(`/problems/${id}`);
 	const attempts = useResource<Page<AttemptSummary>>(`/problems/${id}/attempts`);
-	const tasks = useResource<Page<HomeworkTask>>(`/tasks?problemId=${id}`), task = tasks.data?.items[0];
-	// The first page also records the read marker of the unread dot.
-	const reviews = useResource<Page<Feedback>>(task ? `/problems/${id}/feedback` : null, task?.version);
 	const chapter = useResource<{ chapters: ChapterRef[] }>(`/problems/${id}/sets`).data?.chapters[0];
 	const lesson = useResource<{ html: string; figures: Figure[] }>(chapter ? `/sets/${chapter.set}/lesson/${chapter.number}` : null);
 	const statement = useResource<{ html: string | null; text: string | null; editorial: Editorial | null }>(`/problems/${id}/statement`).data;
-	// Parent review shows the submitted attempt. Completed tasks show the newest notes.
 	const [work, setWork] = useState<string>(), latest = attempts.data?.items[0];
-	const parentAttemptId = tasks.data && (task?.state === 'submitted' ? task.submissionAttemptId : latest?.id), attemptId = student ? work : parentAttemptId;
+	const attemptId = student ? work : latest?.id;
 	const current = useResource<Attempt>(attemptId ? `/problems/${id}/attempts/${attemptId}` : null);
-	const [editing, setEditing] = useState(false), [code, setCode] = useState(''), [feedback, setFeedback] = useState(''), [notice, setNotice] = useState<ReactNode>(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+	const [editing, setEditing] = useState(false), [code, setCode] = useState(''), [notice, setNotice] = useState<ReactNode>(''), [error, setError] = useState('');
 	const guard = useRef<LeaveGuard | null>(null), article = useRef<HTMLElement>(null), statementRoot = useRef<HTMLElement>(null);
 	const register = useCallback<RegisterGuard>(value => { guard.current = value; registerGuard(value); }, [registerGuard]);
 	// The new attempt shows at once, so the page does not get shorter and keeps its scroll position.
@@ -132,21 +126,14 @@ export function Workspace({ problemId: id, user, registerGuard }: { problemId: s
 		try { const attempt = await api<Attempt>(`/problems/${id}/attempts`, { method: 'POST', body: JSON.stringify(copyAttemptId ? { copyAttemptId } : {}) }); current.setData(attempt, `/problems/${id}/attempts/${attempt.id}`); setWork(attempt.id); }
 		catch (error) { if (error instanceof ApiError && error.fields?.attemptId) setWork(error.fields.attemptId); else setError(message(error)); }
 	}
-	// Opening an assigned task starts it. A failed start keeps the task assigned, and the submit still works.
-	useEffect(() => { if (student && task?.state === 'assigned') void api(`/tasks/${task.id}/start`, { method: 'POST', body: JSON.stringify({ version: task.version }) }).then(tasks.reload, tasks.reload); }, [task?.state]);
 	// The student works in the draft, else in a new draft that copies the newest saved attempt, else in a new empty draft.
 	const ready = student && !work && Boolean(attempts.data);
 	useEffect(() => { if (ready) { if (latest?.state === 'draft') setWork(latest.id); else void open(latest?.id); } }, [ready]);
-	async function saved(attempt: Attempt, action?: 'save' | 'submit' | 'judge') {
-		problem.reload(); tasks.reload();
-		if (action === 'submit' || attempt.state === 'draft') return current.setData(attempt);
+	async function saved(attempt: Attempt, action?: 'save' | 'judge') {
+		problem.reload();
+		if (attempt.state === 'draft') return current.setData(attempt);
 		await open(attempt.id);
 		if (action) setNotice(action === 'judge' ? <span className="tag good">Принято</span> : 'Попытка сохранена.');
-	}
-	async function act(name: string, extra: Record<string, unknown> = {}) {
-		setBusy(true); setError('');
-		try { await api(`/tasks/${task!.id}/${name}`, { method: 'POST', body: JSON.stringify({ version: task!.version, ...extra }) }); tasks.reload(); }
-		catch (error) { setError(message(error)); } finally { setBusy(false); }
 	}
 	async function archive() {
 		if (guard.current && !(await guard.current.flush())) return;
@@ -160,20 +147,16 @@ export function Workspace({ problemId: id, user, registerGuard }: { problemId: s
 	}
 	const record = problem.data;
 	if (!record) return <p role="status">{problem.error || 'Открываем задачу...'}</p>;
-	const review = reviews.data?.items.find(f => f.taskId === task?.id && f.kind !== 'reply'), active = task && !['completed', 'cancelled'].includes(task.state);
 	const chapterPane = chapter && lesson.data && <section className="stack"><h2><a href={`/leetcode/sets/${chapter.set}/${chapter.number}`}>Глава {chapter.number}. {chapter.title}</a></h2><Lesson html={lesson.data.html} figures={lesson.data.figures} ref={article} /></section>;
 	return <div className="stack">
-		<div className="heading"><div>{task && <p className="small"><a href={`/leetcode/homework/${task.homeworkId}`}>{task.homeworkTitle}</a></p>}<h1>{record.title}</h1><div className="tags"><span className={`tag ${record.difficulty}`}>{difficultyLabels[record.difficulty]}</span>{task && <><span className="tag">{homeworkLabels[task.state]}</span><span className="small">{task.dueDate ? `Срок: ${task.dueDate}` : 'Без срока'}</span></>}{record.topics.map(topic => <span className="tag" key={topic}>{topic}</span>)}{record.archivedAt && <span className="tag">В архиве</span>}</div></div>
-			<div className="row"><a href={record.url} target="_blank" rel="noopener noreferrer">{record.slug.startsWith('cf-') ? 'Codeforces' : 'LeetCode'} ↗</a>{student && <Tutor context={{ kind: 'problem', id: record.id }} title={record.title} flush={() => guard.current?.flush()} lesson={chapterPane && current.data ? article : undefined} evaluate={Boolean(code.trim())} />}<button onClick={() => setEditing(true)} data-tip="Открыть форму изменения задачи.">Изменить задачу</button>{user.role === 'parent' && active && <button disabled={busy} onClick={() => { if (confirm('Отменить это задание?')) void act('cancel'); }} data-tip="Отменить это задание домашней работы.">Отменить задание</button>}</div></div>
+		<div className="heading"><div><h1>{record.title}</h1><div className="tags"><span className={`tag ${record.difficulty}`}>{difficultyLabels[record.difficulty]}</span>{record.topics.map(topic => <span className="tag" key={topic}>{topic}</span>)}{record.archivedAt && <span className="tag">В архиве</span>}</div></div>
+			<div className="row"><a href={record.url} target="_blank" rel="noopener noreferrer">{record.slug.startsWith('cf-') ? 'Codeforces' : 'LeetCode'} ↗</a>{student && <Tutor context={{ kind: 'problem', id: record.id }} title={record.title} flush={() => guard.current?.flush()} lesson={chapterPane && current.data ? article : undefined} evaluate={Boolean(code.trim())} />}<button onClick={() => setEditing(true)} data-tip="Открыть форму изменения задачи.">Изменить задачу</button></div></div>
 		{/* The statement HTML comes from the set files of the repository, not from a user. */}
 		{statement?.html ? <Lesson html={statement.html} ref={statementRoot} /> : statement && (statement.text ?? record.summary) && <p className="prose">{statement.text ?? record.summary}</p>}
 		{statement?.editorial && <EditorialPanel editorial={statement.editorial} />}
-		{task?.instructions && <p className="prose">{task.instructions}</p>}
-		{review && <p className="notice">{review.kind === 'completed' ? 'Завершено' : 'Нужны правки'}{review.body && `: ${review.body}`}</p>}
-		<div className="row"><a href={`/leetcode/problems/${record.id}/review`}>Повторить задачу</a>{record.archivedAt ? <button onClick={restore} data-tip="Вернуть задачу в список задач.">Вернуть из архива</button> : !active && <button onClick={archive} data-tip="Убрать задачу в архив.">В архив</button>}</div>
-		{(error || attempts.error || current.error || tasks.error || reviews.error) && <p className="error" role="alert">{error || attempts.error || current.error || tasks.error || reviews.error}</p>}
-		{current.data ? <DraftEditor key={`${current.data.id}:${current.data.state}`} initial={current.data} user={user} registerGuard={register} task={task} saved={saved} chapter={chapterPane} onCode={setCode} notice={notice} /> : <>{chapterPane}<p className="empty">{!student && attempts.data?.items.length === 0 ? 'Ученик ещё не начал работу.' : 'Открываем работу...'}</p></>}
-		{user.role === 'parent' && (task?.state === 'submitted' || task?.state === 'completed') && <section className="card card-pad stack"><h2>Проверка отправки</h2><label>Отзыв<textarea aria-label="Отзыв" value={feedback} onChange={event => setFeedback(event.target.value)} maxLength={8000} /></label><div className="row"><button disabled={busy} onClick={() => void act('review', { submissionId: task.submissionId, decision: 'changes_requested', body: feedback })} data-tip="Вернуть задание ученику с вашим отзывом.">Вернуть на доработку</button>{task.state === 'submitted' && <button className="primary" disabled={busy} onClick={() => void act('review', { submissionId: task.submissionId, decision: 'completed', body: feedback })} data-tip="Принять работу и завершить задание.">Завершить</button>}</div></section>}
+		<div className="row"><a href={`/leetcode/problems/${record.id}/review`}>Повторить задачу</a>{record.archivedAt ? <button onClick={restore} data-tip="Вернуть задачу в список задач.">Вернуть из архива</button> : <button onClick={archive} data-tip="Убрать задачу в архив.">В архив</button>}</div>
+		{(error || attempts.error || current.error) && <p className="error" role="alert">{error || attempts.error || current.error}</p>}
+		{current.data ? <DraftEditor key={`${current.data.id}:${current.data.state}`} initial={current.data} user={user} registerGuard={register} saved={saved} chapter={chapterPane} onCode={setCode} notice={notice} /> : <>{chapterPane}<p className="empty">{!student && attempts.data?.items.length === 0 ? 'Ученик ещё не начал работу.' : 'Открываем работу...'}</p></>}
 		<Materials problemId={record.id} user={user} />
 		{editing && <ProblemForm problem={record} student={user.role === 'student'} close={() => setEditing(false)} saved={() => { setEditing(false); problem.reload(); }} />}
 	</div>;

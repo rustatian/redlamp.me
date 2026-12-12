@@ -20,8 +20,6 @@ import (
 const (
 	setsInsertProblem = "INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,'Problem','medium','{}','','','now','now')"
 	setsInsertAttempt = "INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,$3,'{}','',$4,'with_help','now','now')"
-	setsInsertBundle  = "INSERT INTO homework (id,title,instructions,created_at,updated_at) VALUES ($1,$2,'','now','now')"
-	setsInsertTask    = "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,$4,'now','now')"
 )
 
 // setsSetup returns an empty database, a server with the learning sets of the Worker and the cookie of the student, as beforeEach of test/sets.test.ts.
@@ -146,24 +144,17 @@ func TestSetsSummary(t *testing.T) {
 	}
 }
 
-// acceptance and taskState are "" for null.
+// acceptance is "" for null.
 func TestSetsDetails(t *testing.T) {
 	tests := []struct {
 		name       string
 		inLibrary  bool
 		acceptance string
-		taskState  string
 		accepted   bool
-		active     bool
-		assignable bool
 	}{
-		{name: "task outside the library", inLibrary: false, acceptance: "", taskState: "", accepted: false, active: false, assignable: true},
-		{name: "library task without an accepted attempt", inLibrary: true, acceptance: "not_accepted", taskState: "", accepted: false, active: false, assignable: true},
-		{name: "accepted library task", inLibrary: true, acceptance: "accepted", taskState: "", accepted: true, active: false, assignable: false},
-		{name: "task with an active homework task", inLibrary: true, acceptance: "", taskState: "changes_requested", accepted: false, active: true, assignable: false},
-		{name: "completed homework task is not active", inLibrary: true, acceptance: "accepted", taskState: "completed", accepted: true, active: false, assignable: false},
-		{name: "completed homework without acceptance", inLibrary: true, acceptance: "", taskState: "completed", accepted: false, active: false, assignable: false},
-		{name: "cancelled unsolved homework", inLibrary: true, acceptance: "", taskState: "cancelled", accepted: false, active: false, assignable: true},
+		{name: "task outside the library", inLibrary: false, acceptance: "", accepted: false},
+		{name: "library task without an accepted attempt", inLibrary: true, acceptance: "not_accepted", accepted: false},
+		{name: "accepted library task", inLibrary: true, acceptance: "accepted", accepted: true},
 	}
 	set := setsFind(t, goldenSets(t), "permutations-and-combinations")
 	links := []any{}
@@ -188,9 +179,7 @@ func TestSetsDetails(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := setsSetup(t)
-			other, homeworkID, taskID := setsAddProblem(t, pool, "two-sum", "saved", "accepted"), newID(), newID()
-			exec(t, pool, setsInsertBundle, homeworkID, "Week 41: backtracking")
-			exec(t, pool, setsInsertTask, newID(), homeworkID, other, "assigned")
+			_ = setsAddProblem(t, pool, "two-sum", "saved", "accepted")
 			var problemID any
 			if tt.inLibrary {
 				state := ""
@@ -198,9 +187,6 @@ func TestSetsDetails(t *testing.T) {
 					state = "saved"
 				}
 				problemID = setsAddProblem(t, pool, "subsets", state, tt.acceptance)
-			}
-			if tt.taskState != "" {
-				exec(t, pool, setsInsertTask, taskID, homeworkID, problemID, tt.taskState)
 			}
 			w := request(t, s, "/sets/"+set.Slug, http.MethodGet, nil, student)
 			if w.Code != http.StatusOK {
@@ -217,7 +203,7 @@ func TestSetsDetails(t *testing.T) {
 					if row == nil && task["slug"] == "subsets" {
 						row = task
 					}
-					if id, _ := task["problemId"].(string); id != "" || task["accepted"] == true || task["activeTask"] != nil {
+					if id, _ := task["problemId"].(string); id != "" || task["accepted"] == true {
 						withState = append(withState, task["slug"])
 					}
 				}
@@ -226,16 +212,13 @@ func TestSetsDetails(t *testing.T) {
 			setsEqual(t, "chapter links", gotLinks, links)
 			setsEqual(t, "chapters", gotOutline, outline)
 			want, _ := setsJSON(t, subsets).(map[string]any)
-			want["slug"], want["label"], want["problemId"], want["accepted"], want["assignable"], want["activeTask"] = "subsets", "LeetCode 78", problemID, tt.accepted, tt.assignable, nil
-			if tt.active {
-				want["activeTask"] = map[string]any{"state": tt.taskState}
-			}
+			want["slug"], want["label"], want["problemId"], want["accepted"] = "subsets", "LeetCode 78", problemID, tt.accepted
 			setsEqual(t, "subsets row", row, want)
 			wantState := []string{}
 			if tt.inLibrary {
 				wantState = []string{"subsets"}
 			}
-			setsEqual(t, "rows with a problem, an acceptance or an active task", withState, wantState)
+			setsEqual(t, "rows with a problem or an acceptance", withState, wantState)
 		})
 	}
 }
@@ -370,87 +353,58 @@ func TestSetsRouteErrors(t *testing.T) {
 	}
 }
 
-// owner is "problems" or "homework". before adds the link of the set before the request.
+// before adds the link of the set before the request.
 func TestSetsLinks(t *testing.T) {
 	linkedSet := map[string]any{"slug": "permutations-and-combinations", "title": "Permutations и Combinations"}
 	tests := []struct {
-		name            string
-		owner           string
-		role            string
-		method          string
-		slug            string
-		before          bool
-		version         int
-		expected        int
-		linked          []map[string]any
-		homeworkVersion int64
+		name     string
+		role     string
+		method   string
+		slug     string
+		before   bool
+		expected int
+		linked   []map[string]any
 	}{
-		{name: "parent links a set to a problem", owner: "problems", role: "parent", method: http.MethodPut, slug: "permutations-and-combinations", before: false, version: 1, expected: 204, linked: []map[string]any{linkedSet}, homeworkVersion: 1},
-		{name: "parent links a set to homework", owner: "homework", role: "parent", method: http.MethodPut, slug: "permutations-and-combinations", before: false, version: 1, expected: 204, linked: []map[string]any{linkedSet}, homeworkVersion: 2},
-		{name: "stale homework set link", owner: "homework", role: "parent", method: http.MethodPut, slug: "permutations-and-combinations", before: false, version: 2, expected: 409, linked: []map[string]any{}, homeworkVersion: 1},
-		{name: "unknown set", owner: "problems", role: "parent", method: http.MethodPut, slug: "missing-set", before: false, version: 1, expected: 404, linked: []map[string]any{}, homeworkVersion: 1},
-		{name: "student cannot link a set", owner: "problems", role: "student", method: http.MethodPut, slug: "permutations-and-combinations", before: false, version: 1, expected: 403, linked: []map[string]any{}, homeworkVersion: 1},
-		{name: "parent unlinks a set from a problem", owner: "problems", role: "parent", method: http.MethodDelete, slug: "permutations-and-combinations", before: true, version: 1, expected: 204, linked: []map[string]any{}, homeworkVersion: 1},
-		{name: "parent unlinks a set from homework", owner: "homework", role: "parent", method: http.MethodDelete, slug: "permutations-and-combinations", before: true, version: 1, expected: 204, linked: []map[string]any{}, homeworkVersion: 2},
+		{name: "parent links a set to a problem", role: "parent", method: http.MethodPut, slug: "permutations-and-combinations", before: false, expected: 204, linked: []map[string]any{linkedSet}},
+		{name: "unknown set", role: "parent", method: http.MethodPut, slug: "missing-set", before: false, expected: 404, linked: []map[string]any{}},
+		{name: "student cannot link a set", role: "student", method: http.MethodPut, slug: "permutations-and-combinations", before: false, expected: 403, linked: []map[string]any{}},
+		{name: "parent unlinks a set from a problem", role: "parent", method: http.MethodDelete, slug: "permutations-and-combinations", before: true, expected: 204, linked: []map[string]any{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := setsSetup(t)
-			parent, problemID, homeworkID := loginAs(t, s, "parent"), setsAddProblem(t, pool, "subsets", "", ""), newID()
-			exec(t, pool, setsInsertBundle, homeworkID, "Week 41")
-			ownerID, table, body, cookie := problemID, "problem_sets", map[string]any{}, student
-			if tt.owner == "homework" {
-				ownerID, table, body = homeworkID, "homework_sets", map[string]any{"version": tt.version}
-			}
+			parent, problemID := loginAs(t, s, "parent"), setsAddProblem(t, pool, "subsets", "", "")
 			if tt.before {
-				exec(t, pool, "INSERT INTO "+table+" VALUES ($1,$2)", ownerID, tt.slug)
+				exec(t, pool, "INSERT INTO problem_sets VALUES ($1,$2)", problemID, tt.slug)
 			}
+			cookie := student
 			if tt.role == "parent" {
 				cookie = parent
 			}
-			if w := request(t, s, "/"+tt.owner+"/"+ownerID+"/sets/"+tt.slug, tt.method, body, cookie); w.Code != tt.expected {
+			if w := request(t, s, "/problems/"+problemID+"/sets/"+tt.slug, tt.method, map[string]any{}, cookie); w.Code != tt.expected {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.expected, w.Body.String())
 			}
-			linked := decode[map[string]any](t, request(t, s, "/"+tt.owner+"/"+ownerID+"/sets", http.MethodGet, nil, student))
+			linked := decode[map[string]any](t, request(t, s, "/problems/"+problemID+"/sets", http.MethodGet, nil, student))
 			setsEqual(t, "linked sets", linked["sets"], tt.linked)
-			if got := queryValue[int64](t, pool, "SELECT version FROM homework WHERE id=$1", homeworkID); got != tt.homeworkVersion {
-				t.Errorf("homework version = %d, want %d", got, tt.homeworkVersion)
-			}
 		})
 	}
 }
 
-// owner is "problems" for the first problem of slugs, or "homework" for the homework with a task of each problem.
 func TestSetsChapters(t *testing.T) {
 	chapter2 := map[string]any{"set": "permutations-and-combinations", "setTitle": "Permutations и Combinations", "number": 2, "title": "Backtracking: Subsets, Permutations, Combinations"}
-	chapter3 := map[string]any{"set": "permutations-and-combinations", "setTitle": "Permutations и Combinations", "number": 3, "title": "Повторы и Pruning"}
 	tests := []struct {
 		name     string
-		owner    string
-		slugs    []string
+		slug     string
 		chapters []map[string]any
 	}{
-		{name: "problem in a chapter", owner: "problems", slugs: []string{"subsets"}, chapters: []map[string]any{chapter2}},
-		{name: "problem in no chapter", owner: "problems", slugs: []string{"two-sum"}, chapters: []map[string]any{}},
-		{name: "homework with tasks in two chapters", owner: "homework", slugs: []string{"subsets-ii", "two-sum", "subsets", "permutations"}, chapters: []map[string]any{chapter3, chapter2}},
+		{name: "problem in a chapter", slug: "subsets", chapters: []map[string]any{chapter2}},
+		{name: "problem in no chapter", slug: "two-sum", chapters: []map[string]any{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pool, s, student := setsSetup(t)
-			homeworkID, problemIDs := newID(), []string{}
-			for _, slug := range tt.slugs {
-				problemIDs = append(problemIDs, setsAddProblem(t, pool, slug, "", ""))
-			}
-			exec(t, pool, setsInsertBundle, homeworkID, "Week 41")
-			// Reverse insert order, so only created_at gives the task order.
-			for i := len(problemIDs) - 1; i >= 0; i-- {
-				exec(t, pool, "INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,'assigned',$4,'now')", newID(), homeworkID, problemIDs[i], "2026-10-1"+strconv.Itoa(i))
-			}
-			ownerID := problemIDs[0]
-			if tt.owner == "homework" {
-				ownerID = homeworkID
-			}
-			w := request(t, s, "/"+tt.owner+"/"+ownerID+"/sets", http.MethodGet, nil, student)
+			problemID := setsAddProblem(t, pool, tt.slug, "", "")
+			w := request(t, s, "/problems/"+problemID+"/sets", http.MethodGet, nil, student)
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}

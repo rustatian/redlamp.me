@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Brain, CalendarCheck, ClipboardCheck, CodeXml, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
+import { Brain, CalendarCheck, CodeXml, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
 import { NOTEBOOK_PAGE, type ContestClock, type Game, type SessionUser } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { clock, remaining } from './contestTime';
@@ -8,7 +8,6 @@ import { go } from './navigate';
 import { Problems } from './Problems';
 import { Workspace } from './Workspace';
 import type { LeaveGuard } from './useDraft';
-import { Homework } from './Homework';
 import { Contests } from './Contests';
 import { ContestPage, ContestProblemPage } from './Contest';
 import { SetProblem, Sets } from './Sets';
@@ -66,7 +65,7 @@ export function Layout({ user, visit, children, logout }: { user: SessionUser; v
 		try { localStorage.setItem('leetcode:appearance', next); } catch { /* Appearance remains available in this page. */ }
 		try { if (window.parent !== window) window.parent.document.documentElement.dataset.theme = next; } catch { /* Ignore cross-origin parent. */ }
 	}
-	const navigation = [{ path: '', label: 'Сегодня', Icon: CalendarCheck }, { path: '/problems', label: 'Задачи', Icon: CodeXml }, { path: '/homework', label: 'Домашняя работа', Icon: ClipboardCheck }, { path: '/sets', label: 'Лекции', Icon: GraduationCap }, { path: '/contests', label: 'Мясорубка', Icon: Skull }, { path: '/quiz', label: 'Квиз', Icon: Brain }];
+	const navigation = [{ path: '', label: 'Сегодня', Icon: CalendarCheck }, { path: '/problems', label: 'Задачи', Icon: CodeXml }, { path: '/sets', label: 'Лекции', Icon: GraduationCap }, { path: '/contests', label: 'Мясорубка', Icon: Skull }, { path: '/quiz', label: 'Квиз', Icon: Brain }];
 	return <div className="app">
 		<a className="skip-link" href="#main">К содержимому</a>
 		<aside className="sidebar">
@@ -127,12 +126,11 @@ export function App() {
 	if (!user) return <main>{error ? <p role="alert">{error}</p> : <p role="status">Открываем тетрадь...</p>}</main>;
 	const path = location.pathname;
 	const match = /^\/leetcode\/problems\/([a-f0-9-]{36})$/.exec(path);
-	const homework = /^\/leetcode\/homework(?:\/([a-f0-9-]{36}))?$/.exec(path);
 	const sets = /^\/leetcode\/sets(?:\/([a-z0-9-]+)(?:\/([1-9][0-9]?))?)?$/.exec(path);
 	const setProblem = /^\/leetcode\/sets\/([a-z0-9-]+)\/problems\/([a-z0-9-]+)$/.exec(path);
 	const quiz = /^\/leetcode\/quiz(?:\/([a-z0-9-]+))?$/.exec(path);
 	const review = /^\/leetcode\/problems\/([a-f0-9-]{36})\/review$/.exec(path);
 	const contest = /^\/leetcode\/contests\/([a-f0-9-]{36})(?:\/([1-4]))?$/.exec(path);
-	const screen = path === '/leetcode/problems' ? <Problems user={user} /> : path === '/leetcode/contests' ? <Contests user={user} /> : contest ? contest[2] ? <ContestProblemPage id={contest[1]} position={Number(contest[2])} user={user} /> : <ContestPage id={contest[1]} /> : match ? <Workspace problemId={match[1]} user={user} registerGuard={registerGuard} /> : homework ? <Homework id={homework[1]} user={user} /> : sets ? <Sets slug={sets[1]} chapter={sets[2] ? Number(sets[2]) : undefined} user={user} /> : setProblem ? <SetProblem slug={setProblem[1]} taskSlug={setProblem[2]} /> : quiz ? <Quiz slug={quiz[1]} user={user} /> : review ? <Review id={review[1]} user={user} /> : <Today user={user} />;
+	const screen = path === '/leetcode/problems' ? <Problems user={user} /> : path === '/leetcode/contests' ? <Contests user={user} /> : contest ? contest[2] ? <ContestProblemPage id={contest[1]} position={Number(contest[2])} user={user} /> : <ContestPage id={contest[1]} /> : match ? <Workspace problemId={match[1]} user={user} registerGuard={registerGuard} /> : sets ? <Sets slug={sets[1]} chapter={sets[2] ? Number(sets[2]) : undefined} user={user} /> : setProblem ? <SetProblem slug={setProblem[1]} taskSlug={setProblem[2]} /> : quiz ? <Quiz slug={quiz[1]} user={user} /> : review ? <Review id={review[1]} user={user} /> : <Today user={user} />;
 	return <Layout user={user} visit={visit} logout={logout}>{error && <p className="error" role="alert">{error}</p>}<Fragment key={visit}>{screen}</Fragment></Layout>;
 }

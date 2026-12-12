@@ -1,7 +1,7 @@
 export type Role = 'parent' | 'student';
 export interface SessionUser { role: Role; username: string }
 export interface Page<T> { items: T[]; nextOffset: number | null }
-export const NOTEBOOK_PAGE = /^\/leetcode(?:\/(?:problems|homework)(?:\/[a-f0-9-]{36}(?:\/review)?)?|\/sets(?:\/[a-z0-9-]+(?:\/(?:[1-9][0-9]?|problems\/[a-z0-9-]+))?)?|\/quiz(?:\/[a-z0-9-]+)?|\/contests(?:\/[a-f0-9-]{36}(?:\/[1-4])?)?)?$/;
+export const NOTEBOOK_PAGE = /^\/leetcode(?:\/problems(?:\/[a-f0-9-]{36}(?:\/review)?)?|\/sets(?:\/[a-z0-9-]+(?:\/(?:[1-9][0-9]?|problems\/[a-z0-9-]+))?)?|\/quiz(?:\/[a-z0-9-]+)?|\/contests(?:\/[a-f0-9-]{36}(?:\/[1-4])?)?)?$/;
 export type Acceptance = 'not_submitted' | 'not_accepted' | 'accepted';
 export type Understanding = 'needs_practice' | 'with_help' | 'independent';
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -52,17 +52,6 @@ export interface Attempt extends DraftValue {
 	savedAt: string | null;
 }
 export type AttemptSummary = Omit<Attempt, 'document'>;
-export type TaskState = 'assigned' | 'in_progress' | 'submitted' | 'changes_requested' | 'completed' | 'cancelled';
-export interface Homework { id: string; title: string; instructions: string; dueDate: string | null; version: number; createdAt: string; updatedAt: string }
-export interface HomeworkSummary extends Homework { taskCount: number; completedCount: number; submittedCount: number; requestedCount: number; unread: boolean }
-export interface HomeworkTask {
-	id: string; homeworkId: string; homeworkTitle: string; instructions: string; dueDate: string | null; problemId: string | null; title: string; href: string; difficulty: Difficulty | null;
-	kind: 'problem' | 'chapter' | 'quiz'; setSlug: string | null; chapter: number | null; completedAt: string | null;
-	state: TaskState; submissionId: string | null; submissionAttemptId: string | null; version: number; createdAt: string; updatedAt: string; unread: boolean;
-}
-export interface Feedback { id: string; problemId: string; taskId: string | null; submissionId: string | null; author: Role; kind: 'reply' | 'changes_requested' | 'completed'; body: string; createdAt: string }
-export interface HomeworkDetails { homework: Homework; tasks: HomeworkTask[] }
-export type HomeworkBoard = Record<'progress' | 'future' | 'accepted', HomeworkTask[]>;
 export interface TestCase { input: string; expected: string | null }
 // call: LeetCode style. input is a Python literal list of the arguments, expected a Python literal.
 // check: 'return' compares the return value, 'arg0' the first argument after the call (in-place tasks), 'prefix' the first argument cut to the returned length (Remove Duplicates).
@@ -89,7 +78,7 @@ export interface Chapter { title: string; summary: string; prerequisites?: { set
 export interface LearningSet { slug: string; title: string; group: string; summary: string; topics: string[]; chapters: Chapter[] }
 export interface ChapterRef { set: string; setTitle: string; number: number; title: string }
 export interface LearningSetSummary extends Omit<LearningSet, 'chapters'> { chapterCount: number; taskCount: number; acceptedCount: number }
-export type SetTaskRow = SetTask & { slug: string; label: string; problemId: string | null; accepted: boolean; assignable: boolean; activeTask: Pick<HomeworkTask, 'state'> | null };
+export type SetTaskRow = SetTask & { slug: string; label: string; problemId: string | null; accepted: boolean };
 export interface LearningSetDetails extends Omit<LearningSet, 'chapters'> { chapters: { number: number; title: string; summary: string; prerequisites: ChapterRef[]; links: Chapter['links']; tasks: SetTaskRow[]; quiz: QuizDeck }[] }
 export type Card = { id: string; prompt: string; explain: string } & (
 	{ type: 'choice'; options: string[]; answer: number; optionExplains?: string[] }
@@ -107,19 +96,18 @@ export interface QuizAnswerResponse { result: QuizCardResult; attempt: QuizAttem
 export interface Distribution { count: number; from: string | null; to: string | null }
 export interface Revision { id: string; problemId: string; result: Understanding; note: string; reviewedOn: string; nextReviewDate: string | null; createdAt: string }
 export interface Dashboard {
-	counts: { recorded: number; solved: number; independent: number; waitingReview: number; dueReviews: number };
+	counts: { recorded: number; solved: number; independent: number; dueReviews: number };
 	topics: { topic: string; solved: number; independent: number }[];
-	homework: HomeworkTask[];
 	drafts: (Omit<Attempt, 'document'> & { problemTitle: string })[];
-	dueReviews: (Problem & { fromHomework: boolean })[];
-	recallPicks: Omit<SetTaskRow, 'accepted' | 'assignable' | 'activeTask'>[];
+	dueReviews: Problem[];
+	recallPicks: Omit<SetTaskRow, 'accepted'>[];
 }
 export type TutorKind = 'problem' | 'set';
 export interface TutorMessage { id: string; author: 'student' | 'assistant'; body: string; quote: string | null; createdAt: string }
 // thinking is the sign that the model works and has no new text yet.
 export type TutorEvent = { delta: string } | { done: true } | { error: { code: string; message: string } } | { thinking: true };
-export type BadgeId = 'first-accept' | 'three-day-streak' | 'first-hard' | 'ten-accepted' | 'independent-five' | 'set-cleared' | 'week-no-miss' | 'month-no-miss' | 'twenty-five-accepted' | 'fifty-accepted' | 'fifty-cards' | 'ten-recalls' | 'first-codeforces' | 'first-try' | 'two-sets' | 'on-time-five' | 'level-five';
-export interface Game { xp: number; level: number; levelXp: number; nextLevelXp: number; late: number; missed: number; badges: { id: BadgeId; earned: boolean }[] }
+export type BadgeId = 'first-accept' | 'three-day-streak' | 'first-hard' | 'ten-accepted' | 'independent-five' | 'set-cleared' | 'week-no-miss' | 'month-no-miss' | 'twenty-five-accepted' | 'fifty-accepted' | 'fifty-cards' | 'ten-recalls' | 'first-codeforces' | 'first-try' | 'two-sets' | 'level-five';
+export interface Game { xp: number; level: number; levelXp: number; nextLevelXp: number; badges: { id: BadgeId; earned: boolean }[] }
 // ratingChange and ratingAfter are null while the contest is active. best marks the best finished result: the higher score, then the shorter finish.
 export interface ContestSummary { id: string; startedAt: string; endsAt: string; active: boolean; solved: number; total: number; score: number; finishSeconds: number; ratingChange: number | null; ratingAfter: number | null; best: boolean }
 // The active contest for the topbar clock. now is the server time.

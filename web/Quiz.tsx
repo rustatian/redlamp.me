@@ -5,7 +5,6 @@ import { useResource } from './useResource';
 import { plural } from './text';
 import { Code } from './Code';
 import { Terms } from './Terms';
-import { AddToHomework } from './Homework';
 
 const shown = (card: Card) => card.type === 'short' ? card.answer : card.options[card.answer];
 const formatGiven = (card: QuizCard, given: string | number) => card.type === 'short' ? String(given) : (card.options[given as number] ?? String(given));
@@ -30,12 +29,9 @@ function DeckList({ user }: { user: SessionUser }) {
 }
 
 function CardList({ slug }: { slug: string }) {
-	const [adding, setAdding] = useState(false), [notice, setNotice] = useState('');
 	const round = useResource<QuizRound>(`/quiz/${slug}`), cards = useResource<Card[]>(`/quiz/${slug}/cards`);
 	if (!round.data || !cards.data) return <p role="status">{round.error || cards.error || 'Открываем колоду...'}</p>;
-	return <div className="stack"><div className="heading"><div><h1>{round.data.title}</h1><p>{cardCount(cards.data.length)}.</p></div><button onClick={() => setAdding(true)} data-tip="Добавить этот квиз в домашнюю работу.">Добавить квиз в домашнюю работу</button><a className="button" href="/leetcode/quiz" data-tip="Вернуться к списку колод.">Назад</a></div>
-		{notice && <p role="status">{notice}</p>}
-		{adding && <AddToHomework kind="quiz" setSlug={round.data.chapter.set} chapter={round.data.chapter.number} title={`Квиз: ${round.data.title}`} close={() => setAdding(false)} added={message => { setAdding(false); setNotice(message); }} />}
+	return <div className="stack"><div className="heading"><div><h1>{round.data.title}</h1><p>{cardCount(cards.data.length)}.</p></div><a className="button" href="/leetcode/quiz" data-tip="Вернуться к списку колод.">Назад</a></div>
 		<section className="card">{cards.data.map(card => <article className="list-row" key={card.id}><div className="grow stack"><h3>{card.prompt}</h3>{card.type === 'code' && <Code language={card.language} text={card.code} blank />}{card.type !== 'short' && <ul className="quiz-options-list small">{card.options.map((option, i) => <li key={i}>{i === card.answer ? <strong>{option} (верный)</strong> : <>{option}{card.optionExplains?.[i] ? `: ${card.optionExplains[i]}` : ''}</>}</li>)}</ul>}{card.type === 'short' && card.commonMistakes && Object.entries(card.commonMistakes).map(([wrong, catchText]) => <p className="small" key={wrong}>Ловушка {wrong}: {catchText}</p>)}{card.type === 'short' && card.wrongHint && <p className="small">Подсказка при ошибке: {card.wrongHint}</p>}<p className="small">Ответ: {shown(card)}</p><p className="small">{card.explain}</p></div><span className="tag">{typeLabels[card.type]}</span></article>)}</section>
 	</div>;
 }

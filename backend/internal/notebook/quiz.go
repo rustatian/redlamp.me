@@ -281,7 +281,7 @@ func (s *Server) quiz(w http.ResponseWriter, r *http.Request, user *SessionUser,
 }
 
 // quizAnswer grades and saves one card answer in quiz_rounds. When the last card is answered, it records the attempt,
-// enforces the 80 percent pass threshold, completes active quiz homework tasks on pass, clears quiz_rounds, and starts the one-hour pause.
+// enforces the 80 percent pass threshold, clears quiz_rounds, and starts the one-hour pause.
 func (s *Server) quizAnswer(w http.ResponseWriter, r *http.Request, d *deck) error {
 	ctx := r.Context()
 	data, err := readObject(r, "cardId", "answer")
@@ -362,11 +362,6 @@ func (s *Server) quizAnswer(w http.ResponseWriter, r *http.Request, d *deck) err
 		}
 		if _, err := tx.Exec(ctx, "DELETE FROM quiz_rounds WHERE deck=$1", d.slug); err != nil {
 			return err
-		}
-		if passed {
-			if _, err := tx.Exec(ctx, "UPDATE homework_tasks SET state='completed',completed_at=$1,updated_at=$1,version=version+1 WHERE kind='quiz' AND set_slug=$2 AND chapter=$3 AND state IN ('assigned','in_progress')", now, d.chapter.Set, d.chapter.Number); err != nil {
-				return err
-			}
 		}
 		status = http.StatusCreated
 		attempt = &quizAttempt{

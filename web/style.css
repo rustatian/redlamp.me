@@ -110,13 +110,6 @@ main { padding:12px; max-width:1680px; margin:0 auto; }
 .list-row h2 a:hover,.list-row h3 a:hover { color:var(--link); text-decoration:underline; }
 .grow { flex:1; min-width:0; }
 .list-row > .grow { flex-basis:180px; }
-.picker { max-height:280px; overflow:auto; padding:2px; background:var(--field); box-shadow:var(--sunken); }
-.picker label { display:flex; padding:3px 6px; cursor:pointer; }
-.picker label:has(:checked) { background:var(--accent); color:var(--accent-ink); }
-.picker .row { margin-left:auto; }
-.picker input { flex:none; width:13px; height:13px; min-height:0; margin:0; padding:0; box-shadow:none; accent-color:var(--accent); }
-legend { margin-bottom:2px; }
-.unread { display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:var(--red); vertical-align:middle; forced-color-adjust:none; }
 .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .stat { padding:4px 8px; box-shadow:var(--sunken); }
 .stat strong { display:block; font:700 20px/1.2 var(--mono); font-variant-numeric:tabular-nums; }

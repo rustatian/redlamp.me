@@ -1,13 +1,13 @@
-import { test, expect, addTask, signIn } from './fixtures';
+import { test, expect, signIn } from './fixtures';
 import type { Problem } from '../shared/leetcode';
 
 // The server judges Container With Most Water on its hidden tests: 8 edge cases, 4 random inputs, then 2 inputs of 100,000 heights.
 const container = 'class Solution:\n    def maxArea(self, height: List[int]) -> int:\n        best, l, r = 0, 0, len(height) - 1\n';
-const hidden: { name: string; code: string; verdict: string; section: string }[] = [
-	{ name: 'accepts a correct solution and completes the task', code: `${container}        while l < r:\n            best = max(best, min(height[l], height[r]) * (r - l))\n            if height[l] < height[r]:\n                l += 1\n            else:\n                r -= 1\n        return best\n`, verdict: 'Принято', section: 'Принятое' },
-	{ name: 'shows the failed hidden test of a solution without the width', code: `${container}        while l < r:\n            best = max(best, min(height[l], height[r]))\n            if height[l] < height[r]:\n                l += 1\n            else:\n                r -= 1\n        return best\n`, verdict: 'Неверный ответ на тесте 5 Ввод: [[1,2,3,4,5]] Верный ответ: 6 Ваш ответ: 4', section: 'В процессе' },
-	{ name: 'shows a runtime error above the code buttons', code: `${container}        raise ValueError('bad')\n`, verdict: 'Ошибка выполнения на тесте 1: Строка 4: ValueError: bad', section: 'В процессе' },
-	{ name: 'stops a quadratic solution on the maximum input', code: `${container}        for i in range(len(height)):\n            for j in range(i + 1, len(height)):\n                best = max(best, min(height[i], height[j]) * (j - i))\n        return best\n`, verdict: 'Превышено время на тесте 13', section: 'В процессе' },
+const hidden: { name: string; code: string; verdict: string; status: string }[] = [
+	{ name: 'accepts a correct solution and marks the problem accepted', code: `${container}        while l < r:\n            best = max(best, min(height[l], height[r]) * (r - l))\n            if height[l] < height[r]:\n                l += 1\n            else:\n                r -= 1\n        return best\n`, verdict: 'Принято', status: 'Принято' },
+	{ name: 'shows the failed hidden test of a solution without the width', code: `${container}        while l < r:\n            best = max(best, min(height[l], height[r]))\n            if height[l] < height[r]:\n                l += 1\n            else:\n                r -= 1\n        return best\n`, verdict: 'Неверный ответ на тесте 5 Ввод: [[1,2,3,4,5]] Верный ответ: 6 Ваш ответ: 4', status: 'Ещё не принято' },
+	{ name: 'shows a runtime error above the code buttons', code: `${container}        raise ValueError('bad')\n`, verdict: 'Ошибка выполнения на тесте 1: Строка 4: ValueError: bad', status: 'Ещё не принято' },
+	{ name: 'stops a quadratic solution on the maximum input', code: `${container}        for i in range(len(height)):\n            for j in range(i + 1, len(height)):\n                best = max(best, min(height[i], height[j]) * (j - i))\n        return best\n`, verdict: 'Превышено время на тесте 13', status: 'Ещё не принято' },
 ];
 test('shows Принято beside Отправить on a library problem', async ({ page, db }) => {
 	test.slow();
@@ -26,7 +26,6 @@ for (const row of hidden) {
 		test.slow();
 		const problemId = crypto.randomUUID();
 		await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,'container-with-most-water','Container With Most Water','medium','{}','','','now','now')", [problemId]);
-		await addTask(db, problemId, 'in_progress');
 		// The real tests route asks leetcode.com for the starter code.
 		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'maxArea' }, source: 'set', standard: [], own: [], skeleton: '' } }));
 		await signIn(page);
@@ -41,8 +40,9 @@ for (const row of hidden) {
 			const [failure, button] = await Promise.all([result.boundingBox(), page.getByRole('button', { name: 'Отправить', exact: true }).boundingBox()]);
 			expect(failure!.y + failure!.height).toBeLessThanOrEqual(button!.y);
 		}
-		await page.getByRole('link', { name: 'Домашняя работа', exact: true }).click();
-		await expect(page.getByRole('region', { name: row.section, exact: true }).getByRole('heading', { level: 3 })).toHaveText(['Container With Most Water']);
+		await page.getByRole('link', { name: 'Задачи', exact: true }).click();
+		const item = page.getByRole('region', { name: 'Библиотека задач', exact: true }).getByRole('article').filter({ hasText: 'Container With Most Water' });
+		await expect(item.getByText(row.status, { exact: true })).toBeVisible();
 	});
 }
 

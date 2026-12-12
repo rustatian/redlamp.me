@@ -581,7 +581,7 @@ func TestRequireRole(t *testing.T) {
 				return
 			}
 			w := httptest.NewRecorder()
-			writeError(w, httptest.NewRequest(http.MethodPost, "/leetcode/api/homework", nil), err)
+			writeError(w, httptest.NewRequest(http.MethodPost, "/leetcode/api/problems", nil), err)
 			if want := `{"error":{"code":"forbidden","message":"Это действие недоступно для этого аккаунта."}}`; w.Code != 403 || w.Body.String() != want {
 				t.Errorf("status = %d, body = %s; want 403 %s", w.Code, w.Body.String(), want)
 			}

@@ -1,10 +1,11 @@
-import { test, expect, addTask, watchSiteCSP } from './fixtures';
+import { test, expect, watchSiteCSP } from './fixtures';
 
 test('desktop shell renders under server CSP with zero scrollbars and clean initial state', async ({ page }) => {
 	const audit = await watchSiteCSP(page);
 	await page.goto('/');
-	await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: 0');
-	await expect(page.locator('#taskbar-penalties')).toHaveAttribute('data-state', 'ok');
+	await expect(page.locator('#taskbar-penalties')).toHaveCount(0);
+	await expect(page.locator('#win-penalties')).toHaveCount(0);
+	await expect(page.locator('#start-menu').getByRole('button', { name: 'Штрафы', exact: true })).toHaveCount(0);
 	const icons = page.locator('.desktop-icons button[data-desktop-icon] > span');
 	await expect(icons).toHaveText(['Тетрадь LeetCode', 'Word Ladder', 'Простые множители', 'Winamp', 'Игры', 'Сапёр', 'Косынка', 'SkiFree', 'Поход за хлебом']);
 	await expect(page.locator('.w95-window[data-open="true"]')).toHaveCount(0);
@@ -16,72 +17,6 @@ test('desktop shell renders under server CSP with zero scrollbars and clean init
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
 });
-
-const penaltyCases = [
-	{
-		name: 'empty database displays zero penalties without recording a visit',
-		seedLate: 0,
-		seedCancelledLate: 0,
-		daysAgoVisit: null as number | null,
-		trayText: 'Штрафы: 0',
-		trayState: 'ok',
-		lateText: '0 (−0 XP)',
-		missedText: '0 (−0 XP)',
-		totalText: '0 XP',
-		visitsAfter: 0,
-	},
-	{
-		name: 'overdue homework and missed days show penalties while ignoring cancelled tasks and recording no visit',
-		seedLate: 1,
-		seedCancelledLate: 1,
-		daysAgoVisit: 4,
-		trayText: 'Штрафы: ДЗ 1 · Дни 3',
-		trayState: 'warn',
-		lateText: '1 (−15 XP)',
-		missedText: '3 (−15 XP)',
-		totalText: '−30 XP',
-		visitsAfter: 1,
-	},
-];
-
-for (const row of penaltyCases) {
-	test(row.name, async ({ page, db }) => {
-		const lateIds: string[] = [];
-		for (let i = 0; i < row.seedLate; i++) {
-			const pid = crypto.randomUUID();
-			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','','','now','now')", [pid, `late-${i}`, `Late ${i}`]);
-			const { taskId } = await addTask(db, pid, 'assigned', '2020-01-01');
-			await db.query("UPDATE homework_tasks SET created_at='2019-12-01T00:00:00.000Z' WHERE id=$1", [taskId]);
-			lateIds.push(taskId);
-		}
-		for (let i = 0; i < row.seedCancelledLate; i++) {
-			const pid = crypto.randomUUID();
-			await db.query("INSERT INTO problems (id,slug,title,difficulty,topics,summary,search_text,created_at,updated_at) VALUES ($1,$2,$3,'easy','{}','','','now','now')", [pid, `cancelled-${i}`, `Cancelled ${i}`]);
-			const { taskId } = await addTask(db, pid, 'cancelled', '2020-01-01');
-			await db.query("UPDATE homework_tasks SET created_at='2019-12-01T00:00:00.000Z' WHERE id=$1", [taskId]);
-		}
-		if (row.daysAgoVisit !== null) {
-			await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - $1::int)", [row.daysAgoVisit]);
-		}
-		await page.goto('/');
-		await expect(page.locator('#taskbar-penalties-text')).toHaveText(row.trayText);
-		await expect(page.locator('#taskbar-penalties')).toHaveAttribute('data-state', row.trayState);
-		await page.locator('#taskbar-penalties').click();
-		await expect(page.locator('#win-penalties')).toHaveAttribute('data-open', 'true');
-		await expect(page.locator('#penalties-late')).toHaveText(row.lateText);
-		await expect(page.locator('#penalties-missed')).toHaveText(row.missedText);
-		await expect(page.locator('#penalties-total-xp')).toHaveText(row.totalText);
-		expect((await db.query('SELECT day FROM visits')).rows).toHaveLength(row.visitsAfter);
-
-		if (lateIds.length > 0) {
-			await db.query("UPDATE homework_tasks SET state='cancelled' WHERE id=$1", [lateIds[0]]);
-			await page.getByRole('button', { name: 'Обновить', exact: true }).click();
-			await expect(page.locator('#taskbar-penalties-text')).toHaveText('Штрафы: ДЗ 0 · Дни 3');
-			await expect(page.locator('#penalties-late')).toHaveText('0 (−0 XP)');
-			await expect(page.locator('#penalties-total-xp')).toHaveText('−15 XP');
-		}
-	});
-}
 
 test('clicking LeetCode icon opens password-protected app in a maximized window and syncs themes', async ({ page }) => {
 	const audit = await watchSiteCSP(page);

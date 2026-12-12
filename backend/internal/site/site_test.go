@@ -90,8 +90,6 @@ func TestBuild(t *testing.T) {
 				`Поход за хлебом`,
 				`id="win-winamp"`,
 				`data-game="winamp"`,
-				`id="win-penalties"`,
-				`id="taskbar-penalties"`,
 				`id="win-about"`,
 				`id="ny-scene"`,
 				`id="ny-tree"`,
@@ -102,6 +100,11 @@ func TestBuild(t *testing.T) {
 			for _, snippet := range wantShells {
 				if !strings.Contains(homeHTML, snippet) {
 					t.Errorf("index.html missing expected Win95 shell marker %q", snippet)
+				}
+			}
+			for _, forbidden := range []string{`id="win-penalties"`, `id="taskbar-penalties"`, `/leetcode/api/penalties`} {
+				if strings.Contains(homeHTML, forbidden) {
+					t.Errorf("index.html unexpectedly contains %q", forbidden)
 				}
 			}
 

@@ -20,13 +20,6 @@ export async function signIn(page: Page, role: Role = 'student') {
 	await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
 }
 
-export async function addTask(db: Client, problemId: string, state = 'assigned', dueDate: string | null = null) {
-	const homeworkId = crypto.randomUUID(), taskId = crypto.randomUUID();
-	await db.query("INSERT INTO homework (id,title,instructions,due_date,created_at,updated_at) VALUES ($1,'Week 41','Explain',$2,'now','now')", [homeworkId, dueDate]);
-	await db.query("INSERT INTO homework_tasks (id,homework_id,problem_id,state,created_at,updated_at) VALUES ($1,$2,$3,$4,'now','now')", [taskId, homeworkId, problemId, state]);
-	return { homeworkId, taskId };
-}
-
 // One minute between messages, so the order is fixed.
 export async function addMessages(db: Client, kind: TutorKind, ref: string, messages: { author: 'student' | 'assistant'; body: string; quote?: string }[], start = '2026-10-09T10:00:00.000Z') {
 	for (const [i, m] of messages.entries()) await db.query('INSERT INTO tutor_messages (id,context_kind,context_ref,author,body,quote,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)', [crypto.randomUUID(), kind, ref, m.author, m.body, m.quote ?? null, new Date(Date.parse(start) + i * 60_000).toISOString()]);

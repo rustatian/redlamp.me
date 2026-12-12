@@ -2085,60 +2085,6 @@
         <div class="wa-host" data-game-mount></div>
       </section>
 
-      <!-- Штрафы -->
-      <section
-        class="w95-window win-penalties"
-        id="win-penalties"
-        aria-label="Штрафы"
-        data-open="false"
-        data-active="false"
-        data-minimized="false"
-        data-maximized="false"
-        data-resizable="false"
-        data-task-title="Штрафы"
-      >
-        <div class="w95-titlebar" data-drag-handle>
-          <div class="w95-title-left">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path d="M8 1.5L15 14H1L8 1.5Z" fill="#F0C846" stroke="#000000" stroke-width="1.2" />
-              <rect x="7.3" y="5.5" width="1.4" height="4.5" fill="#000000" />
-              <rect x="7.3" y="11" width="1.4" height="1.5" fill="#000000" />
-            </svg>
-            <span class="w95-title-text">Штрафы - REDLAMP 95</span>
-          </div>
-          <div class="w95-win-controls">
-            <button type="button" class="w95-ctrl-btn" data-win-action="minimize" aria-label="Свернуть Штрафы" title="Свернуть">_</button>
-            <button type="button" class="w95-ctrl-btn" data-win-action="close" aria-label="Закрыть Штрафы" title="Закрыть">×</button>
-          </div>
-        </div>
-
-        <div class="dialog-body">
-          <fieldset class="w95-group">
-            <legend>Сводка штрафов</legend>
-            <div class="penalties-grid tabular">
-              <div class="penalty-row">
-                <span class="penalty-label">Просрочено домашних заданий (−15 XP каждое)</span>
-                <span class="penalty-well" id="penalties-late">...</span>
-              </div>
-              <div class="penalty-row">
-                <span class="penalty-label">Дней без алгоритмов (−5 XP каждый)</span>
-                <span class="penalty-well" id="penalties-missed">...</span>
-              </div>
-              <div class="penalty-row">
-                <span class="penalty-label">Итого штраф XP</span>
-                <span class="penalty-well penalty-total" id="penalties-total-xp">...</span>
-              </div>
-            </div>
-          </fieldset>
-          <p class="row-prose" id="penalties-note">Штрафы обновляются автоматически с сервера.</p>
-          <div class="dialog-actions">
-            <button type="button" class="w95-btn" data-action="refresh-penalties">Обновить</button>
-            <button type="button" class="w95-btn w95-btn-primary" data-action="open-app" data-app-id="win-leetcode">Открыть Тетрадь LeetCode</button>
-            <button type="button" class="w95-btn" data-win-action="close">Закрыть</button>
-          </div>
-        </div>
-      </section>
-
       <!-- О системе REDLAMP 95 -->
       <section
         class="w95-window win-about"
@@ -2209,7 +2155,6 @@
       <button type="button" class="start-item" data-action="open-app" data-app-id="win-winamp">Winamp</button>
       <button type="button" class="start-item" data-action="open-app" data-app-id="win-games">Игры</button>
       <hr class="start-sep" />
-      <button type="button" class="start-item" data-action="open-app" data-app-id="win-penalties">Штрафы</button>
       <button type="button" class="start-item" data-action="toggle-theme" data-theme-label>Переключить тему</button>
       <button type="button" class="start-item" data-action="toggle-holiday" data-holiday-label>Новогодний декор: вкл</button>
       <hr class="start-sep" />
@@ -2234,19 +2179,6 @@
     <div class="taskbar-tasks" id="taskbar-tasks" role="toolbar" aria-label="Открытые окна"></div>
 
     <div class="taskbar-tray">
-      <button
-        type="button"
-        class="tray-penalties-btn tabular"
-        id="taskbar-penalties"
-        data-action="open-app"
-        data-app-id="win-penalties"
-        data-state="loading"
-        title="Штрафы за домашние задания и дни без алгоритмов"
-      >
-        <span class="tray-penalties-dot" aria-hidden="true"></span>
-        <span id="taskbar-penalties-text">Штрафы: ...</span>
-      </button>
-      <span class="tray-sep" aria-hidden="true"></span>
       <button
         type="button"
         class="tray-holiday-btn"

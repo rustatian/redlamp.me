@@ -1,6 +1,6 @@
-import { test, expect, signIn, addTask } from './fixtures';
+import { test, expect, signIn } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
-import type { Figure, Homework, LearningSet, LearningSetDetails, Problem } from '../shared/leetcode';
+import type { Figure, LearningSet, LearningSetDetails, Problem } from '../shared/leetcode';
 import { readFileSync } from 'node:fs';
 
 // The learning sets are Go code. The file sets.json has their text.
@@ -9,26 +9,6 @@ const chapter = (slug: string, number: number) => content.find(set => set.slug =
 const twoPointers1 = chapter('two-pointers', 1), twoPointers2 = chapter('two-pointers', 2), permutations2 = chapter('permutations-and-combinations', 2);
 
 const setPath = '/leetcode/sets/permutations-and-combinations', chapterPath = `${setPath}/2`;
-
-test('assigns a chapter with its quiz and all problems from one button', async ({ page }) => {
-	await signIn(page, 'parent');
-	await page.goto(chapterPath);
-	const add = page.getByRole('button', { name: 'Добавить главу в домашнюю работу', exact: true });
-	await expect(add).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Добавить в домашнюю работу', exact: true })).toHaveCount(0);
-	await add.click();
-	const dialog = page.getByRole('dialog');
-	await dialog.getByLabel('Название', { exact: true }).fill('Chapter 2 homework');
-	await dialog.getByRole('button', { name: 'Создать и назначить', exact: true }).click();
-	await expect(dialog).toHaveCount(0);
-	await expect(page.getByRole('status').filter({ hasText: 'Добавлено:' })).toContainText('Добавлено: 7');
-	await page.getByRole('link', { name: 'Домашняя работа', exact: true }).click();
-	const work = page.getByRole('region', { name: 'В процессе', exact: true });
-	await expect(work.getByRole('article')).toHaveCount(7);
-	await expect(work.locator(`a[href="${chapterPath}"]`)).toHaveCount(1);
-	await expect(work.locator('a[href="/leetcode/quiz/permutations-and-combinations-2"]')).toHaveCount(1);
-	expect((await work.locator('h3 a[href^="/leetcode/problems/"]').allTextContents()).sort()).toEqual(['Combinations', 'Letter Case Permutation', 'Letter Combinations of a Phone Number', 'Permutations', 'Subsets']);
-});
 
 function row(page: Page, title: string) { return page.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) }); }
 const steps: Figure = { id: 'test-steps', title: 'Указатели идут навстречу', frames: [
@@ -108,7 +88,6 @@ for (const item of chapters) {
 			await expect(title).toHaveAttribute('href', workspace);
 		}
 		expect((await db.query('SELECT count(*)::int AS count FROM problems')).rows).toEqual([{ count: item.count }]);
-		expect((await db.query('SELECT count(*)::int AS count FROM homework_tasks')).rows).toEqual([{ count: 0 }]);
 	});
 }
 
@@ -305,7 +284,7 @@ for (const item of openFailures) {
 	});
 }
 
-test('opens chapter material and assigns the chapter to existing homework', async ({ page, context, baseURL }) => {
+test('opens set overview, chapter material, and opens a chapter problem', async ({ page, context }) => {
 	await signIn(page, 'parent');
 	await page.getByRole('link', { name: 'Лекции', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Лекции', level: 1 })).toBeVisible();
@@ -320,6 +299,8 @@ test('opens chapter material and assigns the chapter to existing homework', asyn
 	await page.locator(`h2 a[href="${chapterPath}"]`).click();
 	await expect(page).toHaveURL(chapterPath);
 	await expect(page.getByRole('heading', { name: `Глава 2. ${permutations2.title}`, level: 1 })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Добавить главу в домашнюю работу', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Прочитал главу', exact: true })).toHaveCount(0);
 	await expect(page.locator('main .heading .term')).toHaveText(['Backtracking', 'индексы', 'Call Stack']);
 	await expect(page.locator('article.lesson #s3')).toHaveText('3. Recursion и Call Stack');
 	await expect(page.locator('article.lesson pre code .hljs-keyword').first()).toHaveText('def');
@@ -334,101 +315,18 @@ test('opens chapter material and assigns the chapter to existing homework', asyn
 	await expect(page.getByRole('link', { name: 'Пройти квиз', exact: true })).toHaveAttribute('href', '/leetcode/quiz/permutations-and-combinations-2');
 	await expect(page.getByRole('link', { name: 'Предыдущая глава', exact: true })).toHaveAttribute('href', `${setPath}/1`);
 	await expect(page.getByRole('link', { name: 'Следующая глава', exact: true })).toHaveAttribute('href', `${setPath}/3`);
-	const headers = { Origin: new URL(baseURL!).origin };
-	await page.request.post('/leetcode/api/homework', { headers, data: { title: 'Week 41: backtracking', instructions: '', dueDate: '2026-10-20' } });
-	const add = page.getByRole('button', { name: 'Добавить главу в домашнюю работу', exact: true });
-	await add.click();
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(add).toBeFocused();
-	await add.click();
-	const second = page.getByRole('dialog'), bundle = second.getByRole('article').filter({ hasText: 'Week 41: backtracking' });
-	await expect(second.getByLabel('Название', { exact: true })).toHaveValue(`Глава 2. ${permutations2.title}`);
-	await expect(bundle).toContainText('Срок: 2026-10-20');
-	await expect(bundle).toContainText('0 заданий');
-	let release!: () => void, entered!: () => void;
-	const held = new Promise<void>(resolve => { release = resolve; }), pending = new Promise<void>(resolve => { entered = resolve; });
-	await page.route(url => url.searchParams.get('q') === 'graphs', async route => { entered(); await held; await route.continue(); }, { times: 1 });
-	await second.getByRole('searchbox', { name: 'Найти домашнюю работу', exact: true }).fill('graphs');
-	await pending;
-	await expect(bundle).toBeVisible();
-	release();
-	await expect(second.getByText('Нет подходящей активной домашней работы.', { exact: true })).toBeVisible();
-	await expect(bundle).toHaveCount(0);
-	await second.getByRole('searchbox', { name: 'Найти домашнюю работу', exact: true }).fill('BACKTRACKING');
-	await bundle.getByRole('button', { name: 'Назначить', exact: true }).click();
-	await expect(second).toHaveCount(0);
-	await expect(row(page, 'Permutations').getByRole('link', { name: 'Назначено', exact: true })).toHaveAttribute('href', /^\/leetcode\/problems\/[a-f0-9-]{36}$/);
+	await row(page, 'Subsets').getByRole('link', { name: 'Subsets', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/problems\/[a-f0-9-]{36}$/);
 	await page.getByRole('link', { name: 'Задачи', exact: true }).click();
 	const library = page.getByRole('region', { name: 'Библиотека задач' });
 	await expect(library.getByRole('link', { name: 'Subsets', exact: true })).toBeVisible();
-	await expect(library.getByRole('link', { name: 'Permutations', exact: true })).toBeVisible();
 	expect(await (await page.request.get('/leetcode/api/problems?q=subsets')).json()).toMatchObject({ items: [{ url: 'https://leetcode.com/problems/subsets/', number: 78, title: 'Subsets', difficulty: 'medium', topics: ['Array', 'Backtracking'], summary: permutations2.tasks.find(task => task.title === 'Subsets')!.note }] });
-	await page.getByRole('link', { name: 'Домашняя работа', exact: true }).click();
-	await expect(page.getByRole('region', { name: 'В процессе', exact: true }).getByRole('link', { name: 'Week 41: backtracking', exact: true })).toHaveCount(7);
 	await signIn(page);
 	await page.goto(setPath);
 	await expect(row(page, permutations2.title)).toContainText('Задач принято 0 из 5');
 	await page.getByRole('link', { name: 'Открыть главу', exact: true }).nth(1).click();
 	await expect(page).toHaveURL(chapterPath);
-	await expect(row(page, 'Subsets').getByRole('link', { name: 'Назначено', exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Добавить главу в домашнюю работу' })).toHaveCount(0);
-});
-
-test('keeps the dialog open after a chapter assignment fails', async ({ page, baseURL }) => {
-	await signIn(page, 'parent');
-	const headers = { Origin: new URL(baseURL!).origin };
-	await page.request.post('/leetcode/api/homework', { headers, data: { title: 'Week 41', instructions: '', dueDate: null } });
-	await page.route('**/leetcode/api/homework/*/content', route => route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Домашняя работа недоступна.' } } }), { times: 1 });
-	await page.goto(chapterPath);
-	await page.getByRole('button', { name: 'Добавить главу в домашнюю работу', exact: true }).click();
-	const dialog = page.getByRole('dialog'), assign = dialog.getByRole('article').filter({ hasText: 'Week 41' }).getByRole('button', { name: 'Назначить', exact: true });
-	await assign.click();
-	await expect(dialog.getByRole('alert')).toHaveText('Домашняя работа недоступна.');
-	await expect(assign).toBeEnabled();
-	await assign.click();
-	await expect(dialog).toHaveCount(0);
-	await expect(page.getByRole('status').filter({ hasText: 'Добавлено:' })).toContainText('Добавлено: 7');
-});
-
-const availability = [
-	{ name: 'active homework', state: 'assigned', accepted: false, available: false },
-	{ name: 'completed homework without acceptance', state: 'completed', accepted: false, available: false },
-	{ name: 'accepted work without homework', state: null, accepted: true, available: false },
-	{ name: 'cancelled unsolved homework', state: 'cancelled', accepted: false, available: true },
-];
-for (const item of availability) {
-	test(`keeps ${item.name} availability consistent`, async ({ page, baseURL, db }) => {
-		await signIn(page, 'parent');
-		const headers = { Origin: new URL(baseURL!).origin };
-		const problem = await (await page.request.post('/leetcode/api/problems', { headers, data: { url: 'https://leetcode.com/problems/subsets/', number: 78, title: 'Subsets', difficulty: 'medium', topics: [], summary: '' } })).json() as Problem;
-		if (item.state) await addTask(db, problem.id, item.state);
-		if (item.accepted) await db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'saved','{}','','accepted','independent','now','now')", [crypto.randomUUID(), problem.id]);
-		await page.goto(chapterPath);
-		await expect(row(page, 'Subsets')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Добавить главу в домашнюю работу', exact: true })).toHaveCount(1);
-		const homework = await (await page.request.post('/leetcode/api/homework', { headers, data: { title: 'Next chapter', instructions: '', dueDate: null } })).json() as Homework;
-		await page.goto(`/leetcode/homework/${homework.id}`);
-		await expect(page.getByRole('heading', { name: 'Новое задание', exact: true })).toBeVisible();
-		if (!item.available) await expect(page.getByText('Нет подходящих задач.', { exact: true })).toBeVisible();
-		await expect(page.getByRole('radio')).toHaveCount(item.available ? 1 : 0);
-	});
-}
-
-test('reports an archived problem omitted from chapter homework', async ({ page, baseURL }) => {
-	const headers = { Origin: new URL(baseURL!).origin };
-	await signIn(page, 'parent');
-	const problem = await (await page.request.post('/leetcode/api/problems', { headers, data: { url: 'https://leetcode.com/problems/subsets/', number: 78, title: 'Subsets', difficulty: 'medium', topics: [], summary: '' } })).json() as Problem;
-	await page.goto(chapterPath);
-	await page.getByRole('button', { name: 'Добавить главу в домашнюю работу', exact: true }).click();
-	expect((await page.request.post(`/leetcode/api/problems/${problem.id}/archive`, { headers, data: { version: problem.version } })).status()).toBe(200);
-	await page.getByRole('dialog').getByRole('button', { name: 'Создать и назначить', exact: true }).click();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByRole('status').filter({ hasText: 'Добавлено:' })).toContainText('Добавлено: 6');
-	await expect(page.getByRole('status').filter({ hasText: 'Добавлено:' })).toContainText(/Subsets:.*архив/);
-	await page.getByRole('link', { name: 'Домашняя работа', exact: true }).click();
-	await expect(page.getByRole('region', { name: 'В процессе', exact: true }).getByRole('article')).toHaveCount(6);
-	await expect(page.getByRole('link', { name: 'Subsets', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Прочитал главу', exact: true })).toHaveCount(0);
 });
 
 test('fits the lesson to the width of the page', async ({ page }) => {
@@ -658,10 +556,6 @@ test('fits the set pages at the mobile width', async ({ page }, testInfo) => {
 	await expect(page.getByRole('img', { name: wide.frames[0].caption, exact: true })).toBeVisible();
 	await expect(page.getByRole('img', { name: wideHeap.frames[0].caption, exact: true })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-	await page.getByRole('button', { name: 'Добавить главу в домашнюю работу', exact: true }).click();
-	await expect(page.getByRole('dialog')).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-	expect(await page.getByRole('dialog').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
 });
 
 test('links a set as material of a problem', async ({ page, notebook }) => {

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, signIn } from './fixtures';
+import type { Problem } from '../shared/leetcode';
 
 // The editor draws each line of the code in its own element, and toHaveText ignores the spaces at the start of a line.
 const lines = (code: Locator) => code.locator('.cm-line').allTextContents();
@@ -662,4 +663,66 @@ test('keeps the typing during a test run and shows no error when the run stops t
 	await expect(names(page)).toHaveCount(0);
 	await page.keyboard.type('p');
 	await expect(names(page).first()).toHaveText('heappop', { timeout: 30_000 });
+});
+
+const panes = [
+	{ name: 'shows the chapter beside the code and the notes below', url: 'https://leetcode.com/problems/subsets/', title: 'Subsets', chapter: true },
+	{ name: 'shows the notes beside the code without a chapter', url: 'https://leetcode.com/problems/two-sum/', title: 'Two Sum', chapter: false },
+];
+for (const row of panes) {
+	test(row.name, async ({ page, baseURL }) => {
+		await signIn(page);
+		const problem = await (await page.request.post('/leetcode/api/problems', { headers: { Origin: new URL(baseURL!).origin }, data: { url: row.url, number: null, title: row.title, difficulty: 'medium', topics: [], summary: '' } })).json() as Problem;
+		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [] } }));
+		await page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: '<p class="lead">Урок.</p>\n<figure data-figure="test-pane"></figure>', figures: [{ id: 'test-pane', title: 'Рисунок главы', frames: [{ caption: 'Рисунок в окне работы.', rows: [{ cells: [1, 2] }] }] }] } }));
+		await page.goto(`/leetcode/problems/${problem.id}`);
+		const code = page.getByLabel('Код решения', { exact: true }), idea = page.getByLabel('Основная идея', { exact: true });
+		await expect(code).toBeEditable();
+		await expect(page.getByRole('link', { name: 'Глава 2. Backtracking: Subsets, Permutations, Combinations', exact: true })).toHaveCount(row.chapter ? 2 : 0);
+		await expect(page.getByRole('img', { name: 'Рисунок в окне работы.', exact: true })).toHaveCount(row.chapter ? 1 : 0);
+		const [codeBox, ideaBox] = [(await code.boundingBox())!, (await idea.boundingBox())!];
+		expect(row.chapter ? ideaBox.y > codeBox.y + codeBox.height : ideaBox.x + ideaBox.width < codeBox.x).toBe(true);
+	});
+}
+
+const statements = [
+	{ name: 'shows the statement of a set task', url: 'https://leetcode.com/problems/subsets/', text: null, shown: 'Пример 1', hidden: 'Saved hint.' },
+	{ name: 'shows the LeetCode text of a problem outside the sets', url: 'https://leetcode.com/problems/two-sum/', text: 'Return the indices of the two numbers.', shown: 'Return the indices of the two numbers.', hidden: 'Saved hint.' },
+	{ name: 'shows the summary of a Codeforces problem outside the sets', url: 'https://codeforces.com/problemset/problem/1/A', text: null, shown: 'Saved hint.', hidden: 'Пример 1' },
+];
+for (const row of statements) {
+	test(row.name, async ({ page, baseURL }) => {
+		await signIn(page);
+		const problem = await (await page.request.post('/leetcode/api/problems', { headers: { Origin: new URL(baseURL!).origin }, data: { url: row.url, number: null, title: 'Task', difficulty: 'medium', topics: [], summary: 'Saved hint.' } })).json() as Problem;
+		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [] } }));
+		if (row.text) await page.route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: row.text } }));
+		await page.goto(`/leetcode/problems/${problem.id}`);
+		await expect(page.getByText(row.shown, { exact: true })).toBeVisible();
+		await expect(page.getByText(row.hidden, { exact: true })).toHaveCount(0);
+	});
+}
+
+test('moves the pane divider with the keyboard and the pointer and keeps the place', async ({ page, notebook }) => {
+	const divider = page.getByRole('separator', { name: 'Граница панелей' });
+	await expect(divider).toHaveAttribute('aria-orientation', 'vertical');
+	await expect(divider).toHaveAttribute('aria-valuenow', '50');
+	await divider.focus();
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowRight');
+	await expect(divider).toHaveAttribute('aria-valuenow', '60');
+	for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
+	await expect(divider).toHaveAttribute('aria-valuenow', '25');
+	const panes = (await divider.locator('..').boundingBox())!, box = (await divider.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + 20);
+	await page.mouse.down();
+	// The middle of the divider is 9px right of the left pane: the 6px gap and half of the 6px divider.
+	await page.mouse.move(panes.x + panes.width * 0.7 + 9, box.y + 20, { steps: 5 });
+	await page.mouse.up();
+	await expect(divider).toHaveAttribute('aria-valuenow', '70');
+	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
+	await expect(divider).toHaveAttribute('aria-valuenow', '70');
+	await page.setViewportSize({ width: 800, height: 1000 });
+	await expect(divider).toBeHidden();
+	const [code, notes] = [(await page.getByLabel('Код решения', { exact: true }).boundingBox())!, (await page.getByLabel('Основная идея', { exact: true }).boundingBox())!];
+	expect(code.y).toBeGreaterThan(notes.y);
 });
