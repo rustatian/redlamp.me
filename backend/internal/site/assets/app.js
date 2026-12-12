@@ -280,6 +280,10 @@
 
   const clampWindow = win => {
     if (win.dataset.open !== 'true' || win.dataset.maximized === 'true') return;
+    if (win.dataset.resizable !== 'true') {
+      win.style.width = '';
+      win.style.height = '';
+    }
     const { width: dw, height: dh } = desktopBounds();
     const minW = Number(win.dataset.minW) || 260;
     const minH = Number(win.dataset.minH) || 180;
@@ -407,7 +411,11 @@
       script.src = src;
       script.async = true;
       script.addEventListener('load', resolve, { once: true });
-      script.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+      script.addEventListener('error', () => {
+        scriptPromises.delete(src);
+        script.remove();
+        reject(new Error(`Failed to load ${src}`));
+      }, { once: true });
       document.head.appendChild(script);
     });
     scriptPromises.set(src, promise);

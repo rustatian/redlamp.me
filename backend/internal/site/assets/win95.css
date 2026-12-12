@@ -43,14 +43,9 @@
   --title-inactive-ink: #dfdfdf;
 
   --paper: #ffffff;
-  --paper-alt: #f3f3f3;
   --ink: #0a0a0a;
   --ink-muted: #464646;
   --ink-disabled: #6d6d6d;
-  --rule: #c8c8c8;
-  --link: #000080;
-  --link-hover: #004f8b;
-  --accent: #008080;
 
   --ny-drift-back: #c4e4f2;
   --ny-drift-front: #eef8ff;
@@ -77,14 +72,9 @@
   --title-inactive-ink: #b2bac7;
 
   --paper: #171a20;
-  --paper-alt: #1f242d;
   --ink: #e8ecf2;
   --ink-muted: #9ea7b5;
   --ink-disabled: #757f8f;
-  --rule: #2f3644;
-  --link: #8bb8f0;
-  --link-hover: #b4d3fa;
-  --accent: #45a8a8;
 
   --ny-drift-back: #1f3c47;
   --ny-drift-front: #8fb4c9;
@@ -1005,15 +995,16 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
+  container-type: size;
+  overflow: hidden;
   background-color: #f8fbff;
   padding: 0;
 }
 
 .ski-canvas {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  width: min(100cqw, calc(100cqh * 560 / 420));
+  height: min(100cqh, calc(100cqw * 420 / 560));
   image-rendering: pixelated;
   cursor: crosshair;
   outline: none;
@@ -1024,15 +1015,16 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
+  container-type: size;
+  overflow: hidden;
   background-color: #162447;
   padding: 0;
 }
 
 .bread-canvas {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  width: min(100cqw, calc(100cqh * 384 / 240));
+  height: min(100cqh, calc(100cqw * 240 / 384));
   image-rendering: auto;
   cursor: crosshair;
   touch-action: none;

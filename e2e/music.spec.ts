@@ -165,6 +165,44 @@ test('reports error when audio fails to load and handles rapid double click duri
 	expect(await audit.violations()).toEqual([]);
 });
 
+test('switches tracks while stopped, resetting seek bar and displaying 00:00 with the selected track duration', async ({ page }) => {
+	const { win, audio, audit } = await openWinampUnderCSP(page);
+	const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
+	const seek = win.getByLabel('Позиция в мелодии', { exact: true });
+
+	await win.getByRole('option', { name: /Жирчевня/ }).click();
+	await expect.poll(paused).toBe(false);
+	await win.getByRole('button', { name: 'Пауза', exact: true }).click();
+	await expect.poll(paused).toBe(true);
+
+	await seek.fill('500');
+	await expect(win.locator('.wa-time-btn')).toHaveText('01:32');
+	await expect(win.locator('.wa-pl-clock')).toHaveText('1:32 / 3:04');
+
+	await win.getByRole('button', { name: 'Стоп', exact: true }).click();
+	await expect.poll(paused).toBe(true);
+	await expect(seek).toHaveValue('0');
+	await expect(win.locator('.wa-time-btn')).toHaveText('00:00');
+	await expect(win.locator('.wa-pl-clock')).toHaveText('0:00 / 3:04');
+
+	await win.getByRole('button', { name: 'Следующий трек', exact: true }).click();
+	expect(await paused()).toBe(true);
+	await expect(win.getByRole('option', { name: /Бомжарня/ })).toHaveAttribute('aria-selected', 'true');
+	await expect(win.locator('.wa-marquee-text')).toHaveText('2. Bibik - Бомжарня (0:23)');
+	await expect(seek).toHaveValue('0');
+	await expect(win.locator('.wa-time-btn')).toHaveText('00:00');
+	await expect(win.locator('.wa-pl-clock')).toHaveText('0:00 / 0:23');
+
+	await win.locator('.wa-time-btn').click();
+	await expect(win.locator('.wa-time-btn')).toHaveText('-00:23');
+	await win.locator('.wa-time-btn').click();
+	await expect(win.locator('.wa-time-btn')).toHaveText('00:00');
+
+	audit.assertHeaders();
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
+});
+
 test('removes the old music player cards from standalone /leetcode', async ({ page }) => {
 	await signIn(page);
 	await expect(page.locator('.music-players')).toHaveCount(0);

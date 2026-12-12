@@ -1,3 +1,6 @@
+(() => {
+'use strict';
+
 // ─── State ────────────────────────────────────────────────────────────────────
 let words = [];
 let graph = {};        // word -> [neighbors]
@@ -408,3 +411,4 @@ document.getElementById('clearBfsBtn').addEventListener('click', clearBFS);
 resize();
 loadExample('short');
 runBFS();
+})();

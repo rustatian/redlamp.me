@@ -66,6 +66,22 @@ func TestBuild(t *testing.T) {
 			if !strings.Contains(notFoundHTML, `<meta name="robots" content="noindex, nofollow" />`) {
 				t.Error("404.html missing noindex meta tag")
 			}
+			if extractGarlandSVG(t, homeHTML) != extractGarlandSVG(t, notFoundHTML) {
+				t.Error("index.html and 404.html .ny-garland-svg markup diverged")
+			}
+			for _, iconID := range []string{"icon-minesweeper", "icon-solitaire", "icon-skifree", "icon-breadrun"} {
+				symbolDecl := `<symbol id="` + iconID + `"`
+				if got := strings.Count(homeHTML, symbolDecl); got != 1 {
+					t.Errorf("index.html %s symbol count = %d, want 1", iconID, got)
+				}
+				useRef := `<use href="#` + iconID + `"`
+				if got := strings.Count(homeHTML, useRef); got != 2 {
+					t.Errorf("index.html %s <use> count = %d, want 2", iconID, got)
+				}
+			}
+			if !strings.Contains(homeHTML, `<text x="15" y="11" font-size="6" font-weight="700" fill="#D40000">A</text>`) {
+				t.Error("index.html icon-solitaire symbol missing A glyph")
+			}
 
 			wantShells := []string{
 				`REDLAMP 95`,
@@ -119,6 +135,19 @@ func TestBuild(t *testing.T) {
 			}
 		})
 	}
+}
+
+func extractGarlandSVG(t *testing.T, doc string) string {
+	t.Helper()
+	_, after, ok := strings.Cut(doc, `<svg class="ny-garland-svg"`)
+	if !ok {
+		t.Fatal("document missing .ny-garland-svg")
+	}
+	body, _, ok := strings.Cut(after, `</svg>`)
+	if !ok {
+		t.Fatal("document missing closing </svg> for .ny-garland-svg")
+	}
+	return `<svg class="ny-garland-svg"` + body + `</svg>`
 }
 
 func mustRead(t *testing.T, path string) string {

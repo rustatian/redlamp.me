@@ -197,3 +197,99 @@ test('New Year decorations render under server CSP, respond to tree and snowman 
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
 });
+
+test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect ratios, and BreadRun level reset', async ({ page }) => {
+	const audit = await watchSiteCSP(page);
+	await page.goto('/');
+
+	// 1. Solitaire drag cleanup on window blur keeps .app-iframe clickable.
+	await page.getByRole('button', { name: 'Word Ladder', exact: true }).click();
+	const wordLadderWin = page.locator('#win-wordladder');
+	await expect(wordLadderWin).toHaveAttribute('data-open', 'true');
+	const wordLadderFrame = page.frameLocator('#win-wordladder iframe');
+	await expect(wordLadderFrame.getByRole('button', { name: 'Короткий набор', exact: true })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Косынка', exact: true }).click();
+	const solWin = page.locator('#win-solitaire');
+	await expect(solWin).toHaveAttribute('data-open', 'true');
+	const faceUpCard = solWin.locator('.sol-card[data-face="up"]').first();
+	await expect(faceUpCard).toBeVisible();
+	const cardBox = await faceUpCard.boundingBox();
+	expect(cardBox).not.toBeNull();
+	if (!cardBox) return;
+
+	await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(cardBox.x + cardBox.width / 2 + 24, cardBox.y + cardBox.height / 2 + 24, { steps: 3 });
+	await expect(page.locator('body')).toHaveAttribute('data-dragging', 'true');
+	await expect(page.locator('.sol-drag-ghost')).toHaveCount(1);
+	await expect(wordLadderWin.locator('.app-iframe')).toHaveCSS('pointer-events', 'none');
+
+	await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+	await expect(page.locator('body')).not.toHaveAttribute('data-dragging', 'true');
+	await expect(page.locator('.sol-drag-ghost')).toHaveCount(0);
+	await expect(wordLadderWin.locator('.app-iframe')).not.toHaveCSS('pointer-events', 'none');
+	await page.mouse.up();
+
+	await solWin.locator('button[data-win-action="close"]').click();
+	await wordLadderFrame.getByRole('button', { name: 'Короткий набор', exact: true }).click();
+	await wordLadderFrame.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
+	await expect(wordLadderFrame.locator('#resultBox .path-step')).toHaveText(['hit', 'hot', 'dot', 'dog', 'cog']);
+	expect(await audit.violations('#win-wordladder iframe')).toEqual([]);
+	await wordLadderWin.locator('button[data-win-action="close"]').click();
+
+	// 2. Maximizing SkiFree and BreadRun preserves canvas aspect ratio without letterbox mismatch.
+	const assertMaximizedCanvasAspect = async (iconName: string, winId: string, stageSel: string, canvasSel: string, aspectW: number, aspectH: number) => {
+		await page.getByRole('button', { name: iconName, exact: true }).click();
+		const win = page.locator(`#${winId}`);
+		await expect(win).toHaveAttribute('data-open', 'true');
+		await expect(win.locator(canvasSel)).toBeVisible();
+		await win.locator('button[data-win-action="maximize"]').click();
+		await expect(win).toHaveAttribute('data-maximized', 'true');
+
+		const stageBox = await win.locator(stageSel).boundingBox();
+		const canvasBox = await win.locator(canvasSel).boundingBox();
+		expect(stageBox).not.toBeNull();
+		expect(canvasBox).not.toBeNull();
+		if (!stageBox || !canvasBox) return win;
+
+		expect(canvasBox.width).toBeGreaterThan(0);
+		expect(canvasBox.height).toBeGreaterThan(0);
+		expect(canvasBox.width).toBeLessThanOrEqual(stageBox.width + 2);
+		expect(canvasBox.height).toBeLessThanOrEqual(stageBox.height + 2);
+		expect(Math.abs(canvasBox.height - (canvasBox.width * aspectH) / aspectW)).toBeLessThanOrEqual(2);
+		expect(Math.abs(canvasBox.width - (canvasBox.height * aspectW) / aspectH)).toBeLessThanOrEqual(2);
+		const fillsAxis =
+			Math.abs(canvasBox.width - stageBox.width) <= 2 ||
+			Math.abs(canvasBox.height - stageBox.height) <= 2;
+		expect(fillsAxis).toBe(true);
+		return win;
+	};
+
+	const skiWin = await assertMaximizedCanvasAspect('SkiFree', 'win-skifree', '.ski-stage', '.ski-canvas', 560, 420);
+	await skiWin.locator('button[data-win-action="close"]').click();
+
+	const breadWin = await assertMaximizedCanvasAspect('Поход за хлебом', 'win-breadrun', '.bread-stage', '.bread-canvas', 384, 240);
+
+	// 3. BreadRun toolbar "Новая игра" returns to 'ready' level selector after starting a run.
+	const breadStatus = breadWin.locator('[data-game-status]');
+	await breadWin.locator('.bread-canvas').click();
+	await expect(breadStatus).toContainText(/Ур\.1 · Папа ХП:/);
+
+	await breadWin.getByRole('button', { name: 'Новая игра', exact: true }).click();
+	await expect(breadStatus).toContainText('Уровень 1 (ДВОР)');
+	await page.keyboard.press('Digit2');
+	await expect(breadStatus).toContainText('Уровень 2 (ПРОСПЕКТ)');
+	await page.keyboard.press('Digit3');
+	await expect(breadStatus).toContainText('Уровень 3 (АПОКАЛИПСИС)');
+	await page.keyboard.press('Digit1');
+	await expect(breadStatus).toContainText('Уровень 1 (ДВОР)');
+	await page.keyboard.press('Digit2');
+	await page.keyboard.press('Enter');
+	await expect(breadStatus).toContainText(/Ур\.2 · Папа ХП:/);
+	await breadWin.locator('button[data-win-action="close"]').click();
+
+	audit.assertHeaders();
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
+});

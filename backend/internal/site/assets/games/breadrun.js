@@ -86,7 +86,6 @@
 
   const ZOMBIE_TYPES = {
     walker: {
-      label: 'ШАТУН',
       hp: 30,
       speed: 34,
       damage: 12,
@@ -96,7 +95,6 @@
       guaranteedDrop: false,
     },
     runner: {
-      label: 'БЕГУН',
       hp: 20,
       speed: 58,
       damage: 8,
@@ -106,7 +104,6 @@
       guaranteedDrop: false,
     },
     snowman: {
-      label: 'СНЕГОВИК',
       hp: 46,
       speed: 40,
       damage: 14,
@@ -116,7 +113,6 @@
       guaranteedDrop: false,
     },
     brute: {
-      label: 'СУГРОБ',
       hp: 88,
       speed: 26,
       damage: 20,
@@ -126,7 +122,6 @@
       guaranteedDrop: true,
     },
     jumper: {
-      label: 'ПРЫГУН',
       hp: 28,
       speed: 44,
       damage: 11,
@@ -136,7 +131,6 @@
       guaranteedDrop: false,
     },
     spitter: {
-      label: 'ПЛЕВУН',
       hp: 34,
       speed: 32,
       damage: 10,
@@ -146,7 +140,6 @@
       guaranteedDrop: false,
     },
     car_zombie: {
-      label: 'ЗОМБИ НА ТАЧКЕ',
       hp: 110,
       speed: 74,
       damage: 22,
@@ -156,7 +149,6 @@
       guaranteedDrop: true,
     },
     boss: {
-      label: 'БОСС: МЕГА-ЗОМБИ',
       hp: 280,
       speed: 25,
       damage: 26,
@@ -168,13 +160,13 @@
   };
 
   const BONUS_TYPES = {
-    tea: { label: 'ЧАЙ +25 ХП', color: '#e85d35' },
-    rapid: { label: 'АК-47 Х3', color: '#f7c600' },
-    shield: { label: 'ТЁПЛЫЙ ШАРФ', color: '#e63946' },
-    freeze: { label: 'МОРОЗ ГРАНАТА', color: '#5ce1ff' },
-    bagel: { label: 'БУБЛИК +300', color: '#f4a261' },
-    milk: { label: 'МОЛОКО (ТЕМП)', color: '#ffffff' },
-    turkey: { label: 'ТУРЦИЯ БЕЗУМИЕ', color: '#ff7b00' },
+    tea: { color: '#e85d35' },
+    rapid: { color: '#f7c600' },
+    shield: { color: '#e63946' },
+    freeze: { color: '#5ce1ff' },
+    bagel: { color: '#f4a261' },
+    milk: { color: '#ffffff' },
+    turkey: { color: '#ff7b00' },
   };
 
   /* 5x7 crisp bitmap pixel font: Cyrillic А-Я + Ё, Latin A-Z, digits 0-9, punctuation. */
@@ -1333,18 +1325,6 @@
     ],
   };
 
-  const FATHER_PHRASES = [
-    'СРАЩО!',
-    'ПОГНАЛИ ЗА БУЛКАМИ!',
-    'УКУСИЛИ ЗА ЯЙЦО!',
-    'ПШЕНИЦА!',
-    'СЫНЧЕЗ, ПРИКРЫВАЙ!',
-    'Я ПОМОЙМУ УСРАЛСЯ!',
-    'ОПА, ХЛЕБУШЕК!',
-    'НА БАААЗУ!',
-    'МАЙВЕЙ!',
-  ];
-
   const FATHER_SPEECH_OUT = [
     'ПОГНАЛИ ЗА БУЛКАМИ!',
     'СЫНЧЕЗ, ПРИКРЫВАЙ!',
@@ -1397,12 +1377,11 @@
     { kind: 'shield', x: 1890, y: LANE_TOP + 38, bob: 2.3, ttl: 999 },
   ];
 
-  const createState = ({ trip = 1, level, score = 0, kills = 0, rng = Math.random } = {}) => {
-    const lvl = Math.max(1, Math.floor(Number(level ?? trip) || 1));
+  const createState = ({ level = 1, score = 0, kills = 0, rng = Math.random } = {}) => {
+    const lvl = Math.max(1, Math.floor(Number(level) || 1));
     return {
       status: 'ready', /* 'ready' | 'playing' | 'paused' | 'won' | 'gameover' */
       phase: 'to_bakery', /* 'to_bakery' | 'at_bakery' | 'return_home' */
-      trip: lvl,
       level: lvl,
       selectedLevel: Math.min(3, lvl),
       score,
@@ -1478,7 +1457,7 @@
   };
 
   const startNextTrip = (state, rng = Math.random) => {
-    const nextLvl = (state.level || state.trip || 1) + 1;
+    const nextLvl = (state.level || 1) + 1;
     const cfg = getLevelConfig(nextLvl);
     const next = createState({
       level: nextLvl,
@@ -1887,10 +1866,15 @@
       addPopup(state, father.x, father.y - 24, 'ЩИТ Х3', '#ff8585');
       state.events.push('pickup');
     } else if (bonus.kind === 'freeze') {
-      for (const z of state.zombies) {
+      for (let i = state.zombies.length - 1; i >= 0; i -= 1) {
+        const z = state.zombies[i];
         z.freezeTimer = Math.max(z.freezeTimer, FREEZE_DURATION);
         z.hp -= 15;
         z.hitFlash = 0.14;
+        if (z.hp <= 0) {
+          killZombie(state, z, rng);
+          state.zombies.splice(i, 1);
+        }
       }
       state.score += 100;
       addPopup(state, bonus.x, bonus.y - 14, 'ЗАМОРОЗКА!', '#69e8ff');
@@ -1925,7 +1909,7 @@
   };
 
   const pickZombieKind = (state, rng) => {
-    const lvl = state.level || state.trip || 1;
+    const lvl = state.level || 1;
     const progress = clamp((state.father.x - HOME_X) / (BAKERY_X - HOME_X), 0, 1);
     const danger = (state.hasBread ? 1.0 : progress * 0.65) + (lvl - 1) * 0.55;
     const pool = [
@@ -1965,7 +1949,7 @@
   };
 
   const makeZombie = (state, kind, x, y, rng = Math.random) => {
-    const lvl = state.level || state.trip || 1;
+    const lvl = state.level || 1;
     const cfg = getLevelConfig(lvl);
     const spec = ZOMBIE_TYPES[kind];
     const speedScale = cfg.speedMult + (state.hasBread ? 0.08 : 0);
@@ -2013,7 +1997,7 @@
   };
 
   const spawnZombie = (state, rng = Math.random, forcedKind = null) => {
-    const cfg = getLevelConfig(state.level || state.trip || 1);
+    const cfg = getLevelConfig(state.level || 1);
     if (state.zombies.length >= cfg.zombieCap) return null;
 
     const kind = forcedKind || pickZombieKind(state, rng);
@@ -2051,7 +2035,7 @@
   };
 
   const stepEnvironment = (state, dt, rng) => {
-    const windMult = (state.hasBread ? 1.55 : 1) * (1 + (state.trip - 1) * 0.15);
+    const windMult = (state.hasBread ? 1.55 : 1) * (1 + ((state.level || 1) - 1) * 0.15);
     for (const sf of state.snowflakes) {
       sf.x += sf.speedX * windMult * dt;
       sf.y += sf.speedY * dt;
@@ -2261,12 +2245,11 @@
       if (father.x <= HOME_X + 6) {
         father.x = HOME_X + 6;
         state.status = 'won';
-        const lvl = state.level || state.trip || 1;
+        const lvl = state.level || 1;
         const deliveryBonus = 1000 * lvl;
         const hpBonus = Math.round(father.hp) * 15;
         state.score += deliveryBonus + hpBonus;
         state.victorySummary = {
-          trip: lvl,
           level: lvl,
           deliveryBonus,
           hpBonus,
@@ -2342,7 +2325,7 @@
     /* Spawn zombies scaled by level */
     state.spawnTimer -= clampedDt;
     if (state.spawnTimer <= 0) {
-      const cfg = getLevelConfig(state.level || state.trip || 1);
+      const cfg = getLevelConfig(state.level || 1);
       for (let sIdx = 0; sIdx < cfg.spawnBatch; sIdx += 1) {
         spawnZombie(state, rng);
       }
@@ -2525,7 +2508,7 @@
           addSnowBurst(state, z.x, z.y, '#e8f6ff', 12, rng);
           addPopup(state, z.x, z.y - 28, 'БАБАХ!', '#ff9f1c');
           state.events.push('boss_slam');
-          const cfg = getLevelConfig(state.level || state.trip || 1);
+          const cfg = getLevelConfig(state.level || 1);
           const minionCount = cfg.level >= 3 ? 2 : 1;
           for (let m = 0; m < minionCount && state.zombies.length < cfg.zombieCap; m += 1) {
             const minionKind = m % 2 === 0 ? 'walker' : 'runner';
@@ -3035,7 +3018,7 @@
     }
 
     /* Right side: Score, Level, Combo / Headpat readiness / Bread badge */
-    const lvl = state.level || state.trip || 1;
+    const lvl = state.level || 1;
     const statusWord = state.hasBread ? 'ДОМОЙ!' : state.phase === 'at_bakery' ? 'ПОКУПКА' : 'В БУЛОЧНУЮ';
     drawPixelText(ctx, `СЧЕТ: ${state.score}`, VIEW_W - 8, 6, '#ffd84d', 1, '#09101f', 'right');
     drawPixelText(ctx, `УР.${lvl} · ${statusWord}`, VIEW_W - 8, 17, '#d6e7ff', 1, null, 'right');
@@ -3596,7 +3579,7 @@
       drawPixelText(ctx, 'P - ПРОДОЛЖИТЬ', VIEW_W / 2, 135, '#ffffff', 1, null, 'center');
     } else if (state.status === 'won') {
       const s = state.victorySummary;
-      const lvlNum = s.level || s.trip || 1;
+      const lvlNum = s.level || 1;
       const lvlTitle = getLevelConfig(lvlNum).title;
       ctx.fillStyle = 'rgba(13, 28, 22, 0.9)';
       ctx.fillRect(40, 52, VIEW_W - 80, 162);
@@ -3842,6 +3825,20 @@
       }
     };
 
+    const needsLoop = () => state.status === 'playing' || state.status === 'gameover';
+
+    const returnToMenu = () => {
+      stopLoop();
+      state = createState({ level: 1 });
+      state.reducedMotion = reducedMotion;
+      state.status = 'ready';
+      clearInputs();
+      syncButtons();
+      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
+      setStatusIfChanged(`Уровень 1 (${getLevelConfig(1).title}) · 1/2/3 - уровень · Enter или клик - старт · Рекорд: ${bestScore}`);
+      canvas.focus();
+    };
+
     const startNewGame = () => {
       const startLvl = state.selectedLevel || 1;
       state = createState({ level: startLvl });
@@ -3849,7 +3846,7 @@
       state.status = 'playing';
       clearInputs();
       syncButtons();
-      drawFrame(ctx, state, bestScore, fatherImg);
+      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
       setStatusIfChanged(`Ур.${startLvl} · Папа ХП: 100 · АК-47: 30/30 · Счёт: 0 · Рекорд: ${bestScore}`);
       ensureLoop();
       canvas.focus();
@@ -3860,16 +3857,21 @@
       state.reducedMotion = reducedMotion;
       clearInputs();
       syncButtons();
-      drawFrame(ctx, state, bestScore, fatherImg);
+      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
       ensureLoop();
       canvas.focus();
     };
 
     const togglePause = () => {
-      if (state.status === 'playing') state.status = 'paused';
-      else if (state.status === 'paused') state.status = 'playing';
+      if (state.status === 'playing') {
+        state.status = 'paused';
+        stopLoop();
+      } else if (state.status === 'paused') {
+        state.status = 'playing';
+        ensureLoop();
+      }
       syncButtons();
-      drawFrame(ctx, state, bestScore, fatherImg);
+      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
     };
 
     const buildInput = () => {
@@ -3904,7 +3906,7 @@
     };
 
     const tick = ts => {
-      if (!api.isVisible()) {
+      if (!api.isVisible() || !needsLoop()) {
         stopLoop();
         return;
       }
@@ -3917,7 +3919,7 @@
         for (const ev of state.events) {
           audio.playEvent(ev);
           if (ev === 'bread_bought') api.announce('Хлеб куплен, возвращаемся домой');
-          if (ev === 'won') api.announce(`Уровень ${state.level || state.trip} пройден, счёт ${state.score}`);
+          if (ev === 'won') api.announce(`Уровень ${state.level} пройден, счёт ${state.score}`);
           if (ev === 'gameover') api.announce(`Игра окончена, счёт ${state.score}`);
         }
         if (state.score > bestScore) {
@@ -3936,17 +3938,21 @@
             ? `РПГ: ${Math.ceil(state.son.rocketTimer)}с`
             : `АК-47: ${state.son.ammo}/${AK_MAG_SIZE}`;
           const fartPct = Math.round(state.father.fartCharge);
-          const lvl = state.level || state.trip || 1;
+          const lvl = state.level || 1;
           setStatusIfChanged(`Ур.${lvl} · Папа ХП: ${Math.ceil(state.father.hp)} · ${weaponLabel} · Пук: ${fartPct}% · ${goal} · Счёт: ${state.score}`);
         }
       }
 
       if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-      rafId = window.requestAnimationFrame(tick);
+      if (needsLoop()) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
     };
 
     const ensureLoop = () => {
-      if (rafId || !api.isVisible()) return;
+      if (rafId || !api.isVisible() || !needsLoop()) return;
       lastTs = 0;
       rafId = window.requestAnimationFrame(tick);
     };
@@ -3982,7 +3988,6 @@
         const picked = Number(code.slice(5));
         state.selectedLevel = picked;
         state.level = picked;
-        state.trip = picked;
         const cfg = getLevelConfig(picked);
         if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
         setStatusIfChanged(`Уровень ${picked} (${cfg.title}) · Нажмите Enter · Рекорд: ${bestScore}`);
@@ -4061,7 +4066,7 @@
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', clearInputs);
 
-    newBtn.addEventListener('click', startNewGame);
+    newBtn.addEventListener('click', returnToMenu);
     pauseBtn.addEventListener('click', togglePause);
     muteBtn.addEventListener('click', () => {
       audio.toggleMute();
@@ -4095,7 +4100,6 @@
     syncButtons();
     setStatusIfChanged(`Нажмите Enter или кликните · Рекорд: ${bestScore}`);
     if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-    ensureLoop();
   };
 
   const exportsObj = {
@@ -4156,7 +4160,9 @@
     SON_FRAMES,
     FATHER_FRAMES,
     BONUS_TYPES,
-    FATHER_PHRASES,
+    FATHER_SPEECH_OUT,
+    FATHER_SPEECH_RETURN,
+    FATHER_SPEECH_HURT,
     getLevelConfig,
     createState,
     startNextTrip,

@@ -1,7 +1,3 @@
-:root { --muted: #aaaac4; }
-header { flex-wrap: wrap; }
-header h1 { color: #b8b0f7; }
-
 .content {
   flex: 1;
   display: flex;
@@ -113,7 +109,6 @@ input[type="number"]:focus {
 
 .stats-row { display: flex; flex-wrap: wrap; gap: 16px; }
 .stat-item { display: flex; flex-direction: column; gap: 2px; }
-.section-label, .stat-label { text-transform: none; letter-spacing: normal; }
 .section-label { font-size: 0.9rem; }
 .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--muted); }
 .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--text); }
@@ -162,15 +157,11 @@ input[type="number"]:focus {
 .history-item .h-num { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--accent2); min-width: 80px; }
 .history-item .h-expr { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; }
 .learning { line-height: 1.65; gap: 14px; }
 .learning h2 { font-size: 1.2rem; }
-code { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; overflow-wrap: anywhere; }
-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-caption { text-align: left; color: var(--muted); padding-bottom: 10px; }
-th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
-th { font-weight: 400; }
-td { font-family: 'JetBrains Mono', monospace; }
+table { font-size: 0.85rem; }
+caption { padding-bottom: 10px; }
+th, td { padding: 8px 6px; }
 #operationCounts td { text-align: right; }
 #divisionSteps { table-layout: fixed; font-size: 0.8rem; }
 #divisionSteps th, #divisionSteps td { overflow-wrap: anywhere; }
@@ -178,10 +169,8 @@ td { font-family: 'JetBrains Mono', monospace; }
 #divisionSteps th:nth-child(2) { width: 40%; }
 #divisionSteps th:nth-child(3), #divisionSteps th:nth-child(4) { width: 18%; }
 .count-note { color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
-summary { color: var(--accent2); cursor: pointer; }
 details p { margin-top: 12px; }
 @media (max-width: 600px) {
-  header { padding: 20px; }
   .content { padding: 24px 16px; gap: 24px; }
   .input-card, .result-card { padding: 20px 16px; }
   .input-row { flex-direction: column; }

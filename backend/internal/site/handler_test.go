@@ -79,6 +79,14 @@ func TestRedirectWWW(t *testing.T) {
 			wantLocation: "https://redlamp.me/word_ladder_visualizer?mode=short",
 		},
 		{
+			name:         "strips trailing DNS root dot before matching www",
+			publicOrigin: "https://redlamp.me",
+			target:       "/leetcode?set=arrays",
+			host:         "www.redlamp.me.",
+			wantStatus:   http.StatusFound,
+			wantLocation: "https://redlamp.me/leetcode?set=arrays",
+		},
+		{
 			name:         "passes canonical apex host to next handler",
 			publicOrigin: "https://redlamp.me",
 			target:       "/word_ladder_visualizer",
@@ -148,6 +156,7 @@ func TestStaticHandler(t *testing.T) {
 		"404.html":                          "<html>custom-404</html>",
 		"word_ladder_visualizer.html":       "<html>word-ladder</html>",
 		"mathtools/primefactorization.html": "<html>prime</html>",
+		"assets/favicon-abc123.svg":         `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
 		"assets/win95.deadbeef.css":         "body{}",
 		"leetcode/assets/main.js":           "console.log(1);",
 		"leetcode/assets/pyodide/lock.json": "{}",
@@ -178,6 +187,7 @@ func TestStaticHandler(t *testing.T) {
 		wantBody          string
 		wantCache         string
 		wantCSP           string
+		wantHSTS          string
 		wantAllow         string
 		wantContentLength string
 		wantContentRange  string
@@ -230,6 +240,16 @@ func TestStaticHandler(t *testing.T) {
 			wantStatus: http.StatusOK,
 			wantBody:   "body{}",
 			wantCache:  "public, max-age=31536000, immutable",
+		},
+		{
+			name:       "serves hashed SVG asset with immutable cache and SVG security headers",
+			method:     http.MethodGet,
+			path:       "/assets/favicon-abc123.svg",
+			wantStatus: http.StatusOK,
+			wantBody:   `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+			wantCache:  "public, max-age=31536000, immutable",
+			wantCSP:    wantCSP,
+			wantHSTS:   "max-age=31536000; includeSubDomains; preload",
 		},
 		{
 			name:        "supports partial Range requests",
@@ -354,6 +374,11 @@ func TestStaticHandler(t *testing.T) {
 			if got := rec.Header().Get("Content-Security-Policy"); got != tt.wantCSP {
 				t.Errorf("Content-Security-Policy = %q, want %q", got, tt.wantCSP)
 			}
+			if tt.wantHSTS != "" {
+				if got := rec.Header().Get("Strict-Transport-Security"); got != tt.wantHSTS {
+					t.Errorf("Strict-Transport-Security = %q, want %q", got, tt.wantHSTS)
+				}
+			}
 			if tt.wantAllow != "" {
 				if got := rec.Header().Get("Allow"); got != tt.wantAllow {
 					t.Errorf("Allow = %q, want %q", got, tt.wantAllow)
@@ -419,10 +444,58 @@ func TestStaticHandlerErrorsAndFallback(t *testing.T) {
 	if headRec.Code != http.StatusNotFound || headRec.Body.Len() != 0 {
 		t.Errorf("HEAD status %d body %q, want 404 empty body", headRec.Code, headRec.Body.String())
 	}
+	if got := headRec.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
+		t.Errorf("HEAD Content-Type = %q, want %q", got, "text/plain; charset=utf-8")
+	}
 
 	symRec := httptest.NewRecorder()
 	handler.ServeHTTP(symRec, httptest.NewRequest(http.MethodGet, "/leak.txt", nil))
 	if symRec.Code != http.StatusNotFound {
 		t.Errorf("symlink outside root status = %d, want 404", symRec.Code)
+	}
+}
+
+func TestStaticHandlerCachesNotFoundPage(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range map[string]string{
+		"index.html": "<html>home</html>",
+		"404.html":   "<html>cached-404</html>",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	handler, err := StaticHandler(dir)
+	if err != nil {
+		t.Fatalf("StaticHandler(%q): %v", dir, err)
+	}
+	t.Cleanup(func() { _ = handler.Close() })
+
+	if err := os.Remove(filepath.Join(dir, "404.html")); err != nil {
+		t.Fatalf("remove 404.html: %v", err)
+	}
+
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(method, "/missing", nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s /missing status = %d, want 404", method, rec.Code)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
+			t.Errorf("%s /missing Content-Type = %q, want text/html; charset=utf-8", method, got)
+		}
+		if got := rec.Header().Get("Content-Length"); got != "23" {
+			t.Errorf("%s /missing Content-Length = %q, want 23", method, got)
+		}
+		if got := rec.Header().Get("Content-Security-Policy"); got != ContentSecurityPolicy() {
+			t.Errorf("%s /missing CSP = %q, want %q", method, got, ContentSecurityPolicy())
+		}
+		if method == http.MethodGet && rec.Body.String() != "<html>cached-404</html>" {
+			t.Errorf("GET /missing body = %q, want cached 404 HTML", rec.Body.String())
+		}
+		if method == http.MethodHead && rec.Body.Len() != 0 {
+			t.Errorf("HEAD /missing body = %q, want empty", rec.Body.String())
+		}
 	}
 }
