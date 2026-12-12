@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Card, QuizAnswerResponse, QuizAttempt, QuizCard, QuizCardResult, QuizDeck, QuizRound, SessionUser } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
-import { useResource } from './useResource';
+import { loginHref, useResource } from './useResource';
 import { plural } from './text';
 import { Code } from './Code';
 import { Terms } from './Terms';
@@ -23,14 +23,14 @@ export function Quiz({ user, slug }: { user: SessionUser; slug?: string }) {
 function DeckList({ user }: { user: SessionUser }) {
 	const decks = useResource<QuizDeck[]>('/quiz');
 	return <div className="stack"><div className="heading"><div><h1>Квиз</h1><p>Выберите тему и ответьте на все карточки колоды. После каждого ответа сразу виден разбор. Квиз засчитан, если верных ответов не меньше 80 %. Следующая попытка через час после прошлой.</p></div></div>
-		{decks.error && <p className="error" role="alert">{decks.error}</p>}
+		{decks.error && <p className="error" role="alert">{decks.error}{decks.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>}
 		<section className="card">{decks.data?.map(deck => <article className="list-row" key={deck.slug}><div className="grow"><h2><a href={`/leetcode/quiz/${deck.slug}`}>{deck.title}</a></h2><p className="small">{cardCount(deck.cardCount)}</p></div><span className={`tag${deck.best === null ? '' : ' good'}`}>{passText(deck)}</span>{deck.nextAt ? <span className="tag">{after(deck.nextAt)}</span> : user.role === 'student' && <a className="button primary" href={`/leetcode/quiz/${deck.slug}`} data-tip="Ответить на все карточки этой колоды.">Начать</a>}</article>)}</section>
 	</div>;
 }
 
 function CardList({ slug }: { slug: string }) {
 	const round = useResource<QuizRound>(`/quiz/${slug}`), cards = useResource<Card[]>(`/quiz/${slug}/cards`);
-	if (!round.data || !cards.data) return <p role="status">{round.error || cards.error || 'Открываем колоду...'}</p>;
+	if (!round.data || !cards.data) return <p role="status">{round.error || cards.error || 'Открываем колоду...'}{(round.unauthorized || cards.unauthorized) && <> <a href={loginHref()}>Войти снова</a></>}</p>;
 	return <div className="stack"><div className="heading"><div><h1>{round.data.title}</h1><p>{cardCount(cards.data.length)}.</p></div><a className="button" href="/leetcode/quiz" data-tip="Вернуться к списку колод.">Назад</a></div>
 		<section className="card">{cards.data.map(card => <article className="list-row" key={card.id}><div className="grow stack"><h3>{card.prompt}</h3>{card.type === 'code' && <Code language={card.language} text={card.code} blank />}{card.type !== 'short' && <ul className="quiz-options-list small">{card.options.map((option, i) => <li key={i}>{i === card.answer ? <strong>{option} (верный)</strong> : <>{option}{card.optionExplains?.[i] ? `: ${card.optionExplains[i]}` : ''}</>}</li>)}</ul>}{card.type === 'short' && card.commonMistakes && Object.entries(card.commonMistakes).map(([wrong, catchText]) => <p className="small" key={wrong}>Ловушка {wrong}: {catchText}</p>)}{card.type === 'short' && card.wrongHint && <p className="small">Подсказка при ошибке: {card.wrongHint}</p>}<p className="small">Ответ: {shown(card)}</p><p className="small">{card.explain}</p></div><span className="tag">{typeLabels[card.type]}</span></article>)}</section>
 	</div>;
@@ -47,7 +47,7 @@ function Round({ slug }: { slug: string }) {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 
-	if (!round.data) return <p role="status">{round.error || 'Открываем колоду...'}</p>;
+	if (!round.data) return <p role="status">{round.error || 'Открываем колоду...'}{round.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
 
 	const cards = round.data.cards;
 	const byId = new Map<string, QuizCardResult>();

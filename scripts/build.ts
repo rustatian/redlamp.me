@@ -9,7 +9,8 @@ if (sitegen.exitCode !== 0) throw new Error(`sitegen failed with exit code ${sit
 const result = await Bun.build({
 	entrypoints: ['web/main.tsx', 'web/style.css', 'web/python.worker.ts', 'web/math.ts'],
 	outdir: 'dist/leetcode/assets',
-	naming: '[name].[ext]',
+	naming: { entry: '[name].[ext]', chunk: 'chunk-[hash].[ext]', asset: '[name].[ext]' },
+	splitting: true,
 	target: 'browser',
 	format: 'esm',
 	minify: true,

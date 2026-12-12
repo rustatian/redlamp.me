@@ -20,8 +20,9 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 	const dialog = useRef<HTMLDialogElement>(null), trigger = useRef<HTMLButtonElement>(null), input = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false), [text, setText] = useState(''), [error, setError] = useState(''), [status, setStatus] = useState(''), [marked, setMarked] = useState('');
 	const [pending, setPending] = useState<{ body: string; quote: string | null; answer: string; thinking?: boolean } | null>(null);
-	const busy = useRef(false); // Events from one burst run before React renders, so they see an old `pending`.
-	const [older, setOlder] = useState<TutorMessage[]>([]), [next, setNext] = useState<number | null>();
+	const busy = useRef(false), loadingOlderRef = useRef(false); // Events from one burst run before React renders, so they see an old state.
+	const unmount = useRef(new AbortController()), activeReader = useRef<ReadableStreamDefaultReader<string> | null>(null);
+	const [older, setOlder] = useState<TutorMessage[]>([]), [next, setNext] = useState<number | null>(), [loadingOlder, setLoadingOlder] = useState(false);
 	const messages = useResource<Page<TutorMessage>>(open ? path : null);
 	const items = [...messages.data?.items ?? [], ...older].reverse(), nextOffset = next === undefined ? messages.data?.nextOffset : next;
 	function show() {
@@ -47,24 +48,50 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 		if (dialog.current!.matches(':modal')) dialog.current!.close(); // A modal panel covers the lesson.
 		setMarked(highlightIn(lesson!.current!, quote) ? 'Отрывок выделен в уроке.' : 'Этого отрывка нет в тексте урока.');
 	}
+	useEffect(() => {
+		const controller = new AbortController();
+		unmount.current = controller;
+		return () => {
+			controller.abort();
+			void activeReader.current?.cancel().catch(() => {});
+		};
+	}, []);
 	useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [messages.data, pending]);
 	async function loadOlder() {
-		try { const page = await api<Page<TutorMessage>>(`${path}&offset=${nextOffset}`); setOlder([...older, ...page.items]); setNext(page.nextOffset); } catch (error) { setError(message(error)); }
+		if (loadingOlderRef.current || nextOffset == null) return;
+		loadingOlderRef.current = true;
+		setLoadingOlder(true);
+		const controller = unmount.current;
+		try {
+			const page = await api<Page<TutorMessage>>(`${path}&offset=${nextOffset}`, { signal: controller.signal });
+			if (controller.signal.aborted) return;
+			setOlder(prev => [...prev, ...page.items]);
+			setNext(page.nextOffset);
+		} catch (error) {
+			if (!controller.signal.aborted) setError(message(error));
+		} finally {
+			loadingOlderRef.current = false;
+			if (!controller.signal.aborted) setLoadingOlder(false);
+		}
 	}
 	async function ask(body: string, quote: string | null, evaluate?: true) {
 		if (busy.current) return;
 		busy.current = true;
+		const controller = unmount.current;
 		const fromInput = quote === null && !evaluate;
 		if (fromInput) setText('');
 		setPending({ body, quote, answer: '' }); setError(''); setStatus('Репетитор пишет.');
 		try {
 			await flush?.(); // A failed flush still sends. The context then has the last saved draft, and the page shows the draft error.
-			const response = await send('/tutor/messages', { method: 'POST', body: JSON.stringify({ kind: context.kind, id: context.id, message: body, quote, evaluate }) });
+			if (controller.signal.aborted) return;
+			const response = await send('/tutor/messages', { method: 'POST', body: JSON.stringify({ kind: context.kind, id: context.id, message: body, quote, evaluate }), signal: controller.signal });
 			if (!response.ok) throw await apiError(response);
 			const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+			activeReader.current = reader;
 			let buffer = '', answer = '', end: TutorEvent | undefined;
 			while (!end) {
 				const chunk = await reader.read().catch(() => null); // A network error is an interrupted answer.
+				if (controller.signal.aborted) return;
 				if (!chunk || chunk.done) break;
 				const frames = (buffer + chunk.value).split(/\r?\n\r?\n/);
 				buffer = frames.pop()!;
@@ -74,12 +101,24 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 					if ('delta' in event) setPending({ body, quote, answer: answer += event.delta }); else if ('thinking' in event) setPending(value => value?.thinking ? value : { body, quote, answer, thinking: true }); else end = event;
 				}
 			}
+			if (controller.signal.aborted) return;
 			if (!end) throw new Error('Ответ прервался. Отправьте сообщение ещё раз.');
 			if ('error' in end) throw new Error(end.error.message);
 			// The panel can open in the same event as this call, so `messages` can still have a null path.
-			messages.setData(await api<Page<TutorMessage>>(path), path); setOlder([]); setNext(undefined);
+			const updated = await api<Page<TutorMessage>>(path, { signal: controller.signal });
+			if (controller.signal.aborted) return;
+			messages.setData(updated, path); setOlder([]); setNext(undefined);
 			setStatus('Репетитор ответил.');
-		} catch (error) { if (fromInput) setText(value => value || body); setError(message(error)); setStatus(''); } finally { busy.current = false; setPending(null); }
+		} catch (error) {
+			if (controller.signal.aborted) return;
+			if (fromInput) setText(value => value || body);
+			setError(message(error));
+			setStatus('');
+		} finally {
+			activeReader.current = null;
+			busy.current = false;
+			if (!controller.signal.aborted) setPending(null);
+		}
 	}
 	return <>
 		<button ref={trigger} aria-expanded={open} aria-controls="tutor" onClick={() => open ? dialog.current!.close() : show()} data-tip="Открыть или закрыть чат с ИИ-репетитором."><Bot size={18} />Спросить ИИ</button>
@@ -87,7 +126,7 @@ export function Tutor({ context, title, flush, lesson, evaluate }: { context: { 
 		<dialog id="tutor" ref={dialog} aria-labelledby="tutor-title" onClose={() => { setOpen(false); remember(false); trigger.current?.focus(); }} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); dialog.current!.close(); } }}>
 			<header className="tutor-head"><div><h2 id="tutor-title">ИИ-репетитор</h2><p>{title}</p></div><button className="icon-button" onClick={() => dialog.current!.close()} aria-label="Закрыть" data-tip="Закрыть чат."><X size={18} /></button></header>
 			<div className="tutor-log" ref={log}>
-				{nextOffset != null && <button onClick={() => void loadOlder()} data-tip="Загрузить более ранние сообщения.">Более ранние сообщения</button>}
+				{nextOffset != null && <button disabled={loadingOlder} onClick={() => void loadOlder()} data-tip="Загрузить более ранние сообщения.">Более ранние сообщения</button>}
 				<ol className="messages" aria-label="Сообщения">
 					{items.map(m => <li key={m.id} className={m.author === 'student' ? 'feedback student' : undefined}><small>{m.author === 'assistant' ? 'Репетитор' : 'Вы'} - {new Date(m.createdAt).toLocaleString('ru-RU')}</small>{m.author === 'student' ? said(m.body, m.quote) : <Answer text={m.body} streaming={false} highlight={bridge ? highlight : undefined} />}</li>)}
 					{pending && <><li className="feedback student"><small>Вы</small>{said(pending.body, pending.quote)}</li><li aria-busy="true"><small>Репетитор</small>{pending.thinking && !pending.answer ? <p className="empty">Репетитор думает.</p> : <Answer text={pending.answer} streaming />}</li></>}

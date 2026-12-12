@@ -3,7 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import type { Page, Problem, ProblemDetails, SessionUser } from '../shared/leetcode';
 import { normalizeTopic } from '../shared/topics';
 import { api, message } from './api';
-import { useResource } from './useResource';
+import { loginHref, useResource } from './useResource';
 import { go } from './navigate';
 import { Dictation } from './Dictation';
 
@@ -25,7 +25,12 @@ export function ProblemForm({ problem, student, close, saved }: { problem?: Prob
 		try {
 			const details = await api<ProblemDetails>(`/problem-details?url=${encodeURIComponent(url)}`);
 			if (looked.current !== url) return;
-			const set = (name: string, value: string) => { (input.form!.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement).value = value; };
+			const form = input.form;
+			if (!form || !form.isConnected) return;
+			const set = (name: string, value: string) => {
+				const field = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
+				if (field) field.value = value;
+			};
 			set('title', details.title); set('number', details.number?.toString() ?? ''); set('difficulty', details.difficulty); set('topics', details.topics.join(', '));
 			setLookup('');
 		} catch (error) { if (looked.current === url) setLookup(message(error)); }
@@ -50,14 +55,18 @@ export function ProblemForm({ problem, student, close, saved }: { problem?: Prob
 }
 
 export function Problems({ user }: { user: SessionUser }) {
-	const { data, error, reload } = useResource<Page<Problem>>(`/problems${location.search}`);
+	const { data, error, unauthorized, reload } = useResource<Page<Problem>>(`/problems${location.search}`);
 	const [adding, setAdding] = useState(false);
 	const query = new URLSearchParams(location.search);
 	function filter(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const params = new URLSearchParams();
-		for (const [key, value] of new FormData(event.currentTarget)) if (value) params.set(key, key === 'topic' ? normalizeTopic(String(value)) : String(value));
-		go(`/leetcode/problems?${params}`);
+		for (const [key, value] of new FormData(event.currentTarget)) {
+			const raw = String(value);
+			const text = key === 'topic' ? normalizeTopic(raw) : raw.trim();
+			if (text) params.set(key, text);
+		}
+		go(params.size ? `/leetcode/problems?${params}` : '/leetcode/problems');
 	}
 	return <div className="stack"><div className="heading"><div><h1>Задачи</h1><p>Записывайте ход мысли, код и выводы.</p></div><button className="primary" onClick={() => setAdding(true)} data-tip="Открыть форму для новой задачи.">Добавить задачу</button></div>
 		<form onSubmit={filter} className="card card-pad stack"><label>Поиск по задачам и заметкам<input name="q" type="search" maxLength={100} defaultValue={query.get('q') ?? ''} /></label><div className="filters">
@@ -68,7 +77,7 @@ export function Problems({ user }: { user: SessionUser }) {
 			<label>Повторение до<input type="date" name="due" defaultValue={query.get('due') ?? ''} /></label>
 			<label>Библиотека<select name="archived" defaultValue={query.get('archived') ?? ''}><option value="">Активные задачи</option><option value="1">Задачи в архиве</option></select></label>
 		</div><div className="row"><button data-tip="Показать задачи, которые подходят под фильтры.">Применить фильтры</button><a href="/leetcode/problems">Сбросить фильтры</a></div></form>
-		{error && <p className="error" role="alert">{error} <button onClick={reload} data-tip="Загрузить список задач снова.">Попробовать снова</button></p>}
+		{error && <p className="error" role="alert">{error} {unauthorized ? <a href={loginHref()}>Войти снова</a> : <button onClick={reload} data-tip="Загрузить список задач снова.">Попробовать снова</button>}</p>}
 		{data && <section className="card" aria-label="Библиотека задач">{data.items.length ? data.items.map(problem => <article className="list-row" key={problem.id}><span className="small">{problem.number ? `#${problem.number}` : ''}</span><div className="grow"><h2><a href={`/leetcode/problems/${problem.id}`}>{problem.title}</a></h2><p>{problem.topics.join(', ')}</p></div><span className={`tag ${problem.difficulty}`}>{difficultyLabels[problem.difficulty]}</span><span className="tag">{problem.solved ? 'Принято' : 'Ещё не принято'}</span></article>) : <p className="empty">Ничего не найдено. Добавьте задачу или измените фильтры.</p>}</section>}
 		{data?.nextOffset !== null && data?.nextOffset !== undefined && <a className="button" href={`?${new URLSearchParams({ ...Object.fromEntries(query), offset: String(data.nextOffset) })}`} data-tip="Показать следующую страницу задач.">Ещё задачи</a>}
 		{adding && <ProblemForm student={user.role === 'student'} close={() => setAdding(false)} saved={problem => go(`/leetcode/problems/${problem.id}`)} />}

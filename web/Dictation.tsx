@@ -4,6 +4,14 @@ import { api, message } from './api';
 
 const LIMIT = 100;
 
+function recordingMime(): string | null {
+	if (typeof MediaRecorder === 'undefined') return null;
+	for (const type of ['audio/webm;codecs=opus', 'audio/webm']) {
+		if (MediaRecorder.isTypeSupported(type)) return type;
+	}
+	return null;
+}
+
 // Puts the text at the cursor with a space on each side where a word touches it. setRangeText does not change the value that React remembers, so the input event makes React run onChange.
 function insertText(field: HTMLTextAreaElement, text: string) {
 	const { selectionStart: start, selectionEnd: end, value } = field;
@@ -26,18 +34,30 @@ export function Dictation() {
 
 	async function start() {
 		setError('');
+		const mimeType = recordingMime();
+		if (!mimeType || !navigator.mediaDevices?.getUserMedia) {
+			setError('Голосовой ввод не поддерживается в этом браузере.');
+			return;
+		}
 		setState('starting');
 		let stream: MediaStream;
 		try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
 		catch { setError('Разрешите доступ к микрофону.'); setState('idle'); return; }
 		if (!button.current) { stream.getTracks().forEach(track => track.stop()); return; }
-		const chunks: Blob[] = [], next = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32_000 });
-		next.ondataavailable = event => chunks.push(event.data);
-		next.onstop = () => { stream.getTracks().forEach(track => track.stop()); recorder.current = null; void send(new Blob(chunks, { type: next.mimeType })); };
-		recorder.current = next;
-		next.start();
-		setSeconds(0);
-		setState('recording');
+		try {
+			const chunks: Blob[] = [], next = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
+			next.ondataavailable = event => chunks.push(event.data);
+			next.onstop = () => { stream.getTracks().forEach(track => track.stop()); recorder.current = null; void send(new Blob(chunks, { type: next.mimeType || mimeType })); };
+			recorder.current = next;
+			next.start();
+			setSeconds(0);
+			setState('recording');
+		} catch {
+			stream.getTracks().forEach(track => track.stop());
+			recorder.current = null;
+			setError('Не удалось запустить запись.');
+			setState('idle');
+		}
 	}
 	async function send(audio: Blob) {
 		setState('sending');

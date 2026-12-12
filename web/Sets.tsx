@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { CircleCheck, CircleDashed, CirclePlay } from 'lucide-react';
-import type { Editorial, Figure, LearningSetDetails, LearningSetSummary, Problem, QuizDeck, SessionUser, SetTask } from '../shared/leetcode';
-import { api, message } from './api';
-import { useResource } from './useResource';
+import type { Editorial, Figure, LearningSetDetails, LearningSetSummary, QuizDeck, SessionUser } from '../shared/leetcode';
+import { message } from './api';
+import { addProblem, lectureProgress } from './lectures';
+import { loginHref, useResource } from './useResource';
 import { highlight } from './highlight';
 import { difficultyLabels } from './Problems';
 import { Tutor } from './Tutor';
@@ -11,9 +12,10 @@ import { deckStatus } from './Quiz';
 import { LessonFigure } from './LessonFigure';
 import { runTests, type RunResult } from './python';
 import { markTerms, Terms } from './Terms';
+import { previewText } from './text';
 import { go } from './navigate';
 
-export const addProblem = (task: SetTask) => api<Problem>('/problems', { method: 'POST', body: JSON.stringify({ url: task.url, number: task.number ?? null, title: task.title, difficulty: task.difficulty, topics: task.topics, summary: task.note }) });
+export { addProblem };
 
 export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string }) {
 	const details = useResource<LearningSetDetails>(`/sets/${slug}`), [error, setError] = useState('');
@@ -25,7 +27,7 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 		return () => { current = false; };
 	}, [task]);
 	const failure = error || details.error || (details.data && !task ? 'Такой задачи в наборе нет.' : '');
-	return <p role={failure ? 'alert' : 'status'}>{failure || 'Открываем задачу...'}</p>;
+	return <p role={failure ? 'alert' : 'status'}>{failure || 'Открываем задачу...'}{details.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
 }
 
 export function Sets({ user, slug, chapter }: { user: SessionUser; slug?: string; chapter?: number }) {
@@ -39,17 +41,15 @@ const pathStates = { done: [CircleCheck, 'Пройдена'], current: [CirclePl
 // A lecture is finished when all its problems are accepted and all its quizzes are passed. Each chapter has one quiz.
 function SetList() {
 	const sets = useResource<LearningSetSummary[]>('/sets'), decks = useResource<QuizDeck[]>('/quiz');
-	const passed = (slug: string) => decks.data!.filter(deck => deck.chapter.set === slug && deck.best !== null).length;
-	const done = sets.data && decks.data ? sets.data.map(s => s.acceptedCount === s.taskCount && passed(s.slug) === s.chapterCount) : [];
-	const current = done.indexOf(false);
+	const { passed, done, current } = lectureProgress(sets.data, decks.data);
 	return <div className="stack"><div className="heading"><div><h1>Лекции</h1><p>Идите по номерам. Лекция пройдена, когда приняты все её задачи и пройдены все квизы.</p></div></div>
-		{(sets.error || decks.error) && <p className="error" role="alert">{sets.error || decks.error}</p>}
+		{(sets.error || decks.error) && <p className="error" role="alert">{sets.error || decks.error}{(sets.unauthorized || decks.unauthorized) && <> <a href={loginHref()}>Войти снова</a></>}</p>}
 		{done.length > 0 && <ol className="path" aria-label="Путь по лекциям">{sets.data!.map((s, i) => {
 			const state = done[i] ? 'done' : i === current ? 'current' : 'later', [Icon, label] = pathStates[state], first = s.group !== sets.data![i - 1]?.group;
 			return <li className={state} key={s.slug}>
 				{i < done.length - 1 && <span className="path-line" aria-hidden="true" />}
 				<span className="path-number">{i + 1}</span>
-				<article className="card card-pad stack">{first ? <h2>{s.group}</h2> : <p>{s.group}</p>}<h3><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h3><p><Terms text={s.summary} /></p><p className="path-status small"><Icon size={14} aria-hidden="true" />{label}</p><div className="row small"><span>{s.taskCount ? `Задач принято ${s.acceptedCount} из ${s.taskCount}` : 'Практика в уроке'}</span><span>Квизов пройдено {passed(s.slug)} из {s.chapterCount}</span></div></article>
+				<article className="card card-pad stack">{first ? <h2>{s.group}</h2> : <p>{s.group}</p>}<h3><a href={`/leetcode/sets/${s.slug}`}>{s.title}</a></h3><p><Terms text={s.summary} /></p><p className="path-status small"><Icon size={14} aria-hidden="true" />{label}</p><div className="row small"><span>{s.taskCount ? `Задач принято ${s.acceptedCount} из ${s.taskCount}` : 'Практика в уроке'}</span><span>Квизов пройдено {passed.get(s.slug) ?? 0} из {s.chapterCount}</span></div></article>
 			</li>;
 		})}</ol>}
 	</div>;
@@ -58,7 +58,7 @@ function SetList() {
 function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 	const details = useResource<LearningSetDetails>(`/sets/${slug}`);
 	const set = details.data;
-	if (!set) return <p role="status">{details.error || 'Открываем набор...'}</p>;
+	if (!set) return <p role="status">{details.error || 'Открываем набор...'}{details.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
 	return <div className="stack"><div className="heading"><div><h1>{set.title}</h1><p><Terms text={set.summary} /></p></div><div className="row">{user.role === 'student' && <Tutor context={{ kind: 'set', id: slug }} title={set.title} />}</div></div>
 		{details.error && <p className="error" role="alert">{details.error}</p>}
 		<p>Идите по порядку: каждая глава опирается на предыдущую.</p>
@@ -70,7 +70,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 	const details = useResource<LearningSetDetails>(`/sets/${slug}`), lesson = useResource<{ html: string; figures: Figure[] }>(`/sets/${slug}/lesson/${number}`);
 	const article = useRef<HTMLElement>(null);
 	const set = details.data, chapter = set?.chapters[number - 1], html = set && lesson.data?.html;
-	if (!set) return <p role="status">{details.error || 'Открываем набор...'}</p>;
+	if (!set) return <p role="status">{details.error || 'Открываем набор...'}{details.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
 	if (!chapter) return <p role="alert">Такой главы нет. <a href={`/leetcode/sets/${slug}`}>К набору</a></p>;
 	return <div className="stack"><div className="heading"><div><h1>Глава {number}. {chapter.title}</h1><p><Terms text={chapter.summary} /></p></div>{user.role === 'student' && <div className="row"><Tutor context={{ kind: 'set', id: slug }} title={set.title} lesson={article} /></div>}</div>
 		{(details.error || lesson.error) && <p className="error" role="alert">{details.error || lesson.error}</p>}
@@ -130,12 +130,23 @@ function Exercise({ data }: { data: DOMStringMap }) {
 // The output is a live region before the first run, so a screen reader reads the first result too.
 function Sample({ code }: { code: string }) {
 	const [busy, setBusy] = useState(false), [result, setResult] = useState<Pick<RunResult, 'output' | 'error'> | null>(null);
+	const activeRun = useRef<AbortController | null>(null);
+	useEffect(() => () => activeRun.current?.abort(), []);
 	async function run() {
+		activeRun.current?.abort();
+		const controller = new AbortController();
+		activeRun.current = controller;
 		setBusy(true);
-		try { await runTests(code, { mode: 'stdio' }, [{ input: '', expected: null }], setResult); } catch (error) { setResult({ output: '', error: { message: message(error), line: null } }); } finally { setBusy(false); }
+		try {
+			await runTests(code, { mode: 'stdio' }, [{ input: '', expected: null }], value => { if (!controller.signal.aborted) setResult(value); }, 2, controller.signal);
+		} catch (error) {
+			if (!controller.signal.aborted) setResult({ output: '', error: { message: message(error), line: null } });
+		} finally {
+			if (!controller.signal.aborted) setBusy(false);
+		}
 	}
 	return <span className="sample">
-		<output>{result && <>{result.output}{result.error ? <span className="error">{result.error.line ? `Строка ${result.error.line}: ` : ''}{result.error.message}</span> : !result.output && 'Программа ничего не напечатала.'}</>}</output>
+		<output>{result && <>{previewText(result.output)}{result.error ? <span className="error">{result.error.line ? `Строка ${result.error.line}: ` : ''}{result.error.message}</span> : !result.output && 'Программа ничего не напечатала.'}</>}</output>
 		<button type="button" disabled={busy} onClick={() => void run()} data-tip="Выполнить этот код в браузере и показать, что он печатает.">{busy ? 'Запускаем…' : 'Запустить'}</button>
 	</span>;
 }

@@ -17,7 +17,7 @@ export function Materials({ problemId, user }: { problemId: string; user: Sessio
 		catch (error) { setError(message(error)); } finally { setBusy(false); }
 	}
 	const options = sets.data?.filter(s => !links.data?.sets.some(link => link.slug === s.slug)) ?? [];
-	return <section className="card card-pad stack"><h2>Материалы</h2>{links.data?.sets.length === 0 && chapters?.length === 0 && <p>Материалов пока нет.</p>}{(error || links.error) && <p className="error" role="alert">{error || links.error}</p>}
+	return <section className="card card-pad stack"><h2>Материалы</h2>{links.data?.sets.length === 0 && chapters?.length === 0 && <p>Материалов пока нет.</p>}{(error || links.error || sets.error) && <p className="error" role="alert">{error || links.error || sets.error}</p>}
 		{chapters?.map(c => <div className="row" key={`${c.set}/${c.number}`}><a href={`/leetcode/sets/${c.set}/${c.number}`}>Глава {c.number}. {c.title}</a><small>{c.setTitle}</small></div>)}
 		{links.data?.sets.map(set => <div className="row spread" key={set.slug}><a href={`/leetcode/sets/${set.slug}`}>{set.title}</a>{editable && <button disabled={busy} onClick={() => void change(set.slug, 'DELETE')} aria-label={`Отвязать ${set.title}`} data-tip="Убрать связь этой задачи с набором.">Отвязать</button>}</div>)}
 		{editable && <form className="row" onSubmit={event => { event.preventDefault(); void change(String(new FormData(event.currentTarget).get('set')), 'PUT'); }}><label className="grow">Набор<select aria-label="Набор" name="set" required><option value="">Выберите набор</option>{options.map(s => <option key={s.slug} value={s.slug}>{s.title}</option>)}</select></label><button disabled={busy} data-tip="Связать эту задачу с выбранным набором.">Привязать</button></form>}

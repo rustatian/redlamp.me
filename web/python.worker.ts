@@ -1,7 +1,7 @@
 import init, { PositionEncoding, Workspace, type Diagnostic as RuffDiagnostic } from '@astral-sh/ruff-wasm-web';
 import { loadPyodide } from 'pyodide';
 import harness from './harness.py' with { type: 'text' };
-import { diagnosticText, type RunResult } from './python';
+import { diagnosticText, type RunResult } from './pythonText';
 import { same } from '../shared/answers';
 
 type Found = { line: number; column: number; code: string | null; message: string };
@@ -14,8 +14,16 @@ const ready = Promise.all([loadPyodide({ indexURL: '/leetcode/assets/pyodide/' }
 let jedi: Promise<unknown> | undefined;
 
 const handle = async ({ data }: MessageEvent) => {
+	let env: Awaited<typeof ready>;
 	try {
-		const { python, ruff, check, run, words, complete } = await ready, start = performance.now();
+		env = await ready;
+	} catch (error) {
+		console.error(error);
+		return postMessage({ id: data.id, failed: true, initFailed: true });
+	}
+	try {
+		const { python, ruff, check, run, words, complete } = env, start = performance.now();
+		if (data.type === 'ping') return postMessage({ id: data.id, ok: true });
 		if (data.type === 'run') {
 			const result: Pick<RunResult, 'output' | 'stdout' | 'error'> = JSON.parse(run(data.code, JSON.stringify(data.spec), JSON.stringify(data.test)));
 			const ok = data.test.expected === null ? null : result.error === null && same(data.spec, data.test.expected, result.output);
@@ -25,10 +33,14 @@ const handle = async ({ data }: MessageEvent) => {
 		if (data.type === 'format') {
 			try { return postMessage({ id: data.id, code: ruff.format(data.code) }); }
 			// The Ruff parser can stop after the line of the error, for example after an unclosed bracket. compile() gives the line that the live check shows.
-			catch { return postMessage({ id: data.id, line: JSON.parse(check(data.code))[0].line }); }
+			catch {
+				const first = (JSON.parse(check(data.code)) as Found[])[0];
+				return postMessage({ id: data.id, line: first?.line ?? null });
+			}
 		}
 		if (data.type === 'complete') {
-			await (jedi ??= python.loadPackage('jedi'));
+			if (!jedi) jedi = python.loadPackage('jedi').catch(error => { jedi = undefined; throw error; });
+			await jedi;
 			return postMessage({ id: data.id, names: JSON.parse(complete(data.code, data.line, data.column)) });
 		}
 		// compile() reports the syntax error, so the Ruff copy of it is not shown.
@@ -39,6 +51,6 @@ const handle = async ({ data }: MessageEvent) => {
 		postMessage({ id: data.id, failed: true });
 	}
 };
-// A jedi load waits for the wheels. The queue keeps the load and the completion out of the time between the check and the run of a test.
+// A jedi load waits for the wheels. The queue keeps the load and the completion out of the time between the ping and the run of a test.
 let queue = Promise.resolve();
 self.onmessage = event => { queue = queue.then(() => handle(event)); };

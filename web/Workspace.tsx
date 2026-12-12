@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hasWork, type Approach, type Attempt, type AttemptSummary, type ChapterRef, type DraftValue, type Editorial, type Figure, type Judgement, type Page, type Problem, type ProblemTests, type SessionUser, type TestRun } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
-import { useResource } from './useResource';
+import { loginHref, useResource } from './useResource';
 import { useDraft, type LeaveGuard, type RegisterGuard } from './useDraft';
 import { difficultyLabels, ProblemForm } from './Problems';
 import { Materials } from './Materials';
@@ -52,14 +52,24 @@ export function AttemptContent({ value, change, locked, chapter, problemId, test
 	return <div className="stack"><Panes left={chapter ?? notes} right={code} />{chapter && notes}</div>;
 }
 
-export function DraftEditor({ initial, user, registerGuard, saved, chapter, onCode, notice }: { initial: Attempt; user: SessionUser; registerGuard: RegisterGuard; saved: (attempt: Attempt, action?: 'save' | 'judge') => Promise<void>; chapter?: ReactNode; onCode: (code: string) => void; notice?: ReactNode }) {
-	const draft = useDraft(initial, user), code = draft.value.document.approaches[0].code;
-	useEffect(() => onCode(code), [code]);
+export function DraftEditor({ initial, user, registerGuard, saved, chapter, onHasCode, notice }: { initial: Attempt; user: SessionUser; registerGuard: RegisterGuard; saved: (attempt: Attempt, action?: 'save' | 'judge') => Promise<void>; chapter?: ReactNode; onHasCode: (hasCode: boolean) => void; notice?: ReactNode }) {
+	const draft = useDraft(initial, user), hasCode = Boolean(draft.value.document.approaches[0].code.trim());
+	useEffect(() => onHasCode(hasCode), [hasCode, onHasCode]);
 	const tests = useResource<ProblemTests>(`/problems/${initial.problemId}/tests`);
 	const runs = useResource<TestRun[]>(`/problems/${initial.problemId}/runs?attemptId=${initial.id}`);
 	const [busy, setBusy] = useState(false), [error, setError] = useState(''), [progress, setProgress] = useState(''), [judgement, setJudgement] = useState<Judgement | null>(null), [practice, setPractice] = useState('');
 	const editable = user.role === 'student' && initial.state === 'draft';
-	useEffect(() => { registerGuard(draft); return () => registerGuard(null); }, [draft.flush]);
+	const draftRef = useRef(draft), unmount = useRef(new AbortController());
+	draftRef.current = draft;
+	useEffect(() => {
+		registerGuard({ flush: () => draftRef.current.flush(), discard: () => draftRef.current.discard() });
+		return () => registerGuard(null);
+	}, [registerGuard]);
+	useEffect(() => {
+		const controller = new AbortController();
+		unmount.current = controller;
+		return () => controller.abort();
+	}, []);
 	async function useServerCopy() { const server = await draft.reload(); if (server) await saved(server); }
 	// The server saves the attempt as accepted.
 	async function solve() {
@@ -78,12 +88,14 @@ export function DraftEditor({ initial, user, registerGuard, saved, chapter, onCo
 	}
 	async function send() {
 		setBusy(true); setError(''); setJudgement(null);
+		const controller = unmount.current;
 		try {
 			const persisted = await draft.flush();
-			if (!persisted) return;
-			const result = await checkAcceptance(persisted, tests.data!.spec!, (done, total) => setProgress(`Проверяем: ${done} из ${total}`));
+			if (!persisted || controller.signal.aborted) return;
+			const result = await checkAcceptance(persisted, tests.data!.spec!, (done, total) => setProgress(`Проверяем: ${done} из ${total}`), controller.signal);
+			if (controller.signal.aborted) return;
 			if ('failed' in result) setJudgement(result); else await saved(result, 'judge');
-		} catch (error) { setError(message(error)); } finally { setBusy(false); setProgress(''); }
+		} catch (error) { if (!controller.signal.aborted) setError(message(error)); } finally { if (!controller.signal.aborted) { setBusy(false); setProgress(''); } }
 	}
 	async function record(approachId: string, run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) { await api(`/problems/${initial.problemId}/runs`, { method: 'POST', body: JSON.stringify({ attemptId: initial.id, approachId, ...run, runOn: localDate() }) }); runs.reload(); }
 	async function copyWork() { try { await navigator.clipboard.writeText(JSON.stringify(draft.value, null, 2)); } catch { setError('Выделите и скопируйте текст из редактора вручную.'); } }
@@ -118,7 +130,7 @@ export function Workspace({ problemId: id, user, registerGuard }: { problemId: s
 	const [work, setWork] = useState<string>(), latest = attempts.data?.items[0];
 	const attemptId = student ? work : latest?.id;
 	const current = useResource<Attempt>(attemptId ? `/problems/${id}/attempts/${attemptId}` : null);
-	const [editing, setEditing] = useState(false), [code, setCode] = useState(''), [notice, setNotice] = useState<ReactNode>(''), [error, setError] = useState('');
+	const [editing, setEditing] = useState(false), [hasCode, setHasCode] = useState(false), [notice, setNotice] = useState<ReactNode>(''), [error, setError] = useState('');
 	const guard = useRef<LeaveGuard | null>(null), article = useRef<HTMLElement>(null), statementRoot = useRef<HTMLElement>(null);
 	const register = useCallback<RegisterGuard>(value => { guard.current = value; registerGuard(value); }, [registerGuard]);
 	// The new attempt shows at once, so the page does not get shorter and keeps its scroll position.
@@ -146,17 +158,17 @@ export function Workspace({ problemId: id, user, registerGuard }: { problemId: s
 		try { await api(`/problems/${id}/restore`, { method: 'POST', body: JSON.stringify({ version: problem.data!.version }) }); problem.reload(); } catch (error) { setError(message(error)); }
 	}
 	const record = problem.data;
-	if (!record) return <p role="status">{problem.error || 'Открываем задачу...'}</p>;
+	if (!record) return <p role="status">{problem.error || 'Открываем задачу...'}{problem.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
 	const chapterPane = chapter && lesson.data && <section className="stack"><h2><a href={`/leetcode/sets/${chapter.set}/${chapter.number}`}>Глава {chapter.number}. {chapter.title}</a></h2><Lesson html={lesson.data.html} figures={lesson.data.figures} ref={article} /></section>;
 	return <div className="stack">
 		<div className="heading"><div><h1>{record.title}</h1><div className="tags"><span className={`tag ${record.difficulty}`}>{difficultyLabels[record.difficulty]}</span>{record.topics.map(topic => <span className="tag" key={topic}>{topic}</span>)}{record.archivedAt && <span className="tag">В архиве</span>}</div></div>
-			<div className="row"><a href={record.url} target="_blank" rel="noopener noreferrer">{record.slug.startsWith('cf-') ? 'Codeforces' : 'LeetCode'} ↗</a>{student && <Tutor context={{ kind: 'problem', id: record.id }} title={record.title} flush={() => guard.current?.flush()} lesson={chapterPane && current.data ? article : undefined} evaluate={Boolean(code.trim())} />}<button onClick={() => setEditing(true)} data-tip="Открыть форму изменения задачи.">Изменить задачу</button></div></div>
+			<div className="row"><a href={record.url} target="_blank" rel="noopener noreferrer">{record.slug.startsWith('cf-') ? 'Codeforces' : 'LeetCode'} ↗</a>{student && <Tutor context={{ kind: 'problem', id: record.id }} title={record.title} flush={() => guard.current?.flush()} lesson={chapterPane && current.data ? article : undefined} evaluate={hasCode} />}<button onClick={() => setEditing(true)} data-tip="Открыть форму изменения задачи.">Изменить задачу</button></div></div>
 		{/* The statement HTML comes from the set files of the repository, not from a user. */}
 		{statement?.html ? <Lesson html={statement.html} ref={statementRoot} /> : statement && (statement.text ?? record.summary) && <p className="prose">{statement.text ?? record.summary}</p>}
 		{statement?.editorial && <EditorialPanel editorial={statement.editorial} />}
 		<div className="row"><a href={`/leetcode/problems/${record.id}/review`}>Повторить задачу</a>{record.archivedAt ? <button onClick={restore} data-tip="Вернуть задачу в список задач.">Вернуть из архива</button> : <button onClick={archive} data-tip="Убрать задачу в архив.">В архив</button>}</div>
-		{(error || attempts.error || current.error) && <p className="error" role="alert">{error || attempts.error || current.error}</p>}
-		{current.data ? <DraftEditor key={`${current.data.id}:${current.data.state}`} initial={current.data} user={user} registerGuard={register} saved={saved} chapter={chapterPane} onCode={setCode} notice={notice} /> : <>{chapterPane}<p className="empty">{!student && attempts.data?.items.length === 0 ? 'Ученик ещё не начал работу.' : 'Открываем работу...'}</p></>}
+		{(error || attempts.error || current.error) && <p className="error" role="alert">{error || attempts.error || current.error}{(attempts.unauthorized || current.unauthorized) && <> <a href={loginHref()}>Войти снова</a></>}</p>}
+		{current.data ? <DraftEditor key={`${current.data.id}:${current.data.state}`} initial={current.data} user={user} registerGuard={register} saved={saved} chapter={chapterPane} onHasCode={setHasCode} notice={notice} /> : <>{chapterPane}<p className="empty">{!student && attempts.data?.items.length === 0 ? 'Ученик ещё не начал работу.' : 'Открываем работу...'}</p></>}
 		<Materials problemId={record.id} user={user} />
 		{editing && <ProblemForm problem={record} student={user.role === 'student'} close={() => setEditing(false)} saved={() => { setEditing(false); problem.reload(); }} />}
 	</div>;

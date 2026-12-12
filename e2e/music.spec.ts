@@ -145,13 +145,21 @@ test('reports error when audio fails to load and handles rapid double click duri
 	await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
 
 	await page.unroute('**/music/melody.mp3');
+	let release!: () => void;
+	const held = new Promise<void>(resolve => { release = resolve; });
 	await page.route('**/music/melody.mp3', async route => {
-		await new Promise(resolve => setTimeout(resolve, 250));
+		await held;
 		await route.continue();
 	});
-	await win.getByRole('option', { name: /Бомжарня/ }).dblclick();
-	await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
-	await expect(win.locator('.wa-marquee-text')).toHaveText('2. Bibik - Бомжарня (0:23)');
+	try {
+		await Promise.all([
+			page.waitForRequest('**/music/melody.mp3'),
+			win.getByRole('option', { name: /Бомжарня/ }).dblclick(),
+		]);
+		release();
+		await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
+		await expect(win.locator('.wa-marquee-text')).toHaveText('2. Bibik - Бомжарня (0:23)');
+	} finally { release(); }
 	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);

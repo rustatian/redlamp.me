@@ -1,47 +1,97 @@
 import type { TestCase, TestSpec } from '../shared/leetcode';
+import type { Diagnostic, RunResult } from './pythonText';
 
-export interface Diagnostic { line: number; column: number; message: string }
-export interface RunResult { ok: boolean | null; output: string; stdout: string; error: { message: string; line: number | null } | null; ms: number; timeout?: true }
+export { diagnosticText, type Diagnostic, type RunResult } from './pythonText';
 
-const ruffTexts: Record<string, string> = { F821: 'неизвестное имя {}', F841: 'переменная {} не используется', F401: 'импорт {} не используется', F811: 'имя {} определено повторно' };
-// A null code is a syntax error from compile().
-export function diagnosticText(line: number, code: string | null, message: string): string {
-	const name = /`[^`]+`/.exec(message)?.[0], text = code && ruffTexts[code];
-	return `Строка ${line}: ${text && name ? `${text.replace('{}', name)}.` : code ? `замечание Ruff ${code}. ${message}` : `ошибка синтаксиса. ${message}`}`;
+type WorkerMessage = { type: string; [key: string]: unknown };
+interface PendingCall {
+	message: WorkerMessage;
+	resolve: (value: never) => void;
+	reject: (error: Error) => void;
 }
 
 let worker: Worker | null = null, next = 0;
-const calls = new Map<number, { resolve: (value: never) => void; reject: (error: Error) => void }>();
+const calls = new Map<number, PendingCall>();
 const failed = () => new Error('Не удалось запустить Python. Обновите страницу и попробуйте снова.');
-function stop(error: Error) { worker?.terminate(); worker = null; for (const call of calls.values()) call.reject(error); calls.clear(); }
-function post<T>(message: object): Promise<T> {
+
+function ensureWorker(): Worker {
 	if (!worker) {
-		worker = new Worker('/leetcode/assets/python.worker.js', { type: 'module' });
-		worker.onmessage = ({ data }) => { const call = calls.get(data.id); calls.delete(data.id); if (data.failed) call?.reject(failed()); else call?.resolve(data as never); };
-		worker.onerror = () => stop(failed());
+		const target = new Worker('/leetcode/assets/python.worker.js', { type: 'module' });
+		target.onmessage = ({ data }) => {
+			if (worker !== target) return;
+			if (data.initFailed) return stop(failed());
+			const call = calls.get(data.id);
+			calls.delete(data.id);
+			if (data.failed) call?.reject(failed());
+			else call?.resolve(data as never);
+		};
+		target.onerror = () => { if (worker === target) stop(failed()); };
+		worker = target;
 	}
-	const id = ++next, target = worker;
-	return new Promise<T>((resolve, reject) => { calls.set(id, { resolve, reject }); target.postMessage({ id, ...message }); });
+	return worker;
+}
+
+function stop(error: Error, requeueSafe = false) {
+	worker?.terminate();
+	worker = null;
+	const preserved: PendingCall[] = [];
+	for (const call of calls.values()) {
+		if (requeueSafe && (call.message.type === 'format' || call.message.type === 'words')) preserved.push(call);
+		else call.reject(error);
+	}
+	calls.clear();
+	for (const call of preserved) {
+		const id = ++next, target = ensureWorker();
+		calls.set(id, call);
+		target.postMessage({ id, ...call.message });
+	}
+}
+
+function post<T>(message: WorkerMessage): Promise<T> {
+	const id = ++next, target = ensureWorker();
+	return new Promise<T>((resolve, reject) => {
+		calls.set(id, { message, resolve, reject });
+		target.postMessage({ id, ...message });
+	});
 }
 
 export const checkCode = (code: string) => post<{ diagnostics: Diagnostic[] }>({ type: 'check', code }).then(value => value.diagnostics);
-export const formatCode = (code: string) => post<{ code?: string; line?: number }>({ type: 'format', code }).then(value => {
-	if (value.code === undefined) throw new Error(`Не удалось отформатировать: ошибка в строке ${value.line}.`);
+export const formatCode = (code: string) => post<{ code?: string; line?: number | null }>({ type: 'format', code }).then(value => {
+	if (value.code === undefined) throw new Error(value.line != null ? `Не удалось отформатировать: ошибка в строке ${value.line}.` : 'Не удалось отформатировать код.');
 	return value.code;
 });
 export const pythonWords = () => post<{ words: string[] }>({ type: 'words' }).then(value => value.words);
 // The line is 1-based and the column is 0-based, as in jedi.
 export const completeCode = (code: string, line: number, column: number) => post<{ names: string[] }>({ type: 'complete', code, line, column }).then(value => value.names);
 
-// The run stops when onResult returns true.
-export async function runTests(code: string, spec: TestSpec, tests: TestCase[], onResult: (result: RunResult) => boolean | void, seconds = 2): Promise<void> {
+// The run stops when onResult returns true or the signal aborts.
+export async function runTests(code: string, spec: TestSpec, tests: TestCase[], onResult: (result: RunResult) => boolean | void, seconds = 2, signal?: AbortSignal): Promise<void> {
 	const limit = `Превышено время (${seconds} с)`;
 	for (const test of tests) {
-		// A new worker answers the check only after Python loads, so the time limit counts only the run. The run goes right after the check, so a completion cannot come between them.
+		if (signal?.aborted) return;
+		// A new worker answers the ping only after Python loads, so the time limit counts only the run. The run goes right after the ping, so a completion cannot come between them.
 		let timer = 0;
-		const ready = checkCode(''), result = await Promise.race([post<RunResult>({ type: 'run', code, spec, test }), ready.then(() => new Promise<null>(resolve => { timer = setTimeout(resolve, seconds * 1000, null); }))]);
-		clearTimeout(timer);
-		if (!result) stop(new Error(limit));
+		let onAbort: (() => void) | undefined;
+		const aborted = signal ? new Promise<'aborted'>(resolve => {
+			onAbort = () => resolve('aborted');
+			signal.addEventListener('abort', onAbort, { once: true });
+		}) : null;
+		const ready = post<{ ok: true }>({ type: 'ping' });
+		const run = post<RunResult>({ type: 'run', code, spec, test });
+		const timeout = ready.then(() => new Promise<null>(resolve => { timer = setTimeout(resolve, seconds * 1000, null); }), () => new Promise<null>(() => {}));
+		let result: RunResult | null | 'aborted';
+		try {
+			result = await Promise.race(aborted ? [run, timeout, aborted] : [run, timeout]);
+		} finally {
+			clearTimeout(timer);
+			if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+		}
+		if (result === 'aborted') {
+			stop(new Error('Запуск отменён.'), true);
+			return;
+		}
+		if (!result) stop(new Error(limit), true);
+		if (signal?.aborted) return;
 		if (onResult(result ?? { ok: test.expected === null ? null : false, output: '', stdout: '', error: { message: limit, line: null }, ms: seconds * 1000, timeout: true })) return;
 	}
 }

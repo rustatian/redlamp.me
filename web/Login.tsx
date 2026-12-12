@@ -1,34 +1,14 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { NOTEBOOK_PAGE } from '../shared/leetcode';
 import { api, message } from './api';
 import { LoginGarland, useHolidaySync } from './Holiday';
+import { useAppearance } from './useAppearance';
 
 export function Login() {
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState(false);
 	useHolidaySync();
-	useEffect(() => {
-		function sync() {
-			try {
-				const stored = localStorage.getItem('leetcode:appearance');
-				if (stored === 'light' || stored === 'dark') {
-					document.documentElement.dataset.appearance = stored;
-					return;
-				}
-				if (window.parent !== window) {
-					const parentTheme = window.parent.document.documentElement.dataset.theme;
-					if (parentTheme === 'light' || parentTheme === 'dark') {
-						document.documentElement.dataset.appearance = parentTheme;
-						return;
-					}
-				}
-			} catch { /* Fall back to dark. */ }
-			document.documentElement.dataset.appearance = 'dark';
-		}
-		sync();
-		window.addEventListener('storage', sync);
-		return () => window.removeEventListener('storage', sync);
-	}, []);
+	useAppearance();
 	async function submit(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
