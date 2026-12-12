@@ -9,7 +9,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sitegen ./cmd/sitegen
 
-FROM docker.io/oven/bun:1.4.4-slim AS web-builder
+FROM docker.io/oven/bun:1.4.5-slim AS web-builder
 WORKDIR /src
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
