@@ -288,7 +288,7 @@ func (s *Server) handleStatement(w http.ResponseWriter, r *http.Request, _ *Sess
 	// Only a set task gets its Editorial here. A bank Editorial opens only on the page of a finished contest problem.
 	if task, ok := s.setTask(problem.Slug); ok && task.Statement != "" {
 		statement.HTML = &task.Statement
-		if editorial, ok := s.editorials[problem.Slug]; ok {
+		if editorial, ok := s.editorial(problem.Slug); ok {
 			statement.Editorial = &editorial
 		}
 	} else if !strings.HasPrefix(problem.Slug, "cf-") {
@@ -352,7 +352,10 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request, user *SessionUser,
 		if err != nil {
 			return err
 		}
-		return writeJSON(w, r, http.StatusOK, append([]testRun{}, runs...))
+		if runs == nil {
+			runs = []testRun{}
+		}
+		return writeJSON(w, r, http.StatusOK, runs)
 	}
 	if err := requireRole(user, "student"); err != nil {
 		return err

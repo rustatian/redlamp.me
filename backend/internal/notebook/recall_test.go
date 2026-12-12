@@ -1,9 +1,7 @@
 package notebook
 
 import (
-	"context"
 	"encoding/json"
-	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -42,26 +40,6 @@ type recallProblem struct {
 	archived              bool
 }
 
-// recallSlug returns the slug of a set task URL, as taskSlug of src/leetcode/sets.
-func recallSlug(url string) string {
-	if rest, ok := strings.CutPrefix(url, "https://codeforces.com/problemset/problem/"); ok {
-		contest, index, _ := strings.Cut(rest, "/")
-		return "cf-" + contest + "-" + strings.ToLower(index)
-	}
-	return strings.TrimSuffix(strings.TrimPrefix(url, "https://leetcode.com/problems/"), "/")
-}
-
-// recallLabel returns the label of a set task, as taskLabel of src/leetcode/sets.
-func recallLabel(task sets.Task) string {
-	if rest, ok := strings.CutPrefix(recallSlug(task.URL), "cf-"); ok {
-		return "Codeforces " + strings.ToUpper(strings.Replace(rest, "-", "", 1))
-	}
-	if task.Number != nil && *task.Number != 0 {
-		return fmt.Sprintf("LeetCode %d", *task.Number)
-	}
-	return "LeetCode"
-}
-
 // recallTwoPointers returns the slugs of the tasks of the set two-pointers in order, and each task by its slug.
 func recallTwoPointers(t *testing.T) ([]string, map[string]sets.Task) {
 	t.Helper()
@@ -73,7 +51,7 @@ func recallTwoPointers(t *testing.T) ([]string, map[string]sets.Task) {
 		}
 		for _, chapter := range set.Chapters {
 			for _, task := range chapter.Tasks {
-				slug := recallSlug(task.URL)
+				slug := task.Slug()
 				if _, ok := tasks[slug]; !ok {
 					slugs = append(slugs, slug)
 				}
@@ -116,7 +94,7 @@ func recallAddLibrary(t *testing.T, pool *pgxpool.Pool, library []recallProblem)
 // recallPicksOf returns the recall picks of the day. The test stops on an error.
 func recallPicksOf(t *testing.T, pool *pgxpool.Pool, s *Server, today string) []recallPick {
 	t.Helper()
-	picks, err := s.recallPicks(context.Background(), pool, today)
+	picks, err := s.recallPicks(t.Context(), pool, today)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +147,7 @@ func TestRecallPicks(t *testing.T) {
 				if err := json.Unmarshal(data, &pick); err != nil {
 					t.Fatal(err)
 				}
-				pick["topics"], pick["slug"], pick["label"], pick["problemId"] = recallSetTopics[slug], slug, recallLabel(task), nil
+				pick["topics"], pick["slug"], pick["label"], pick["problemId"] = recallSetTopics[slug], slug, task.Label(), nil
 				if id, ok := ids[slug]; ok {
 					pick["problemId"] = id
 				}
@@ -178,7 +156,7 @@ func TestRecallPicks(t *testing.T) {
 			slices.SortFunc(want, func(a, b map[string]any) int { return strings.Compare(a["slug"].(string), b["slug"].(string)) })
 			got := recallPicksOf(t, pool, s, "2026-10-11")
 			slices.SortFunc(got, func(a, b recallPick) int { return strings.Compare(a.Slug, b.Slug) })
-			reviewsEqualJSON(t, got, want)
+			equalJSON(t, got, want)
 		})
 	}
 }

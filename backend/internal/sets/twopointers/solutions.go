@@ -330,7 +330,9 @@ var References = map[string]sets.Reference{
 			}
 			out = append(out, a[i])
 			if j-i > 1 {
-				out = append(out, strings.Split(strconv.Itoa(j-i), "")...)
+				for _, b := range []byte(strconv.Itoa(j - i)) {
+					out = append(out, string(b))
+				}
 			}
 		}
 		return sets.Py(out)

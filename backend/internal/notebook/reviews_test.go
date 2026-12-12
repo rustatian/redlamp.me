@@ -1,7 +1,6 @@
 package notebook
 
 import (
-	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
@@ -92,27 +91,6 @@ func reviewsItems(t *testing.T, value any) []map[string]any {
 	return items
 }
 
-// reviewsEqualJSON fails the test unless got and want have the same JSON value, as toEqual of Vitest.
-func reviewsEqualJSON(t *testing.T, got, want any) {
-	t.Helper()
-	normal := func(value any) (any, string) {
-		text, err := json.Marshal(value)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var decoded any
-		if err := json.Unmarshal(text, &decoded); err != nil {
-			t.Fatal(err)
-		}
-		return decoded, string(text)
-	}
-	gotValue, gotText := normal(got)
-	wantValue, wantText := normal(want)
-	if !reflect.DeepEqual(gotValue, wantValue) {
-		t.Errorf("value = %s, want %s", gotText, wantText)
-	}
-}
-
 // reviewsNull returns nil when set is false. A nil argument becomes NULL.
 func reviewsNull(set bool, value any) any {
 	if !set {
@@ -179,7 +157,7 @@ func TestReviewsCountsSolvedOnceAfterTopicNormalization(t *testing.T) {
 		}
 	}
 	dashboard := reviewsDashboard(t, f, "2026-10-27", f.cookie)
-	reviewsEqualJSON(t, dashboard["topics"], []any{map[string]any{"topic": "Array", "solved": 2, "independent": 1}, map[string]any{"topic": "Graph Theory", "solved": 1, "independent": 0}, map[string]any{"topic": "Hash Table", "solved": 4, "independent": 3}})
+	equalJSON(t, dashboard["topics"], []any{map[string]any{"topic": "Array", "solved": 2, "independent": 1}, map[string]any{"topic": "Graph Theory", "solved": 1, "independent": 0}, map[string]any{"topic": "Hash Table", "solved": 4, "independent": 3}})
 	due := reviewsItems(t, dashboard["dueReviews"])
 	index := slices.IndexFunc(due, func(problem map[string]any) bool { return problem["title"] == "several aliases" })
 	if index < 0 {
@@ -210,8 +188,8 @@ func TestReviewsTopicGroupsBeforeLimit(t *testing.T) {
 	if len(topics) != 50 {
 		t.Fatalf("%d topics, want 50", len(topics))
 	}
-	reviewsEqualJSON(t, topics[:3], []any{map[string]any{"topic": "Array", "solved": 2, "independent": 1}, map[string]any{"topic": "Graph Theory", "solved": 1, "independent": 0}, map[string]any{"topic": "Hash Table", "solved": 1, "independent": 1}})
-	reviewsEqualJSON(t, topics[49], map[string]any{"topic": "Topic 47", "solved": 1, "independent": 1})
+	equalJSON(t, topics[:3], []any{map[string]any{"topic": "Array", "solved": 2, "independent": 1}, map[string]any{"topic": "Graph Theory", "solved": 1, "independent": 0}, map[string]any{"topic": "Hash Table", "solved": 1, "independent": 1}})
+	equalJSON(t, topics[49], map[string]any{"topic": "Topic 47", "solved": 1, "independent": 1})
 }
 
 func TestReviewsDueReviewCount(t *testing.T) {
@@ -227,7 +205,7 @@ func TestReviewsDueReviewCount(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := reviewsSetup(t)
-			reviewsEqualJSON(t, reviewsDashboard(t, f, tt.today, f.cookie)["counts"], map[string]any{"recorded": 3, "solved": 2, "independent": 1, "dueReviews": tt.dueReviews})
+			equalJSON(t, reviewsDashboard(t, f, tt.today, f.cookie)["counts"], map[string]any{"recorded": 3, "solved": 2, "independent": 1, "dueReviews": tt.dueReviews})
 		})
 	}
 }
@@ -493,7 +471,7 @@ func TestReviewsDistributeKeepsConcurrentRecall(t *testing.T) {
 			if tt.another {
 				count = 1
 			}
-			reviewsEqualJSON(t, decode[any](t, w), map[string]any{"count": count, "from": date, "to": date})
+			equalJSON(t, decode[any](t, w), map[string]any{"count": count, "from": date, "to": date})
 		})
 	}
 }
@@ -552,7 +530,7 @@ func TestReviewsDrafts(t *testing.T) {
 			for _, draft := range reviewsItems(t, reviewsDashboard(t, f, "2026-10-07", f.cookie)["drafts"]) {
 				titles = append(titles, draft["problemTitle"])
 			}
-			reviewsEqualJSON(t, titles, tt.titles)
+			equalJSON(t, titles, tt.titles)
 		})
 	}
 }

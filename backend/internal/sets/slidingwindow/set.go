@@ -16,10 +16,6 @@ var lesson2 string
 //go:embed chapter3.html
 var lesson3 string
 
-func number(value int64) *int64 { return &value }
-
-func text(value string) *string { return &value }
-
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "sliding-window",
@@ -53,16 +49,16 @@ W</pre><p><strong>Выходные данные:</strong></p><pre>1
 0
 1</pre><h3>Примечание</h3><p>В первом наборе <code>s = "BBWBW"</code> и <code>k = 3</code>. Достаточно перекрасить <code>s<sub>3</sub></code> и получить <code>s = "BBBBW"</code>. В ней есть отрезок длины <code>k = 3</code> из букв 'B'.</p><p>Во втором наборе <code>s = "BBWBW"</code> и <code>k = 5</code>. Достаточно перекрасить <code>s<sub>3</sub></code> и <code>s<sub>5</sub></code> и получить <code>s = "BBBBB"</code>. В ней есть отрезок длины <code>k = 5</code> из букв 'B'.</p><p>В третьем наборе <code>s = "BBWBW"</code> и <code>k = 1</code>. В <code>s</code> уже есть отрезок длины <code>k = 1</code> из букв 'B'.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>4</sup></code></li><li><code>1 ≤ k ≤ n ≤ 2 · 10<sup>5</sup></code></li><li>строка набора состоит из <code>n</code> букв 'W' и 'B'</li><li>сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "4\n5 3\nBBWBW\n5 5\nBBWBW\n5 1\nBBWBW\n1 1\nW\n", Expected: text("1\n2\n0\n1\n")},
-						{Input: "1\n1 1\nB\n", Expected: text("0\n")},
-						{Input: "1\n5 5\nWWWWW\n", Expected: text("5\n")},
-						{Input: "1\n6 2\nWWWWBB\n", Expected: text("0\n")},
-						{Input: "2\n7 3\nBWBWBWB\n7 4\nWBBWBBW\n", Expected: text("1\n1\n")},
+						{Input: "4\n5 3\nBBWBW\n5 5\nBBWBW\n5 1\nBBWBW\n1 1\nW\n", Expected: new("1\n2\n0\n1\n")},
+						{Input: "1\n1 1\nB\n", Expected: new("0\n")},
+						{Input: "1\n5 5\nWWWWW\n", Expected: new("5\n")},
+						{Input: "1\n6 2\nWWWWBB\n", Expected: new("0\n")},
+						{Input: "2\n7 3\nBWBWBWB\n7 4\nWBBWBBW\n", Expected: new("1\n1\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/contains-duplicate-ii/",
-					Number:     number(219),
+					Number:     new(int64(219)),
 					Title:      "Contains Duplicate II",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Hash Table", "Sliding Window"},
@@ -72,17 +68,17 @@ W</pre><p><strong>Выходные данные:</strong></p><pre>1
 <strong>Выход:</strong> True</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,2,3,1,2,3], k = 2
 <strong>Выход:</strong> False</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>−10<sup>9</sup> ≤ nums[i] ≤ 10<sup>9</sup></code></li><li><code>0 ≤ k ≤ 10<sup>5</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "containsNearbyDuplicate"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,1],3]", Expected: text("True")},
-						{Input: "[[1,0,1,1],1]", Expected: text("True")},
-						{Input: "[[1,2,3,1,2,3],2]", Expected: text("False")},
-						{Input: "[[1,1],0]", Expected: text("False")},
-						{Input: "[[1,2,1],1]", Expected: text("False")},
-						{Input: "[[-1000000000,7,-1000000000],2]", Expected: text("True")},
+						{Input: "[[1,2,3,1],3]", Expected: new("True")},
+						{Input: "[[1,0,1,1],1]", Expected: new("True")},
+						{Input: "[[1,2,3,1,2,3],2]", Expected: new("False")},
+						{Input: "[[1,1],0]", Expected: new("False")},
+						{Input: "[[1,2,1],1]", Expected: new("False")},
+						{Input: "[[-1000000000,7,-1000000000],2]", Expected: new("True")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/find-all-anagrams-in-a-string/",
-					Number:     number(438),
+					Number:     new(int64(438)),
 					Title:      "Find All Anagrams in a String",
 					Difficulty: "medium",
 					Topics:     []string{"Hash Table", "String", "Sliding Window"},
@@ -98,16 +94,16 @@ W</pre><p><strong>Выходные данные:</strong></p><pre>1
 Подстрока с начальным индексом 1 - "ba", это Anagram строки "ab".
 Подстрока с начальным индексом 2 - "ab", это Anagram строки "ab".</pre><h3>Ограничения</h3><ul><li><code>1 ≤ s.length, p.length ≤ 3 · 10<sup>4</sup></code></li><li><code>s</code> и <code>p</code> состоят только из строчных английских букв</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "findAnagrams", Order: "any"}, Cases: []sets.TestCase{
-						{Input: `["cbaebabacd","abc"]`, Expected: text("[0,6]")},
-						{Input: `["abab","ab"]`, Expected: text("[0,1,2]")},
-						{Input: `["a","ab"]`, Expected: text("[]")},
-						{Input: `["abc","cba"]`, Expected: text("[0]")},
-						{Input: `["aaaa","aa"]`, Expected: text("[0,1,2]")},
+						{Input: `["cbaebabacd","abc"]`, Expected: new("[0,6]")},
+						{Input: `["abab","ab"]`, Expected: new("[0,1,2]")},
+						{Input: `["a","ab"]`, Expected: new("[]")},
+						{Input: `["abc","cba"]`, Expected: new("[0]")},
+						{Input: `["aaaa","aa"]`, Expected: new("[0,1,2]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/maximum-sum-of-distinct-subarrays-with-length-k/",
-					Number:     number(2461),
+					Number:     new(int64(2461)),
 					Title:      "Maximum Sum of Distinct Subarrays With Length K",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Sliding Window"},
@@ -126,11 +122,11 @@ W</pre><p><strong>Выходные данные:</strong></p><pre>1
 - [4,4,4] не выполняет условия: элемент 4 повторяется.
 Верните 0: ни один Subarray не выполняет условия.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ k ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>1 ≤ nums[i] ≤ 10<sup>5</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maximumSubarraySum"}, Cases: []sets.TestCase{
-						{Input: "[[1,5,4,2,9,9,9],3]", Expected: text("15")},
-						{Input: "[[4,4,4],3]", Expected: text("0")},
-						{Input: "[[3,1,2],1]", Expected: text("3")},
-						{Input: "[[9,9,1,2],2]", Expected: text("10")},
-						{Input: "[[1,2,2,3,4],2]", Expected: text("7")},
+						{Input: "[[1,5,4,2,9,9,9],3]", Expected: new("15")},
+						{Input: "[[4,4,4],3]", Expected: new("0")},
+						{Input: "[[3,1,2],1]", Expected: new("3")},
+						{Input: "[[9,9,1,2],2]", Expected: new("10")},
+						{Input: "[[1,2,2,3,4],2]", Expected: new("7")},
 					}},
 				},
 				{
@@ -143,10 +139,10 @@ W</pre><p><strong>Выходные данные:</strong></p><pre>1
 1 3 5 2 5 4
 1 1 0 1 0 0</pre><p><strong>Выходные данные:</strong></p><pre>16</pre><h3>Примечание</h3><p>В примере лучше всего использовать секретный способ в начале третьей минуты. Тогда Миша запишет 16 теорем.</p><h3>Ограничения</h3><ul><li><code>1 ≤ k ≤ n ≤ 10<sup>5</sup></code></li><li><code>1 ≤ a<sub>i</sub> ≤ 10<sup>4</sup></code></li><li><code>0 ≤ t<sub>i</sub> ≤ 1</code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "6 3\n1 3 5 2 5 4\n1 1 0 1 0 0\n", Expected: text("16\n")},
-						{Input: "1 1\n5\n0\n", Expected: text("5\n")},
-						{Input: "3 2\n1 2 3\n1 1 1\n", Expected: text("6\n")},
-						{Input: "5 2\n5 1 1 4 4\n1 0 1 0 0\n", Expected: text("14\n")},
+						{Input: "6 3\n1 3 5 2 5 4\n1 1 0 1 0 0\n", Expected: new("16\n")},
+						{Input: "1 1\n5\n0\n", Expected: new("5\n")},
+						{Input: "3 2\n1 2 3\n1 1 1\n", Expected: new("6\n")},
+						{Input: "5 2\n5 1 1 4 4\n1 0 1 0 0\n", Expected: new("14\n")},
 					}},
 				},
 			},
@@ -434,7 +430,7 @@ for r, x in enumerate(nums):
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/max-consecutive-ones/",
-					Number:     number(485),
+					Number:     new(int64(485)),
 					Title:      "Max Consecutive Ones",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Sliding Window"},
@@ -444,16 +440,16 @@ for r, x in enumerate(nums):
 <strong>Пояснение:</strong> Единицы стоят подряд в двух первых цифрах и в трёх последних цифрах. Наибольшее число единиц подряд равно 3.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,0,1,1,0,1]
 <strong>Выход:</strong> 2</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>nums[i]</code> равно <code>0</code> или <code>1</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "findMaxConsecutiveOnes"}, Cases: []sets.TestCase{
-						{Input: "[[1,1,0,1,1,1]]", Expected: text("3")},
-						{Input: "[[1,0,1,1,0,1]]", Expected: text("2")},
-						{Input: "[[0]]", Expected: text("0")},
-						{Input: "[[1]]", Expected: text("1")},
-						{Input: "[[1,1,0,1,1,1,1]]", Expected: text("4")},
+						{Input: "[[1,1,0,1,1,1]]", Expected: new("3")},
+						{Input: "[[1,0,1,1,0,1]]", Expected: new("2")},
+						{Input: "[[0]]", Expected: new("0")},
+						{Input: "[[1]]", Expected: new("1")},
+						{Input: "[[1,1,0,1,1,1,1]]", Expected: new("4")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/max-consecutive-ones-iii/",
-					Number:     number(1004),
+					Number:     new(int64(1004)),
 					Title:      "Max Consecutive Ones III",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Sliding Window"},
@@ -466,16 +462,16 @@ for r, x in enumerate(nums):
 <strong>Пояснение:</strong> [0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1]
 Нули на местах 4, 5 и 9 (номера с 0) заменены на 1. Самый длинный Subarray из единиц занимает места 2..11.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>nums[i]</code> равно <code>0</code> или <code>1</code></li><li><code>0 ≤ k ≤ nums.length</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "longestOnes"}, Cases: []sets.TestCase{
-						{Input: "[[1,1,1,0,0,0,1,1,1,1,0],2]", Expected: text("6")},
-						{Input: "[[0,0,1,1,0,0,1,1,1,0,1,1,0,0,0,1,1,1,1],3]", Expected: text("10")},
-						{Input: "[[0,0,0],0]", Expected: text("0")},
-						{Input: "[[0,0,0],3]", Expected: text("3")},
-						{Input: "[[1,0,1,0,1],1]", Expected: text("3")},
+						{Input: "[[1,1,1,0,0,0,1,1,1,1,0],2]", Expected: new("6")},
+						{Input: "[[0,0,1,1,0,0,1,1,1,0,1,1,0,0,0,1,1,1,1],3]", Expected: new("10")},
+						{Input: "[[0,0,0],0]", Expected: new("0")},
+						{Input: "[[0,0,0],3]", Expected: new("3")},
+						{Input: "[[1,0,1,0,1],1]", Expected: new("3")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/fruit-into-baskets/",
-					Number:     number(904),
+					Number:     new(int64(904)),
 					Title:      "Fruit Into Baskets",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "Sliding Window"},
@@ -490,12 +486,12 @@ for r, x in enumerate(nums):
 <strong>Пояснение:</strong> Можно собрать фрукты с деревьев [2,3,2,2].
 Если начать с первого дерева, получится собрать фрукты только с деревьев [1,2].</pre><h3>Ограничения</h3><ul><li><code>1 ≤ fruits.length ≤ 10<sup>5</sup></code></li><li><code>0 ≤ fruits[i] &lt; fruits.length</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "totalFruit"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,1]]", Expected: text("3")},
-						{Input: "[[0,1,2,2]]", Expected: text("3")},
-						{Input: "[[1,2,3,2,2]]", Expected: text("4")},
-						{Input: "[[0]]", Expected: text("1")},
-						{Input: "[[2,2,2,2]]", Expected: text("4")},
-						{Input: "[[0,1,1,2,1]]", Expected: text("4")},
+						{Input: "[[1,2,1]]", Expected: new("3")},
+						{Input: "[[0,1,2,2]]", Expected: new("3")},
+						{Input: "[[1,2,3,2,2]]", Expected: new("4")},
+						{Input: "[[0]]", Expected: new("1")},
+						{Input: "[[2,2,2,2]]", Expected: new("4")},
+						{Input: "[[0,1,1,2,1]]", Expected: new("4")},
 					}},
 				},
 				{
@@ -526,15 +522,15 @@ for r, x in enumerate(nums):
 7
 -1</pre><h3>Примечание</h3><p>В первом наборе сумма всего Array с самого начала равна 1, поэтому операции не нужны.</p><p>Во втором наборе сумма Array равна 2, а нужна сумма 1, поэтому нужно удалить первый элемент. Array станет <code>[1, 0]</code>, его сумма равна 1.</p><p>В третьем наборе сумма Array равна 5, а нужна сумма 3. Такую сумму можно получить, если удалить два первых элемента и последний элемент: всего три операции. Array станет <code>[0, 1, 1, 1, 0, 0]</code>, его сумма равна 3.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>4</sup></code></li><li><code>1 ≤ n, s ≤ 2 · 10<sup>5</sup></code></li><li><code>0 ≤ a<sub>i</sub> ≤ 1</code></li><li>сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "7\n3 1\n1 0 0\n3 1\n1 1 0\n9 3\n0 1 0 1 1 1 0 0 1\n6 4\n1 1 1 1 1 1\n5 1\n0 0 1 1 0\n16 2\n1 1 0 0 1 0 0 1 1 0 0 0 0 0 1 1\n6 3\n1 0 1 0 0 0\n", Expected: text("0\n1\n3\n2\n2\n7\n-1\n")},
-						{Input: "1\n1 1\n1\n", Expected: text("0\n")},
-						{Input: "1\n5 1\n0 0 0 0 0\n", Expected: text("-1\n")},
-						{Input: "1\n6 1\n1 0 0 0 0 1\n", Expected: text("1\n")},
+						{Input: "7\n3 1\n1 0 0\n3 1\n1 1 0\n9 3\n0 1 0 1 1 1 0 0 1\n6 4\n1 1 1 1 1 1\n5 1\n0 0 1 1 0\n16 2\n1 1 0 0 1 0 0 1 1 0 0 0 0 0 1 1\n6 3\n1 0 1 0 0 0\n", Expected: new("0\n1\n3\n2\n2\n7\n-1\n")},
+						{Input: "1\n1 1\n1\n", Expected: new("0\n")},
+						{Input: "1\n5 1\n0 0 0 0 0\n", Expected: new("-1\n")},
+						{Input: "1\n6 1\n1 0 0 0 0 1\n", Expected: new("1\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/minimum-window-substring/",
-					Number:     number(76),
+					Number:     new(int64(76)),
 					Title:      "Minimum Window Substring",
 					Difficulty: "hard",
 					Topics:     []string{"Hash Table", "String", "Sliding Window"},
@@ -548,12 +544,12 @@ for r, x in enumerate(nums):
 <strong>Пояснение:</strong> В окне должны быть обе буквы 'a' из t.
 В самом длинном окне s только одна 'a', поэтому верните пустую строку.</pre><h3>Ограничения</h3><ul><li><code>m == s.length</code></li><li><code>n == t.length</code></li><li><code>1 ≤ m, n ≤ 10<sup>5</sup></code></li><li><code>s</code> и <code>t</code> состоят из заглавных и строчных английских букв</li></ul><p><strong>Дополнительный вопрос:</strong> можете ли вы найти алгоритм, который работает за <code>O(m + n)</code> времени?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "minWindow"}, Cases: []sets.TestCase{
-						{Input: `["ADOBECODEBANC","ABC"]`, Expected: text(`"BANC"`)},
-						{Input: `["a","a"]`, Expected: text(`"a"`)},
-						{Input: `["a","aa"]`, Expected: text(`""`)},
-						{Input: `["bba","ab"]`, Expected: text(`"ba"`)},
-						{Input: `["cabwefgewcwaefgcf","cae"]`, Expected: text(`"cwae"`)},
-						{Input: `["aA","A"]`, Expected: text(`"A"`)},
+						{Input: `["ADOBECODEBANC","ABC"]`, Expected: new(`"BANC"`)},
+						{Input: `["a","a"]`, Expected: new(`"a"`)},
+						{Input: `["a","aa"]`, Expected: new(`""`)},
+						{Input: `["bba","ab"]`, Expected: new(`"ba"`)},
+						{Input: `["cabwefgewcwaefgcf","cae"]`, Expected: new(`"cwae"`)},
+						{Input: `["aA","A"]`, Expected: new(`"A"`)},
 					}},
 				},
 			},
@@ -857,16 +853,16 @@ while missing == 0:
 1
 9</pre><h3>Примечание</h3><p>В первом наборе примера Дима может поехать в любой день, поэтому ему подходят даты [1], [2], [3], [1, 2], [2, 3], [1, 2, 3].</p><p>Во втором и четвёртом наборах примера Дима не может поехать ни в какой день из-за высокой температуры, поэтому подходящих дат нет.</p><p>В третьем наборе примера Диме подходят только даты [1, 2, 3].</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>4</sup></code></li><li><code>1 ≤ k ≤ n ≤ 2 · 10<sup>5</sup></code></li><li><code>−10<sup>9</sup> ≤ q, a<sub>i</sub> ≤ 10<sup>9</sup></code></li><li>сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "7\n3 1 15\n-5 0 -10\n5 3 -33\n8 12 9 0 5\n4 3 12\n12 12 10 15\n4 1 -5\n0 -1 2 5\n5 5 0\n3 -1 4 -5 -3\n1 1 5\n5\n6 1 3\n0 3 -2 5 -4 -4\n", Expected: text("6\n0\n1\n0\n0\n1\n9\n")},
-						{Input: "1\n1 1 0\n0\n", Expected: text("1\n")},
-						{Input: "1\n4 2 5\n5 5 5 5\n", Expected: text("6\n")},
-						{Input: "1\n5 2 0\n0 0 1 0 0\n", Expected: text("2\n")},
-						{Input: "1\n6 1 -1\n-1 -1 -1 -1 -1 -1\n", Expected: text("21\n")},
+						{Input: "7\n3 1 15\n-5 0 -10\n5 3 -33\n8 12 9 0 5\n4 3 12\n12 12 10 15\n4 1 -5\n0 -1 2 5\n5 5 0\n3 -1 4 -5 -3\n1 1 5\n5\n6 1 3\n0 3 -2 5 -4 -4\n", Expected: new("6\n0\n1\n0\n0\n1\n9\n")},
+						{Input: "1\n1 1 0\n0\n", Expected: new("1\n")},
+						{Input: "1\n4 2 5\n5 5 5 5\n", Expected: new("6\n")},
+						{Input: "1\n5 2 0\n0 0 1 0 0\n", Expected: new("2\n")},
+						{Input: "1\n6 1 -1\n-1 -1 -1 -1 -1 -1\n", Expected: new("21\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/subarray-product-less-than-k/",
-					Number:     number(713),
+					Number:     new(int64(713)),
 					Title:      "Subarray Product Less Than K",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Sliding Window"},
@@ -878,17 +874,17 @@ while missing == 0:
 Subarray [10, 5, 2] не подходит: его произведение 100 не строго меньше k.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,2,3], k = 0
 <strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 3 · 10<sup>4</sup></code></li><li><code>1 ≤ nums[i] ≤ 1000</code></li><li><code>0 ≤ k ≤ 10<sup>6</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "numSubarrayProductLessThanK"}, Cases: []sets.TestCase{
-						{Input: "[[10,5,2,6],100]", Expected: text("8")},
-						{Input: "[[1,2,3],0]", Expected: text("0")},
-						{Input: "[[1,1,1],1]", Expected: text("0")},
-						{Input: "[[1,1,1],2]", Expected: text("6")},
-						{Input: "[[1000],1000]", Expected: text("0")},
-						{Input: "[[2,5,3,10],30]", Expected: text("6")},
+						{Input: "[[10,5,2,6],100]", Expected: new("8")},
+						{Input: "[[1,2,3],0]", Expected: new("0")},
+						{Input: "[[1,1,1],1]", Expected: new("0")},
+						{Input: "[[1,1,1],2]", Expected: new("6")},
+						{Input: "[[1000],1000]", Expected: new("0")},
+						{Input: "[[2,5,3,10],30]", Expected: new("6")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/number-of-substrings-containing-all-three-characters/",
-					Number:     number(1358),
+					Number:     new(int64(1358)),
 					Title:      "Number of Substrings Containing All Three Characters",
 					Difficulty: "medium",
 					Topics:     []string{"Hash Table", "String", "Sliding Window"},
@@ -900,11 +896,11 @@ Subarray [10, 5, 2] не подходит: его произведение 100 �
 <strong>Пояснение:</strong> Хотя бы по одному разу символы a, b и c есть в подстроках "aaacb", "aacb" и "acb".</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> s = "abc"
 <strong>Выход:</strong> 1</pre><h3>Ограничения</h3><ul><li><code>3 ≤ s.length ≤ 5 · 10<sup>4</sup></code></li><li><code>s</code> состоит только из символов <code>'a'</code>, <code>'b'</code> и <code>'c'</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "numberOfSubstrings"}, Cases: []sets.TestCase{
-						{Input: `["abcabc"]`, Expected: text("10")},
-						{Input: `["aaacb"]`, Expected: text("3")},
-						{Input: `["abc"]`, Expected: text("1")},
-						{Input: `["aaa"]`, Expected: text("0")},
-						{Input: `["cccbbbaaa"]`, Expected: text("9")},
+						{Input: `["abcabc"]`, Expected: new("10")},
+						{Input: `["aaacb"]`, Expected: new("3")},
+						{Input: `["abc"]`, Expected: new("1")},
+						{Input: `["aaa"]`, Expected: new("0")},
+						{Input: `["cccbbbaaa"]`, Expected: new("9")},
 					}},
 				},
 				{
@@ -923,15 +919,15 @@ Subarray [10, 5, 2] не подходит: его произведение 100 �
 3
 7</pre><h3>Примечание</h3><p>В первом наборе все Subarray Array <code>a</code> хорошие, поэтому подходят все пары.</p><p>Во втором наборе подходят пары <code>(1, 1)</code>, <code>(2, 2)</code> и <code>(3, 3)</code>. Например, при <code>(l, r) = (1, 2)</code> Array <code>b = [1, 1]</code> не хороший, потому что <code>b<sub>2</sub> &lt; 2</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 2 · 10<sup>5</sup></code></li><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code></li><li><code>1 ≤ a<sub>i</sub> ≤ n</code></li><li>сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "3\n3\n1 2 3\n3\n1 1 1\n4\n2 1 4 3\n", Expected: text("6\n3\n7\n")},
-						{Input: "1\n1\n1\n", Expected: text("1\n")},
-						{Input: "1\n5\n5 5 5 5 5\n", Expected: text("15\n")},
-						{Input: "1\n5\n1 2 1 2 3\n", Expected: text("9\n")},
+						{Input: "3\n3\n1 2 3\n3\n1 1 1\n4\n2 1 4 3\n", Expected: new("6\n3\n7\n")},
+						{Input: "1\n1\n1\n", Expected: new("1\n")},
+						{Input: "1\n5\n5 5 5 5 5\n", Expected: new("15\n")},
+						{Input: "1\n5\n1 2 1 2 3\n", Expected: new("9\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/subarrays-with-k-different-integers/",
-					Number:     number(992),
+					Number:     new(int64(992)),
 					Title:      "Subarrays with K Different Integers",
 					Difficulty: "hard",
 					Topics:     []string{"Array", "Hash Table", "Sliding Window", "Counting"},
@@ -942,12 +938,12 @@ Subarray [10, 5, 2] не подходит: его произведение 100 �
 <strong>Выход:</strong> 3
 <strong>Пояснение:</strong> Ровно 3 разных целых числа есть в Subarray [1,2,1,3], [2,1,3], [1,3,4].</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 2 · 10<sup>4</sup></code></li><li><code>1 ≤ nums[i], k ≤ nums.length</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "subarraysWithKDistinct"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,1,2,3],2]", Expected: text("7")},
-						{Input: "[[1,2,1,3,4],3]", Expected: text("3")},
-						{Input: "[[1],1]", Expected: text("1")},
-						{Input: "[[1,1,1],1]", Expected: text("6")},
-						{Input: "[[1,2,3],3]", Expected: text("1")},
-						{Input: "[[1,2,1,2],3]", Expected: text("0")},
+						{Input: "[[1,2,1,2,3],2]", Expected: new("7")},
+						{Input: "[[1,2,1,3,4],3]", Expected: new("3")},
+						{Input: "[[1],1]", Expected: new("1")},
+						{Input: "[[1,1,1],1]", Expected: new("6")},
+						{Input: "[[1,2,3],3]", Expected: new("1")},
+						{Input: "[[1,2,1,2],3]", Expected: new("0")},
 					}},
 				},
 			},

@@ -5,6 +5,7 @@
 package answers
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,20 +53,27 @@ func index(key string) (uint64, bool) {
 
 // Keys returns the keys in the order of a JavaScript object.
 func (d *Dict) Keys() []string {
-	var indexes, names []string
+	type indexedKey struct {
+		idx uint64
+		key string
+	}
+	var indexes []indexedKey
+	var names []string
 	for _, key := range d.keys {
-		if _, ok := index(key); ok {
-			indexes = append(indexes, key)
+		if n, ok := index(key); ok {
+			indexes = append(indexes, indexedKey{idx: n, key: key})
 		} else {
 			names = append(names, key)
 		}
 	}
-	slices.SortFunc(indexes, func(a, b string) int {
-		x, _ := index(a)
-		y, _ := index(b)
-		return int(x) - int(y)
+	slices.SortFunc(indexes, func(a, b indexedKey) int {
+		return cmp.Compare(a.idx, b.idx)
 	})
-	return append(indexes, names...)
+	ordered := make([]string, 0, len(indexes)+len(names))
+	for _, item := range indexes {
+		ordered = append(ordered, item.key)
+	}
+	return append(ordered, names...)
 }
 
 // space is the white space of a JavaScript regular expression.

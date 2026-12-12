@@ -20,6 +20,9 @@ func checkBankProblem(t *testing.T, problem bank.Problem, taskSlugs map[string]b
 	if !checkBankSlug.MatchString(problem.Slug) {
 		t.Errorf("slug %q has a wrong format", problem.Slug)
 	}
+	if strings.TrimSpace(problem.Title) == "" {
+		t.Error("the problem has no title")
+	}
 	if taskSlugs[problem.Slug] {
 		t.Errorf("a learning set has the task %q", problem.Slug)
 	}
@@ -29,6 +32,7 @@ func checkBankProblem(t *testing.T, problem bank.Problem, taskSlugs map[string]b
 	if len(problem.Topics) == 0 {
 		t.Error("the problem has no topics")
 	}
+	checkNone(t, "repeated topics", checkRepeated(problem.Topics))
 	var topics []string
 	for _, topic := range problem.Topics {
 		if topicNames[strings.ToLower(topic)] != topic {
@@ -58,11 +62,11 @@ func checkBankProblem(t *testing.T, problem bank.Problem, taskSlugs map[string]b
 	}
 	var examples, tests []string
 	for i, example := range problem.Examples {
-		if !strings.HasSuffix(example.Input, "\n") {
+		if !strings.HasSuffix(example.Input, "\n") || strings.TrimSpace(example.Output) == "" {
 			examples = append(examples, fmt.Sprint(i+1))
 		}
 	}
-	checkNone(t, "examples with an input without a newline at the end", examples)
+	checkNone(t, "examples with a wrong input or answer", examples)
 	if n := len(problem.Tests); n < 5 || n > 16 {
 		t.Errorf("%d tests, want 5 to 16", n)
 	}
@@ -75,6 +79,10 @@ func checkBankProblem(t *testing.T, problem bank.Problem, taskSlugs map[string]b
 }
 
 func TestBankContent(t *testing.T) {
+	problems, err := bank.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	taskSlugs := map[string]bool{}
 	for _, set := range content.Sets {
 		for _, task := range set.Tasks() {
@@ -82,11 +90,11 @@ func TestBankContent(t *testing.T) {
 		}
 	}
 	var slugs []string
-	for _, problem := range bank.Problems {
+	for _, problem := range problems {
 		slugs = append(slugs, problem.Slug)
 	}
 	checkNone(t, "repeated problems", checkRepeated(slugs))
-	for _, problem := range bank.Problems {
+	for _, problem := range problems {
 		t.Run(problem.Slug, func(t *testing.T) { checkBankProblem(t, problem, taskSlugs) })
 	}
 }

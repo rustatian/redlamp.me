@@ -23,6 +23,7 @@ import (
 type account struct {
 	username     string
 	passwordHash string
+	fingerprint  string
 }
 
 var roles = []string{"parent", "student"}
@@ -53,7 +54,9 @@ func parseAccounts(secret string) (map[string]account, error) {
 		if !usernamePattern.MatchString(username) || !digestPattern.MatchString(passwordHash) {
 			return nil, fmt.Errorf("the account of the %s is not valid", role)
 		}
-		accounts[role] = account{username: username, passwordHash: passwordHash}
+		acc := account{username: username, passwordHash: passwordHash}
+		acc.fingerprint = fingerprint(role, acc)
+		accounts[role] = acc
 	}
 	if accounts["parent"].username == accounts["student"].username {
 		return nil, errors.New("the two accounts have one username")
@@ -125,7 +128,7 @@ func (s *Server) readSession(r *http.Request) (*SessionUser, error) {
 	if err != nil {
 		return nil, err
 	}
-	if stored != fingerprint(role, accounts[role]) {
+	if stored != accounts[role].fingerprint {
 		return nil, nil
 	}
 	return &SessionUser{Role: role, Username: accounts[role].username}, nil
@@ -210,7 +213,7 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) error {
 		if _, err := tx.Exec(r.Context(), "DELETE FROM sessions WHERE expires_at <= $1", now); err != nil {
 			return err
 		}
-		_, err := tx.Exec(r.Context(), "INSERT INTO sessions VALUES ($1, $2, $3, $4, $5)", hash(value), role, fingerprint(role, accounts[role]), now, now+sessionSeconds*1000)
+		_, err := tx.Exec(r.Context(), "INSERT INTO sessions VALUES ($1, $2, $3, $4, $5)", hash(value), role, accounts[role].fingerprint, now, now+sessionSeconds*1000)
 		return err
 	})
 	if err != nil {
@@ -224,10 +227,18 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) error {
 // Cloud Run's frontend proxy appends the verified peer IP to the rightmost end of X-Forwarded-For, so reading from right to left prevents header spoofing.
 func source(r *http.Request) string {
 	for _, header := range slices.Backward(r.Header.Values("X-Forwarded-For")) {
-		for _, part := range slices.Backward(strings.Split(header, ",")) {
+		for rest := header; ; {
+			before, part, found := strings.CutLast(rest, ",")
+			if !found {
+				part = rest
+			}
 			if addr, ok := parseAddr(part); ok {
 				return addr.String()
 			}
+			if !found {
+				break
+			}
+			rest = before
 		}
 	}
 	if addr, ok := parseAddr(r.RemoteAddr); ok {

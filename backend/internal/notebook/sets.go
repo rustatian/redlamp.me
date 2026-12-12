@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
@@ -164,10 +165,8 @@ func (s *Server) setLinks(w http.ResponseWriter, r *http.Request, user *SessionU
 			}
 		}
 		for _, set := range s.sets {
-			for _, link := range linked {
-				if link == set.Slug {
-					result.Sets = append(result.Sets, setLink{set.Slug, set.Title})
-				}
+			if slices.Contains(linked, set.Slug) {
+				result.Sets = append(result.Sets, setLink{set.Slug, set.Title})
 			}
 		}
 		return writeJSON(w, r, http.StatusOK, result)
@@ -204,15 +203,17 @@ func (s *Server) setList(w http.ResponseWriter, r *http.Request) error {
 		TaskCount     int      `json:"taskCount"`
 		AcceptedCount int      `json:"acceptedCount"`
 	}
-	list := []summary{}
+	acceptedSet := make(map[string]struct{}, len(accepted))
+	for _, slug := range accepted {
+		acceptedSet[slug] = struct{}{}
+	}
+	list := make([]summary, 0, len(s.sets))
 	for _, set := range s.sets {
 		item := summary{Slug: set.Slug, Title: set.Title, Group: set.Group, Summary: set.Summary, Topics: set.Topics, ChapterCount: len(set.Chapters)}
 		for _, task := range set.Tasks() {
 			item.TaskCount++
-			for _, slug := range accepted {
-				if slug == task.Slug() {
-					item.AcceptedCount++
-				}
+			if _, ok := acceptedSet[task.Slug()]; ok {
+				item.AcceptedCount++
 			}
 		}
 		list = append(list, item)
@@ -232,17 +233,19 @@ func (s *Server) setDetails(w http.ResponseWriter, r *http.Request, set sets.Lea
 		accepted  bool
 	}
 	library := map[string]libraryRow{}
-	rows, err := s.db.Query(ctx, "SELECT p.slug,p.id,"+solvedSQL+" FROM problems p WHERE p.slug=ANY($1)", slugs)
-	if err != nil {
-		return err
-	}
-	var slug string
-	var row libraryRow
-	if _, err := pgx.ForEachRow(rows, []any{&slug, &row.problemID, &row.accepted}, func() error {
-		library[slug] = row
-		return nil
-	}); err != nil {
-		return err
+	if len(slugs) > 0 {
+		rows, err := s.db.Query(ctx, "SELECT p.slug,p.id,"+solvedSQL+" FROM problems p WHERE p.slug=ANY($1)", slugs)
+		if err != nil {
+			return err
+		}
+		var slug string
+		var row libraryRow
+		if _, err := pgx.ForEachRow(rows, []any{&slug, &row.problemID, &row.accepted}, func() error {
+			library[slug] = row
+			return nil
+		}); err != nil {
+			return err
+		}
 	}
 	decks, err := s.quizDecks(ctx, s.db)
 	if err != nil {

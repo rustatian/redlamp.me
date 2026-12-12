@@ -27,7 +27,11 @@ var Generators = merge(permutations.Generators, twopointers.Generators, heaps.Ge
 
 // merge joins the maps of the learning sets. A problem is in one learning set only.
 func merge[V any](parts ...map[string]V) map[string]V {
-	all := map[string]V{}
+	total := 0
+	for _, part := range parts {
+		total += len(part)
+	}
+	all := make(map[string]V, total)
 	for _, part := range parts {
 		maps.Copy(all, part)
 	}

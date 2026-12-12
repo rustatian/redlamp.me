@@ -1,7 +1,6 @@
 package notebook
 
 import (
-	"context"
 	"encoding/json"
 	"reflect"
 	"testing"
@@ -9,12 +8,12 @@ import (
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 )
 
-// The Worker builds a recall pick as the whole set task with its slug, its label and its problem of the library
-// (recallPicks in src/leetcode/recall.ts). So a pick of a learning set also has the statement and the tests of the task.
+// recallPicks returns each set pick as the full task with its slug, label, and library problem fields,
+// including its statement and tests.
 func TestRecallPickCarriesTheWholeTask(t *testing.T) {
 	pool := database(t)
 	s := newServerWithSets(t, pool, goldenSets(t))
-	picks, err := s.recallPicks(context.Background(), pool, "2026-10-07")
+	picks, err := s.recallPicks(t.Context(), pool, "2026-10-07")
 	if err != nil {
 		t.Fatal(err)
 	}

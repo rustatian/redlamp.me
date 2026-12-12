@@ -19,10 +19,6 @@ var lesson3 string
 //go:embed chapter4.html
 var lesson4 string
 
-func number(value int64) *int64 { return &value }
-
-func text(value string) *string { return &value }
-
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "binary-search",
@@ -39,7 +35,7 @@ var Set = sets.LearningSet{
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/binary-search/",
-					Number:     number(704),
+					Number:     new(int64(704)),
 					Title:      "Binary Search",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Binary Search"},
@@ -50,17 +46,17 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> -1
 <strong>Пояснение:</strong> 2 нет в nums, поэтому верните -1.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>4</sup></code></li><li><code>-10<sup>4</sup> &lt; nums[i], target &lt; 10<sup>4</sup></code></li><li>все числа в <code>nums</code> <strong>разные</strong></li><li><code>nums</code> упорядочен по возрастанию</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "search"}, Cases: []sets.TestCase{
-						{Input: "[[-1,0,3,5,9,12],9]", Expected: text("4")},
-						{Input: "[[-1,0,3,5,9,12],2]", Expected: text("-1")},
-						{Input: "[[5],5]", Expected: text("0")},
-						{Input: "[[1,3],0]", Expected: text("-1")},
-						{Input: "[[-9999,-5,0,7,9999],9999]", Expected: text("4")},
-						{Input: "[[1,3,5,7,9,11,13,15,17],1]", Expected: text("0")},
+						{Input: "[[-1,0,3,5,9,12],9]", Expected: new("4")},
+						{Input: "[[-1,0,3,5,9,12],2]", Expected: new("-1")},
+						{Input: "[[5],5]", Expected: new("0")},
+						{Input: "[[1,3],0]", Expected: new("-1")},
+						{Input: "[[-9999,-5,0,7,9999],9999]", Expected: new("4")},
+						{Input: "[[1,3,5,7,9,11,13,15,17],1]", Expected: new("0")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/valid-perfect-square/",
-					Number:     number(367),
+					Number:     new(int64(367)),
 					Title:      "Valid Perfect Square",
 					Difficulty: "easy",
 					Topics:     []string{"Math", "Binary Search"},
@@ -71,17 +67,17 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> False
 <strong>Пояснение:</strong> Верните False, потому что 3.742 * 3.742 = 14 и 3.742 - не целое число.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ num ≤ 2<sup>31</sup> - 1</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "isPerfectSquare"}, Cases: []sets.TestCase{
-						{Input: "[16]", Expected: text("True")},
-						{Input: "[14]", Expected: text("False")},
-						{Input: "[1]", Expected: text("True")},
-						{Input: "[2147395600]", Expected: text("True")},
-						{Input: "[2147483647]", Expected: text("False")},
-						{Input: "[2147395599]", Expected: text("False")},
+						{Input: "[16]", Expected: new("True")},
+						{Input: "[14]", Expected: new("False")},
+						{Input: "[1]", Expected: new("True")},
+						{Input: "[2147395600]", Expected: new("True")},
+						{Input: "[2147483647]", Expected: new("False")},
+						{Input: "[2147395599]", Expected: new("False")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/minimum-common-value/",
-					Number:     number(2540),
+					Number:     new(int64(2540)),
 					Title:      "Minimum Common Value",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Hash Table", "Two Pointers", "Binary Search"},
@@ -92,12 +88,12 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> 2
 <strong>Пояснение:</strong> Общих чисел два: 2 и 3. Наименьшее из них 2, поэтому верните 2.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums1.length, nums2.length ≤ 10<sup>5</sup></code></li><li><code>1 ≤ nums1[i], nums2[j] ≤ 10<sup>9</sup></code></li><li><code>nums1</code> и <code>nums2</code> упорядочены по <strong>неубыванию</strong></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "getCommon"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3],[2,4]]", Expected: text("2")},
-						{Input: "[[1,2,3,6],[2,3,4,5]]", Expected: text("2")},
-						{Input: "[[1],[1]]", Expected: text("1")},
-						{Input: "[[1,2,3],[4,5,6]]", Expected: text("-1")},
-						{Input: "[[5,5,5,7],[1,7,7]]", Expected: text("7")},
-						{Input: "[[1000000000],[1,2,1000000000]]", Expected: text("1000000000")},
+						{Input: "[[1,2,3],[2,4]]", Expected: new("2")},
+						{Input: "[[1,2,3,6],[2,3,4,5]]", Expected: new("2")},
+						{Input: "[[1],[1]]", Expected: new("1")},
+						{Input: "[[1,2,3],[4,5,6]]", Expected: new("-1")},
+						{Input: "[[5,5,5,7],[1,7,7]]", Expected: new("7")},
+						{Input: "[[1000000000],[1,2,1000000000]]", Expected: new("1000000000")},
 					}},
 				},
 				{
@@ -108,12 +104,12 @@ var Set = sets.LearningSet{
 					Note:       "Codeforces, рейтинг 1300. Задача сложнее других задач главы. Выпишите треугольные числа T(k) < n в list и для каждого ищите n − T(k) в этом list через Binary Search. K - число таких T(k), K ≤ 44 720 при n ≤ 10⁹. Время: O(K log K), около 44 720 · 16 ≈ 7 · 10⁵ проверок. Память: O(K) для list, ответ O(1). Двойной цикл по всем i и всем j даёт K² ≈ 2 · 10⁹ сравнений, около 200 с. Для n = 256: 3 + 253 = T(2) + T(22), ответ YES.",
 					Statement:  `<p>Как вы хорошо знаете, в этом году самые модные числа - это так называемые треугольные числа, то есть целые числа, которые можно записать как <code>k(k + 1) / 2</code>, где <code>k</code> - некоторое целое положительное число. А самые крутые числа - те, которые можно записать как сумму двух треугольных чисел.</p><p>Известный хипстер Андрей обожает всё модное и крутое, но, к сожалению, плохо знает математику. Дано число <code>n</code>. Помогите ему узнать, можно ли записать это число как сумму двух треугольных чисел (не обязательно разных)!</p><h3>Входные данные</h3><p>В первой строке записано целое число <code>n</code> (<code>1 ≤ n ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите «YES» (без кавычек), если <code>n</code> можно записать как сумму двух треугольных чисел, иначе выведите «NO» (без кавычек).</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>256</pre><p><strong>Выходные данные:</strong></p><pre>YES</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>512</pre><p><strong>Выходные данные:</strong></p><pre>NO</pre><h3>Примечание</h3><p>В первом примере <code>256 = 2 · 3 / 2 + 22 · 23 / 2</code>.</p><p>Во втором примере число 512 нельзя записать как сумму двух треугольных чисел.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 10<sup>9</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "256\n", Expected: text("YES\n")},
-						{Input: "512\n", Expected: text("NO\n")},
-						{Input: "1\n", Expected: text("NO\n")},
-						{Input: "2\n", Expected: text("YES\n")},
-						{Input: "999999999\n", Expected: text("YES\n")},
-						{Input: "1000000000\n", Expected: text("NO\n")},
+						{Input: "256\n", Expected: new("YES\n")},
+						{Input: "512\n", Expected: new("NO\n")},
+						{Input: "1\n", Expected: new("NO\n")},
+						{Input: "2\n", Expected: new("YES\n")},
+						{Input: "999999999\n", Expected: new("YES\n")},
+						{Input: "1000000000\n", Expected: new("NO\n")},
 					}},
 				},
 			},
@@ -405,7 +401,7 @@ var Set = sets.LearningSet{
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/search-insert-position/",
-					Number:     number(35),
+					Number:     new(int64(35)),
 					Title:      "Search Insert Position",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Binary Search"},
@@ -415,12 +411,12 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> 1</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,3,5,6], target = 7
 <strong>Выход:</strong> 4</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>4</sup></code></li><li><code>-10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li><li>все числа в <code>nums</code> <strong>разные</strong> и упорядочены по <strong>возрастанию</strong></li><li><code>-10<sup>4</sup> ≤ target ≤ 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "searchInsert"}, Cases: []sets.TestCase{
-						{Input: "[[1,3,5,6],5]", Expected: text("2")},
-						{Input: "[[1,3,5,6],2]", Expected: text("1")},
-						{Input: "[[1,3,5,6],7]", Expected: text("4")},
-						{Input: "[[1,3,5,6],0]", Expected: text("0")},
-						{Input: "[[7],7]", Expected: text("0")},
-						{Input: "[[-10000,10000],0]", Expected: text("1")},
+						{Input: "[[1,3,5,6],5]", Expected: new("2")},
+						{Input: "[[1,3,5,6],2]", Expected: new("1")},
+						{Input: "[[1,3,5,6],7]", Expected: new("4")},
+						{Input: "[[1,3,5,6],0]", Expected: new("0")},
+						{Input: "[[7],7]", Expected: new("0")},
+						{Input: "[[-10000,10000],0]", Expected: new("1")},
 					}},
 				},
 				{
@@ -440,16 +436,16 @@ var Set = sets.LearningSet{
 1
 5</pre><h3>Примечание</h3><p>В первый день Василий не сможет купить напиток ни в одном магазине.</p><p>Во второй день Василий может купить напиток в магазинах 1, 2, 3 и 4.</p><p>В третий день Василий может купить напиток только в магазине номер 1.</p><p>Наконец, в последний день Василий может купить напиток в любом магазине.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 100 000</code></li><li><code>1 ≤ x<sub>i</sub> ≤ 100 000</code></li><li><code>1 ≤ q ≤ 100 000</code></li><li><code>1 ≤ m<sub>i</sub> ≤ 10<sup>9</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "5\n3 10 8 6 11\n4\n1\n10\n3\n11\n", Expected: text("0\n4\n1\n5\n")},
-						{Input: "1\n5\n3\n4\n5\n6\n", Expected: text("0\n1\n1\n")},
-						{Input: "4\n2 2 2 2\n3\n1\n2\n1000000000\n", Expected: text("0\n4\n4\n")},
-						{Input: "6\n7 3 7 1 10 3\n4\n3\n6\n7\n9\n", Expected: text("3\n3\n5\n5\n")},
-						{Input: "3\n100000 1 50000\n2\n99999\n100000\n", Expected: text("2\n3\n")},
+						{Input: "5\n3 10 8 6 11\n4\n1\n10\n3\n11\n", Expected: new("0\n4\n1\n5\n")},
+						{Input: "1\n5\n3\n4\n5\n6\n", Expected: new("0\n1\n1\n")},
+						{Input: "4\n2 2 2 2\n3\n1\n2\n1000000000\n", Expected: new("0\n4\n4\n")},
+						{Input: "6\n7 3 7 1 10 3\n4\n3\n6\n7\n9\n", Expected: new("3\n3\n5\n5\n")},
+						{Input: "3\n100000 1 50000\n2\n99999\n100000\n", Expected: new("2\n3\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/",
-					Number:     number(34),
+					Number:     new(int64(34)),
 					Title:      "Find First and Last Position of Element in Sorted Array",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search"},
@@ -459,17 +455,17 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> [-1,-1]</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [], target = 0
 <strong>Выход:</strong> [-1,-1]</pre><h3>Ограничения</h3><ul><li><code>0 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>-10<sup>9</sup> ≤ nums[i] ≤ 10<sup>9</sup></code></li><li><code>nums</code> упорядочен по неубыванию</li><li><code>-10<sup>9</sup> ≤ target ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "searchRange"}, Cases: []sets.TestCase{
-						{Input: "[[5,7,7,8,8,10],8]", Expected: text("[3,4]")},
-						{Input: "[[5,7,7,8,8,10],6]", Expected: text("[-1,-1]")},
-						{Input: "[[],0]", Expected: text("[-1,-1]")},
-						{Input: "[[1],1]", Expected: text("[0,0]")},
-						{Input: "[[2,2,2,2,2],2]", Expected: text("[0,4]")},
-						{Input: "[[-1000000000,0,1000000000],1000000000]", Expected: text("[2,2]")},
+						{Input: "[[5,7,7,8,8,10],8]", Expected: new("[3,4]")},
+						{Input: "[[5,7,7,8,8,10],6]", Expected: new("[-1,-1]")},
+						{Input: "[[],0]", Expected: new("[-1,-1]")},
+						{Input: "[[1],1]", Expected: new("[0,0]")},
+						{Input: "[[2,2,2,2,2],2]", Expected: new("[0,4]")},
+						{Input: "[[-1000000000,0,1000000000],1000000000]", Expected: new("[2,2]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/successful-pairs-of-spells-and-potions/",
-					Number:     number(2300),
+					Number:     new(int64(2300)),
 					Title:      "Successful Pairs of Spells and Potions",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers", "Binary Search", "Sorting"},
@@ -488,12 +484,12 @@ var Set = sets.LearningSet{
 - заклинание 2: 2 * [8,5,8] = [<strong>16</strong>,10,<strong>16</strong>]. Успешных пар 2.
 Поэтому ответ [2,0,2].</pre><h3>Ограничения</h3><ul><li><code>n == spells.length</code></li><li><code>m == potions.length</code></li><li><code>1 ≤ n, m ≤ 10<sup>5</sup></code></li><li><code>1 ≤ spells[i], potions[i] ≤ 10<sup>5</sup></code></li><li><code>1 ≤ success ≤ 10<sup>10</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "successfulPairs"}, Cases: []sets.TestCase{
-						{Input: "[[5,1,3],[1,2,3,4,5],7]", Expected: text("[4,0,3]")},
-						{Input: "[[3,1,2],[8,5,8],16]", Expected: text("[2,0,2]")},
-						{Input: "[[1],[1],1]", Expected: text("[1]")},
-						{Input: "[[100000],[100000],10000000000]", Expected: text("[1]")},
-						{Input: "[[2,7],[3,1,4,2],15]", Expected: text("[0,2]")},
-						{Input: "[[4,4],[2,2,3,1],8]", Expected: text("[3,3]")},
+						{Input: "[[5,1,3],[1,2,3,4,5],7]", Expected: new("[4,0,3]")},
+						{Input: "[[3,1,2],[8,5,8],16]", Expected: new("[2,0,2]")},
+						{Input: "[[1],[1],1]", Expected: new("[1]")},
+						{Input: "[[100000],[100000],10000000000]", Expected: new("[1]")},
+						{Input: "[[2,7],[3,1,4,2],15]", Expected: new("[0,2]")},
+						{Input: "[[4,4],[2,2,3,1],8]", Expected: new("[3,3]")},
 					}},
 				},
 				{
@@ -509,11 +505,11 @@ var Set = sets.LearningSet{
 5
 3</pre><h3>Примечание</h3><p>Для входных данных примера:</p><ul><li>червяки с номерами из <code>[1, 2]</code> лежат в первой горке;</li><li>червяки с номерами из <code>[3, 9]</code> лежат во второй горке;</li><li>червяки с номерами из <code>[10, 12]</code> лежат в третьей горке;</li><li>червяки с номерами из <code>[13, 16]</code> лежат в четвёртой горке;</li><li>червяки с номерами из <code>[17, 25]</code> лежат в пятой горке.</li></ul><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 10<sup>5</sup></code></li><li><code>1 ≤ a<sub>i</sub> ≤ 10<sup>3</sup></code></li><li><code>a<sub>1</sub> + a<sub>2</sub> + ... + a<sub>n</sub> ≤ 10<sup>6</sup></code></li><li><code>1 ≤ m ≤ 10<sup>5</sup></code></li><li><code>1 ≤ q<sub>i</sub> ≤ a<sub>1</sub> + a<sub>2</sub> + ... + a<sub>n</sub></code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "5\n2 7 3 4 9\n3\n1 25 11\n", Expected: text("1\n5\n3\n")},
-						{Input: "1\n1\n1\n1\n", Expected: text("1\n")},
-						{Input: "3\n1 1 1\n3\n3 2 1\n", Expected: text("3\n2\n1\n")},
-						{Input: "4\n3 1 4 2\n5\n3 4 5 8 9\n", Expected: text("1\n2\n3\n3\n4\n")},
-						{Input: "2\n1000 1000\n3\n1000 1001 2000\n", Expected: text("1\n2\n2\n")},
+						{Input: "5\n2 7 3 4 9\n3\n1 25 11\n", Expected: new("1\n5\n3\n")},
+						{Input: "1\n1\n1\n1\n", Expected: new("1\n")},
+						{Input: "3\n1 1 1\n3\n3 2 1\n", Expected: new("3\n2\n1\n")},
+						{Input: "4\n3 1 4 2\n5\n3 4 5 8 9\n", Expected: new("1\n2\n3\n3\n4\n")},
+						{Input: "2\n1000 1000\n3\n1000 1001 2000\n", Expected: new("1\n2\n2\n")},
 					}},
 				},
 			},
@@ -762,7 +758,7 @@ var Set = sets.LearningSet{
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/arranging-coins/",
-					Number:     number(441),
+					Number:     new(int64(441)),
 					Title:      "Arranging Coins",
 					Difficulty: "easy",
 					Topics:     []string{"Math", "Binary Search"},
@@ -773,12 +769,12 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> 3
 <strong>Пояснение:</strong> Ряды 1, 2 и 3 полные, в них 1 + 2 + 3 = 6 монет. Четвёртый ряд неполный: в нём 2 монеты из 4. Поэтому ответ 3.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 2<sup>31</sup> - 1</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "arrangeCoins"}, Cases: []sets.TestCase{
-						{Input: "[5]", Expected: text("2")},
-						{Input: "[8]", Expected: text("3")},
-						{Input: "[1]", Expected: text("1")},
-						{Input: "[3]", Expected: text("2")},
-						{Input: "[2147483647]", Expected: text("65535")},
-						{Input: "[2147450879]", Expected: text("65534")},
+						{Input: "[5]", Expected: new("2")},
+						{Input: "[8]", Expected: new("3")},
+						{Input: "[1]", Expected: new("1")},
+						{Input: "[3]", Expected: new("2")},
+						{Input: "[2147483647]", Expected: new("65535")},
+						{Input: "[2147450879]", Expected: new("65534")},
 					}},
 				},
 				{
@@ -803,16 +799,16 @@ var Set = sets.LearningSet{
 335
 1000000001</pre><h3>Примечание</h3><p>Первый набор описан в условии. При <code>h = 4</code> нужно <code>8</code> единиц воды, а если поднять <code>h</code> до <code>5</code>, нужно <code>13</code> единиц, это больше <code>x = 9</code>. Поэтому <code>h = 4</code> оптимально.</p><p>Во втором наборе можно выбрать <code>h = 4</code> и добавить по <code>3</code> единицы в каждый столбец, всего <code>9</code> единиц воды. Можно показать, что это оптимально.</p><p>В третьем наборе можно выбрать <code>h = 2</code> и использовать всю воду, поэтому это оптимально.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>4</sup></code></li><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code></li><li><code>1 ≤ x ≤ 10<sup>9</sup></code></li><li><code>1 ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code></li><li>сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "5\n7 9\n3 1 2 4 6 2 5\n3 10\n1 1 1\n4 1\n1 4 3 4\n6 1984\n2 6 5 9 1 8\n1 1000000000\n1\n", Expected: text("4\n4\n2\n335\n1000000001\n")},
-						{Input: "1\n1 1\n5\n", Expected: text("6\n")},
-						{Input: "1\n3 1\n2 2 2\n", Expected: text("2\n")},
-						{Input: "1\n2 1000000000\n1000000000 1000000000\n", Expected: text("1500000000\n")},
-						{Input: "2\n4 6\n5 1 1 5\n3 3\n1 2 3\n", Expected: text("4\n3\n")},
+						{Input: "5\n7 9\n3 1 2 4 6 2 5\n3 10\n1 1 1\n4 1\n1 4 3 4\n6 1984\n2 6 5 9 1 8\n1 1000000000\n1\n", Expected: new("4\n4\n2\n335\n1000000001\n")},
+						{Input: "1\n1 1\n5\n", Expected: new("6\n")},
+						{Input: "1\n3 1\n2 2 2\n", Expected: new("2\n")},
+						{Input: "1\n2 1000000000\n1000000000 1000000000\n", Expected: new("1500000000\n")},
+						{Input: "2\n4 6\n5 1 1 5\n3 3\n1 2 3\n", Expected: new("4\n3\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/koko-eating-bananas/",
-					Number:     number(875),
+					Number:     new(int64(875)),
 					Title:      "Koko Eating Bananas",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search"},
@@ -825,17 +821,17 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> 23
 <strong>Пояснение:</strong> При скорости 23 банана в час Koko ест первую горку за 2 часа, а каждую другую за 1 час, всего 6 часов.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ piles.length ≤ 10<sup>4</sup></code></li><li><code>piles.length ≤ h ≤ 10<sup>9</sup></code></li><li><code>1 ≤ piles[i] ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "minEatingSpeed"}, Cases: []sets.TestCase{
-						{Input: "[[3,6,7,11],8]", Expected: text("4")},
-						{Input: "[[30,11,23,4,20],5]", Expected: text("30")},
-						{Input: "[[30,11,23,4,20],6]", Expected: text("23")},
-						{Input: "[[1],1]", Expected: text("1")},
-						{Input: "[[1000000000],2]", Expected: text("500000000")},
-						{Input: "[[2,2,2],1000000000]", Expected: text("1")},
+						{Input: "[[3,6,7,11],8]", Expected: new("4")},
+						{Input: "[[30,11,23,4,20],5]", Expected: new("30")},
+						{Input: "[[30,11,23,4,20],6]", Expected: new("23")},
+						{Input: "[[1],1]", Expected: new("1")},
+						{Input: "[[1000000000],2]", Expected: new("500000000")},
+						{Input: "[[2,2,2],1000000000]", Expected: new("1")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/",
-					Number:     number(1011),
+					Number:     new(int64(1011)),
 					Title:      "Capacity To Ship Packages Within D Days",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search", "Greedy"},
@@ -862,12 +858,12 @@ var Set = sets.LearningSet{
 3-й день: 3
 4-й день: 1, 1</pre><h3>Ограничения</h3><ul><li><code>1 ≤ days ≤ weights.length ≤ 5 · 10<sup>4</sup></code></li><li><code>1 ≤ weights[i] ≤ 500</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "shipWithinDays"}, Cases: []sets.TestCase{
-						{Input: "[[1,2,3,4,5,6,7,8,9,10],5]", Expected: text("15")},
-						{Input: "[[3,2,2,4,1,4],3]", Expected: text("6")},
-						{Input: "[[1,2,3,1,1],4]", Expected: text("3")},
-						{Input: "[[7],1]", Expected: text("7")},
-						{Input: "[[1,2,3,4],4]", Expected: text("4")},
-						{Input: "[[5,5,5,5],1]", Expected: text("20")},
+						{Input: "[[1,2,3,4,5,6,7,8,9,10],5]", Expected: new("15")},
+						{Input: "[[3,2,2,4,1,4],3]", Expected: new("6")},
+						{Input: "[[1,2,3,1,1],4]", Expected: new("3")},
+						{Input: "[[7],1]", Expected: new("7")},
+						{Input: "[[1,2,3,4],4]", Expected: new("4")},
+						{Input: "[[5,5,5,5],1]", Expected: new("20")},
 					}},
 				},
 				{
@@ -881,12 +877,12 @@ var Set = sets.LearningSet{
 1 2 1 1 1</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>7 7
 4 1 2 4 3 4 4</pre><p><strong>Выходные данные:</strong></p><pre>5</pre><h3>Примечание</h3><p>В первом примере можно дважды увеличить второй элемент. Тогда Array станет <code>[1, 5, 5]</code>, и его медиана равна <code>5</code>.</p><p>Во втором примере лучше всего увеличить второе число, а затем третье и пятое. Так ответ равен <code>3</code>.</p><p>В третьем примере можно сделать четыре операции: увеличить первый, четвёртый, шестой и седьмой элементы. Тогда Array станет <code>[5, 1, 2, 5, 3, 5, 5]</code>, и медиана будет <code>5</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>, <code>n</code> нечётное</li><li><code>1 ≤ k ≤ 10<sup>9</sup></code></li><li><code>1 ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "3 2\n1 3 5\n", Expected: text("5\n")},
-						{Input: "5 5\n1 2 1 1 1\n", Expected: text("3\n")},
-						{Input: "7 7\n4 1 2 4 3 4 4\n", Expected: text("5\n")},
-						{Input: "1 1000000000\n1000000000\n", Expected: text("2000000000\n")},
-						{Input: "3 1\n5 5 5\n", Expected: text("5\n")},
-						{Input: "5 3\n1 1 9 9 9\n", Expected: text("10\n")},
+						{Input: "3 2\n1 3 5\n", Expected: new("5\n")},
+						{Input: "5 5\n1 2 1 1 1\n", Expected: new("3\n")},
+						{Input: "7 7\n4 1 2 4 3 4 4\n", Expected: new("5\n")},
+						{Input: "1 1000000000\n1000000000\n", Expected: new("2000000000\n")},
+						{Input: "3 1\n5 5 5\n", Expected: new("5\n")},
+						{Input: "5 3\n1 1 9 9 9\n", Expected: new("10\n")},
 					}},
 				},
 			},
@@ -1143,7 +1139,7 @@ def ship_within_days(weights, days):
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/count-negative-numbers-in-a-sorted-matrix/",
-					Number:     number(1351),
+					Number:     new(int64(1351)),
 					Title:      "Count Negative Numbers in a Sorted Matrix",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Binary Search", "Matrix"},
@@ -1153,17 +1149,17 @@ def ship_within_days(weights, days):
 <strong>Пояснение:</strong> В Matrix 8 отрицательных чисел.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> grid = [[3,2],[1,0]]
 <strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>m == grid.length</code></li><li><code>n == grid[i].length</code></li><li><code>1 ≤ m, n ≤ 100</code></li><li><code>-100 ≤ grid[i][j] ≤ 100</code></li></ul><p><strong>Дополнительный вопрос:</strong> можете ли вы решить задачу за <code>O(n + m)</code>?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "countNegatives"}, Cases: []sets.TestCase{
-						{Input: "[[[4,3,2,-1],[3,2,1,-1],[1,1,-1,-2],[-1,-1,-2,-3]]]", Expected: text("8")},
-						{Input: "[[[3,2],[1,0]]]", Expected: text("0")},
-						{Input: "[[[-1]]]", Expected: text("1")},
-						{Input: "[[[5,1,0]]]", Expected: text("0")},
-						{Input: "[[[-1,-2],[-3,-4],[-5,-6]]]", Expected: text("6")},
-						{Input: "[[[3],[0],[-2],[-5]]]", Expected: text("2")},
+						{Input: "[[[4,3,2,-1],[3,2,1,-1],[1,1,-1,-2],[-1,-1,-2,-3]]]", Expected: new("8")},
+						{Input: "[[[3,2],[1,0]]]", Expected: new("0")},
+						{Input: "[[[-1]]]", Expected: new("1")},
+						{Input: "[[[5,1,0]]]", Expected: new("0")},
+						{Input: "[[[-1,-2],[-3,-4],[-5,-6]]]", Expected: new("6")},
+						{Input: "[[[3],[0],[-2],[-5]]]", Expected: new("2")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/peak-index-in-a-mountain-array/",
-					Number:     number(852),
+					Number:     new(int64(852)),
 					Title:      "Peak Index in a Mountain Array",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search"},
@@ -1173,12 +1169,12 @@ def ship_within_days(weights, days):
 <strong>Выход:</strong> 1</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> arr = [0,10,5,2]
 <strong>Выход:</strong> 1</pre><h3>Ограничения</h3><ul><li><code>3 ≤ arr.length ≤ 10<sup>5</sup></code></li><li><code>0 ≤ arr[i] ≤ 10<sup>6</sup></code></li><li><code>arr</code> <strong>гарантированно</strong> является горой</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "peakIndexInMountainArray"}, Cases: []sets.TestCase{
-						{Input: "[[0,1,0]]", Expected: text("1")},
-						{Input: "[[0,2,1,0]]", Expected: text("1")},
-						{Input: "[[0,10,5,2]]", Expected: text("1")},
-						{Input: "[[1,3,6,9,7,4,2]]", Expected: text("3")},
-						{Input: "[[0,1,2,3,1]]", Expected: text("3")},
-						{Input: "[[2,4,6,8,10,12,1]]", Expected: text("5")},
+						{Input: "[[0,1,0]]", Expected: new("1")},
+						{Input: "[[0,2,1,0]]", Expected: new("1")},
+						{Input: "[[0,10,5,2]]", Expected: new("1")},
+						{Input: "[[1,3,6,9,7,4,2]]", Expected: new("3")},
+						{Input: "[[0,1,2,3,1]]", Expected: new("3")},
+						{Input: "[[2,4,6,8,10,12,1]]", Expected: new("5")},
 					}},
 				},
 				{
@@ -1196,16 +1192,16 @@ def ship_within_days(weights, days):
 1
 347369930</pre><h3>Примечание</h3><p>В первом наборе <code>a = [2, 3]</code>. При <code>i = 1</code> получается <code>x = |2 − 3| = 1</code>. Можно показать, что это наименьшее возможное значение <code>x</code>.</p><p>В третьем наборе <code>a = [3, 4, 5, 6, 7]</code>. При <code>i = 3</code> получается <code>x = |3 + 4 + 5 − 6 − 7| = 1</code>. Можно показать, что это наименьшее возможное значение <code>x</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>4</sup></code></li><li><code>2 ≤ n, k ≤ 10<sup>9</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "4\n2 2\n7 2\n5 3\n1000000000 1000000000\n", Expected: text("1\n5\n1\n347369930\n")},
-						{Input: "1\n2 1000000000\n", Expected: text("1\n")},
-						{Input: "1\n3 2\n", Expected: text("1\n")},
-						{Input: "1\n1000000000 2\n", Expected: text("357502304\n")},
-						{Input: "1\n4 10\n", Expected: text("4\n")},
+						{Input: "4\n2 2\n7 2\n5 3\n1000000000 1000000000\n", Expected: new("1\n5\n1\n347369930\n")},
+						{Input: "1\n2 1000000000\n", Expected: new("1\n")},
+						{Input: "1\n3 2\n", Expected: new("1\n")},
+						{Input: "1\n1000000000 2\n", Expected: new("357502304\n")},
+						{Input: "1\n4 10\n", Expected: new("4\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
-					Number:     number(153),
+					Number:     new(int64(153)),
 					Title:      "Find Minimum in Rotated Sorted Array",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search"},
@@ -1218,17 +1214,17 @@ def ship_within_days(weights, days):
 <strong>Выход:</strong> 11
 <strong>Пояснение:</strong> Исходный Array [11,13,15,17] повернули 4 раза.</pre><h3>Ограничения</h3><ul><li><code>n == nums.length</code></li><li><code>1 ≤ n ≤ 5000</code></li><li><code>-5000 ≤ nums[i] ≤ 5000</code></li><li>все числа <code>nums</code> <strong>разные</strong></li><li><code>nums</code> упорядочен и повёрнут от <code>1</code> до <code>n</code> раз</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "findMin"}, Cases: []sets.TestCase{
-						{Input: "[[3,4,5,1,2]]", Expected: text("1")},
-						{Input: "[[4,5,6,7,0,1,2]]", Expected: text("0")},
-						{Input: "[[11,13,15,17]]", Expected: text("11")},
-						{Input: "[[7]]", Expected: text("7")},
-						{Input: "[[2,1]]", Expected: text("1")},
-						{Input: "[[2,3,4,5,6,7,8,1]]", Expected: text("1")},
+						{Input: "[[3,4,5,1,2]]", Expected: new("1")},
+						{Input: "[[4,5,6,7,0,1,2]]", Expected: new("0")},
+						{Input: "[[11,13,15,17]]", Expected: new("11")},
+						{Input: "[[7]]", Expected: new("7")},
+						{Input: "[[2,1]]", Expected: new("1")},
+						{Input: "[[2,3,4,5,6,7,8,1]]", Expected: new("1")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/search-in-rotated-sorted-array/",
-					Number:     number(33),
+					Number:     new(int64(33)),
 					Title:      "Search in Rotated Sorted Array",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search"},
@@ -1238,12 +1234,12 @@ def ship_within_days(weights, days):
 <strong>Выход:</strong> -1</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1], target = 0
 <strong>Выход:</strong> -1</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 5000</code></li><li><code>-10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li><li>все числа <code>nums</code> <strong>разные</strong></li><li><code>nums</code> упорядочен по возрастанию и, возможно, повёрнут</li><li><code>-10<sup>4</sup> ≤ target ≤ 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "search"}, Cases: []sets.TestCase{
-						{Input: "[[4,5,6,7,0,1,2],0]", Expected: text("4")},
-						{Input: "[[4,5,6,7,0,1,2],3]", Expected: text("-1")},
-						{Input: "[[1],0]", Expected: text("-1")},
-						{Input: "[[1],1]", Expected: text("0")},
-						{Input: "[[15,18,22,3,7,10],18]", Expected: text("1")},
-						{Input: "[[6,7,1,2,3,4,5],5]", Expected: text("6")},
+						{Input: "[[4,5,6,7,0,1,2],0]", Expected: new("4")},
+						{Input: "[[4,5,6,7,0,1,2],3]", Expected: new("-1")},
+						{Input: "[[1],0]", Expected: new("-1")},
+						{Input: "[[1],1]", Expected: new("0")},
+						{Input: "[[15,18,22,3,7,10],18]", Expected: new("1")},
+						{Input: "[[6,7,1,2,3,4,5],5]", Expected: new("6")},
 					}},
 				},
 			},

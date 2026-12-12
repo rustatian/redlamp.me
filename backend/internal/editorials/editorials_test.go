@@ -48,3 +48,37 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestGet(t *testing.T) {
+	tests := []struct {
+		name     string
+		slug     string
+		wantOK   bool
+		wantHTML string
+	}{
+		{name: "existing editorial", slug: "3sum", wantOK: true, wantHTML: "Sorting и Two Pointers"},
+		{name: "missing slug", slug: "missing-problem", wantOK: false},
+		{name: "invalid traversal slug", slug: "../foo", wantOK: false},
+		{name: "empty slug", slug: "", wantOK: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok, err := Get(tt.slug)
+			if err != nil {
+				t.Fatalf("Get(%q): %v", tt.slug, err)
+			}
+			if ok != tt.wantOK {
+				t.Fatalf("Get(%q) ok = %v, want %v", tt.slug, ok, tt.wantOK)
+			}
+			if !tt.wantOK {
+				if !reflect.DeepEqual(got, Editorial{}) {
+					t.Errorf("Get(%q) = %#v, want zero Editorial", tt.slug, got)
+				}
+				return
+			}
+			if !strings.Contains(got.HTML, tt.wantHTML) || len(got.Figures) == 0 {
+				t.Errorf("Get(%q) HTML len=%d figures=%d, want %q and non-empty figures", tt.slug, len(got.HTML), len(got.Figures), tt.wantHTML)
+			}
+		})
+	}
+}

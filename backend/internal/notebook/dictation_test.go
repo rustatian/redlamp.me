@@ -134,7 +134,7 @@ func TestDictationReportsAFailedTranscription(t *testing.T) {
 			if w.Code != http.StatusServiceUnavailable {
 				t.Errorf("status = %d, want 503", w.Code)
 			}
-			reviewsEqualJSON(t, decode[any](t, w), want)
+			equalJSON(t, decode[any](t, w), want)
 		})
 	}
 }

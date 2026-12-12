@@ -47,35 +47,44 @@ type solutionTest struct {
 	name, input, want string
 }
 
-// solutionTests returns the spec and the tests of a problem. A set task has its standard cases and the hidden tests of the seeds 1 and 2^32 - 1
-// with the answers of the reference, as the judge does. A bank problem has its examples and tests with the official answers, as a contest does.
-func solutionTests(slug string) (sets.TestSpec, []solutionTest, bool) {
-	var tests []solutionTest
+// buildSolutionLookup indexes learning set tasks and bank problems by slug for O(1) lookup across parallel subtests.
+func buildSolutionLookup(problems []bank.Problem) (map[string]sets.Task, map[string]bank.Problem) {
+	setTasks := make(map[string]sets.Task)
 	for _, set := range content.Sets {
 		for _, task := range set.Tasks() {
-			if task.Slug() != slug || task.Tests == nil {
-				continue
+			if task.Tests != nil {
+				setTasks[task.Slug()] = task
 			}
-			reference := content.References[slug]
-			add := func(source string, inputs []string) {
-				for i, input := range inputs {
-					tests = append(tests, solutionTest{name: fmt.Sprintf("%s %d", source, i+1), input: input, want: reference.Answer(input)})
-				}
-			}
-			var standard []string
-			for _, c := range task.Tests.Cases {
-				standard = append(standard, c.Input)
-			}
-			add("standard test", standard)
-			add("seed 1 test", content.Generators[slug](sets.Mulberry32(1)))
-			add("seed 4294967295 test", content.Generators[slug](sets.Mulberry32(math.MaxUint32)))
-			return task.Tests.TestSpec, tests, true
 		}
 	}
-	for _, problem := range bank.Problems {
-		if problem.Slug != slug {
-			continue
+	bankProblems := make(map[string]bank.Problem, len(problems))
+	for _, problem := range problems {
+		bankProblems[problem.Slug] = problem
+	}
+	return setTasks, bankProblems
+}
+
+// solutionTests returns the spec and the tests of a problem. A set task has its standard cases and the hidden tests of the seeds 1 and 2^32 - 1
+// with the answers of the reference, as the judge does. A bank problem has its examples and tests with the official answers, as a contest does.
+func solutionTests(slug string, setTasks map[string]sets.Task, bankProblems map[string]bank.Problem) (sets.TestSpec, []solutionTest, bool) {
+	var tests []solutionTest
+	if task, ok := setTasks[slug]; ok {
+		reference := content.References[slug]
+		add := func(source string, inputs []string) {
+			for i, input := range inputs {
+				tests = append(tests, solutionTest{name: fmt.Sprintf("%s %d", source, i+1), input: input, want: reference.Answer(input)})
+			}
 		}
+		var standard []string
+		for _, c := range task.Tests.Cases {
+			standard = append(standard, c.Input)
+		}
+		add("standard test", standard)
+		add("seed 1 test", content.Generators[slug](sets.Mulberry32(1)))
+		add("seed 4294967295 test", content.Generators[slug](sets.Mulberry32(math.MaxUint32)))
+		return task.Tests.TestSpec, tests, true
+	}
+	if problem, ok := bankProblems[slug]; ok {
 		for i, example := range problem.Examples {
 			tests = append(tests, solutionTest{name: fmt.Sprintf("example %d", i+1), input: example.Input, want: example.Output})
 		}
@@ -156,15 +165,25 @@ func TestEditorialSolutions(t *testing.T) {
 		}
 		t.Skip("python3 is not in PATH")
 	}
-	for _, slug := range slices.Sorted(maps.Keys(All)) {
+	problems, err := bank.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	setTasks, bankProblems := buildSolutionLookup(problems)
+	for _, slug := range slices.Sorted(maps.Keys(all)) {
+		editorial := all[slug]
 		t.Run(slug, func(t *testing.T) {
 			t.Parallel()
-			spec, tests, ok := solutionTests(slug)
+			spec, tests, ok := solutionTests(slug, setTasks, bankProblems)
 			if !ok {
 				t.Fatal("no learning set task and no bank problem has this slug")
 			}
-			blocks := solutionCode.FindAllStringSubmatch(All[slug].HTML, -1)
-			if n := strings.Count(All[slug].HTML, "<pre"); len(blocks) != n {
+			blocks := solutionCode.FindAllStringSubmatch(editorial.HTML, -1)
+			if n := strings.Count(editorial.HTML, "<pre"); len(blocks) != n {
 				t.Fatalf("%d of %d code blocks end with </code></pre>", len(blocks), n)
 			}
 			for i, m := range blocks {

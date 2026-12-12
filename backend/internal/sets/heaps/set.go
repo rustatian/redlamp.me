@@ -22,10 +22,6 @@ var lesson4 string
 //go:embed chapter5.html
 var lesson5 string
 
-func number(value int64) *int64 { return &value }
-
-func text(value string) *string { return &value }
-
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "heaps-and-queues",
@@ -42,7 +38,7 @@ var Set = sets.LearningSet{
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/time-needed-to-buy-tickets/",
-					Number:     number(2073),
+					Number:     new(int64(2073)),
 					Title:      "Time Needed to Buy Tickets",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Queue", "Simulation"},
@@ -64,17 +60,17 @@ var Set = sets.LearningSet{
 - Ещё через 3 секунды, через 4 секунды от начала, очередь [<strong>4</strong>].
 - Ещё через 4 секунды, через 8 секунд от начала, очередь []. Человек k купил все билеты, поэтому верните 8.</pre><h3>Ограничения</h3><ul><li><code>n == tickets.length</code></li><li><code>1 ≤ n ≤ 100</code></li><li><code>1 ≤ tickets[i] ≤ 100</code></li><li><code>0 ≤ k &lt; n</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "timeRequiredToBuy"}, Cases: []sets.TestCase{
-						{Input: "[[2,3,2],2]", Expected: text("6")},
-						{Input: "[[5,1,1,1],0]", Expected: text("8")},
-						{Input: "[[3,1,2],0]", Expected: text("6")},
-						{Input: "[[1],0]", Expected: text("1")},
-						{Input: "[[100,100],1]", Expected: text("200")},
-						{Input: "[[2,6,3,4,5],2]", Expected: text("12")},
+						{Input: "[[2,3,2],2]", Expected: new("6")},
+						{Input: "[[5,1,1,1],0]", Expected: new("8")},
+						{Input: "[[3,1,2],0]", Expected: new("6")},
+						{Input: "[[1],0]", Expected: new("1")},
+						{Input: "[[100,100],1]", Expected: new("200")},
+						{Input: "[[2,6,3,4,5],2]", Expected: new("12")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/number-of-students-unable-to-eat-lunch/",
-					Number:     number(1700),
+					Number:     new(int64(1700)),
 					Title:      "Number of Students Unable to Eat Lunch",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Stack", "Queue", "Simulation"},
@@ -93,12 +89,12 @@ var Set = sets.LearningSet{
 Значит, все ученики пообедали.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> students = [1,1,1,0,0,1], sandwiches = [1,0,0,0,1,1]
 <strong>Выход:</strong> 3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ students.length, sandwiches.length ≤ 100</code></li><li><code>students.length == sandwiches.length</code></li><li><code>sandwiches[i]</code> равно <code>0</code> или <code>1</code></li><li><code>students[i]</code> равно <code>0</code> или <code>1</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "countStudents"}, Cases: []sets.TestCase{
-						{Input: "[[1,1,0,0],[0,1,0,1]]", Expected: text("0")},
-						{Input: "[[1,1,1,0,0,1],[1,0,0,0,1,1]]", Expected: text("3")},
-						{Input: "[[1,0,0,0],[0,0,1,1]]", Expected: text("1")},
-						{Input: "[[1],[0]]", Expected: text("1")},
-						{Input: "[[0],[0]]", Expected: text("0")},
-						{Input: "[[1,1,0,0],[0,0,0,1]]", Expected: text("2")},
+						{Input: "[[1,1,0,0],[0,1,0,1]]", Expected: new("0")},
+						{Input: "[[1,1,1,0,0,1],[1,0,0,0,1,1]]", Expected: new("3")},
+						{Input: "[[1,0,0,0],[0,0,1,1]]", Expected: new("1")},
+						{Input: "[[1],[0]]", Expected: new("1")},
+						{Input: "[[0],[0]]", Expected: new("0")},
+						{Input: "[[1,1,0,0],[0,0,0,1]]", Expected: new("2")},
 					}},
 				},
 				{
@@ -134,7 +130,7 @@ var Set = sets.LearningSet{
 1 2
 2
 2 1
-`, Expected: text(`1 3 2 4
+`, Expected: new(`1 3 2 4
 1 2 3
 1 3 2
 1 2
@@ -143,28 +139,28 @@ var Set = sets.LearningSet{
 						{Input: `1
 1
 1
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `1
 5
 1 2 3 4 5
-`, Expected: text(`1 2 3 4 5
+`, Expected: new(`1 2 3 4 5
 `)},
 						{Input: `1
 5
 5 4 3 2 1
-`, Expected: text(`1 2 3 4 5
+`, Expected: new(`1 2 3 4 5
 `)},
 						{Input: `1
 6
 4 6 2 5 1 3
-`, Expected: text(`1 2 4 6 5 3
+`, Expected: new(`1 2 4 6 5 3
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/find-the-winner-of-the-circular-game/",
-					Number:     number(1823),
+					Number:     new(int64(1823)),
 					Title:      "Find the Winner of the Circular Game",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Math", "Recursion", "Queue", "Simulation"},
@@ -184,17 +180,17 @@ var Set = sets.LearningSet{
 <strong>Выход:</strong> 1
 <strong>Пояснение:</strong> друзья выходят в таком порядке: 5, 4, 6, 2, 3. Победил друг 1.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ k ≤ n ≤ 500</code></li></ul><p><strong>Дополнительный вопрос:</strong> можете ли вы решить задачу за O(n) времени и с O(1) дополнительной памятью?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "findTheWinner"}, Cases: []sets.TestCase{
-						{Input: "[5,2]", Expected: text("3")},
-						{Input: "[6,5]", Expected: text("1")},
-						{Input: "[1,1]", Expected: text("1")},
-						{Input: "[7,3]", Expected: text("4")},
-						{Input: "[7,7]", Expected: text("5")},
-						{Input: "[500,1]", Expected: text("500")},
+						{Input: "[5,2]", Expected: new("3")},
+						{Input: "[6,5]", Expected: new("1")},
+						{Input: "[1,1]", Expected: new("1")},
+						{Input: "[7,3]", Expected: new("4")},
+						{Input: "[7,7]", Expected: new("5")},
+						{Input: "[500,1]", Expected: new("500")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/reveal-cards-in-increasing-order/",
-					Number:     number(950),
+					Number:     new(int64(950)),
 					Title:      "Reveal Cards In Increasing Order",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Queue", "Sorting", "Simulation"},
@@ -214,12 +210,12 @@ var Set = sets.LearningSet{
 Все карты открылись по возрастанию, значит, ответ верный.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> deck = [1,1000]
 <strong>Выход:</strong> [1,1000]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ deck.length ≤ 1000</code></li><li><code>1 ≤ deck[i] ≤ 10<sup>6</sup></code></li><li>все числа <code>deck</code> разные</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "deckRevealedIncreasing"}, Cases: []sets.TestCase{
-						{Input: "[[17,13,11,2,3,5,7]]", Expected: text("[2,13,3,11,5,17,7]")},
-						{Input: "[[1,1000]]", Expected: text("[1,1000]")},
-						{Input: "[[1]]", Expected: text("[1]")},
-						{Input: "[[1,2,3,4]]", Expected: text("[1,3,2,4]")},
-						{Input: "[[4,3,2,1,5]]", Expected: text("[1,5,2,4,3]")},
-						{Input: "[[60,10,50,20,40,30]]", Expected: text("[10,40,20,60,30,50]")},
+						{Input: "[[17,13,11,2,3,5,7]]", Expected: new("[2,13,3,11,5,17,7]")},
+						{Input: "[[1,1000]]", Expected: new("[1,1000]")},
+						{Input: "[[1]]", Expected: new("[1]")},
+						{Input: "[[1,2,3,4]]", Expected: new("[1,3,2,4]")},
+						{Input: "[[4,3,2,1,5]]", Expected: new("[1,5,2,4,3]")},
+						{Input: "[[60,10,50,20,40,30]]", Expected: new("[10,40,20,60,30,50]")},
 					}},
 				},
 			},
@@ -483,7 +479,7 @@ second = q.popleft()`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/last-stone-weight/",
-					Number:     number(1046),
+					Number:     new(int64(1046)),
 					Title:      "Last Stone Weight",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Heap (Priority Queue)"},
@@ -497,17 +493,17 @@ second = q.popleft()`,
 Разбиваем 1 и 1, получаем 0, и Array становится [1]. Это вес последнего камня.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> stones = [1]
 <strong>Выход:</strong> 1</pre><h3>Ограничения</h3><ul><li><code>1 ≤ stones.length ≤ 30</code></li><li><code>1 ≤ stones[i] ≤ 1000</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "lastStoneWeight"}, Cases: []sets.TestCase{
-						{Input: "[[2,7,4,1,8,1]]", Expected: text("1")},
-						{Input: "[[1]]", Expected: text("1")},
-						{Input: "[[2,2]]", Expected: text("0")},
-						{Input: "[[10,4,2,10]]", Expected: text("2")},
-						{Input: "[[1000,1]]", Expected: text("999")},
-						{Input: "[[3,3,3]]", Expected: text("3")},
+						{Input: "[[2,7,4,1,8,1]]", Expected: new("1")},
+						{Input: "[[1]]", Expected: new("1")},
+						{Input: "[[2,2]]", Expected: new("0")},
+						{Input: "[[10,4,2,10]]", Expected: new("2")},
+						{Input: "[[1000,1]]", Expected: new("999")},
+						{Input: "[[3,3,3]]", Expected: new("3")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/final-array-state-after-k-multiplication-operations-i/",
-					Number:     number(3264),
+					Number:     new(int64(3264)),
 					Title:      "Final Array State After K Multiplication Operations I",
 					Difficulty: "easy",
 					Topics:     []string{"Array", "Math", "Heap (Priority Queue)", "Simulation"},
@@ -526,12 +522,12 @@ second = q.popleft()`,
 После операции 2: [4, 8]
 После операции 3: [16, 8]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 100</code></li><li><code>1 ≤ nums[i] ≤ 100</code></li><li><code>1 ≤ k ≤ 10</code></li><li><code>1 ≤ multiplier ≤ 5</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "getFinalState"}, Cases: []sets.TestCase{
-						{Input: "[[2,1,3,5,6],5,2]", Expected: text("[8,4,6,5,6]")},
-						{Input: "[[1,2],3,4]", Expected: text("[16,8]")},
-						{Input: "[[3,3,3],2,2]", Expected: text("[6,6,3]")},
-						{Input: "[[5,5],10,1]", Expected: text("[5,5]")},
-						{Input: "[[1],10,5]", Expected: text("[9765625]")},
-						{Input: "[[2,3,5],3,2]", Expected: text("[8,6,5]")},
+						{Input: "[[2,1,3,5,6],5,2]", Expected: new("[8,4,6,5,6]")},
+						{Input: "[[1,2],3,4]", Expected: new("[16,8]")},
+						{Input: "[[3,3,3],2,2]", Expected: new("[6,6,3]")},
+						{Input: "[[5,5],10,1]", Expected: new("[5,5]")},
+						{Input: "[[1],10,5]", Expected: new("[9765625]")},
+						{Input: "[[2,3,5],3,2]", Expected: new("[8,6,5]")},
 					}},
 				},
 				{
@@ -567,7 +563,7 @@ second = q.popleft()`,
 1 2 5 0 4 3 0
 5
 3 1 0 0 4
-`, Expected: text(`6
+`, Expected: new(`6
 6
 8
 9
@@ -580,33 +576,33 @@ second = q.popleft()`,
 5
 4
 0 5 0 0
-`, Expected: text(`0
+`, Expected: new(`0
 0
 5
 `)},
 						{Input: `1
 4
 1000000000 1000000000 0 0
-`, Expected: text(`2000000000
+`, Expected: new(`2000000000
 `)},
 						{Input: `2
 6
 4 1 0 7 0 0
 3
 0 0 0
-`, Expected: text(`12
+`, Expected: new(`12
 0
 `)},
 						{Input: `1
 7
 2 9 0 3 0 0 0
-`, Expected: text(`14
+`, Expected: new(`14
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/kth-largest-element-in-an-array/",
-					Number:     number(215),
+					Number:     new(int64(215)),
 					Title:      "Kth Largest Element in an Array",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Divide and Conquer", "Sorting", "Heap (Priority Queue)", "Quickselect"},
@@ -615,17 +611,17 @@ second = q.popleft()`,
 <strong>Выход:</strong> 5</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [3,2,3,1,2,4,5,5,6], k = 4
 <strong>Выход:</strong> 4</pre><h3>Ограничения</h3><ul><li><code>1 ≤ k ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>-10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "findKthLargest"}, Cases: []sets.TestCase{
-						{Input: "[[3,2,1,5,6,4],2]", Expected: text("5")},
-						{Input: "[[3,2,3,1,2,4,5,5,6],4]", Expected: text("4")},
-						{Input: "[[1],1]", Expected: text("1")},
-						{Input: "[[-1,-3,-2],3]", Expected: text("-3")},
-						{Input: "[[2,9,9,4],2]", Expected: text("9")},
-						{Input: "[[-10000,10000,0],2]", Expected: text("0")},
+						{Input: "[[3,2,1,5,6,4],2]", Expected: new("5")},
+						{Input: "[[3,2,3,1,2,4,5,5,6],4]", Expected: new("4")},
+						{Input: "[[1],1]", Expected: new("1")},
+						{Input: "[[-1,-3,-2],3]", Expected: new("-3")},
+						{Input: "[[2,9,9,4],2]", Expected: new("9")},
+						{Input: "[[-10000,10000,0],2]", Expected: new("0")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/top-k-frequent-words/",
-					Number:     number(692),
+					Number:     new(int64(692)),
 					Title:      "Top K Frequent Words",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "String", "Trie", "Sorting", "Heap (Priority Queue)", "Bucket Sort", "Counting"},
@@ -638,12 +634,12 @@ second = q.popleft()`,
 <strong>Пояснение:</strong> "the", "is", "sunny" и "day" это четыре самых частых слова.
 Они встречаются 4, 3, 2 и 1 раз.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ words.length ≤ 500</code></li><li><code>1 ≤ words[i].length ≤ 10</code></li><li><code>words[i]</code> состоит из маленьких английских букв</li><li><code>k</code> от 1 до числа <strong>разных</strong> слов в <code>words</code></li></ul><p><strong>Дополнительный вопрос:</strong> можете ли вы при этих ограничениях длины слова решить задачу за ожидаемое O(n log(k + 1)) времени и O(n) дополнительной памяти, где n - число слов?</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "topKFrequent"}, Cases: []sets.TestCase{
-						{Input: `[["i","love","leetcode","i","love","coding"],2]`, Expected: text(`["i","love"]`)},
-						{Input: `[["the","day","is","sunny","the","the","the","sunny","is","is"],4]`, Expected: text(`["the","is","sunny","day"]`)},
-						{Input: `[["a"],1]`, Expected: text(`["a"]`)},
-						{Input: `[["z","y","x"],3]`, Expected: text(`["x","y","z"]`)},
-						{Input: `[["aa","a","aa","b","a","b"],3]`, Expected: text(`["a","aa","b"]`)},
-						{Input: `[["b","c","a","c","b","c"],2]`, Expected: text(`["c","b"]`)},
+						{Input: `[["i","love","leetcode","i","love","coding"],2]`, Expected: new(`["i","love"]`)},
+						{Input: `[["the","day","is","sunny","the","the","the","sunny","is","is"],4]`, Expected: new(`["the","is","sunny","day"]`)},
+						{Input: `[["a"],1]`, Expected: new(`["a"]`)},
+						{Input: `[["z","y","x"],3]`, Expected: new(`["x","y","z"]`)},
+						{Input: `[["aa","a","aa","b","a","b"],3]`, Expected: new(`["a","aa","b"]`)},
+						{Input: `[["b","c","a","c","b","c"],2]`, Expected: new(`["c","b"]`)},
 					}},
 				},
 			},
@@ -920,7 +916,7 @@ top = ___`,
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/sliding-window-maximum/",
-					Number:     number(239),
+					Number:     new(int64(239)),
 					Title:      "Sliding Window Maximum",
 					Difficulty: "hard",
 					Topics:     []string{"Array", "Queue", "Sliding Window", "Heap (Priority Queue)", "Monotonic Queue", "Range Minimum/Maximum Query"},
@@ -930,17 +926,17 @@ top = ___`,
 <strong>Пояснение:</strong> окна [1,3,-1], [3,-1,-3], [-1,-3,5], [-3,5,3], [5,3,6], [3,6,7] дают максимумы 3, 3, 5, 5, 6, 7.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1], k = 1
 <strong>Выход:</strong> [1]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>-10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li><li><code>1 ≤ k ≤ nums.length</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxSlidingWindow"}, Cases: []sets.TestCase{
-						{Input: "[[1,3,-1,-3,5,3,6,7],3]", Expected: text("[3,3,5,5,6,7]")},
-						{Input: "[[1],1]", Expected: text("[1]")},
-						{Input: "[[4,-2,9,1],4]", Expected: text("[9]")},
-						{Input: "[[5,-1,3],1]", Expected: text("[5,-1,3]")},
-						{Input: "[[7,7,7,2],2]", Expected: text("[7,7,7]")},
-						{Input: "[[-10000,0,10000,-5],2]", Expected: text("[0,10000,10000]")},
+						{Input: "[[1,3,-1,-3,5,3,6,7],3]", Expected: new("[3,3,5,5,6,7]")},
+						{Input: "[[1],1]", Expected: new("[1]")},
+						{Input: "[[4,-2,9,1],4]", Expected: new("[9]")},
+						{Input: "[[5,-1,3],1]", Expected: new("[5,-1,3]")},
+						{Input: "[[7,7,7,2],2]", Expected: new("[7,7,7]")},
+						{Input: "[[-10000,0,10000,-5],2]", Expected: new("[0,10000,10000]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/",
-					Number:     number(1438),
+					Number:     new(int64(1438)),
 					Title:      "Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Queue", "Sliding Window", "Heap (Priority Queue)", "Ordered Set", "Monotonic Queue"},
@@ -953,17 +949,17 @@ top = ___`,
 <strong>Выход:</strong> 3
 <strong>Пояснение:</strong> при limit = 0 подходят только равные числа. Самый длинный Subarray [2,2,2], его длина 3.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>1 ≤ nums[i] ≤ 10<sup>9</sup></code></li><li><code>0 ≤ limit ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "longestSubarray"}, Cases: []sets.TestCase{
-						{Input: "[[8,2,4,7],4]", Expected: text("2")},
-						{Input: "[[10,1,2,4,7,2],5]", Expected: text("4")},
-						{Input: "[[4,2,2,2,4,4,2,2],0]", Expected: text("3")},
-						{Input: "[[1],0]", Expected: text("1")},
-						{Input: "[[1,1000000000],999999999]", Expected: text("2")},
-						{Input: "[[1,5,6,7,8,10,6,5,6],4]", Expected: text("5")},
+						{Input: "[[8,2,4,7],4]", Expected: new("2")},
+						{Input: "[[10,1,2,4,7,2],5]", Expected: new("4")},
+						{Input: "[[4,2,2,2,4,4,2,2],0]", Expected: new("3")},
+						{Input: "[[1],0]", Expected: new("1")},
+						{Input: "[[1,1000000000],999999999]", Expected: new("2")},
+						{Input: "[[1,5,6,7,8,10,6,5,6],4]", Expected: new("5")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/continuous-subarrays/",
-					Number:     number(2762),
+					Number:     new(int64(2762)),
 					Title:      "Continuous Subarrays",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Queue", "Sliding Window", "Heap (Priority Queue)", "Ordered Set", "Monotonic Queue"},
@@ -974,17 +970,17 @@ top = ___`,
 <strong>Выход:</strong> 6
 <strong>Пояснение:</strong> подходят [1], [2], [3], [1,2], [2,3], [1,2,3]. Всего 3 + 2 + 1 = 6.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>1 ≤ nums[i] ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "continuousSubarrays"}, Cases: []sets.TestCase{
-						{Input: "[[5,4,2,4]]", Expected: text("8")},
-						{Input: "[[1,2,3]]", Expected: text("6")},
-						{Input: "[[7]]", Expected: text("1")},
-						{Input: "[[1,1000000000,1]]", Expected: text("3")},
-						{Input: "[[2,2,2,2]]", Expected: text("10")},
-						{Input: "[[1,3,5,3,1]]", Expected: text("10")},
+						{Input: "[[5,4,2,4]]", Expected: new("8")},
+						{Input: "[[1,2,3]]", Expected: new("6")},
+						{Input: "[[7]]", Expected: new("1")},
+						{Input: "[[1,1000000000,1]]", Expected: new("3")},
+						{Input: "[[2,2,2,2]]", Expected: new("10")},
+						{Input: "[[1,3,5,3,1]]", Expected: new("10")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/maximum-number-of-robots-within-budget/",
-					Number:     number(2398),
+					Number:     new(int64(2398)),
 					Title:      "Maximum Number of Robots Within Budget",
 					Difficulty: "hard",
 					Topics:     []string{"Array", "Binary Search", "Queue", "Sliding Window", "Heap (Priority Queue)", "Prefix Sum", "Monotonic Queue"},
@@ -995,12 +991,12 @@ top = ___`,
 <strong>Выход:</strong> 0
 <strong>Пояснение:</strong> даже один робот стоит больше бюджета: 21, 20 или 26.</pre><h3>Ограничения</h3><ul><li><code>chargeTimes.length == runningCosts.length == n</code></li><li><code>1 ≤ n ≤ 5 · 10<sup>4</sup></code></li><li><code>1 ≤ chargeTimes[i], runningCosts[i] ≤ 10<sup>5</sup></code></li><li><code>1 ≤ budget ≤ 10<sup>15</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maximumRobots"}, Cases: []sets.TestCase{
-						{Input: "[[3,6,1,3,4],[2,1,3,4,5],25]", Expected: text("3")},
-						{Input: "[[11,12,19],[10,8,7],19]", Expected: text("0")},
-						{Input: "[[5],[5],10]", Expected: text("1")},
-						{Input: "[[1,1,1,1],[1,1,1,1],17]", Expected: text("4")},
-						{Input: "[[10,1,1,1],[1,1,1,1],13]", Expected: text("3")},
-						{Input: "[[100000,100000],[100000,100000],1000000000000000]", Expected: text("2")},
+						{Input: "[[3,6,1,3,4],[2,1,3,4,5],25]", Expected: new("3")},
+						{Input: "[[11,12,19],[10,8,7],19]", Expected: new("0")},
+						{Input: "[[5],[5],10]", Expected: new("1")},
+						{Input: "[[1,1,1,1],[1,1,1,1],17]", Expected: new("4")},
+						{Input: "[[10,1,1,1],[1,1,1,1],13]", Expected: new("3")},
+						{Input: "[[100000,100000],[100000,100000],1000000000000000]", Expected: new("2")},
 					}},
 				},
 			},
@@ -1445,7 +1441,7 @@ for r in range(len(chargeTimes)):
 			Tasks: []sets.Task{
 				{
 					URL:        "https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/",
-					Number:     number(378),
+					Number:     new(int64(378)),
 					Title:      "Kth Smallest Element in a Sorted Matrix",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Binary Search", "Sorting", "Heap (Priority Queue)", "Matrix"},
@@ -1455,17 +1451,17 @@ for r in range(len(chargeTimes)):
 <strong>Пояснение:</strong> порядок чисел [1,5,9,10,11,12,13,13,15], восьмое число 13.</pre><h3>Пример 2</h3><pre><strong>Вход:</strong> matrix = [[-5]], k = 1
 <strong>Выход:</strong> -5</pre><h3>Ограничения</h3><ul><li><code>n == matrix.length == matrix[i].length</code></li><li><code>1 ≤ n ≤ 300</code></li><li><code>-10<sup>9</sup> ≤ matrix[i][j] ≤ 10<sup>9</sup></code></li><li>Все строки и столбцы отсортированы по неубыванию.</li><li><code>1 ≤ k ≤ n<sup>2</sup></code></li></ul><p><strong>Дополнительный вопрос:</strong> можно ли решить задачу с O(1) рабочей памяти? Можно ли получить время O(n)? Последняя оценка требует более сложного алгоритма.</p>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "kthSmallest"}, Cases: []sets.TestCase{
-						{Input: "[[[1,5,9],[10,11,13],[12,13,15]],8]", Expected: text("13")},
-						{Input: "[[[-5]],1]", Expected: text("-5")},
-						{Input: "[[[1,2],[1,3]],2]", Expected: text("1")},
-						{Input: "[[[-10,-5,0],[-8,-3,2],[-6,1,9]],5]", Expected: text("-3")},
-						{Input: "[[[-1000000000,1000000000],[1000000000,1000000000]],2]", Expected: text("1000000000")},
-						{Input: "[[[1,3,5],[2,4,6],[7,8,9]],6]", Expected: text("6")},
+						{Input: "[[[1,5,9],[10,11,13],[12,13,15]],8]", Expected: new("13")},
+						{Input: "[[[-5]],1]", Expected: new("-5")},
+						{Input: "[[[1,2],[1,3]],2]", Expected: new("1")},
+						{Input: "[[[-10,-5,0],[-8,-3,2],[-6,1,9]],5]", Expected: new("-3")},
+						{Input: "[[[-1000000000,1000000000],[1000000000,1000000000]],2]", Expected: new("1000000000")},
+						{Input: "[[[1,3,5],[2,4,6],[7,8,9]],6]", Expected: new("6")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/maximum-subsequence-score/",
-					Number:     number(2542),
+					Number:     new(int64(2542)),
 					Title:      "Maximum Subsequence Score",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Greedy", "Sorting", "Heap (Priority Queue)"},
@@ -1480,12 +1476,12 @@ for r in range(len(chargeTimes)):
 <strong>Выход:</strong> 30
 <strong>Пояснение:</strong> номер 2 даёт 3 * 10 = 30, это наибольший счёт.</pre><h3>Ограничения</h3><ul><li><code>n == nums1.length == nums2.length</code></li><li><code>1 ≤ n ≤ 10<sup>5</sup></code></li><li><code>0 ≤ nums1[i], nums2[j] ≤ 10<sup>5</sup></code></li><li><code>1 ≤ k ≤ n</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxScore"}, Cases: []sets.TestCase{
-						{Input: "[[1,3,3,2],[2,1,3,4],3]", Expected: text("12")},
-						{Input: "[[4,2,3,1,1],[7,5,10,9,6],1]", Expected: text("30")},
-						{Input: "[[1,2,3],[3,2,1],3]", Expected: text("6")},
-						{Input: "[[0,0],[5,5],1]", Expected: text("0")},
-						{Input: "[[5,1,1],[1,5,5],2]", Expected: text("10")},
-						{Input: "[[100000],[100000],1]", Expected: text("10000000000")},
+						{Input: "[[1,3,3,2],[2,1,3,4],3]", Expected: new("12")},
+						{Input: "[[4,2,3,1,1],[7,5,10,9,6],1]", Expected: new("30")},
+						{Input: "[[1,2,3],[3,2,1],3]", Expected: new("6")},
+						{Input: "[[0,0],[5,5],1]", Expected: new("0")},
+						{Input: "[[5,1,1],[1,5,5],2]", Expected: new("10")},
+						{Input: "[[100000],[100000],1]", Expected: new("10000000000")},
 					}},
 				},
 				{
@@ -1499,29 +1495,29 @@ for r in range(len(chargeTimes)):
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
 						{Input: `6
 4 -4 1 -3 1 -3
-`, Expected: text(`5
+`, Expected: new(`5
 `)},
 						{Input: `1
 -5
-`, Expected: text(`0
+`, Expected: new(`0
 `)},
 						{Input: `1
 0
-`, Expected: text(`1
+`, Expected: new(`1
 `)},
 						{Input: `5
 5 -5 -1 -1 -1
-`, Expected: text(`4
+`, Expected: new(`4
 `)},
 						{Input: `3
 1000000000 -1000000000 -1000000000
-`, Expected: text(`2
+`, Expected: new(`2
 `)},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/single-threaded-cpu/",
-					Number:     number(1834),
+					Number:     new(int64(1834)),
 					Title:      "Single-Threaded CPU",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Sorting", "Heap (Priority Queue)"},
@@ -1532,17 +1528,17 @@ for r in range(len(chargeTimes)):
 <strong>Выход:</strong> [4,3,2,0,1]
 <strong>Пояснение:</strong> все задачи пришли в 7. Длительности по порядку 2, 4, 5, 10, 12. Моменты завершения 9, 13, 18, 28, 40.</pre><h3>Ограничения</h3><ul><li><code>tasks.length == n</code></li><li><code>1 ≤ n ≤ 10<sup>5</sup></code></li><li><code>1 ≤ enqueueTime<sub>i</sub>, processingTime<sub>i</sub> ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "getOrder"}, Cases: []sets.TestCase{
-						{Input: "[[[1,2],[2,4],[3,2],[4,1]]]", Expected: text("[0,2,3,1]")},
-						{Input: "[[[7,10],[7,12],[7,5],[7,4],[7,2]]]", Expected: text("[4,3,2,0,1]")},
-						{Input: "[[[5,5]]]", Expected: text("[0]")},
-						{Input: "[[[1,3],[10,2],[10,2]]]", Expected: text("[0,1,2]")},
-						{Input: "[[[3,1],[1,1],[2,1]]]", Expected: text("[1,2,0]")},
-						{Input: "[[[1000000000,1000000000],[1,1000000000]]]", Expected: text("[1,0]")},
+						{Input: "[[[1,2],[2,4],[3,2],[4,1]]]", Expected: new("[0,2,3,1]")},
+						{Input: "[[[7,10],[7,12],[7,5],[7,4],[7,2]]]", Expected: new("[4,3,2,0,1]")},
+						{Input: "[[[5,5]]]", Expected: new("[0]")},
+						{Input: "[[[1,3],[10,2],[10,2]]]", Expected: new("[0,1,2]")},
+						{Input: "[[[3,1],[1,1],[2,1]]]", Expected: new("[1,2,0]")},
+						{Input: "[[[1000000000,1000000000],[1,1000000000]]]", Expected: new("[1,0]")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/total-cost-to-hire-k-workers/",
-					Number:     number(2462),
+					Number:     new(int64(2462)),
 					Title:      "Total Cost to Hire K Workers",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Two Pointers", "Heap (Priority Queue)", "Simulation"},
@@ -1553,12 +1549,12 @@ for r in range(len(chargeTimes)):
 <strong>Выход:</strong> 4
 <strong>Пояснение:</strong> все работники доступны. По исходным номерам выбираем 0, 3, 1. Цена 1 + 1 + 2 = 4.</pre><h3>Ограничения</h3><ul><li><code>1 ≤ costs.length ≤ 10<sup>5</sup></code></li><li><code>1 ≤ costs[i] ≤ 10<sup>5</sup></code></li><li><code>1 ≤ k, candidates ≤ costs.length</code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "totalCost"}, Cases: []sets.TestCase{
-						{Input: "[[17,12,10,2,7,2,11,20,8],3,4]", Expected: text("11")},
-						{Input: "[[1,2,4,1],3,3]", Expected: text("4")},
-						{Input: "[[5],1,1]", Expected: text("5")},
-						{Input: "[[2,1,9,9,5,2],2,1]", Expected: text("3")},
-						{Input: "[[1,2],2,2]", Expected: text("3")},
-						{Input: "[[100000,100000,100000],3,1]", Expected: text("300000")},
+						{Input: "[[17,12,10,2,7,2,11,20,8],3,4]", Expected: new("11")},
+						{Input: "[[1,2,4,1],3,3]", Expected: new("4")},
+						{Input: "[[5],1,1]", Expected: new("5")},
+						{Input: "[[2,1,9,9,5,2],2,1]", Expected: new("3")},
+						{Input: "[[1,2],2,2]", Expected: new("3")},
+						{Input: "[[100000,100000,100000],3,1]", Expected: new("300000")},
 					}},
 				},
 			},
@@ -2007,15 +2003,15 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 1
 4</pre><h3>Примечание</h3><p>Первый набор разобран в условии.</p><p>Во втором наборе горит зелёный, поэтому дорогу можно перейти сразу.</p><p>В третьем наборе, если красный горел во вторую секунду, зелёный придётся ждать одну секунду. Если красный горел в первую секунду, зелёный придётся ждать две секунды.</p><p>В четвёртом наборе дольше всего придётся ждать зелёный, если начать ждать в пятую секунду.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>4</sup></code></li><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code></li><li><code>c</code> - одна из букв r, y и g</li><li><code>s</code> состоит из <code>n</code> букв r, y и g; в <code>s</code> есть g и <code>c</code></li><li>сумма <code>n</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 1 секунда на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "6\n5 r\nrggry\n1 g\ng\n3 r\nrrg\n5 y\nyrrgy\n7 r\nrgrgyrg\n9 y\nrrrgyyygy\n", Expected: text("3\n0\n2\n4\n1\n4\n")},
-						{Input: "1\n2 r\nrg\n", Expected: text("1\n")},
-						{Input: "1\n4 y\ngyyy\n", Expected: text("3\n")},
-						{Input: "1\n3 r\nrgr\n", Expected: text("2\n")},
+						{Input: "6\n5 r\nrggry\n1 g\ng\n3 r\nrrg\n5 y\nyrrgy\n7 r\nrgrgyrg\n9 y\nrrrgyyygy\n", Expected: new("3\n0\n2\n4\n1\n4\n")},
+						{Input: "1\n2 r\nrg\n", Expected: new("1\n")},
+						{Input: "1\n4 y\ngyyy\n", Expected: new("3\n")},
+						{Input: "1\n3 r\nrgr\n", Expected: new("2\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/maximum-sum-circular-subarray/",
-					Number:     number(918),
+					Number:     new(int64(918)),
 					Title:      "Maximum Sum Circular Subarray",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Prefix Sum", "Monotonic Queue", "Dynamic Programming"},
@@ -2028,17 +2024,17 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 <strong>Выход:</strong> -2
 <strong>Пояснение:</strong> Subarray [-2] имеет наибольшую сумму -2.</pre><h3>Ограничения</h3><ul><li><code>n == nums.length</code></li><li><code>1 ≤ n ≤ 3 · 10<sup>4</sup></code></li><li><code>−3 · 10<sup>4</sup> ≤ nums[i] ≤ 3 · 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxSubarraySumCircular"}, Cases: []sets.TestCase{
-						{Input: "[[1,-2,3,-2]]", Expected: text("3")},
-						{Input: "[[5,-3,5]]", Expected: text("10")},
-						{Input: "[[-3,-2,-3]]", Expected: text("-2")},
-						{Input: "[[-30000]]", Expected: text("-30000")},
-						{Input: "[[2,-10,3,-10,2]]", Expected: text("4")},
-						{Input: "[[1,1,1]]", Expected: text("3")},
+						{Input: "[[1,-2,3,-2]]", Expected: new("3")},
+						{Input: "[[5,-3,5]]", Expected: new("10")},
+						{Input: "[[-3,-2,-3]]", Expected: new("-2")},
+						{Input: "[[-30000]]", Expected: new("-30000")},
+						{Input: "[[2,-10,3,-10,2]]", Expected: new("4")},
+						{Input: "[[1,1,1]]", Expected: new("3")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/jump-game-vi/",
-					Number:     number(1696),
+					Number:     new(int64(1696)),
 					Title:      "Jump Game VI",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Dynamic Programming", "Monotonic Queue"},
@@ -2050,12 +2046,12 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 <strong>Пояснение:</strong> Выберите индексы 0, 3, 5: прыжки дают Subsequence [10,4,3]. Сумма равна 17.</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,-5,-20,4,-1,3,-6,-3], k = 2
 <strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length, k ≤ 10<sup>5</sup></code></li><li><code>−10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "maxResult"}, Cases: []sets.TestCase{
-						{Input: "[[1,-1,-2,4,-7,3],2]", Expected: text("7")},
-						{Input: "[[10,-5,-2,4,0,3],3]", Expected: text("17")},
-						{Input: "[[1,-5,-20,4,-1,3,-6,-3],2]", Expected: text("0")},
-						{Input: "[[5],1]", Expected: text("5")},
-						{Input: "[[1,-1,-1,-1,1],1]", Expected: text("-1")},
-						{Input: "[[1,-5,-5,-5,2],100]", Expected: text("3")},
+						{Input: "[[1,-1,-2,4,-7,3],2]", Expected: new("7")},
+						{Input: "[[10,-5,-2,4,0,3],3]", Expected: new("17")},
+						{Input: "[[1,-5,-20,4,-1,3,-6,-3],2]", Expected: new("0")},
+						{Input: "[[5],1]", Expected: new("5")},
+						{Input: "[[1,-1,-1,-1,1],1]", Expected: new("-1")},
+						{Input: "[[1,-5,-5,-5,2],100]", Expected: new("3")},
 					}},
 				},
 				{
@@ -2091,15 +2087,15 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 15
 14</pre><h3>Примечание</h3><p>В первом наборе выгоднее всего построить мост на второй строке.</p><p>Во втором наборе выгоднее всего построить мосты на второй и третьей строках. Опоры встанут в клетки <code>(2, 3)</code>, <code>(3, 2)</code> и на берегах реки.</p><p>В третьем наборе опоры можно поставить только на берегах реки.</p><h3>Ограничения</h3><ul><li><code>1 ≤ t ≤ 10<sup>3</sup></code></li><li><code>1 ≤ k ≤ n ≤ 100</code></li><li><code>3 ≤ m ≤ 2 · 10<sup>5</sup></code></li><li><code>1 ≤ d ≤ m</code></li><li><code>0 ≤ a<sub>i,j</sub> ≤ 10<sup>6</sup></code>, <code>a<sub>i,1</sub> = a<sub>i,m</sub> = 0</code></li><li>сумма <code>n · m</code> по всем наборам не больше <code>2 · 10<sup>5</sup></code></li><li>Ограничение по времени: 2 секунды на тест.</li><li>Ограничение по памяти: 256 мегабайт на тест.</li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "stdio"}, Cases: []sets.TestCase{
-						{Input: "5\n3 11 1 4\n0 1 2 3 4 5 4 3 2 1 0\n0 1 2 3 2 1 2 3 3 2 0\n0 1 2 3 5 5 5 5 5 2 0\n4 4 2 1\n0 3 3 0\n0 2 1 0\n0 1 2 0\n0 3 3 0\n4 5 2 5\n0 1 1 1 0\n0 2 2 2 0\n0 2 1 1 0\n0 3 2 1 0\n1 8 1 1\n0 10 4 8 4 4 2 0\n4 5 3 2\n0 8 4 4 0\n0 3 4 8 0\n0 8 1 10 0\n0 10 1 5 0\n", Expected: text("4\n8\n4\n15\n14\n")},
-						{Input: "1\n1 3 1 1\n0 5 0\n", Expected: text("2\n")},
-						{Input: "1\n1 4 1 1\n0 5 7 0\n", Expected: text("8\n")},
-						{Input: "1\n3 5 2 1\n0 4 1 4 0\n0 1 9 1 0\n0 5 5 5 0\n", Expected: text("10\n")},
+						{Input: "5\n3 11 1 4\n0 1 2 3 4 5 4 3 2 1 0\n0 1 2 3 2 1 2 3 3 2 0\n0 1 2 3 5 5 5 5 5 2 0\n4 4 2 1\n0 3 3 0\n0 2 1 0\n0 1 2 0\n0 3 3 0\n4 5 2 5\n0 1 1 1 0\n0 2 2 2 0\n0 2 1 1 0\n0 3 2 1 0\n1 8 1 1\n0 10 4 8 4 4 2 0\n4 5 3 2\n0 8 4 4 0\n0 3 4 8 0\n0 8 1 10 0\n0 10 1 5 0\n", Expected: new("4\n8\n4\n15\n14\n")},
+						{Input: "1\n1 3 1 1\n0 5 0\n", Expected: new("2\n")},
+						{Input: "1\n1 4 1 1\n0 5 7 0\n", Expected: new("8\n")},
+						{Input: "1\n3 5 2 1\n0 4 1 4 0\n0 1 9 1 0\n0 5 5 5 0\n", Expected: new("10\n")},
 					}},
 				},
 				{
 					URL:        "https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/",
-					Number:     number(862),
+					Number:     new(int64(862)),
 					Title:      "Shortest Subarray with Sum at Least K",
 					Difficulty: "hard",
 					Topics:     []string{"Array", "Prefix Sum", "Monotonic Queue", "Sliding Window"},
@@ -2109,12 +2105,12 @@ rrrgyyygy</pre><p><strong>Выходные данные:</strong></p><pre>3
 <strong>Выход:</strong> -1</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [2,-1,2], k = 3
 <strong>Выход:</strong> 3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code></li><li><code>−10<sup>5</sup> ≤ nums[i] ≤ 10<sup>5</sup></code></li><li><code>1 ≤ k ≤ 10<sup>9</sup></code></li></ul>`,
 					Tests: &sets.TaskTests{TestSpec: sets.TestSpec{Mode: "call", Method: "shortestSubarray"}, Cases: []sets.TestCase{
-						{Input: "[[1],1]", Expected: text("1")},
-						{Input: "[[1,2],4]", Expected: text("-1")},
-						{Input: "[[2,-1,2],3]", Expected: text("3")},
-						{Input: "[[-1,-1],1]", Expected: text("-1")},
-						{Input: "[[84,-37,32,40,95],167]", Expected: text("3")},
-						{Input: "[[17,85,93,-45,-21],150]", Expected: text("2")},
+						{Input: "[[1],1]", Expected: new("1")},
+						{Input: "[[1,2],4]", Expected: new("-1")},
+						{Input: "[[2,-1,2],3]", Expected: new("3")},
+						{Input: "[[-1,-1],1]", Expected: new("-1")},
+						{Input: "[[84,-37,32,40,95],167]", Expected: new("3")},
+						{Input: "[[17,85,93,-45,-21],150]", Expected: new("2")},
 					}},
 				},
 			},

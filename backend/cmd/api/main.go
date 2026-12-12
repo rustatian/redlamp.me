@@ -80,6 +80,11 @@ func run(opts options) error {
 		speech = notebook.NewVertexTranscriber(ai)
 	}
 
+	problems, err := bank.Load()
+	if err != nil {
+		return err
+	}
+
 	publicOrigin := os.Getenv("PUBLIC_ORIGIN")
 	srv, err := notebook.New(notebook.Config{
 		DB:           pool.Pool,
@@ -90,8 +95,8 @@ func run(opts options) error {
 		Sets:         content.Sets,
 		References:   content.References,
 		Generators:   content.Generators,
-		Bank:         bank.Problems,
-		Editorials:   editorials.All,
+		Bank:         problems,
+		Editorial:    editorials.Lookup,
 		Tutor:        ai,
 		Transcriber:  speech,
 	})

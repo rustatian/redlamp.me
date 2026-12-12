@@ -1,7 +1,6 @@
 package notebook
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -98,7 +97,7 @@ const (
 	studentSession     = `{"role":"student","username":"student-test"}`
 )
 
-// The cases of test/auth.test.ts, with the response bodies of src/leetcode/auth.ts.
+// Sign-in access, validation, and session creation cases.
 func TestSignIn(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -125,7 +124,7 @@ func TestSignIn(t *testing.T) {
 	sessionCookie := regexp.MustCompile(`^__Host-redlamp-leetcode=([a-f0-9]{64}); Path=/; HttpOnly; SameSite=Lax; Max-Age=604800; Secure$`)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			pool := database(t)
 			s := newServer(t, pool)
 			r := httptest.NewRequest(http.MethodPost, serviceURL+"/leetcode/api/session", strings.NewReader(tt.body))
@@ -207,7 +206,7 @@ func TestSessionRead(t *testing.T) {
 					t.Fatalf("logout status = %d, want 204", w.Code)
 				}
 			default:
-				if _, err := pool.Exec(context.Background(), tt.change); err != nil {
+				if _, err := pool.Exec(t.Context(), tt.change); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -222,7 +221,7 @@ func TestSessionRead(t *testing.T) {
 	}
 }
 
-// The cookie rules of token() in src/leetcode/auth.ts: the first cookie with the name counts, and its value is 64 lower-case hex digits.
+// The cookie rules: the first cookie with the name counts, and its value is 64 lower-case hex digits.
 func TestSessionCookieForms(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -248,7 +247,7 @@ func TestSessionCookieForms(t *testing.T) {
 	}
 }
 
-// The cases "fails closed" of test/auth.test.ts, and the checks of accounts() in src/leetcode/auth.ts.
+// Fail-closed checks for missing or malformed account credentials.
 func TestAccountsFailClosed(t *testing.T) {
 	good := digest(studentPassword)
 	tests := []struct {
@@ -516,7 +515,7 @@ func TestLoginLimit(t *testing.T) {
 	}
 }
 
-// The cookie rule of src/leetcode/auth.ts: a local HTTP origin gets the cookie redlamp-leetcode-dev without Secure.
+// A local HTTP origin gets the cookie redlamp-leetcode-dev without Secure.
 func TestSessionCookieOfTheOrigin(t *testing.T) {
 	const public = `^__Host-redlamp-leetcode=[a-f0-9]{64}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800; Secure$`
 	const local = `^redlamp-leetcode-dev=[a-f0-9]{64}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800$`
@@ -577,7 +576,7 @@ func TestLogout(t *testing.T) {
 				t.Errorf("Set-Cookie = %q, want %q", got, want)
 			}
 			var sessions int
-			if err := pool.QueryRow(context.Background(), "SELECT count(*) FROM sessions").Scan(&sessions); err != nil {
+			if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM sessions").Scan(&sessions); err != nil {
 				t.Fatal(err)
 			}
 			if sessions != tt.wantSessions {
@@ -609,9 +608,9 @@ func TestSessionMethods(t *testing.T) {
 	}
 }
 
-// A sign-in deletes the sessions that expired, as the DELETE of the batch in src/leetcode/auth.ts.
+// A sign-in deletes expired sessions.
 func TestSignInDeletesExpiredSessions(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	pool := database(t)
 	s := newServer(t, pool)
 	now := time.Now().UnixMilli()

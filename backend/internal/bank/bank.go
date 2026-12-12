@@ -5,6 +5,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"sync"
 )
 
 // Test is the input of a test and its official answer.
@@ -28,27 +29,26 @@ type Problem struct {
 //go:embed problems-*.json
 var files embed.FS
 
-// Problems is all problems of the embedded files, files in name order.
-// A bad file panics at start: TestBankContent reads the same files.
-var Problems = func() []Problem {
+// Load returns all embedded bank problems in file name order, decoding them once on first call.
+var Load = sync.OnceValues(func() ([]Problem, error) {
 	entries, err := files.ReadDir(".")
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 	var all []Problem
 	for _, entry := range entries {
 		data, err := files.ReadFile(entry.Name())
 		if err != nil {
-			panic(err)
+			return nil, err
 		}
 		var problems []Problem
 		if err := json.Unmarshal(data, &problems); err != nil {
-			panic(fmt.Sprintf("bank %s: %v", entry.Name(), err))
+			return nil, fmt.Errorf("bank %s: %w", entry.Name(), err)
 		}
 		all = append(all, problems...)
 	}
-	return all
-}()
+	return all, nil
+})
 
 // Difficulty returns "easy" for the rating 800, "medium" for 900 to 1100, "hard" for 1200, and "" for other ratings.
 func Difficulty(rating int) string {

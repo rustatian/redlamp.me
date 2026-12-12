@@ -229,7 +229,7 @@ func TestTutorAnswerStream(t *testing.T) {
 			if got := tutorEvents(t, w); !reflect.DeepEqual(got, tt.wantEvents) {
 				t.Errorf("events = %v, want %v", got, tt.wantEvents)
 			}
-			reviewsEqualJSON(t, tutorStored(t, pool), tt.wantRows)
+			equalJSON(t, tutorStored(t, pool), tt.wantRows)
 		})
 	}
 }
@@ -281,7 +281,7 @@ func TestTutorUpstreamErrors(t *testing.T) {
 			if got := len(u.requests()); got != tt.wantCalls {
 				t.Errorf("%d requests to the upstream, want %d", got, tt.wantCalls)
 			}
-			reviewsEqualJSON(t, tutorStored(t, pool), []map[string]any{})
+			equalJSON(t, tutorStored(t, pool), []map[string]any{})
 		})
 	}
 }
@@ -307,13 +307,14 @@ func TestTutorRequest(t *testing.T) {
 	}
 	body := sent[0].body
 	delete(body, "contents")
-	reviewsEqualJSON(t, body, map[string]any{
+	equalJSON(t, body, map[string]any{
 		"systemInstruction": map[string]any{"role": "user", "parts": []any{map[string]any{"text": tutorPrompt}}},
 		"generationConfig": map[string]any{
 			"maxOutputTokens": 64000,
 			"thinkingConfig":  map[string]any{"thinkingLevel": "XHIGH"},
 		},
 	})
+
 }
 
 // The browser gets a thinking event when the answer stream has no event for the time of the server. The times of the cases are short.
@@ -438,7 +439,7 @@ func TestTutorWriteHeaderOnceOnEarlyThinking(t *testing.T) {
 	if !reflect.DeepEqual(rest, wantRest) {
 		t.Errorf("events without thinking = %v, want %v", rest, wantRest)
 	}
-	reviewsEqualJSON(t, tutorStored(t, pool), tutorTurn("Hi"))
+	equalJSON(t, tutorStored(t, pool), tutorTurn("Hi"))
 }
 
 // tutorClosedBrowser is a response of a browser that closed the connection: each write fails.
@@ -462,7 +463,7 @@ func TestTutorStoresTheTurnAfterTheBrowserDisconnects(t *testing.T) {
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Cookie", loginAs(t, s, "student"))
 	s.ServeHTTP(tutorClosedBrowser{header: http.Header{}}, r)
-	reviewsEqualJSON(t, tutorStored(t, pool), tutorTurn("Hi there"))
+	equalJSON(t, tutorStored(t, pool), tutorTurn("Hi there"))
 }
 
 func TestTutorSendsTheInterruptedErrorWhenTheStoreFails(t *testing.T) {
@@ -474,5 +475,5 @@ func TestTutorSendsTheInterruptedErrorWhenTheStoreFails(t *testing.T) {
 	if got, want := tutorEvents(t, w), []any{map[string]any{"delta": "a"}, tutorInterruptedEvent}; !reflect.DeepEqual(got, want) {
 		t.Errorf("events = %v, want %v", got, want)
 	}
-	reviewsEqualJSON(t, tutorStored(t, pool), []map[string]any{})
+	equalJSON(t, tutorStored(t, pool), []map[string]any{})
 }

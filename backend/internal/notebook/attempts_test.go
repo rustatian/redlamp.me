@@ -1,7 +1,6 @@
 package notebook
 
 import (
-	"context"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -87,7 +86,7 @@ func TestAttemptsDraftVersion(t *testing.T) {
 			}
 			var version int64
 			var text string
-			if err := f.pool.QueryRow(context.Background(), "SELECT version, document FROM attempts WHERE id = $1", f.attemptID).Scan(&version, &text); err != nil {
+			if err := f.pool.QueryRow(t.Context(), "SELECT version, document FROM attempts WHERE id = $1", f.attemptID).Scan(&version, &text); err != nil {
 				t.Fatal(err)
 			}
 			if version != tt.wantVersion {
@@ -123,7 +122,7 @@ func TestAttemptsDraftGrades(t *testing.T) {
 				t.Errorf("status = %d, want %d; body %s", w.Code, tt.wantStatus, w.Body.String())
 			}
 			var acceptance, understanding string
-			if err := f.pool.QueryRow(context.Background(), "SELECT acceptance, understanding FROM attempts WHERE id = $1", f.attemptID).Scan(&acceptance, &understanding); err != nil {
+			if err := f.pool.QueryRow(t.Context(), "SELECT acceptance, understanding FROM attempts WHERE id = $1", f.attemptID).Scan(&acceptance, &understanding); err != nil {
 				t.Fatal(err)
 			}
 			if acceptance != "not_submitted" || understanding != "needs_practice" {

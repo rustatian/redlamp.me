@@ -42,9 +42,9 @@ func tutorContextMinute(i int) string {
 	return time.Date(2026, time.October, 9, 10, i, 0, 0, time.UTC).Format("2006-01-02T15:04:05.000Z")
 }
 
-// tutorContextSets returns the learning sets of the Worker with tutorContextLessons as the lessons of tutorSet.
+// tutorContextSets returns the learning sets with tutorContextLessons as the lessons of tutorSet.
 // tutorSet keeps only the chapters that have a lesson in tutorContextLessons.
-// Decided difference: the TypeScript test changes the shared sets and restores them. goldenSets decodes a new value on each call, so the change stays in this value.
+// goldenSets returns an isolated copy on each call, so the change stays in this value.
 func tutorContextSets(t *testing.T) []sets.LearningSet {
 	t.Helper()
 	content := goldenSets(t)
@@ -87,7 +87,7 @@ func tutorContextBusy(string, string) (json.RawMessage, error) {
 	return nil, errors.New("LeetCode returned 500")
 }
 
-// tutorContextSaid is the text of a turn with an optional quote, as said() of src/leetcode/tutor.ts. An empty quote is no quote.
+// tutorContextSaid formats a turn with an optional quote. An empty quote is no quote.
 func tutorContextSaid(message, quote string) string {
 	if quote == "" {
 		return message
@@ -178,10 +178,11 @@ func TestTutorAccess(t *testing.T) {
 						delete(object, "id")
 					}
 				}
-				reviewsEqualJSON(t, body, map[string]any{"items": []any{
+				equalJSON(t, body, map[string]any{"items": []any{
 					map[string]any{"author": "assistant", "body": "Look at the base case.", "quote": nil, "createdAt": tutorContextMinute(1)},
 					map[string]any{"author": "student", "body": "Why?", "quote": nil, "createdAt": tutorContextMinute(0)},
 				}, "nextOffset": nil})
+
 			} else {
 				fields, _ := body["error"].(map[string]any)
 				_, code := fields["code"].(string)
@@ -265,7 +266,7 @@ func TestTutorHistory(t *testing.T) {
 				want = append(want, tutorContextMessage(role, tutorContextSaid(item.body, item.quote)))
 			}
 			want = append(want, tutorContextMessage("user", block), tutorContextMessage("user", tutorContextSaid("Explain this part.", tt.quote)))
-			reviewsEqualJSON(t, body["contents"], want)
+			equalJSON(t, body["contents"], want)
 		})
 	}
 }
@@ -310,7 +311,7 @@ func TestTutorHistoryRules(t *testing.T) {
 				want = append(want, tutorContextMessage(role, item.body))
 			}
 			want = append(want, tutorContextMessage("user", block), tutorContextMessage("user", "Explain this part."))
-			reviewsEqualJSON(t, body["contents"], want)
+			equalJSON(t, body["contents"], want)
 		})
 	}
 }
@@ -340,7 +341,7 @@ func TestTutorPrompt(t *testing.T) {
 				t.Errorf("events = %v, want %v", got, tutorContextAnswered)
 			}
 			body, block := tutorContextBody(t, u)
-			reviewsEqualJSON(t, body["systemInstruction"], map[string]any{"role": "user", "parts": []any{map[string]any{"text": tt.wantSystem}}})
+			equalJSON(t, body["systemInstruction"], map[string]any{"role": "user", "parts": []any{map[string]any{"text": tt.wantSystem}}})
 			for _, text := range []string{"Topics: Hash Table, Array\n", "Notes: Хеш-таблица: моя заметка."} {
 				if !strings.Contains(block, text) {
 					t.Errorf("context block = %q, want %q in it", block, text)
@@ -350,7 +351,7 @@ func TestTutorPrompt(t *testing.T) {
 			if err := json.Unmarshal([]byte(queryValue[string](t, pool, "SELECT document FROM attempts WHERE problem_id=$1", tutorContextProblem)), &stored); err != nil {
 				t.Fatal(err)
 			}
-			reviewsEqualJSON(t, stored, work)
+			equalJSON(t, stored, work)
 		})
 	}
 }

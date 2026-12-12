@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"strings"
 
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
@@ -23,14 +24,58 @@ type Editorial struct {
 //go:embed *.html *.json
 var files embed.FS
 
-// All is the Editorials by problem slug. A file without its pair or a bad figure file stops the start. TestEditorialContent reads the same map.
-var All = func() map[string]Editorial {
-	all, err := load(files)
+// Load reads and decodes every embedded Editorial by problem slug.
+func Load() (map[string]Editorial, error) {
+	return load(files)
+}
+
+// Get decodes one embedded Editorial on demand by problem slug.
+func Get(slug string) (Editorial, bool, error) {
+	return get(files, slug)
+}
+
+// Lookup returns one embedded Editorial on demand and logs any unexpected decode failure.
+func Lookup(slug string) (Editorial, bool) {
+	editorial, ok, err := Get(slug)
 	if err != nil {
-		panic(err)
+		slog.Error("editorial load failed", "slug", slug, "err", err)
+		return Editorial{}, false
 	}
-	return all
-}()
+	return editorial, ok
+}
+
+func get(fsys fs.FS, slug string) (Editorial, bool, error) {
+	if slug == "" || strings.ContainsAny(slug, `/\`) {
+		return Editorial{}, false, nil
+	}
+	htmlPath, jsonPath := slug+".html", slug+".json"
+	if !fs.ValidPath(htmlPath) || !fs.ValidPath(jsonPath) {
+		return Editorial{}, false, nil
+	}
+	html, err := fs.ReadFile(fsys, htmlPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Editorial{}, false, nil
+	}
+	if err != nil {
+		return Editorial{}, false, fmt.Errorf("editorial %s: %w", htmlPath, err)
+	}
+	data, err := fs.ReadFile(fsys, jsonPath)
+	if err != nil {
+		return Editorial{}, false, fmt.Errorf("editorial %s: %w", htmlPath, err)
+	}
+	// A typo in a figure field, such as mark for marked, fails decoding.
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	var figures []sets.Figure
+	if err := decoder.Decode(&figures); err != nil {
+		return Editorial{}, false, fmt.Errorf("editorial %s: %w", jsonPath, err)
+	}
+	var extra any
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+		return Editorial{}, false, fmt.Errorf("editorial %s: trailing data after JSON value", jsonPath)
+	}
+	return Editorial{HTML: string(html), Figures: figures}, true, nil
+}
 
 // load reads each <slug>.html with its figures in <slug>.json.
 func load(fsys fs.FS) (map[string]Editorial, error) {
@@ -47,29 +92,14 @@ func load(fsys fs.FS) (map[string]Editorial, error) {
 	if err != nil {
 		return nil, err
 	}
-	all := map[string]Editorial{}
+	all := make(map[string]Editorial, len(htmls))
 	for _, name := range htmls {
 		slug := strings.TrimSuffix(name, ".html")
-		html, err := fs.ReadFile(fsys, name)
+		editorial, _, err := get(fsys, slug)
 		if err != nil {
-			return nil, fmt.Errorf("editorial %s: %w", name, err)
+			return nil, err
 		}
-		data, err := fs.ReadFile(fsys, slug+".json")
-		if err != nil {
-			return nil, fmt.Errorf("editorial %s: %w", name, err)
-		}
-		// A typo in a figure field, such as mark for marked, fails the start.
-		decoder := json.NewDecoder(bytes.NewReader(data))
-		decoder.DisallowUnknownFields()
-		var figures []sets.Figure
-		if err := decoder.Decode(&figures); err != nil {
-			return nil, fmt.Errorf("editorial %s.json: %w", slug, err)
-		}
-		var extra any
-		if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-			return nil, fmt.Errorf("editorial %s.json: trailing data after JSON value", slug)
-		}
-		all[slug] = Editorial{HTML: string(html), Figures: figures}
+		all[slug] = editorial
 	}
 	return all, nil
 }

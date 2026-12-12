@@ -72,18 +72,6 @@ func lefts(a []int, limit int) []int {
 	return out
 }
 
-// join writes the numbers with one space between them.
-func join(a []int) string {
-	var text strings.Builder
-	for i, x := range a {
-		if i > 0 {
-			text.WriteByte(' ')
-		}
-		text.WriteString(strconv.Itoa(x))
-	}
-	return text.String()
-}
-
 var (
 	lowercase   = regexp.MustCompile(`^[a-z]{1,10}$`)
 	lightColor  = regexp.MustCompile(`^[ryg]$`)
@@ -146,7 +134,7 @@ var References = map[string]sets.Reference{
 				}
 			}
 			slices.Reverse(front)
-			out = append(out, join(append(front, back...)))
+			out = append(out, sets.Join(append(front, back...)))
 		}
 		input.End()
 		return strings.Join(out, "\n") + "\n"
@@ -164,7 +152,7 @@ var References = map[string]sets.Reference{
 	// O(n log n): sort, then repeat the reveal on a queue of the places. The next smallest card goes to the place that opens next.
 	"reveal-cards-in-increasing-order": {Arity: 1, Call: func(args []any) any {
 		d := sets.Ints(args[0], 1, 1000, 1, 1e6)
-		places := from(len(d), func(i int) int { return i })
+		places := sets.From(len(d), func(i int) int { return i })
 		out := make([]int, len(d))
 		unique := map[int]bool{}
 		for _, x := range d {
@@ -348,7 +336,7 @@ var References = map[string]sets.Reference{
 		size := sets.Int(args[2], 1, len(a))
 		var chosen minHeap
 		sum, best := 0, 0
-		order := from(len(a), func(i int) int { return i })
+		order := sets.From(len(a), func(i int) int { return i })
 		slices.SortStableFunc(order, func(x, y int) int { return b[y] - b[x] })
 		for _, i := range order {
 			chosen.push(a[i])
@@ -390,7 +378,7 @@ var References = map[string]sets.Reference{
 		var ready minHeap
 		var order []int
 		// The key enqueue time * 10^5 + number orders arrivals, then breaks ties by job number.
-		byArrival := from(len(t), func(i int) int { return t[i][0]*1e5 + i })
+		byArrival := sets.From(len(t), func(i int) int { return t[i][0]*1e5 + i })
 		slices.Sort(byArrival)
 		for i := range byArrival {
 			byArrival[i] %= 1e5

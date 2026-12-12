@@ -1,7 +1,6 @@
 package notebook
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -55,7 +54,7 @@ func problemsAddAttempt(t *testing.T, pool *pgxpool.Pool, problemID, state, acce
 // problemsTableRows returns the rows of a query as maps from the column name to the value.
 func problemsTableRows(t *testing.T, pool *pgxpool.Pool, sql string) []map[string]any {
 	t.Helper()
-	rows, err := pool.Query(context.Background(), sql)
+	rows, err := pool.Query(t.Context(), sql)
 	if err != nil {
 		t.Fatalf("%s: %v", sql, err)
 	}
@@ -210,7 +209,7 @@ func TestProblemsCanonicalTopics(t *testing.T) {
 			}
 			var gotTopics []string
 			var gotSearch string
-			if err := pool.QueryRow(context.Background(), "SELECT topics,search_text FROM problems WHERE id=$1", problem.ID).Scan(&gotTopics, &gotSearch); err != nil {
+			if err := pool.QueryRow(t.Context(), "SELECT topics,search_text FROM problems WHERE id=$1", problem.ID).Scan(&gotTopics, &gotSearch); err != nil {
 				t.Fatal(err)
 			}
 			wantSearch := "two sum 1 " + strings.ToLower(strings.Join(tt.want, " ")) + " "
@@ -640,8 +639,7 @@ func TestProblemsDetails(t *testing.T) {
 	}
 }
 
-// The request and the answers of question() in src/leetcode/problems.ts.
-// The details cases of test/problems.test.ts send these answers through the fetch mock.
+// The request and the answers of GraphQL.Question.
 func TestProblemsDetailsLeetCodeRequest(t *testing.T) {
 	const fields = "questionFrontendId title difficulty topicTags { name }"
 	const question = `{"questionFrontendId":"1","title":"Two Sum","difficulty":"Easy","topicTags":[{"name":"Array"},{"name":"Hash Table"}]}`
@@ -671,7 +669,7 @@ func TestProblemsDetailsLeetCodeRequest(t *testing.T) {
 				_, _ = io.WriteString(w, tt.reply)
 			}))
 			defer server.Close()
-			got, err := GraphQL{URL: server.URL}.Question(context.Background(), "two-sum", fields)
+			got, err := GraphQL{URL: server.URL}.Question(t.Context(), "two-sum", fields)
 			if (err != nil) != tt.wantErr || string(got) != tt.want {
 				t.Errorf("Question = %s, %v; want %q and an error: %v", got, err, tt.want, tt.wantErr)
 			}

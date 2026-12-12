@@ -216,7 +216,7 @@ func TestContestStart(t *testing.T) {
 				problemsMatchBody(t, decode[any](t, w), tt.wantBody)
 			}
 			if tt.wantRows != nil {
-				reviewsEqualJSON(t, problemsTableRows(t, pool, "SELECT position,slug,title,rating,topic,difficulty,points FROM contest_problems ORDER BY position"), tt.wantRows)
+				equalJSON(t, problemsTableRows(t, pool, "SELECT position,slug,title,rating,topic,difficulty,points FROM contest_problems ORDER BY position"), tt.wantRows)
 			}
 		})
 	}
@@ -359,7 +359,7 @@ func TestContestActive(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			reviewsEqualJSON(t, decode[any](t, w), tt.want)
+			equalJSON(t, decode[any](t, w), tt.want)
 		})
 	}
 }
@@ -395,7 +395,7 @@ func TestContestBankIndex(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body.String())
 			}
-			reviewsEqualJSON(t, decode[any](t, w), tt.want)
+			equalJSON(t, decode[any](t, w), tt.want)
 		})
 	}
 }
@@ -685,7 +685,7 @@ func TestContestSubmission(t *testing.T) {
 				t.Fatalf("status = %d, code %q, want %d, %q; body %s", w.Code, errorCode(w), tt.wantStatus, tt.wantCode, w.Body.String())
 			}
 			if tt.wantBody != nil {
-				reviewsEqualJSON(t, decode[any](t, w), tt.wantBody)
+				equalJSON(t, decode[any](t, w), tt.wantBody)
 			}
 			if tt.wantView != nil {
 				view := request(t, s, "/contests/"+contestID(0)+"/problems/1", http.MethodGet, nil, loginAs(t, s, "student"))
