@@ -103,6 +103,7 @@ func TestBuild(t *testing.T) {
 				`id="win-breadrun"`,
 				`data-game="breadrun"`,
 				`data-father-photo="/assets/breadrun-father-`,
+				`data-winter-art="/assets/breadrun-winter-`,
 				`Поход за хлебом`,
 				`id="win-winamp"`,
 				`data-game="winamp"`,
@@ -128,7 +129,7 @@ func TestBuild(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read assets dir: %v", err)
 			}
-			for _, prefix := range []string{"win95-", "app-", "favicon-", "minesweeper-", "solitaire-", "skifree-", "breadrun-", "breadrun-father-", "winamp-", "snow-"} {
+			for _, prefix := range []string{"win95-", "app-", "favicon-", "minesweeper-", "solitaire-", "skifree-", "breadrun-", "breadrun-father-", "breadrun-winter-", "winamp-", "snow-"} {
 				if !slices.ContainsFunc(assets, func(entry os.DirEntry) bool { return strings.HasPrefix(entry.Name(), prefix) }) {
 					t.Errorf("dist/assets missing hashed asset with prefix %q", prefix)
 				}

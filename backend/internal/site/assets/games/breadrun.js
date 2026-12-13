@@ -1,4185 +1,1922 @@
-/* Поход за хлебом (breadrun.exe) - pixel-art winter escort shooter for REDLAMP 95.
-   Zero dependencies, zero HTML inline style attributes (CSP style-src safe). */
-
-(root => {
-  const VIEW_W = 384;
-  const VIEW_H = 240;
-  const RENDER_SCALE = 3;
-  const HUD_H = 38;
-
-  const WORLD_MIN_X = 0;
-  const WORLD_MAX_X = 2360;
-  const HOME_X = 64;
-  const BAKERY_X = 2264;
-
-  const LANE_TOP = 118;
-  const LANE_BOTTOM = 224;
-  const FATHER_LANE_Y = 166;
-
-  const FATHER_MAX_HP = 100;
-  const FATHER_SPEED_OUT = 42;
-  const FATHER_SPEED_RETURN = 46;
-  const FATHER_HURT_COOLDOWN = 0.6;
-  const BAKERY_BUY_DURATION = 2.4;
-
-  const FATHER_KARATE_RANGE = 24;
-  const FATHER_KARATE_COOLDOWN = 2.2;
-  const FATHER_KARATE_DAMAGE = 16;
-  const FATHER_KARATE_KNOCKBACK = 34;
-  const FATHER_KARATE_ANIM = 0.34;
-
-  const FATHER_FART_MAX_CHARGE = 100;
-  const FATHER_FART_CHARGE_RATE = 8;
-  const FATHER_FART_RADIUS = 86;
-  const FATHER_FART_ANIM = 0.9;
-
-  const HEADPAT_RADIUS = 26;
-  const HEADPAT_KEY_RADIUS = 48;
-  const HEADPAT_COOLDOWN = 14.0;
-  const HEADPAT_ANIM = 0.75;
-  const ROCKET_DURATION = 5.0;
-  const ROCKET_FIRE_COOLDOWN = 0.42;
-  const ROCKET_SPEED = 240;
-  const ROCKET_EXPLOSION_RADIUS = 56;
-  const ROCKET_DAMAGE = 95;
-
-  const SON_SPEED = 112;
-  const SON_LEASH_X = 168;
-  const SON_CLOSE_RADIUS = 88;
-
-  const AK_MAG_SIZE = 30;
-  const AK_FIRE_COOLDOWN = 0.115;
-  const AK_RELOAD_TIME = 0.95;
-  const AK_CLOSE_RELOAD_TIME = 0.72;
-  const BULLET_SPEED = 320;
-  const BULLET_DAMAGE = 12;
-
-  const RAPID_FIRE_DURATION = 8.0;
-  const MILK_DURATION = 10.0;
-  const MILK_FIRE_COOLDOWN = 0.055;
-  const MILK_BULLET_SPEED = 420;
-  const TURKEY_INSANE_DURATION = 9.0;
-  const TURKEY_SPEED_MULT = 1.55;
-  const TURKEY_FIRE_COOLDOWN = 0.065;
-  const TURKEY_BULLET_DAMAGE = 24;
-  const SHIELD_MAX_HITS = 3;
-  const SHIELD_DURATION = 12.0;
-  const FREEZE_DURATION = 4.2;
-  const COMBO_WINDOW = 3.2;
-  const MAX_CORPSES = 140;
-
-  const LEVEL_TITLES = ['ДВОР', 'ПРОСПЕКТ', 'АПОКАЛИПСИС'];
-
-  const getLevelConfig = (level = 1) => {
-    const lvl = Math.max(1, Math.floor(Number(level) || 1));
-    const zombieCap = lvl === 1 ? 10 : lvl === 2 ? 15 : Math.min(32, 19 + (lvl - 2) * 4);
-    const spawnBase = lvl === 1 ? 1.65 : lvl === 2 ? 1.3 : Math.max(0.7, 1.3 - (lvl - 2) * 0.14);
-    const minSpawn = lvl === 1 ? 0.6 : lvl === 2 ? 0.46 : 0.34;
-    const spawnBatch = lvl >= 3 ? 2 : 1;
-    const hpBonus = (lvl - 1) * 8;
-    const speedMult = 1 + Math.min(0.45, (lvl - 1) * 0.12);
-    const title = LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, lvl - 1)];
-    return { level: lvl, zombieCap, spawnBase, minSpawn, spawnBatch, hpBonus, speedMult, title };
+// Поход за хлебом. Simulation coordinates are pixels in the sprite sheet.
+(() => {
+  'use strict';
+  const W = 768, H = 480, SCALE = 3;
+  const STREET = 396, ROOF = 282, BLOCK = 1220, SHOP = 3690, END = SHOP + W;
+  const RIDE = 840;
+  const KICK_COOLDOWN = 61, KICK_FRAME = 5;
+  const SPIT_WINDUP = 42, SPIT_RELEASE = 68;
+  const DAD_FART_LINE = 'Я ПОМОЙМУ УСРАЛСЯ!';
+  const kicking = d => KICK_COOLDOWN - d.kick < 4 * KICK_FRAME;
+  const sockets = [[50, 78], [60, 44], [53, 11]];
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const approach = (x, target, step) => x + clamp(target - x, -step, step);
+  const routes = [
+    { title: 'ДВОР', goal: 'Котята', hint: 'Разбей клетки и подбеги к котятам', boss: 'СНЕЖНЫЙ БАРОН', pattern: ['ram', 'rain', 'wave'] },
+    { title: 'ПРОСПЕКТ', goal: 'Фонари', hint: 'Прыгни на крыши и зажги фонари', boss: 'ТОКАРЬ', pattern: ['wave', 'ram', 'wave', 'rain'] },
+    { title: 'АПОКАЛИПСИС', goal: 'Подарки', hint: 'Найди подарки и отнеси их папе', boss: 'ХЛЕБОЕД', pattern: ['rain', 'wave', 'ram', 'swarm'] },
+  ];
+  const kits = [
+    { title: 'ИСКРА', delay: 7, speed: 22, damage: 13, flash: 0 },
+    { title: 'МОЛНИЯ', delay: 9, speed: 27, damage: 24, flash: 1 },
+    { title: 'ДРАКОН', delay: 8, speed: 18, damage: 17, flash: 0 },
+    { title: 'МОЛОКО', delay: 4, speed: 22, damage: 11, flash: 2 },
+    { title: 'АКУЛА', delay: 23, speed: 14, damage: 78, flash: 0 },
+  ];
+  const cast = {
+    walker: { hp: 34, speed: 1.15, w: 22, h: 77, sprite: 0, stride: 8 },
+    runner: { hp: 23, speed: 3.5, w: 23, h: 59, sprite: 1, stride: 14 },
+    spitter: { hp: 42, speed: 1.55, w: 22, h: 82, sprite: 2, stride: 8 },
+    leaper: { hp: 32, speed: 2.3, w: 21, h: 68, sprite: 3, stride: 12 },
+    brute: { hp: 105, speed: 1.3, w: 35, h: 108, sprite: 4, stride: 9 },
+    bat: { hp: 22, speed: 2.7, w: 24, h: 37, sprite: 5 },
+    boss: { w: 94, h: 175 },
   };
-
-  const BEST_KEY = 'redlamp-breadrun-best';
-
-  const ZOMBIE_TYPES = {
-    walker: {
-      hp: 30,
-      speed: 34,
-      damage: 12,
-      score: 100,
-      radius: 10,
-      knockback: 18,
-      guaranteedDrop: false,
-    },
-    runner: {
-      hp: 20,
-      speed: 58,
-      damage: 8,
-      score: 150,
-      radius: 9,
-      knockback: 22,
-      guaranteedDrop: false,
-    },
-    snowman: {
-      hp: 46,
-      speed: 40,
-      damage: 14,
-      score: 200,
-      radius: 11,
-      knockback: 14,
-      guaranteedDrop: false,
-    },
-    brute: {
-      hp: 88,
-      speed: 26,
-      damage: 20,
-      score: 300,
-      radius: 13,
-      knockback: 8,
-      guaranteedDrop: true,
-    },
-    jumper: {
-      hp: 28,
-      speed: 44,
-      damage: 11,
-      score: 180,
-      radius: 9,
-      knockback: 18,
-      guaranteedDrop: false,
-    },
-    spitter: {
-      hp: 34,
-      speed: 32,
-      damage: 10,
-      score: 220,
-      radius: 10,
-      knockback: 16,
-      guaranteedDrop: false,
-    },
-    car_zombie: {
-      hp: 110,
-      speed: 74,
-      damage: 22,
-      score: 400,
-      radius: 16,
-      knockback: 4,
-      guaranteedDrop: true,
-    },
-    boss: {
-      hp: 280,
-      speed: 25,
-      damage: 26,
-      score: 1500,
-      radius: 16,
-      knockback: 3,
-      guaranteedDrop: true,
-    },
-  };
-
-  const BONUS_TYPES = {
-    tea: { color: '#e85d35' },
-    rapid: { color: '#f7c600' },
-    shield: { color: '#e63946' },
-    freeze: { color: '#5ce1ff' },
-    bagel: { color: '#f4a261' },
-    milk: { color: '#ffffff' },
-    turkey: { color: '#ff7b00' },
-  };
-
-  /* 5x7 crisp bitmap pixel font: Cyrillic А-Я + Ё, Latin A-Z, digits 0-9, punctuation. */
-  const PIXEL_FONT = {
-    ' ': [0, 0, 0, 0, 0, 0, 0],
-    '!': [4, 4, 4, 4, 4, 0, 4],
-    '?': [14, 17, 1, 2, 4, 0, 4],
-    ':': [0, 4, 4, 0, 4, 4, 0],
-    '.': [0, 0, 0, 0, 0, 0, 4],
-    ',': [0, 0, 0, 0, 0, 4, 8],
-    '-': [0, 0, 0, 14, 0, 0, 0],
-    '+': [0, 4, 4, 31, 4, 4, 0],
-    '/': [1, 1, 2, 4, 8, 16, 16],
-    '%': [24, 25, 2, 4, 8, 19, 3],
-    '(': [2, 4, 8, 8, 8, 4, 2],
-    ')': [8, 4, 2, 2, 2, 4, 8],
-    '[': [14, 8, 8, 8, 8, 8, 14],
-    ']': [14, 2, 2, 2, 2, 2, 14],
-    '·': [0, 0, 0, 4, 0, 0, 0],
-    '>': [16, 8, 4, 2, 4, 8, 16],
-    '0': [14, 17, 19, 21, 25, 17, 14],
-    '1': [4, 12, 4, 4, 4, 4, 14],
-    '2': [14, 17, 1, 6, 8, 16, 31],
-    '3': [30, 1, 1, 14, 1, 1, 30],
-    '4': [2, 6, 10, 18, 31, 2, 2],
-    '5': [31, 16, 30, 1, 1, 17, 14],
-    '6': [14, 16, 16, 30, 17, 17, 14],
-    '7': [31, 1, 2, 4, 8, 8, 8],
-    '8': [14, 17, 17, 14, 17, 17, 14],
-    '9': [14, 17, 17, 15, 1, 1, 14],
-    A: [14, 17, 17, 31, 17, 17, 17],
-    B: [30, 17, 17, 30, 17, 17, 30],
-    C: [14, 17, 16, 16, 16, 17, 14],
-    D: [30, 17, 17, 17, 17, 17, 30],
-    E: [31, 16, 16, 30, 16, 16, 31],
-    F: [31, 16, 16, 30, 16, 16, 16],
-    G: [14, 17, 16, 23, 17, 17, 15],
-    H: [17, 17, 17, 31, 17, 17, 17],
-    I: [14, 4, 4, 4, 4, 4, 14],
-    J: [7, 2, 2, 2, 18, 18, 12],
-    K: [17, 18, 20, 24, 20, 18, 17],
-    L: [16, 16, 16, 16, 16, 16, 31],
-    M: [17, 27, 21, 21, 17, 17, 17],
-    N: [17, 25, 21, 19, 17, 17, 17],
-    O: [14, 17, 17, 17, 17, 17, 14],
-    P: [30, 17, 17, 30, 16, 16, 16],
-    Q: [14, 17, 17, 17, 21, 18, 13],
-    R: [30, 17, 17, 30, 20, 18, 17],
-    S: [15, 16, 16, 14, 1, 1, 30],
-    T: [31, 4, 4, 4, 4, 4, 4],
-    U: [17, 17, 17, 17, 17, 17, 14],
-    V: [17, 17, 17, 17, 17, 10, 4],
-    W: [17, 17, 17, 21, 21, 27, 17],
-    X: [17, 17, 10, 4, 10, 17, 17],
-    Y: [17, 17, 10, 4, 4, 4, 4],
-    Z: [31, 1, 2, 4, 8, 16, 31],
-    'А': [14, 17, 17, 31, 17, 17, 17],
-    'Б': [31, 16, 16, 30, 17, 17, 30],
-    'В': [30, 17, 17, 30, 17, 17, 30],
-    'Г': [31, 16, 16, 16, 16, 16, 16],
-    'Д': [14, 10, 10, 10, 10, 31, 17],
-    'Е': [31, 16, 16, 30, 16, 16, 31],
-    'Ё': [10, 0, 31, 16, 30, 16, 31],
-    'Ж': [21, 21, 14, 4, 14, 21, 21],
-    'З': [14, 17, 1, 6, 1, 17, 14],
-    'И': [17, 17, 19, 21, 25, 17, 17],
-    'Й': [10, 4, 17, 19, 21, 25, 17],
-    'К': [17, 18, 20, 24, 20, 18, 17],
-    'Л': [7, 9, 9, 9, 9, 17, 17],
-    'М': [17, 27, 21, 21, 17, 17, 17],
-    'Н': [17, 17, 17, 31, 17, 17, 17],
-    'О': [14, 17, 17, 17, 17, 17, 14],
-    'П': [31, 17, 17, 17, 17, 17, 17],
-    'Р': [30, 17, 17, 30, 16, 16, 16],
-    'С': [14, 17, 16, 16, 16, 17, 14],
-    'Т': [31, 4, 4, 4, 4, 4, 4],
-    'У': [17, 17, 17, 15, 1, 2, 28],
-    'Ф': [14, 21, 21, 21, 14, 4, 4],
-    'Х': [17, 17, 10, 4, 10, 17, 17],
-    'Ц': [18, 18, 18, 18, 18, 31, 1],
-    'Ч': [17, 17, 17, 15, 1, 1, 1],
-    'Ш': [21, 21, 21, 21, 21, 21, 31],
-    'Щ': [21, 21, 21, 21, 21, 31, 1],
-    'Ъ': [24, 8, 8, 14, 9, 9, 14],
-    'Ы': [17, 17, 25, 21, 21, 21, 25],
-    'Ь': [16, 16, 16, 30, 17, 17, 30],
-    'Э': [14, 17, 1, 7, 1, 17, 14],
-    'Ю': [18, 21, 21, 29, 21, 21, 18],
-    'Я': [15, 17, 17, 15, 5, 9, 17],
-  };
-
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-
-  const measurePixelText = (text, scale = 1) => {
-    const str = String(text || '');
-    if (!str.length) return 0;
-    return (str.length * 6 - 1) * scale;
-  };
-
-  const drawPixelText = (ctx, text, x, y, color, scale = 1, shadowColor = null, align = 'left') => {
-    const upper = String(text || '').toUpperCase();
-    if (!upper) return;
-    const totalW = measurePixelText(upper, scale);
-    let drawX = Math.round(x);
-    if (align === 'center') drawX = Math.round(x - totalW / 2);
-    else if (align === 'right') drawX = Math.round(x - totalW);
-    const drawY = Math.round(y);
-
-    const renderPass = (fill, ox, oy) => {
-      ctx.fillStyle = fill;
-      for (let i = 0; i < upper.length; i += 1) {
-        const glyph = PIXEL_FONT[upper[i]] || PIXEL_FONT[' '];
-        const gx = drawX + ox + i * 6 * scale;
-        for (let row = 0; row < 7; row += 1) {
-          const bits = glyph[row];
-          if (!bits) continue;
-          for (let col = 0; col < 5; col += 1) {
-            if (bits & (16 >> col)) {
-              ctx.fillRect(gx + col * scale, drawY + oy + row * scale, scale, scale);
-            }
-          }
-        }
-      }
-    };
-
-    if (shadowColor) {
-      renderPass(shadowColor, scale, scale);
+  // Each line is a timed entrance. A minus sign sends the enemy in from the rear.
+  const ambushes = [
+    ['walker runner', 'spitter walker', '-runner leaper', 'brute'],
+    ['runner bat bat', '-walker spitter', 'leaper runner -bat', 'brute walker'],
+    ['leaper brute', 'spitter -runner bat', '-leaper walker spitter', 'brute bat runner'],
+  ];
+  const foe = (kind, x, y = STREET) => ({
+    ...cast[kind], kind, x, y, dir: -1, age: 0, vy: 0, hit: 0, ice: 0,
+    action: 0, push: 0, wait: 0, cut: false,
+  });
+  const createRun = (level = 1, score = 0) => {
+    const platforms = [], goals = [], items = [], barrels = [];
+    for (let i = 0; i < 3; i++) {
+      const base = i * BLOCK;
+      const high = level === 2 || (i === 1 && level === 1) || (level === 3 && i !== 1);
+      const x = base + (high ? 420 : 346);
+      const y = STREET - [110, 125, 98][i];
+      platforms.push({ x: base + (high ? 302 : 475), y, w: 226 }, { x: base + 837, y: STREET - 101, w: 194 });
+      goals.push({ x, y: high ? y : STREET, open: level !== 1, done: false, index: i });
+      items.push({ x: base + 616, y: STREET, kind: [4, 1, 2][i] },
+        { x: base + 943, y: STREET - 101, kind: i === 1 ? 3 : 'shield' });
+      barrels.push({ x: base + 754, y: STREET }, { x: base + (i === 1 ? 904 : 1092), y: STREET });
     }
-    renderPass(color, 0, 0);
-  };
-
-  const drawPixelGrid = (ctx, rows, palette, x, y, scale = 1, flipX = false, flashWhite = false) => {
-    const h = rows.length;
-    const w = rows[0].length;
-    const bx = Math.round(x);
-    const by = Math.round(y);
-    for (let r = 0; r < h; r += 1) {
-      const row = rows[r];
-      for (let c = 0; c < w; c += 1) {
-        const ch = row[c];
-        if (ch === '.') continue;
-        const color = flashWhite ? '#ffffff' : palette[ch];
-        if (!color) continue;
-        const px = flipX ? bx + (w - 1 - c) * scale : bx + c * scale;
-        ctx.fillStyle = color;
-        ctx.fillRect(px, by + r * scale, scale, scale);
-      }
-    }
-  };
-
-  /* --- Small In-Game Father Body (14x11): compact winter body beneath his real photo head --- */
-  const FATHER_PALETTE = {
-    O: '#14161a',
-    S: '#ecc4a4',
-    C: '#d62828', /* red winter scarf */
-    J: '#e88435', /* warm orange puffer coat */
-    D: '#b55619', /* coat shade */
-    P: '#2c3d59', /* winter trousers */
-    K: '#3d2817', /* winter boots */
-  };
-
-  const FATHER_FRAMES = [
-    [
-      '...OCCCCCCCO..',
-      '..OJJJJJJCJJO.',
-      '..OJJJJJJDJJO.',
-      '..OSJJJJDDJSO.',
-      '...ODDDDDDDO..',
-      '...OPPPOPPPO..',
-      '...OPPPOPPPO..',
-      '...OKKO.OKKO..',
-      '..OKKKO.OKKKO.',
-      '..............',
-      '..............',
-    ],
-    [
-      '..............',
-      '...OCCCCCCCO..',
-      '..OJJJJJJCJJO.',
-      '..OJJJJJJDJSO.',
-      '..OJJJJJDDJO..',
-      '...ODDDDDDDO..',
-      '...OPPPOPPPO..',
-      '...OPPO.OPPO..',
-      '...OKKO.OKKO..',
-      '..OKKKO.OKKKO.',
-      '..............',
-    ],
-    [
-      '...OCCCCCCCO..',
-      '..OJJJJJJCJJO.',
-      '..OJJJJJJDJJO.',
-      '..OSJJJJDDJSO.',
-      '...ODDDDDDDO..',
-      '...OPPPOPPPO..',
-      '..OPPO...OPPO.',
-      '..OKKO...OKKO.',
-      '.OKKKO...OKKKO',
-      '..............',
-      '..............',
-    ],
-    [
-      '..............',
-      '...OCCCCCCCO..',
-      '..OJJJJJJCJJO.',
-      '..OJJJJJJDJSO.',
-      '..OSJJJJDDJO..',
-      '...ODDDDDDDO..',
-      '...OPPPOPPPO..',
-      '...OPPPOPPPO..',
-      '..OKKO...OKKO.',
-      '..OKKKO.OKKKO.',
-      '..............',
-    ],
-  ];
-
-  const FATHER_KARATE_BODY = [
-    '...OCCCCCCCO..',
-    '..OJJJJJJCJJO.',
-    '..OJJJJJJDJJSO',
-    '..OJJJJJJDDJO.',
-    '...ODDDDDDDO..',
-    '...OPPP.OPPPKO',
-    '..OKKO...OOOO.',
-    '..OKKKO.......',
-    '..............',
-    '..............',
-    '..............',
-  ];
-
-  const BREAD_PALETTE = {
-    O: '#542c0d',
-    B: '#e39a32',
-    L: '#f7ca65',
-    D: '#a85a18',
-  };
-
-  const BREAD_GRID = [
-    '..OOOOO..',
-    '.OBLDBLO.',
-    'OBLDBDLBO',
-    '.OBBBBBBO',
-    '..OOOOO..',
-  ];
-
-  /* --- Player (Son) Sprite (14x19): ushanka + blue parka --- */
-  const SON_PALETTE = {
-    O: '#14161a',
-    U: '#7a695b', /* ushanka fur */
-    F: '#a89686', /* ushanka highlight */
-    S: '#f2ccb0', /* skin */
-    E: '#1a202c', /* eyes */
-    B: '#1d63b8', /* cobalt parka */
-    L: '#4da3ff', /* parka highlight */
-    D: '#144482', /* parka shadow */
-    M: '#e63946', /* warm mitten */
-    P: '#283548', /* dark pants */
-    K: '#1f1612', /* boots */
-  };
-
-  const SON_FRAMES = [
-    [
-      '...OOOOOOO....',
-      '..OFFFFFFFO...',
-      '.OUUUFFUUUO...',
-      '.OUOSSSSSOU...',
-      '.OUOSEOESOU...',
-      '..OOSSSSSOO...',
-      '...OBLLLBO....',
-      '..OBBBBBBBBO..',
-      '..OLBBBBBBDO..',
-      '..OSBDDDDDSO..',
-      '..OMBBBBBBMO..',
-      '...OBDDDDDO...',
-      '...OPPPOPPO...',
-      '...OPPPOPPO...',
-      '...OPPOOPPO...',
-      '..OKKO..OKKO..',
-      '..OKKKO.OKKKO.',
-      '..............',
-      '..............',
-    ],
-    [
-      '..............',
-      '...OOOOOOO....',
-      '..OFFFFFFFO...',
-      '.OUUUFFUUUO...',
-      '.OUOSSSSSOU...',
-      '.OUOSEOESOU...',
-      '..OOSSSSSOO...',
-      '...OBLLLBO....',
-      '..OBBBBBBBBO..',
-      '..OLBBBBBBDO..',
-      '..OSBDDDDDSO..',
-      '..OMBBBBBBMO..',
-      '...OBDDDDDO...',
-      '...OPPPOPPO...',
-      '...OPPOOPPO...',
-      '..OKKO...OKKO.',
-      '..OKKO...OKKO.',
-      '..............',
-      '..............',
-    ],
-    [
-      '...OOOOOOO....',
-      '..OFFFFFFFO...',
-      '.OUUUFFUUUO...',
-      '.OUOSSSSSOU...',
-      '.OUOSEOESOU...',
-      '..OOSSSSSOO...',
-      '...OBLLLBO....',
-      '..OBBBBBBBBO..',
-      '..OLBBBBBBDO..',
-      '..OSBDDDDDSO..',
-      '..OMBBBBBBMO..',
-      '...OBDDDDDO...',
-      '...OPPPOPPO...',
-      '..OPPO..OPPO..',
-      '.OKKKO...OKKO.',
-      '.OKKKO...OKKKO',
-      '..............',
-      '..............',
-      '..............',
-    ],
-    [
-      '..............',
-      '...OOOOOOO....',
-      '..OFFFFFFFO...',
-      '.OUUUFFUUUO...',
-      '.OUOSSSSSOU...',
-      '.OUOSEOESOU...',
-      '..OOSSSSSOO...',
-      '...OBLLLBO....',
-      '..OBBBBBBBBO..',
-      '..OLBBBBBBDO..',
-      '..OSBDDDDDSO..',
-      '..OMBBBBBBMO..',
-      '...OBDDDDDO...',
-      '...OPPPOPPO...',
-      '...OPPO.OPPO..',
-      '..OKKO..OKKKO.',
-      '..OKKO..OKKKO.',
-      '..............',
-      '..............',
-    ],
-  ];
-
-  /* --- AK-47 Pixel Art (15x6) --- */
-  const AK47_PALETTE = {
-    O: '#111317',
-    G: '#373e4a',
-    W: '#9c5624',
-    L: '#c27438',
-    M: '#20242c',
-  };
-
-  const AK47_GRID = [
-    '....GGGGGGGGGGG',
-    'WWOGGGWWGGGG...',
-    'WWOGMMWWOOOO...',
-    'W..OM..MG......',
-    '........MG.....',
-    '.........M.....',
-  ];
-
-  /* --- RPG-7 Pixel Art (18x6) during 5-second Head-Pat Rocket Launcher --- */
-  const RPG_PALETTE = {
-    O: '#111317',
-    D: '#3c5c34', /* olive launcher tube */
-    H: '#5d8a4f', /* tube highlight */
-    W: '#e63946', /* warhead nose */
-    Y: '#ffb703', /* warhead band */
-    M: '#343a40', /* trigger grip */
-  };
-
-  const RPG_GRID = [
-    '.............OOO..',
-    '..OOOHHHHHHHOWWWO.',
-    'OODDDDDDDDDDDYYYYO',
-    '.OOO.MM...MM.OOO..',
-    '.....MO...MO......',
-    '..................',
-  ];
-
-  /* --- 8 Winter Zombie Sprites (4-frame animated walkers, runners, snowmen, brutes, jumpers, spitters, cars, boss) --- */
-  const ZOMBIE_PALETTES = {
-    walker: {
-      O: '#101412',
-      Z: '#73b068',
-      D: '#4c7a45',
-      E: '#ff2b2b',
-      C: '#4d5d4e',
-      T: '#354037',
-      P: '#2c303a',
-    },
-    runner: {
-      O: '#11161f',
-      Z: '#9ed5e8',
-      D: '#669eb3',
-      E: '#ff2233',
-      C: '#344157',
-      R: '#d62828',
-      P: '#232836',
-    },
-    snowman: {
-      O: '#1b2738',
-      W: '#f4f9ff',
-      I: '#bfd7ed',
-      B: '#707b8a', /* bucket hat */
-      D: '#4c5461',
-      N: '#ff7b00', /* carrot nose */
-      E: '#ff1f1f',
-      T: '#6b4226', /* twig arms */
-    },
-    brute: {
-      O: '#0f1621',
-      Z: '#7e998c',
-      I: '#d8f0ff',
-      B: '#4c657d',
-      D: '#35495c',
-      E: '#ff3344',
-      S: '#9ab7cf',
-    },
-    jumper: {
-      O: '#11161f',
-      Z: '#88c973',
-      E: '#ff2e2e',
-      A: '#1d4ed8', /* tracksuit blue */
-      W: '#ffffff', /* stripes */
-      P: '#1e293b',
-    },
-    spitter: {
-      O: '#121810',
-      Z: '#a3e635',
-      G: '#4d7c0f',
-      Y: '#eab308',
-      C: '#3f6212',
-      E: '#fef08a',
-      P: '#27301f',
-    },
-    car_zombie: {
-      O: '#101418',
-      B: '#9b2226', /* rusty Zhiguli body */
-      R: '#ca6702', /* rust highlight */
-      G: '#94d2bd', /* frosty window */
-      Z: '#70e000', /* driver zombie */
-      E: '#ff1f1f', /* glowing eyes */
-      W: '#eef7ff', /* snow on roof */
-      L: '#ffd166', /* headlights */
-      M: '#adb5bd', /* chrome bumper */
-      K: '#161a1d', /* tire */
-      H: '#ced4da', /* hubcap */
-    },
-    boss: {
-      O: '#0f0b12',
-      Z: '#6a994e',
-      D: '#386641',
-      E: '#ff002b',
-      F: '#780000', /* burgundy coat */
-      B: '#a4161a', /* coat trim */
-      I: '#bde0fe', /* frost shoulder ice */
-      C: '#6c757d', /* steel lamp club */
-      L: '#ffd166', /* glowing club tip */
-      P: '#212529',
-      K: '#161a1d', /* heavy boots */
-    },
-  };
-
-  const ZOMBIE_GRIDS = {
-    walker: [
-      [
-        '....OOOOOO....',
-        '...OZZZZZZO...',
-        '...OZEZZEZO...',
-        '...OZZZZZZO...',
-        '...OZDDDDZO...',
-        '..OCCCCCCCCO..',
-        '.OCZZZZCCCCCO.',
-        '.OZZCCCCCCCCO.',
-        '.OZOTTTTTTTCO.',
-        '..OOTTTTTTTO..',
-        '...OTTTTTTO...',
-        '...OPPPOPPO...',
-        '...OPPPOPPO...',
-        '...OPPPOPPO...',
-        '...OPPOOPPO...',
-        '..OO..OO..OO..',
-        '..OOO....OOO..',
-      ],
-      [
-        '..............',
-        '....OOOOOO....',
-        '...OZZZZZZO...',
-        '...OZEZZEZO...',
-        '...OZZZZZZO...',
-        '...OZDDDDZO...',
-        '..OCCCCCCCCO..',
-        '.OCZZZZCCCCCO.',
-        '.OZZCCCCCCCCO.',
-        '.OZOTTTTTTTCO.',
-        '..OOTTTTTTTO..',
-        '...OTTTTTTO...',
-        '...OPPPOPPO...',
-        '..OPPO..OPPO..',
-        '..OOO....OOO..',
-        '..OOO....OOO..',
-        '..............',
-      ],
-      [
-        '....OOOOOO....',
-        '...OZZZZZZO...',
-        '...OZEZZEZO...',
-        '...OZZZZZZO...',
-        '...OZDDDDZO...',
-        '..OCCCCCCCCO..',
-        '.OCCCCCCCCZZO.',
-        '.OCCCCCCZZZZO.',
-        '.OZOTTTTTTTCO.',
-        '..OOTTTTTTTO..',
-        '...OTTTTTTO...',
-        '...OPPPOPPO...',
-        '..OPPO..OPPO..',
-        '.OOO......OOO.',
-        '.OOO......OOO.',
-        '..............',
-        '..............',
-      ],
-      [
-        '..............',
-        '....OOOOOO....',
-        '...OZZZZZZO...',
-        '...OZEZZEZO...',
-        '...OZZZZZZO...',
-        '...OZDDDDZO...',
-        '..OCCCCCCCCO..',
-        '.OCZZZZCCCCCO.',
-        '.OZZCCCCCCCCO.',
-        '..OOTTTTTTTO..',
-        '...OTTTTTTO...',
-        '...OPPPOPPO...',
-        '...OPPPOPPO...',
-        '...OPPOOPPO...',
-        '..OO..OO..OO..',
-        '..OOO....OOO..',
-        '..............',
-      ],
-    ],
-    runner: [
-      [
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        '.ORRRRRRRO...',
-        'ORROCCCCCCO..',
-        'OR.OZZZZCCCO.',
-        '...OZZCCCCO..',
-        '...OCCCCCCO..',
-        '...OPPPOPPO..',
-        '..OPPO..OPPO.',
-        '..OPO....OPO.',
-        '.OOO......OOO',
-        '.............',
-      ],
-      [
-        '.............',
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        'ORRRRRRRRO...',
-        '.OR.OCCCCCC..',
-        '...OZZZZCCCO.',
-        '...OZZCCCCO..',
-        '...OCCCCCCO..',
-        '...OPPPOPPO..',
-        '...OPPOOPPO..',
-        '..OOO....OOO.',
-        '.............',
-      ],
-      [
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        '.ORRRRRRRO...',
-        'ORROCCCCCCO..',
-        '.O.OCCCCZZZO.',
-        '...OCCCCCCCO.',
-        '...OPPPOPPO..',
-        '..OPPO..OPPO.',
-        '.OO......OOO.',
-        '.OO......OOO.',
-        '.............',
-        '.............',
-      ],
-      [
-        '.............',
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        '.ORRRRRRRO...',
-        'ORROCCCCCCO..',
-        'OR.OZZZZCCCO.',
-        '...OCCCCCCO..',
-        '...OPPPOPPO..',
-        '...OPPOOPPO..',
-        '..OOO....OOO.',
-        '.............',
-        '.............',
-      ],
-    ],
-    snowman: [
-      [
-        '....OBBBBBO....',
-        '....ODDDDDO....',
-        '....OOOOOOO....',
-        '...OWWWWWWWWO..',
-        '...OWWEWWEWWO..',
-        '..OWWWNNNWWWWO.',
-        '...OWOOOOOWWO..',
-        '..OIIIIIIIIIIO.',
-        '.OTWWWWWWWWWWTO',
-        'OT.OWWWWWWWWO.T',
-        '...OWWWIWWWWO..',
-        '..OIIIIIIIIIIO.',
-        '..OWWWWWWWWWWO.',
-        '..OWWWWWWWWWWO.',
-        '..OIIIIIIIIIIO.',
-        '...OOOOOOOOOO..',
-      ],
-      [
-        '...............',
-        '....OBBBBBO....',
-        '....ODDDDDO....',
-        '....OOOOOOO....',
-        '...OWWWWWWWWO..',
-        '...OWWEWWEWWO..',
-        '..OWWWNNNWWWWO.',
-        '...OWOOOOOWWO..',
-        '..OIIIIIIIIIIO.',
-        '.OTWWWWWWWWWWTO',
-        '..TOWWWWWWWWOT.',
-        '...OWWWIWWWWO..',
-        '..OIIIIIIIIIIO.',
-        '..OWWWWWWWWWWO.',
-        '..OIIIIIIIIIIO.',
-        '...OOOOOOOOOO..',
-      ],
-      [
-        '....OBBBBBO....',
-        '....ODDDDDO....',
-        '....OOOOOOO....',
-        '...OWWWWWWWWO..',
-        '...OWWEWWEWWO..',
-        '..OWWWNNNWWWWO.',
-        '...OWOOOOOWWO..',
-        '..OIIIIIIIIIIO.',
-        '..TOWWWWWWWWOT.',
-        '.OT.OWWWWWWO.TO',
-        '...OWWWIWWWWO..',
-        '..OIIIIIIIIIIO.',
-        '..OWWWWWWWWWWO.',
-        '..OWWWWWWWWWWO.',
-        '..OIIIIIIIIIIO.',
-        '...OOOOOOOOOO..',
-      ],
-      [
-        '...............',
-        '.....OBBBBBO...',
-        '.....ODDDDDO...',
-        '....OOOOOOOO...',
-        '...OWWWWWWWWO..',
-        '...OWWEWWEWWO..',
-        '..OWWWNNNWWWWO.',
-        '...OWOOOOOWWO..',
-        '..OIIIIIIIIIIO.',
-        '.OTWWWWWWWWWWTO',
-        'OT.OWWWWWWWWO.T',
-        '...OWWWIWWWWO..',
-        '..OIIIIIIIIIIO.',
-        '..OWWWWWWWWWWO.',
-        '..OIIIIIIIIIIO.',
-        '...OOOOOOOOOO..',
-      ],
-    ],
-    brute: [
-      [
-        '.....OOOOOOOO.....',
-        '....OZZZZZZZZO....',
-        '...OZZEEZZEEZZO...',
-        '...OZZZZZZZZZZO...',
-        '..OIIIIIIIIIIIIO..',
-        '.OIIBBBBBBBBBBIIO.',
-        'OIIBBBBBBBBBBBBIIO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        '.OOOBBBBBBBBBBOOO.',
-        '...OBBBBBBBBBBO...',
-        '...OSSSSOOSSSSO...',
-        '...OSSSSOOSSSSO...',
-        '...OSSSSOOSSSSO...',
-        '..OSSSSO..OSSSSO..',
-        '..OOOOO....OOOOO..',
-      ],
-      [
-        '..................',
-        '.....OOOOOOOO.....',
-        '....OZZZZZZZZO....',
-        '...OZZEEZZEEZZO...',
-        '...OZZZZZZZZZZO...',
-        '..OIIIIIIIIIIIIO..',
-        '.OIIBBBBBBBBBBIIO.',
-        'OIIBBBBBBBBBBBBIIO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        '.OOOBBBBBBBBBBOOO.',
-        '...OBBBBBBBBBBO...',
-        '..OSSSSO..OSSSSO..',
-        '..OSSSSO..OSSSSO..',
-        '.OOOOOO....OOOOOO.',
-        '..................',
-      ],
-      [
-        '.....OOOOOOOO.....',
-        '....OZZZZZZZZO....',
-        '...OZZEEZZEEZZO...',
-        '...OZZZZZZZZZZO...',
-        '..OIIIIIIIIIIIIO..',
-        '.OIIBBBBBBBBBBIIO.',
-        'OIIBBBBBBBBBBBBIIO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        '.OOOBBBBBBBBBBOOO.',
-        '...OBBBBBBBBBBO...',
-        '..OSSSSO..OSSSSO..',
-        '.OSSSSO....OSSSSO.',
-        '.OOOOO......OOOOO.',
-        '..................',
-        '..................',
-      ],
-      [
-        '..................',
-        '.....OOOOOOOO.....',
-        '....OZZZZZZZZO....',
-        '...OZZEEZZEEZZO...',
-        '...OZZZZZZZZZZO...',
-        '..OIIIIIIIIIIIIO..',
-        '.OIIBBBBBBBBBBIIO.',
-        'OIIBBBBBBBBBBBBIIO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        'OZZBDDDDDDDDDDBZZO',
-        '.OOOBBBBBBBBBBOOO.',
-        '...OBBBBBBBBBBO...',
-        '...OSSSSOOSSSSO...',
-        '..OSSSSO..OSSSSO..',
-        '..OOOOO....OOOOO..',
-        '..................',
-      ],
-    ],
-    jumper: [
-      [
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        '..OAWWWWAO...',
-        '.OAAAWWAAAO..',
-        '.OZZAAAAZZO..',
-        '..OAAAAAAO...',
-        '..OPPWWPPO...',
-        '..OPPOOPPO...',
-        '.OPO....OPO..',
-        '.OOO....OOO..',
-        '.............',
-      ],
-      [
-        '.............',
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        '..OAWWWWAO...',
-        '.OAAAWWAAAO..',
-        '.OZZAAAAZZO..',
-        '..OAAAAAAO...',
-        '.OPPW..WPPO..',
-        'OOO......OOO.',
-        '.............',
-        '.............',
-      ],
-      [
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        '..OAWWWWAO...',
-        '.OAAAWWAAAO..',
-        '.OAAAAAAZZO..',
-        '..OAAAAAAO...',
-        '..OPPWWPPO...',
-        '..OPPOOPPO...',
-        '..OO....OO...',
-        '.............',
-        '.............',
-      ],
-      [
-        '.............',
-        '...OOOOOO....',
-        '..OZZZZZZO...',
-        '..OZEZZEZO...',
-        '..OZZZZZZO...',
-        '..OAWWWWAO...',
-        '.OAAAWWAAAO..',
-        '.OZZAAAAZZO..',
-        '..OAAAAAAO...',
-        '..OPPWWPPO...',
-        '..OPPOOPPO...',
-        '..OOO..OOO...',
-        '.............',
-      ],
-    ],
-    spitter: [
-      [
-        '...OOOOOO.....',
-        '..OZZZZZZO....',
-        '..OZEZZEEO....',
-        '..OZZGGGZO....',
-        '..OYYYYYYYO...',
-        '.OYYCCCCCCYO..',
-        '.OZZCCCCCCZO..',
-        '..OCCCCCCCO...',
-        '..OCCCCCCCO...',
-        '...OPPPOPPO...',
-        '...OPPOOPPO...',
-        '..OOO....OOO..',
-        '..OOO....OOO..',
-        '..............',
-      ],
-      [
-        '..............',
-        '...OOOOOO.....',
-        '..OZZZZZZO....',
-        '..OZEZZEEO....',
-        '..OZZGGGGZO...',
-        '..OYYYYYYYO...',
-        '.OYYCCCCCCYO..',
-        '.OZZCCCCCCZO..',
-        '..OCCCCCCCO...',
-        '..OCCCCCCCO...',
-        '...OPPPOPPO...',
-        '..OPPO..OPPO..',
-        '..OOO....OOO..',
-        '..............',
-      ],
-      [
-        '...OOOOOO.....',
-        '..OZZZZZZO....',
-        '..OZEZZEEO....',
-        '..OZZGGGZO....',
-        '..OYYYYYYYO...',
-        '.OYYCCCCCCYO..',
-        '..OCCCCCCCCZZO',
-        '..OCCCCCCCO...',
-        '..OCCCCCCCO...',
-        '...OPPPOPPO...',
-        '...OPPOOPPO...',
-        '..OOO....OOO..',
-        '..............',
-        '..............',
-      ],
-      [
-        '..............',
-        '...OOOOOO.....',
-        '..OZZZZZZO....',
-        '..OZEZZEEO....',
-        '..OZZGGGZO....',
-        '..OYYYYYYYO...',
-        '.OYYCCCCCCYO..',
-        '.OZZCCCCCCZO..',
-        '..OCCCCCCCO...',
-        '...OPPPOPPO...',
-        '..OPPO..OPPO..',
-        '.OOO......OOO.',
-        '..............',
-        '..............',
-      ],
-    ],
-    car_zombie: [
-      [
-        '.......WWWWWWWWWWWWWW.........',
-        '......OBBBBBBBBBBBBBBO........',
-        '.....OBBGGGGOGGGGGBBBBO.......',
-        '....OBBGGGGGOZZZEGGBBBBOO.....',
-        '....OBGGGGGGOGZZZGGOBBBWWWO...',
-        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
-        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
-        'OBBBBBBBBBBBBBBBBBBBBBBBBBBLLO',
-        'ORRRRRBBBBBBBBBBBBBBBBBBBRRRRO',
-        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
-        'O..OKKKKO............OKKKKO..O',
-        '...OKHHKO............OKHHKO...',
-        '...OKHHKO............OKHHKO...',
-        '....OOOO..............OOOO....',
-      ],
-      [
-        '.......WWWWWWWWWWWWWW.........',
-        '......OBBBBBBBBBBBBBBO........',
-        '.....OBBGGGGOGGGGGBBBBO.......',
-        '....OBBGGGGGOZZZEGGBBBBOO.....',
-        '....OBGGGGGGOGZZZGGOBBBWWWO...',
-        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
-        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
-        'OBBBBBBBBBBBBBBBBBBBBBBBBBBLLO',
-        'ORRRRRBBBBBBBBBBBBBBBBBBBRRRRO',
-        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
-        'O..OKKKKO............OKKKKO..O',
-        '...OKHKKO............OKHKKO...',
-        '...OKKKHO............OKKKHO...',
-        '....OOOO..............OOOO....',
-      ],
-      [
-        '.......WWWWWWWWWWWWWW.........',
-        '......OBBBBBBBBBBBBBBO........',
-        '.....OBBGGGGOGGGGGBBBBO.......',
-        '....OBBGGGGGOZZZEGGBBBBOO.....',
-        '....OBGGGGGGOGZZZGGOBBBWWWO...',
-        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
-        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
-        'ORRRRBBBBBBBBBBBBBBBBBBBBBLLLO',
-        'ORRRRRBBBBBBBBBBBBBBBBBBBRRRRO',
-        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
-        'O..OKKKKO............OKKKKO..O',
-        '...OKKKHO............OKKKHO...',
-        '...OKHKKO............OKHKKO...',
-        '....OOOO..............OOOO....',
-      ],
-      [
-        '.......WWWWWWWWWWWWWW.........',
-        '......OBBBBBBBBBBBBBBO........',
-        '.....OBBGGGGOGGGGGBBBBO.......',
-        '....OBBGGGGGOZZZEGGBBBBOO.....',
-        '....OBGGGGGGOGZZZGGOBBBWWWO...',
-        '.OOOBBBBBBBBBBBBBBBBBBBBBBBBO.',
-        'OBBRRRRRRRRRRRRRRRRRRRRRRRRLLO',
-        'OBBBBBBBBBBBBBBBBBBBBBBBBBBLLO',
-        'OBBBBBRRRRRRRRRRRRRRRRRBBBBRRO',
-        'OMMMBBBBBBBBBBBBBBBBBBBBBBMMMO',
-        'O..OKKKKO............OKKKKO..O',
-        '...OKKKHO............OKKKHO...',
-        '...OKHHKO............OKHHKO...',
-        '....OOOO..............OOOO....',
-      ],
-    ],
-    boss: [
-      [
-        '.......OOOOOOOOOO......LLL',
-        '......OZZZZZZZZZZO.....LCL',
-        '.....OZZEEZZZZEEZZO....OCO',
-        '.....OZZZZZZZZZZZZO....OCO',
-        '....OOZZZZDDDDZZZZOO...OCO',
-        '...OIIIIFFFFFFFFIIIIO..OCO',
-        '..OIIBBBBBBBBBBBBBBIIO.OCO',
-        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
-        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
-        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
-        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
-        'OZZBFFFFFFFFFFFFFFFFBZZO..',
-        '.OOBBBBBBBBBBBBBBBBBBBO...',
-        '..OFFFFFFFFFFFFFFFFFFO....',
-        '...OBBBBBBBBBBBBBBBBO.....',
-        '...OPPPPPPOOOOPPPPPPO.....',
-        '...OPPPPPPO..OPPPPPPO.....',
-        '...OPPPPPPO..OPPPPPPO.....',
-        '..OOKKKKKKO..OKKKKKKOO....',
-        '..OOOOOOOO....OOOOOOOO....',
-      ],
-      [
-        '.......................LLL',
-        '.......OOOOOOOOOO......LCL',
-        '......OZZZZZZZZZZO.....OCO',
-        '.....OZZEEZZZZEEZZO....OCO',
-        '.....OZZZZZZZZZZZZO....OCO',
-        '....OOZZZZDDDDZZZZOO...OCO',
-        '...OIIIIFFFFFFFFIIIIO..OCO',
-        '..OIIBBBBBBBBBBBBBBIIO.OCO',
-        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
-        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
-        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
-        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
-        '.OOBBBBBBBBBBBBBBBBBBBO...',
-        '..OFFFFFFFFFFFFFFFFFFO....',
-        '...OBBBBBBBBBBBBBBBBO.....',
-        '..OPPPPPPO....OPPPPPPO....',
-        '..OPPPPPPO....OPPPPPPO....',
-        '.OOKKKKKKO....OKKKKKKOO...',
-        '.OOOOOOOO......OOOOOOOO...',
-        '..........................',
-      ],
-      [
-        '.......OOOOOOOOOO......LLL',
-        '......OZZZZZZZZZZO.....LCL',
-        '.....OZZEEZZZZEEZZO....OCO',
-        '.....OZZZZZZZZZZZZO....OCO',
-        '....OOZZZZDDDDZZZZOO...OCO',
-        '...OIIIIFFFFFFFFIIIIO..OCO',
-        '..OIIBBBBBBBBBBBBBBIIO.OCO',
-        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
-        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
-        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
-        'OZZBFFFFFBBBBBBFFFFFBZZO..',
-        'OZZBFFFFFFFFFFFFFFFFBZZO..',
-        '.OOBBBBBBBBBBBBBBBBBBBO...',
-        '..OFFFFFFFFFFFFFFFFFFO....',
-        '...OBBBBBBBBBBBBBBBBO.....',
-        '...OPPPPPPOOOOPPPPPPO.....',
-        '...OPPPPPPO..OPPPPPPO.....',
-        '..OOKKKKKKO..OKKKKKKOO....',
-        '..OOOOOOOO....OOOOOOOO....',
-        '..........................',
-      ],
-      [
-        '.......................LLL',
-        '.......OOOOOOOOOO......LCL',
-        '......OZZZZZZZZZZO.....OCO',
-        '.....OZZEEZZZZEEZZO....OCO',
-        '.....OZZZZZZZZZZZZO....OCO',
-        '....OOZZZZDDDDZZZZOO...OCO',
-        '...OIIIIFFFFFFFFIIIIO..OCO',
-        '..OIIBBBBBBBBBBBBBBIIO.OCO',
-        '.OIIBBFFFFFFFFFFFFBBIIOOCO',
-        '.OZBFFFFFFFFFFFFFFFFBZZOCO',
-        'OZZBFFFFFBBBBBBFFFFFBZZOCO',
-        '.OOBBBBBBBBBBBBBBBBBBBO...',
-        '..OFFFFFFFFFFFFFFFFFFO....',
-        '...OBBBBBBBBBBBBBBBBO.....',
-        '...OPPPPPPOOOOPPPPPPO.....',
-        '..OPPPPPPO....OPPPPPPO....',
-        '..OPPPPPPO....OPPPPPPO....',
-        '.OOKKKKKKO....OKKKKKKOO...',
-        '..........................',
-        '..........................',
-      ],
-    ],
-  };
-
-  /* --- 7 Bonus Item Sprites (11x11) --- */
-  const BONUS_PALETTE = {
-    O: '#14161a',
-    W: '#ffffff',
-    R: '#e63946',
-    T: '#8d4a22',
-    G: '#ffd166',
-    Y: '#f4a261',
-    B: '#4cc9f0',
-    I: '#b8f2ff',
-    D: '#2a9d8f',
-  };
-
-  const BONUS_GRIDS = {
-    tea: [
-      '...W...W...',
-      '..W...W....',
-      '.OOOOOOOO..',
-      '.OTTTTTTOO.',
-      '.OWWWWWWOOW',
-      '.OWRRRROOOW',
-      '.OWWWWWWOOW',
-      '.OWRRRROOO.',
-      '.OWWWWWWO..',
-      '..OOOOOO...',
-      '...........',
-    ],
-    rapid: [
-      '..OOOOOOO..',
-      '.OGGGGGGGGO',
-      'OGWWWGWWWGO',
-      'OGWGWGWGWGO',
-      'OGGGWGGGGGO',
-      'OGYYYYYYYGO',
-      'OGYYYYYYYGO',
-      '.OGGGGGGGGO',
-      '..OOOOOOO..',
-      '...........',
-      '...........',
-    ],
-    shield: [
-      '...OOOOO...',
-      '..ORRRRRO..',
-      '.ORGGGGGRO.',
-      '.ORRRRRRRO.',
-      '..OORRRROO.',
-      '...ORRRRO..',
-      '..ORROORRO.',
-      '.ORGROORGRO',
-      '.ORRROORRRO',
-      '..OOO..OOO.',
-      '...........',
-    ],
-    freeze: [
-      '....OOO....',
-      '...OIIIO...',
-      '..OBBBBBO..',
-      '.OBWWBWWBO.',
-      '.OBBWWWBBBO',
-      '.OBWWBWWBO.',
-      '.OBBBBBBBO.',
-      '..OBBBBBO..',
-      '...OIIIO...',
-      '....OOO....',
-      '...........',
-    ],
-    bagel: [
-      '...OOOOO...',
-      '.OOYYYYYOO.',
-      'OYYWWYYWYYO',
-      'OYYOOOOOYYO',
-      'OYOO...OOYO',
-      'OYOO...OOYO',
-      'OYYOOOOOYYO',
-      'OYYTTTTTYYO',
-      '.OOTTTTTOO.',
-      '...OOOOO...',
-      '...........',
-    ],
-    milk: [
-      '...OOOOO...',
-      '..OIIIIIO..',
-      '..OWWWWWWO.',
-      '.OWWWWWWWO.',
-      '.OWBBBBWWO.',
-      '.OWBWWBWWO.',
-      '.OWBWWBWWO.',
-      '.OWWWWWWWO.',
-      '.OBBBBBBBO.',
-      '.OOOOOOOOO.',
-      '...........',
-    ],
-    turkey: [
-      'OOOOOOOOOOO',
-      'OGGGGGGGGGO',
-      'OGGGRRRGGGO',
-      'OGGGRWRGGGO',
-      'OYGGGGGGGGO',
-      'OYGGWBBWGGO',
-      'OYGGGGGGGGO',
-      'OGGRYYYYRGO',
-      'OGGGGGGGGGO',
-      'OOOOOOOOOOO',
-      '...........',
-    ],
-  };
-
-  const FATHER_SPEECH_OUT = [
-    'ПОГНАЛИ ЗА БУЛКАМИ!',
-    'СЫНЧЕЗ, ПРИКРЫВАЙ!',
-    'СРАЩО!',
-    'ПШЕНИЦА!',
-    'МАЙВЕЙ!',
-  ];
-
-  const FATHER_SPEECH_RETURN = [
-    'НА БАААЗУ!',
-    'ОПА, ХЛЕБУШЕК!',
-    'СЫНЧЕЗ, ПРИКРЫВАЙ!',
-    'ПШЕНИЦА!',
-    'МАЙВЕЙ!',
-  ];
-
-  const FATHER_SPEECH_HURT = [
-    'УКУСИЛИ ЗА ЯЙЦО!',
-    'СРАЩО!',
-    'Я ПОМОЙМУ УСРАЛСЯ!',
-  ];
-
-  const createSnowflakes = (rng = Math.random) =>
-    Array.from({ length: 58 }, (_, i) => ({
-      x: rng() * VIEW_W,
-      y: HUD_H + rng() * (VIEW_H - HUD_H),
-      size: i % 5 === 0 ? 2 : 1,
-      speedY: 16 + rng() * 26,
-      speedX: -8 - rng() * 14,
-    }));
-
-  const createStreetProps = () => {
-    const props = [];
-    for (let x = 210; x < BAKERY_X - 110; x += 220) {
-      props.push({ kind: 'lamp', x, y: LANE_TOP - 2 });
-      props.push({ kind: 'tree', x: x + 95, y: LANE_TOP - 4 });
-      if (Math.round((x - 210) / 220) % 2 === 1) {
-        props.push({ kind: 'bench', x: x + 46, y: LANE_TOP + 3 });
-      }
-    }
-    props.push({ kind: 'sign_bakery', x: HOME_X + 120, y: LANE_TOP + 4 });
-    props.push({ kind: 'sign_half', x: (HOME_X + BAKERY_X) / 2, y: LANE_TOP + 4 });
-    return props;
-  };
-
-  const createInitialBonuses = () => [
-    { kind: 'milk', x: 520, y: LANE_TOP + 52, bob: 0.4, ttl: 999 },
-    { kind: 'tea', x: 920, y: LANE_TOP + 40, bob: 1.0, ttl: 999 },
-    { kind: 'turkey', x: 1380, y: LANE_TOP + 62, bob: 1.6, ttl: 999 },
-    { kind: 'shield', x: 1890, y: LANE_TOP + 38, bob: 2.3, ttl: 999 },
-  ];
-
-  const createState = ({ level = 1, score = 0, kills = 0, rng = Math.random } = {}) => {
-    const lvl = Math.max(1, Math.floor(Number(level) || 1));
     return {
-      status: 'ready', /* 'ready' | 'playing' | 'paused' | 'won' | 'gameover' */
-      phase: 'to_bakery', /* 'to_bakery' | 'at_bakery' | 'return_home' */
-      level: lvl,
-      selectedLevel: Math.min(3, lvl),
-      score,
-      kills,
-      hasBread: false,
-      bossSpawned: false,
-      bakeryTimer: 0,
-      combo: 1,
-      comboTimer: 0,
-      elapsed: 0,
-      camX: 0,
-      father: {
-        x: HOME_X,
-        y: FATHER_LANE_Y,
-        hp: FATHER_MAX_HP,
-        maxHp: FATHER_MAX_HP,
-        hurtTimer: 0,
-        shieldHits: 0,
-        shieldTimer: 0,
-        karateCooldown: 0.6,
-        karateTimer: 0,
-        karateDir: 1,
-        fartCharge: 0,
-        fartAnimTimer: 0,
-        headpatCooldown: 2.0,
-        headpatTimer: 0,
-        facing: 1,
-        anim: 0,
-        speech: lvl > 1 ? `УР.${lvl}: ПОГНАЛИ ЗА БУЛКАМИ!` : 'ПОГНАЛИ ЗА БУЛКАМИ!',
-        speechTimer: 3.4,
-        breathTimer: 0.6,
-      },
-      son: {
-        x: HOME_X + 28,
-        y: FATHER_LANE_Y + 14,
-        facing: 1,
-        aimAngle: 0,
-        ammo: AK_MAG_SIZE,
-        reloadTimer: 0,
-        fireCooldown: 0,
-        recoilTimer: 0,
-        rapidTimer: 0,
-        milkTimer: 0,
-        insaneTimer: 0,
-        rocketTimer: 0,
-        muzzleTimer: 0,
-        staggerTimer: 0,
-        nearFather: true,
-        anim: 0,
-      },
-      zombies: [],
-      corpses: [],
-      bullets: [],
-      enemyProjectiles: [],
-      explosions: [],
-      fartClouds: [],
-      tireTracks: [],
-      bonuses: createInitialBonuses(),
-      particles: [],
-      shells: [],
-      footprints: [],
-      popups: [],
-      snowflakes: createSnowflakes(rng),
-      props: createStreetProps(),
-      spawnTimer: 1.5,
-      shakeTimer: 0,
-      bannerText: '',
-      bannerTimer: 0,
-      chompTimer: 0,
-      victorySummary: null,
-      events: [],
+      level, route: routes[level - 1], phase: 'street', time: 0, phaseTime: 0, clock: 0,
+      hero: { x: 162, y: STREET, dir: 1, vx: 0, vy: 0, grounded: true, grace: 6, buffer: 0,
+        dash: 0, rest: 0, dive: false, cooldown: 0, angle: 0, gear: 0, power: 0, firing: 0, flash: 0 },
+      dad: { x: 64, y: STREET, dir: 1, moving: false, kick: 0, text: 'ПОГНАЛИ ЗА БУЛКАМИ!', chat: 106 },
+      camera: 0, block: 0, wave: 0, waveTime: 0, hp: 100, plates: 3, forged: 0, hurt: 0,
+      score, checkpoint: { phase: 'street', score }, kills: 0, combo: 0, comboTime: 0, bestCombo: 0, charge: 35,
+      rescued: 0, carrying: null, stars: 0, goals, platforms, items, barrels,
+      foes: [foe('walker', 534), foe('runner', 697)], shots: [], hazards: [],
+      effects: [], debris: [], events: [], pending: {}, shake: 0, stop: 0,
+      banner: '', bannerTime: 0, seed: 1217 + level,
     };
   };
 
-  const startNextTrip = (state, rng = Math.random) => {
-    const nextLvl = (state.level || 1) + 1;
-    const cfg = getLevelConfig(nextLvl);
-    const next = createState({
-      level: nextLvl,
-      score: state.score || 0,
-      kills: state.kills || 0,
-      rng,
-    });
-    next.status = 'playing';
-    next.bannerText = `УРОВЕНЬ ${nextLvl}: ${cfg.title}!`;
-    next.bannerTimer = 2.8;
-    return next;
+  // The simulation never samples the renderer's clock or random state.
+  const random = s => (s.seed = s.seed * 16807 % 2147483647) / 2147483647;
+  const pick = (s, list) => list[Math.floor(random(s) * list.length)];
+  const talk = (s, text) => {
+    s.dad.text = text;
+    s.dad.chat = 82;
   };
-
-  const reloadWeapon = state => {
-    if (state.status !== 'playing') return false;
-    if (state.son.reloadTimer > 0 || state.son.ammo >= AK_MAG_SIZE) return false;
-    const baseReload = state.son.nearFather ? AK_CLOSE_RELOAD_TIME : AK_RELOAD_TIME;
-    state.son.reloadTimer = state.son.milkTimer > 0 ? baseReload * 0.55 : baseReload;
-    state.particles.push({
-      x: state.son.x,
-      y: state.son.y - 6,
-      vx: -state.son.facing * 18,
-      vy: -24,
-      color: '#2b303a',
-      size: 2,
-      life: 0.45,
-    });
-    return true;
+  const announce = (s, text) => {
+    s.banner = text;
+    s.bannerTime = 87;
+    s.events.push({ text });
   };
-
-  const spawnShell = (state, aimAngle) => {
-    const ejectAngle = aimAngle - Math.PI * 0.65;
-    state.shells.push({
-      x: state.son.x + Math.cos(aimAngle) * 4,
-      y: state.son.y - 6,
-      vx: Math.cos(ejectAngle) * 34,
-      vy: -38 + Math.sin(ejectAngle) * 14,
-      life: 0.45,
-    });
-    if (state.shells.length > 28) state.shells.shift();
+  const fx = (s, name, x, y, life, dir = 1, size = 1) => {
+    const effect = { name, x, y, life, dir, size, age: 0 };
+    s.effects.push(effect);
+    return effect;
   };
-
-  const fireWeapon = (state, aimAngle) => {
-    if (state.status !== 'playing') return false;
-    const { son } = state;
-    if (son.fireCooldown > 0) return false;
-
-    const angle = Number.isFinite(aimAngle) ? aimAngle : son.aimAngle;
-    son.aimAngle = angle;
-    son.facing = Math.cos(angle) >= 0 ? 1 : -1;
-
-    const milk = son.milkTimer > 0;
-    const muzzleDist = 11;
-    const ox = son.x + Math.cos(angle) * muzzleDist;
-    const oy = son.y - 6 + Math.sin(angle) * muzzleDist;
-
-    if (son.rocketTimer > 0) {
-      state.bullets.push({
-        x: ox,
-        y: oy,
-        vx: Math.cos(angle) * ROCKET_SPEED,
-        vy: Math.sin(angle) * ROCKET_SPEED,
-        damage: ROCKET_DAMAGE,
-        isRocket: true,
-        life: 1.5,
-      });
-      son.muzzleTimer = 0.09;
-      son.recoilTimer = 0.14;
-      son.fireCooldown = milk ? ROCKET_FIRE_COOLDOWN * 0.72 : ROCKET_FIRE_COOLDOWN;
-      state.events.push('rocket_launch');
-      return true;
-    }
-
-    if (son.reloadTimer > 0) return false;
-
-    const insane = son.insaneTimer > 0;
-    const rapid = son.rapidTimer > 0;
-    if (!rapid && !insane && son.ammo <= 0) {
-      reloadWeapon(state);
-      return false;
-    }
-
-    const offsets = insane ? [-0.24, -0.12, 0, 0.12, 0.24] : rapid ? [-0.14, 0, 0.14] : [0];
-    const speed = (milk ? MILK_BULLET_SPEED : BULLET_SPEED) + (insane ? 50 : 0);
-    const damage = insane ? TURKEY_BULLET_DAMAGE : BULLET_DAMAGE;
-
-    for (const off of offsets) {
-      const shotAngle = angle + off;
-      state.bullets.push({
-        x: ox,
-        y: oy,
-        vx: Math.cos(shotAngle) * speed,
-        vy: Math.sin(shotAngle) * speed,
-        damage,
-        isInsane: insane,
-        isRocket: false,
-        life: 1.25,
-      });
-    }
-
-    son.muzzleTimer = 0.06;
-    son.recoilTimer = 0.07;
-    if (insane && milk) {
-      son.fireCooldown = 0.045;
-    } else if (insane) {
-      son.fireCooldown = TURKEY_FIRE_COOLDOWN;
-    } else if (milk) {
-      son.fireCooldown = MILK_FIRE_COOLDOWN;
-    } else if (rapid) {
-      son.fireCooldown = 0.085;
-    } else {
-      son.fireCooldown = AK_FIRE_COOLDOWN;
-    }
-
-    if (!rapid && !insane) {
-      son.ammo -= 1;
-      if (son.ammo <= 0) {
-        reloadWeapon(state);
-      }
-    }
-
-    spawnShell(state, angle);
-    state.events.push('shot');
-    return true;
+  const points = (s, text, target = s.hero) => {
+    const height = target === s.hero ? 132 : target.h + 30;
+    fx(s, 'points', target.x, target.y - height, 44).text = text;
   };
-
-  const addPopup = (state, x, y, text, color) => {
-    state.popups.push({ x, y, text, color, life: 1.1 });
-    if (state.popups.length > 16) state.popups.shift();
+  const chip = (s, part, x, y, vx, vy, floor, life, variant = 0) => {
+    s.debris.push({ part, variant, x, y, vx, vy, floor, spin: random(s) - 0.5, angle: 0, life, bounced: false });
   };
-
-  const addSnowBurst = (state, x, y, color, count = 6, rng = Math.random, noGravity = false) => {
-    const palette = Array.isArray(color) ? color : null;
-    for (let i = 0; i < count; i += 1) {
-      const a = rng() * Math.PI * 2;
-      const spd = 22 + rng() * 48;
-      state.particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * spd,
-        vy: noGravity ? -18 - rng() * 18 : Math.sin(a) * spd - 14,
-        color: palette ? palette[Math.floor(rng() * palette.length)] : color,
-        size: i % 2 === 0 ? 2 : 1,
-        noGravity,
-        life: 0.32 + rng() * 0.28,
-      });
-    }
-    if (state.particles.length > 100) {
-      state.particles.splice(0, state.particles.length - 100);
+  const burst = (s, x, y, kind, n) => {
+    for (let i = 0; i < n; i++) {
+      chip(s, kind + i % 3, x, y, (random(s) - .5) * 15, -3 - random(s) * 10, STREET, 25 + i * 2);
     }
   };
-
-  const BLOOD_COLORS = ['#780000', '#a4161a', '#dc143c', '#ff2a2a'];
-
-  const addBloodBurst = (state, x, y, count = 10, rng = Math.random) => {
-    addSnowBurst(state, x, y, BLOOD_COLORS, count, rng);
+  const explode = (s, x, y, scale = 1) => {
+    fx(s, 'blast', x, y, 39, pick(s, [1, -1]), scale);
+    burst(s, x, y, 12, 9);
+    s.shake = Math.max(s.shake, 8);
+    s.events.push('boom');
   };
-
-  const killZombie = (state, z, rng = Math.random) => {
-    state.kills += 1;
-    state.comboTimer = COMBO_WINDOW;
-    const pts = (z.score || 100) * state.combo;
-    state.score += pts;
-    const tag = z.kind === 'boss' ? `БОСС +${pts}` : z.kind === 'car_zombie' ? `ТАЧКА +${pts}` : `+${pts}`;
-    addPopup(state, z.x, z.y - 20, tag, z.kind === 'boss' || state.combo > 1 ? '#ffd84d' : '#ffffff');
-    state.combo = Math.min(5, state.combo + 1);
-    state.father.fartCharge = clamp(state.father.fartCharge + (z.kind === 'boss' ? 25 : 5), 0, FATHER_FART_MAX_CHARGE);
-
-    addBloodBurst(state, z.x, z.y - 8, z.kind === 'boss' ? 24 : 12, rng);
-    if (z.kind === 'snowman') {
-      addSnowBurst(state, z.x, z.y - 10, '#e8f6ff', 7, rng);
-    }
-    if (z.kind === 'car_zombie') {
-      state.explosions.push({ x: z.x, y: z.y - 8, radius: 34, life: 0.34, maxLife: 0.34 });
-      addSnowBurst(state, z.x, z.y - 8, '#ff6d00', 12, rng);
-      state.events.push('car_boom');
-    }
-
-    const splatters = [];
-    const splatterCount = z.kind === 'boss' ? 12 : 6;
-    for (let i = 0; i < splatterCount; i += 1) {
-      splatters.push({
-        dx: (rng() - 0.5) * (z.kind === 'boss' ? 32 : 20),
-        dy: (rng() - 0.5) * (z.kind === 'boss' ? 10 : 7),
-        s: rng() < 0.45 ? 2 : 1,
-      });
-    }
-    state.corpses.push({
-      kind: z.kind || 'walker',
-      x: z.x,
-      y: z.y,
-      facing: z.facing || -1,
-      poolW: z.kind === 'boss' ? 26 : z.kind === 'car_zombie' ? 28 : z.kind === 'brute' ? 18 : 13,
-      poolH: z.kind === 'boss' ? 8 : z.kind === 'car_zombie' ? 7 : z.kind === 'brute' ? 6 : 4,
-      messy: Boolean(z.killedByExplosion || z.killedByFart),
-      splatters,
-    });
-    if (state.corpses.length > MAX_CORPSES) state.corpses.shift();
-
-    if (z.guaranteedDrop || rng() < 0.24) {
-      const dropKind = z.kind === 'boss' ? (rng() < 0.5 ? 'turkey' : 'tea') : pickBonusKind(rng);
-      state.bonuses.push({
-        kind: dropKind,
-        x: z.x,
-        y: clamp(z.y, LANE_TOP + 6, LANE_BOTTOM - 8),
-        bob: rng() * Math.PI * 2,
-        ttl: 16,
-      });
-    }
-    state.events.push('kill');
-  };
-
-  const detonateRocket = (state, rx, ry, rng = Math.random) => {
-    for (const z of state.zombies) {
-      if (z.hp <= 0) continue;
-      const dist = Math.hypot(z.x - rx, z.y - 10 - ry);
-      if (dist <= ROCKET_EXPLOSION_RADIUS) {
-        z.hp -= ROCKET_DAMAGE;
-        z.hitFlash = 0.16;
-        if (z.hp <= 0) z.killedByExplosion = true;
-        const pushDir = z.x >= rx ? 1 : -1;
-        z.x = clamp(z.x + pushDir * 36, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-      }
-    }
-    state.explosions.push({
-      x: rx,
-      y: ry,
-      radius: ROCKET_EXPLOSION_RADIUS,
-      life: 0.38,
-      maxLife: 0.38,
-    });
-    addSnowBurst(state, rx, ry, '#ff6d00', 14, rng);
-    addSnowBurst(state, rx, ry, '#ffd166', 10, rng);
-    state.shakeTimer = Math.max(state.shakeTimer, 0.24);
-    state.events.push('rocket_boom');
-  };
-
-  const triggerKarate = (state, rng = Math.random) => {
-    if (state.status !== 'playing') return false;
-    const { father } = state;
-    if (father.karateCooldown > 0) return false;
-
-    const hits = [];
-    for (const z of state.zombies) {
-      if (z.hp <= 0) continue;
-      const dist = Math.hypot(z.x - father.x, z.y - father.y);
-      if (dist <= FATHER_KARATE_RANGE) {
-        hits.push({ z, dist });
-      }
-    }
-    if (!hits.length) return false;
-
-    hits.sort((a, b) => a.dist - b.dist);
-    const chosen = hits.slice(0, 2);
-    const primary = chosen[0].z;
-    father.karateDir = primary.x >= father.x ? 1 : -1;
-    father.facing = father.karateDir;
-
-    for (const { z } of chosen) {
-      const dx = z.x - father.x;
-      const pushDir = Math.abs(dx) > 0.5 ? (dx >= 0 ? 1 : -1) : father.karateDir;
-      z.hp -= FATHER_KARATE_DAMAGE;
-      z.hitFlash = 0.14;
-      z.x = clamp(z.x + pushDir * FATHER_KARATE_KNOCKBACK, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-      addBloodBurst(state, z.x, z.y - 10, 5, rng);
-    }
-
-    father.karateCooldown = FATHER_KARATE_COOLDOWN;
-    father.karateTimer = FATHER_KARATE_ANIM;
-    addSnowBurst(state, father.x + father.karateDir * 12, father.y - 9, '#ffd84d', 6, rng);
-    addPopup(state, father.x, father.y - 26, 'КИЯ!', '#ffd84d');
-    if (father.speechTimer <= 0.3) {
-      father.speech = rng() < 0.5 ? 'МАЙВЕЙ!' : 'СРАЩО!';
-      father.speechTimer = 1.8;
-    }
-    state.events.push('karate');
-    return true;
-  };
-
-  const triggerMegaFart = (state, rng = Math.random) => {
-    if (state.status !== 'playing') return false;
-    const { father } = state;
-    if (father.fartCharge < FATHER_FART_MAX_CHARGE) return false;
-
-    father.fartAnimTimer = FATHER_FART_ANIM;
-    let blasted = 0;
-
-    for (let zi = state.zombies.length - 1; zi >= 0; zi -= 1) {
-      const z = state.zombies[zi];
-      if (z.hp <= 0) continue;
-      const dist = Math.hypot(z.x - father.x, z.y - father.y);
-      if (dist <= FATHER_FART_RADIUS) {
-        if (z.kind === 'boss') {
-          z.hp = Math.max(0, z.hp - 140);
-          const pushDir = z.x >= father.x ? 1 : -1;
-          z.x = clamp(z.x + pushDir * 32, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-          z.freezeTimer = Math.max(z.freezeTimer, 1.2);
-          addPopup(state, z.x, z.y - 26, '-140 ПУК!', '#80ed99');
-          if (z.hp <= 0) {
-            z.killedByFart = true;
-            killZombie(state, z, rng);
-            state.zombies.splice(zi, 1);
-            blasted += 1;
-          }
-        } else {
-          z.hp = 0;
-          z.killedByFart = true;
-          killZombie(state, z, rng);
-          state.zombies.splice(zi, 1);
-          blasted += 1;
-        }
-      } else if (dist <= FATHER_FART_RADIUS + 42) {
-        const pushDir = z.x >= father.x ? 1 : -1;
-        z.x = clamp(z.x + pushDir * 30, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-        z.freezeTimer = Math.max(z.freezeTimer, 0.7);
-      }
-    }
-
-    father.fartCharge = 0;
-    father.speech = 'Я ПОМОЙМУ УСРАЛСЯ!';
-    father.speechTimer = 2.8;
-    state.shakeTimer = Math.max(state.shakeTimer, 0.35);
-
-    const backDir = -(father.facing || 1);
-    for (let i = 0; i < 16; i += 1) {
-      const biasAngle = i < 11
-        ? (backDir > 0 ? 0 : Math.PI) + (rng() - 0.5) * 1.5
-        : rng() * Math.PI * 2;
-      const spd = 34 + rng() * 76;
-      const cloudLife = 0.85 + rng() * 0.45;
-      state.fartClouds.push({
-        x: father.x + backDir * (8 + rng() * 14),
-        y: father.y - 6 + (rng() - 0.5) * 10,
-        vx: Math.cos(biasAngle) * spd,
-        vy: Math.sin(biasAngle) * (spd * 0.45) - (8 + rng() * 14),
-        r: 5 + rng() * 3.5,
-        maxR: 10 + rng() * 8,
-        life: cloudLife,
-        maxLife: cloudLife,
-        wobble: rng() * Math.PI * 2,
-        hasFly: i % 3 === 0,
-        hasBubble: i % 2 === 0,
-      });
-    }
-    if (state.fartClouds.length > 48) {
-      state.fartClouds.splice(0, state.fartClouds.length - 48);
-    }
-
-    addSnowBurst(state, father.x, father.y - 6, '#70e000', 12, rng, true);
-    addSnowBurst(state, father.x, father.y - 6, '#b5e48c', 8, rng, true);
-    addPopup(state, father.x - 16, father.y - 46, blasted > 0 ? `МЕГА-ПУК! Х${blasted}` : 'МЕГА-ПУК!', '#80ed99');
-    state.events.push('mega_fart');
-    return true;
-  };
-
-  const triggerHeadpat = (state, rng = Math.random, maxRadius = HEADPAT_KEY_RADIUS) => {
-    if (state.status !== 'playing') return false;
-    const { father, son } = state;
-    if (father.headpatCooldown > 0 || son.rocketTimer > 0) return false;
-    const dist = Math.hypot(son.x - father.x, son.y - father.y);
-    if (dist > maxRadius) return false;
-
-    son.rocketTimer = ROCKET_DURATION;
-    son.reloadTimer = 0;
-    father.headpatCooldown = HEADPAT_COOLDOWN;
-    father.headpatTimer = HEADPAT_ANIM;
-    father.facing = son.x >= father.x ? 1 : -1;
-    father.speech = 'СЫНЧЕЗ, ПРИКРЫВАЙ!';
-    father.speechTimer = 2.4;
-
-    addSnowBurst(state, son.x, son.y - 16, '#ff6b9d', 8, rng, true);
-    addPopup(state, son.x, son.y - 26, 'ПОГЛАДИЛ! РПГ 5С!', '#ff85a1');
-    state.events.push('headpat');
-    return true;
-  };
-
-  const collectBonus = (state, bonus, rng = Math.random) => {
-    const { father, son } = state;
-    if (bonus.kind === 'tea') {
-      const missing = father.maxHp - father.hp;
-      if (missing > 0) {
-        const healed = Math.min(25, missing);
-        father.hp += healed;
-        state.score += 50;
-        addPopup(state, father.x, father.y - 24, `+${Math.round(healed)} ХП`, '#6dff8a');
-      } else {
-        state.score += 250;
-        addPopup(state, bonus.x, bonus.y - 14, '+250 ЧАЙ', '#ffd84d');
-      }
-      father.speech = 'СРАЩО!';
-      father.speechTimer = 2.0;
-      state.events.push('pickup');
-    } else if (bonus.kind === 'rapid') {
-      son.rapidTimer = RAPID_FIRE_DURATION;
-      son.reloadTimer = 0;
-      son.ammo = AK_MAG_SIZE;
-      state.score += 75;
-      addPopup(state, son.x, son.y - 24, 'АК-47 Х3!', '#ffd84d');
-      state.events.push('pickup');
-    } else if (bonus.kind === 'shield') {
-      father.shieldHits = SHIELD_MAX_HITS;
-      father.shieldTimer = SHIELD_DURATION;
-      state.score += 75;
-      father.speech = 'ПШЕНИЦА!';
-      father.speechTimer = 2.0;
-      addPopup(state, father.x, father.y - 24, 'ЩИТ Х3', '#ff8585');
-      state.events.push('pickup');
-    } else if (bonus.kind === 'freeze') {
-      for (let i = state.zombies.length - 1; i >= 0; i -= 1) {
-        const z = state.zombies[i];
-        z.freezeTimer = Math.max(z.freezeTimer, FREEZE_DURATION);
-        z.hp -= 15;
-        z.hitFlash = 0.14;
-        if (z.hp <= 0) {
-          killZombie(state, z, rng);
-          state.zombies.splice(i, 1);
-        }
-      }
-      state.score += 100;
-      addPopup(state, bonus.x, bonus.y - 14, 'ЗАМОРОЗКА!', '#69e8ff');
-      state.events.push('freeze');
-    } else if (bonus.kind === 'bagel') {
-      const bagelPts = 300 * state.combo;
-      state.score += bagelPts;
-      state.combo = Math.min(5, state.combo + 1);
-      state.comboTimer = COMBO_WINDOW;
-      addPopup(state, bonus.x, bonus.y - 14, `+${bagelPts} БУБЛИК`, '#ffd84d');
-      state.events.push('pickup');
-    } else if (bonus.kind === 'milk') {
-      son.milkTimer = MILK_DURATION;
-      son.reloadTimer = 0;
-      son.ammo = AK_MAG_SIZE;
-      state.score += 75;
-      addPopup(state, son.x, son.y - 24, 'МОЛОКО! ТЕМП+', '#ffffff');
-      state.events.push('pickup');
-    } else if (bonus.kind === 'turkey') {
-      son.insaneTimer = TURKEY_INSANE_DURATION;
-      son.reloadTimer = 0;
-      son.ammo = AK_MAG_SIZE;
-      state.score += 150;
-      state.bannerText = 'БИЛЕТ В ТУРЦИЮ! БЕЗУМИЕ!';
-      state.bannerTimer = 2.6;
-      addPopup(state, son.x, son.y - 24, 'ТУРЦИЯ БЕЗУМИЕ!', '#ff7b00');
-      state.events.push('insane');
-    }
-
-    addSnowBurst(state, bonus.x, bonus.y - 4, BONUS_TYPES[bonus.kind]?.color || '#ffffff', 7, rng);
-    return bonus.kind;
-  };
-
-  const pickZombieKind = (state, rng) => {
-    const lvl = state.level || 1;
-    const progress = clamp((state.father.x - HOME_X) / (BAKERY_X - HOME_X), 0, 1);
-    const danger = (state.hasBread ? 1.0 : progress * 0.65) + (lvl - 1) * 0.55;
-    const pool = [
-      ['walker', Math.max(16, 42 - danger * 9)],
-      ['runner', 24 + (lvl - 1) * 2],
-      ['snowman', 16],
-      ['brute', 14 + (lvl - 1) * 3],
-    ];
-    if (lvl >= 2 || state.hasBread || progress > 0.55) {
-      pool.push(['jumper', 12 + (lvl - 1) * 3]);
-    }
-    if (lvl >= 2) {
-      pool.push(['spitter', 11 + (lvl - 1) * 3]);
-    }
-    if (lvl >= 2 || state.hasBread) {
-      pool.push(['car_zombie', 8 + (lvl - 1) * 3]);
-    }
-    let total = 0;
-    for (const [, weight] of pool) total += weight;
-    let roll = rng() * total;
-    for (const [kind, weight] of pool) {
-      roll -= weight;
-      if (roll <= 0) return kind;
-    }
-    return 'walker';
-  };
-
-  const pickBonusKind = rng => {
-    const r = rng();
-    if (r < 0.2) return 'tea';
-    if (r < 0.36) return 'milk';
-    if (r < 0.5) return 'turkey';
-    if (r < 0.64) return 'rapid';
-    if (r < 0.78) return 'shield';
-    if (r < 0.89) return 'freeze';
-    return 'bagel';
-  };
-
-  const makeZombie = (state, kind, x, y, rng = Math.random) => {
-    const lvl = state.level || 1;
-    const cfg = getLevelConfig(lvl);
-    const spec = ZOMBIE_TYPES[kind];
-    const speedScale = cfg.speedMult + (state.hasBread ? 0.08 : 0);
-    const hpVal = kind === 'boss'
-      ? spec.hp + (lvl - 1) * 120
-      : spec.hp + cfg.hpBonus;
-
-    return {
-      kind,
-      x,
-      y,
-      hp: hpVal,
-      maxHp: hpVal,
-      speed: spec.speed * speedScale,
-      damage: spec.damage,
-      score: kind === 'boss' ? spec.score * lvl : spec.score,
-      radius: spec.radius,
-      knockback: spec.knockback,
-      guaranteedDrop: spec.guaranteedDrop,
-      facing: x >= state.father.x ? -1 : 1,
-      anim: rng() * 4,
-      hitFlash: 0,
-      freezeTimer: 0,
-      jumpZ: 0,
-      jumpVz: 0,
-      jumpTimer: 1.4 + rng() * 1.4,
-      spitCooldown: 1.8 + rng(),
-      trackTimer: 0,
-      slamTimer: kind === 'boss' ? 4.5 : 0,
-    };
-  };
-
-  const spawnBoss = (state, rng = Math.random) => {
-    const x = clamp(state.father.x - VIEW_W * 0.48, HOME_X + 120, WORLD_MAX_X - 24);
-    const y = FATHER_LANE_Y;
-    const boss = makeZombie(state, 'boss', x, y, rng);
-    state.zombies.push(boss);
-    state.bossSpawned = true;
-    state.bannerText = 'ВНИМАНИЕ! БОСС-ЗОМБИ!';
-    state.bannerTimer = 3.0;
-    state.shakeTimer = Math.max(state.shakeTimer, 0.35);
-    addPopup(state, boss.x, boss.y - 32, 'БОСС ИДЕТ!', '#ff4d4d');
-    state.events.push('boss_spawn');
-    return boss;
-  };
-
-  const spawnZombie = (state, rng = Math.random, forcedKind = null) => {
-    const cfg = getLevelConfig(state.level || 1);
-    if (state.zombies.length >= cfg.zombieCap) return null;
-
-    const kind = forcedKind || pickZombieKind(state, rng);
-    const forwardBias = state.phase === 'return_home' ? -1 : 1;
-    const fromFront = state.phase === 'at_bakery' ? rng() < 0.5 : rng() < 0.74;
-    const dirSign = fromFront ? forwardBias : -forwardBias;
-    const offset = VIEW_W * 0.58 + 22 + rng() * 48;
-    const x = clamp(state.father.x + dirSign * offset, WORLD_MIN_X + 12, WORLD_MAX_X - 12);
-    const y = LANE_TOP + 6 + rng() * (LANE_BOTTOM - LANE_TOP - 14);
-
-    const zombie = makeZombie(state, kind, x, y, rng);
-    state.zombies.push(zombie);
-    return zombie;
-  };
-
-  const resolveAutoAim = state => {
-    const { son, father } = state;
-    let best = null;
-    let bestScore = Infinity;
-    for (const z of state.zombies) {
-      if (z.hp <= 0) continue;
-      const distSon = Math.hypot(z.x - son.x, z.y - son.y);
-      if (distSon > VIEW_W * 0.85) continue;
-      const distDad = Math.hypot(z.x - father.x, z.y - father.y);
-      const priority = distDad * 0.7 + distSon * 0.3;
-      if (priority < bestScore) {
-        bestScore = priority;
-        best = z;
-      }
-    }
-    if (best) {
-      return Math.atan2(best.y - son.y, best.x - son.x);
-    }
-    return son.facing >= 0 ? 0 : Math.PI;
-  };
-
-  const stepEnvironment = (state, dt, rng) => {
-    const windMult = (state.hasBread ? 1.55 : 1) * (1 + ((state.level || 1) - 1) * 0.15);
-    for (const sf of state.snowflakes) {
-      sf.x += sf.speedX * windMult * dt;
-      sf.y += sf.speedY * dt;
-      if (sf.y > VIEW_H) {
-        sf.y = HUD_H;
-        sf.x = rng() * VIEW_W;
-      }
-      if (sf.x < 0) sf.x += VIEW_W;
-      if (sf.x >= VIEW_W) sf.x -= VIEW_W;
-    }
-
-    for (let i = state.particles.length - 1; i >= 0; i -= 1) {
-      const p = state.particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      if (!p.noGravity) p.vy += 85 * dt;
-      p.life -= dt;
-      if (p.life <= 0) state.particles.splice(i, 1);
-    }
-
-    for (let i = state.explosions.length - 1; i >= 0; i -= 1) {
-      state.explosions[i].life -= dt;
-      if (state.explosions[i].life <= 0) state.explosions.splice(i, 1);
-    }
-
-    for (let i = state.shells.length - 1; i >= 0; i -= 1) {
-      const s = state.shells[i];
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.vy += 150 * dt;
-      s.life -= dt;
-      if (s.life <= 0) state.shells.splice(i, 1);
-    }
-
-    for (let i = state.popups.length - 1; i >= 0; i -= 1) {
-      const pop = state.popups[i];
-      pop.y -= 16 * dt;
-      pop.life -= dt;
-      if (pop.life <= 0) state.popups.splice(i, 1);
-    }
-
-    for (let i = state.footprints.length - 1; i >= 0; i -= 1) {
-      state.footprints[i].life -= dt;
-      if (state.footprints[i].life <= 0) state.footprints.splice(i, 1);
-    }
-
-    for (let i = state.tireTracks.length - 1; i >= 0; i -= 1) {
-      state.tireTracks[i].life -= dt;
-      if (state.tireTracks[i].life <= 0) state.tireTracks.splice(i, 1);
-    }
-
-    for (let i = state.fartClouds.length - 1; i >= 0; i -= 1) {
-      const c = state.fartClouds[i];
-      c.x += c.vx * dt;
-      c.y += c.vy * dt;
-      c.vx *= 0.94;
-      c.vy -= 8 * dt;
-      c.r = Math.min(c.maxR, c.r + dt * 12);
-      c.wobble += dt * 7;
-      c.life -= dt;
-      if (c.life <= 0) state.fartClouds.splice(i, 1);
-    }
-  };
-
-  const stepGame = (state, dt, input = {}, rng = Math.random) => {
-    state.events = [];
-    const clampedDt = clamp(Number(dt) || 0, 0, 0.1);
-    if (clampedDt <= 0) return;
-
-    stepEnvironment(state, clampedDt, rng);
-    if (state.status === 'gameover') {
-      state.chompTimer += clampedDt;
+  const hit = (s, z, damage, dir, force = 1) => {
+    if (z.hp <= 0 || z.wait > 0) return;
+    z.hp -= damage;
+    z.hit = 5;
+    const machine = z.kind === 'boss';
+    const y = z.y - z.h * .57;
+    if (!machine) z.push = dir * (z.kind === 'brute' ? 1 : 3.5) * force;
+    if (machine) fx(s, 'spark', z.x - dir * z.w, y, 8, dir, .62);
+    else fx(s, 'blood', z.x - dir * 9, y, 13, dir, .68);
+    if (z.hp > 0) return;
+    s.combo = s.comboTime ? s.combo + 1 : 1;
+    s.bestCombo = Math.max(s.bestCombo, s.combo);
+    s.comboTime = 125;
+    s.charge = Math.min(100, s.charge + 8);
+    s.kills++;
+    const reward = machine ? 5000 : (z.kind === 'brute' ? 300 : 100) * Math.min(8, s.combo);
+    s.score += reward;
+    points(s, `+${reward}`, z);
+    s.stop = Math.max(s.stop, machine ? 9 : force > 1 ? 4 : 2);
+    s.events.push('crunch');
+    if (machine) {
+      s.wreck = z.x;
       return;
     }
-    if (state.status !== 'playing') return;
-
-    state.elapsed += clampedDt;
-    if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - clampedDt);
-    if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - clampedDt);
-    if (state.comboTimer > 0) {
-      state.comboTimer = Math.max(0, state.comboTimer - clampedDt);
-      if (state.comboTimer <= 0) state.combo = 1;
+    const scale = z.kind === 'brute' ? 1.4 : 1;
+    fx(s, 'blood', z.x, y, 21, dir, scale * 1.35);
+    const floor = s.phase === 'ride' ? ROOF : STREET;
+    chip(s, 7, z.x, floor, 0, 0, floor, 1800);
+    for (let i = 0; i < 11; i++) {
+      const part = Math.min(i, 6);
+      chip(s, part, z.x, y, (random(s) - .42) * 12 + dir * 2, -2 - random(s) * 10, floor + random(s) * 12, 1350, z.sprite);
     }
-
-    const { father, son } = state;
-
-    /* Father timers & passive Mega Fart charge */
-    if (father.hurtTimer > 0) father.hurtTimer = Math.max(0, father.hurtTimer - clampedDt);
-    if (father.karateCooldown > 0) father.karateCooldown = Math.max(0, father.karateCooldown - clampedDt);
-    if (father.karateTimer > 0) father.karateTimer = Math.max(0, father.karateTimer - clampedDt);
-    if (father.fartAnimTimer > 0) father.fartAnimTimer = Math.max(0, father.fartAnimTimer - clampedDt);
-    if (father.headpatCooldown > 0) father.headpatCooldown = Math.max(0, father.headpatCooldown - clampedDt);
-    if (father.headpatTimer > 0) father.headpatTimer = Math.max(0, father.headpatTimer - clampedDt);
-    father.fartCharge = clamp(father.fartCharge + FATHER_FART_CHARGE_RATE * clampedDt, 0, FATHER_FART_MAX_CHARGE);
-    if (father.shieldTimer > 0) {
-      father.shieldTimer = Math.max(0, father.shieldTimer - clampedDt);
-      if (father.shieldTimer <= 0) father.shieldHits = 0;
-    }
-    if (father.speechTimer > 0) {
-      father.speechTimer = Math.max(0, father.speechTimer - clampedDt);
-    } else if (rng() < 0.015) {
-      const pool = state.hasBread ? FATHER_SPEECH_RETURN : FATHER_SPEECH_OUT;
-      father.speech = pool[Math.floor(rng() * pool.length)];
-      father.speechTimer = 2.6;
-    }
-    father.breathTimer -= clampedDt;
-    if (father.breathTimer <= 0) {
-      father.breathTimer = 1.2 + rng() * 0.6;
-      state.particles.push({
-        x: father.x + father.facing * 5,
-        y: father.y - 12,
-        vx: father.facing * 9,
-        vy: -11,
-        color: '#e6f5ff',
-        size: 1,
-        noGravity: true,
-        life: 0.48,
-      });
-    }
-
-    /* Son timers and movement */
-    if (son.fireCooldown > 0) son.fireCooldown = Math.max(0, son.fireCooldown - clampedDt);
-    if (son.recoilTimer > 0) son.recoilTimer = Math.max(0, son.recoilTimer - clampedDt);
-    if (son.muzzleTimer > 0) son.muzzleTimer = Math.max(0, son.muzzleTimer - clampedDt);
-    if (son.rapidTimer > 0) son.rapidTimer = Math.max(0, son.rapidTimer - clampedDt);
-    if (son.milkTimer > 0) son.milkTimer = Math.max(0, son.milkTimer - clampedDt);
-    if (son.insaneTimer > 0) son.insaneTimer = Math.max(0, son.insaneTimer - clampedDt);
-    if (son.rocketTimer > 0) son.rocketTimer = Math.max(0, son.rocketTimer - clampedDt);
-    if (son.staggerTimer > 0) son.staggerTimer = Math.max(0, son.staggerTimer - clampedDt);
-    if (son.reloadTimer > 0) {
-      son.reloadTimer = Math.max(0, son.reloadTimer - clampedDt);
-      if (son.reloadTimer <= 0) {
-        son.ammo = AK_MAG_SIZE;
+    if (z.ice) burst(s, z.x, y, 9, 10);
+    if (s.phase !== 'street') return;
+    if (s.kills % 7 === 0 || z.kind === 'brute') s.items.push({ x: z.x, y: STREET, kind: 'tea' });
+    else if (s.kills % 5 === 0) s.items.push({ x: z.x, y: STREET, kind: pick(s, [1, 2, 3, 4]) });
+  };
+  const shock = (s, x, y, reach, strength) => {
+    for (const z of s.foes) {
+      if (Math.abs(z.x - x) <= reach + z.w && Math.abs(z.y - z.h / 2 - y) < reach + z.h / 2) {
+        hit(s, z, strength, z.x > x ? 1 : -1, 2);
       }
     }
-
-    const moveSpeed = SON_SPEED * (son.insaneTimer > 0 ? TURKEY_SPEED_MULT : 1);
-    const mx = Number(input.moveX) || 0;
-    const my = Number(input.moveY) || 0;
-    const mLen = Math.hypot(mx, my);
-    if (mLen > 0.01) {
-      const nx = mx / Math.max(1, mLen);
-      const ny = my / Math.max(1, mLen);
-      son.x += nx * moveSpeed * clampedDt;
-      son.y += ny * moveSpeed * 0.85 * clampedDt;
-      const animStep = clampedDt * (son.insaneTimer > 0 ? 13 : 9);
-      son.anim += animStep;
-      if (Math.abs(nx) > 0.15) son.facing = nx > 0 ? 1 : -1;
-      if (Math.floor(son.anim * 2) !== Math.floor((son.anim - animStep) * 2)) {
-        state.footprints.push({ x: son.x, y: son.y, life: 4.5 });
-      }
-      if (son.insaneTimer > 0 && rng() < 0.35) {
-        state.particles.push({
-          x: son.x + (rng() - 0.5) * 8,
-          y: son.y - 4 - rng() * 10,
-          vx: (rng() - 0.5) * 16,
-          vy: -20,
-          color: rng() < 0.5 ? '#ff7b00' : '#ffd84d',
-          size: 2,
-          noGravity: true,
-          life: 0.25,
-        });
-      }
+  };
+  const detonate = (s, drum) => {
+    s.barrels.splice(s.barrels.indexOf(drum), 1);
+    explode(s, drum.x, drum.y - 38, 1.18);
+    shock(s, drum.x, drum.y - 40, 165, 115);
+    const next = s.barrels.find(b => Math.abs(b.x - drum.x) <= 165);
+    if (next) detonate(s, next);
+  };
+  const hurt = (s, victim, dir, damage) => {
+    if (s.hurt || s.hero.dash || s.hp <= 0) return;
+    s.hurt = 56;
+    s.shake = 7;
+    s.stop = 4;
+    if (s.plates > 0) {
+      s.plates--;
+      const [dx, dy] = sockets[s.plates];
+      const x = s.hero.x + s.hero.dir * dx;
+      fx(s, 'shatter', x, s.hero.y - dy, 22, s.hero.dir);
+      burst(s, x, s.hero.y - dy, 9, 12);
+      s.events.push('glass');
+    } else {
+      s.hp = Math.max(0, s.hp - damage);
+      fx(s, 'spark', victim.x, victim.y - 44, 13, dir, 1.3);
+      s.events.push('hurt');
+      talk(s, pick(s, ['СРАЩО!', 'УКУСИЛИ ЗА ЯЙЦО!', DAD_FART_LINE]));
     }
+  };
+  const targetY = z => z.y - (z.kind === 'boss' ? 92 : z.h * .52);
+  const aim = (s, input) => {
+    const p = s.hero;
+    let best = Infinity;
+    let angle = p.dir === 1 ? 0 : Math.PI;
+    const consider = (x, y, cost) => {
+      if (x < s.camera - 4 || x > s.camera + W + 4) return;
+      const dx = x - p.x, dy = y - p.y + 44;
+      const rank = Math.hypot(dx, dy) + cost;
+      if (rank >= best) return;
+      angle = Math.atan2(dy, dx);
+      best = rank;
+    };
+    if (input.aim) return Math.atan2(input.aim.y - p.y + 44, input.aim.x + s.camera - p.x);
+    for (const z of s.foes) {
+      if (z.hp > 0 && !z.wait) consider(z.x, targetY(z), 0);
+    }
+    for (const g of s.goals) if (!g.open) consider(g.x, g.y - 25, -50);
+    for (const b of s.barrels) consider(b.x, b.y - 26, 80);
+    return angle;
+  };
+  const fire = (s, input) => {
+    const p = s.hero, gear = p.gear, kit = kits[gear];
+    p.angle = aim(s, input);
+    p.dir = Math.cos(p.angle) < 0 ? -1 : 1;
+    p.cooldown = kit.delay;
+    p.firing = Math.max(kit.delay, 6);
+    for (const offset of gear === 2 ? [-.19, 0, .19] : [0]) {
+      const a = p.angle + offset;
+      s.shots.push({ x: p.x, y: p.y - 44, vx: Math.cos(a) * kit.speed, vy: Math.sin(a) * kit.speed, gear, age: 0 });
+    }
+    chip(s, 8, p.x + 10 * p.dir, p.y - 48, -p.dir * (2 + random(s) * 3), -4, p.y, 36);
+    s.events.push(gear === 4 ? 'launch' : gear === 1 ? 'zap' : 'shot');
+  };
 
-    /* Father escort route */
-    if (state.phase === 'to_bakery') {
-      father.facing = 1;
-      father.x += FATHER_SPEED_OUT * clampedDt;
-      father.anim += clampedDt * 6;
-      if (Math.floor(father.anim * 2) !== Math.floor((father.anim - clampedDt * 6) * 2)) {
-        state.footprints.push({ x: father.x, y: father.y, life: 4.5 });
+  // Intersect the actual path during the tick. Objects may overlap or be thinner than one step.
+  const crossing = (b, x, y, w, h) => {
+    let enter = 0, exit = 1;
+    for (const [pos, delta, low, high] of [[b.x, b.vx, x - w, x + w], [b.y, b.vy, y - h, y]]) {
+      if (delta === 0) {
+        if (pos < low || pos > high) return Infinity;
+        continue;
       }
-      if (father.x >= BAKERY_X) {
-        father.x = BAKERY_X;
-        state.phase = 'at_bakery';
-        state.bakeryTimer = BAKERY_BUY_DURATION;
-        father.speech = 'ОПА, ХЛЕБУШЕК!';
-        father.speechTimer = 2.4;
+      const a = (low - pos) / delta, c = (high - pos) / delta;
+      enter = Math.max(enter, Math.min(a, c));
+      exit = Math.min(exit, Math.max(a, c));
+    }
+    return enter <= exit ? enter : Infinity;
+  };
+  const stepShots = s => {
+    s.shots = s.shots.filter(b => {
+      let first = Infinity, object;
+      const check = (o, w, h) => {
+        const t = crossing(b, o.x, o.y, w, h);
+        if (t < first) {
+          first = t;
+          object = o;
+        }
+      };
+      for (const z of s.foes) if (z.hp > 0 && !z.wait) check(z, z.w, z.h);
+      for (const drum of s.barrels) check(drum, 20, 54);
+      for (const cage of s.goals) if (!cage.open) check(cage, 28, 54);
+      b.x += b.vx * Math.min(1, first);
+      b.y += b.vy * Math.min(1, first);
+      b.age++;
+      if (b.gear === 4 && b.age % 2 === 0) fx(s, 'dust', b.x, b.y, 16, -1, .53);
+      if (!object) return b.age < 66 && b.x > s.camera - 80 && b.x < s.camera + W + 80 && b.y > 0 && b.y < STREET + 8;
+      if (object.kind) {
+        if (b.gear === 3 && object.kind !== 'boss') object.ice = 95;
+        if (b.gear === 1) {
+          let from = object;
+          for (const z of s.foes) {
+            if (z === object || z.wait || z.hp <= 0 || Math.abs(z.x - from.x) > 205) continue;
+            const arc = fx(s, 'arc', from.x, targetY(from), 10);
+            arc.to = { x: z.x, y: targetY(z) };
+            hit(s, z, 17, 1);
+            from = z;
+          }
+        }
+        if (b.gear !== 4) hit(s, object, kits[b.gear].damage, Math.sign(b.vx));
+      } else if (object.open === false) {
+        object.open = true;
+        burst(s, object.x, object.y - 20, 12, 10);
+        s.events.push('glass');
+      } else {
+        detonate(s, object);
       }
-    } else if (state.phase === 'at_bakery') {
-      father.facing = 1;
-      state.bakeryTimer = Math.max(0, state.bakeryTimer - clampedDt);
-      if (state.bakeryTimer <= 0) {
-        state.hasBread = true;
-        state.phase = 'return_home';
-        state.score += 500;
-        father.hp = Math.min(father.maxHp, father.hp + 15);
-        father.facing = -1;
-        father.speech = 'НА БАААЗУ!';
-        father.speechTimer = 3.2;
-        state.bannerText = 'ОПА, ХЛЕБУШЕК! НА БАААЗУ!';
-        state.bannerTimer = 2.6;
-        addPopup(state, father.x, father.y - 24, '+500 ХЛЕБ! +15 ХП', '#ffd84d');
-        state.events.push('bread_bought');
-        if (!state.bossSpawned) {
-          spawnBoss(state, rng);
+      if (b.gear === 4) {
+        explode(s, b.x, b.y);
+        shock(s, b.x, b.y, 112, kits[4].damage);
+      }
+      return false;
+    });
+  };
+
+  const moveHero = (s, input) => {
+    const p = s.hero;
+    const ride = s.phase === 'ride';
+    const floor = ride ? ROOF : STREET;
+    const axis = input.axis || 0;
+    if (p.power) {
+      p.power--;
+      if (!p.power) p.gear = 0;
+    }
+    if (p.cooldown) p.cooldown--;
+    if (p.firing) p.firing--;
+    if (p.flash) p.flash--;
+    if (p.rest) p.rest--;
+    if (input.jump) p.buffer = 7;
+    if (p.grounded) p.grace = 6;
+    else if (p.grace) p.grace--;
+    if (input.dash && !p.rest) {
+      p.dash = 11;
+      p.rest = 66;
+      p.dir = axis || p.dir;
+      p.vy = 0;
+      p.dive = false;
+      for (const z of s.foes) z.cut = false;
+      fx(s, 'slash', p.x + p.dir * 62, p.y - 49, 16, p.dir, 1.15);
+      s.events.push('dash');
+    }
+    if (p.dash) {
+      p.vx = 0;
+      p.x += 15 * p.dir;
+      if (p.dash % 2) fx(s, 'echo', p.x - p.dir * 17, p.y, 9, p.dir);
+      for (const z of s.foes) {
+        if (z.cut || z.wait || Math.abs(z.x - p.x) > 44 + z.w || p.y < z.y - z.h || p.y - 84 > z.y) continue;
+        z.cut = true;
+        hit(s, z, 96, p.dir, 2);
+      }
+      for (const g of s.goals) if (!g.open && Math.abs(g.x - p.x) < 49 && Math.abs(g.y - p.y) < 64) {
+        g.open = true;
+        burst(s, g.x, g.y - 25, 12, 8);
+      }
+      p.dash--;
+    } else {
+      p.vx = approach(p.vx, axis * 4.65, axis ? 1.36 : 1.9);
+      p.x += p.vx;
+      if (axis && (!p.firing || !input.fire)) {
+        p.firing = 0;
+        p.dir = axis;
+      }
+      if (p.buffer && p.grace) {
+        // A shorter leap from a rooftop keeps the character below the HUD.
+        p.vy = p.y < STREET ? -10.3 : -14.65;
+        p.buffer = p.grace = 0;
+        fx(s, 'dust', p.x, p.y, 18, -p.dir);
+        s.events.push('jump');
+      } else if (p.buffer) p.buffer--;
+      if (input.down && p.y < floor) {
+        p.dive = true;
+        p.vy = 15;
+      }
+      const last = p.y;
+      p.vy += .63;
+      p.y += p.vy;
+      let landing = floor;
+      if (!p.dive) {
+        for (const roof of s.platforms) {
+          if (p.x >= roof.x && p.x <= roof.x + roof.w && last <= roof.y && p.y >= roof.y) landing = Math.min(landing, roof.y);
         }
       }
-    } else if (state.phase === 'return_home') {
-      father.facing = -1;
-      father.x -= FATHER_SPEED_RETURN * clampedDt;
-      father.anim += clampedDt * 7;
-      if (Math.floor(father.anim * 2) !== Math.floor((father.anim - clampedDt * 7) * 2)) {
-        state.footprints.push({ x: father.x, y: father.y, life: 4.5 });
+      if (p.y >= landing) {
+        if (!p.grounded || p.dive) fx(s, 'dust', p.x, landing, 19, -p.dir);
+        p.y = landing;
+        p.vy = 0;
+        if (p.dive) {
+          shock(s, p.x, landing - 30, 106, 56);
+          fx(s, 'shatter', p.x, landing - 40, 19, p.dir, 1.55);
+          s.events.push('slam');
+          s.shake = 7;
+          p.dive = false;
+        }
+        p.grounded = true;
+        if (p.vx && s.time % 12 === 0) fx(s, 'dust', p.x, p.y, 13, -Math.sign(p.vx), .45);
+      } else p.grounded = false;
+    }
+    const gate = s.block < 3 ? (s.block + 1) * BLOCK - 70 : END - 50;
+    p.x = ride ? clamp(p.x, 277, 473) : clamp(p.x, s.phase === 'boss' ? SHOP + 25 : 26, gate);
+    if (input.fire && !p.cooldown && !p.dash) {
+      fire(s, input);
+      p.flash = 4;
+    }
+    if (input.special && s.charge >= 100) {
+      s.charge = 0;
+      talk(s, DAD_FART_LINE);
+      s.events.push('special');
+      s.shake = 10;
+      for (let i = -2; i <= 2; i++) {
+        const cloud = fx(s, 'gas', p.x + i * 122, floor - 72, 50, i < 0 ? -1 : 1, 1.35);
+        cloud.age = -Math.abs(i) * 4;
       }
-      if (father.x <= HOME_X + 6) {
-        father.x = HOME_X + 6;
-        state.status = 'won';
-        const lvl = state.level || 1;
-        const deliveryBonus = 1000 * lvl;
-        const hpBonus = Math.round(father.hp) * 15;
-        state.score += deliveryBonus + hpBonus;
-        state.victorySummary = {
-          level: lvl,
-          deliveryBonus,
-          hpBonus,
-          hpRemaining: Math.round(father.hp),
-          totalScore: state.score,
-        };
-        father.speech = 'НА БАААЗУ!';
-        father.speechTimer = 5;
-        state.events.push('won');
+      shock(s, p.x, p.y - 30, 420, 160);
+      s.hazards.length = 0;
+    }
+  };
+  const companion = s => {
+    const d = s.dad, p = s.hero;
+    if (d.kick) d.kick--;
+    if (s.phase === 'ride') return;
+    const offset = s.carrying ? 0 : 90;
+    const x = Math.max(42, p.x - offset);
+    d.moving = Math.abs(x - d.x) > 3 && !kicking(d);
+    if (d.moving) {
+      d.dir = Math.sign(x - d.x);
+      d.x = approach(d.x, x, Math.abs(x - d.x) > 140 ? 7 : 4.4);
+    } else if (!kicking(d)) d.dir = 1;
+    if (!d.kick) {
+      const near = s.foes.find(z => !z.wait && z.hp > 0 && z.y > STREET - 66 && Math.abs(z.x - d.x) < z.w + 55);
+      if (near) {
+        d.dir = Math.sign(near.x - d.x) || 1;
+        d.kick = KICK_COOLDOWN;
+        fx(s, 'slash', d.x + 37 * d.dir, STREET - 49, 15, d.dir, .82);
+        hit(s, near, 38, d.dir, 2.1);
+        s.events.push('kick');
+        if (!d.chat) talk(s, pick(s, ['СРАЩО!', 'МАЙВЕЙ!', 'ПШЕНИЦА!']));
+      }
+    }
+  };
+  const armor = s => {
+    s.plates = 3;
+    s.forged = s.time;
+    s.events.push('forge');
+  };
+  const lampShock = (s, lamp, z) => {
+    fx(s, 'arc', lamp.x, lamp.y - 70, 18).to = { x: z.x, y: targetY(z) };
+    hit(s, z, 75, 1);
+  };
+  const collect = s => {
+    const p = s.hero;
+    const near = o => Math.abs(o.x - p.x) < 37 && Math.abs(o.y - p.y) < 49;
+    s.items = s.items.filter(o => {
+      if (!near(o)) return true;
+      if (o.kind === 'tea') {
+        s.hp = Math.min(100, s.hp + 16);
+        points(s, 'ЧАЙ +16');
+      } else if (o.kind === 'shield') {
+        armor(s);
+        points(s, 'БРОНЯ');
+      } else {
+        p.gear = o.kind;
+        p.power = 335;
+        p.cooldown = 0;
+        points(s, kits[o.kind].title);
+      }
+      s.score += 200;
+      s.events.push('pick');
+      fx(s, 'spark', o.x, o.y - 20, 14);
+      return false;
+    });
+    let following = 0;
+    for (const g of s.goals) {
+      if (s.level === 1 && g.done && s.phase !== 'ride') {
+        const spacing = 57 + 53 * following++;
+        const target = clamp(p.x + (p.vx < 0 ? spacing : -spacing), s.camera + 32, s.camera + W - 32);
+        g.running = target !== g.x;
+        g.dir = Math.sign(target - g.x) || g.dir;
+        g.x = approach(g.x, target, 6);
+        g.y = approach(g.y, STREET, 7);
+      }
+      if (g.done || !g.open) continue;
+      if (s.level === 3) {
+        if (!s.carrying && near(g)) {
+          s.carrying = g;
+          talk(s, 'СЮДА, СЫНЧЕЗ!');
+          s.events.push('pick');
+        }
+        if (s.carrying !== g || !near(s.dad)) continue;
+        s.carrying = null;
+      } else if (!near(g) || (s.level === 2 && (!p.grounded || p.y !== g.y))) continue;
+      g.done = true;
+      s.rescued++;
+      s.score += 750;
+      s.events.push('goal');
+      s.events.push({ text: `${s.route.goal}: ${s.rescued} из 3` });
+      if (s.level !== 1) fx(s, 'spark', g.x, g.y - 63, 23);
+      points(s, '+750');
+      if (s.level === 1) {
+        g.dir = 1;
+        s.charge = Math.min(100, s.charge + 20);
+        fx(s, 'heart', g.x - 86, g.y - 82, 46, 1, .74);
+        talk(s, 'ПОГЛАДИЛ! ПУК +20%');
+        s.events.push('meow');
+      } else if (s.level === 2) {
+        s.hazards = s.hazards.filter(h => h.kind !== 'rail');
+        for (const z of s.foes) {
+          if (z.wait) z.lamp = g;
+          else lampShock(s, g, z);
+        }
+      }
+      if (s.rescued === 3) {
+        armor(s);
+        announce(s, 'ЗАДАНИЕ ВЫПОЛНЕНО! БРОНЯ +3');
+      }
+    }
+  };
+
+  const enter = (s, name, delay = 26) => {
+    const back = name.startsWith('-');
+    const kind = back ? name.slice(1) : name;
+    const x = s.camera + (back ? 40 : W - 46) + (random(s) - .5) * 55;
+    const z = foe(kind, x, kind === 'bat' ? 166 + random(s) * 86 : STREET);
+    z.wait = delay;
+    z.dir = back ? 1 : -1;
+    s.foes.push(z);
+    if (kind !== 'bat') fx(s, 'rise', x, STREET, delay, z.dir);
+  };
+  const changePhase = (s, phase) => {
+    s.phase = phase;
+    s.phaseTime = 0;
+  };
+  const checkpoint = s => {
+    const { phase, score, rescued, kills, bestCombo } = s;
+    s.checkpoint = { phase, score, rescued, kills, bestCombo, goals: s.goals.map(g => ({ ...g })) };
+  };
+  const bossFight = s => {
+    changePhase(s, 'boss');
+    s.camera = SHOP;
+    s.items.length = s.platforms.length = s.barrels.length = s.hazards.length = 0;
+    const boss = foe('boss', END + 88);
+    boss.max = boss.hp = 780 + 240 * s.level;
+    boss.turn = 0;
+    boss.attack = 'arrive';
+    s.foes = [boss];
+    s.items.push({ x: SHOP + 296, y: STREET, kind: 'tea' });
+    checkpoint(s);
+    announce(s, s.route.boss);
+    s.events.push('boss');
+  };
+  const drive = s => {
+    changePhase(s, 'ride');
+    s.camera = 0;
+    s.effects.length = s.debris.length = 0;
+    s.goals = s.goals.filter(g => s.level === 1 && g.done);
+    s.items.length = s.platforms.length = s.barrels.length = s.foes.length = 0;
+    Object.assign(s.hero, { x: 385, y: ROOF, vy: 0, vx: 0, dir: -1, gear: 4, power: 285, grounded: true, cooldown: 0, rest: 0 });
+    Object.assign(s.dad, { x: 195, moving: false, kick: 0 });
+    s.hp = Math.min(100, s.hp + 30);
+    armor(s);
+    checkpoint(s);
+    talk(s, 'НА БАААЗУ!');
+    announce(s, 'ПРИКРОЙ ФУРГОН!');
+  };
+  const retry = previous => {
+    const saved = previous.checkpoint;
+    const s = createRun(previous.level, saved.score);
+    if (saved.phase === 'street') return s;
+    s.kills = saved.kills;
+    s.bestCombo = saved.bestCombo;
+    s.rescued = saved.rescued;
+    s.block = 3;
+    s.goals = saved.goals;
+    if (saved.phase === 'boss') {
+      s.hero.x += SHOP;
+      s.dad.x += SHOP;
+      s.dad.chat = 0;
+      bossFight(s);
+    } else drive(s);
+    return s;
+  };
+  const street = s => {
+    const p = s.hero;
+    s.camera = approach(s.camera, clamp(p.x - 246, 0, SHOP), 12);
+    if (s.block < 3 && p.x >= s.block * BLOCK + 372 && !s.waveTime) {
+      const waves = ambushes[Math.min(2, s.block + s.level - 1)];
+      if (s.wave < waves.length) {
+        if (s.level === 2 && !s.goals[s.block].done && s.wave % 2 === 1) {
+          danger(s, 'rail', s.camera + W - 42, STREET - 19, -7, 0, 52);
+          s.events.push('warn');
+        }
+        if (s.level === 3 && !s.goals[s.block].done) {
+          danger(s, 'bomb', p.x + 150, 6, 0, 9, 36);
+          danger(s, 'bomb', (s.block + 1) * BLOCK - 70, 6, 0, 9, 61);
+        }
+        const names = waves[s.wave].split(' ');
+        if (s.level > 1 && s.wave % 2) names.push(s.level === 3 ? '-leaper' : 'walker');
+        names.forEach((name, i) => enter(s, name, 23 + i * 12));
+        s.wave++;
+        s.waveTime = 89 - 7 * s.level;
+      } else if (!s.foes.length) {
+        s.wave = 0;
+        explode(s, (s.block + 1) * BLOCK - 22, STREET - 43, .9);
+        s.block++;
+        s.events.push('clear');
+        fx(s, 'go', 0, 0, 80);
+      }
+    }
+    if (s.waveTime) s.waveTime--;
+    if (p.x < SHOP + 176 || s.carrying) return;
+    bossFight(s);
+  };
+  const danger = (s, kind, x, y, vx, vy, delay = 0) => {
+    s.hazards.push({ kind, x, y, vx, vy, delay, age: 0 });
+  };
+  const bossAI = (s, z) => {
+    const t = ++z.action;
+    const rage = z.hp <= z.max / 2;
+    const anchor = END - 136;
+    const next = () => {
+      z.action = 0;
+      const sequence = s.route.pattern;
+      z.attack = sequence[z.turn++ % sequence.length];
+      s.events.push('warn');
+    };
+    switch (z.attack) {
+      case 'arrive':
+        z.x = approach(z.x, anchor, 3.5);
+        if (t === 86) next();
+        break;
+      case 'ram': {
+        // Signal a jump about 0.4 seconds before contact, including the windup.
+        const speed = rage ? 16 : 13;
+        const impact = Math.max(0, 52 - t) + (z.x - s.hero.x - 96) / speed;
+        if (!z.jumpCue && t < 90 && impact <= 25) {
+          z.jumpCue = true;
+          s.events.push({ text: 'Прыгай!' });
+        }
+        if (t <= 52) z.x = approach(z.x, anchor + 32, 1.4);
+        else if (t < 91) {
+          z.x = Math.max(SHOP + 151, z.x - speed);
+          if (t % 4 === 0) fx(s, 'dust', z.x + 80, STREET, 16, 1, 1.5);
+          if (t === 89) {
+            explode(s, z.x - 96, STREET - 26, .76);
+            s.items.push({ x: SHOP + 358, y: STREET, kind: 2 });
+          }
+        } else z.x = approach(z.x, anchor, 6);
+        if (t >= 186) {
+          z.jumpCue = false;
+          next();
+        }
+        if (t > 90) return;
+        break;
+      }
+      case 'rain':
+        if (t <= 96 && t % 24 === 1) {
+          danger(s, 'bomb', s.hero.x, 25, 0, 8, 24);
+          if (rage) danger(s, 'bomb', SHOP + 80 + random(s) * 470, 25, 0, 9, 28);
+        }
+        if (t >= 184) next();
+        break;
+      case 'wave':
+        if (t === 49 || t === 118 || (rage && t === 183)) {
+          s.shake = 6;
+          s.events.push('slam');
+          fx(s, 'shatter', z.x - 84, STREET - 36, 20, -1, 1.6);
+          danger(s, 'ice', z.x - 88, STREET - 18, -6.5, 0);
+        }
+        if (t === 96 && s.level > 1) enter(s, '-bat');
+        if (t >= (rage ? 232 : 176)) next();
+        break;
+      case 'swarm':
+        if (t === 12 || t === 64) {
+          enter(s, '-runner');
+          enter(s, 'bat');
+        }
+        if (t >= 152) next();
+        break;
+    }
+    if (Math.abs(z.x - s.hero.x) < 96 && s.hero.y > STREET - 108) hurt(s, s.hero, -1, 18);
+  };
+  const stepEnemies = s => {
+    for (const z of s.foes) {
+      if (z.hp <= 0) continue;
+      if (z.wait) {
+        z.wait--;
+        if (!z.wait && z.lamp) lampShock(s, z.lamp, z);
+        continue;
+      }
+      if (z.hit) z.hit--;
+      if (z.ice) {
+        z.ice--;
+        continue;
+      }
+      z.age++;
+      if (z.kind === 'boss') {
+        bossAI(s, z);
+        continue;
+      }
+      const p = s.hero;
+      const dx = p.x - z.x;
+      z.dir = Math.sign(dx) || z.dir;
+      let speed = z.speed + .14 * (s.level - 1);
+      if (s.phase === 'ride') speed += 1.8;
+      if (Math.abs(dx) > 485) speed = Math.max(6, speed);
+      if (z.kind === 'bat') {
+        z.y = approach(z.y, p.y - 14 + Math.sin(z.age * .09) * 17, 2.15);
+      } else if (s.phase === 'ride') {
+        const t = Math.min(z.age / 51, 1);
+        z.y = ROOF + (1 - t) * (STREET - ROOF - 595 * t);
+        speed = 5;
+      } else if (z.kind === 'leaper') {
+        if (z.y === STREET && Math.abs(dx) < 250 && !z.action) {
+          z.action = 96;
+          z.vy = -12.4;
+        }
+        if (z.action) z.action--;
+        z.vy += .54;
+        z.y = Math.min(STREET, z.y + z.vy);
+        if (z.y < STREET) speed = 5.3;
+        else z.vy = 0;
+      } else if (z.kind === 'spitter' && Math.abs(dx) < 370 && !z.push) {
+        speed = Math.abs(dx) < 160 ? 1.1 : 0;
+        if (++z.action === SPIT_RELEASE) {
+          const a = Math.atan2(p.y - 41 - (z.y - 60), dx);
+          danger(s, 'acid', z.x, z.y - 60, 5 * Math.cos(a), 5 * Math.sin(a));
+          z.action = 0;
+          s.events.push('spit');
+        }
+      }
+      z.standing = speed === 0;
+      z.x += z.push + z.dir * Math.min(Math.abs(dx), speed);
+      z.push = approach(z.push, 0, .85);
+      const touches = actor => Math.abs(z.x - actor.x) < z.w + 13 && z.y > actor.y - 74 && z.y - z.h < actor.y;
+      const victim = touches(p) ? p : s.phase === 'street' && touches(s.dad) ? s.dad : null;
+      if (victim) hurt(s, victim, z.dir, z.kind === 'brute' ? 21 : 12);
+    }
+    s.foes = s.foes.filter(z => z.hp > 0);
+    s.hazards = s.hazards.filter(h => {
+      if (h.delay) {
+        h.delay--;
+        return true;
+      }
+      h.x += h.vx;
+      h.y += h.vy;
+      h.age++;
+      if (h.kind === 'bomb' && h.y >= STREET - 18) {
+        explode(s, h.x, STREET - 25, .75);
+        if (Math.abs(h.x - s.hero.x) < 70 && s.hero.y > STREET - 68) hurt(s, s.hero, 1, 15);
+        return false;
+      }
+      if (Math.abs(s.hero.x - h.x) < 28 && h.y > s.hero.y - 84 && h.y < s.hero.y + 9) {
+        hurt(s, s.hero, Math.sign(h.vx), 14);
+        return false;
+      }
+      return h.age < 180 && h.y < STREET && h.x > s.camera - 80 && h.x < s.camera + W + 80;
+    });
+  };
+  const board = s => {
+    const p = s.hero, d = s.dad, t = s.phaseTime;
+    if (t % 13 === 0 && t < 70) explode(s, s.wreck - 88 + random(s) * 170, 265 + random(s) * 106, 1.34);
+    const target = t < 73 ? SHOP + 267 : SHOP + 385;
+    p.vx = clamp(target - p.x, -7, 5);
+    p.x += p.vx;
+    p.dir = Math.sign(p.vx) || 1;
+    d.moving = d.x !== SHOP + 195;
+    d.dir = Math.sign(SHOP + 195 - d.x) || 1;
+    d.x = approach(d.x, SHOP + 195, 6);
+    if (t >= 73) {
+      const jump = Math.min(1, (t - 73) / 40);
+      p.y = STREET - (STREET - ROOF) * jump - 83 * Math.sin(jump * Math.PI);
+      p.grounded = jump === 1;
+      p.vy = jump < .65 ? -1 : 1;
+    }
+    if (t === 122) drive(s);
+  };
+  const homecoming = s => {
+    const t = s.phaseTime, p = s.hero;
+    const jump = Math.min(1, t / 41);
+    p.x = approach(p.x, 331, 4);
+    p.y = ROOF + (STREET - ROOF) * jump - 71 * Math.sin(jump * Math.PI);
+    p.vy = jump < .32 ? -1 : 1;
+    p.grounded = jump === 1;
+    s.dad.x = approach(s.dad.x, 231, 2);
+    s.dad.moving = s.dad.x < 231;
+    if (t === 41) {
+      fx(s, 'dust', p.x, STREET, 18);
+      talk(s, s.goals.length ? 'МЫ ЕЩЁ И КОТОВ ПРИНЕСЛИ!' : 'МАМА, МЫ ЗА ХЛЕБОМ СХОДИЛИ!');
+      s.events.push('clear');
+    }
+    if (t < 130) return;
+    changePhase(s, 'won');
+    s.stars = 1 + Number(s.rescued === 3) + Number(s.bestCombo >= 8);
+    s.score += 1000 * s.stars + s.hp * 10;
+    s.events.push('win');
+  };
+  const escape = s => {
+    if (s.phase === 'boss') {
+      const boss = s.foes.find(z => z.kind === 'boss');
+      if (boss) return;
+      changePhase(s, 'boarding');
+      Object.assign(s.hero, { y: STREET, grounded: true, vx: 0, firing: 0, flash: 0, dir: 1, dash: 0, dive: false, buffer: 0 });
+      s.dad.kick = 0;
+      s.foes.length = s.shots.length = s.hazards.length = s.items.length = 0;
+      talk(s, 'ОПА, ХЛЕБУШЕК!');
+      announce(s, 'ХЛЕБ У НАС! В ФУРГОН!');
+      chip(s, 17 + s.level, s.wreck, 202, -4, -10, STREET, 180);
+      for (let i = 0; i < 6; i++) chip(s, 15 + i % 3, s.wreck, 314, -7 + i * 3, -9 - random(s) * 5, STREET, 123);
+      s.events.push('clear');
+    }
+    if (s.phase === 'boarding') return board(s);
+    if (s.phase === 'home') return homecoming(s);
+    if (s.phase !== 'ride') return;
+    if (s.phaseTime < RIDE - 65 && s.phaseTime % (59 - s.level * 6) === 8) {
+      const left = random(s) > .5;
+      const jump = s.phaseTime % 5 < 2;
+      const z = foe(jump ? 'leaper' : 'bat', left ? -24 : W + 24, jump ? STREET : 132 + random(s) * 112);
+      s.foes.push(z);
+      if (s.level > 1) s.foes.push(foe('bat', left ? W + 24 : -24, 135));
+      if (s.level === 3 && !jump) danger(s, 'acid', left ? W : 0, ROOF - 31, left ? -5 : 5, 0);
+    }
+    if (s.phaseTime === 408) {
+      s.hero.gear = 1;
+      s.hero.power = 300;
+      s.events.push('pick');
+      talk(s, 'СЫНЧЕЗ, ПРИКРЫВАЙ!');
+    }
+    if (s.phaseTime >= RIDE) {
+      changePhase(s, 'home');
+      s.foes.length = s.hazards.length = s.shots.length = s.effects.length = s.debris.length = 0;
+      s.plates = s.comboTime = s.dad.chat = s.shake = s.hurt = 0;
+      Object.assign(s.hero, { vx: 0, dir: -1, dash: 0, dive: false, firing: 0, flash: 0 });
+      announce(s, 'МЫ ДОМА!');
+      homecoming(s);
+    }
+  };
+  const stepEffects = s => {
+    if (s.dad.chat) s.dad.chat--;
+    if (s.shake) s.shake--;
+    if (s.hurt) s.hurt--;
+    if (s.bannerTime) s.bannerTime--;
+    if (s.comboTime) s.comboTime--;
+    s.effects = s.effects.filter(e => ++e.age < e.life);
+    s.debris = s.debris.filter(c => {
+      if (c.vx || c.vy) {
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += .54;
+        c.angle += c.spin;
+        if (c.y >= c.floor && c.vy > 0) {
+          c.y = c.floor;
+          c.vy = c.bounced ? 0 : -c.vy * .26;
+          c.vx = c.bounced ? 0 : c.vx * .5;
+          c.bounced = true;
+        }
+      }
+      if (s.phase === 'ride' && (c.x < 260 || c.x > 513 || c.bounced)) c.x += 7;
+      return --c.life > 0 && c.x >= -40 && c.x <= END + 64;
+    });
+  };
+  const tick = (s, input) => {
+    s.time++;
+    s.phaseTime++;
+    stepEffects(s);
+    if (s.phase !== 'boarding' && s.phase !== 'home') {
+      moveHero(s, input);
+      companion(s);
+      collect(s);
+      stepShots(s);
+      stepEnemies(s);
+      if (!s.hp) {
+        s.phase = 'lost';
+        s.events.push('lost');
         return;
       }
     }
-
-    /* Clamp Son inside walkable lane, world corridor, and Father leash */
-    son.y = clamp(son.y, LANE_TOP, LANE_BOTTOM);
-    const minLeashX = Math.max(WORLD_MIN_X + 14, father.x - SON_LEASH_X);
-    const maxLeashX = Math.min(WORLD_MAX_X - 14, father.x + SON_LEASH_X);
-    son.x = clamp(son.x, minLeashX, maxLeashX);
-    const distSonDad = Math.hypot(son.x - father.x, son.y - father.y);
-    son.nearFather = distSonDad <= SON_CLOSE_RADIUS;
-
-    /* Manual powers & automatic close head-pat for 5-second RPG */
-    if (input.megaFart) triggerMegaFart(state, rng);
-    if (input.headpat) {
-      triggerHeadpat(state, rng, HEADPAT_KEY_RADIUS);
-    } else if (father.headpatCooldown <= 0 && son.rocketTimer <= 0 && distSonDad <= HEADPAT_RADIUS) {
-      triggerHeadpat(state, rng, HEADPAT_RADIUS);
+    if (s.phase === 'street') street(s);
+    else escape(s);
+  };
+  const advance = (s, seconds, input = {}) => {
+    s.events.length = 0;
+    if (s.phase === 'won' || s.phase === 'lost') return;
+    for (const key of ['jump', 'down', 'dash', 'special']) if (input[key]) s.pending[key] = true;
+    if (input.fire) {
+      s.pending.fire = true;
+      s.pending.aim = input.aim;
     }
-
-    /* Camera tracks ahead of Father based on travel direction */
-    const lead = state.hasBread ? VIEW_W * 0.58 : VIEW_W * 0.42;
-    const targetCam = clamp(father.x - lead, WORLD_MIN_X, WORLD_MAX_X - VIEW_W);
-    state.camX += (targetCam - state.camX) * Math.min(1, clampedDt * 7);
-
-    /* Aim & Shoot */
-    if (input.reload) reloadWeapon(state);
-    let aimAngle = son.aimAngle;
-    if (Number.isFinite(input.aimAngle)) {
-      aimAngle = input.aimAngle;
-      son.aimAngle = aimAngle;
-      son.facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
-    } else if (input.firing) {
-      aimAngle = resolveAutoAim(state);
-    }
-    if (input.firing) {
-      fireWeapon(state, aimAngle);
-    }
-
-    /* Update bullets & rockets */
-    for (let i = state.bullets.length - 1; i >= 0; i -= 1) {
-      const b = state.bullets[i];
-      b.x += b.vx * clampedDt;
-      b.y += b.vy * clampedDt;
-      b.life -= clampedDt;
-      if (b.isRocket) {
-        state.particles.push({
-          x: b.x,
-          y: b.y,
-          vx: (rng() - 0.5) * 14,
-          vy: (rng() - 0.5) * 14,
-          color: rng() < 0.5 ? '#ff9e00' : '#cbd5e1',
-          size: 2,
-          noGravity: true,
-          life: 0.22,
-        });
-      }
-      if (b.life <= 0 || b.x < WORLD_MIN_X || b.x > WORLD_MAX_X) {
-        if (b.isRocket) detonateRocket(state, b.x, b.y, rng);
-        state.bullets.splice(i, 1);
-      }
-    }
-
-    /* Spawn zombies scaled by level */
-    state.spawnTimer -= clampedDt;
-    if (state.spawnTimer <= 0) {
-      const cfg = getLevelConfig(state.level || 1);
-      for (let sIdx = 0; sIdx < cfg.spawnBatch; sIdx += 1) {
-        spawnZombie(state, rng);
-      }
-      const progress = clamp((father.x - HOME_X) / (BAKERY_X - HOME_X), 0, 1);
-      const baseInterval = state.phase === 'at_bakery' ? cfg.spawnBase * 0.6 : cfg.spawnBase;
-      state.spawnTimer = Math.max(cfg.minSpawn, baseInterval - progress * 0.35) + rng() * 0.4;
-    }
-
-    /* Update spitter acid projectiles */
-    for (let pi = state.enemyProjectiles.length - 1; pi >= 0; pi -= 1) {
-      const p = state.enemyProjectiles[pi];
-      p.x += p.vx * clampedDt;
-      p.y += p.vy * clampedDt;
-      p.life -= clampedDt;
-      if (p.life <= 0 || p.x < WORLD_MIN_X || p.x > WORLD_MAX_X) {
-        state.enemyProjectiles.splice(pi, 1);
+    s.clock += Math.min(.25, seconds) * 60;
+    while (s.clock >= 1 - 1e-8) {
+      s.clock--;
+      if (s.stop) {
+        s.stop--;
         continue;
       }
-      if (Math.hypot(p.x - father.x, p.y - (father.y - 8)) <= 10) {
-        state.enemyProjectiles.splice(pi, 1);
-        if (father.shieldHits > 0) {
-          father.shieldHits -= 1;
-          if (father.shieldHits <= 0) father.shieldTimer = 0;
-          addPopup(state, father.x, father.y - 24, 'ШАРФ СПАС!', '#ff9696');
-          addSnowBurst(state, father.x, father.y - 10, '#ff8585', 6, rng);
-        } else if (father.hurtTimer <= 0) {
-          father.hurtTimer = FATHER_HURT_COOLDOWN;
-          state.shakeTimer = 0.2;
-          father.hp = Math.max(0, father.hp - p.damage);
-          father.fartCharge = clamp(father.fartCharge + 14, 0, FATHER_FART_MAX_CHARGE);
-          state.combo = 1;
-          state.comboTimer = 0;
-          father.speech = FATHER_SPEECH_HURT[Math.floor(rng() * FATHER_SPEECH_HURT.length)];
-          father.speechTimer = 2.0;
-          addPopup(state, father.x, father.y - 24, `-${p.damage} КИСЛОТА`, '#a3e635');
-          addBloodBurst(state, father.x, father.y - 10, 6, rng);
-          state.events.push('dad_hurt');
-          if (father.hp <= 0) {
-            state.status = 'gameover';
-            state.chompTimer = 0;
-            state.events.push('gameover');
-            return;
-          }
+      tick(s, { axis: input.axis, aim: input.aim, fire: input.fire, ...s.pending });
+      s.pending = {};
+      if (s.phase === 'won' || s.phase === 'lost') return;
+    }
+  };
+
+  // Sheet strips: source X/Y, frame size, frame count and pivot.
+  const strips = {
+    blast:   [0, 2400, 192, 192, 16, 96, 123],
+    gas:     [0, 2592, 192, 192, 16, 96, 123],
+    shatter: [3072, 2592, 128, 128, 8, 64, 64],
+    slash:   [0, 2912, 128, 128, 8, 64, 64],
+    blood:   [1024, 2912, 128, 128, 8, 54, 64],
+    dust:    [2048, 2912, 128, 128, 8, 20, 120],
+    spark:   [3072, 2912, 128, 128, 8, 64, 64],
+    rise:    [0, 3040, 128, 128, 8, 64, 115],
+    echo:    [2816, 2048, 128, 128, 3, 64, 120],
+    heart:   [3840, 1500, 48, 48, 4, 24, 24],
+  };
+  const letters = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+!?*:/.,%()[]<>·';
+  const menuCard = i => ({ x: 14 + i * 250, y: 284, w: 240, h: 86 });
+  const helpKey = { x: 552, y: 409, w: 178, h: 52 };
+  const spriteFrame = (t, rate, count) => Math.floor(t / rate) % count;
+  // Match each planted foot to the ground, including when the boy runs backwards.
+  const strideFrame = (a, step) => spriteFrame(a.dir > 0 ? a.x : END - a.x, step, 8);
+  const idleFrame = t => t % 168 >= 163 ? 11 : [8, 9, 10, 9][spriteFrame(t, 14, 4)];
+  const dadFrame = (d, t) => {
+    if (kicking(d)) return 12 + Math.floor((KICK_COOLDOWN - d.kick) / KICK_FRAME);
+    return d.moving ? strideFrame(d, 18) : idleFrame(t);
+  };
+  const boyFrame = (p, t) => {
+    if (p.dash) return 14;
+    if (p.dive) return 15;
+    if (!p.grounded) return p.vy < 0 ? 12 : 13;
+    return Math.abs(p.vx) > .3 ? strideFrame(p, 16) : idleFrame(t + 47);
+  };
+  const handBob = [0, 3, -1, -5, 0, 3, -1, -5, 0, -1, -2, -1, -1, 0, 13, 1];
+  const leapFrame = (z, ride) => {
+    if (ride) {
+      if (z.age < 23) return 0;
+      if (z.age < 37) return 1;
+      if (z.age < 51) return 2;
+      return z.age < 57 ? 3 : -1;
+    }
+    if (z.y === STREET) return z.action > 45 ? 3 : -1;
+    if (z.vy < -4) return 0;
+    return z.vy < 4 ? 1 : 2;
+  };
+  const arrived = s => s.phase === 'home' || s.phase === 'won';
+  const driving = s => s.phase === 'ride' || (s.phase === 'lost' && s.checkpoint.phase === 'ride');
+
+  const createPainter = (canvas, atlas, photo, reduced) => {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    const tile = (u, v, w, h, x, y, width = w, height = h) => {
+      ctx.drawImage(atlas, u, v, w, h, Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+    };
+    const box = (x, y, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    };
+    const sprite = (x, y, dir, angle, draw) => {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      if (angle) ctx.rotate(angle);
+      if (dir < 0) ctx.scale(-1, 1);
+      draw();
+      ctx.restore();
+    };
+    const text = (value, x, y, color = 0, step = 12, anchor = 0) => {
+      const line = String(value).toUpperCase();
+      // The 12 x 21 cells include space for accents and descenders.
+      const height = step * 7 / 4;
+      x -= line.length * step * anchor;
+      for (let j = 0; j < line.length; j++) {
+        const index = letters.indexOf(line[j]);
+        if (index < 0) continue;
+        const px = x + j * step, u = 2176 + index * 12;
+        if (color !== 6) tile(u, 3040 + 6 * 21, 12, 21, px + 1, y + 2, step, height);
+        tile(u, 3040 + color * 21, 12, 21, px, y, step, height);
+      }
+    };
+    const number = (value, x, y, size, pad = 0) => {
+      for (const digit of String(value).padStart(pad, '0')) {
+        tile(3700 + 32 * Number(digit), 1344, 32, 40, x, y, 32 * size, 40 * size);
+        x += 26 * size;
+      }
+    };
+    const item = (id, x, y, size = 1) => tile(3072 + id * 80, 880, 80, 80, x - 40 * size, y - 74 * size, 80 * size, 80 * size);
+    const glow = (id, x, y, w, h = w) => tile(3072 + id * 132, 1680, 132, 108, x - w / 2, y - h / 2, w, h);
+    const gear = (id, x, y) => tile(680 + id * 80, 1696, 80, 48, x, y);
+    const wrap = (u, v, w, h, scroll, y = 0) => {
+      const x = Math.round(scroll) % w;
+      const first = Math.min(w - x, W);
+      tile(u + x, v, first, h, 0, y);
+      if (first < W) tile(u, v, W - first, h, first, y);
+    };
+    const weather = (t, sparks = false, bottom = H) => {
+      for (let j = 0; j < 104; j++) {
+        const depth = 1 + j % 3;
+        const x = ((j * 171.77 + 27 * Math.sin(j * 7.6 + t * .013) + t * .23 * depth) % W + W) % W;
+        let y = (j * j * 7.013 + t * depth * .49) % bottom;
+        if (sparks) y = bottom - y;
+        box(x, y, depth, depth === 3 ? 3 : 1, sparks ? '#ff8b38b8' : '#c9e6ff99');
+      }
+    };
+    const scroll = s => driving(s) ? SHOP * (1 - s.phaseTime / RIDE) : s.camera;
+    const backdrop = s => {
+      const id = s.level - 1;
+      const road = scroll(s);
+      tile(id * 1024 + Math.round(road * .064), 0, W, 400, 0, 0);
+      wrap(0, 400 + id * 400, 1536, 400, road * .39);
+      wrap(1536, 400 + id * 400, 1536, 400, road * .82);
+      const t = reduced ? 0 : s.time;
+      for (const pos of [528, 1341]) {
+        const x = pos - Math.round(road * .82) % 1536;
+        if (x < -65 || x > W + 65 || (id === 1 && pos === 528)) continue;
+        tile(2048 + spriteFrame(t + pos, 5, 6) * 112, 2048, 112, 114, x - 56, 254);
+        glow(0, x, 323, 188 + 24 * Math.sin(t * .17));
+      }
+      if (road > SHOP + 68 - W) tile(3072, 480, 512, 400, SHOP + 68 - road, 0);
+      if (s.phase === 'home' && !reduced) {
+        for (let j = 0; j < 5; j++) {
+          const age = s.phaseTime - j * 21 - 5;
+          if (age < 0 || age >= 48) continue;
+          const x = [460, 53, 601, 310, 523][j];
+          tile(3072 + spriteFrame(age, 6, 8) * 128, 2176 + j % 2 * 128, 128, 128, x - 50, 23 + j % 3 * 20, 198, 198);
         }
       }
-    }
-
-    /* Bullet / Rocket vs Zombie collisions */
-    for (let bi = state.bullets.length - 1; bi >= 0; bi -= 1) {
-      const b = state.bullets[bi];
-      for (const z of state.zombies) {
-        if (z.hp <= 0) continue;
-        if (Math.abs(b.x - z.x) <= z.radius && Math.abs(b.y - (z.y - 10)) <= z.radius + 3) {
-          if (b.isRocket) {
-            detonateRocket(state, b.x, b.y, rng);
-            state.bullets.splice(bi, 1);
-            break;
+      if ((driving(s) || arrived(s)) && road < 524) tile(3584, 664, 480, 216, 43 - road, 181);
+      wrap(id * 1024, 1600, 1024, 96, road, 384);
+      box(0, 0, W, H, '#0b0c241f');
+      if (!reduced) weather(s.time, s.level === 3);
+      for (const roof of s.platforms) {
+        const x = roof.x - s.camera;
+        if (x + roof.w < 0 || x >= W) continue;
+        tile(id * 226, 1696, 226, 96, x, roof.y - 7, roof.w, STREET - roof.y + 5);
+      }
+      if (s.phase === 'street' && s.block < 3) {
+        const x = (s.block + 1) * BLOCK - s.camera - 24;
+        if (x < W + 48) tile(3700 + spriteFrame(t, 12, 2) * 100, 1570, 100, 145, x - 48, STREET - 142);
+      }
+    };
+    const cat = (g, t, x, y, dir, running = false) => {
+      const clock = t + g.index * 47;
+      const idle = clock % 153 >= 148 ? 3 : [0, 1, 2, 1][spriteFrame(clock, 13, 4)];
+      const frame = running ? strideFrame(g, 9) : idle;
+      const u = running ? 1728 + (g.index * 8 + frame) * 80 : 3072 + (g.index * 4 + frame) * 80;
+      sprite(x, y, dir, 0, () => tile(u, running ? 3240 : 960, 80, 80, -40, -68));
+    };
+    const kittens = s => {
+      if (s.level !== 1) return;
+      const t = reduced ? 0 : s.time;
+      s.goals.forEach((g, j) => {
+        if (!g.done) return;
+        const x = g.x - s.camera;
+        const seat = 160 + j * 51;
+        const roof = ROOF + (j === 2 ? 0 : 10);
+        if (driving(s)) {
+          cat(g, t, seat, roof + truckBounce(s), -1);
+        } else if (arrived(s)) {
+          const jump = s.phase === 'won' ? 1 : clamp((s.phaseTime - 10 - (2 - j) * 9) / 42, 0, 1);
+          cat(g, t, seat + jump * 250, roof + (STREET - roof) * jump - 86 * Math.sin(jump * Math.PI), -1);
+        } else if (s.phase === 'boarding') {
+          const jump = clamp((s.phaseTime - 78 - j * 3) / 34, 0, 1);
+          cat(g, t, x + (seat - x) * jump, STREET - (STREET - roof) * jump - 62 * Math.sin(jump * Math.PI), 1);
+        } else cat(g, t, x, g.y, g.dir, g.running);
+      });
+    };
+    const objects = s => {
+      const t = reduced ? 0 : s.time;
+      for (const b of s.barrels) item(7, b.x - s.camera, b.y);
+      for (const o of s.items) {
+        const x = o.x - s.camera, y = o.y + 4 * Math.sin(t * .09 + o.x);
+        if (x < -56 || x > W + 56) continue;
+        glow(0, x, y - 33, 95);
+        if (o.kind === 'tea' || o.kind === 'shield') item(o.kind === 'tea' ? 8 : 9, x, y, .83);
+        else gear(o.kind, x - 40, y - 50);
+      }
+      s.goals.forEach(g => {
+        const x = g.x - s.camera;
+        if (x < -70 || x > W + 70 || (g.done && s.level !== 2) || s.carrying === g) return;
+        if (s.level === 2) {
+          if (g.done) glow(0, x, g.y - 56, 211, 210);
+          item(g.done ? 5 : 4, x, g.y, 1.26);
+        } else if (s.level === 1) {
+          cat(g, t, g.open ? x : x - 4, g.y - (g.open ? 0 : 6), 1);
+          if (!g.open) item(3, x, g.y);
+        } else item(6, x, g.y);
+        if (!g.done) tile(3700, 1500, 64, 64, x - 17, g.y - (s.level === 2 ? 126 : 100) + Math.sin(t * .14) * 5, 34, 34);
+      });
+    };
+    const remains = s => {
+      for (const c of s.debris) {
+        const x = c.x - s.camera;
+        if (x < -60 || x > W + 60) continue;
+        if (c.part === 7) {
+          tile(336, 3168, 48, 48, x - 59, c.y - 31, 118, 62);
+        } else if (c.part >= 15) {
+          sprite(x, c.y, 1, c.angle, () => tile(1328 + (c.part - 15) * 48, 3168, 48, 48, -26, -26, 52, 52));
+        } else {
+          if (reduced && !c.bounced) continue;
+          // Each enemy has its own six pieces. Other fragments share a strip.
+          const unique = c.part < 6;
+          const col = unique ? c.variant * 6 + c.part : c.part;
+          sprite(x, c.y - (c.bounced ? 5 : 0), 1, c.angle, () => tile(col * 48, unique ? 3264 : 3168, 48, 48, -24, -24));
+        }
+      }
+    };
+    const actor = (x, y, id, dir) => {
+      sprite(x, y, dir, 0, () => tile(id * 128, 1792, 128, 128, -64, -120));
+    };
+    const truckBounce = s => reduced || !driving(s) ? 0 : Math.round(Math.sin(s.time * .4) * 1.5);
+    const vehicle = s => {
+      const boarding = s.phase === 'boarding';
+      const offset = boarding ? Math.max(0, 665 - 7 * s.phaseTime) : 0;
+      const x = arrived(s) ? 97 - Math.min(405, 7 * s.phaseTime) : 97 + offset;
+      const y = ROOF - 15 + truckBounce(s);
+      tile(3584, 480, 404, 184, x, y);
+      if (driving(s) || (boarding && !offset)) {
+        const blink = !reduced && s.time % 156 < 5;
+        tile(blink ? 2474 : 2416, 1696, 58, 52, x + 72, y + 31);
+      }
+      glow(0, x + 19, y + 115, 116, 65);
+      const rolling = !reduced && (driving(s) || offset || (arrived(s) && s.phaseTime < 58));
+      for (const wheel of [73, 277, 345]) {
+        sprite(x + wheel, y + 148, 1, rolling ? -s.time * .21 : 0, () => tile(2532, 1696, 48, 48, -24, -24));
+      }
+      if (rolling) {
+        for (let j = 0; j < 3; j++) {
+          const k = spriteFrame(s.time + j * 8, 3, 8);
+          tile(2048 + 128 * k, 2912, 128, 128, x + 350 + 16 * k, y + 103, 78, 78);
+        }
+      }
+    };
+    const heldGear = p => {
+      const direction = p.dir < 0 ? Math.PI - p.angle : p.angle;
+      const angle = p.firing && !p.dash ? direction : 0;
+      const sin = Math.sin(angle), cos = Math.cos(angle);
+      // Move the hands forward to keep the boy's face visible when he looks up.
+      const reach = Math.round(35 * Math.max(0, -sin) ** 2);
+      sprite(reach, 0, 1, angle, () => {
+        tile(1920 + p.gear * 80, 1696, 80, 48, -16 - p.flash, -22);
+        if (p.flash && !reduced) {
+          tile(1024 + (kits[p.gear].flash * 4 + 4 - p.flash) * 96, 3040, 96, 64, 48 - p.flash, -32);
+          glow(kits[p.gear].flash ? 1 : 0, 68, 0, 126);
+        }
+      });
+      // The wrist follows the grip. The elbow stays by the jacket.
+      const dx = 14 + reach + (8 - p.flash) * cos - 5 * sin;
+      const dy = -5 + (8 - p.flash) * sin + 5 * cos;
+      sprite(-14, 5, 1, Math.atan2(dy, dx), () => tile(2344, 1696, 48, 18, 0, -9, Math.hypot(dx, dy), 18));
+      tile(2392, 1696, 20, 18, dx - 24, dy - 4);
+    };
+    const family = s => {
+      const p = s.hero, d = s.dad, x = p.x - s.camera;
+      const t = s.time;
+      if (!driving(s) && (s.phase !== 'boarding' || s.phaseTime < 95)) {
+        tile(3900, 1570, 128, 26, d.x - s.camera - 48, d.y - 6, 96, 17);
+        actor(d.x - s.camera, d.y, 16 + dadFrame(d, t), d.dir);
+        if (s.phase === 'boarding') item(10, d.x - s.camera + 22, d.y - 24, .69);
+      }
+      kittens(s);
+      if (p.grounded) tile(3900, 1570, 128, 26, x - 41, p.y - 5, 82, 15);
+      const id = boyFrame(p, t);
+      if (s.hurt && !reduced && s.hurt % 8 > 4) ctx.globalAlpha = .6;
+      actor(x, p.y, id, p.dir);
+      const y = p.y - 44 + handBob[id];
+      sprite(x, y, p.dir, 0, () => {
+        if (arrived(s)) tile(3610, 1680, 88, 56, -18, -22);
+        else heldGear(p);
+        if (s.carrying) item(6, -38, 4, .5);
+        tile(2320, 1696, 24, 28, -25, -14);
+      });
+      ctx.globalAlpha = 1;
+      if (arrived(s)) return;
+      // The three plates slide into different sockets. A hit removes the bottom one first.
+      for (let i = 0; i < s.plates; i++) {
+        const age = reduced ? 36 : t - s.forged - i * 5;
+        if (age < 0) continue;
+        const gap = Math.max(0, 15 - age);
+        const v = reduced ? 0 : spriteFrame(t, 5, 8);
+        const [dx, dy] = sockets[i];
+        const xx = x + p.dir * (dx + gap * 2);
+        const yy = p.y - dy + (i - 1) * gap * 2;
+        sprite(xx, yy, p.dir, gap * .054 * p.dir, () => tile(i * 1024 + v * 128, 2784, 128, 128, -58, -58, 116, 116));
+      }
+    };
+    const enemyPose = (z, ride) => {
+      if (z.kind === 'leaper') {
+        const jump = leapFrame(z, ride);
+        if (jump >= 0) return tile(3200 + jump * 128, 2048, 128, 128, -64, -120);
+      }
+      if (z.kind === 'spitter' && (z.standing || z.action >= SPIT_WINDUP)) {
+        const pose = z.action < SPIT_WINDUP ? spriteFrame(z.age, 8, 4)
+          : 4 + Math.floor(3 * (z.action - SPIT_WINDUP) / (SPIT_RELEASE - SPIT_WINDUP));
+        return tile(3072 + pose * 128, 2432, 128, 128, -64, -120);
+      }
+      const pose = z.kind === 'bat' ? spriteFrame(z.age, 3, 8) : strideFrame(z, z.stride);
+      const col = z.sprite % 4 * 8 + pose;
+      const row = 1920 + Math.floor(z.sprite / 4) * 128;
+      tile(col * 128, row, 128, 128, -64, -120);
+    };
+    const enemies = s => {
+      for (const z of s.foes) {
+        const x = z.x - s.camera;
+        if (x < -148 || x > W + 148) continue;
+        if (z.wait) {
+          if (z.kind === 'bat') tile(3764, 1500, 64, 64, x - 16, z.y - 25, 32, 32);
+          continue;
+        }
+        if (z.kind === 'boss') {
+          const n = reduced ? 0 : spriteFrame(z.age, z.hp > z.max / 2 ? 8 : 5, 4);
+          if (!reduced) {
+            for (let j = 0; j < 3; j++) {
+              const k = spriteFrame(z.age + j * 10, 4, 8);
+              ctx.globalAlpha = .32;
+              tile(2048 + k * 128, 2912, 128, 128, x + 67 + 5 * k, z.y - 253 - 6 * k, 78, 78);
+            }
+            ctx.globalAlpha = 1;
           }
-          z.hp -= b.damage || BULLET_DAMAGE;
-          z.hitFlash = 0.09;
-          const kbDir = b.vx >= 0 ? 1 : -1;
-          z.x = clamp(z.x + kbDir * z.knockback * 0.35, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-          addBloodBurst(state, b.x, b.y, 4, rng);
-          if (z.kind === 'snowman') addSnowBurst(state, b.x, b.y, '#e8f6ff', 3, rng);
-          state.bullets.splice(bi, 1);
-          state.events.push('hit');
+          tile(((s.level - 1) * 4 + n) * 256, 2176, 256, 224, x - 128, z.y - 218);
+          if (z.hit && !reduced) glow(2, x - z.w, z.y - 95, 88, 55);
+          if (z.attack === 'ram' && z.action < 53) {
+            for (let j = 0; j < 8; j++) {
+              const left = x - 118 - j * 76 - (reduced ? 0 : z.action * 2 % 72);
+              sprite(left, STREET + 14, 1, Math.PI / 2, () => tile(3700, 1500, 64, 64, -15, -15, 30, 30));
+            }
+            if (!z.jumpCue) warning('ТАРАН!', x - 96, 3);
+          }
+          if (z.jumpCue && z.action < 84) warning('ПРЫГАЙ!', W / 2, 1);
+          if (z.attack === 'wave' && z.action % 68 < 45) glow(1, x - 98, STREET - 55, 144);
+          continue;
+        }
+        if (z.y === STREET || (driving(s) && z.y === ROOF)) tile(3900, 1570, 128, 26, x - 44, z.y - 6, 84, 18);
+        sprite(x, z.y, z.dir, z.hit * z.dir * -.036, () => {
+          enemyPose(z, driving(s));
+          if (z.hit && !reduced) glow(2, 4, -z.h / 2, 98);
+          if (z.kind === 'spitter' && z.action >= SPIT_WINDUP) glow(3, 26, -56, 86);
+        });
+        if (z.ice) {
+          ctx.globalAlpha = .85;
+          tile(3072 + spriteFrame(s.time, 3, 8) * 128, 2784, 128, 128, x - 61, z.y - 115, 122, 122);
+          ctx.globalAlpha = 1;
+        }
+      }
+    };
+    const warning = (message, x, color) => {
+      const width = message.length * 16 + 20;
+      box(x - width / 2, 143, width, 31, '#160f23ed');
+      box(x - width / 2, 173, width, 2, '#c33c34');
+      text(message, x, 144, color, 16, .5);
+    };
+    const trails = s => {
+      for (const b of s.shots) {
+        if (b.age * kits[b.gear].speed < 60) continue;
+        sprite(b.x - s.camera, b.y, 1, Math.atan2(b.vy, b.vx), () => tile(768 + b.gear * 80, 3168, 80, 40, -70, -20));
+      }
+      for (const h of s.hazards) {
+        const x = h.x - s.camera;
+        if (h.kind === 'rail') {
+          const age = reduced ? 0 : s.time;
+          if (h.delay) {
+            warning('ТОК НА РЕЛЬСАХ!', W / 2, 2);
+            for (let j = 0; j < 4; j++) glow(1, j * 192 + 96, STREET + 15, 320, 38 + 18 * Math.sin(age / 4));
+          } else {
+            if (h.x > s.hero.x && h.x - s.hero.x < 185) warning('ПРЫГАЙ!', W / 2, 1);
+            tile(1024 + spriteFrame(age, 2, 6) * 192, 3104, 192, 48, x - 30, h.y - 24, 127, 48);
+            glow(1, x, h.y, 153, 85);
+          }
+        } else if (h.delay) {
+          tile(3764, 1500, 64, 64, x - 24, STREET - 62, 48, 48);
+          glow(2, x, STREET, 150, 34);
+        } else if (h.kind === 'ice') {
+          tile(3072 + spriteFrame(h.age, 3, 8) * 128, 2784, 128, 128, x - 47, h.y - 61, 94, 88);
+        } else if (h.kind === 'bomb') {
+          sprite(x, h.y, 1, Math.PI / 2, () => tile(1248, 3168, 80, 40, -56, -20));
+        } else {
+          sprite(x, h.y, 1, Math.atan2(h.vy, h.vx), () => tile(1168, 3168, 80, 40, -62, -20));
+        }
+      }
+    };
+    const foreground = new Set(['slash', 'shatter', 'spark', 'arc', 'go', 'heart']);
+    const effects = (s, front) => {
+      for (const e of s.effects) {
+        if (e.age < 0 || e.name === 'points') continue;
+        if (front !== foreground.has(e.name)) continue;
+        const x = e.x - s.camera, y = e.y, f = e.age / e.life;
+        if (e.name === 'go') {
+          tile(3700, 1424, 172, 68, 571 + (reduced ? 0 : 7 * Math.sin(f * 14)), 132);
+        } else if (e.name === 'arc') {
+          const dx = e.to.x - e.x, dy = e.to.y - e.y;
+          sprite(x, y, 1, Math.atan2(dy, dx), () => tile(1024 + (e.age % 6) * 192, 3104, 192, 48, 0, -24, Math.hypot(dx, dy), 48));
+        } else {
+          if (reduced && (e.name === 'echo' || e.name === 'dust')) continue;
+          const [u, v, w, h, n, px, py] = strips[e.name];
+          const frame = Math.floor(f * n);
+          if (!reduced && (e.name === 'blast' || e.name === 'gas') && f < .62) {
+            glow(e.name === 'gas' ? 3 : 0, x, y - 34, (1 - f) * e.size * 374, 265);
+          }
+          const scale = e.size * (reduced && e.name !== 'rise' ? .74 : 1);
+          sprite(x, e.name === 'heart' ? y - f * 47 : y, e.dir, 0, () => {
+            if (e.name === 'echo') ctx.globalAlpha = (1 - f) * .66;
+            tile(u + w * frame, v, w, h, -px * scale, -py * scale, w * scale, h * scale);
+          });
+        }
+      }
+    };
+    const bar = (x, y, w, h, value, col) => {
+      box(x - 2, y - 2, w + 4, h + 4, '#0b0a1a');
+      box(x, y, w, h, '#4d3448');
+      box(x, y, w * value, h, col);
+      box(x, y, w * value, 2, '#fff5c88c');
+      for (let j = 1; j < 10; j++) box(x + w * j / 10, y, 1, h, '#160e2666');
+    };
+    const speech = s => {
+      const d = s.dad;
+      const width = d.text.length * 12 + 24;
+      const center = d.x - s.camera;
+      const hero = s.hero.x - s.camera;
+      const right = driving(s) ? hero - 42 : W - 10;
+      const x = Math.max(10, Math.min(center - width / 2, right - width));
+      const above = hero + 38 >= x && hero - 38 <= x + width;
+      let y = driving(s) ? 177 : arrived(s) ? 158 : 232;
+      if (above && s.hero.y > 228) y = Math.min(y, Math.max(86, s.hero.y - 152));
+      const tail = clamp(center, x + 17, x + width - 18);
+      const ink = '#160f23', paper = '#fff5d5';
+      box(x + 2, y + 3, width + 3, 37, '#09071b88');
+      box(x + 2, y - 3, width - 4, 38, ink);
+      box(x - 3, y + 2, width + 6, 28, ink);
+      box(x, y, width, 32, ink);
+      box(x + 4, y, width - 8, 32, paper);
+      box(x, y + 4, width, 24, paper);
+      box(x + 2, y + 2, width - 4, 28, paper);
+      for (let i = 0; i < 10; i++) {
+        box(tail - 8 + i, y + 32 + i, 17 - i, 3, ink);
+        box(tail - 5 + i, y + 32 + i, 11 - i, 1, paper);
+      }
+      text(d.text, x + 12, y + 5, 6);
+      return { x: x - 4, y: y - 4, width: width + 8, height: 48 };
+    };
+    const rewards = (s, banner) => {
+      // Reserve space for faces and messages before stacking simultaneous rewards.
+      const face = actor => ({ x: actor.x - s.camera - 32, y: actor.y - 108, width: 64, height: 62 });
+      const occupied = [face(s.hero)];
+      if (!driving(s)) occupied.push(face(s.dad));
+      if (s.dad.chat) occupied.push(speech(s));
+      if (banner) occupied.push({ x: 198, y: 88, width: 372, height: 52 });
+      for (const e of s.effects) {
+        if (e.name !== 'points') continue;
+        const width = e.text.length * 12;
+        const x = clamp(e.x - s.camera - width / 2, 8, W - width - 8);
+        const top = Math.max(84, Math.round(e.y - e.age * 38 / e.life));
+        const blocked = y => occupied.some(r => x < r.x + r.width && x + width > r.x && y < r.y + r.height && y + 21 > r.y);
+        let y = top;
+        while (y >= 84 && blocked(y)) y -= 21;
+        if (y < 84) {
+          y = top + 21;
+          while (blocked(y)) y += 21;
+        }
+        occupied.push({ x, y, width, height: 21 });
+        text(e.text, x, y, 1);
+      }
+    };
+    const hud = s => {
+      const p = s.hero, d = s.dad;
+      tile(3072, 1040, 286, 78, 4, 4);
+      if (photo) ctx.drawImage(photo, 17, 17, 49, 49);
+      text('ПАПА', 77, 14, 1);
+      bar(137, 19, 129, 12, s.hp / 100, s.hp > 30 ? '#47cb81' : '#fb3933');
+      text('ПУК', 77, 39, 5);
+      bar(123, 44, 99, 9, s.charge / 100, '#c6e73c');
+      text('[F]', 229, 38, s.charge === 100 ? 5 : 4);
+      tile(3360, 1040, 214, 78, 294, 4);
+      gear(p.gear, 305, 13);
+      text(kits[p.gear].title, 388, 14);
+      text('РЫВОК', 387, 38, p.rest ? 4 : 2);
+      bar(449, 44, 36, 9, 1 - p.rest / 66, '#23cbea');
+      if (p.power) bar(315, 58, 60, 4, p.power / 335, '#ffc548');
+      tile(3584, 1040, 222, 78, 538, 4);
+      number(s.score, 555, 10, .87, 7);
+      if (s.phase === 'ride') {
+        text('ДО ДОМА', 561, 45);
+        text(`${Math.ceil((RIDE - s.phaseTime) / 60)}С`, 724, 44, 1, 12, 1);
+      } else {
+        item([0, 5, 6][s.level - 1], 572, 70, .4);
+        text(s.route.goal, 590, 45);
+        text(`${s.rescued}/3`, 730, 44, 1, 12, 1);
+      }
+      if (s.comboTime && s.combo >= 2) {
+        text('СЕРИЯ', 748, 90, 0, 12, 1);
+        number(s.combo, 743 - String(s.combo).length * 29, 109, 1.12);
+      }
+      const banner = s.bannerTime && p.y >= 240 && (!d.chat || p.y >= 298 || driving(s));
+      rewards(s, banner);
+      if (banner) {
+        tile(3696, 1280, 372, 52, 198, 88);
+        text(s.banner, W / 2, s.banner.length > 21 ? 103 : 99, 1, s.banner.length > 21 ? 12 : 16, .5);
+      }
+      const boss = s.foes.find(z => z.kind === 'boss');
+      if (boss) {
+        tile(3072, 1632, 528, 46, 120, 429);
+        text(s.route.boss, 140, 442, 1);
+        bar(323, 445, 295, 12, boss.hp / boss.max, '#e63736');
+      } else if (s.phase === 'street') {
+        let message = `КВАРТАЛ ${s.block + 1}/3`;
+        if (s.carrying) message = 'ПОДОЙДИ К ПАПЕ!';
+        else if (s.block === 3) message = 'В БУЛОЧНУЮ!';
+        else if (p.x >= (s.block + 1) * BLOCK - 90) message = 'УНИЧТОЖЬ ЗОМБИ!';
+        else if (s.time < 235) message = s.route.hint;
+        text(message, W / 2, 443, 0, 12, .5);
+      }
+    };
+    const menu = (level, scores) => {
+      tile(3072, 0, W, H, 0, 0);
+      routes.forEach((route, i) => {
+        const { x, y } = menuCard(i);
+        const on = level === i + 1;
+        tile(3072 + i * 240, 1184, 240, 86, x, y);
+        if (on) tile(3792, 1184, 240, 86, x, y);
+        item([0, 5, 6][i], x + 39, y + 69, .78);
+        text(`${i + 1} ${route.title}`, x + 69, y + 17, on ? 1 : 0);
+        for (let j = 0; j < 3; j++) {
+          ctx.globalAlpha = scores.stars[i] > j ? 1 : .24;
+          item(11, x + 86 + j * 36, y + 71, .47);
+        }
+        ctx.globalAlpha = 1;
+      });
+      text(routes[level - 1].hint, W / 2, 377, 0, 12, .5);
+      text('РЕКОРД', 129, 406, 4, 12, .5);
+      number(scores.best, 58, 427, .76, 7);
+      tile(3072, 1120, 258, 62, 255, 405);
+      tile(3344, 1120, 178, 52, helpKey.x, helpKey.y);
+    };
+    const overlay = (mode, s, level, scores) => {
+      box(0, 0, W, H, '#070417aa');
+      tile(3072, 1280, 624, 350, 72, 64);
+      const end = mode === 'won' || mode === 'lost';
+      const titles = { paused: 'ПАУЗА', help: 'КАК ИГРАТЬ', lost: 'ЗОМБИ ПОБЕДИЛИ', won: 'ХЛЕБ ДОСТАВЛЕН!' };
+      text(titles[mode], 384, 87, mode === 'lost' ? 3 : 1, 24, .5);
+      if (end) {
+        for (let j = 0; j < 3; j++) {
+          ctx.globalAlpha = j < s.stars ? 1 : .23;
+          item(11, 287 + j * 97, 206, 1.05);
+        }
+        ctx.globalAlpha = 1;
+        text(`СЧЁТ ${s.score}    РЕКОРД ${scores.best}`, 384, 220, 0, 16, .5);
+        text(`ЗОМБИ: ${s.kills}    СЕРИЯ: ${s.bestCombo}    ${s.route.goal}: ${s.rescued}/3`, 384, 262, 2, 12, .5);
+        text('ЗВЁЗДЫ: ХЛЕБ · ВСЕ ЦЕЛИ · СЕРИЯ Х8', 384, 299, 4, 12, .5);
+      } else {
+        const lines = [
+          routes[level - 1].hint,
+          'Дойди до пекарни. Защити фургон с хлебом!',
+          'A/D: бег    W: прыжок    S: удар вниз',
+          'Пробел: автоогонь    Мышь: прицел',
+          'Shift: рывок    F: мега-пук при 100%',
+          'Веди пальцем. Второй палец: рывок',
+        ];
+        lines.forEach((line, i) => text(line, 384, 141 + i * 26, i ? 0 : 2, 12, .5));
+        kits.forEach((kit, i) => {
+          const x = 164 + i * 110;
+          gear(i, x - 40, 295);
+          text(kit.title, x, 338, s?.hero.gear === i ? 1 : 4, 12, .5);
+        });
+      }
+      const action = { paused: 'ПРОДОЛЖИТЬ', help: 'НАЗАД', lost: 'ЕЩЁ РАЗ', won: level === 3 ? 'В МЕНЮ' : 'СЛЕДУЮЩИЙ УРОВЕНЬ' };
+      const resume = mode === 'lost' && s.checkpoint.phase !== 'street' ? 'С КОНТРОЛЬНОЙ ТОЧКИ' : action[mode];
+      text(`${resume}  [ENTER]`, W / 2, 361, 1, 12, .5);
+    };
+    return (mode, s, level, scores) => {
+      if (!s) menu(level, scores);
+      else {
+        ctx.save();
+        if (!reduced && s.shake) {
+          const amount = s.shake * .53;
+          ctx.translate(Math.round(amount * Math.sin(s.time * 2.5)), Math.round(amount * Math.cos(s.time * 2.1)));
+          ctx.scale(1.02, 1.02);
+          ctx.translate(-7, -5);
+        }
+        backdrop(s);
+        remains(s);
+        effects(s, false);
+        if (driving(s) || s.phase === 'boarding' || s.phase === 'home') vehicle(s);
+        objects(s);
+        enemies(s);
+        family(s);
+        trails(s);
+        effects(s, true);
+        wrap(1100, 1696, W, 58, scroll(s) * 1.27, H - 58);
+        ctx.restore();
+        hud(s);
+      }
+      if (mode !== 'menu' && mode !== 'playing') overlay(mode, s, level, scores);
+    };
+  };
+
+  const soundtrack = () => {
+    let audio, noise, output, section, next = 0, step = 0;
+    const activate = () => {
+      if (!window.AudioContext) return;
+      if (!audio) {
+        audio = new AudioContext();
+        output = audio.createGain();
+        output.gain.value = .42;
+        const limiter = audio.createDynamicsCompressor();
+        limiter.threshold.value = -6;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 12;
+        limiter.attack.value = .002;
+        output.connect(limiter).connect(audio.destination);
+        noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+        const samples = noise.getChannelData(0);
+        for (let j = 0; j < samples.length; j++) samples[j] = Math.random() * 2 - 1;
+      }
+      if (audio.state === 'suspended') void audio.resume();
+    };
+    const tone = (type, from, to, length, volume, delay = 0, sustain = 0) => {
+      const start = audio.currentTime + delay;
+      const gate = audio.createGain();
+      gate.gain.setValueAtTime(0, start);
+      gate.gain.linearRampToValueAtTime(volume, start + .004);
+      if (sustain) gate.gain.linearRampToValueAtTime(volume * .6, start + sustain);
+      gate.gain.exponentialRampToValueAtTime(.0001, start + length);
+      gate.connect(output);
+      const hiss = type === 'noise' || type === 'hat';
+      const source = hiss ? audio.createBufferSource() : audio.createOscillator();
+      let pitch;
+      if (hiss) {
+        source.buffer = noise;
+        const filter = audio.createBiquadFilter();
+        filter.type = type === 'hat' ? 'highpass' : 'lowpass';
+        source.connect(filter).connect(gate);
+        pitch = filter.frequency;
+      } else {
+        source.type = type;
+        source.connect(gate);
+        pitch = source.frequency;
+      }
+      pitch.setValueAtTime(from, start);
+      pitch.exponentialRampToValueAtTime(to, start + length);
+      source.start(start);
+      source.stop(start + length + .01);
+    };
+    const play = event => {
+      if (!audio || !output.gain.value) return;
+      switch (event) {
+        case 'shot':
+          tone('noise', 5100, 620, .105, .31);
+          tone('triangle', 351, 53, .099, .27);
+          break;
+        case 'zap': tone('sawtooth', 991, 132, .15, .12); break;
+        case 'launch': tone('noise', 260, 4400, .35, .39); break;
+        case 'boom':
+          tone('noise', 3700, 110, .82, .64);
+          tone('sine', 166, 25, .65, .71);
+          tone('noise', 680, 88, .61, .48, .13);
+          break;
+        case 'kick':
+        case 'slam':
+        case 'crunch':
+          tone('noise', 1800, 388, .26, .38);
+          tone('triangle', 186, 27, .23, .42);
+          break;
+        case 'dash': tone('noise', 5300, 260, .32, .55); break;
+        case 'jump': tone('triangle', 230, 565, .21, .19); break;
+        case 'meow':
+          tone('triangle', 560, 1130, .17, .35);
+          tone('triangle', 1130, 628, .29, .33, .11);
+          break;
+        case 'spit': tone('sawtooth', 451, 61, .19, .13); break;
+        case 'special':
+          for (let j = 0; j < 5; j++) tone('sawtooth', 115 - 9 * j, 36, .34, .27, .09 * j);
+          break;
+        case 'glass':
+          for (let j = 0; j < 6; j++) tone('triangle', 2800 - 306 * j, 522, .22, .17, j * .018);
+          break;
+        case 'warn':
+        case 'hurt':
+        case 'boss':
+          tone('square', 233, 81, .46, .16);
+          tone('square', 175, 55, .4, .11, .13);
+          break;
+        case 'pick':
+        case 'forge':
+        case 'goal':
+        case 'clear':
+        case 'win':
+        case 'lost': {
+          const notes = event === 'lost' ? [392, 330, 294, 196, 98] : event === 'win' ? [392, 494, 587, 784, 988, 1175, 1568] : [659, 988, 1318];
+          notes.forEach((v, j) => tone('triangle', v, v, .29, .41, j * .087));
           break;
         }
       }
-    }
-
-    /* Father automatic karate against approaching zombies */
-    triggerKarate(state, rng);
-
-    /* Auto Mega Fart when charged and any zombie reaches Father's eating range */
-    if (father.fartCharge >= FATHER_FART_MAX_CHARGE) {
-      const threatened = state.zombies.some(
-        z => z.hp > 0 && Math.hypot(father.x - z.x, father.y - z.y) <= z.radius + 10,
-      );
-      if (threatened) {
-        triggerMegaFart(state, rng);
-      }
-    }
-
-    /* Resolve zombie deaths, freeze, movement, Son block, and Father bites */
-    for (let zi = state.zombies.length - 1; zi >= 0; zi -= 1) {
-      const z = state.zombies[zi];
-      if (z.hp <= 0) {
-        killZombie(state, z, rng);
-        state.zombies.splice(zi, 1);
-        continue;
-      }
-
-      if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - clampedDt);
-      if (z.freezeTimer > 0) {
-        z.freezeTimer = Math.max(0, z.freezeTimer - clampedDt);
-        continue;
-      }
-
-      const dx = father.x - z.x;
-      const dy = father.y - z.y;
-      const distDad = Math.hypot(dx, dy);
-
-      /* Special behaviors by zombie kind */
-      if (z.kind === 'jumper') {
-        z.jumpTimer -= clampedDt;
-        if (z.jumpZ > 0 || z.jumpVz > 0) {
-          z.jumpZ += z.jumpVz * clampedDt;
-          z.jumpVz -= 340 * clampedDt;
-          if (z.jumpZ <= 0) {
-            z.jumpZ = 0;
-            z.jumpVz = 0;
-            addSnowBurst(state, z.x, z.y, '#e8f6ff', 4, rng);
-          }
-        } else if (z.jumpTimer <= 0 && distDad < 155 && distDad > 22) {
-          z.jumpVz = 135;
-          z.jumpTimer = 2.4 + rng() * 0.8;
-        }
-      }
-
-      if (z.kind === 'spitter') {
-        z.spitCooldown -= clampedDt;
-        if (distDad <= 118 && distDad >= 32) {
-          z.facing = dx >= 0 ? 1 : -1;
-          z.anim += clampedDt * 4;
-          if (z.spitCooldown <= 0) {
-            z.spitCooldown = 2.6 + rng() * 0.6;
-            const d = Math.max(1, distDad);
-            state.enemyProjectiles.push({
-              x: z.x + z.facing * 6,
-              y: z.y - 10,
-              vx: (dx / d) * 145,
-              vy: ((dy - 4) / d) * 145,
-              damage: z.damage,
-              life: 2.0,
-            });
-            state.events.push('spit');
-          }
-        } else if (distDad > 0.5) {
-          z.x += (dx / distDad) * z.speed * clampedDt;
-          z.y += (dy / distDad) * z.speed * clampedDt;
-          z.facing = dx >= 0 ? 1 : -1;
-          z.anim += clampedDt * 5;
-        }
-      } else if (distDad > 0.5) {
-        const moveMult = z.kind === 'jumper' && z.jumpZ > 0 ? 2.2 : 1;
-        z.x += (dx / distDad) * z.speed * moveMult * clampedDt;
-        z.y += (dy / distDad) * z.speed * moveMult * clampedDt;
-        z.facing = dx >= 0 ? 1 : -1;
-        z.anim += clampedDt * (z.kind === 'runner' || z.kind === 'car_zombie' ? 9 : 5);
-      }
-
-      if (z.kind === 'car_zombie') {
-        z.trackTimer -= clampedDt;
-        if (z.trackTimer <= 0) {
-          z.trackTimer = 0.08;
-          state.tireTracks.push({ x: z.x, y: z.y, life: 6.5 });
-          if (state.tireTracks.length > 180) state.tireTracks.shift();
-          if (rng() < 0.65) {
-            state.particles.push({
-              x: z.x - z.facing * 14,
-              y: z.y - 4,
-              vx: -z.facing * 18,
-              vy: -14,
-              color: z.hp < z.maxHp * 0.5 ? '#374151' : '#cbd5e1',
-              size: 2,
-              noGravity: true,
-              life: 0.35,
-            });
-          }
-        }
-      }
-
-      if (z.kind === 'boss') {
-        z.slamTimer -= clampedDt;
-        if (z.slamTimer <= 0 && distDad < 165) {
-          z.slamTimer = 4.5;
-          state.explosions.push({ x: z.x, y: z.y, radius: 42, life: 0.36, maxLife: 0.36 });
-          state.shakeTimer = Math.max(state.shakeTimer, 0.25);
-          addSnowBurst(state, z.x, z.y, '#e8f6ff', 12, rng);
-          addPopup(state, z.x, z.y - 28, 'БАБАХ!', '#ff9f1c');
-          state.events.push('boss_slam');
-          const cfg = getLevelConfig(state.level || 1);
-          const minionCount = cfg.level >= 3 ? 2 : 1;
-          for (let m = 0; m < minionCount && state.zombies.length < cfg.zombieCap; m += 1) {
-            const minionKind = m % 2 === 0 ? 'walker' : 'runner';
-            const mx = clamp(z.x + (m === 0 ? -22 : 22), WORLD_MIN_X + 12, WORLD_MAX_X - 12);
-            const my = clamp(z.y + (rng() - 0.5) * 18, LANE_TOP + 6, LANE_BOTTOM - 10);
-            state.zombies.push(makeZombie(state, minionKind, mx, my, rng));
-          }
-        }
-      }
-
-      /* Brief physical push if zombie walks into Son */
-      const distSon = Math.hypot(son.x - z.x, son.y - z.y);
-      if (distSon < 11 && son.staggerTimer <= 0) {
-        const pushDir = son.x >= z.x ? 1 : -1;
-        son.x = clamp(son.x + pushDir * 10, minLeashX, maxLeashX);
-        z.x = clamp(z.x - pushDir * 6, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-        son.staggerTimer = 0.45;
-      }
-
-      /* Bite Father */
-      if (distDad <= z.radius + 5 && father.hurtTimer <= 0) {
-        father.hurtTimer = FATHER_HURT_COOLDOWN;
-        state.shakeTimer = 0.22;
-        if (father.shieldHits > 0) {
-          father.shieldHits -= 1;
-          if (father.shieldHits <= 0) father.shieldTimer = 0;
-          z.x = clamp(z.x - z.facing * 24, WORLD_MIN_X + 8, WORLD_MAX_X - 8);
-          addPopup(state, father.x, father.y - 24, 'ШАРФ СПАС!', '#ff9696');
-          addSnowBurst(state, father.x, father.y - 10, '#ff8585', 6, rng);
-        } else {
-          father.hp = Math.max(0, father.hp - z.damage);
-          father.fartCharge = clamp(father.fartCharge + 18, 0, FATHER_FART_MAX_CHARGE);
-          state.combo = 1;
-          state.comboTimer = 0;
-          father.speech = FATHER_SPEECH_HURT[Math.floor(rng() * FATHER_SPEECH_HURT.length)];
-          father.speechTimer = 2.0;
-          addPopup(state, father.x, father.y - 24, `-${z.damage} ХП`, '#ff5c5c');
-          addBloodBurst(state, father.x, father.y - 10, 6, rng);
-          state.events.push('dad_hurt');
-          if (father.hp <= 0) {
-            state.status = 'gameover';
-            state.chompTimer = 0;
-            state.events.push('gameover');
-            return;
-          }
-        }
-      }
-    }
-
-    /* Bonuses update & pickup by Son or Father */
-    for (let i = state.bonuses.length - 1; i >= 0; i -= 1) {
-      const b = state.bonuses[i];
-      b.bob += clampedDt * 4;
-      b.ttl -= clampedDt;
-      if (b.ttl <= 0) {
-        state.bonuses.splice(i, 1);
-        continue;
-      }
-      const dSon = Math.hypot(son.x - b.x, son.y - b.y);
-      const dDad = Math.hypot(father.x - b.x, father.y - b.y);
-      if (dSon <= 15 || dDad <= 14) {
-        collectBonus(state, b, rng);
-        state.bonuses.splice(i, 1);
-      }
-    }
-  };
-
-  /* --- Pixel-Art Scene Renderer --- */
-  const drawBackdrop = (ctx, camX, timeSec) => {
-    const bands = [
-      { y: HUD_H, h: 24, color: '#162447' },
-      { y: HUD_H + 24, h: 22, color: '#1f3b6d' },
-      { y: HUD_H + 46, h: 20, color: '#2f5a96' },
-      { y: HUD_H + 66, h: 16, color: '#5282b8' },
-    ];
-    for (const b of bands) {
-      ctx.fillStyle = b.color;
-      ctx.fillRect(0, b.y, VIEW_W, b.h);
-    }
-
-    /* Pixel stars */
-    for (let i = 0; i < 24; i += 1) {
-      const sx = ((i * 67 + 19) % VIEW_W);
-      const sy = HUD_H + 4 + ((i * 29) % 44);
-      const twinkle = Math.floor(timeSec * 2 + i) % 3 === 0;
-      ctx.fillStyle = twinkle ? '#ffd875' : '#b7d4ff';
-      ctx.fillRect(sx, sy, 1, 1);
-    }
-
-    /* Crescent pixel moon */
-    ctx.fillStyle = '#fff3b8';
-    ctx.fillRect(334, HUD_H + 8, 9, 9);
-    ctx.fillStyle = '#162447';
-    ctx.fillRect(337, HUD_H + 8, 6, 6);
-
-    /* Distant 0.18x snowy forest ridge */
-    const farPx = Math.floor(camX * 0.18);
-    const farSpan = 48;
-    const farStart = Math.floor(farPx / farSpan) - 1;
-    for (let i = farStart; i < farStart + 11; i += 1) {
-      const fx = i * farSpan - farPx;
-      const fh = 12 + (Math.abs(i * 17) % 16);
-      ctx.fillStyle = '#193059';
-      ctx.fillRect(fx, LANE_TOP - fh, farSpan + 1, fh);
-      ctx.fillStyle = '#7599c2';
-      ctx.fillRect(fx, LANE_TOP - fh, farSpan + 1, 2);
-    }
-
-    /* Parallax 0.35x khrushchyovka skyline + dark winter spruces */
-    const px = Math.floor(camX * 0.35);
-    const blockSpacing = 96;
-    const startIdx = Math.floor(px / blockSpacing) - 1;
-    for (let i = startIdx; i < startIdx + 6; i += 1) {
-      const bx = i * blockSpacing - px;
-      const h = 34 + (Math.abs(i * 19) % 24);
-      const w = 52;
-      const topY = LANE_TOP - h;
-      ctx.fillStyle = '#25395e';
-      ctx.fillRect(bx, topY, w, h);
-      ctx.fillStyle = '#d9ebff';
-      ctx.fillRect(bx - 1, topY, w + 2, 3);
-      for (let wy = topY + 7; wy < LANE_TOP - 8; wy += 9) {
-        for (let wx = bx + 6; wx < bx + w - 8; wx += 11) {
-          const lit = ((i * 7 + wx + wy) % 5) !== 0;
-          ctx.fillStyle = lit ? '#ffd369' : '#182745';
-          ctx.fillRect(wx, wy, 5, 5);
-        }
-      }
-      /* Distant snowy spruce between buildings */
-      const tx = bx + w + 16;
-      ctx.fillStyle = '#1d3c47';
-      ctx.fillRect(tx + 4, LANE_TOP - 22, 8, 22);
-      ctx.fillStyle = '#dceeff';
-      ctx.fillRect(tx + 5, LANE_TOP - 22, 6, 3);
-    }
-
-    /* Concrete sidewalk flagstones, snowy curb, icicles & textured winter asphalt road */
-    ctx.fillStyle = '#8fa9c4';
-    ctx.fillRect(0, LANE_TOP - 6, VIEW_W, 8);
-    ctx.fillStyle = '#dceeff';
-    ctx.fillRect(0, LANE_TOP - 7, VIEW_W, 2);
-
-    const tileW = 24;
-    const tileStart = Math.floor(camX / tileW) * tileW;
-    for (let wx = tileStart; wx < camX + VIEW_W + tileW; wx += tileW) {
-      const sx = Math.round(wx - camX);
-      ctx.fillStyle = '#6c86a3';
-      ctx.fillRect(sx, LANE_TOP - 5, 1, 7);
-      if (wx % 72 === 0) {
-        ctx.fillStyle = '#9fe3ff';
-        ctx.fillRect(sx + 5, LANE_TOP + 1, 1, 2);
-        ctx.fillRect(sx + 13, LANE_TOP + 1, 2, 3);
-      }
-    }
-
-    /* Packed snow upper verge & weathered winter roadbed with dual tire ruts */
-    ctx.fillStyle = '#e6f2ff';
-    ctx.fillRect(0, LANE_TOP + 2, VIEW_W, 18);
-    ctx.fillStyle = '#bfd6ee';
-    ctx.fillRect(0, LANE_TOP + 20, VIEW_W, 50);
-    ctx.fillStyle = '#a3bedc';
-    ctx.fillRect(0, LANE_TOP + 32, VIEW_W, 5);
-    ctx.fillRect(0, LANE_TOP + 54, VIEW_W, 5);
-    ctx.fillStyle = '#d4e7fa';
-    ctx.fillRect(0, LANE_TOP + 70, VIEW_W, 38);
-
-    /* Scrollable street floor details: crosswalks, ice puddles, manhole covers, storm drains */
-    const patchSpan = 160;
-    const patchStart = Math.floor(camX / patchSpan) * patchSpan;
-    for (let wx = patchStart; wx < camX + VIEW_W + patchSpan; wx += patchSpan) {
-      const sx = Math.round(wx - camX);
-      /* Storm drain at sidewalk curb */
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(sx + 20, LANE_TOP + 1, 10, 3);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(sx + 22, LANE_TOP + 2, 2, 1);
-      ctx.fillRect(sx + 26, LANE_TOP + 2, 2, 1);
-
-      /* Cracked ice puddle with crystal glint */
-      ctx.fillStyle = '#99d5f5';
-      ctx.fillRect(sx + 68, LANE_TOP + 42, 22, 6);
-      ctx.fillStyle = '#73bce6';
-      ctx.fillRect(sx + 71, LANE_TOP + 43, 16, 4);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(sx + 74, LANE_TOP + 44, 5, 1);
-      ctx.fillRect(sx + 80, LANE_TOP + 45, 3, 1);
-
-      /* Dark manhole cover every second span */
-      if (Math.round(wx / patchSpan) % 2 === 0) {
-        ctx.fillStyle = '#3b4a62';
-        ctx.fillRect(sx + 124, LANE_TOP + 58, 12, 5);
-        ctx.fillStyle = '#607491';
-        ctx.fillRect(sx + 126, LANE_TOP + 59, 8, 3);
-      }
-
-      /* Foreground snowy wooden bollard */
-      ctx.fillStyle = '#5c3d24';
-      ctx.fillRect(sx + 48, LANE_BOTTOM - 2, 4, 8);
-      ctx.fillStyle = '#f2f8ff';
-      ctx.fillRect(sx + 47, LANE_BOTTOM - 3, 6, 2);
-    }
-
-    /* Crosswalk faded white zebra stripes */
-    for (const cx of [240, 1150, 2080]) {
-      const sx = Math.round(cx - camX);
-      if (sx < -40 || sx > VIEW_W + 40) continue;
-      ctx.fillStyle = '#f8fbff';
-      for (let ry = LANE_TOP + 22; ry <= LANE_TOP + 66; ry += 10) {
-        ctx.fillRect(sx - 12, ry, 24, 5);
-      }
-    }
-
-    /* Sculpted foreground snowbank */
-    ctx.fillStyle = '#b6d2ee';
-    ctx.fillRect(0, LANE_BOTTOM + 1, VIEW_W, 5);
-    ctx.fillStyle = '#eff7ff';
-    ctx.fillRect(0, LANE_BOTTOM + 5, VIEW_W, VIEW_H - (LANE_BOTTOM + 5));
-    for (let wx = tileStart; wx < camX + VIEW_W + tileW; wx += tileW * 2) {
-      const sx = Math.round(wx - camX);
-      ctx.fillStyle = '#d9ecff';
-      ctx.fillRect(sx + 6, LANE_BOTTOM + 8, 12, 2);
-    }
-  };
-
-  const drawHomeBuilding = (ctx, sx, timeSec) => {
-    if (sx < -120 || sx > VIEW_W + 80) return;
-    const baseY = LANE_TOP + 2;
-    /* Chimney + animated pixel smoke */
-    ctx.fillStyle = '#7c3f2c';
-    ctx.fillRect(sx + 10, baseY - 64, 10, 20);
-    const puff = Math.floor(timeSec * 4) % 3;
-    ctx.fillStyle = '#dce9f7';
-    ctx.fillRect(sx + 12 - puff, baseY - 70 - puff * 4, 4, 3);
-    ctx.fillRect(sx + 15 - puff * 2, baseY - 78 - puff * 4, 3, 3);
-
-    /* House walls + snowy roof */
-    ctx.fillStyle = '#5e6b7c';
-    ctx.fillRect(sx - 34, baseY - 48, 68, 48);
-    ctx.fillStyle = '#364152';
-    ctx.fillRect(sx - 38, baseY - 56, 76, 10);
-    ctx.fillStyle = '#f2f8ff';
-    ctx.fillRect(sx - 39, baseY - 58, 78, 5);
-
-    /* Warm windows + door */
-    ctx.fillStyle = '#ffcf56';
-    ctx.fillRect(sx - 24, baseY - 36, 14, 14);
-    ctx.fillRect(sx + 10, baseY - 36, 14, 14);
-    ctx.fillStyle = '#472816';
-    ctx.fillRect(sx - 6, baseY - 28, 12, 28);
-    ctx.fillStyle = '#ffd84d';
-    ctx.fillRect(sx + 3, baseY - 14, 2, 2);
-
-    /* Signboard ДОМ */
-    ctx.fillStyle = '#182438';
-    ctx.fillRect(sx - 16, baseY - 47, 32, 10);
-    drawPixelText(ctx, 'ДОМ', sx, baseY - 45, '#fff3b8', 1, null, 'center');
-  };
-
-  const drawBakeryBuilding = (ctx, sx, timeSec) => {
-    if (sx < -120 || sx > VIEW_W + 80) return;
-    const baseY = LANE_TOP + 2;
-    /* Chimney + warm bread steam */
-    ctx.fillStyle = '#8b3e2f';
-    ctx.fillRect(sx + 18, baseY - 68, 11, 22);
-    const puff = Math.floor(timeSec * 5) % 3;
-    ctx.fillStyle = '#fff5d6';
-    ctx.fillRect(sx + 21, baseY - 74 - puff * 4, 4, 3);
-
-    /* Warm brick walls */
-    ctx.fillStyle = '#9e4733';
-    ctx.fillRect(sx - 40, baseY - 52, 80, 52);
-    ctx.fillStyle = '#f2f8ff';
-    ctx.fillRect(sx - 42, baseY - 56, 84, 5);
-
-    /* Striped bakery awning */
-    for (let i = 0; i < 10; i += 1) {
-      ctx.fillStyle = i % 2 === 0 ? '#d62828' : '#fff5e1';
-      ctx.fillRect(sx - 38 + i * 8, baseY - 32, 8, 6);
-    }
-
-    /* Warm display window showing golden loaves */
-    ctx.fillStyle = '#ffe180';
-    ctx.fillRect(sx - 30, baseY - 22, 26, 14);
-    drawPixelGrid(ctx, BREAD_GRID, BREAD_PALETTE, sx - 27, baseY - 19, 1, false, false);
-    drawPixelGrid(ctx, BREAD_GRID, BREAD_PALETTE, sx - 16, baseY - 19, 1, false, false);
-
-    /* Door */
-    ctx.fillStyle = '#5c2e14';
-    ctx.fillRect(sx + 10, baseY - 24, 14, 24);
-    ctx.fillStyle = '#ffd166';
-    ctx.fillRect(sx + 13, baseY - 19, 8, 6);
-
-    /* Signboard БУЛОЧНАЯ */
-    ctx.fillStyle = '#3b1c0a';
-    ctx.fillRect(sx - 34, baseY - 48, 68, 12);
-    ctx.strokeStyle = '#ffd166';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(sx - 34, baseY - 48, 68, 12);
-    drawPixelText(ctx, 'БУЛОЧНАЯ', sx, baseY - 45, '#ffd84d', 1, null, 'center');
-  };
-
-  const drawProp = (ctx, prop, sx) => {
-    if (sx < -40 || sx > VIEW_W + 40) return;
-    const sy = Math.round(prop.y);
-    if (prop.kind === 'lamp') {
-      ctx.fillStyle = '#252b36';
-      ctx.fillRect(sx - 1, sy - 44, 2, 44);
-      ctx.fillRect(sx - 3, sy - 46, 6, 3);
-      ctx.fillStyle = '#ffe588';
-      ctx.fillRect(sx - 2, sy - 43, 4, 3);
-      /* Dithered warm pixel snow pool */
-      ctx.fillStyle = 'rgba(255, 224, 130, 0.25)';
-      ctx.fillRect(sx - 14, sy + 2, 28, 8);
-      ctx.fillStyle = 'rgba(255, 224, 130, 0.16)';
-      ctx.fillRect(sx - 20, sy + 4, 40, 12);
-    } else if (prop.kind === 'tree') {
-      ctx.fillStyle = '#5c381f';
-      ctx.fillRect(sx - 2, sy - 7, 4, 7);
-      for (let tier = 0; tier < 3; tier += 1) {
-        const w = 18 - tier * 4;
-        const ty = sy - 7 - tier * 8;
-        ctx.fillStyle = '#185432';
-        ctx.fillRect(sx - w / 2, ty - 7, w, 7);
-        ctx.fillStyle = '#eaf5ff';
-        ctx.fillRect(sx - w / 2, ty - 7, w, 2);
-      }
-    } else if (prop.kind === 'bench') {
-      ctx.fillStyle = '#6b4226';
-      ctx.fillRect(sx - 10, sy - 6, 20, 3);
-      ctx.fillRect(sx - 10, sy - 2, 20, 2);
-      ctx.fillStyle = '#eef7ff';
-      ctx.fillRect(sx - 10, sy - 7, 20, 1);
-    } else {
-      ctx.fillStyle = '#4a3525';
-      ctx.fillRect(sx - 1, sy - 16, 2, 16);
-      ctx.fillStyle = '#1f3b6d';
-      ctx.fillRect(sx - 17, sy - 23, 34, 11);
-      ctx.strokeStyle = '#9cb9d6';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(sx - 17, sy - 23, 34, 11);
-      drawPixelText(ctx, prop.kind === 'sign_bakery' ? 'ХЛЕБ>' : '50%', sx, sy - 21, '#ffd84d', 1, null, 'center');
-    }
-  };
-
-  const drawRealPhoto = (ctx, img, x, y, w, h, opts = {}) => {
-    const ready = Boolean(img && img.complete && img.naturalWidth > 0);
-    ctx.save();
-    if (opts.oval) {
-      ctx.beginPath();
-      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-      ctx.clip();
-    } else {
-      ctx.beginPath();
-      ctx.rect(x, y, w, h);
-      ctx.clip();
-    }
-
-    if (ready) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      if (opts.flipX) {
-        ctx.save();
-        ctx.translate(x + w, y);
-        ctx.scale(-1, 1);
-        ctx.drawImage(img, 0, 0, w, h);
-        ctx.restore();
-      } else {
-        ctx.drawImage(img, x, y, w, h);
-      }
-      ctx.imageSmoothingEnabled = false;
-    } else {
-      ctx.fillStyle = opts.dead ? '#96a192' : '#ecc4a4';
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#101216';
-      ctx.fillRect(x + w * 0.3, y + h * 0.36, w * 0.4, Math.max(1, h * 0.1));
-      ctx.fillStyle = '#d97a74';
-      ctx.fillRect(x + w * 0.34, y + h * 0.62, w * 0.32, Math.max(1, h * 0.14));
-    }
-
-    if (opts.dead) {
-      ctx.fillStyle = 'rgba(28, 36, 28, 0.5)';
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(150, 0, 0, 0.28)';
-      ctx.fillRect(x, y, w, h);
-    } else if (opts.tint) {
-      ctx.fillStyle = opts.tint;
-      ctx.fillRect(x, y, w, h);
-    }
-    ctx.restore();
-
-    if (opts.oval && opts.rimColor) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = opts.rimColor;
-      ctx.lineWidth = 0.7;
-      ctx.stroke();
-      ctx.restore();
-    } else if (opts.borderColor) {
-      ctx.strokeStyle = opts.borderColor;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x, y, w, h);
-    }
-  };
-
-  const drawHUD = (ctx, state, fatherImg) => {
-    ctx.fillStyle = '#10192b';
-    ctx.fillRect(0, 0, VIEW_W, HUD_H);
-    ctx.fillStyle = '#2d456e';
-    ctx.fillRect(0, HUD_H - 2, VIEW_W, 2);
-
-    /* Father's reactive real photo portrait */
-    const isDead = state.status === 'gameover';
-    const isFart = state.father.fartAnimTimer > 0;
-    const isKarate = state.father.karateTimer > 0;
-    const isHurt = !isDead && (state.father.hurtTimer > 0 || state.father.hp <= 45);
-    const borderColor = isDead || isHurt
-      ? '#ff4d4d'
-      : isFart
-        ? '#80ed99'
-        : isKarate
-          ? '#ff9f1c'
-          : state.hasBread
-            ? '#ffd84d'
-            : '#7999c9';
-    const tint = isFart
-      ? 'rgba(128, 237, 153, 0.34)'
-      : isHurt
-        ? 'rgba(255, 64, 64, 0.24)'
-        : isKarate
-          ? 'rgba(255, 159, 28, 0.2)'
-          : null;
-
-    ctx.fillStyle = '#1e2f4f';
-    ctx.fillRect(6, 5, 28, 28);
-    drawRealPhoto(ctx, fatherImg, 7, 6, 26, 26, {
-      dead: isDead,
-      tint,
-      borderColor: null,
-    });
-    ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(6, 5, 28, 28);
-    if (isHurt) {
-      ctx.fillStyle = '#61c8ff';
-      ctx.fillRect(30, 7, 2, 4);
-    } else if (state.hasBread && !isDead) {
-      ctx.fillStyle = '#ffd84d';
-      ctx.fillRect(8, 7, 2, 2);
-      ctx.fillRect(30, 29, 2, 2);
-    }
-
-    /* Father HP bar + active status badge */
-    const hpRatio = clamp(state.father.hp / state.father.maxHp, 0, 1);
-    drawPixelText(ctx, 'ПАПА', 38, 6, '#e2efff', 1);
-    ctx.fillStyle = '#1a2336';
-    ctx.fillRect(66, 6, 60, 7);
-    ctx.fillStyle = hpRatio > 0.5 ? '#2ecc71' : hpRatio > 0.25 ? '#f1c40f' : '#e74c3c';
-    ctx.fillRect(67, 7, Math.round(58 * hpRatio), 5);
-    drawPixelText(ctx, `${Math.ceil(state.father.hp)}`, 130, 6, '#ffffff', 1);
-
-    if (isKarate) {
-      drawPixelText(ctx, 'КАРАТЭ!', 154, 6, '#ff9f1c', 1);
-    } else if (state.father.shieldHits > 0) {
-      drawPixelText(ctx, `ЩИТ:${state.father.shieldHits}`, 154, 6, '#ff8585', 1);
-    } else if (state.son.nearFather) {
-      drawPixelText(ctx, 'РЯДОМ', 154, 6, '#8ce99a', 1);
-    }
-
-    /* Weapon / Powerup row */
-    if (state.son.rocketTimer > 0) {
-      drawPixelText(ctx, `РПГ: ${Math.ceil(state.son.rocketTimer)}С!`, 38, 17, '#ff6d00', 1);
-    } else if (state.son.insaneTimer > 0) {
-      drawPixelText(ctx, `ТУРЦИЯ! ${Math.ceil(state.son.insaneTimer)}С`, 38, 17, '#ff9f1c', 1);
-    } else if (state.son.rapidTimer > 0) {
-      drawPixelText(ctx, `АК47 Х3: ${Math.ceil(state.son.rapidTimer)}С`, 38, 17, '#ffd84d', 1);
-    } else if (state.son.reloadTimer > 0) {
-      drawPixelText(ctx, 'ПЕРЕЗАРЯДКА', 38, 17, '#70e1ff', 1);
-    } else {
-      drawPixelText(ctx, `АК47: ${state.son.ammo}/${AK_MAG_SIZE}`, 38, 17, '#e2efff', 1);
-    }
-    if (state.son.milkTimer > 0) {
-      drawPixelText(ctx, `МОЛОКО ${Math.ceil(state.son.milkTimer)}С`, 132, 17, '#ffffff', 1);
-    }
-
-    /* Route progress bar & Mega Fart charge bar */
-    const routeX = 38;
-    const routeY = 27;
-    const routeW = 108;
-    const progress = clamp((state.father.x - HOME_X) / (BAKERY_X - HOME_X), 0, 1);
-    ctx.fillStyle = '#1d2d47';
-    ctx.fillRect(routeX, routeY, routeW, 4);
-    ctx.fillStyle = state.hasBread ? '#ffd84d' : '#5ce1ff';
-    ctx.fillRect(routeX, routeY, Math.round(routeW * progress), 4);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(routeX + Math.round(routeW * progress) - 1, routeY - 1, 3, 6);
-
-    const fartRatio = clamp(state.father.fartCharge / FATHER_FART_MAX_CHARGE, 0, 1);
-    const fartReady = fartRatio >= 1;
-    drawPixelText(ctx, 'ПУК', 152, 26, fartReady ? '#80ed99' : '#94b0d1', 1);
-    ctx.fillStyle = '#1a2336';
-    ctx.fillRect(173, 27, 40, 5);
-    ctx.fillStyle = fartReady && Math.floor(state.elapsed * 8) % 2 === 0 ? '#d8ff7a' : '#80ed99';
-    ctx.fillRect(174, 28, Math.round(38 * fartRatio), 3);
-    if (fartReady) {
-      drawPixelText(ctx, '[F]!', 216, 26, '#80ed99', 1);
-    }
-
-    /* Right side: Score, Level, Combo / Headpat readiness / Bread badge */
-    const lvl = state.level || 1;
-    const statusWord = state.hasBread ? 'ДОМОЙ!' : state.phase === 'at_bakery' ? 'ПОКУПКА' : 'В БУЛОЧНУЮ';
-    drawPixelText(ctx, `СЧЕТ: ${state.score}`, VIEW_W - 8, 6, '#ffd84d', 1, '#09101f', 'right');
-    drawPixelText(ctx, `УР.${lvl} · ${statusWord}`, VIEW_W - 8, 17, '#d6e7ff', 1, null, 'right');
-    if (state.combo > 1) {
-      drawPixelText(ctx, `КОМБО Х${state.combo}`, VIEW_W - 8, 27, '#70ff99', 1, null, 'right');
-    } else if (state.father.headpatCooldown <= 0 && state.son.rocketTimer <= 0) {
-      drawPixelText(ctx, 'ПОГЛАДЬ [E]!', VIEW_W - 8, 27, '#ff9eb5', 1, null, 'right');
-    } else if (state.hasBread) {
-      drawPixelText(ctx, 'ХЛЕБ С НАМИ!', VIEW_W - 8, 27, '#ffd84d', 1, null, 'right');
-    }
-  };
-
-  const drawBossBar = (ctx, state) => {
-    const boss = state.zombies.find(z => z.kind === 'boss' && z.hp > 0);
-    if (!boss) return;
-    const barW = 216;
-    const barH = 11;
-    const bx = Math.round((VIEW_W - barW) / 2);
-    const by = HUD_H + 3;
-    ctx.fillStyle = '#1d070c';
-    ctx.fillRect(bx, by, barW, barH);
-    ctx.strokeStyle = '#ff4d4d';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(bx, by, barW, barH);
-    const fillW = Math.max(2, Math.round(((barW - 4) * boss.hp) / Math.max(1, boss.maxHp)));
-    ctx.fillStyle = '#d90429';
-    ctx.fillRect(bx + 2, by + 2, fillW, barH - 4);
-    ctx.fillStyle = '#ff758f';
-    ctx.fillRect(bx + 2, by + 2, fillW, 2);
-    drawPixelText(ctx, `БОСС: ${Math.ceil(boss.hp)}/${Math.ceil(boss.maxHp)}`, VIEW_W / 2, by + 2, '#ffffff', 1, '#140000', 'center');
-  };
-
-  const drawFartClouds = (ctx, fartClouds, camX) => {
-    for (const c of fartClouds) {
-      const cx = Math.round(c.x - camX);
-      if (cx < -28 || cx > VIEW_W + 28) continue;
-      const cy = Math.round(c.y);
-      const r = Math.max(3, Math.round(c.r));
-      const lifeRatio = clamp(c.life / Math.max(0.01, c.maxLife), 0, 1);
-      const alpha = clamp(lifeRatio * 1.15, 0.14, 0.9);
-
-      ctx.save();
-      ctx.globalAlpha = alpha;
-
-      /* Dark green outer pixel cloud contour */
-      ctx.fillStyle = '#2d6a2e';
-      ctx.fillRect(cx - r, cy - Math.floor(r * 0.55), r * 2, Math.max(4, Math.round(r * 1.1)));
-      ctx.fillRect(cx - Math.floor(r * 0.72), cy - r, Math.round(r * 1.44), Math.round(r * 1.65));
-      ctx.fillRect(cx - r - 2, cy - Math.floor(r * 0.35), 3, Math.round(r * 0.75));
-      ctx.fillRect(cx + r - 1, cy - Math.floor(r * 0.35), 3, Math.round(r * 0.75));
-
-      /* Chartreuse billow fill + lime highlight puff */
-      ctx.fillStyle = '#62b636';
-      ctx.fillRect(cx - r + 1, cy - Math.floor(r * 0.55) + 1, Math.max(3, r * 2 - 2), Math.max(3, Math.round(r * 0.9)));
-      ctx.fillRect(cx - Math.floor(r * 0.62), cy - r + 1, Math.max(3, Math.round(r * 1.24)), Math.max(4, Math.round(r * 1.4)));
-      ctx.fillStyle = '#a7e849';
-      ctx.fillRect(cx - Math.floor(r * 0.5), cy - r + 2, Math.max(2, Math.round(r * 0.7)), Math.max(2, Math.round(r * 0.45)));
-      ctx.fillStyle = '#d9ed92';
-      ctx.fillRect(cx - Math.floor(r * 0.35), cy - r + 2, Math.max(1, Math.floor(r * 0.35)), 2);
-
-      /* Rising wavy comic stink lines (~) */
-      ctx.fillStyle = '#b5e48c';
-      for (let s = 0; s < 5; s += 1) {
-        const wave = Math.round(Math.sin(c.wobble + s * 1.35) * 1.5);
-        ctx.fillRect(cx - 2 + wave, cy - r - 2 - s * 2, 1, 2);
-        if (c.r >= 7) {
-          ctx.fillRect(cx + 3 - wave, cy - r - 3 - s * 2, 1, 2);
-        }
-      }
-
-      /* Hollow rising gas bubble */
-      if (c.hasBubble) {
-        const bx = cx + r - 1;
-        const by = cy - r - 3;
-        ctx.fillStyle = '#80ed99';
-        ctx.fillRect(bx, by, 3, 1);
-        ctx.fillRect(bx, by + 2, 3, 1);
-        ctx.fillRect(bx, by + 1, 1, 1);
-        ctx.fillRect(bx + 2, by + 1, 1, 1);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(bx, by, 1, 1);
-      }
-
-      /* Tiny buzzing pixel flies */
-      if (c.hasFly) {
-        const flyX = cx + Math.round(Math.cos(c.wobble * 2.2) * (r + 3));
-        const flyY = cy - r + Math.round(Math.sin(c.wobble * 3.1) * 3);
-        ctx.fillStyle = '#14161a';
-        ctx.fillRect(flyX, flyY, 2, 1);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(flyX + (Math.floor(c.wobble * 4) % 2 === 0 ? -1 : 1), flyY - 1, 1, 1);
-      }
-
-      ctx.restore();
-    }
-  };
-
-  const drawCorpses = (ctx, corpses, camX) => {
-    for (const c of corpses) {
-      const sx = Math.round(c.x - camX);
-      if (sx < -34 || sx > VIEW_W + 34) continue;
-      const sy = Math.round(c.y);
-
-      /* Persistent crimson blood pool & splatter drops */
-      ctx.fillStyle = '#5c0609';
-      ctx.fillRect(sx - Math.floor(c.poolW / 2), sy - 2, c.poolW, c.poolH);
-      ctx.fillStyle = '#b80f0a';
-      ctx.fillRect(sx - Math.floor(c.poolW / 2) + 2, sy - 1, Math.max(4, c.poolW - 4), Math.max(2, c.poolH - 1));
-      ctx.fillStyle = '#dc143c';
-      for (const sp of c.splatters) {
-        ctx.fillRect(Math.round(sx + sp.dx), Math.round(sy + sp.dy), sp.s, sp.s);
-      }
-
-      if (c.kind === 'car_zombie') {
-        ctx.fillStyle = '#384638';
-        ctx.fillRect(sx - 11, sy - 6, 22, 6);
-        ctx.fillStyle = '#6c757d';
-        ctx.fillRect(sx - 6, sy - 9, 11, 3);
-        ctx.fillStyle = '#8ecae6';
-        ctx.fillRect(sx - 4, sy - 8, 4, 2);
-        ctx.fillStyle = '#14161a';
-        ctx.fillRect(sx - 8, sy - 2, 4, 3);
-        ctx.fillRect(sx + 4, sy - 2, 4, 3);
-        ctx.fillStyle = '#e5383b';
-        ctx.fillRect(sx + 2, sy - 7, 5, 3);
-        ctx.fillStyle = '#ff6d00';
-        ctx.fillRect(sx + (c.facing >= 0 ? 7 : -10), sy - 5, 3, 2);
-      } else if (c.kind === 'boss') {
-        ctx.fillStyle = '#2d4436';
-        ctx.fillRect(sx - 12, sy - 6, 17, 6);
-        ctx.fillStyle = '#73b068';
-        ctx.fillRect(sx + (c.facing >= 0 ? 5 : -17), sy - 6, 8, 6);
-        ctx.fillStyle = '#e5383b';
-        ctx.fillRect(sx - 4, sy - 6, 7, 3);
-        ctx.fillStyle = '#8d5524';
-        ctx.fillRect(sx + (c.facing >= 0 ? -15 : 8), sy - 3, 6, 3);
-      } else if (c.messy) {
-        ctx.fillStyle = '#3d5c3a';
-        ctx.fillRect(sx - 5, sy - 3, 4, 2);
-        ctx.fillRect(sx + 2, sy - 2, 4, 2);
-        ctx.fillStyle = '#a4161a';
-        ctx.fillRect(sx - 2, sy - 3, 5, 3);
-      } else if (c.kind === 'snowman') {
-        ctx.fillStyle = '#d9ecff';
-        ctx.fillRect(sx - 6, sy - 3, 12, 3);
-        ctx.fillStyle = '#b80f0a';
-        ctx.fillRect(sx - 2, sy - 2, 5, 2);
-        ctx.fillStyle = '#707b8a';
-        ctx.fillRect(sx + 3, sy - 5, 4, 4);
-        ctx.fillStyle = '#ff7b00';
-        ctx.fillRect(sx - 5, sy - 3, 2, 1);
-      } else {
-        const coatColor = c.kind === 'runner'
-          ? '#344157'
-          : c.kind === 'brute'
-            ? '#4c657d'
-            : c.kind === 'jumper'
-              ? '#7209b7'
-              : c.kind === 'spitter'
-                ? '#40916c'
-                : '#4d5d4e';
-        const headColor = c.kind === 'runner' ? '#9ed5e8' : c.kind === 'spitter' ? '#9ef01a' : '#73b068';
-        ctx.fillStyle = coatColor;
-        ctx.fillRect(sx - 6, sy - 4, 9, 4);
-        ctx.fillStyle = headColor;
-        ctx.fillRect(sx + (c.facing >= 0 ? 3 : -9), sy - 4, 5, 4);
-        ctx.fillStyle = '#e5383b';
-        ctx.fillRect(sx - 2, sy - 4, 4, 2);
-      }
-    }
-  };
-
-  const drawFrame = (ctx, state, bestScore, fatherImg = null) => {
-    ctx.save();
-    const renderScale = ctx.canvas && ctx.canvas.width >= VIEW_W * RENDER_SCALE ? RENDER_SCALE : 1;
-    if (renderScale !== 1) {
-      ctx.scale(renderScale, renderScale);
-    }
-    ctx.imageSmoothingEnabled = false;
-
-    if (state.shakeTimer > 0 && !state.reducedMotion) {
-      const mag = Math.ceil(state.shakeTimer * 10);
-      ctx.translate(Math.round((Math.random() - 0.5) * mag), Math.round((Math.random() - 0.5) * mag));
-    }
-
-    const camX = Math.round(state.camX);
-    drawBackdrop(ctx, camX, state.elapsed);
-
-    drawHomeBuilding(ctx, Math.round(HOME_X - camX), state.elapsed);
-    drawBakeryBuilding(ctx, Math.round(BAKERY_X - camX), state.elapsed);
-
-    for (const p of state.props) {
-      drawProp(ctx, p, Math.round(p.x - camX));
-    }
-
-    /* Car zombie winter tire ruts & snow footprints */
-    for (const tr of state.tireTracks) {
-      const tx = Math.round(tr.x - camX);
-      if (tx < -12 || tx > VIEW_W + 12) continue;
-      const ty = Math.round(tr.y);
-      ctx.fillStyle = `rgba(34, 46, 68, ${clamp(tr.life / 6.5, 0.14, 0.52)})`;
-      ctx.fillRect(tx - 6, ty - 2, 6, 2);
-      ctx.fillRect(tx + 1, ty, 6, 2);
-    }
-
-    for (const fp of state.footprints) {
-      const fx = Math.round(fp.x - camX);
-      if (fx < -4 || fx > VIEW_W + 4) continue;
-      ctx.fillStyle = fp.life > 1.5 ? '#b3cee8' : '#cce0f5';
-      ctx.fillRect(fx - 2, Math.round(fp.y), 2, 1);
-      ctx.fillRect(fx + 1, Math.round(fp.y) + 1, 2, 1);
-    }
-
-    /* Persistent bloody corpses stay on the street */
-    drawCorpses(ctx, state.corpses, camX);
-
-    /* Comic green stink clouds billow cleanly behind Father & Son */
-    if (state.fartClouds && state.fartClouds.length > 0) {
-      drawFartClouds(ctx, state.fartClouds, camX);
-    }
-
-    /* Y-sorted actors + bonuses */
-    const drawables = [];
-    for (const b of state.bonuses) {
-      drawables.push({
-        y: b.y,
-        draw: () => {
-          const sx = Math.round(b.x - camX);
-          if (sx < -16 || sx > VIEW_W + 16) return;
-          const by = Math.round(b.y - 12 + Math.sin(b.bob) * 2);
-          ctx.fillStyle = 'rgba(20, 32, 56, 0.25)';
-          ctx.fillRect(sx - 5, Math.round(b.y), 10, 2);
-          drawPixelGrid(ctx, BONUS_GRIDS[b.kind], BONUS_PALETTE, sx - 5, by, 1, false, false);
-        },
-      });
-    }
-
-    for (const z of state.zombies) {
-      drawables.push({
-        y: z.y,
-        draw: () => {
-          const sx = Math.round(z.x - camX);
-          if (sx < -36 || sx > VIEW_W + 36) return;
-          const frames = ZOMBIE_GRIDS[z.kind] || ZOMBIE_GRIDS.walker;
-          const frame = frames[Math.floor(z.anim) % frames.length];
-          const w = frame[0].length;
-          const h = frame.length;
-          const jumpOffset = Math.round(z.jumpZ || 0);
-          const zy = Math.round(z.y) - jumpOffset;
-          const left = sx - Math.floor(w / 2);
-
-          ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
-          ctx.fillRect(left + (jumpOffset > 2 ? 2 : 0), Math.round(z.y) - 1, Math.max(4, w - (jumpOffset > 2 ? 4 : 0)), 3);
-
-          if (z.kind === 'car_zombie') {
-            const beamDir = z.facing >= 0 ? 1 : -1;
-            const beamOriginX = beamDir > 0 ? left + w : left;
-            ctx.fillStyle = 'rgba(255, 243, 176, 0.34)';
-            ctx.fillRect(beamOriginX + (beamDir > 0 ? 0 : -14), zy - 7, 14, 4);
-            ctx.fillStyle = 'rgba(255, 224, 102, 0.16)';
-            ctx.fillRect(beamOriginX + (beamDir > 0 ? 14 : -30), zy - 9, 16, 7);
-          }
-
-          drawPixelGrid(
-            ctx,
-            frame,
-            ZOMBIE_PALETTES[z.kind] || ZOMBIE_PALETTES.walker,
-            left,
-            zy - h,
-            1,
-            z.facing < 0,
-            z.hitFlash > 0,
-          );
-          if (z.freezeTimer > 0) {
-            ctx.fillStyle = 'rgba(92, 225, 255, 0.38)';
-            ctx.fillRect(left - 1, zy - h - 1, w + 2, h + 2);
-            ctx.fillStyle = '#d9fbff';
-            ctx.fillRect(left - 1, zy - h - 1, 3, 1);
-          }
-          if (z.hp < z.maxHp && z.kind !== 'boss') {
-            ctx.fillStyle = '#14161a';
-            ctx.fillRect(sx - 6, zy - h - 4, 12, 2);
-            ctx.fillStyle = '#ff4d4d';
-            ctx.fillRect(sx - 6, zy - h - 4, Math.max(1, Math.round((12 * z.hp) / z.maxHp)), 2);
-          }
-        },
-      });
-    }
-
-    /* Small Father: pixel winter body + crisp real photo head */
-    if (state.status !== 'gameover' || state.chompTimer < 0.7) {
-      drawables.push({
-        y: state.father.y,
-        draw: () => {
-          const fx = Math.round(state.father.x - camX);
-          const groundY = Math.round(state.father.y);
-          const walkBob = (state.status === 'playing' && state.phase !== 'at_bakery' && Math.floor(state.father.anim) % 2 === 1) ? -1 : 0;
-          const crouchOffset = state.father.fartAnimTimer > 0.45 ? 2 : 0;
-          const fy = groundY + walkBob + crouchOffset;
-          const isKicking = state.father.karateTimer > 0;
-          const bodyFrame = isKicking
-            ? FATHER_KARATE_BODY
-            : FATHER_FRAMES[Math.floor(state.father.anim) % FATHER_FRAMES.length];
-          ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
-          ctx.fillRect(fx - 6, groundY - 1, 12, 3);
-          const flash = state.father.hurtTimer > 0 && Math.floor(state.father.hurtTimer * 20) % 2 === 0;
-          const flipFather = isKicking ? (state.father.karateDir || 1) < 0 : state.father.facing < 0;
-          drawPixelGrid(ctx, bodyFrame, FATHER_PALETTE, fx - 7, fy - 11, 1, flipFather, flash);
-
-          drawRealPhoto(ctx, fatherImg, fx - 6.5, fy - 22, 13, 13, {
-            oval: true,
-            flipX: flipFather,
-            tint: state.father.hurtTimer > 0 ? 'rgba(255, 64, 64, 0.26)' : null,
-            rimColor: '#14161a',
-          });
-
-          if (isKicking) {
-            const kDir = state.father.karateDir || 1;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(fx - 5, fy - 19, 10, 2);
-            ctx.fillRect(fx - kDir * 7, fy - 19, 2, 1);
-            ctx.fillStyle = '#d62828';
-            ctx.fillRect(fx + (kDir >= 0 ? 1 : -2), fy - 19, 2, 2);
-
-            const arcX = fx + kDir * 12;
-            ctx.fillStyle = '#ff9f1c';
-            ctx.fillRect(arcX - 2, fy - 14, 4, 2);
-            ctx.fillRect(arcX + kDir * 2, fy - 12, 3, 5);
-            ctx.fillRect(arcX - 1, fy - 7, 4, 2);
-            ctx.fillStyle = '#fff3b0';
-            ctx.fillRect(arcX + kDir * 3, fy - 11, 2, 3);
-          }
-
-          if (state.father.headpatTimer > 0) {
-            const sxPos = Math.round(state.son.x - camX);
-            const syPos = Math.round(state.son.y);
-            ctx.strokeStyle = '#ecc4a4';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(fx, fy - 9);
-            ctx.lineTo(sxPos, syPos - 18);
-            ctx.stroke();
-
-            const bob = Math.round((1 - state.father.headpatTimer / HEADPAT_ANIM) * 8);
-            ctx.fillStyle = '#ff4d6d';
-            ctx.fillRect(sxPos - 3, syPos - 24 - bob, 2, 2);
-            ctx.fillRect(sxPos + 1, syPos - 24 - bob, 2, 2);
-            ctx.fillRect(sxPos - 3, syPos - 22 - bob, 6, 2);
-            ctx.fillRect(sxPos - 1, syPos - 20 - bob, 2, 2);
-          }
-
-          if (state.father.shieldHits > 0) {
-            ctx.strokeStyle = '#ff6b6b';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(fx - 9, fy - 24, 18, 25);
-          }
-          if (state.hasBread) {
-            const bx = fx + (state.father.facing >= 0 ? 4 : -13);
-            drawPixelGrid(ctx, BREAD_GRID, BREAD_PALETTE, bx, fy - 9, 1, false, false);
-            const steamOffset = Math.floor(state.elapsed * 6) % 2;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(bx + 2, fy - 12 - steamOffset, 1, 2);
-            ctx.fillRect(bx + 6, fy - 13 + steamOffset, 1, 2);
-          }
-        },
-      });
-    }
-
-    /* Player (Son) + AK-47 / RPG-7 */
-    drawables.push({
-      y: state.son.y,
-      draw: () => {
-        const sx = Math.round(state.son.x - camX);
-        const sy = Math.round(state.son.y);
-        const frame = SON_FRAMES[Math.floor(state.son.anim) % SON_FRAMES.length];
-        ctx.fillStyle = 'rgba(20, 32, 56, 0.28)';
-        ctx.fillRect(sx - 6, sy - 1, 12, 3);
-        if (state.son.insaneTimer > 0) {
-          ctx.save();
-          ctx.globalAlpha = 0.28;
-          drawPixelGrid(ctx, frame, SON_PALETTE, sx - 7 - state.son.facing * 4, sy - 18, 1, state.son.facing < 0, true);
-          ctx.globalAlpha = 0.14;
-          drawPixelGrid(ctx, frame, SON_PALETTE, sx - 7 - state.son.facing * 8, sy - 18, 1, state.son.facing < 0, true);
-          ctx.restore();
-          ctx.strokeStyle = Math.floor(state.elapsed * 16) % 2 === 0 ? '#ff6d00' : '#ffd84d';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(sx - 9, sy - 20, 18, 21);
-        }
-        drawPixelGrid(ctx, frame, SON_PALETTE, sx - 7, sy - 18, 1, state.son.facing < 0, false);
-
-        /* Rotated RPG-7 (5s headpat) or AK-47 with recoil & reload mag drop */
-        const recoilPx = state.son.recoilTimer > 0 ? Math.min(3, Math.ceil(state.son.recoilTimer * 24)) : 0;
-        ctx.save();
-        ctx.translate(sx, sy - 7);
-        ctx.rotate(state.son.aimAngle);
-        if (Math.cos(state.son.aimAngle) < 0) ctx.scale(1, -1);
-        if (state.son.rocketTimer > 0) {
-          drawPixelGrid(ctx, RPG_GRID, RPG_PALETTE, -5 - recoilPx, -3, 1, false, false);
-        } else {
-          drawPixelGrid(ctx, AK47_GRID, AK47_PALETTE, -2 - recoilPx, -2, 1, false, false);
-          if (state.son.reloadTimer > 0.25) {
-            const dropY = Math.round((1 - state.son.reloadTimer / AK_RELOAD_TIME) * 8);
-            ctx.fillStyle = '#495057';
-            ctx.fillRect(3, 1 + dropY, 2, 3);
-          }
-        }
-        if (state.son.muzzleTimer > 0) {
-          ctx.fillStyle = state.son.rocketTimer > 0 ? '#ff6d00' : '#fff59d';
-          ctx.fillRect(13 - recoilPx, -3, 4, 3);
-          ctx.fillStyle = '#ff9800';
-          ctx.fillRect(15 - recoilPx, -2, 3, 2);
-        }
-        ctx.restore();
-      },
-    });
-
-    drawables.sort((a, b) => a.y - b.y);
-    for (const item of drawables) item.draw();
-
-    /* Shell casings, bullets, acid projectiles, rockets, explosions, particles */
-    ctx.fillStyle = '#ffd166';
-    for (const sh of state.shells) {
-      ctx.fillRect(Math.round(sh.x - camX), Math.round(sh.y), 1, 2);
-    }
-
-    for (const ep of state.enemyProjectiles) {
-      const ex = Math.round(ep.x - camX);
-      if (ex < -8 || ex > VIEW_W + 8) continue;
-      const ey = Math.round(ep.y);
-      ctx.fillStyle = '#2d6a4f';
-      ctx.fillRect(ex - 2, ey - 2, 4, 4);
-      ctx.fillStyle = '#70e000';
-      ctx.fillRect(ex - 1, ey - 1, 3, 3);
-      ctx.fillStyle = '#d9ed92';
-      ctx.fillRect(ex - 1, ey - 1, 1, 1);
-    }
-
-    for (const b of state.bullets) {
-      const bx = Math.round(b.x - camX);
-      const by = Math.round(b.y);
-      if (b.isRocket) {
-        const dirX = b.vx >= 0 ? 1 : -1;
-        ctx.fillStyle = '#ff6d00';
-        ctx.fillRect(bx - dirX * 4, by - 1, 3, 2);
-        ctx.fillStyle = '#495057';
-        ctx.fillRect(bx - 1, by - 1, 4, 2);
-        ctx.fillStyle = '#e63946';
-        ctx.fillRect(bx + dirX * 2, by - 1, 2, 2);
-      } else {
-        ctx.fillStyle = b.isInsane ? '#ff7b00' : '#ffe566';
-        ctx.fillRect(bx - 1, by, 3, 1);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(bx, by, 1, 1);
-      }
-    }
-
-    for (const ex of state.explosions) {
-      const exX = Math.round(ex.x - camX);
-      const exY = Math.round(ex.y);
-      const p = 1 - ex.life / ex.maxLife;
-      const r = Math.max(4, Math.round(ex.radius * (0.35 + p * 0.75)));
-      const a = clamp(1 - p * 0.8, 0.15, 0.9);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(exX, exY, r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 109, 0, ${a * 0.45})`;
-      ctx.fill();
-      ctx.strokeStyle = `rgba(255, 224, 102, ${a})`;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    for (const p of state.particles) {
-      ctx.fillStyle = p.color;
-      ctx.fillRect(Math.round(p.x - camX), Math.round(p.y), p.size, p.size);
-    }
-
-    /* Speech bubble above Father */
-    if (state.father.speechTimer > 0 && state.father.speech && state.status === 'playing') {
-      const fx = Math.round(state.father.x - camX);
-      const fy = Math.round(state.father.y) - 36;
-      const bw = measurePixelText(state.father.speech, 1) + 8;
-      const bx = clamp(Math.round(fx - bw / 2), 4, VIEW_W - bw - 4);
-      ctx.fillStyle = '#fffdf2';
-      ctx.fillRect(bx, fy, bw, 11);
-      ctx.strokeStyle = '#14161a';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, fy, bw, 11);
-      drawPixelText(ctx, state.father.speech, bx + 4, fy + 2, '#14161a', 1);
-    }
-
-    /* Floating score/HP popups */
-    for (const pop of state.popups) {
-      drawPixelText(ctx, pop.text, Math.round(pop.x - camX), Math.round(pop.y), pop.color, 1, '#10192b', 'center');
-    }
-
-    /* Falling snowflakes (contrast-backed over bright snow ground) */
-    const snowLimit = state.reducedMotion ? 16 : state.snowflakes.length;
-    for (let i = 0; i < snowLimit; i += 1) {
-      const sf = state.snowflakes[i];
-      const fx = Math.round(sf.x);
-      const fy = Math.round(sf.y);
-      if (fy >= LANE_TOP) {
-        ctx.fillStyle = '#8bb6df';
-        ctx.fillRect(fx + sf.size, fy + sf.size, 1, 1);
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(fx, fy, sf.size, sf.size);
-    }
-
-    /* Phase banner */
-    const bossAlive = state.zombies.some(z => z.kind === 'boss' && z.hp > 0);
-    if (state.bannerTimer > 0 && state.bannerText && state.status === 'playing') {
-      const bw = measurePixelText(state.bannerText, 1) + 18;
-      const bx = Math.round((VIEW_W - bw) / 2);
-      const by = HUD_H + (bossAlive ? 17 : 8);
-      ctx.fillStyle = '#162447';
-      ctx.fillRect(bx, by, bw, 15);
-      ctx.strokeStyle = '#ffd84d';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by, bw, 15);
-      drawPixelText(ctx, state.bannerText, VIEW_W / 2, by + 4, '#ffd84d', 1, '#09101f', 'center');
-    }
-
-    drawHUD(ctx, state, fatherImg);
-    drawBossBar(ctx, state);
-
-    /* Overlay dialogs */
-    if (state.status === 'ready') {
-      const selLvl = state.selectedLevel || 1;
-      const selCfg = getLevelConfig(selLvl);
-      ctx.fillStyle = 'rgba(13, 21, 38, 0.94)';
-      ctx.fillRect(32, 42, VIEW_W - 64, 184);
-      ctx.strokeStyle = '#7999c9';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(32, 42, VIEW_W - 64, 184);
-      drawRealPhoto(ctx, fatherImg, 44, 54, 48, 48, { borderColor: '#ffd84d' });
-      drawPixelText(ctx, 'ПОХОД ЗА ХЛЕБОМ', 102, 54, '#ffd84d', 1, '#09101f');
-      drawPixelText(ctx, 'ПРИКРОЙ ПАПУ С АК-47 И РПГ!', 102, 68, '#ffffff', 1);
-      drawPixelText(ctx, 'ДОЙДИ ДО БУЛОЧНОЙ И ДОМОЙ', 102, 80, '#b8d7ff', 1);
-      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 102, 94, '#8ce99a', 1);
-      drawPixelText(ctx, `1/2/3 - УРОВЕНЬ: ${selLvl} (${selCfg.title})`, 44, 112, '#70e1ff', 1);
-      drawPixelText(ctx, 'WASD/СТРЕЛКИ - ИДТИ РЯДОМ', 44, 124, '#e6f2ff', 1);
-      drawPixelText(ctx, 'МЫШЬ/ПРОБЕЛ - ОГОНЬ · R - ЗАРЯД', 44, 136, '#e6f2ff', 1);
-      drawPixelText(ctx, 'F - МЕГА-ПУК ПАПЫ (100%)', 44, 148, '#80ed99', 1);
-      drawPixelText(ctx, 'E ИЛИ ПОДОЙТИ - ПОГЛАДИТЬ -> РПГ', 44, 160, '#ff9eb5', 1);
-      drawPixelText(ctx, 'ПАПА САМ БЬЕТ КАРАТЭ ВБЛИЗИ!', 44, 172, '#ffd84d', 1);
-      ctx.fillStyle = '#ffd84d';
-      ctx.fillRect(88, 192, VIEW_W - 176, 20);
-      drawPixelText(ctx, 'НАЖМИ ENTER ИЛИ КЛИКНИ', VIEW_W / 2, 199, '#14161a', 1, null, 'center');
-    } else if (state.status === 'paused') {
-      ctx.fillStyle = 'rgba(13, 21, 38, 0.82)';
-      ctx.fillRect(112, 102, 160, 48);
-      ctx.strokeStyle = '#ffd84d';
-      ctx.strokeRect(112, 102, 160, 48);
-      drawPixelText(ctx, 'ПАУЗА', VIEW_W / 2, 114, '#ffd84d', 2, '#09101f', 'center');
-      drawPixelText(ctx, 'P - ПРОДОЛЖИТЬ', VIEW_W / 2, 135, '#ffffff', 1, null, 'center');
-    } else if (state.status === 'won') {
-      const s = state.victorySummary;
-      const lvlNum = s.level || 1;
-      const lvlTitle = getLevelConfig(lvlNum).title;
-      ctx.fillStyle = 'rgba(13, 28, 22, 0.9)';
-      ctx.fillRect(40, 52, VIEW_W - 80, 162);
-      ctx.strokeStyle = '#6dff8a';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(40, 52, VIEW_W - 80, 162);
-      drawRealPhoto(ctx, fatherImg, 54, 66, 48, 48, { borderColor: '#ffd84d' });
-      drawPixelText(ctx, 'НА БАААЗУ! ПОБЕДА!', 112, 66, '#6dff8a', 1, '#09101f');
-      drawPixelText(ctx, `УР.${lvlNum}: ${lvlTitle}!`, 112, 82, '#ffd84d', 1);
-      drawPixelText(ctx, `БОНУС ДОСТАВКИ: +${s.deliveryBonus}`, 112, 98, '#ffffff', 1);
-      drawPixelText(ctx, `ЗДОРОВЬЕ ПАПЫ: +${s.hpBonus}`, 112, 110, '#ffffff', 1);
-      drawPixelText(ctx, `ВСЕГО ОЧКОВ: ${s.totalScore}`, 54, 132, '#ffd84d', 1);
-      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 54, 146, '#8ce99a', 1);
-      ctx.fillStyle = '#6dff8a';
-      ctx.fillRect(72, 174, VIEW_W - 144, 22);
-      drawPixelText(ctx, 'ENTER - СЛЕДУЮЩИЙ УРОВЕНЬ!', VIEW_W / 2, 182, '#10192b', 1, null, 'center');
-    } else if (state.status === 'gameover') {
-      ctx.fillStyle = 'rgba(34, 10, 14, 0.9)';
-      ctx.fillRect(42, 54, VIEW_W - 84, 158);
-      ctx.strokeStyle = '#ff4d4d';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(42, 54, VIEW_W - 84, 158);
-      drawRealPhoto(ctx, fatherImg, 56, 68, 48, 48, { dead: true, borderColor: '#ff4d4d' });
-      drawPixelText(ctx, 'GAME OVER!', 114, 70, '#ff4d4d', 2, '#140000');
-      drawPixelText(ctx, 'ЗОМБИ СЪЕЛИ ПАПУ...', 114, 92, '#ffd6d6', 1);
-      drawPixelText(ctx, `СЧЕТ: ${state.score}`, 114, 112, '#ffd84d', 1);
-      drawPixelText(ctx, `ЗОМБИ ПОВЕРЖЕНО: ${state.kills}`, 114, 124, '#ffffff', 1);
-      drawPixelText(ctx, `РЕКОРД: ${bestScore}`, 114, 138, '#8ce99a', 1);
-      ctx.fillStyle = '#ff5c5c';
-      ctx.fillRect(82, 174, VIEW_W - 164, 22);
-      drawPixelText(ctx, 'ENTER - ПОПРОБОВАТЬ СНОВА', VIEW_W / 2, 182, '#ffffff', 1, null, 'center');
-    }
-
-    ctx.restore();
-  };
-
-  /* --- Retro Web Audio Synthesizer (zero external assets, CSP safe) --- */
-  const createAudio = () => {
-    let ctx = null;
-    let muted = false;
-
-    const ensure = () => {
-      if (muted) return null;
-      if (!ctx) {
-        const AudioCtor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-        if (!AudioCtor) return null;
-        try {
-          ctx = new AudioCtor();
-        } catch {
-          return null;
-        }
-      }
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-      return ctx;
     };
-
-    const tone = (freq, dur, type = 'square', gainVal = 0.06, slideTo = null, delay = 0) => {
-      const ac = ensure();
-      if (!ac) return;
-      try {
-        const t0 = ac.currentTime + delay;
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, t0);
-        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t0 + dur);
-        gain.gain.setValueAtTime(gainVal, t0);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(t0);
-        osc.stop(t0 + dur);
-      } catch {
-        /* Ignore browser audio block errors. */
+    // Each pattern is one bar of sixteenths. Uppercase notes mark chord accents.
+    const street = {
+      bpm: 162, kicks: 'x--x--x-x-x----x', riff: 'X-xx--X-x-x-X-xx',
+      roots: [0, 0, 8, 10, 0, 3, 10, 7],
+      lead: [12, null, 12, 15, 19, null, 17, 15, 12, null, 7, 10, 12, null, null, 7],
+    };
+    const boss = {
+      bpm: 180, kicks: 'x-xx--xxx-xx--xx', riff: 'X-xxX-xxX-xX--xx',
+      roots: [0, 1, 0, 6, 0, 1, 3, 1],
+      lead: [19, 18, 19, null, 13, null, 12, null, 19, 18, 19, 24, 22, 18, 13, 12],
+    };
+    const chase = {
+      bpm: 174, kicks: 'x-x---xx-x-x--x-', riff: 'X-x-X-xx-Xx-X-x-',
+      roots: [0, 3, 5, 7, 8, 10, 12, 7],
+      lead: [12, 15, 19, 24, null, 22, 19, 17, 15, 17, 19, 22, 24, null, 19, null],
+    };
+    const music = s => {
+      if (!audio || !output.gain.value) return;
+      const song = s.phase === 'boss' ? boss : s.phase === 'ride' ? chase : street;
+      const now = audio.currentTime;
+      if (section !== song || next < now - .1) {
+        section = song;
+        step = 0;
+        next = now;
+      }
+      const tick = 15 / song.bpm;
+      // Queue on the audio clock so the beat stays even between video frames.
+      while (next < now + .06) {
+        const delay = Math.max(0, next - now);
+        const n = step % 16, bar = Math.floor(step / 16);
+        const fill = bar % 4 === 3 && n >= 12;
+        if (song.kicks[n] === 'x') {
+          tone('sine', 148, 42, .23, .62, delay, .054);
+          tone('noise', 4600, 220, .047, .2, delay);
+        }
+        if (n === 4 || n === 12 || fill) {
+          tone('triangle', 232, 117, .15, .26, delay, .028);
+          tone('noise', 7800, 1750, .21, .29, delay, .035);
+        }
+        if (n % 2 === 0) {
+          const crash = n === 0 && bar % 4 === 0;
+          tone('hat', 6400, 9400, crash ? .55 : n % 4 ? .12 : .07, crash ? .16 : .085, delay);
+        }
+        const note = song.riff[n];
+        const key = [41.2, 49, 36.71][s.level - 1];
+        const bass = key * 2 ** (song.roots[bar] / 12);
+        if (note !== '-' && !fill) {
+          const length = tick * (note === 'X' ? 1.8 : .88);
+          tone('triangle', bass, bass, length, .32, delay, length * .76);
+          tone('sawtooth', bass * 2, bass * 2, length, .115, delay, length * .68);
+          if (note === 'X') {
+            tone('sawtooth', bass * 3, bass * 3, length, .072, delay, length * .7);
+            tone('square', bass * 4, bass * 4, length, .048, delay, length * .6);
+          }
+        }
+        if (n % 2 === 0 && !fill) {
+          const index = step / 2 % 16;
+          const pitch = song.lead[index];
+          if (pitch !== null) {
+            const hz = key * 4 * 2 ** ((pitch + (bar % 4 < 2 ? 0 : 7)) / 12);
+            const length = tick * (song.lead[index + 1] === null ? 3.6 : 1.55);
+            tone('square', hz, hz, length, .066, delay, length * .74);
+            tone('triangle', hz * 2.01, hz * 2, length, .052, delay, length * .65);
+          }
+        }
+        next += tick;
+        step = (step + 1) % (16 * song.roots.length);
       }
     };
-
-    const playEvent = ev => {
-      if (ev === 'shot') tone(170, 0.05, 'sawtooth', 0.045, 70);
-      else if (ev === 'hit') tone(260, 0.04, 'triangle', 0.035, 130);
-      else if (ev === 'kill') tone(320, 0.09, 'square', 0.05, 95);
-      else if (ev === 'karate') {
-        tone(420, 0.06, 'triangle', 0.06, 180, 0);
-        tone(190, 0.08, 'square', 0.05, 80, 0.04);
-      } else if (ev === 'mega_fart') {
-        tone(140, 0.34, 'sawtooth', 0.09, 44, 0);
-        tone(95, 0.25, 'square', 0.05, 42, 0.08);
-      } else if (ev === 'headpat') {
-        [523, 659, 784].forEach((f, idx) => tone(f, 0.08, 'triangle', 0.06, null, idx * 0.06));
-      } else if (ev === 'insane') {
-        [440, 587, 740, 880, 1174].forEach((f, idx) => tone(f, 0.07, 'square', 0.055, null, idx * 0.05));
-      } else if (ev === 'rocket_launch') {
-        tone(220, 0.14, 'sawtooth', 0.05, 480);
-      } else if (ev === 'rocket_boom') {
-        tone(110, 0.28, 'sawtooth', 0.08, 42, 0);
-        tone(75, 0.22, 'square', 0.06, 40, 0.03);
-      } else if (ev === 'pickup') {
-        tone(520, 0.07, 'square', 0.05, null, 0);
-        tone(780, 0.09, 'square', 0.05, null, 0.06);
-      } else if (ev === 'freeze') {
-        tone(960, 0.16, 'triangle', 0.06, 440);
-      } else if (ev === 'dad_hurt') {
-        tone(150, 0.14, 'sawtooth', 0.07, 75);
-      } else if (ev === 'bread_bought') {
-        [523, 659, 784, 1046].forEach((f, idx) => tone(f, 0.09, 'square', 0.055, null, idx * 0.07));
-      } else if (ev === 'boss_spawn') {
-        [180, 140, 110].forEach((f, idx) => tone(f, 0.16, 'sawtooth', 0.08, 60, idx * 0.11));
-      } else if (ev === 'boss_slam') {
-        tone(95, 0.28, 'sawtooth', 0.085, 42, 0);
-        tone(65, 0.24, 'square', 0.06, 38, 0.04);
-      } else if (ev === 'car_boom') {
-        tone(130, 0.24, 'sawtooth', 0.08, 45, 0);
-        tone(85, 0.2, 'square', 0.06, 40, 0.05);
-      } else if (ev === 'spit') {
-        tone(480, 0.09, 'triangle', 0.04, 240);
-      } else if (ev === 'won') {
-        [523, 659, 784, 1046, 1318].forEach((f, idx) => tone(f, 0.11, 'square', 0.06, null, idx * 0.08));
-      } else if (ev === 'gameover') {
-        [330, 294, 262, 196].forEach((f, idx) => tone(f, 0.16, 'sawtooth', 0.06, null, idx * 0.12));
-      }
-    };
-
-    return {
-      isMuted: () => muted,
-      toggleMute: () => {
-        muted = !muted;
-        return muted;
-      },
-      playEvent,
-    };
+    return { activate, play, music, mute: muted => { if (output) output.gain.value = muted ? 0 : .42; } };
   };
 
-  const readBest = () => {
+  const readScore = key => {
     try {
-      const v = Number(localStorage.getItem(BEST_KEY));
-      return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
-    } catch {
-      return 0;
-    }
+      const value = Number(localStorage.getItem(key));
+      if (Number.isSafeInteger(value) && value > 0) return value;
+    } catch { /* Storage is optional. */ }
+    return 0;
   };
-
-  const writeBest = score => {
-    try {
-      localStorage.setItem(BEST_KEY, String(Math.floor(score)));
-    } catch {
-      /* Ignore storage restrictions. */
-    }
+  const saveScore = (key, value) => {
+    try { localStorage.setItem(key, String(value)); } catch { /* Keep the score for this session. */ }
   };
+  const bestKey = 'redlamp-breadrun-best';
+  const starsKey = level => `redlamp-breadrun-stars-${level}`;
 
   const mount = (container, api) => {
-    const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    const audio = createAudio();
-    let bestScore = readBest();
-    let state = createState();
-    state.reducedMotion = reducedMotion;
-
-    const keys = new Set();
-    let mouseDown = false;
-    let pointerCanvas = null;
-    let touchActive = false;
-    let touchWorldTarget = null;
-    let rafId = 0;
-    let lastTs = 0;
-    let lastStatusText = '';
-
-    const menubar = document.createElement('div');
-    menubar.className = 'w95-menubar';
-    menubar.setAttribute('role', 'toolbar');
-    menubar.setAttribute('aria-label', 'Управление Походом за хлебом');
-
-    const newBtn = document.createElement('button');
-    newBtn.type = 'button';
-    newBtn.className = 'w95-menu-btn';
-    newBtn.textContent = 'Новая игра';
-
-    const pauseBtn = document.createElement('button');
-    pauseBtn.type = 'button';
-    pauseBtn.className = 'w95-menu-btn';
-    pauseBtn.textContent = 'Пауза (P)';
-
-    const muteBtn = document.createElement('button');
-    muteBtn.type = 'button';
-    muteBtn.className = 'w95-menu-btn';
-    muteBtn.textContent = 'Без звука (M)';
-    muteBtn.setAttribute('aria-pressed', 'false');
-
-    menubar.append(newBtn, pauseBtn, muteBtn);
-
-    const stageWrap = document.createElement('div');
-    stageWrap.className = 'w95-pane bread-stage';
-
-    const canvas = document.createElement('canvas');
-    canvas.className = 'bread-canvas';
-    canvas.width = VIEW_W * RENDER_SCALE;
-    canvas.height = VIEW_H * RENDER_SCALE;
+    const node = (tag, className, parent) => {
+      const el = document.createElement(tag);
+      el.className = className;
+      parent.append(el);
+      return el;
+    };
+    const toolbar = node('div', 'w95-menubar', container);
+    toolbar.setAttribute('role', 'toolbar');
+    toolbar.setAttribute('aria-label', 'Управление Походом за хлебом');
+    const button = label => {
+      const el = node('button', 'w95-menu-btn', toolbar);
+      el.type = 'button';
+      el.textContent = label;
+      return el;
+    };
+    const reset = button('Новая игра'), pause = button('Пауза (P)'), sound = button('Без звука (M)'), full = button('На весь экран');
+    full.hidden = !document.fullscreenEnabled;
+    const stage = node('div', 'w95-pane bread-stage', container);
+    const canvas = node('canvas', 'bread-canvas', stage);
+    canvas.width = W * SCALE;
+    canvas.height = H * SCALE;
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Поход за хлебом - игровое поле');
+    const floating = node('div', 'bread-full-controls', stage);
+    const brief = node('div', 'bread-brief', stage);
+    const pad = node('div', 'bread-pad', stage);
+    pad.setAttribute('role', 'group');
+    pad.setAttribute('aria-label', 'Сенсорное управление');
+    const scores = { best: readScore(bestKey), stars: routes.map((_, i) => readScore(starsKey(i + 1))) };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const audio = soundtrack();
+    const keys = new Set();
+    let level = 1, mode = 'menu', run = null;
+    let raf = 0, last = null, painter, status = '';
+    let muted = false, touch = false, pointer = null, taps = {};
 
-    stageWrap.appendChild(canvas);
-    container.append(menubar, stageWrap);
-
-    const ctx = canvas.getContext('2d');
-    if (ctx) ctx.imageSmoothingEnabled = false;
-
-    let fatherImg = null;
-    const fatherPhotoSrc = api.windowEl?.dataset?.fatherPhoto;
-    if (fatherPhotoSrc && typeof Image !== 'undefined') {
-      const img = new Image();
-      img.addEventListener('load', () => {
-        fatherImg = img;
-        if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-      });
-      img.src = fatherPhotoSrc;
-    }
-
-    const setStatusIfChanged = text => {
-      if (text !== lastStatusText) {
-        lastStatusText = text;
-        api.setStatus(text);
+    const draw = () => painter?.(mode, run, level, scores);
+    const syncSound = () => audio.mute(muted || !run || mode === 'paused');
+    const setStatus = next => {
+      if (next !== status) api.setStatus(next);
+      status = next;
+    };
+    const playingStatus = () => {
+      let objective = run.banner;
+      if (run.phase === 'street') objective = run.carrying ? 'Отнеси подарок папе' : run.route.hint;
+      if (run.phase === 'ride') objective = 'Защити фургон!';
+      if (brief.textContent !== objective) {
+        brief.textContent = objective;
+        pad.hidden = run.phase === 'boarding' || arrived(run);
       }
+      const help = touch ? 'Веди пальцем · Второй палец: рывок' : 'A/D: бег · W: прыжок · S: вниз · Пробел: огонь · Shift: рывок · F: мега-пук';
+      setStatus(`Ур.${level} · Папа ХП: ${run.hp} · ${run.phase === 'street' ? help : objective}`);
     };
-
-    const syncButtons = () => {
-      pauseBtn.textContent = state.status === 'paused' ? 'Продолжить (P)' : 'Пауза (P)';
-      const muted = audio.isMuted();
-      muteBtn.textContent = 'Без звука (M)';
-      muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-    };
-
-    const clearInputs = () => {
+    const change = next => {
+      mode = next;
       keys.clear();
-      mouseDown = false;
-      touchActive = false;
-      touchWorldTarget = null;
-    };
-
-    const stopLoop = () => {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
+      for (const key of pad.children) key.removeAttribute('data-held');
+      pointer = null;
+      taps = {};
+      if (run) run.pending = {};
+      last = null;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      pause.disabled = mode !== 'playing' && mode !== 'paused';
+      pause.textContent = mode === 'paused' ? 'Продолжить (P)' : 'Пауза (P)';
+      pause.setAttribute('aria-pressed', String(mode === 'paused'));
+      canvas.toggleAttribute('data-playing', mode === 'playing');
+      switch (mode) {
+        case 'menu':
+          run = null;
+          setStatus(`Уровень ${level} (${routes[level - 1].title}) · 1/2/3: выбор · Enter: играть · H: помощь`);
+          break;
+        case 'help': setStatus('Как играть · Enter или клик: назад'); break;
+        case 'paused': setStatus('Пауза · P или клик: продолжить'); break;
+        case 'playing':
+          playingStatus();
+          raf = requestAnimationFrame(frame);
+          break;
+        case 'won':
+          setStatus(`Победа! Счёт: ${run.score} · Звёзд: ${run.stars} · Enter: ${level < 3 ? 'следующий уровень' : 'в меню'}`);
+          break;
+        case 'lost': setStatus(`Игра окончена · Счёт: ${run.score} · Enter: ${run.checkpoint.phase === 'street' ? 'ещё раз' : 'с контрольной точки'}`); break;
       }
+      syncSound();
+      draw();
     };
-
-    const needsLoop = () => state.status === 'playing' || state.status === 'gameover';
-
-    const returnToMenu = () => {
-      stopLoop();
-      state = createState({ level: 1 });
-      state.reducedMotion = reducedMotion;
-      state.status = 'ready';
-      clearInputs();
-      syncButtons();
-      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-      setStatusIfChanged(`Уровень 1 (${getLevelConfig(1).title}) · 1/2/3 - уровень · Enter или клик - старт · Рекорд: ${bestScore}`);
-      canvas.focus();
+    const finish = () => {
+      if (run.phase === 'won' && run.stars > scores.stars[level - 1]) {
+        scores.stars[level - 1] = run.stars;
+        saveScore(starsKey(level), run.stars);
+      }
+      if (run.score > scores.best) {
+        scores.best = run.score;
+        saveScore(bestKey, run.score);
+      }
+      change(run.phase);
+      api.announce(status);
     };
-
-    const startNewGame = () => {
-      const startLvl = state.selectedLevel || 1;
-      state = createState({ level: startLvl });
-      state.reducedMotion = reducedMotion;
-      state.status = 'playing';
-      clearInputs();
-      syncButtons();
-      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-      setStatusIfChanged(`Ур.${startLvl} · Папа ХП: 100 · АК-47: 30/30 · Счёт: 0 · Рекорд: ${bestScore}`);
-      ensureLoop();
-      canvas.focus();
+    const frame = timestamp => {
+      if (!api.isActive()) return change('paused');
+      const dt = last === null ? 1 / 60 : (timestamp - last) / 1000;
+      last = timestamp;
+      const right = keys.has('KeyD') || keys.has('ArrowRight') || keys.has('right');
+      const left = keys.has('KeyA') || keys.has('ArrowLeft') || keys.has('left');
+      const autoFire = keys.has('fire') || keys.has('left') || keys.has('right');
+      let axis = Number(right) - Number(left);
+      if (pointer && touch) {
+        const delta = pointer.x + run.camera - run.hero.x;
+        axis = Math.abs(delta) > 16 ? Math.sign(delta) : 0;
+      }
+      advance(run, dt, {
+        ...taps, axis, fire: taps.fire || keys.has('Space') || autoFire || !!pointer,
+        aim: touch ? null : pointer ?? taps.aim,
+      });
+      taps = {};
+      for (const event of run.events) {
+        if (event.text) api.announce(event.text);
+        else {
+          audio.play(event);
+          if (event === 'dash') api.announce('Рывок!');
+        }
+      }
+      if (run.phase === 'won' || run.phase === 'lost') return finish();
+      audio.music(run);
+      playingStatus();
+      draw();
+      raf = requestAnimationFrame(frame);
     };
-
-    const advanceNextTrip = () => {
-      state = startNextTrip(state);
-      state.reducedMotion = reducedMotion;
-      clearInputs();
-      syncButtons();
-      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-      ensureLoop();
-      canvas.focus();
+    const start = () => {
+      if (!painter) return;
+      audio.activate();
+      if (mode === 'help') return change('menu');
+      if (mode === 'paused') return change('playing');
+      if (mode === 'won' && level === routes.length) {
+        level = 1;
+        return change('menu');
+      }
+      const carry = mode === 'won' ? run.score : 0;
+      if (mode === 'won') level++;
+      run = mode === 'lost' ? retry(run) : createRun(level, carry);
+      change('playing');
+      api.announce(run.phase === 'street' ? `В булочную! ${run.route.hint}` : run.banner);
     };
-
     const togglePause = () => {
-      if (state.status === 'playing') {
-        state.status = 'paused';
-        stopLoop();
-      } else if (state.status === 'paused') {
-        state.status = 'playing';
-        ensureLoop();
-      }
-      syncButtons();
-      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
+      if (mode === 'playing') change('paused');
+      else if (mode === 'paused') start();
     };
-
-    const buildInput = () => {
-      let moveX = 0;
-      let moveY = 0;
-      if (keys.has('KeyA') || keys.has('ArrowLeft')) moveX -= 1;
-      if (keys.has('KeyD') || keys.has('ArrowRight')) moveX += 1;
-      if (keys.has('KeyW') || keys.has('ArrowUp')) moveY -= 1;
-      if (keys.has('KeyS') || keys.has('ArrowDown')) moveY += 1;
-
-      if (touchActive && touchWorldTarget) {
-        const dx = touchWorldTarget.x - state.son.x;
-        const dy = touchWorldTarget.y - state.son.y;
-        if (Math.hypot(dx, dy) > 8) {
-          moveX = dx;
-          moveY = dy;
-        }
-      }
-
-      let aimAngle = NaN;
-      if (pointerCanvas && !touchActive) {
-        const sx = state.son.x - state.camX;
-        const sy = state.son.y - 7;
-        aimAngle = Math.atan2(pointerCanvas.y - sy, pointerCanvas.x - sx);
-      }
-
-      const firing = mouseDown || keys.has('Space') || touchActive;
-      const reload = keys.has('KeyR');
-      const megaFart = keys.has('KeyF');
-      const headpat = keys.has('KeyE');
-      return { moveX, moveY, aimAngle, firing, reload, megaFart, headpat };
+    const toggleSound = () => {
+      muted = !muted;
+      audio.activate();
+      syncSound();
+      sound.textContent = muted ? 'Со звуком (M)' : 'Без звука (M)';
+      sound.setAttribute('aria-pressed', String(muted));
     };
-
-    const tick = ts => {
-      if (!api.isVisible() || !needsLoop()) {
-        stopLoop();
-        return;
-      }
-      const dt = lastTs ? (ts - lastTs) / 1000 : 0.016;
-      lastTs = ts;
-
-      if (state.status === 'playing' || state.status === 'gameover') {
-        const input = buildInput();
-        stepGame(state, dt, input);
-        for (const ev of state.events) {
-          audio.playEvent(ev);
-          if (ev === 'bread_bought') api.announce('Хлеб куплен, возвращаемся домой');
-          if (ev === 'won') api.announce(`Уровень ${state.level} пройден, счёт ${state.score}`);
-          if (ev === 'gameover') api.announce(`Игра окончена, счёт ${state.score}`);
-        }
-        if (state.score > bestScore) {
-          bestScore = state.score;
-          writeBest(bestScore);
-        }
-
-        if (state.status === 'won') {
-          setStatusIfChanged(`Победа! Счёт: ${state.score} · Рекорд: ${bestScore} · Enter - следующий уровень`);
-        } else if (state.status === 'gameover') {
-          setStatusIfChanged(`GAME OVER · Счёт: ${state.score} · Рекорд: ${bestScore} · Enter - заново`);
-        } else {
-          const distM = Math.max(0, Math.round((state.hasBread ? state.father.x - HOME_X : BAKERY_X - state.father.x) / 12));
-          const goal = state.hasBread ? `До дома ${distM}м` : state.phase === 'at_bakery' ? 'Покупаем хлеб...' : `До булочной ${distM}м`;
-          const weaponLabel = state.son.rocketTimer > 0
-            ? `РПГ: ${Math.ceil(state.son.rocketTimer)}с`
-            : `АК-47: ${state.son.ammo}/${AK_MAG_SIZE}`;
-          const fartPct = Math.round(state.father.fartCharge);
-          const lvl = state.level || 1;
-          setStatusIfChanged(`Ур.${lvl} · Папа ХП: ${Math.ceil(state.father.hp)} · ${weaponLabel} · Пук: ${fartPct}% · ${goal} · Счёт: ${state.score}`);
-        }
-      }
-
-      if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-      if (needsLoop()) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        rafId = 0;
-      }
-    };
-
-    const ensureLoop = () => {
-      if (rafId || !api.isVisible() || !needsLoop()) return;
-      lastTs = 0;
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    const toCanvasCoords = event => {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((event.clientX - rect.left) / Math.max(1, rect.width)) * VIEW_W,
-        y: ((event.clientY - rect.top) / Math.max(1, rect.height)) * VIEW_H,
-      };
-    };
-
-    const handleKeyDown = event => {
-      if (!api.isActive()) return;
+    const actions = { KeyW: 'jump', ArrowUp: 'jump', KeyS: 'down', ArrowDown: 'down', ShiftLeft: 'dash', ShiftRight: 'dash', KeyF: 'special' };
+    window.addEventListener('keydown', event => {
+      if (!api.isActive() || !painter || event.ctrlKey || event.metaKey || event.altKey) return;
       const code = event.code;
-      if (
-        code === 'ArrowUp' ||
-        code === 'ArrowDown' ||
-        code === 'ArrowLeft' ||
-        code === 'ArrowRight' ||
-        code === 'Space'
-      ) {
-        event.preventDefault();
+      if (event.target instanceof HTMLButtonElement && (code === 'Enter' || code === 'Space')) return;
+      if (code.startsWith('Arrow') || code === 'Space' || code === 'Enter') event.preventDefault();
+      if (event.repeat) return;
+      if (code === 'KeyM') return toggleSound();
+      if (code === 'Enter' && mode !== 'playing') return start();
+      if (mode === 'help' && (code === 'KeyH' || code === 'Escape')) return change('menu');
+      if (mode === 'menu') {
+        if (code === 'KeyH') return change('help');
+        if (/^Digit[123]$/.test(code)) level = Number(code.at(-1));
+        else if (code === 'ArrowRight') level = level % 3 + 1;
+        else if (code === 'ArrowLeft') level = (level + 1) % 3 + 1;
+        else return;
+        return change('menu');
       }
-      if (code === 'Enter') {
-        event.preventDefault();
-        if (state.status === 'ready' || state.status === 'gameover') startNewGame();
-        else if (state.status === 'won') advanceNextTrip();
-        return;
-      }
-      if (state.status === 'ready' && (code === 'Digit1' || code === 'Digit2' || code === 'Digit3')) {
-        event.preventDefault();
-        const picked = Number(code.slice(5));
-        state.selectedLevel = picked;
-        state.level = picked;
-        const cfg = getLevelConfig(picked);
-        if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-        setStatusIfChanged(`Уровень ${picked} (${cfg.title}) · Нажмите Enter · Рекорд: ${bestScore}`);
-        return;
-      }
-      if (code === 'KeyP') {
-        event.preventDefault();
-        togglePause();
-        return;
-      }
-      if (code === 'KeyM') {
-        event.preventDefault();
-        audio.toggleMute();
-        syncButtons();
-        return;
-      }
+      if (code === 'KeyP' || code === 'Escape') return togglePause();
+      if (mode !== 'playing') return;
+      if (Object.hasOwn(actions, code)) taps[actions[code]] = true;
+      if (code === 'Space') taps.fire = true;
       keys.add(code);
+    });
+    window.addEventListener('keyup', e => keys.delete(e.code));
+    const controls = [
+      ['left', '←', 'Влево'], ['right', '→', 'Вправо'], ['fire', 'Огонь'], ['jump', 'Прыжок'],
+      ['special', 'Мега-пук'], ['down', 'Вниз'], ['dash', 'Рывок'],
+    ];
+    for (const [action, label, name] of controls) {
+      const key = node('button', 'bread-key', pad);
+      key.type = 'button';
+      key.textContent = label;
+      key.dataset.action = action;
+      if (name) key.setAttribute('aria-label', name);
+      key.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || mode !== 'playing') return;
+        e.preventDefault();
+        key.setPointerCapture(e.pointerId);
+        key.setAttribute('data-held', '');
+        if (action === 'left' || action === 'right' || action === 'fire') {
+          keys.add(action);
+          taps.fire = true;
+        } else taps[action] = true;
+      });
+      key.addEventListener('lostpointercapture', () => {
+        keys.delete(action);
+        key.removeAttribute('data-held');
+      });
+    }
+    const position = e => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) * W / rect.width, y: (e.clientY - rect.top) * H / rect.height };
     };
-
-    const handleKeyUp = event => {
-      keys.delete(event.code);
-    };
-
-    canvas.addEventListener('pointerdown', event => {
+    canvas.addEventListener('pointerdown', e => {
+      if (!painter || e.button !== 0) return;
       canvas.focus();
-      if (state.status === 'ready' || state.status === 'gameover') {
-        startNewGame();
-        return;
-      }
-      if (state.status === 'won') {
-        advanceNextTrip();
-        return;
-      }
-      const pt = toCanvasCoords(event);
-      if (event.pointerType === 'touch') {
-        touchActive = true;
-        touchWorldTarget = {
-          x: pt.x + state.camX,
-          y: clamp(pt.y - 18, LANE_TOP, LANE_BOTTOM),
-        };
-      } else {
-        pointerCanvas = pt;
-        if (event.button === 0) mouseDown = true;
-      }
-      canvas.setPointerCapture?.(event.pointerId);
-    });
-
-    canvas.addEventListener('pointermove', event => {
-      const pt = toCanvasCoords(event);
-      if (event.pointerType === 'touch' && touchActive) {
-        touchWorldTarget = {
-          x: pt.x + state.camX,
-          y: clamp(pt.y - 18, LANE_TOP, LANE_BOTTOM),
-        };
-      } else if (event.pointerType !== 'touch') {
-        pointerCanvas = pt;
-      }
-    });
-
-    const endPointer = event => {
-      if (event.pointerType === 'touch') {
-        touchActive = false;
-        touchWorldTarget = null;
-      } else {
-        mouseDown = false;
-      }
-      if (canvas.hasPointerCapture?.(event.pointerId)) {
-        canvas.releasePointerCapture(event.pointerId);
-      }
-    };
-
-    canvas.addEventListener('pointerup', endPointer);
-    canvas.addEventListener('pointercancel', endPointer);
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    window.addEventListener('blur', clearInputs);
-
-    newBtn.addEventListener('click', returnToMenu);
-    pauseBtn.addEventListener('click', togglePause);
-    muteBtn.addEventListener('click', () => {
-      audio.toggleMute();
-      syncButtons();
-      canvas.focus();
-    });
-
-    api.onVisibilityChange(visible => {
-      if (!visible) {
-        stopLoop();
-        clearInputs();
-        if (state.status === 'playing') {
-          state.status = 'paused';
-          syncButtons();
+      const { x, y } = position(e);
+      if (mode === 'menu') {
+        const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+        if (inside(helpKey)) return change('help');
+        const i = routes.findIndex((_, n) => inside(menuCard(n)));
+        if (i !== -1) {
+          level = i + 1;
+          return change('menu');
         }
-      } else {
-        if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
-        ensureLoop();
+      }
+      touch = e.pointerType === 'touch';
+      stage.toggleAttribute('data-touch', touch);
+      if (mode !== 'playing') return start();
+      if (pointer && touch) taps.dash = true;
+      else {
+        pointer = { x, y, id: e.pointerId, origin: y };
+        taps.fire = true;
+        taps.aim = pointer;
+        if (touch && y < run.hero.y - 115) taps.jump = true;
+        canvas.setPointerCapture(e.pointerId);
       }
     });
-
-    api.onClose?.(() => {
-      stopLoop();
-      clearInputs();
-      if (state.status === 'playing') {
-        state.status = 'paused';
-        syncButtons();
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerId !== pointer?.id) return;
+      Object.assign(pointer, position(e));
+      if (touch && Math.abs(pointer.y - pointer.origin) > 58) {
+        taps[pointer.y < pointer.origin ? 'jump' : 'down'] = true;
+        pointer.origin = pointer.y;
       }
     });
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(name, e => {
+        if (e.pointerId === pointer?.id) pointer = null;
+      });
+    }
+    reset.addEventListener('click', () => {
+      level = 1;
+      change('menu');
+      canvas.focus();
+    });
+    pause.addEventListener('click', () => { togglePause(); canvas.focus(); });
+    sound.addEventListener('click', () => { toggleSound(); canvas.focus(); });
+    full.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement === stage) await document.exitFullscreen();
+        else await stage.requestFullscreen();
+      } catch {
+        api.announce('Браузер не разрешил полноэкранный режим.');
+      }
+    });
+    stage.addEventListener('fullscreenchange', () => {
+      const active = document.fullscreenElement === stage;
+      full.textContent = active ? 'Выйти из полноэкранного режима' : 'На весь экран';
+      if (active) floating.append(pause, full);
+      else toolbar.append(pause, sound, full);
+      canvas.focus();
+    });
+    const suspend = () => {
+      if (mode === 'playing') change('paused');
+    };
+    window.addEventListener('blur', suspend);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
+    api.onVisibilityChange(visible => visible ? draw() : suspend());
+    api.onClose(suspend);
 
-    syncButtons();
-    setStatusIfChanged(`Нажмите Enter или кликните · Рекорд: ${bestScore}`);
-    if (ctx) drawFrame(ctx, state, bestScore, fatherImg);
+    const { winterArt, fatherPhoto } = api.windowEl.dataset;
+    const atlas = new Image(), photo = new Image();
+    atlas.src = winterArt;
+    photo.src = fatherPhoto;
+    canvas.focus();
+    reset.disabled = pause.disabled = true;
+    Promise.all([atlas.decode(), photo.decode().catch(() => null)]).then(() => {
+      painter = createPainter(canvas, atlas, photo.naturalWidth ? photo : null, reduced);
+      reset.disabled = false;
+      change('menu');
+    }).catch(() => setStatus('Не удалось загрузить графику. Обнови страницу.'));
   };
 
-  const exportsObj = {
-    VIEW_W,
-    VIEW_H,
-    HUD_H,
-    HOME_X,
-    BAKERY_X,
-    LANE_TOP,
-    LANE_BOTTOM,
-    FATHER_LANE_Y,
-    FATHER_MAX_HP,
-    FATHER_SPEED_OUT,
-    FATHER_SPEED_RETURN,
-    FATHER_HURT_COOLDOWN,
-    BAKERY_BUY_DURATION,
-    FATHER_KARATE_RANGE,
-    FATHER_KARATE_COOLDOWN,
-    FATHER_KARATE_DAMAGE,
-    FATHER_KARATE_KNOCKBACK,
-    FATHER_FART_MAX_CHARGE,
-    FATHER_FART_CHARGE_RATE,
-    FATHER_FART_RADIUS,
-    HEADPAT_RADIUS,
-    HEADPAT_KEY_RADIUS,
-    HEADPAT_COOLDOWN,
-    ROCKET_DURATION,
-    ROCKET_FIRE_COOLDOWN,
-    ROCKET_SPEED,
-    ROCKET_EXPLOSION_RADIUS,
-    ROCKET_DAMAGE,
-    SON_SPEED,
-    SON_LEASH_X,
-    SON_CLOSE_RADIUS,
-    AK_MAG_SIZE,
-    AK_FIRE_COOLDOWN,
-    AK_RELOAD_TIME,
-    AK_CLOSE_RELOAD_TIME,
-    BULLET_SPEED,
-    BULLET_DAMAGE,
-    RAPID_FIRE_DURATION,
-    MILK_DURATION,
-    MILK_FIRE_COOLDOWN,
-    MILK_BULLET_SPEED,
-    TURKEY_INSANE_DURATION,
-    TURKEY_SPEED_MULT,
-    TURKEY_FIRE_COOLDOWN,
-    TURKEY_BULLET_DAMAGE,
-    SHIELD_MAX_HITS,
-    SHIELD_DURATION,
-    FREEZE_DURATION,
-    COMBO_WINDOW,
-    PIXEL_FONT,
-    LEVEL_TITLES,
-    ZOMBIE_TYPES,
-    ZOMBIE_GRIDS,
-    ZOMBIE_PALETTES,
-    SON_FRAMES,
-    FATHER_FRAMES,
-    BONUS_TYPES,
-    FATHER_SPEECH_OUT,
-    FATHER_SPEECH_RETURN,
-    FATHER_SPEECH_HURT,
-    getLevelConfig,
-    createState,
-    startNextTrip,
-    spawnBoss,
-    spawnZombie,
-    fireWeapon,
-    reloadWeapon,
-    collectBonus,
-    stepGame,
-    drawFrame,
-    mount,
-  };
-
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = exportsObj;
-  } else {
-    root.RedlampGames = root.RedlampGames || {};
-    root.RedlampGames.breadrun = exportsObj;
-  }
-})(typeof window !== 'undefined' ? window : globalThis);
+  globalThis.RedlampGames ??= {};
+  globalThis.RedlampGames.breadrun = { createRun, advance, retry, createPainter, mount };
+})();
