@@ -6,6 +6,7 @@ import (
 
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/binarysearch"
+	"github.com/rustatian/redlamp.me/backend/internal/sets/bitmasks"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/complexity"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/heaps"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/modular"
@@ -17,13 +18,13 @@ import (
 )
 
 // Sets are the learning sets.
-var Sets = []sets.LearningSet{complexity.Set, permutations.Set, twopointers.Set, prefixsums.Set, binarysearch.Set, slidingwindow.Set, heaps.Set, modular.Set, trees.Set}
+var Sets = []sets.LearningSet{complexity.Set, permutations.Set, bitmasks.Set, twopointers.Set, prefixsums.Set, binarysearch.Set, slidingwindow.Set, heaps.Set, modular.Set, trees.Set}
 
 // References are the reference solutions of the tasks of all learning sets, by problem slug.
-var References = merge(permutations.References, twopointers.References, heaps.References, prefixsums.References, binarysearch.References, slidingwindow.References, modular.References, trees.References)
+var References = merge(permutations.References, bitmasks.References, twopointers.References, heaps.References, prefixsums.References, binarysearch.References, slidingwindow.References, modular.References, trees.References)
 
 // Generators make the hidden tests of the tasks of all learning sets, by problem slug.
-var Generators = merge(permutations.Generators, twopointers.Generators, heaps.Generators, prefixsums.Generators, binarysearch.Generators, slidingwindow.Generators, modular.Generators, trees.Generators)
+var Generators = merge(permutations.Generators, bitmasks.Generators, twopointers.Generators, heaps.Generators, prefixsums.Generators, binarysearch.Generators, slidingwindow.Generators, modular.Generators, trees.Generators)
 
 // merge joins the maps of the learning sets. A problem is in one learning set only.
 func merge[V any](parts ...map[string]V) map[string]V {

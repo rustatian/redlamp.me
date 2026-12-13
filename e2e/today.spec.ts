@@ -108,7 +108,7 @@ test('shows the lecture progress card and links to lectures', async ({ page, db 
 	await expect(rows.nth(0)).toContainText('Пройдена');
 	await expect(rows.nth(1)).toContainText('Задач принято 1 из 19 · Квизов пройдено 1 из 4');
 	await expect(rows.nth(1)).toContainText('Текущая');
-	await expect(rows.nth(2)).toContainText('Задач принято 0 из 17 · Квизов пройдено 0 из 4');
+	await expect(rows.nth(2)).toContainText('Задач принято 0 из 10 · Квизов пройдено 0 из 3');
 	await expect(rows.nth(2)).toContainText('Впереди');
 });
 

@@ -34,6 +34,9 @@ const chapters = [
 	{ name: 'combinatorics 2', slug: 'permutations-and-combinations', number: 2, count: 5 },
 	{ name: 'combinatorics 3', slug: 'permutations-and-combinations', number: 3, count: 5 },
 	{ name: 'combinatorics 4', slug: 'permutations-and-combinations', number: 4, count: 4 },
+	{ name: 'bitmasks 1', slug: 'bitmasks', number: 1, count: 3 },
+	{ name: 'bitmasks 2', slug: 'bitmasks', number: 2, count: 4 },
+	{ name: 'bitmasks 3', slug: 'bitmasks', number: 3, count: 3 },
 	{ name: 'two pointers 1', slug: 'two-pointers', number: 1, count: 5 },
 	{ name: 'two pointers 2', slug: 'two-pointers', number: 2, count: 5 },
 	{ name: 'two pointers 3', slug: 'two-pointers', number: 3, count: 4 },
@@ -107,7 +110,8 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 	await signIn(page);
 	await page.getByRole('link', { name: 'Лекции', exact: true }).click();
 	const nodes = lectures(page);
-	await expect(nodes.locator('.path-number')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+	await expect(nodes.locator('.path-number')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+	await expect(nodes.nth(2).getByRole('heading', { level: 3 })).toHaveText('Bitmasks');
 	await expect(nodes.getByRole('heading', { level: 3 })).toHaveText(content.map(set => set.title));
 	// The card of each lecture starts with its group.
 	await expect(nodes.locator('article > :first-child')).toHaveText(content.map(set => set.group));
@@ -141,8 +145,8 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 
 // The place of each number circle as [row, column]. A wide window has 3 lectures in a row, and the next row goes back. A narrow window has one column.
 const layouts = [
-	{ name: 'a desktop window', width: 1440, places: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2]] },
-	{ name: 'a narrow window', width: 900, places: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0]] },
+	{ name: 'a desktop window', width: 1440, places: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2]] },
+	{ name: 'a narrow window', width: 900, places: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0]] },
 ];
 for (const row of layouts) {
 	test(`lays the path out as a snake in ${row.name}`, async ({ page }) => {
@@ -164,13 +168,14 @@ for (const row of layouts) {
 // solvedSets accepts all problems of these sets. A quiz is [deck, passed]. progress is [number, problems, quizzes] of some lectures.
 const later = 'Впереди';
 const paths = [
-	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая', later, later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [9, 'Задач принято 0 из 20', 'Квизов пройдено 0 из 4']] },
-	{ name: 'passed root quizzes finish the root lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
-	{ name: 'parent sees the path of the student', role: 'parent', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
-	{ name: 'failed quiz does not finish a lecture', role: 'student', solved: [], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', false]], statuses: ['Текущая', later, later, later, later, later, later, later, later], progress: [[1, 'Практика в уроке', 'Квизов пройдено 1 из 2']] },
-	{ name: 'passed quizzes without all problems do not finish a lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true], ['permutations-and-combinations-2', true], ['permutations-and-combinations-3', true], ['permutations-and-combinations-4', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[2, 'Задач принято 1 из 19', 'Квизов пройдено 4 из 4']] },
-	{ name: 'accepted problems without all quizzes do not finish a lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['complexity-1', true], ['complexity-2', true], ['modular-arithmetic-1', true], ['modular-arithmetic-2', true]], statuses: ['Пройдена', 'Текущая', later, later, later, later, later, later, later], progress: [[8, 'Задач принято 19 из 19', 'Квизов пройдено 2 из 4']] },
-	{ name: 'finished later lecture stays finished after the current lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['modular-arithmetic-1', true], ['modular-arithmetic-2', true], ['modular-arithmetic-3', true], ['modular-arithmetic-4', true]], statuses: ['Текущая', later, later, later, later, later, later, 'Пройдена', later], progress: [[8, 'Задач принято 19 из 19', 'Квизов пройдено 4 из 4']] },
+	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [3, 'Задач принято 0 из 10', 'Квизов пройдено 0 из 3'], [10, 'Задач принято 0 из 20', 'Квизов пройдено 0 из 4']] },
+	{ name: 'passed root quizzes finish the root lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
+	{ name: 'parent sees the path of the student', role: 'parent', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
+	{ name: 'failed quiz does not finish a lecture', role: 'student', solved: [], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', false]], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 1 из 2']] },
+	{ name: 'passed quizzes without all problems do not finish a lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true], ['permutations-and-combinations-2', true], ['permutations-and-combinations-3', true], ['permutations-and-combinations-4', true]], statuses: ['Пройдена', 'Текущая'], progress: [[2, 'Задач принято 1 из 19', 'Квизов пройдено 4 из 4']] },
+	{ name: 'bitmasks follows combinatorics', role: 'student', solved: ['single-number'], solvedSets: ['permutations-and-combinations'], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true], ['permutations-and-combinations-2', true], ['permutations-and-combinations-3', true], ['permutations-and-combinations-4', true], ['bitmasks-1', true]], statuses: ['Пройдена', 'Пройдена', 'Текущая'], progress: [[3, 'Задач принято 1 из 10', 'Квизов пройдено 1 из 3']] },
+	{ name: 'accepted problems without all quizzes do not finish a lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['complexity-1', true], ['complexity-2', true], ['modular-arithmetic-1', true], ['modular-arithmetic-2', true]], statuses: ['Пройдена', 'Текущая'], progress: [[9, 'Задач принято 19 из 19', 'Квизов пройдено 2 из 4']] },
+	{ name: 'finished later lecture stays finished after the current lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['modular-arithmetic-1', true], ['modular-arithmetic-2', true], ['modular-arithmetic-3', true], ['modular-arithmetic-4', true]], statuses: ['Текущая', later, later, later, later, later, later, later, 'Пройдена'], progress: [[9, 'Задач принято 19 из 19', 'Квизов пройдено 4 из 4']] },
 ] as const;
 for (const row of paths) {
 	test(`marks the lectures on the path: ${row.name}`, async ({ page, db }) => {
@@ -185,17 +190,18 @@ for (const row of paths) {
 		for (const [deck, passed] of row.quizzes) await db.query("INSERT INTO quiz_attempts (id,deck,correct,total,passed,created_at) VALUES ($1,$2,$3,8,$4,'2026-10-01T10:00:00.000Z')", [crypto.randomUUID(), deck, passed ? 8 : 2, passed]);
 		await page.goto('/leetcode/sets');
 		const nodes = lectures(page);
-		await expect(nodes.locator('.path-status')).toHaveText(row.statuses);
+		const statuses = content.map((_, i) => row.statuses[i] ?? later);
+		await expect(nodes.locator('.path-status')).toHaveText(statuses);
 		for (const [number, problems, quizzes] of row.progress) {
 			await expect(nodes.nth(number - 1)).toContainText(problems);
 			await expect(nodes.nth(number - 1)).toContainText(quizzes);
 		}
 		// Each state has its own colour of the number circle and its own icon.
 		const looks = await nodes.evaluateAll(items => items.map(item => ({ color: getComputedStyle(item.querySelector('.path-number')!).backgroundColor, icon: item.querySelector('.path-status svg')!.getAttribute('class') })));
-		const states = new Set(row.statuses).size;
+		const states = new Set(statuses).size;
 		for (const key of ['color', 'icon'] as const) {
 			expect(new Set(looks.map(look => look[key])).size).toBe(states);
-			expect(new Set(looks.map((look, i) => `${row.statuses[i]} ${look[key]}`)).size).toBe(states);
+			expect(new Set(looks.map((look, i) => `${statuses[i]} ${look[key]}`)).size).toBe(states);
 		}
 	});
 }
@@ -337,6 +343,7 @@ test('fits the lesson to the width of the page', async ({ page }) => {
 });
 
 const lessonLayouts = [
+	{ name: 'Bitmasks on a dark phone', slug: 'bitmasks', chapter: 1, figure: 'bm-flags', width: 390, theme: 'dark' },
 	{ name: 'Two Pointers on a dark phone', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 390, theme: 'dark' },
 	{ name: 'Heap on a light phone', slug: 'heaps-and-queues', chapter: 2, figure: 'hq2-stones', width: 390, theme: 'light' },
 	{ name: 'Two Pointers on a light desktop', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 1000, theme: 'light' },
