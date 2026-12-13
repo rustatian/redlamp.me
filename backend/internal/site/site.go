@@ -39,6 +39,7 @@ type AssetPaths struct {
 	SkiFree       string
 	BreadRun      string
 	BreadRunPhoto string
+	BreadRunArt   string
 	Winamp        string
 	Snow          string
 }
@@ -92,6 +93,7 @@ func Build(opts Options) error {
 		{&assets.SkiFree, "assets/games/skifree.js", "skifree", ".js"},
 		{&assets.BreadRun, "assets/games/breadrun.js", "breadrun", ".js"},
 		{&assets.BreadRunPhoto, "assets/games/breadrun-father.jpg", "breadrun-father", ".jpg"},
+		{&assets.BreadRunArt, "assets/games/breadrun-winter.png", "breadrun-winter", ".png"},
 		{&assets.Winamp, "assets/winamp.js", "winamp", ".js"},
 		{&assets.Snow, "assets/snow.js", "snow", ".js"},
 	}

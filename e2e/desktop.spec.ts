@@ -120,6 +120,93 @@ for (const row of gameCases) {
 	});
 }
 
+test('BreadRun accepts keyboard controls and pauses when another window takes focus', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Поход за хлебом', exact: true }).click();
+	const win = page.locator('#win-breadrun');
+	const status = win.locator('[data-game-status]');
+	await expect(status).toContainText('Уровень 1');
+	await page.keyboard.press('h');
+	await expect(status).toContainText('Как играть');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Enter');
+	await page.keyboard.down('Space');
+	await page.keyboard.down('d');
+	await expect(page.locator('#live-status')).toHaveText('Котята: 1 из 3');
+	await page.getByRole('button', { name: 'Сапёр', exact: true }).click();
+	await page.keyboard.up('d');
+	await page.keyboard.up('Space');
+	await expect(status).toContainText('Пауза');
+	await page.locator('#win-minesweeper [data-win-action="close"]').click();
+	await win.getByRole('button', { name: 'Продолжить (P)' }).click();
+	await expect(win.locator('.bread-canvas')).toHaveAttribute('data-playing', '');
+});
+
+test.describe('BreadRun touch controls', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+	test('keeps the portrait controls below the action and clears held inputs on pause', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Поход за хлебом', exact: true }).tap();
+		const win = page.locator('#win-breadrun');
+		const canvas = win.locator('.bread-canvas');
+		await expect(win.locator('[data-game-status]')).toContainText('Уровень 1');
+		await canvas.tap();
+		const pad = win.getByRole('group', { name: 'Сенсорное управление' });
+		await expect(pad).toBeInViewport({ ratio: 1 });
+		const box = (await canvas.boundingBox())!;
+		expect((await pad.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
+		const right = pad.getByRole('button', { name: 'Вправо' });
+		const button = (await right.boundingBox())!;
+		const touch = await page.context().newCDPSession(page);
+		await touch.send('Input.dispatchTouchEvent', {
+			type: 'touchStart', touchPoints: [{ x: button.x + button.width / 2, y: button.y + button.height / 2, id: 1 }],
+		});
+		await expect(page.locator('#live-status')).toHaveText('Котята: 1 из 3');
+		await page.keyboard.press('p');
+		await expect(pad).toBeHidden();
+		await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await canvas.tap();
+		await expect(right).not.toHaveAttribute('data-held', '');
+		await pad.getByRole('button', { name: 'Рывок' }).tap();
+		await expect(page.locator('#live-status')).toHaveText('Рывок!');
+	});
+
+	test('selects a mission, dashes with a second finger and rescues a kitten in fullscreen', async ({ page }) => {
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Поход за хлебом', exact: true }).tap();
+		const win = page.locator('#win-breadrun');
+		const canvas = win.locator('.bread-canvas');
+		const status = win.locator('[data-game-status]');
+		await expect(status).toContainText('Уровень 1');
+		await win.getByRole('button', { name: 'На весь экран' }).tap();
+		await expect(win.locator('.bread-stage:fullscreen')).toBeVisible();
+		const box = (await canvas.boundingBox())!;
+		const at = (x: number, y: number) => ({ x: box.x + x * box.width / 768, y: box.y + y * box.height / 480 });
+		const tap = async (x: number, y: number) => {
+			const point = at(x, y);
+			await page.touchscreen.tap(point.x, point.y);
+		};
+		await tap(630, 320);
+		await expect(status).toContainText('Уровень 3');
+		await tap(132, 320);
+		await expect(status).toContainText('Уровень 1');
+		await tap(384, 434);
+		await expect(canvas).toHaveAttribute('data-playing', '');
+		const touch = await page.context().newCDPSession(page);
+		const kitten = { ...at(600, 398), id: 1 };
+		await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [kitten] });
+		await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [kitten, { ...at(84, 356), id: 2 }] });
+		await expect(page.locator('#live-status')).toHaveText('Рывок!');
+		await expect(page.locator('#live-status')).toHaveText('Котята: 1 из 3');
+		await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await win.getByRole('button', { name: 'Пауза (P)' }).tap();
+		await expect(status).toContainText('Пауза');
+		await win.getByRole('button', { name: 'Выйти из полноэкранного режима' }).tap();
+		await expect(win.locator('.bread-stage:fullscreen')).toHaveCount(0);
+	});
+});
+
 test('Start menu cascading submenu opens Games folder with four games', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('#start-btn').click();
@@ -269,11 +356,23 @@ test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect rat
 	const skiWin = await assertMaximizedCanvasAspect('SkiFree', 'win-skifree', '.ski-stage', '.ski-canvas', 560, 420);
 	await skiWin.locator('button[data-win-action="close"]').click();
 
-	const breadWin = await assertMaximizedCanvasAspect('Поход за хлебом', 'win-breadrun', '.bread-stage', '.bread-canvas', 384, 240);
+	const breadWin = await assertMaximizedCanvasAspect('Поход за хлебом', 'win-breadrun', '.bread-stage', '.bread-canvas', 2304, 1440);
+	const breadCanvas = breadWin.locator('.bread-canvas');
+	await expect(breadCanvas).toHaveAttribute('width', '2304');
+	await expect(breadCanvas).toHaveAttribute('height', '1440');
+	const atlas = await breadWin.evaluate(async win => {
+		const image = new Image();
+		image.src = win.dataset.winterArt!;
+		await image.decode();
+		return { width: image.naturalWidth, height: image.naturalHeight };
+	});
+	expect(atlas.width).toBeGreaterThanOrEqual(2304);
+	expect(atlas.height).toBeGreaterThanOrEqual(1440);
 
-	// 3. BreadRun toolbar "Новая игра" returns to 'ready' level selector after starting a run.
+	// 3. The toolbar returns to the first route after a run starts.
 	const breadStatus = breadWin.locator('[data-game-status]');
-	await breadWin.locator('.bread-canvas').click();
+	await expect(breadStatus).toContainText('Уровень 1 (ДВОР)');
+	await breadCanvas.click();
 	await expect(breadStatus).toContainText(/Ур\.1 · Папа ХП:/);
 
 	await breadWin.getByRole('button', { name: 'Новая игра', exact: true }).click();
@@ -287,6 +386,14 @@ test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect rat
 	await page.keyboard.press('Digit2');
 	await page.keyboard.press('Enter');
 	await expect(breadStatus).toContainText(/Ур\.2 · Папа ХП:/);
+	await page.keyboard.press('p');
+	await expect(breadStatus).toContainText('Пауза');
+	await breadCanvas.click();
+	await expect(breadStatus).toContainText(/Ур\.2 · Папа ХП:/);
+	await breadWin.getByRole('button', { name: 'На весь экран' }).click();
+	await expect(page.locator('.bread-stage:fullscreen')).toBeVisible();
+	await page.evaluate(() => document.exitFullscreen());
+	await expect(breadCanvas).toBeVisible();
 	await breadWin.locator('button[data-win-action="close"]').click();
 
 	audit.assertHeaders();
