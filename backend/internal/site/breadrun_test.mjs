@@ -138,6 +138,17 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(run.hazards.some(h => h.kind === 'rail'), false);
   });
 
+  it('shocks an emerging enemy when the player lights a lamp during the ambush warning', () => {
+    const run = game.createRun(2);
+    until(run, () => run.rescued === 1, playRoute);
+    const target = run.foes.find(z => z.wait > 0);
+    assert.ok(target);
+    const hp = target.hp;
+    until(run, () => target.wait === 0, () => ({}), 60);
+    assert.ok(target.hp < hp);
+    assert.ok(run.effects.some(e => e.name === 'arc' && e.age === 0));
+  });
+
   it('requires a handoff for a rooftop present and warns before debris falls in the foundry', () => {
     const run = game.createRun(3);
     until(run, () => run.hero.x >= 270, forward, 90);

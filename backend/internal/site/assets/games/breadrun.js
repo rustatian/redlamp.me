@@ -6,6 +6,7 @@
   const RIDE = 840;
   const KICK_COOLDOWN = 61, KICK_FRAME = 5;
   const SPIT_WINDUP = 42, SPIT_RELEASE = 68;
+  const DAD_FART_LINE = 'Я ПОМОЙМУ УСРАЛСЯ!';
   const kicking = d => KICK_COOLDOWN - d.kick < 4 * KICK_FRAME;
   const sockets = [[50, 78], [60, 44], [53, 11]];
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -29,7 +30,7 @@
     leaper: { hp: 32, speed: 2.3, w: 21, h: 68, sprite: 3, stride: 12 },
     brute: { hp: 105, speed: 1.3, w: 35, h: 108, sprite: 4, stride: 9 },
     bat: { hp: 22, speed: 2.7, w: 24, h: 37, sprite: 5 },
-    boss: { hp: 950, speed: 0, w: 94, h: 175 },
+    boss: { w: 94, h: 175 },
   };
   // Each line is a timed entrance. A minus sign sends the enemy in from the rear.
   const ambushes = [
@@ -170,7 +171,7 @@
       s.hp = Math.max(0, s.hp - damage);
       fx(s, 'spark', victim.x, victim.y - 44, 13, dir, 1.3);
       s.events.push('hurt');
-      talk(s, pick(s, ['СРАЩО!', 'УКУСИЛИ ЗА ЯЙЦО!', 'СЫНЧЕЗ, ПРИКРЫВАЙ!']));
+      talk(s, pick(s, ['СРАЩО!', 'УКУСИЛИ ЗА ЯЙЦО!', DAD_FART_LINE]));
     }
   };
   const targetY = z => z.y - (z.kind === 'boss' ? 92 : z.h * .52);
@@ -358,7 +359,7 @@
     }
     if (input.special && s.charge >= 100) {
       s.charge = 0;
-      talk(s, 'МЕГА-ПУК!');
+      talk(s, DAD_FART_LINE);
       s.events.push('special');
       s.shake = 10;
       for (let i = -2; i <= 2; i++) {
@@ -396,6 +397,10 @@
     s.plates = 3;
     s.forged = s.time;
     s.events.push('forge');
+  };
+  const lampShock = (s, lamp, z) => {
+    fx(s, 'arc', lamp.x, lamp.y - 70, 18).to = { x: z.x, y: targetY(z) };
+    hit(s, z, 75, 1);
   };
   const collect = s => {
     const p = s.hero;
@@ -455,8 +460,8 @@
       } else if (s.level === 2) {
         s.hazards = s.hazards.filter(h => h.kind !== 'rail');
         for (const z of s.foes) {
-          fx(s, 'arc', g.x, g.y - 70, 18).to = { x: z.x, y: targetY(z) };
-          hit(s, z, 75, 1);
+          if (z.wait) z.lamp = g;
+          else lampShock(s, g, z);
         }
       }
       if (s.rescued === 3) {
@@ -634,6 +639,7 @@
       if (z.hp <= 0) continue;
       if (z.wait) {
         z.wait--;
+        if (!z.wait && z.lamp) lampShock(s, z.lamp, z);
         continue;
       }
       if (z.hit) z.hit--;
@@ -1659,6 +1665,7 @@
     let muted = false, touch = false, pointer = null, taps = {};
 
     const draw = () => painter?.(mode, run, level, scores);
+    const syncSound = () => audio.mute(muted || !run || mode === 'paused');
     const setStatus = next => {
       if (next !== status) api.setStatus(next);
       status = next;
@@ -1704,6 +1711,7 @@
           break;
         case 'lost': setStatus(`Игра окончена · Счёт: ${run.score} · Enter: ${run.checkpoint.phase === 'street' ? 'ещё раз' : 'с контрольной точки'}`); break;
       }
+      syncSound();
       draw();
     };
     const finish = () => {
@@ -1770,7 +1778,7 @@
     const toggleSound = () => {
       muted = !muted;
       audio.activate();
-      audio.mute(muted);
+      syncSound();
       sound.textContent = muted ? 'Со звуком (M)' : 'Без звука (M)';
       sound.setAttribute('aria-pressed', String(muted));
     };

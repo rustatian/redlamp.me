@@ -153,9 +153,13 @@ test.describe('BreadRun touch controls', () => {
 		await expect(win.locator('[data-game-status]')).toContainText('Уровень 1');
 		await canvas.tap();
 		const pad = win.getByRole('group', { name: 'Сенсорное управление' });
-		await expect(pad).toBeInViewport({ ratio: 1 });
-		const box = (await canvas.boundingBox())!;
-		expect((await pad.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
+		for (const viewport of [{ width: 375, height: 667 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+			await page.setViewportSize(viewport);
+			await expect(pad).toBeInViewport({ ratio: 1 });
+			await expect(pad.getByRole('button')).toHaveCount(7);
+			const box = (await canvas.boundingBox())!;
+			expect((await pad.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
+		}
 		const right = pad.getByRole('button', { name: 'Вправо' });
 		const button = (await right.boundingBox())!;
 		const touch = await page.context().newCDPSession(page);
@@ -366,8 +370,7 @@ test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect rat
 		await image.decode();
 		return { width: image.naturalWidth, height: image.naturalHeight };
 	});
-	expect(atlas.width).toBeGreaterThanOrEqual(2304);
-	expect(atlas.height).toBeGreaterThanOrEqual(1440);
+	expect(atlas).toEqual({ width: 4096, height: 3328 });
 
 	// 3. The toolbar returns to the first route after a run starts.
 	const breadStatus = breadWin.locator('[data-game-status]');

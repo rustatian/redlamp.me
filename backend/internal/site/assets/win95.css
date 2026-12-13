@@ -1079,7 +1079,7 @@ svg {
   transform: translateY(3px);
 }
 
-@container (height >= 540px) and (aspect-ratio <= 4 / 5) {
+@container (height >= 440px) and (aspect-ratio <= 9 / 10) {
   .bread-stage[data-touch] .bread-canvas[data-playing] ~ .bread-brief {
     display: block;
     position: absolute;
@@ -1095,9 +1095,11 @@ svg {
   .bread-stage[data-touch] .bread-canvas[data-playing] ~ .bread-pad:not([hidden]) {
     display: grid;
     width: min(94cqw, 540px);
-    top: calc(50% + 31.25cqw + 19px);
-    bottom: auto;
+    top: calc(50% + 31.25cqw + 2cqh);
+    bottom: 8px;
+    max-height: 146px;
     grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
     gap: 10px 7px;
   }
 
@@ -1105,7 +1107,7 @@ svg {
     display: block;
     width: auto;
     min-width: 0;
-    min-height: clamp(46px, 8cqh, 68px);
+    min-height: 0;
     font-size: clamp(12px, 3.4cqw, 17px);
     border: 2px solid #676b90;
     background: #272841;
