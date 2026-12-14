@@ -177,6 +177,34 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(run.kills, 1);
   });
 
+  it('bursts АКУЛА at the street contact point and catches a nearby enemy once', () => {
+    const run = game.createRun();
+    const x = run.hero.x + 100, y = run.hero.y;
+    run.hero.gear = 4;
+    run.foes[0].x = x + 70;
+    frames(run, 1, { fire: true, aim: { x, y } });
+    until(run, () => !run.shots.length, () => ({}), 15);
+    const blasts = run.effects.filter(e => e.name === 'blast');
+    assert.equal(blasts.length, 1);
+    assert.equal(blasts[0].y, y);
+    assert.ok(Math.abs(blasts[0].x - x) < .01);
+    assert.equal(run.events.filter(e => e === 'boom').length, 1);
+    assert.equal(run.kills, 1);
+  });
+
+  it('lets АКУЛА cross a platform from below but bursts on its top', () => {
+    const run = game.createRun();
+    const roof = run.platforms[0];
+    const shot = { x: roof.x + 100, y: roof.y + 4, vx: 3, vy: -11, gear: 4, age: 5 };
+    run.shots.push(shot);
+    frames(run, 1);
+    assert.equal(run.shots.length, 1);
+    shot.vy = 11;
+    frames(run, 1);
+    assert.equal(run.shots.length, 0);
+    assert.equal(run.effects.find(e => e.name === 'blast')?.y, roof.y);
+  });
+
   it('allows one slash through multiple enemies and rejects a second hit on the same target', () => {
     const run = game.createRun();
     const [target, other] = run.foes;
@@ -271,6 +299,36 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(retry.hazards.length, 0);
     until(retry, () => retry.phase === 'won', playRoute, 1200);
     assert.equal(retry.stars, 3);
+  });
+
+  it('distinguishes the cargo roof, cab, and road behind the truck', () => {
+    const run = game.createRun();
+    const road = run.hero.y;
+    until(run, () => run.phase === 'ride', playRoute);
+    const roof = run.hero.y;
+    for (const x of [run.hero.x, run.dad.x, 620]) {
+      run.shots.push({ x, y: roof - 5, vx: 0, vy: 14, age: 5, gear: 4 });
+    }
+    frames(run, 10);
+    assert.deepEqual(run.effects.filter(e => e.name === 'blast').map(e => e.y), [roof, roof + 10, road]);
+  });
+
+  it('drops remains to the road behind the truck and scrolls them out of view', () => {
+    const run = game.createRun();
+    const road = run.hero.y;
+    until(run, () => run.phase === 'ride', playRoute);
+    const roof = run.hero.y;
+    const onRoof = c => c.part < 7 && !c.vx && !c.vy && c.x > 240 && c.x < 490 && c.y === roof;
+    until(run, () => run.debris.some(onRoof), playRoute, 800);
+    const piece = run.debris.find(onRoof);
+    until(run, () => piece.x > 520 && !piece.vy, playRoute, 120);
+    assert.ok(piece.y >= road);
+    assert.ok(run.debris.every(c => c.part !== 7 || c.y >= road));
+    const x = piece.x;
+    frames(run, 4);
+    assert.ok(piece.x > x);
+    until(run, () => !run.debris.includes(piece), playRoute, 90);
+    assert.equal(run.phase, 'ride');
   });
 
   for (const [level, boss, first] of [[1, 'СНЕЖНЫЙ БАРОН', 'ram'], [2, 'ТОКАРЬ', 'wave'], [3, 'ХЛЕБОЕД', 'rain']]) {

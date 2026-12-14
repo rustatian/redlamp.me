@@ -3,7 +3,8 @@
   'use strict';
   const W = 768, H = 480, SCALE = 3;
   const STREET = 396, ROOF = 282, BLOCK = 1220, SHOP = 3690, END = SHOP + W;
-  const RIDE = 840;
+  const RIDE = 840, ROAD_SPEED = SHOP / RIDE;
+  const truckRoofs = [{ x: 161, y: ROOF + 10, w: 78 }, { x: 239, y: ROOF, w: 253 }];
   const KICK_COOLDOWN = 61, KICK_FRAME = 5;
   const SPIT_WINDUP = 42, SPIT_RELEASE = 68;
   const DAD_FART_LINE = 'Я ПОМОЙМУ УСРАЛСЯ!';
@@ -130,11 +131,10 @@
     }
     const scale = z.kind === 'brute' ? 1.4 : 1;
     fx(s, 'blood', z.x, y, 21, dir, scale * 1.35);
-    const floor = s.phase === 'ride' ? ROOF : STREET;
-    chip(s, 7, z.x, floor, 0, 0, floor, 1800);
+    chip(s, 7, z.x, STREET, 0, 0, STREET, 1800);
     for (let i = 0; i < 11; i++) {
       const part = Math.min(i, 6);
-      chip(s, part, z.x, y, (random(s) - .42) * 12 + dir * 2, -2 - random(s) * 10, floor + random(s) * 12, 1350, z.sprite);
+      chip(s, part, z.x, y, (random(s) - .42) * 12 + dir * 2, -2 - random(s) * 10, STREET + random(s) * 12, 1350, z.sprite);
     }
     if (z.ice) burst(s, z.x, y, 9, 10);
     if (s.phase !== 'street') return;
@@ -205,7 +205,7 @@
       const a = p.angle + offset;
       s.shots.push({ x: p.x, y: p.y - 44, vx: Math.cos(a) * kit.speed, vy: Math.sin(a) * kit.speed, gear, age: 0 });
     }
-    chip(s, 8, p.x + 10 * p.dir, p.y - 48, -p.dir * (2 + random(s) * 3), -4, p.y, 36);
+    chip(s, 8, p.x + 10 * p.dir, p.y - 48, -p.dir * (2 + random(s) * 3), -4, p.grounded && s.phase !== 'ride' ? p.y : STREET, 36);
     s.events.push(gear === 4 ? 'launch' : gear === 1 ? 'zap' : 'shot');
   };
 
@@ -226,6 +226,12 @@
   const stepShots = s => {
     s.shots = s.shots.filter(b => {
       let first = Infinity, object;
+      if (b.gear === 4 && b.vy > 0) {
+        if (b.y <= STREET && b.y + b.vy >= STREET) first = (STREET - b.y) / b.vy;
+        for (const { x, y, w } of s.phase === 'ride' ? truckRoofs : s.platforms) {
+          first = Math.min(first, crossing(b, x + w / 2, y, w / 2, 0));
+        }
+      }
       const check = (o, w, h) => {
         const t = crossing(b, o.x, o.y, w, h);
         if (t < first) {
@@ -240,8 +246,8 @@
       b.y += b.vy * Math.min(1, first);
       b.age++;
       if (b.gear === 4 && b.age % 2 === 0) fx(s, 'dust', b.x, b.y, 16, -1, .53);
-      if (!object) return b.age < 66 && b.x > s.camera - 80 && b.x < s.camera + W + 80 && b.y > 0 && b.y < STREET + 8;
-      if (object.kind) {
+      if (first === Infinity) return b.age < 66 && b.x > s.camera - 80 && b.x < s.camera + W + 80 && b.y > 0 && b.y < STREET + 8;
+      if (object?.kind) {
         if (b.gear === 3 && object.kind !== 'boss') object.ice = 95;
         if (b.gear === 1) {
           let from = object;
@@ -254,11 +260,11 @@
           }
         }
         if (b.gear !== 4) hit(s, object, kits[b.gear].damage, Math.sign(b.vx));
-      } else if (object.open === false) {
+      } else if (object?.open === false) {
         object.open = true;
         burst(s, object.x, object.y - 20, 12, 10);
         s.events.push('glass');
-      } else {
+      } else if (object) {
         detonate(s, object);
       }
       if (b.gear === 4) {
@@ -796,21 +802,24 @@
     if (s.bannerTime) s.bannerTime--;
     if (s.comboTime) s.comboTime--;
     s.effects = s.effects.filter(e => ++e.age < e.life);
+    const ride = s.phase === 'ride';
     s.debris = s.debris.filter(c => {
-      if (c.vx || c.vy) {
-        c.x += c.vx;
+      c.x += c.vx + (ride ? ROAD_SPEED : 0);
+      // Fragments can slide off the truck after they have stopped bouncing.
+      const roof = ride && truckRoofs.find(r => c.y <= r.y && c.x >= r.x && c.x <= r.x + r.w);
+      const floor = roof ? roof.y : c.floor;
+      if (c.vx || c.vy || c.y < floor) {
         c.y += c.vy;
         c.vy += .54;
         c.angle += c.spin;
-        if (c.y >= c.floor && c.vy > 0) {
-          c.y = c.floor;
+        if (c.y >= floor && c.vy > 0) {
+          c.y = floor;
           c.vy = c.bounced ? 0 : -c.vy * .26;
           c.vx = c.bounced ? 0 : c.vx * .5;
           c.bounced = true;
         }
       }
-      if (s.phase === 'ride' && (c.x < 260 || c.x > 513 || c.bounced)) c.x += 7;
-      return --c.life > 0 && c.x >= -40 && c.x <= END + 64;
+      return --c.life > 0 && c.x >= -40 && c.x <= (ride ? W : END) + 64;
     });
   };
   const tick = (s, input) => {
@@ -954,7 +963,7 @@
         box(x, y, depth, depth === 3 ? 3 : 1, sparks ? '#ff8b38b8' : '#c9e6ff99');
       }
     };
-    const scroll = s => driving(s) ? SHOP * (1 - s.phaseTime / RIDE) : s.camera;
+    const scroll = s => driving(s) ? SHOP - s.phaseTime * ROAD_SPEED : s.camera;
     const backdrop = s => {
       const id = s.level - 1;
       const road = scroll(s);
@@ -1445,7 +1454,7 @@
   };
 
   const soundtrack = () => {
-    let audio, noise, output, section, next = 0, step = 0;
+    let audio, noise, output, track, requested, paused;
     const activate = () => {
       if (!window.AudioContext) return;
       if (!audio) {
@@ -1462,22 +1471,23 @@
         const samples = noise.getChannelData(0);
         for (let j = 0; j < samples.length; j++) samples[j] = Math.random() * 2 - 1;
       }
-      if (audio.state === 'suspended') void audio.resume();
+      if (audio.state === 'suspended' || audio.state === 'interrupted') void audio.resume();
     };
-    const tone = (type, from, to, length, volume, delay = 0, sustain = 0) => {
-      const start = audio.currentTime + delay;
-      const gate = audio.createGain();
+    const synth = destination => (type, from, to, length, volume, delay = 0, sustain = 0) => {
+      const ctx = destination.context;
+      const start = ctx.currentTime + delay;
+      const gate = ctx.createGain();
       gate.gain.setValueAtTime(0, start);
       gate.gain.linearRampToValueAtTime(volume, start + .004);
       if (sustain) gate.gain.linearRampToValueAtTime(volume * .6, start + sustain);
       gate.gain.exponentialRampToValueAtTime(.0001, start + length);
-      gate.connect(output);
+      gate.connect(destination);
       const hiss = type === 'noise' || type === 'hat';
-      const source = hiss ? audio.createBufferSource() : audio.createOscillator();
+      const source = hiss ? ctx.createBufferSource() : ctx.createOscillator();
       let pitch;
       if (hiss) {
         source.buffer = noise;
-        const filter = audio.createBiquadFilter();
+        const filter = ctx.createBiquadFilter();
         filter.type = type === 'hat' ? 'highpass' : 'lowpass';
         source.connect(filter).connect(gate);
         pitch = filter.frequency;
@@ -1493,6 +1503,7 @@
     };
     const play = event => {
       if (!audio || !output.gain.value) return;
+      const tone = synth(output);
       switch (event) {
         case 'shot':
           tone('noise', 5100, 620, .105, .31);
@@ -1558,20 +1569,10 @@
       roots: [0, 3, 5, 7, 8, 10, 12, 7],
       lead: [12, 15, 19, 24, null, 22, 19, 17, 15, 17, 19, 22, 24, null, 19, null],
     };
-    const music = s => {
-      if (!audio || !output.gain.value) return;
-      const song = s.phase === 'boss' ? boss : s.phase === 'ride' ? chase : street;
-      const now = audio.currentTime;
-      if (section !== song || next < now - .1) {
-        section = song;
-        step = 0;
-        next = now;
-      }
-      const tick = 15 / song.bpm;
-      // Queue on the audio clock so the beat stays even between video frames.
-      while (next < now + .06) {
-        const delay = Math.max(0, next - now);
-        const n = step % 16, bar = Math.floor(step / 16);
+    const playBar = (tone, song, bar, key, tick) => {
+      const bass = key * 2 ** (song.roots[bar] / 12);
+      for (let n = 0; n < 16; n++) {
+        const delay = n * tick;
         const fill = bar % 4 === 3 && n >= 12;
         if (song.kicks[n] === 'x') {
           tone('sine', 148, 42, .23, .62, delay, .054);
@@ -1586,8 +1587,6 @@
           tone('hat', 6400, 9400, crash ? .55 : n % 4 ? .12 : .07, crash ? .16 : .085, delay);
         }
         const note = song.riff[n];
-        const key = [41.2, 49, 36.71][s.level - 1];
-        const bass = key * 2 ** (song.roots[bar] / 12);
         if (note !== '-' && !fill) {
           const length = tick * (note === 'X' ? 1.8 : .88);
           tone('triangle', bass, bass, length, .32, delay, length * .76);
@@ -1598,7 +1597,7 @@
           }
         }
         if (n % 2 === 0 && !fill) {
-          const index = step / 2 % 16;
+          const index = bar % 2 * 8 + n / 2;
           const pitch = song.lead[index];
           if (pitch !== null) {
             const hz = key * 4 * 2 ** ((pitch + (bar % 4 < 2 ? 0 : 7)) / 12);
@@ -1607,11 +1606,57 @@
             tone('triangle', hz * 2.01, hz * 2, length, .052, delay, length * .65);
           }
         }
-        next += tick;
-        step = (step + 1) % (16 * song.roots.length);
       }
     };
-    return { activate, play, music, mute: muted => { if (output) output.gain.value = muted ? 0 : .42; } };
+    const renderLoop = async (song, level) => {
+      const tick = 15 / song.bpm;
+      const key = [41.2, 49, 36.71][level - 1];
+      const rate = audio.sampleRate, frames = Math.round(16 * tick * rate);
+      const buffer = audio.createBuffer(1, frames * song.roots.length, rate);
+      const samples = buffer.getChannelData(0);
+      // Render one bar at a time. Mix the last beat's decay into the next bar, including the loop boundary.
+      for (let bar = 0; bar < song.roots.length; bar++) {
+        const offline = new OfflineAudioContext(1, frames + Math.ceil(4 * tick * rate), rate);
+        playBar(synth(offline.destination), song, bar, key, tick);
+        const data = (await offline.startRendering()).getChannelData(0);
+        const offset = bar * frames;
+        for (let i = 0; i < data.length; i++) samples[(offset + i) % samples.length] += data[i];
+      }
+      return buffer;
+    };
+    const sync = (mode, run, muted) => {
+      if (!audio) return;
+      paused = mode === 'paused';
+      output.gain.value = muted || !run || paused ? 0 : .42;
+      if (track) track.playbackRate.value = paused ? 0 : 1;
+      if (paused) return;
+      if (mode !== 'playing') {
+        requested = null;
+        track?.stop();
+        track = null;
+        return;
+      }
+      const song = run.phase === 'street' ? street : run.phase === 'boss' ? boss : chase;
+      if (song.level !== run.level) {
+        song.level = run.level;
+        song.loop = renderLoop(song, run.level);
+      }
+      const loop = song.loop;
+      if (requested === loop) return;
+      requested = loop;
+      loop.then(buffer => {
+        // Keep the previous track playing until its replacement is ready.
+        if (requested !== loop) return;
+        track?.stop();
+        track = audio.createBufferSource();
+        track.buffer = buffer;
+        track.loop = true;
+        track.playbackRate.value = paused ? 0 : 1;
+        track.connect(output);
+        track.start();
+      });
+    };
+    return { activate, play, sync };
   };
 
   const readScore = key => {
@@ -1665,7 +1710,7 @@
     let muted = false, touch = false, pointer = null, taps = {};
 
     const draw = () => painter?.(mode, run, level, scores);
-    const syncSound = () => audio.mute(muted || !run || mode === 'paused');
+    const syncSound = () => audio.sync(mode, run, muted);
     const setStatus = next => {
       if (next !== status) api.setStatus(next);
       status = next;
@@ -1738,6 +1783,7 @@
         const delta = pointer.x + run.camera - run.hero.x;
         axis = Math.abs(delta) > 16 ? Math.sign(delta) : 0;
       }
+      const phase = run.phase;
       advance(run, dt, {
         ...taps, axis, fire: taps.fire || keys.has('Space') || autoFire || !!pointer,
         aim: touch ? null : pointer ?? taps.aim,
@@ -1751,7 +1797,7 @@
         }
       }
       if (run.phase === 'won' || run.phase === 'lost') return finish();
-      audio.music(run);
+      if (run.phase !== phase) syncSound();
       playingStatus();
       draw();
       raf = requestAnimationFrame(frame);
