@@ -4,6 +4,7 @@
   const W = 768, H = 480, SCALE = 3;
   const STREET = 396, ROOF = 282, BLOCK = 1220, SHOP = 3690, END = SHOP + W;
   const RIDE = 840;
+  const truckRoofs = [{ x: 161, y: ROOF + 10, w: 78 }, { x: 239, y: ROOF, w: 253 }];
   const KICK_COOLDOWN = 61, KICK_FRAME = 5;
   const SPIT_WINDUP = 42, SPIT_RELEASE = 68;
   const DAD_FART_LINE = 'Я ПОМОЙМУ УСРАЛСЯ!';
@@ -226,6 +227,12 @@
   const stepShots = s => {
     s.shots = s.shots.filter(b => {
       let first = Infinity, object;
+      if (b.gear === 4 && b.vy > 0) {
+        if (b.y <= STREET && b.y + b.vy >= STREET) first = (STREET - b.y) / b.vy;
+        for (const { x, y, w } of s.phase === 'ride' ? truckRoofs : s.platforms) {
+          first = Math.min(first, crossing(b, x + w / 2, y, w / 2, 0));
+        }
+      }
       const check = (o, w, h) => {
         const t = crossing(b, o.x, o.y, w, h);
         if (t < first) {
@@ -240,8 +247,8 @@
       b.y += b.vy * Math.min(1, first);
       b.age++;
       if (b.gear === 4 && b.age % 2 === 0) fx(s, 'dust', b.x, b.y, 16, -1, .53);
-      if (!object) return b.age < 66 && b.x > s.camera - 80 && b.x < s.camera + W + 80 && b.y > 0 && b.y < STREET + 8;
-      if (object.kind) {
+      if (first === Infinity) return b.age < 66 && b.x > s.camera - 80 && b.x < s.camera + W + 80 && b.y > 0 && b.y < STREET + 8;
+      if (object?.kind) {
         if (b.gear === 3 && object.kind !== 'boss') object.ice = 95;
         if (b.gear === 1) {
           let from = object;
@@ -254,11 +261,11 @@
           }
         }
         if (b.gear !== 4) hit(s, object, kits[b.gear].damage, Math.sign(b.vx));
-      } else if (object.open === false) {
+      } else if (object?.open === false) {
         object.open = true;
         burst(s, object.x, object.y - 20, 12, 10);
         s.events.push('glass');
-      } else {
+      } else if (object) {
         detonate(s, object);
       }
       if (b.gear === 4) {
