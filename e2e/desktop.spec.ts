@@ -142,6 +142,43 @@ test('BreadRun accepts keyboard controls and pauses when another window takes fo
 	await expect(win.locator('.bread-canvas')).toHaveAttribute('data-playing', '');
 });
 
+test('BreadRun music continues between video frames and stops on pause', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Поход за хлебом', exact: true }).click();
+	await expect(page.locator('#win-breadrun [data-game-status]')).toContainText('Уровень 1');
+	const meter = await page.evaluateHandle(() => {
+		let analyser: AnalyserNode;
+		const create = AudioContext.prototype.createDynamicsCompressor;
+		AudioContext.prototype.createDynamicsCompressor = function () {
+			const limiter = create.call(this);
+			analyser = this.createAnalyser();
+			analyser.fftSize = 8192;
+			limiter.connect(analyser);
+			return limiter;
+		};
+		return () => {
+			const samples = new Float32Array(analyser.fftSize);
+			analyser.getFloatTimeDomainData(samples);
+			return { time: analyser.context.currentTime, audible: samples.some(v => Math.abs(v) > .001) };
+		};
+	});
+	// Only the audio clock advances after the first few frames.
+	await page.clock.install();
+	await page.clock.pauseAt(Date.now() + 1_000);
+	await page.keyboard.press('Enter');
+	await page.clock.runFor(64);
+	const read = () => meter.evaluate(sample => sample());
+	await expect.poll(async () => (await read()).audible).toBe(true);
+	const start = (await read()).time;
+	await expect.poll(async () => (await read()).time).toBeGreaterThan(start + 1);
+	expect((await read()).audible).toBe(true);
+	await page.keyboard.press('p');
+	await expect.poll(async () => (await read()).audible).toBe(false);
+	await page.keyboard.press('p');
+	await page.clock.runFor(64);
+	await expect.poll(async () => (await read()).audible).toBe(true);
+});
+
 test.describe('BreadRun touch controls', () => {
 	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
