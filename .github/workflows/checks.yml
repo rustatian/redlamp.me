@@ -19,7 +19,7 @@ jobs:
       contents: read
     # The image has Node 26; --init reaps child processes spawned during checks.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --init
     timeout-minutes: 20
     steps:
@@ -49,7 +49,7 @@ jobs:
       contents: read
     # The image has Node 26 and Chromium; --init reaps the server processes that the tests stop.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --init
     timeout-minutes: 60
     # Each browser test starts the Go server with its own schema in PostgreSQL 18.
