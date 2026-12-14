@@ -17,11 +17,19 @@ const forward = () => ({ axis: 1, fire: true });
 const playRoute = run => {
   const { hero, phase, goals, hazards } = run;
   const above = goals.some(g => !g.done && g.y < hero.y && g.x > hero.x && g.x - hero.x < 150);
-  const dodge = phase === 'ride' && hazards.some(h => Math.abs(h.x - hero.x) < 115);
+  const wave = hazards.some(h => ['ice', 'rail', 'fire'].includes(h.kind) && !h.delay && Math.abs(h.x - hero.x) < 162);
+  const vent = run.vents.some(v => v.x > hero.x && v.x - hero.x < 87 && (v.offset + run.time + 19) % 144 < 62);
+  const charge = run.foes.some(z => z.jumpCue && z.action < 85);
+  const landing = run.foes.some(z => z.attack === 'pounce' && z.y < hero.y - 90 && Math.abs(z.landing - hero.x) < 110);
+  const overhead = hazards.some(h => Math.abs(h.x - hero.x) < 85 &&
+    (h.kind === 'bolt' ? h.delay < 17 : (h.kind === 'bomb' || h.kind === 'icicle') && h.y > 200));
   return {
-    axis: phase === 'street' ? 1 : 0,
+    axis: phase === 'boss' && (overhead || landing) ? (hero.x > run.shop + 320 ? -1 : 1)
+      : phase === 'street' && !run.carrying ? 1 : 0,
     fire: true,
-    jump: hero.grounded && (above || dodge),
+    jump: hero.grounded && (above || wave || charge || vent),
+    down: !!run.carrying,
+    dash: !above && !run.carrying && (overhead || landing),
     special: run.charge === 100 && run.foes.length > 0,
   };
 };
@@ -90,23 +98,59 @@ describe('Поход за хлебом: arcade', () => {
     assert.deepEqual(travel(144), travel(60));
   });
 
-  it('spends one armor plate per hit and gives recovery time between bites', () => {
+  it('keeps the attacker outside the boy, then spends one plate on the strike', () => {
     const run = game.createRun();
     const first = run.foes[0];
-    run.dad.x = 0;
-    const contact = () => {
-      first.x = run.hero.x + 8;
-      frames(run, 1);
-    };
+    run.foes.splice(1);
+    first.x = run.hero.x + 90;
+    until(run, () => first.bite, () => ({}), 60);
+    frames(run, 10);
+    // The armor extends past the boy's hand. Keep the attacker's head beyond it.
+    assert.ok(first.x - run.hero.x > 65);
     assert.equal(run.plates, 3);
-    contact();
+    assert.ok(!run.effects.some(e => e.name === 'claw'));
+    until(run, () => run.effects.some(e => e.name === 'claw'), () => ({}), 30);
+    const claw = run.effects.find(e => e.name === 'claw');
+    assert.ok(claw.x > run.hero.x + 30 && claw.x < first.x);
     assert.equal(run.plates, 2);
     assert.equal(run.hp, 100);
     assert.ok(run.effects.some(fx => fx.name === 'shatter'));
-    contact();
+    frames(run, 30);
     assert.equal(run.plates, 2);
-    frames(run, 240);
+    frames(run, 300);
     assert.ok(run.hp < 100);
+  });
+
+  it('lets the player jump away after a runner starts a bite', () => {
+    const run = game.createRun();
+    const runner = run.foes[1];
+    until(run, () => runner.bite, () => ({}), 160);
+    frames(run, 1, { jump: true });
+    until(run, () => run.effects.some(e => e.name === 'claw'), () => ({}), 30);
+    assert.equal(run.plates, 3);
+    assert.ok(run.hero.y < runner.y - runner.h);
+  });
+
+  it('lets an enemy step back into view after the player lands on it', () => {
+    const run = game.createRun();
+    const walker = run.foes[0];
+    walker.x = run.hero.x + 6;
+    frames(run, 1);
+    assert.ok(walker.x < run.hero.x + 25);
+    assert.equal(walker.bite, 0);
+    until(run, () => walker.bite, () => ({}), 20);
+    assert.ok(walker.x > run.hero.x + 65);
+    assert.equal(run.plates, 3);
+  });
+
+  it('keeps the second attacker behind the first during a bite', () => {
+    const run = game.createRun();
+    const [walker, runner] = run.foes;
+    walker.x = run.hero.x + 90;
+    runner.x = walker.x + 40;
+    until(run, () => run.plates < 3, () => ({}), 90);
+    assert.ok(Math.abs(walker.x - runner.x) > walker.w + runner.w);
+    assert.notEqual(!!walker.bite, !!runner.bite);
   });
 
   it('releases the first kitten once and keeps the rescued cat when the player turns around', () => {
@@ -118,12 +162,16 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(run.rescued, 1);
   });
 
-  it('makes a real ambush block the bakery until the player clears the street', () => {
+  it('lets the player pass two encounters with enemies still alive and never repeats them on retreat', () => {
     const run = game.createRun();
-    frames(run, 600, { axis: 1 });
+    frames(run, 400, { axis: 1 });
     assert.equal(run.phase, 'street');
-    assert.ok(run.hero.x < run.goals[1].x);
+    assert.ok(run.hero.x > 1750);
     assert.ok(run.foes.length > 0);
+    const { pack } = run;
+    frames(run, 55, { axis: -1 });
+    frames(run, 50, { axis: 1 });
+    assert.equal(run.pack, pack);
   });
 
   it('only closes the circuit on landing and discharges the active rail', () => {
@@ -138,7 +186,7 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(run.hazards.some(h => h.kind === 'rail'), false);
   });
 
-  it('shocks an emerging enemy when the player lights a lamp during the ambush warning', () => {
+  it('shocks an emerging enemy when the player lights a lamp', () => {
     const run = game.createRun(2);
     until(run, () => run.rescued === 1, playRoute);
     const target = run.foes.find(z => z.wait > 0);
@@ -149,7 +197,7 @@ describe('Поход за хлебом: arcade', () => {
     assert.ok(run.effects.some(e => e.name === 'arc' && e.age === 0));
   });
 
-  it('requires a handoff for a rooftop present and warns before debris falls in the foundry', () => {
+  it('requires a handoff for a rooftop present and warns before debris falls in the bakery', () => {
     const run = game.createRun(3);
     until(run, () => run.hero.x >= 270, forward, 90);
     frames(run, 1, { ...forward(), jump: true });
@@ -161,16 +209,35 @@ describe('Поход за хлебом: arcade', () => {
     assert.ok(Math.abs(run.dad.x - run.hero.x) < 40);
   });
 
+  it('moves a stationary player on a conveyor and lets them jump clear of a hot vent', () => {
+    const run = game.createRun(3);
+    const roof = run.platforms[0], vent = run.vents[0];
+    Object.assign(run.hero, { x: vent.x, y: roof.y });
+    frames(run, 10);
+    assert.ok(run.hero.x > vent.x + 10);
+    assert.equal(run.hero.y, roof.y);
+    run.hero.x = vent.x;
+    run.hero.y = run.dad.y;
+    run.time = 132 - vent.offset;
+    const still = structuredClone(run);
+    frames(still, 15);
+    assert.equal(still.plates, 2);
+    frames(run, 1, { jump: true });
+    frames(run, 14);
+    assert.equal(run.plates, 3);
+  });
+
   it('shatters barrels in a chain reaction without awarding the same kill twice', () => {
     const run = game.createRun();
     const barrel = run.barrels[0];
+    const count = run.barrels.length;
     run.barrels[1].x = barrel.x + 82;
     run.foes.splice(1);
     run.foes[0].x = barrel.x + 185;
     run.shots.push({ x: barrel.x - 35, y: barrel.y - 22, vx: 80, vy: 0, age: 2, gear: 0 });
     frames(run, 1);
     assert.equal(run.kills, 1);
-    assert.equal(run.barrels.length, 4);
+    assert.equal(run.barrels.length, count - 2);
     assert.equal(run.effects.filter(fx => fx.name === 'blast').length, 2);
     assert.ok(run.debris.some(c => c.part === 0));
     frames(run, 90);
@@ -271,7 +338,7 @@ describe('Поход за хлебом: arcade', () => {
 
   it('gives time to react to the jump signal and clear the first charge', () => {
     const run = game.createRun();
-    until(run, () => run.phase === 'boss', forward);
+    until(run, () => run.phase === 'boss', playRoute);
     const start = () => ({});
     until(run, () => run.events.some(e => e.text === 'Прыгай!'), start, 180);
     const standing = structuredClone(run);
@@ -297,7 +364,7 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(retry.score, score);
     assert.equal(retry.foes.length, 0);
     assert.equal(retry.hazards.length, 0);
-    until(retry, () => retry.phase === 'won', playRoute, 1200);
+    until(retry, () => retry.phase === 'won', playRoute, 1800);
     assert.equal(retry.stars, 3);
   });
 
@@ -331,20 +398,50 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(run.phase, 'ride');
   });
 
-  for (const [level, boss, first] of [[1, 'СНЕЖНЫЙ БАРОН', 'ram'], [2, 'ТОКАРЬ', 'wave'], [3, 'ХЛЕБОЕД', 'rain']]) {
+  it('lets a missed shot fall past the lift without an impact in midair', () => {
+    const run = game.createRun(3);
+    until(run, () => run.phase === 'ride', playRoute, 6000);
+    run.shots.push({ x: 620, y: run.hero.y - 5, vx: 0, vy: 14, age: 5, gear: 4 });
+    frames(run, 16);
+    assert.equal(run.shots.length, 0);
+    assert.ok(!run.effects.some(e => e.name === 'blast'));
+  });
+
+  it('gives time to escape the marked landing before the bakery boss hits the ground', () => {
+    const run = game.createRun(3);
+    until(run, () => run.phase === 'boss', playRoute);
+    const retry = game.retry(run);
+    const boss = retry.foes[0];
+    until(retry, () => boss.y < retry.hero.y - 90, () => ({}), 180);
+    const standing = structuredClone(retry);
+    assert.equal(boss.landing, retry.hero.x);
+    frames(retry, 1, { dash: true, axis: 1 });
+    frames(retry, 34);
+    frames(standing, 35);
+    assert.equal(standing.plates, 2);
+    assert.equal(retry.plates, 3);
+    assert.ok(retry.hazards.some(h => h.kind === 'fire'));
+  });
+
+  for (const [level, boss, attacks] of [
+    [1, 'СНЕЖНЫЙ БАРОН', ['ram', 'frost', 'avalanche']],
+    [2, 'ТОКАРЬ', ['current', 'coils', 'volley']],
+    [3, 'ХЛЕБОЕД', ['pounce', 'oven', 'swarm']],
+  ]) {
     it(`completes route ${level} with three objectives, a combo and the bread delivery`, () => {
       const run = game.createRun(level, 1000);
-      until(run, () => run.phase === 'boss', playRoute);
+      until(run, () => run.phase === 'boss', playRoute, 4500);
+      assert.ok(run.hero.x > 10000);
       assert.equal(run.rescued, 3);
       assert.equal(run.banner, boss);
-      until(run, () => run.foes[0].attack === first, playRoute, 120);
+      for (const attack of attacks) until(run, () => run.foes[0]?.attack === attack, playRoute, 250);
       until(run, () => run.phase === 'boarding', playRoute);
       assert.deepEqual(run.foes, []);
       assert.deepEqual(run.hazards, []);
       until(run, () => run.phase === 'ride', playRoute, 180);
       assert.equal(run.plates, 3);
       const kills = run.kills;
-      until(run, () => run.phase === 'home', playRoute, 1100);
+      until(run, () => run.phase === 'home', playRoute, 2300);
       assert.ok(run.kills > kills);
       const score = run.score;
       until(run, () => run.phase === 'won', playRoute, 180);

@@ -130,6 +130,7 @@ test('BreadRun accepts keyboard controls and pauses when another window takes fo
 	await expect(status).toContainText('Как играть');
 	await page.keyboard.press('Escape');
 	await page.keyboard.press('Enter');
+	await expect(win.locator('.bread-canvas')).toHaveCSS('cursor', /^url\(.*\) 16 16, crosshair$/);
 	await page.keyboard.down('Space');
 	await page.keyboard.down('d');
 	await expect(page.locator('#live-status')).toHaveText('Котята: 1 из 3');
@@ -137,6 +138,7 @@ test('BreadRun accepts keyboard controls and pauses when another window takes fo
 	await page.keyboard.up('d');
 	await page.keyboard.up('Space');
 	await expect(status).toContainText('Пауза');
+	await expect(win.locator('.bread-canvas')).toHaveCSS('cursor', 'pointer');
 	await page.locator('#win-minesweeper [data-win-action="close"]').click();
 	await win.getByRole('button', { name: 'Продолжить (P)' }).click();
 	await expect(win.locator('.bread-canvas')).toHaveAttribute('data-playing', '');
@@ -407,7 +409,7 @@ test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect rat
 		await image.decode();
 		return { width: image.naturalWidth, height: image.naturalHeight };
 	});
-	expect(atlas).toEqual({ width: 4096, height: 3328 });
+	expect(atlas).toEqual({ width: 4096, height: 3840 });
 
 	// 3. The toolbar returns to the first route after a run starts.
 	const breadStatus = breadWin.locator('[data-game-status]');
@@ -418,9 +420,9 @@ test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect rat
 	await breadWin.getByRole('button', { name: 'Новая игра', exact: true }).click();
 	await expect(breadStatus).toContainText('Уровень 1 (ДВОР)');
 	await page.keyboard.press('Digit2');
-	await expect(breadStatus).toContainText('Уровень 2 (ПРОСПЕКТ)');
+	await expect(breadStatus).toContainText('Уровень 2 (МЕТРО)');
 	await page.keyboard.press('Digit3');
-	await expect(breadStatus).toContainText('Уровень 3 (АПОКАЛИПСИС)');
+	await expect(breadStatus).toContainText('Уровень 3 (ХЛЕБЗАВОД)');
 	await page.keyboard.press('Digit1');
 	await expect(breadStatus).toContainText('Уровень 1 (ДВОР)');
 	await page.keyboard.press('Digit2');

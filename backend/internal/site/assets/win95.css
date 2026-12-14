@@ -1032,7 +1032,8 @@ svg {
 }
 
 .bread-canvas[data-playing] {
-  cursor: crosshair;
+  /* The open center keeps small targets visible against both snow and fire. */
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='33' height='33' viewBox='0 0 33 33'%3E%3Cg fill='none' stroke='%2308091b' stroke-width='5'%3E%3Ccircle cx='16.5' cy='16.5' r='10'/%3E%3Cpath id='ticks' d='M16.5 0v11m0 11v11M0 16.5h11m11 0h11'/%3E%3Ccircle cx='16.5' cy='16.5' r='10' stroke='%23fff' stroke-width='2'/%3E%3Cuse href='%23ticks' stroke='%23ffcf31' stroke-width='3'/%3E%3Ccircle cx='16.5' cy='16.5' r='2' fill='%23ffdf45' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair;
 }
 
 .bread-pad,

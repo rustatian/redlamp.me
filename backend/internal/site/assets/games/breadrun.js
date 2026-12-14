@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const W = 768, H = 480, SCALE = 3;
-  const STREET = 396, ROOF = 282, BLOCK = 1220, SHOP = 3690, END = SHOP + W;
-  const RIDE = 840, ROAD_SPEED = SHOP / RIDE;
-  const truckRoofs = [{ x: 161, y: ROOF + 10, w: 78 }, { x: 239, y: ROOF, w: 253 }];
+  const STREET = 396, ROOF = 282, BLOCK = 1600, ROAD_SPEED = 8;
+  const SIZE = .75, HAND = 44 * SIZE, HEIGHT = 84 * SIZE;
+  const vehicleRoofs = [{ x: 161, y: ROOF + 10, w: 78 }, { x: 239, y: ROOF, w: 253 }];
   const KICK_COOLDOWN = 61, KICK_FRAME = 5;
   const SPIT_WINDUP = 42, SPIT_RELEASE = 68;
   const DAD_FART_LINE = 'Я ПОМОЙМУ УСРАЛСЯ!';
@@ -12,10 +12,57 @@
   const sockets = [[50, 78], [60, 44], [53, 11]];
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const approach = (x, target, step) => x + clamp(target - x, -step, step);
+  // Roofs are [left, height above ground, width]. Each pack enters once as the
+  // player passes its position. A minus sign sends the enemy in from the rear.
   const routes = [
-    { title: 'ДВОР', goal: 'Котята', hint: 'Разбей клетки и подбеги к котятам', boss: 'СНЕЖНЫЙ БАРОН', pattern: ['ram', 'rain', 'wave'] },
-    { title: 'ПРОСПЕКТ', goal: 'Фонари', hint: 'Прыгни на крыши и зажги фонари', boss: 'ТОКАРЬ', pattern: ['wave', 'ram', 'wave', 'rain'] },
-    { title: 'АПОКАЛИПСИС', goal: 'Подарки', hint: 'Найди подарки и отнеси их папе', boss: 'ХЛЕБОЕД', pattern: ['rain', 'wave', 'ram', 'swarm'] },
+    {
+      title: 'ДВОР', section: 'КВАРТАЛ', goal: 'Котята', hint: 'Разбей клетки и подбеги к котятам',
+      boss: 'СНЕЖНЫЙ БАРОН', pattern: ['ram', 'frost', 'avalanche'],
+      board: 'В ФУРГОН!', ride: 'ПРИКРОЙ ФУРГОН!', line: 'НА БАААЗУ!',
+      entrances: [355, 715, 1080, 1390],
+      blocks: [
+        { roofs: [[475, 110, 226], [930, 78, 186]], goal: 346, packs: ['walker runner', 'spitter walker', '-runner leaper', 'brute'] },
+        { roofs: [[135, 72, 196], [445, 134, 262], [1050, 110, 276]], packs: ['runner bat bat', '-walker spitter', 'leaper runner -bat', 'brute walker'] },
+        { roofs: [[378, 128, 300], [798, 92, 162], [1340, 110, 210]], packs: ['bat leaper', 'brute runner', '-runner spitter', 'walker walker leaper'] },
+        { roofs: [[114, 88, 192], [561, 132, 254], [920, 94, 224]], goal: 688, packs: ['walker -bat runner', 'brute bat', '-leaper spitter', 'runner runner'] },
+        { roofs: [[248, 96, 266], [1210, 88, 224]], packs: ['leaper brute', 'spitter -runner bat', '-leaper walker spitter', 'brute bat runner'] },
+        { roofs: [[68, 84, 210], [360, 134, 158], [670, 104, 196], [1130, 131, 322]], packs: ['bat bat leaper', '-runner brute', 'walker spitter bat', '-bat leaper runner'] },
+        { roofs: [[302, 119, 251], [860, 86, 223]], goal: 1200, packs: ['brute runner', 'bat -runner walker', 'brute leaper', '-leaper spitter bat'] },
+      ],
+    },
+    {
+      title: 'МЕТРО', section: 'ПЕРЕГОН', goal: 'Фонари', hint: 'Зажги фонари, чтобы обесточить рельсы',
+      boss: 'ТОКАРЬ', pattern: ['current', 'coils', 'volley'],
+      board: 'В ПОЕЗД!', ride: 'НА КРЫШУ ПОЕЗДА!', line: 'ДВЕРИ ЗАКРЫВАЮТСЯ!',
+      entrances: [355, 612, 1070, 1320],
+      blocks: [
+        { roofs: [[302, 110, 226], [655, 143, 254], [1042, 98, 388]], goal: 420, packs: ['runner bat', 'spitter walker', 'leaper -bat', 'brute runner'] },
+        { roofs: [[61, 93, 412], [665, 80, 204], [1000, 129, 263], [1380, 96, 210]], packs: ['bat bat spitter', 'runner -leaper', 'spitter brute', '-runner bat walker'] },
+        { roofs: [[164, 128, 310], [612, 107, 332], [1200, 90, 237]], packs: ['leaper bat -bat', 'walker spitter runner', '-runner brute', 'bat leaper leaper'] },
+        { roofs: [[55, 84, 180], [347, 131, 209], [711, 109, 266], [1100, 142, 288]], goal: 844, packs: ['brute bat', 'runner bat bat', 'spitter -leaper', '-runner brute walker'] },
+        { roofs: [[27, 122, 386], [555, 77, 146], [826, 119, 231], [1221, 142, 315]], packs: ['-bat bat leaper', 'runner spitter', 'brute leaper runner', '-runner -bat spitter'] },
+        { roofs: [[154, 87, 292], [613, 141, 409], [1196, 100, 292]], packs: ['bat brute', 'walker spitter -bat', 'leaper runner leaper', 'brute -bat runner'] },
+        { roofs: [[55, 97, 247], [437, 146, 185], [740, 112, 262], [1130, 131, 296]], goal: 1278, packs: ['runner -bat spitter', 'brute leaper bat', '-runner leaper bat', 'brute runner -bat'] },
+        { roofs: [[11, 84, 350], [534, 106, 192], [859, 148, 180], [1160, 109, 242]], packs: ['leaper brute runner', 'bat bat -leaper', 'spitter runner bat', 'brute -runner spitter'] },
+      ],
+    },
+    {
+      title: 'ХЛЕБЗАВОД', section: 'ЦЕХ', goal: 'Подарки', hint: 'Найди подарки и отнеси их папе',
+      boss: 'ХЛЕБОЕД', pattern: ['pounce', 'oven', 'swarm'],
+      board: 'В ЛИФТ!', ride: 'ДЕРЖИСЬ НА ЛИФТЕ!', line: 'А ЛИФТ ТОЧНО ВЫДЕРЖИТ?',
+      entrances: [355, 811, 1060, 1305],
+      blocks: [
+        { roofs: [[302, 110, 226], [820, 86, 354], [1310, 127, 196]], goal: 420, packs: ['leaper brute', 'spitter -bat runner', '-leaper walker spitter', 'brute bat runner'] },
+        { roofs: [[81, 132, 286], [662, 79, 345], [1170, 121, 332]], packs: ['brute runner bat', 'spitter leaper', '-leaper bat runner', 'brute spitter'] },
+        { roofs: [[53, 89, 403], [665, 133, 216], [1081, 92, 427]], packs: ['bat bat -runner', 'leaper brute bat', 'runner -bat spitter', 'brute runner leaper'] },
+        { roofs: [[188, 107, 242], [793, 113, 407], [1323, 74, 182]], goal: 576, packs: ['walker brute -runner', 'bat leaper spitter', 'brute bat -bat', 'runner leaper -runner'] },
+        { roofs: [[34, 128, 358], [546, 79, 283], [979, 128, 244], [1398, 102, 166]], packs: ['runner spitter bat', 'brute -leaper runner', 'leaper runner -bat', 'brute spitter bat'] },
+        { roofs: [[153, 79, 321], [722, 111, 369], [1235, 147, 272]], packs: ['brute brute', 'leaper bat -runner', 'spitter leaper runner', 'bat brute -leaper'] },
+        { roofs: [[72, 83, 192], [460, 131, 425], [1189, 108, 346]], packs: ['leaper runner -leaper', 'spitter brute bat', 'brute runner -runner', 'bat bat leaper spitter'] },
+        { roofs: [[102, 119, 235], [476, 76, 182], [904, 129, 361], [1382, 98, 187]], goal: 1084, packs: ['spitter leaper runner', 'brute runner bat', 'runner bat -runner', 'leaper brute -bat'] },
+        { roofs: [[146, 78, 196], [539, 121, 371], [1084, 88, 343]], packs: ['brute walker bat', 'bat -bat runner spitter', 'runner brute leaper', 'brute -leaper spitter'] },
+      ],
+    },
   ];
   const kits = [
     { title: 'ИСКРА', delay: 7, speed: 22, damage: 13, flash: 0 },
@@ -25,43 +72,48 @@
     { title: 'АКУЛА', delay: 23, speed: 14, damage: 78, flash: 0 },
   ];
   const cast = {
-    walker: { hp: 34, speed: 1.15, w: 22, h: 77, sprite: 0, stride: 8 },
-    runner: { hp: 23, speed: 3.5, w: 23, h: 59, sprite: 1, stride: 14 },
-    spitter: { hp: 42, speed: 1.55, w: 22, h: 82, sprite: 2, stride: 8 },
-    leaper: { hp: 32, speed: 2.3, w: 21, h: 68, sprite: 3, stride: 12 },
-    brute: { hp: 105, speed: 1.3, w: 35, h: 108, sprite: 4, stride: 9 },
-    bat: { hp: 22, speed: 2.7, w: 24, h: 37, sprite: 5 },
-    boss: { w: 94, h: 175 },
+    walker: { hp: 39, speed: 1.55, w: 17, h: 59, sprite: 0, stride: 7, windup: 20 },
+    runner: { hp: 39, speed: 4.6, w: 17, h: 45, sprite: 1, stride: 11, windup: 16 },
+    spitter: { hp: 52, speed: 1.8, w: 17, h: 64, sprite: 2, stride: 7, windup: 19 },
+    leaper: { hp: 44, speed: 2.8, w: 16, h: 53, sprite: 3, stride: 10, windup: 17 },
+    brute: { hp: 142, speed: 1.65, w: 27, h: 82, sprite: 4, stride: 8, windup: 25 },
+    bat: { hp: 26, speed: 3.3, w: 18, h: 32, sprite: 5, windup: 16 },
+    boss: { w: 80, h: 151 },
   };
-  // Each line is a timed entrance. A minus sign sends the enemy in from the rear.
-  const ambushes = [
-    ['walker runner', 'spitter walker', '-runner leaper', 'brute'],
-    ['runner bat bat', '-walker spitter', 'leaper runner -bat', 'brute walker'],
-    ['leaper brute', 'spitter -runner bat', '-leaper walker spitter', 'brute bat runner'],
-  ];
   const foe = (kind, x, y = STREET) => ({
     ...cast[kind], kind, x, y, dir: -1, age: 0, vy: 0, hit: 0, ice: 0,
-    action: 0, push: 0, wait: 0, cut: false,
+    action: 0, bite: 0, push: 0, wait: 0, cut: false,
   });
   const createRun = (level = 1, score = 0) => {
-    const platforms = [], goals = [], items = [], barrels = [];
-    for (let i = 0; i < 3; i++) {
+    const route = routes[level - 1], shop = route.blocks.length * BLOCK;
+    const platforms = [], goals = [], items = [], barrels = [], vents = [];
+    route.blocks.forEach(({ roofs, goal }, i) => {
       const base = i * BLOCK;
-      const high = level === 2 || (i === 1 && level === 1) || (level === 3 && i !== 1);
-      const x = base + (high ? 420 : 346);
-      const y = STREET - [110, 125, 98][i];
-      platforms.push({ x: base + (high ? 302 : 475), y, w: 226 }, { x: base + 837, y: STREET - 101, w: 194 });
-      goals.push({ x, y: high ? y : STREET, open: level !== 1, done: false, index: i });
-      items.push({ x: base + 616, y: STREET, kind: [4, 1, 2][i] },
-        { x: base + 943, y: STREET - 101, kind: i === 1 ? 3 : 'shield' });
-      barrels.push({ x: base + 754, y: STREET }, { x: base + (i === 1 ? 904 : 1092), y: STREET });
-    }
+      for (const [j, [left, height, w]] of roofs.entries()) {
+        const x = base + left, y = STREET - height;
+        const belt = level === 3 ? ((i + j) % 2 ? -1 : 1) : 0;
+        platforms.push({ x, y, w, belt });
+        if (j === roofs.length - 1 && !(goal >= left && goal <= left + w)) {
+          items.push({ x: x + w / 2, y, kind: ['shield', 3, 2, 'tea'][i % 4] });
+        }
+      }
+      if (goal) {
+        const x = base + goal;
+        const y = platforms.find(r => x >= r.x && x <= r.x + r.w)?.y ?? STREET;
+        goals.push({ x, y, open: level !== 1, done: false, index: goals.length, block: i });
+      }
+      items.push({ x: base + (i % 2 ? 981 : 616), y: STREET, kind: [4, 1, 2, 3][i % 4] });
+      barrels.push({ x: base + 754, y: STREET }, { x: base + (i % 2 ? 890 : 1350), y: STREET });
+      if (level === 3) {
+        for (const left of [roofs[0][0] + 74, roofs[1][0] + 96, 1450]) vents.push({ x: base + left, offset: left % 120 });
+      }
+    });
     return {
-      level, route: routes[level - 1], phase: 'street', time: 0, phaseTime: 0, clock: 0,
+      level, route, shop, phase: 'street', time: 0, phaseTime: 0, clock: 0,
       hero: { x: 162, y: STREET, dir: 1, vx: 0, vy: 0, grounded: true, grace: 6, buffer: 0,
         dash: 0, rest: 0, dive: false, cooldown: 0, angle: 0, gear: 0, power: 0, firing: 0, flash: 0 },
       dad: { x: 64, y: STREET, dir: 1, moving: false, kick: 0, text: 'ПОГНАЛИ ЗА БУЛКАМИ!', chat: 106 },
-      camera: 0, block: 0, wave: 0, waveTime: 0, hp: 100, plates: 3, forged: 0, hurt: 0,
+      camera: 0, pack: 0, vents, hp: 100, plates: 3, forged: 0, hurt: 0,
       score, checkpoint: { phase: 'street', score }, kills: 0, combo: 0, comboTime: 0, bestCombo: 0, charge: 35,
       rescued: 0, carrying: null, stars: 0, goals, platforms, items, barrels,
       foes: [foe('walker', 534), foe('runner', 697)], shots: [], hazards: [],
@@ -88,7 +140,7 @@
     return effect;
   };
   const points = (s, text, target = s.hero) => {
-    const height = target === s.hero ? 132 : target.h + 30;
+    const height = target === s.hero ? 110 : target.h + 30;
     fx(s, 'points', target.x, target.y - height, 44).text = text;
   };
   const chip = (s, part, x, y, vx, vy, floor, life, variant = 0) => {
@@ -138,8 +190,8 @@
     }
     if (z.ice) burst(s, z.x, y, 9, 10);
     if (s.phase !== 'street') return;
-    if (s.kills % 7 === 0 || z.kind === 'brute') s.items.push({ x: z.x, y: STREET, kind: 'tea' });
-    else if (s.kills % 5 === 0) s.items.push({ x: z.x, y: STREET, kind: pick(s, [1, 2, 3, 4]) });
+    if (s.kills % 12 === 0) s.items.push({ x: z.x, y: STREET, kind: 'tea' });
+    else if (s.kills % 9 === 0) s.items.push({ x: z.x, y: STREET, kind: pick(s, [1, 2, 3, 4]) });
   };
   const shock = (s, x, y, reach, strength) => {
     for (const z of s.foes) {
@@ -163,31 +215,31 @@
     if (s.plates > 0) {
       s.plates--;
       const [dx, dy] = sockets[s.plates];
-      const x = s.hero.x + s.hero.dir * dx;
-      fx(s, 'shatter', x, s.hero.y - dy, 22, s.hero.dir);
-      burst(s, x, s.hero.y - dy, 9, 12);
+      const x = s.hero.x + s.hero.dir * dx * SIZE, y = s.hero.y - dy * SIZE;
+      fx(s, 'shatter', x, y, 22, s.hero.dir, .38);
+      burst(s, x, y, 9, 12);
       s.events.push('glass');
     } else {
       s.hp = Math.max(0, s.hp - damage);
-      fx(s, 'spark', victim.x, victim.y - 44, 13, dir, 1.3);
+      fx(s, 'blood', victim.x - dir * 9, victim.y - HAND, 13, dir, .54);
       s.events.push('hurt');
       talk(s, pick(s, ['СРАЩО!', 'УКУСИЛИ ЗА ЯЙЦО!', DAD_FART_LINE]));
     }
   };
-  const targetY = z => z.y - (z.kind === 'boss' ? 92 : z.h * .52);
+  const targetY = z => z.y - z.h * .52;
   const aim = (s, input) => {
     const p = s.hero;
     let best = Infinity;
     let angle = p.dir === 1 ? 0 : Math.PI;
     const consider = (x, y, cost) => {
       if (x < s.camera - 4 || x > s.camera + W + 4) return;
-      const dx = x - p.x, dy = y - p.y + 44;
+      const dx = x - p.x, dy = y - p.y + HAND;
       const rank = Math.hypot(dx, dy) + cost;
       if (rank >= best) return;
       angle = Math.atan2(dy, dx);
       best = rank;
     };
-    if (input.aim) return Math.atan2(input.aim.y - p.y + 44, input.aim.x + s.camera - p.x);
+    if (input.aim) return Math.atan2(input.aim.y - p.y + HAND, input.aim.x + s.camera - p.x);
     for (const z of s.foes) {
       if (z.hp > 0 && !z.wait) consider(z.x, targetY(z), 0);
     }
@@ -203,9 +255,9 @@
     p.firing = Math.max(kit.delay, 6);
     for (const offset of gear === 2 ? [-.19, 0, .19] : [0]) {
       const a = p.angle + offset;
-      s.shots.push({ x: p.x, y: p.y - 44, vx: Math.cos(a) * kit.speed, vy: Math.sin(a) * kit.speed, gear, age: 0 });
+      s.shots.push({ x: p.x, y: p.y - HAND, vx: Math.cos(a) * kit.speed, vy: Math.sin(a) * kit.speed, gear, age: 0 });
     }
-    chip(s, 8, p.x + 10 * p.dir, p.y - 48, -p.dir * (2 + random(s) * 3), -4, p.grounded && s.phase !== 'ride' ? p.y : STREET, 36);
+    chip(s, 8, p.x + 8 * p.dir, p.y - HAND, -p.dir * (2 + random(s) * 3), -4, p.grounded && s.phase !== 'ride' ? p.y : STREET, 36);
     s.events.push(gear === 4 ? 'launch' : gear === 1 ? 'zap' : 'shot');
   };
 
@@ -224,11 +276,12 @@
     return enter <= exit ? enter : Infinity;
   };
   const stepShots = s => {
+    const shaft = s.phase === 'ride' && s.level === 3;
     s.shots = s.shots.filter(b => {
       let first = Infinity, object;
       if (b.gear === 4 && b.vy > 0) {
-        if (b.y <= STREET && b.y + b.vy >= STREET) first = (STREET - b.y) / b.vy;
-        for (const { x, y, w } of s.phase === 'ride' ? truckRoofs : s.platforms) {
+        if (!shaft && b.y <= STREET && b.y + b.vy >= STREET) first = (STREET - b.y) / b.vy;
+        for (const { x, y, w } of s.phase === 'ride' ? vehicleRoofs : s.platforms) {
           first = Math.min(first, crossing(b, x + w / 2, y, w / 2, 0));
         }
       }
@@ -246,7 +299,7 @@
       b.y += b.vy * Math.min(1, first);
       b.age++;
       if (b.gear === 4 && b.age % 2 === 0) fx(s, 'dust', b.x, b.y, 16, -1, .53);
-      if (first === Infinity) return b.age < 66 && b.x > s.camera - 80 && b.x < s.camera + W + 80 && b.y > 0 && b.y < STREET + 8;
+      if (first === Infinity) return b.age < 66 && b.x > s.camera - 80 && b.x < s.camera + W + 80 && b.y > 0 && b.y < (shaft ? H : STREET + 8);
       if (object?.kind) {
         if (b.gear === 3 && object.kind !== 'boss') object.ice = 95;
         if (b.gear === 1) {
@@ -298,15 +351,15 @@
       p.vy = 0;
       p.dive = false;
       for (const z of s.foes) z.cut = false;
-      fx(s, 'slash', p.x + p.dir * 62, p.y - 49, 16, p.dir, 1.15);
+      fx(s, 'slash', p.x + p.dir * 47, p.y - HAND, 16, p.dir, .9);
       s.events.push('dash');
     }
     if (p.dash) {
       p.vx = 0;
       p.x += 15 * p.dir;
-      if (p.dash % 2) fx(s, 'echo', p.x - p.dir * 17, p.y, 9, p.dir);
+      if (p.dash % 2) fx(s, 'echo', p.x - p.dir * 17, p.y, 9, p.dir, SIZE);
       for (const z of s.foes) {
-        if (z.cut || z.wait || Math.abs(z.x - p.x) > 44 + z.w || p.y < z.y - z.h || p.y - 84 > z.y) continue;
+        if (z.cut || z.wait || Math.abs(z.x - p.x) > HAND + z.w || p.y < z.y - z.h || p.y - HEIGHT > z.y) continue;
         z.cut = true;
         hit(s, z, 96, p.dir, 2);
       }
@@ -318,6 +371,10 @@
     } else {
       p.vx = approach(p.vx, axis * 4.65, axis ? 1.36 : 1.9);
       p.x += p.vx;
+      if (s.level === 3 && p.grounded && p.y < floor) {
+        const belt = s.platforms.find(r => r.y === p.y && p.x >= r.x && p.x <= r.x + r.w);
+        if (belt) p.x += belt.belt * 1.65;
+      }
       if (axis && (!p.firing || !input.fire)) {
         p.firing = 0;
         p.dir = axis;
@@ -357,8 +414,7 @@
         if (p.vx && s.time % 12 === 0) fx(s, 'dust', p.x, p.y, 13, -Math.sign(p.vx), .45);
       } else p.grounded = false;
     }
-    const gate = s.block < 3 ? (s.block + 1) * BLOCK - 70 : END - 50;
-    p.x = ride ? clamp(p.x, 277, 473) : clamp(p.x, s.phase === 'boss' ? SHOP + 25 : 26, gate);
+    p.x = ride ? clamp(p.x, 266, 473) : clamp(p.x, s.phase === 'boss' ? s.shop + 25 : 26, s.shop + W - 44);
     if (input.fire && !p.cooldown && !p.dash) {
       fire(s, input);
       p.flash = 4;
@@ -380,7 +436,7 @@
     const d = s.dad, p = s.hero;
     if (d.kick) d.kick--;
     if (s.phase === 'ride') return;
-    const offset = s.carrying ? 0 : 90;
+    const offset = s.carrying ? 0 : 84;
     const x = Math.max(42, p.x - offset);
     d.moving = Math.abs(x - d.x) > 3 && !kicking(d);
     if (d.moving) {
@@ -388,11 +444,11 @@
       d.x = approach(d.x, x, Math.abs(x - d.x) > 140 ? 7 : 4.4);
     } else if (!kicking(d)) d.dir = 1;
     if (!d.kick) {
-      const near = s.foes.find(z => !z.wait && z.hp > 0 && z.y > STREET - 66 && Math.abs(z.x - d.x) < z.w + 55);
+      const near = s.foes.find(z => !z.wait && z.hp > 0 && z.y > STREET - 54 && Math.abs(z.x - d.x) < z.w + 43);
       if (near) {
         d.dir = Math.sign(near.x - d.x) || 1;
         d.kick = KICK_COOLDOWN;
-        fx(s, 'slash', d.x + 37 * d.dir, STREET - 49, 15, d.dir, .82);
+        fx(s, 'slash', d.x + 30 * d.dir, STREET - HAND, 15, d.dir, .65);
         hit(s, near, 38, d.dir, 2.1);
         s.events.push('kick');
         if (!d.chat) talk(s, pick(s, ['СРАЩО!', 'МАЙВЕЙ!', 'ПШЕНИЦА!']));
@@ -480,7 +536,13 @@
   const enter = (s, name, delay = 26) => {
     const back = name.startsWith('-');
     const kind = back ? name.slice(1) : name;
-    const x = s.camera + (back ? 40 : W - 46) + (random(s) - .5) * 55;
+    let x = s.camera + (back ? 40 : W - 46);
+    if (s.phase === 'street') {
+      // Allow for camera travel while the enemy climbs out of the ground.
+      if (back) x += delay * 4;
+      else if (kind === 'brute' || kind === 'runner') x = s.hero.x + 128 + delay * 4;
+    }
+    x += (random(s) - .5) * 55;
     const z = foe(kind, x, kind === 'bat' ? 166 + random(s) * 86 : STREET);
     z.wait = delay;
     z.dir = back ? 1 : -1;
@@ -497,14 +559,15 @@
   };
   const bossFight = s => {
     changePhase(s, 'boss');
-    s.camera = SHOP;
-    s.items.length = s.platforms.length = s.barrels.length = s.hazards.length = 0;
-    const boss = foe('boss', END + 88);
-    boss.max = boss.hp = 780 + 240 * s.level;
+    s.camera = s.shop;
+    s.items.length = s.platforms.length = s.barrels.length = s.hazards.length = s.vents.length = 0;
+    const boss = foe('boss', s.shop + W + 88);
+    boss.max = boss.hp = 1570 + 365 * s.level;
+    if (s.level === 2) Object.assign(boss, { y: 284, h: 132, w: 70 });
     boss.turn = 0;
     boss.attack = 'arrive';
     s.foes = [boss];
-    s.items.push({ x: SHOP + 296, y: STREET, kind: 'tea' });
+    s.items.push({ x: s.shop + 296, y: STREET, kind: 'tea' });
     checkpoint(s);
     announce(s, s.route.boss);
     s.events.push('boss');
@@ -514,14 +577,14 @@
     s.camera = 0;
     s.effects.length = s.debris.length = 0;
     s.goals = s.goals.filter(g => s.level === 1 && g.done);
-    s.items.length = s.platforms.length = s.barrels.length = s.foes.length = 0;
+    s.items.length = s.platforms.length = s.barrels.length = s.foes.length = s.vents.length = 0;
     Object.assign(s.hero, { x: 385, y: ROOF, vy: 0, vx: 0, dir: -1, gear: 4, power: 285, grounded: true, cooldown: 0, rest: 0 });
     Object.assign(s.dad, { x: 195, moving: false, kick: 0 });
     s.hp = Math.min(100, s.hp + 30);
     armor(s);
     checkpoint(s);
-    talk(s, 'НА БАААЗУ!');
-    announce(s, 'ПРИКРОЙ ФУРГОН!');
+    talk(s, s.route.line);
+    announce(s, s.route.ride);
   };
   const retry = previous => {
     const saved = previous.checkpoint;
@@ -530,45 +593,38 @@
     s.kills = saved.kills;
     s.bestCombo = saved.bestCombo;
     s.rescued = saved.rescued;
-    s.block = 3;
     s.goals = saved.goals;
     if (saved.phase === 'boss') {
-      s.hero.x += SHOP;
-      s.dad.x += SHOP;
+      s.hero.x += s.shop;
+      s.dad.x += s.shop;
       s.dad.chat = 0;
       bossFight(s);
     } else drive(s);
     return s;
   };
+  const ventPhase = (s, vent) => (s.time + vent.offset) % 144;
   const street = s => {
     const p = s.hero;
-    s.camera = approach(s.camera, clamp(p.x - 246, 0, SHOP), 12);
-    if (s.block < 3 && p.x >= s.block * BLOCK + 372 && !s.waveTime) {
-      const waves = ambushes[Math.min(2, s.block + s.level - 1)];
-      if (s.wave < waves.length) {
-        if (s.level === 2 && !s.goals[s.block].done && s.wave % 2 === 1) {
-          danger(s, 'rail', s.camera + W - 42, STREET - 19, -7, 0, 52);
-          s.events.push('warn');
-        }
-        if (s.level === 3 && !s.goals[s.block].done) {
-          danger(s, 'bomb', p.x + 150, 6, 0, 9, 36);
-          danger(s, 'bomb', (s.block + 1) * BLOCK - 70, 6, 0, 9, 61);
-        }
-        const names = waves[s.wave].split(' ');
-        if (s.level > 1 && s.wave % 2) names.push(s.level === 3 ? '-leaper' : 'walker');
-        names.forEach((name, i) => enter(s, name, 23 + i * 12));
-        s.wave++;
-        s.waveTime = 89 - 7 * s.level;
-      } else if (!s.foes.length) {
-        s.wave = 0;
-        explode(s, (s.block + 1) * BLOCK - 22, STREET - 43, .9);
-        s.block++;
-        s.events.push('clear');
-        fx(s, 'go', 0, 0, 80);
+    s.camera = approach(s.camera, clamp(p.x - 246, 0, s.shop), 12);
+    const { entrances } = s.route;
+    const block = Math.floor(s.pack / entrances.length), group = s.pack % entrances.length;
+    if (block < s.route.blocks.length && p.x >= block * BLOCK + entrances[group]) {
+      const pack = s.route.blocks[block].packs[group];
+      pack.split(' ').forEach((name, i) => enter(s, name, 21 + i * 12));
+      s.pack++;
+      if (s.level === 1 && block && group === 1) {
+        for (let i = 0; i < 3; i++) danger(s, 'icicle', p.x + 190 + block % 3 * 49 + i * 85, 92, 0, 11, 26 + i * 14);
+      }
+      if (s.level === 2 && group % 2 === 0 && !s.goals.some(g => g.block === block && g.done)) {
+        danger(s, 'rail', s.camera + W - 42, STREET - 19, -7, 0, 40);
+        s.events.push('warn');
+      }
+      if (s.level === 3 && group === (block % 2 ? 2 : 0)) {
+        danger(s, 'bomb', p.x + 304, 8, 0, 10, 31);
+        danger(s, 'bomb', p.x + 428, 8, 0, 10, 57);
       }
     }
-    if (s.waveTime) s.waveTime--;
-    if (p.x < SHOP + 176 || s.carrying) return;
+    if (p.x < s.shop + 176 || s.carrying) return;
     bossFight(s);
   };
   const danger = (s, kind, x, y, vx, vy, delay = 0) => {
@@ -577,7 +633,7 @@
   const bossAI = (s, z) => {
     const t = ++z.action;
     const rage = z.hp <= z.max / 2;
-    const anchor = END - 136;
+    const anchor = s.shop + W - 122;
     const next = () => {
       z.action = 0;
       const sequence = s.route.pattern;
@@ -591,19 +647,19 @@
         break;
       case 'ram': {
         // Signal a jump about 0.4 seconds before contact, including the windup.
-        const speed = rage ? 16 : 13;
-        const impact = Math.max(0, 52 - t) + (z.x - s.hero.x - 96) / speed;
+        const speed = rage ? 17 : 14;
+        const impact = Math.max(0, 52 - t) + (z.x - s.hero.x - 88) / speed;
         if (!z.jumpCue && t < 90 && impact <= 25) {
           z.jumpCue = true;
           s.events.push({ text: 'Прыгай!' });
         }
         if (t <= 52) z.x = approach(z.x, anchor + 32, 1.4);
         else if (t < 91) {
-          z.x = Math.max(SHOP + 151, z.x - speed);
+          z.x = Math.max(s.shop + 124, z.x - speed);
           if (t % 4 === 0) fx(s, 'dust', z.x + 80, STREET, 16, 1, 1.5);
           if (t === 89) {
             explode(s, z.x - 96, STREET - 26, .76);
-            s.items.push({ x: SHOP + 358, y: STREET, kind: 2 });
+            s.items.push({ x: s.shop + 358, y: STREET, kind: 2 });
           }
         } else z.x = approach(z.x, anchor, 6);
         if (t >= 186) {
@@ -613,32 +669,125 @@
         if (t > 90) return;
         break;
       }
-      case 'rain':
-        if (t <= 96 && t % 24 === 1) {
-          danger(s, 'bomb', s.hero.x, 25, 0, 8, 24);
-          if (rage) danger(s, 'bomb', SHOP + 80 + random(s) * 470, 25, 0, 9, 28);
+      case 'avalanche':
+        if (t <= 110 && t % 32 === 1) {
+          danger(s, 'icicle', s.hero.x, 85, 0, 10, 27);
+          if (rage) danger(s, 'icicle', s.shop + 80 + random(s) * 470, 85, 0, 11, 29);
         }
-        if (t >= 184) next();
+        if (t >= 165) next();
         break;
-      case 'wave':
-        if (t === 49 || t === 118 || (rage && t === 183)) {
+      case 'frost':
+        if (t === 35 || t === 99 || (rage && t === 159)) {
           s.shake = 6;
           s.events.push('slam');
           fx(s, 'shatter', z.x - 84, STREET - 36, 20, -1, 1.6);
-          danger(s, 'ice', z.x - 88, STREET - 18, -6.5, 0);
+          danger(s, 'ice', z.x - 88, STREET - 18, -8, 0);
         }
-        if (t === 96 && s.level > 1) enter(s, '-bat');
-        if (t >= (rage ? 232 : 176)) next();
+        if (t >= (rage ? 206 : 146)) next();
+        break;
+      case 'current':
+        z.x = approach(z.x, anchor, 5);
+        z.y = 284 + 37 * Math.sin(t * .038);
+        if (t === 1 || t === 77) danger(s, 'rail', anchor, STREET - 16, -9, 0, 32);
+        if (t === 86) enter(s, '-bat');
+        if (t === 164) next();
+        break;
+      case 'coils':
+        // The lens marks the floor before it discharges. Move out of the column.
+        z.x = anchor - 454 * Math.sin(t * Math.PI / 192);
+        z.y = 284 - 42 * Math.sin(t * Math.PI / 192);
+        if (t % 43 === 1 && t < 156) danger(s, 'bolt', s.hero.x, STREET, 0, 0, rage ? 26 : 36);
+        if (t === 192) next();
+        break;
+      case 'volley':
+        z.y = 284 + 45 * Math.sin(t * Math.PI / 80);
+        if (t === 27 || t === 93 || (rage && t === 139)) {
+          const angle = Math.atan2(s.hero.y - HAND - targetY(z), s.hero.x - z.x);
+          for (const spread of [-.32, 0, .32]) {
+            danger(s, 'orb', z.x, targetY(z), Math.cos(angle + spread) * 6, Math.sin(angle + spread) * 6);
+          }
+          s.events.push('zap');
+        }
+        if (t === 160) next();
+        break;
+      case 'pounce': {
+        // Commit to the landing spot during the crouch. The return leap goes home.
+        const jump = t > 95 ? t - 95 : t;
+        if (jump === 1) {
+          z.from = z.x;
+          z.landing = t > 95 ? anchor : clamp(s.hero.x, s.shop + 95, anchor);
+        }
+        const fraction = clamp((jump - 36) / 42, 0, 1);
+        z.x = z.from + (z.landing - z.from) * fraction;
+        z.y = STREET - Math.sin(Math.PI * fraction) * 122;
+        if (jump === 78) {
+          explode(s, z.x, STREET - 15);
+          if (Math.abs(s.hero.x - z.x) < 104 && s.hero.y > STREET - 78) hurt(s, s.hero, -1, 24);
+          for (const dir of [-1, 1]) danger(s, 'fire', z.x + dir * 65, STREET - 15, dir * (rage ? 9 : 6), 0);
+        }
+        if (t === 190) next();
+        return;
+      }
+      case 'oven':
+        if (t % 38 === 1 && t < 148) {
+          danger(s, 'bomb', s.hero.x, 32, 0, 11, 23);
+          danger(s, 'bomb', s.shop + 72 + random(s) * 523, 32, 0, 10, 32);
+          if (rage) danger(s, 'fire', z.x - 90, STREET - 17, -8, 0);
+        }
+        if (t === 172) next();
         break;
       case 'swarm':
-        if (t === 12 || t === 64) {
+        if (t === 12 || t === 76) {
           enter(s, '-runner');
-          enter(s, 'bat');
+          enter(s, rage ? 'leaper' : 'bat');
         }
         if (t >= 152) next();
         break;
     }
-    if (Math.abs(z.x - s.hero.x) < 96 && s.hero.y > STREET - 108) hurt(s, s.hero, -1, 18);
+    if (Math.abs(z.x - s.hero.x) < z.w + 8 && s.hero.y > z.y - 100 && s.hero.y - HEIGHT < z.y) hurt(s, s.hero, -1, 18);
+  };
+  const melee = (s, z, speed) => {
+    const p = s.hero, d = s.dad;
+    if (!z.bite) {
+      z.x += z.dir * Math.min(Math.abs(p.x - z.x), speed);
+      z.atDad = s.phase === 'street' && z.x < d.x && d.x < p.x;
+    }
+    z.x += z.push;
+    z.push = approach(z.push, 0, .85);
+    const target = z.atDad ? d : p;
+    const gap = z.w + (z.atDad ? 40 : 59);
+    const mouth = targetY(z);
+    const aligned = mouth >= target.y - HEIGHT && mouth <= target.y + 3;
+    const distance = (target.x - z.x) * z.dir;
+    const facing = aligned && !p.dash && distance >= 0;
+    if (!z.bite) {
+      if (!facing || distance > gap + 72) return;
+      // Leave room for the first attacker's backswing.
+      const front = s.foes.find(f => f.bite && f.dir === z.dir && f.atDad === z.atDad && Math.abs(f.y - z.y) < HEIGHT);
+      if (front) {
+        const space = z.w + front.w + 18;
+        if ((front.x - z.x) * z.dir < space) z.x = approach(z.x, front.x - z.dir * space, 14);
+        return;
+      }
+      if (distance > gap + 5) return;
+    }
+    if (facing && distance < gap && z.bite < z.windup + 5) {
+      z.x = approach(z.x, target.x - z.dir * gap, 14);
+      if (!z.bite && distance < gap - 14) return;
+    }
+    z.bite++;
+    if (z.bite === z.windup) {
+      // Strike the shield on the protected side and the jacket on the other side.
+      const contact = target === p && s.plates && p.dir === -z.dir ? 40 : 17;
+      const reach = gap - contact;
+      z.lunge = reach - (z.kind === 'bat' ? 13 : 38);
+      fx(s, 'claw', z.x + z.dir * (reach + 9), mouth + 9, 13, z.dir, z.kind === 'brute' ? .59 : .48);
+      const inReach = Math.abs((target.x - z.x) * z.dir - gap) < 10;
+      if (facing && inReach && z.x >= s.camera && z.x <= s.camera + W) {
+        hurt(s, target, z.dir, z.kind === 'brute' ? 24 : 14);
+      }
+    }
+    if (z.bite === z.windup + 24) z.bite = 0;
   };
   const stepEnemies = s => {
     for (const z of s.foes) {
@@ -660,18 +809,19 @@
       }
       const p = s.hero;
       const dx = p.x - z.x;
-      z.dir = Math.sign(dx) || z.dir;
+      if (!z.bite) z.dir = Math.sign(dx) || z.dir;
       let speed = z.speed + .14 * (s.level - 1);
       if (s.phase === 'ride') speed += 1.8;
+      if (z.kind === 'runner' && dx > 0) speed += 1.7;
       if (Math.abs(dx) > 485) speed = Math.max(6, speed);
       if (z.kind === 'bat') {
-        z.y = approach(z.y, p.y - 14 + Math.sin(z.age * .09) * 17, 2.15);
+        if (!z.bite) z.y = approach(z.y, p.y - 14 + Math.sin(z.age * .09) * 17, 2.15);
       } else if (s.phase === 'ride') {
         const t = Math.min(z.age / 51, 1);
         z.y = ROOF + (1 - t) * (STREET - ROOF - 595 * t);
         speed = 5;
       } else if (z.kind === 'leaper') {
-        if (z.y === STREET && Math.abs(dx) < 250 && !z.action) {
+        if (z.y === STREET && Math.abs(dx) < 250 && !z.action && !z.bite) {
           z.action = 96;
           z.vy = -12.4;
         }
@@ -680,23 +830,25 @@
         z.y = Math.min(STREET, z.y + z.vy);
         if (z.y < STREET) speed = 5.3;
         else z.vy = 0;
-      } else if (z.kind === 'spitter' && Math.abs(dx) < 370 && !z.push) {
-        speed = Math.abs(dx) < 160 ? 1.1 : 0;
+      } else if (z.kind === 'spitter' && Math.abs(dx) < 405 && !z.push && !z.bite) {
+        speed = Math.abs(dx) < 155 ? -1.2 : 0;
         if (++z.action === SPIT_RELEASE) {
-          const a = Math.atan2(p.y - 41 - (z.y - 60), dx);
-          danger(s, 'acid', z.x, z.y - 60, 5 * Math.cos(a), 5 * Math.sin(a));
+          const a = Math.atan2(p.y - HAND - (z.y - 45), dx);
+          danger(s, 'acid', z.x, z.y - 45, 6 * Math.cos(a), 6 * Math.sin(a));
           z.action = 0;
           s.events.push('spit');
         }
       }
       z.standing = speed === 0;
-      z.x += z.push + z.dir * Math.min(Math.abs(dx), speed);
-      z.push = approach(z.push, 0, .85);
-      const touches = actor => Math.abs(z.x - actor.x) < z.w + 13 && z.y > actor.y - 74 && z.y - z.h < actor.y;
-      const victim = touches(p) ? p : s.phase === 'street' && touches(s.dad) ? s.dad : null;
-      if (victim) hurt(s, victim, z.dir, z.kind === 'brute' ? 21 : 12);
+      melee(s, z, speed);
     }
-    s.foes = s.foes.filter(z => z.hp > 0);
+    s.foes = s.foes.filter(z => z.hp > 0 && (s.phase !== 'street' || z.x > s.camera - 230));
+  };
+  const stepHazards = s => {
+    const floor = s.phase === 'ride' ? ROOF : STREET;
+    for (const vent of s.vents) {
+      if (Math.abs(s.hero.x - vent.x) < 34 && s.hero.y > STREET - 73 && ventPhase(s, vent) < 46) hurt(s, s.hero, -1, 16);
+    }
     s.hazards = s.hazards.filter(h => {
       if (h.delay) {
         h.delay--;
@@ -705,12 +857,21 @@
       h.x += h.vx;
       h.y += h.vy;
       h.age++;
-      if (h.kind === 'bomb' && h.y >= STREET - 18) {
-        explode(s, h.x, STREET - 25, .75);
-        if (Math.abs(h.x - s.hero.x) < 70 && s.hero.y > STREET - 68) hurt(s, s.hero, 1, 15);
+      if (h.kind === 'bolt') {
+        if (h.age === 1) s.events.push('zap');
+        if (Math.abs(s.hero.x - h.x) < 30) hurt(s, s.hero, -1, 18);
+        return h.age < 10;
+      }
+      if (h.kind === 'bomb' && h.y >= floor - 18) {
+        explode(s, h.x, floor - 25, .75);
+        if (Math.abs(h.x - s.hero.x) < 70 && s.hero.y > floor - 68) hurt(s, s.hero, 1, 15);
         return false;
       }
-      if (Math.abs(s.hero.x - h.x) < 28 && h.y > s.hero.y - 84 && h.y < s.hero.y + 9) {
+      if (h.kind === 'icicle' && h.y >= STREET) {
+        fx(s, 'shatter', h.x, STREET - 15, 17, 1, .6);
+        return false;
+      }
+      if (Math.abs(s.hero.x - h.x) < 23 && h.y > s.hero.y - HEIGHT && h.y < s.hero.y + 9) {
         hurt(s, s.hero, Math.sign(h.vx), 14);
         return false;
       }
@@ -720,13 +881,13 @@
   const board = s => {
     const p = s.hero, d = s.dad, t = s.phaseTime;
     if (t % 13 === 0 && t < 70) explode(s, s.wreck - 88 + random(s) * 170, 265 + random(s) * 106, 1.34);
-    const target = t < 73 ? SHOP + 267 : SHOP + 385;
+    const target = s.shop + (t < 73 ? 267 : 385);
     p.vx = clamp(target - p.x, -7, 5);
     p.x += p.vx;
     p.dir = Math.sign(p.vx) || 1;
-    d.moving = d.x !== SHOP + 195;
-    d.dir = Math.sign(SHOP + 195 - d.x) || 1;
-    d.x = approach(d.x, SHOP + 195, 6);
+    d.moving = d.x !== s.shop + 195;
+    d.dir = Math.sign(s.shop + 195 - d.x) || 1;
+    d.x = approach(d.x, s.shop + 195, 6);
     if (t >= 73) {
       const jump = Math.min(1, (t - 73) / 40);
       p.y = STREET - (STREET - ROOF) * jump - 83 * Math.sin(jump * Math.PI);
@@ -764,7 +925,7 @@
       s.dad.kick = 0;
       s.foes.length = s.shots.length = s.hazards.length = s.items.length = 0;
       talk(s, 'ОПА, ХЛЕБУШЕК!');
-      announce(s, 'ХЛЕБ У НАС! В ФУРГОН!');
+      announce(s, `ХЛЕБ У НАС! ${s.route.board}`);
       chip(s, 17 + s.level, s.wreck, 202, -4, -10, STREET, 180);
       for (let i = 0; i < 6; i++) chip(s, 15 + i % 3, s.wreck, 314, -7 + i * 3, -9 - random(s) * 5, STREET, 123);
       s.events.push('clear');
@@ -772,13 +933,17 @@
     if (s.phase === 'boarding') return board(s);
     if (s.phase === 'home') return homecoming(s);
     if (s.phase !== 'ride') return;
-    if (s.phaseTime < RIDE - 65 && s.phaseTime % (59 - s.level * 6) === 8) {
+    const ride = s.shop / ROAD_SPEED;
+    if (s.phaseTime < ride - 65 && s.phaseTime % (59 - s.level * 6) === 8) {
       const left = random(s) > .5;
       const jump = s.phaseTime % 5 < 2;
       const z = foe(jump ? 'leaper' : 'bat', left ? -24 : W + 24, jump ? STREET : 132 + random(s) * 112);
       s.foes.push(z);
-      if (s.level > 1) s.foes.push(foe('bat', left ? W + 24 : -24, 135));
-      if (s.level === 3 && !jump) danger(s, 'acid', left ? W : 0, ROOF - 31, left ? -5 : 5, 0);
+      if (s.level === 2 && !jump) danger(s, 'rail', W, ROOF - 16, -8, 0, 27);
+      if (s.level === 3) {
+        s.foes.push(foe('bat', left ? W + 24 : -24, 135));
+        if (!jump) danger(s, 'bomb', s.hero.x, 34, 0, 9, 26);
+      }
     }
     if (s.phaseTime === 408) {
       s.hero.gear = 1;
@@ -786,7 +951,7 @@
       s.events.push('pick');
       talk(s, 'СЫНЧЕЗ, ПРИКРЫВАЙ!');
     }
-    if (s.phaseTime >= RIDE) {
+    if (s.phaseTime >= ride) {
       changePhase(s, 'home');
       s.foes.length = s.hazards.length = s.shots.length = s.effects.length = s.debris.length = 0;
       s.plates = s.comboTime = s.dad.chat = s.shake = s.hurt = 0;
@@ -804,9 +969,12 @@
     s.effects = s.effects.filter(e => ++e.age < e.life);
     const ride = s.phase === 'ride';
     s.debris = s.debris.filter(c => {
-      c.x += c.vx + (ride ? ROAD_SPEED : 0);
-      // Fragments can slide off the truck after they have stopped bouncing.
-      const roof = ride && truckRoofs.find(r => c.y <= r.y && c.x >= r.x && c.x <= r.x + r.w);
+      c.x += c.vx + (ride && s.level !== 3 ? ROAD_SPEED : 0);
+      const roof = ride && vehicleRoofs.find(r => c.y <= r.y && c.x >= r.x && c.x <= r.x + r.w);
+      if (ride && s.level === 3 && !roof) {
+        c.floor = H + 40;
+        if (c.y > H + 24 || c.part === 7) return false;
+      }
       const floor = roof ? roof.y : c.floor;
       if (c.vx || c.vy || c.y < floor) {
         c.y += c.vy;
@@ -819,7 +987,7 @@
           c.bounced = true;
         }
       }
-      return --c.life > 0 && c.x >= -40 && c.x <= (ride ? W : END) + 64;
+      return --c.life > 0 && c.x >= -40 && c.x <= (ride ? W : s.shop + W) + 64;
     });
   };
   const tick = (s, input) => {
@@ -832,6 +1000,7 @@
       collect(s);
       stepShots(s);
       stepEnemies(s);
+      stepHazards(s);
       if (!s.hp) {
         s.phase = 'lost';
         s.events.push('lost');
@@ -874,23 +1043,24 @@
     rise:    [0, 3040, 128, 128, 8, 64, 115],
     echo:    [2816, 2048, 128, 128, 3, 64, 120],
     heart:   [3840, 1500, 48, 48, 4, 24, 24],
+    claw:    [3072, 3456, 80, 80, 5, 40, 40],
   };
   const letters = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+!?*:/.,%()[]<>·';
   const menuCard = i => ({ x: 14 + i * 250, y: 284, w: 240, h: 86 });
   const helpKey = { x: 552, y: 409, w: 178, h: 52 };
   const spriteFrame = (t, rate, count) => Math.floor(t / rate) % count;
   // Match each planted foot to the ground, including when the boy runs backwards.
-  const strideFrame = (a, step) => spriteFrame(a.dir > 0 ? a.x : END - a.x, step, 8);
+  const strideFrame = (a, step) => Math.floor(a.dir * a.x / step) & 7;
   const idleFrame = t => t % 168 >= 163 ? 11 : [8, 9, 10, 9][spriteFrame(t, 14, 4)];
   const dadFrame = (d, t) => {
     if (kicking(d)) return 12 + Math.floor((KICK_COOLDOWN - d.kick) / KICK_FRAME);
-    return d.moving ? strideFrame(d, 18) : idleFrame(t);
+    return d.moving ? strideFrame(d, 14) : idleFrame(t);
   };
   const boyFrame = (p, t) => {
     if (p.dash) return 14;
     if (p.dive) return 15;
     if (!p.grounded) return p.vy < 0 ? 12 : 13;
-    return Math.abs(p.vx) > .3 ? strideFrame(p, 16) : idleFrame(t + 47);
+    return Math.abs(p.vx) > .3 ? strideFrame(p, 12) : idleFrame(t + 47);
   };
   const handBob = [0, 3, -1, -5, 0, 3, -1, -5, 0, -1, -2, -1, -1, 0, 13, 1];
   const leapFrame = (z, ride) => {
@@ -963,21 +1133,33 @@
         box(x, y, depth, depth === 3 ? 3 : 1, sparks ? '#ff8b38b8' : '#c9e6ff99');
       }
     };
-    const scroll = s => driving(s) ? SHOP - s.phaseTime * ROAD_SPEED : s.camera;
+    const scroll = s => driving(s) ? s.shop - s.phaseTime * ROAD_SPEED : s.camera;
     const backdrop = s => {
-      const id = s.level - 1;
       const road = scroll(s);
-      tile(id * 1024 + Math.round(road * .064), 0, W, 400, 0, 0);
+      const t = reduced ? 0 : s.time;
+      if (driving(s) && s.level === 3) {
+        const offset = reduced ? 0 : s.phaseTime * 5 % 384;
+        for (let y = offset - 384; y < H; y += 384) tile(816, 3456, W, 384, 0, y);
+        if (!reduced) weather(t, true);
+        return;
+      }
+      const id = arrived(s) || (driving(s) && road < 680) ? 0 : s.level - 1;
+      tile(id * 1024 + Math.round(road / s.shop * 256), 0, W, 400, 0, 0);
       wrap(0, 400 + id * 400, 1536, 400, road * .39);
       wrap(1536, 400 + id * 400, 1536, 400, road * .82);
-      const t = reduced ? 0 : s.time;
-      for (const pos of [528, 1341]) {
-        const x = pos - Math.round(road * .82) % 1536;
-        if (x < -65 || x > W + 65 || (id === 1 && pos === 528)) continue;
-        tile(2048 + spriteFrame(t + pos, 5, 6) * 112, 2048, 112, 114, x - 56, 254);
-        glow(0, x, 323, 188 + 24 * Math.sin(t * .17));
+      if (!id) {
+        for (const pos of [528, 1341]) {
+          const x = pos - Math.round(road * .82) % 1536;
+          if (x < -65 || x > W + 65) continue;
+          tile(2048 + spriteFrame(t + pos, 5, 6) * 112, 2048, 112, 114, x - 56, 254);
+          glow(0, x, 323, 188 + 24 * Math.sin(t * .17));
+        }
       }
-      if (road > SHOP + 68 - W) tile(3072, 480, 512, 400, SHOP + 68 - road, 0);
+      if (road > s.shop + 68 - W) {
+        const x = s.shop + 68 - road;
+        if (id) tile(1600 + (id - 1) * 512, 3456, 512, 384, x, 16);
+        else tile(3072, 480, 512, 400, x, 0);
+      }
       if (s.phase === 'home' && !reduced) {
         for (let j = 0; j < 5; j++) {
           const age = s.phaseTime - j * 21 - 5;
@@ -989,15 +1171,27 @@
       if ((driving(s) || arrived(s)) && road < 524) tile(3584, 664, 480, 216, 43 - road, 181);
       wrap(id * 1024, 1600, 1024, 96, road, 384);
       box(0, 0, W, H, '#0b0c241f');
-      if (!reduced) weather(s.time, s.level === 3);
+      if (!reduced && id !== 1) weather(s.time, id === 2);
       for (const roof of s.platforms) {
         const x = roof.x - s.camera;
         if (x + roof.w < 0 || x >= W) continue;
         tile(id * 226, 1696, 226, 96, x, roof.y - 7, roof.w, STREET - roof.y + 5);
+        if (roof.belt) {
+          for (let j = 0; j < roof.w - 24; j += 30) {
+            const dx = (j + t * 1.65) % (roof.w - 20);
+            const left = x + (roof.belt > 0 ? 10 + dx : roof.w - 10 - dx);
+            box(left - 5, roof.y + 4, 10, 9, '#1d1329');
+            for (let k = -3; k <= 3; k++) box(left - roof.belt * Math.abs(k) - 1, roof.y + 8 + k, 3, 1, '#ffe06b');
+          }
+        }
       }
-      if (s.phase === 'street' && s.block < 3) {
-        const x = (s.block + 1) * BLOCK - s.camera - 24;
-        if (x < W + 48) tile(3700 + spriteFrame(t, 12, 2) * 100, 1570, 100, 145, x - 48, STREET - 142);
+      for (const vent of s.vents) {
+        const x = vent.x - s.camera;
+        if (x < -48 || x > W + 48) continue;
+        const age = ventPhase(s, vent);
+        tile(3072, 3540, 80, 25, x - 40, STREET - 7);
+        if (age >= 108 || age < 46) glow(0, x, STREET, 124, age < 46 ? 130 : 42);
+        if (age < 46) tile(3584 + spriteFrame(t, 4, 6) * 64, 3456, 64, 96, x - 32, STREET - 91);
       }
     };
     const cat = (g, t, x, y, dir, running = false) => {
@@ -1005,7 +1199,7 @@
       const idle = clock % 153 >= 148 ? 3 : [0, 1, 2, 1][spriteFrame(clock, 13, 4)];
       const frame = running ? strideFrame(g, 9) : idle;
       const u = running ? 1728 + (g.index * 8 + frame) * 80 : 3072 + (g.index * 4 + frame) * 80;
-      sprite(x, y, dir, 0, () => tile(u, running ? 3240 : 960, 80, 80, -40, -68));
+      sprite(x, y, dir, 0, () => tile(u, running ? 3240 : 960, 80, 80, -30, -51, 60, 60));
     };
     const kittens = s => {
       if (s.level !== 1) return;
@@ -1016,7 +1210,7 @@
         const seat = 160 + j * 51;
         const roof = ROOF + (j === 2 ? 0 : 10);
         if (driving(s)) {
-          cat(g, t, seat, roof + truckBounce(s), -1);
+          cat(g, t, seat, roof + bounce(s), -1);
         } else if (arrived(s)) {
           const jump = s.phase === 'won' ? 1 : clamp((s.phaseTime - 10 - (2 - j) * 9) / 42, 0, 1);
           cat(g, t, seat + jump * 250, roof + (STREET - roof) * jump - 86 * Math.sin(jump * Math.PI), -1);
@@ -1028,7 +1222,7 @@
     };
     const objects = s => {
       const t = reduced ? 0 : s.time;
-      for (const b of s.barrels) item(7, b.x - s.camera, b.y);
+      for (const b of s.barrels) if (Math.abs(b.x - s.camera - W / 2) < W / 2 + 40) item(7, b.x - s.camera, b.y);
       for (const o of s.items) {
         const x = o.x - s.camera, y = o.y + 4 * Math.sin(t * .09 + o.x);
         if (x < -56 || x > W + 56) continue;
@@ -1062,23 +1256,33 @@
           // Each enemy has its own six pieces. Other fragments share a strip.
           const unique = c.part < 6;
           const col = unique ? c.variant * 6 + c.part : c.part;
-          sprite(x, c.y - (c.bounced ? 5 : 0), 1, c.angle, () => tile(col * 48, unique ? 3264 : 3168, 48, 48, -24, -24));
+          sprite(x, c.y - (c.bounced ? 5 : 0), 1, c.angle, () => tile(col * 48, unique ? 3264 : 3168, 48, 48, -18, -18, 36, 36));
         }
       }
     };
     const actor = (x, y, id, dir) => {
-      sprite(x, y, dir, 0, () => tile(id * 128, 1792, 128, 128, -64, -120));
+      sprite(x, y, dir, 0, () => tile(id * 128, 1792, 128, 128, -48, -90, 96, 96));
     };
-    const truckBounce = s => reduced || !driving(s) ? 0 : Math.round(Math.sin(s.time * .4) * 1.5);
+    const bounce = s => reduced || !driving(s) || s.level === 3 ? 0 : Math.round(Math.sin(s.time * .4) * 1.5);
     const vehicle = s => {
       const boarding = s.phase === 'boarding';
       const offset = boarding ? Math.max(0, 665 - 7 * s.phaseTime) : 0;
-      const x = arrived(s) ? 97 - Math.min(405, 7 * s.phaseTime) : 97 + offset;
-      const y = ROOF - 15 + truckBounce(s);
-      tile(3584, 480, 404, 184, x, y);
+      const lift = s.level === 3;
+      const travel = arrived(s) ? -7 * s.phaseTime : offset;
+      const x = 97 + (lift ? 0 : travel);
+      const y = ROOF - 15 + bounce(s) + (lift ? Math.abs(travel) : 0);
+      if (lift && driving(s)) {
+        for (const dx of [45, 376]) tile(2650, 3456, 40, 384, x + dx, y - 360);
+      }
+      if (s.level === 1) tile(3584, 480, 404, 184, x, y);
+      else tile((s.level - 2) * 404, 3456, 404, 184, x, y);
       if (driving(s) || (boarding && !offset)) {
         const blink = !reduced && s.time % 156 < 5;
         tile(blink ? 2474 : 2416, 1696, 58, 52, x + 72, y + 31);
+      }
+      if (s.level !== 1) {
+        glow(lift ? 0 : 1, x + 26, y + 82, 129, 83);
+        return;
       }
       glow(0, x + 19, y + 115, 116, 65);
       const rolling = !reduced && (driving(s) || offset || (arrived(s) && s.phaseTime < 58));
@@ -1115,17 +1319,18 @@
       const p = s.hero, d = s.dad, x = p.x - s.camera;
       const t = s.time;
       if (!driving(s) && (s.phase !== 'boarding' || s.phaseTime < 95)) {
-        tile(3900, 1570, 128, 26, d.x - s.camera - 48, d.y - 6, 96, 17);
+        tile(3900, 1570, 128, 26, d.x - s.camera - 36, d.y - 5, 72, 13);
         actor(d.x - s.camera, d.y, 16 + dadFrame(d, t), d.dir);
-        if (s.phase === 'boarding') item(10, d.x - s.camera + 22, d.y - 24, .69);
+        if (s.phase === 'boarding') item(10, d.x - s.camera + 17, d.y - 18, .52);
       }
       kittens(s);
-      if (p.grounded) tile(3900, 1570, 128, 26, x - 41, p.y - 5, 82, 15);
+      if (p.grounded) tile(3900, 1570, 128, 26, x - 31, p.y - 4, 62, 12);
       const id = boyFrame(p, t);
       if (s.hurt && !reduced && s.hurt % 8 > 4) ctx.globalAlpha = .6;
       actor(x, p.y, id, p.dir);
-      const y = p.y - 44 + handBob[id];
-      sprite(x, y, p.dir, 0, () => {
+      sprite(x, p.y, p.dir, 0, () => {
+        ctx.scale(SIZE, SIZE);
+        ctx.translate(0, -44 + handBob[id]);
         if (arrived(s)) tile(3610, 1680, 88, 56, -18, -22);
         else heldGear(p);
         if (s.carrying) item(6, -38, 4, .5);
@@ -1140,12 +1345,18 @@
         const gap = Math.max(0, 15 - age);
         const v = reduced ? 0 : spriteFrame(t, 5, 8);
         const [dx, dy] = sockets[i];
-        const xx = x + p.dir * (dx + gap * 2);
-        const yy = p.y - dy + (i - 1) * gap * 2;
-        sprite(xx, yy, p.dir, gap * .054 * p.dir, () => tile(i * 1024 + v * 128, 2784, 128, 128, -58, -58, 116, 116));
+        const xx = x + p.dir * (dx * SIZE + gap * 2);
+        const yy = p.y - dy * SIZE + (i - 1) * gap * 2;
+        sprite(xx, yy, p.dir, gap * .054 * p.dir, () => tile(i * 1024 + v * 128, 2784, 128, 128, -44, -44, 87, 87));
       }
     };
     const enemyPose = (z, ride) => {
+      if (z.bite) {
+        const t = z.bite - z.windup;
+        const pose = t < 0 ? (z.bite <= z.windup / 3 ? 0 : 1) : t < 5 ? 2 : t < 12 ? 3 : 4;
+        const reach = pose === 2 || pose === 3 ? z.lunge / SIZE : 0;
+        return tile((z.sprite * 5 + pose) * 128, 3328, 128, 128, reach - 64, -120);
+      }
       if (z.kind === 'leaper') {
         const jump = leapFrame(z, ride);
         if (jump >= 0) return tile(3200 + jump * 128, 2048, 128, 128, -64, -120);
@@ -1160,8 +1371,9 @@
       const row = 1920 + Math.floor(z.sprite / 4) * 128;
       tile(col * 128, row, 128, 128, -64, -120);
     };
-    const enemies = s => {
+    const enemies = (s, attacking) => {
       for (const z of s.foes) {
+        if (!!z.bite !== attacking) continue;
         const x = z.x - s.camera;
         if (x < -148 || x > W + 148) continue;
         if (z.wait) {
@@ -1170,16 +1382,26 @@
         }
         if (z.kind === 'boss') {
           const n = reduced ? 0 : spriteFrame(z.age, z.hp > z.max / 2 ? 8 : 5, 4);
-          if (!reduced) {
+          if (s.level === 2) {
+            glow(1, x, z.y - 23, 178, 98);
+            if (z.attack === 'volley') glow(1, x - 30, targetY(z), 105);
+          } else if (!reduced) {
             for (let j = 0; j < 3; j++) {
               const k = spriteFrame(z.age + j * 10, 4, 8);
               ctx.globalAlpha = .32;
-              tile(2048 + k * 128, 2912, 128, 128, x + 67 + 5 * k, z.y - 253 - 6 * k, 78, 78);
+              tile(2048 + k * 128, 2912, 128, 128, x + 40 + 4 * k, z.y - 211 - 6 * k, 64, 64);
             }
             ctx.globalAlpha = 1;
           }
-          tile(((s.level - 1) * 4 + n) * 256, 2176, 256, 224, x - 128, z.y - 218);
-          if (z.hit && !reduced) glow(2, x - z.w, z.y - 95, 88, 55);
+          const jump = z.attack === 'pounce' ? (z.action - 1) % 95 + 1 : 0;
+          if (jump && jump < 78) {
+            const mark = z.landing - s.camera;
+            glow(2, mark, STREET, 235, 52);
+            for (let j = -95; j <= 95; j += 19) box(mark + j, STREET + 4, 10, 3, '#ff9c48');
+          }
+          const height = jump && jump <= 36 ? 182 - jump * .8 : 182;
+          tile(((s.level - 1) * 4 + n) * 256, 2176, 256, 224, x - 104, z.y - height + 5, 208, height);
+          if (z.hit && !reduced) glow(2, x - z.w, targetY(z), 88, 55);
           if (z.attack === 'ram' && z.action < 53) {
             for (let j = 0; j < 8; j++) {
               const left = x - 118 - j * 76 - (reduced ? 0 : z.action * 2 % 72);
@@ -1188,18 +1410,20 @@
             if (!z.jumpCue) warning('ТАРАН!', x - 96, 3);
           }
           if (z.jumpCue && z.action < 84) warning('ПРЫГАЙ!', W / 2, 1);
-          if (z.attack === 'wave' && z.action % 68 < 45) glow(1, x - 98, STREET - 55, 144);
+          if (z.attack === 'frost' && z.action % 62 < 35) glow(1, x - 85, STREET - 42, 144);
           continue;
         }
-        if (z.y === STREET || (driving(s) && z.y === ROOF)) tile(3900, 1570, 128, 26, x - 44, z.y - 6, 84, 18);
+        if (z.y === STREET || (driving(s) && z.y === ROOF)) tile(3900, 1570, 128, 26, x - 33, z.y - 5, 64, 13);
         sprite(x, z.y, z.dir, z.hit * z.dir * -.036, () => {
+          ctx.scale(SIZE, SIZE);
           enemyPose(z, driving(s));
-          if (z.hit && !reduced) glow(2, 4, -z.h / 2, 98);
-          if (z.kind === 'spitter' && z.action >= SPIT_WINDUP) glow(3, 26, -56, 86);
+          if (z.hit && !reduced) glow(2, 4, -z.h / (2 * SIZE), 98);
+          if (z.bite && z.bite < z.windup) glow(2, 15, -z.h, 68);
+          else if (z.kind === 'spitter' && z.action >= SPIT_WINDUP) glow(3, 26, -56, 86);
         });
         if (z.ice) {
           ctx.globalAlpha = .85;
-          tile(3072 + spriteFrame(s.time, 3, 8) * 128, 2784, 128, 128, x - 61, z.y - 115, 122, 122);
+          tile(3072 + spriteFrame(s.time, 3, 8) * 128, 2784, 128, 128, x - 46, z.y - 86, 92, 92);
           ctx.globalAlpha = 1;
         }
       }
@@ -1212,7 +1436,7 @@
     };
     const trails = s => {
       for (const b of s.shots) {
-        if (b.age * kits[b.gear].speed < 60) continue;
+        if (b.age * kits[b.gear].speed < 60 * SIZE) continue;
         sprite(b.x - s.camera, b.y, 1, Math.atan2(b.vy, b.vx), () => tile(768 + b.gear * 80, 3168, 80, 40, -70, -20));
       }
       for (const h of s.hazards) {
@@ -1220,16 +1444,30 @@
         if (h.kind === 'rail') {
           const age = reduced ? 0 : s.time;
           if (h.delay) {
-            warning('ТОК НА РЕЛЬСАХ!', W / 2, 2);
-            for (let j = 0; j < 4; j++) glow(1, j * 192 + 96, STREET + 15, 320, 38 + 18 * Math.sin(age / 4));
+            const floor = driving(s) ? ROOF : STREET;
+            for (let j = 0; j < 4; j++) glow(1, j * 192 + 96, floor + 5, 320, 38 + 18 * Math.sin(age / 4));
+            tile(1024 + spriteFrame(age, 3, 6) * 192, 3104, 192, 48, x - 68, floor - 37, 135, 38);
           } else {
-            if (h.x > s.hero.x && h.x - s.hero.x < 185) warning('ПРЫГАЙ!', W / 2, 1);
             tile(1024 + spriteFrame(age, 2, 6) * 192, 3104, 192, 48, x - 30, h.y - 24, 127, 48);
             glow(1, x, h.y, 153, 85);
           }
+        } else if (h.kind === 'bolt') {
+          glow(1, x, STREET, 110, 50);
+          box(x - 30, 82, 60, STREET - 82, h.delay ? '#38eaff32' : '#97fdff91');
+          if (h.age) {
+            sprite(x, 82, 1, Math.PI / 2, () => tile(1024 + (h.age % 6) * 192, 3104, 192, 48, 0, -32, STREET - 82, 64));
+          }
         } else if (h.delay) {
-          tile(3764, 1500, 64, 64, x - 24, STREET - 62, 48, 48);
-          glow(2, x, STREET, 150, 34);
+          const floor = driving(s) ? ROOF : STREET;
+          if (h.kind === 'icicle') tile(3472, 3456, 48, 80, x - 14, 80, 28, 54);
+          else tile(3764, 1500, 64, 64, x - 18, floor - 47, 36, 36);
+          glow(h.kind === 'icicle' ? 1 : 2, x, floor, 130, 34);
+        } else if (h.kind === 'icicle') {
+          tile(3472, 3456, 48, 80, x - 14, h.y - 48, 28, 54);
+        } else if (h.kind === 'orb') {
+          tile(3520, 3456, 64, 64, x - 23, h.y - 23, 46, 46);
+        } else if (h.kind === 'fire') {
+          tile(3584 + spriteFrame(h.age, 3, 6) * 64, 3456, 64, 96, x - 20, h.y - 42, 40, 60);
         } else if (h.kind === 'ice') {
           tile(3072 + spriteFrame(h.age, 3, 8) * 128, 2784, 128, 128, x - 47, h.y - 61, 94, 88);
         } else if (h.kind === 'bomb') {
@@ -1239,15 +1477,13 @@
         }
       }
     };
-    const foreground = new Set(['slash', 'shatter', 'spark', 'arc', 'go', 'heart']);
+    const foreground = new Set(['slash', 'shatter', 'spark', 'arc', 'claw', 'heart']);
     const effects = (s, front) => {
       for (const e of s.effects) {
         if (e.age < 0 || e.name === 'points') continue;
         if (front !== foreground.has(e.name)) continue;
         const x = e.x - s.camera, y = e.y, f = e.age / e.life;
-        if (e.name === 'go') {
-          tile(3700, 1424, 172, 68, 571 + (reduced ? 0 : 7 * Math.sin(f * 14)), 132);
-        } else if (e.name === 'arc') {
+        if (e.name === 'arc') {
           const dx = e.to.x - e.x, dy = e.to.y - e.y;
           sprite(x, y, 1, Math.atan2(dy, dx), () => tile(1024 + (e.age % 6) * 192, 3104, 192, 48, 0, -24, Math.hypot(dx, dy), 48));
         } else {
@@ -1340,7 +1576,7 @@
       number(s.score, 555, 10, .87, 7);
       if (s.phase === 'ride') {
         text('ДО ДОМА', 561, 45);
-        text(`${Math.ceil((RIDE - s.phaseTime) / 60)}С`, 724, 44, 1, 12, 1);
+        text(`${Math.ceil((s.shop / ROAD_SPEED - s.phaseTime) / 60)}С`, 724, 44, 1, 12, 1);
       } else {
         item([0, 5, 6][s.level - 1], 572, 70, .4);
         text(s.route.goal, 590, 45);
@@ -1362,10 +1598,9 @@
         text(s.route.boss, 140, 442, 1);
         bar(323, 445, 295, 12, boss.hp / boss.max, '#e63736');
       } else if (s.phase === 'street') {
-        let message = `КВАРТАЛ ${s.block + 1}/3`;
+        let message = `${s.route.section} ${Math.floor(p.x / BLOCK) + 1}/${s.route.blocks.length}`;
         if (s.carrying) message = 'ПОДОЙДИ К ПАПЕ!';
-        else if (s.block === 3) message = 'В БУЛОЧНУЮ!';
-        else if (p.x >= (s.block + 1) * BLOCK - 90) message = 'УНИЧТОЖЬ ЗОМБИ!';
+        else if (p.x >= s.shop) message = s.route.boss;
         else if (s.time < 235) message = s.route.hint;
         text(message, W / 2, 443, 0, 12, .5);
       }
@@ -1409,7 +1644,7 @@
       } else {
         const lines = [
           routes[level - 1].hint,
-          'Дойди до пекарни. Защити фургон с хлебом!',
+          'Победи босса и доставь хлеб домой!',
           'A/D: бег    W: прыжок    S: удар вниз',
           'Пробел: автоогонь    Мышь: прицел',
           'Shift: рывок    F: мега-пук при 100%',
@@ -1441,11 +1676,12 @@
         effects(s, false);
         if (driving(s) || s.phase === 'boarding' || s.phase === 'home') vehicle(s);
         objects(s);
-        enemies(s);
+        enemies(s, false);
         family(s);
         trails(s);
+        enemies(s, true);
         effects(s, true);
-        wrap(1100, 1696, W, 58, scroll(s) * 1.27, H - 58);
+        if (s.level === 1 || arrived(s)) wrap(1100, 1696, W, 58, scroll(s) * 1.27, H - 58);
         ctx.restore();
         hud(s);
       }
@@ -1718,7 +1954,6 @@
     const playingStatus = () => {
       let objective = run.banner;
       if (run.phase === 'street') objective = run.carrying ? 'Отнеси подарок папе' : run.route.hint;
-      if (run.phase === 'ride') objective = 'Защити фургон!';
       if (brief.textContent !== objective) {
         brief.textContent = objective;
         pad.hidden = run.phase === 'boarding' || arrived(run);
@@ -1815,7 +2050,7 @@
       if (mode === 'won') level++;
       run = mode === 'lost' ? retry(run) : createRun(level, carry);
       change('playing');
-      api.announce(run.phase === 'street' ? `В булочную! ${run.route.hint}` : run.banner);
+      api.announce(run.phase === 'street' ? `${run.route.title}. ${run.route.hint}` : run.banner);
     };
     const togglePause = () => {
       if (mode === 'playing') change('paused');
