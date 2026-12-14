@@ -3,7 +3,7 @@
   'use strict';
   const W = 768, H = 480, SCALE = 3;
   const STREET = 396, ROOF = 282, BLOCK = 1220, SHOP = 3690, END = SHOP + W;
-  const RIDE = 840;
+  const RIDE = 840, ROAD_SPEED = SHOP / RIDE;
   const truckRoofs = [{ x: 161, y: ROOF + 10, w: 78 }, { x: 239, y: ROOF, w: 253 }];
   const KICK_COOLDOWN = 61, KICK_FRAME = 5;
   const SPIT_WINDUP = 42, SPIT_RELEASE = 68;
@@ -131,11 +131,10 @@
     }
     const scale = z.kind === 'brute' ? 1.4 : 1;
     fx(s, 'blood', z.x, y, 21, dir, scale * 1.35);
-    const floor = s.phase === 'ride' ? ROOF : STREET;
-    chip(s, 7, z.x, floor, 0, 0, floor, 1800);
+    chip(s, 7, z.x, STREET, 0, 0, STREET, 1800);
     for (let i = 0; i < 11; i++) {
       const part = Math.min(i, 6);
-      chip(s, part, z.x, y, (random(s) - .42) * 12 + dir * 2, -2 - random(s) * 10, floor + random(s) * 12, 1350, z.sprite);
+      chip(s, part, z.x, y, (random(s) - .42) * 12 + dir * 2, -2 - random(s) * 10, STREET + random(s) * 12, 1350, z.sprite);
     }
     if (z.ice) burst(s, z.x, y, 9, 10);
     if (s.phase !== 'street') return;
@@ -206,7 +205,7 @@
       const a = p.angle + offset;
       s.shots.push({ x: p.x, y: p.y - 44, vx: Math.cos(a) * kit.speed, vy: Math.sin(a) * kit.speed, gear, age: 0 });
     }
-    chip(s, 8, p.x + 10 * p.dir, p.y - 48, -p.dir * (2 + random(s) * 3), -4, p.y, 36);
+    chip(s, 8, p.x + 10 * p.dir, p.y - 48, -p.dir * (2 + random(s) * 3), -4, p.grounded && s.phase !== 'ride' ? p.y : STREET, 36);
     s.events.push(gear === 4 ? 'launch' : gear === 1 ? 'zap' : 'shot');
   };
 
@@ -803,21 +802,24 @@
     if (s.bannerTime) s.bannerTime--;
     if (s.comboTime) s.comboTime--;
     s.effects = s.effects.filter(e => ++e.age < e.life);
+    const ride = s.phase === 'ride';
     s.debris = s.debris.filter(c => {
-      if (c.vx || c.vy) {
-        c.x += c.vx;
+      c.x += c.vx + (ride ? ROAD_SPEED : 0);
+      // Fragments can slide off the truck after they have stopped bouncing.
+      const roof = ride && truckRoofs.find(r => c.y <= r.y && c.x >= r.x && c.x <= r.x + r.w);
+      const floor = roof ? roof.y : c.floor;
+      if (c.vx || c.vy || c.y < floor) {
         c.y += c.vy;
         c.vy += .54;
         c.angle += c.spin;
-        if (c.y >= c.floor && c.vy > 0) {
-          c.y = c.floor;
+        if (c.y >= floor && c.vy > 0) {
+          c.y = floor;
           c.vy = c.bounced ? 0 : -c.vy * .26;
           c.vx = c.bounced ? 0 : c.vx * .5;
           c.bounced = true;
         }
       }
-      if (s.phase === 'ride' && (c.x < 260 || c.x > 513 || c.bounced)) c.x += 7;
-      return --c.life > 0 && c.x >= -40 && c.x <= END + 64;
+      return --c.life > 0 && c.x >= -40 && c.x <= (ride ? W : END) + 64;
     });
   };
   const tick = (s, input) => {
@@ -961,7 +963,7 @@
         box(x, y, depth, depth === 3 ? 3 : 1, sparks ? '#ff8b38b8' : '#c9e6ff99');
       }
     };
-    const scroll = s => driving(s) ? SHOP * (1 - s.phaseTime / RIDE) : s.camera;
+    const scroll = s => driving(s) ? SHOP - s.phaseTime * ROAD_SPEED : s.camera;
     const backdrop = s => {
       const id = s.level - 1;
       const road = scroll(s);

@@ -313,6 +313,23 @@ describe('Поход за хлебом: arcade', () => {
     assert.deepEqual(run.effects.filter(e => e.name === 'blast').map(e => e.y), [roof, road]);
   });
 
+  it('drops remains to the road behind the truck and scrolls them out of view', () => {
+    const run = game.createRun();
+    const road = run.hero.y;
+    until(run, () => run.phase === 'ride', playRoute);
+    const onRoof = c => c.part < 7 && !c.vx && !c.vy && c.x > 240 && c.x < 490 && c.y < road;
+    until(run, () => run.debris.some(onRoof), playRoute, 800);
+    const piece = run.debris.find(onRoof);
+    until(run, () => piece.x > 520 && !piece.vy, playRoute, 120);
+    assert.ok(piece.y >= road);
+    assert.ok(run.debris.every(c => c.part !== 7 || c.y >= road));
+    const x = piece.x;
+    frames(run, 4);
+    assert.ok(piece.x > x);
+    until(run, () => !run.debris.includes(piece), playRoute, 90);
+    assert.equal(run.phase, 'ride');
+  });
+
   for (const [level, boss, first] of [[1, 'СНЕЖНЫЙ БАРОН', 'ram'], [2, 'ТОКАРЬ', 'wave'], [3, 'ХЛЕБОЕД', 'rain']]) {
     it(`completes route ${level} with three objectives, a combo and the bread delivery`, () => {
       const run = game.createRun(level, 1000);
