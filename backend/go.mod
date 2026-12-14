@@ -6,7 +6,7 @@ require (
 	cloud.google.com/go/cloudsqlconn v1.27.2
 	github.com/jackc/pgx/v5 v5.13.0
 	golang.org/x/text v0.45.0
-	google.golang.org/genai v1.81.0
+	google.golang.org/genai v1.82.0
 )
 
 require (
