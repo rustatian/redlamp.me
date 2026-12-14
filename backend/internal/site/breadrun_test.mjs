@@ -301,23 +301,24 @@ describe('Поход за хлебом: arcade', () => {
     assert.equal(retry.stars, 3);
   });
 
-  it('distinguishes the truck roof from the road behind it', () => {
+  it('distinguishes the cargo roof, cab, and road behind the truck', () => {
     const run = game.createRun();
     const road = run.hero.y;
     until(run, () => run.phase === 'ride', playRoute);
     const roof = run.hero.y;
-    for (const x of [run.hero.x, 620]) {
+    for (const x of [run.hero.x, run.dad.x, 620]) {
       run.shots.push({ x, y: roof - 5, vx: 0, vy: 14, age: 5, gear: 4 });
     }
     frames(run, 10);
-    assert.deepEqual(run.effects.filter(e => e.name === 'blast').map(e => e.y), [roof, road]);
+    assert.deepEqual(run.effects.filter(e => e.name === 'blast').map(e => e.y), [roof, roof + 10, road]);
   });
 
   it('drops remains to the road behind the truck and scrolls them out of view', () => {
     const run = game.createRun();
     const road = run.hero.y;
     until(run, () => run.phase === 'ride', playRoute);
-    const onRoof = c => c.part < 7 && !c.vx && !c.vy && c.x > 240 && c.x < 490 && c.y < road;
+    const roof = run.hero.y;
+    const onRoof = c => c.part < 7 && !c.vx && !c.vy && c.x > 240 && c.x < 490 && c.y === roof;
     until(run, () => run.debris.some(onRoof), playRoute, 800);
     const piece = run.debris.find(onRoof);
     until(run, () => piece.x > 520 && !piece.vy, playRoute, 120);
