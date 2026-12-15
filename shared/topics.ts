@@ -24,6 +24,7 @@ const aliases: Record<string, string[]> = {
 	'Bucket Sort': [],
 	'Ordered Set': ['Упорядоченное множество'],
 	'Range Minimum/Maximum Query': ['Минимум и максимум на отрезке'],
+	'Segment Tree': ['Дерево отрезков'],
 	'Graph Theory': ['Graph', 'Graphs', 'Граф', 'Графы'],
 	Permutations: ['Перестановки'],
 	Combinations: ['Сочетания'],

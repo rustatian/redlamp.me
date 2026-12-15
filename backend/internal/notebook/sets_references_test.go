@@ -191,6 +191,32 @@ func TestDPAndTreeKnapsackConstraints(t *testing.T) {
 	}
 }
 
+func TestRangeQueriesProblemConstraints(t *testing.T) {
+	tests := []struct{ name, slug, input string }{
+		{"mismatched basket length", "fruits-into-baskets-iii", "[[1,2],[1]]"},
+		{"zero basket capacity", "fruits-into-baskets-iii", "[[1],[0]]"},
+		{"too short peaks array", "peaks-in-array", "[[1,2],[[1,0,1]]]"},
+		{"reversed peaks query range", "peaks-in-array", "[[1,2,3],[[1,2,1]]]"},
+		{"out of range smaller value", "count-of-smaller-numbers-after-self", "[[10001]]"},
+		{"uppercase letter in cf-1234-d", "cf-1234-d", "Abc\n1\n2 1 3\n"},
+		{"no type 2 query in cf-1234-d", "cf-1234-d", "abc\n1\n1 1 b\n"},
+		{"exponent above 17 in cf-339-d", "cf-339-d", "18 1\n0\n1 0\n"},
+		{"zero k in lis ii", "longest-increasing-subsequence-ii", "[[1,2],0]"},
+		{"zero value in create sorted", "create-sorted-array-through-instructions", "[[0,1]]"},
+		{"non-bracket char in cf-380-c", "cf-380-c", "(a)\n1\n1 3\n"},
+		{"non-binary nums1 in handle query", "handling-sum-queries-after-update", "[[2],[1],[[3,0,0]]]"},
+		{"nonzero third arg on type 2", "handling-sum-queries-after-update", "[[1],[1],[[2,1,1]]]"},
+		{"dead winner in cf-356-a", "cf-356-a", "3 2\n1 2 1\n1 3 2\n"},
+		{"single knight fight in cf-356-a", "cf-356-a", "2 1\n1 1 1\n"},
+		{"out of bounds index in cf-52-c", "cf-52-c", "2\n1 2\n1\n0 2\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			equalJSON(t, expectedOf(content.References[tt.slug], tt.input), map[string]any{"error": "constraints"})
+		})
+	}
+}
+
 // Each output letter can use either case: https://codeforces.com/problemset/problem/1097/B
 func TestSetReferencesCodeforces1097BJudges(t *testing.T) {
 	tests := []struct {

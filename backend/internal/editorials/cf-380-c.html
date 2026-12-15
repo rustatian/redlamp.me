@@ -1,0 +1,65 @@
+<h3>Почему проход по отрезку строки слишком медленный</h3>
+<p>На одном отрезке \(s[l..r]\) найти наибольшую правильную скобочную Subsequence легко за один проход: копим счётчик открытых <code>'('</code> и на каждой <code>')'</code> при наличии открытой <code>'('</code> составляем пару (итоговая длина равна \(2 \cdot \text{pairs}\)). Но при \(|s| = 10^6\) и \(m = 10^5\) такой проход делает до \(10^{11}\) шагов.</p>
+<h3>Некоммутативное слияние троек (m, o, c) в итеративном Segment Tree</h3>
+<p>Пусть каждый узел Segment Tree хранит три числа для своего отрезка: <code>mat</code> - число уже сложенных пар, <code>opn</code> - число непарных открывающих <code>'('</code>, <code>cls</code> - число непарных закрывающих <code>')'</code>. Лист <code>'('</code> равен \((0, 1, 0)\), лист <code>')'</code> равен \((0, 0, 1)\).</p>
+<p>Когда соединяем левый отрезок \(L\) и правый отрезок \(R\), все непарные <code>'('</code> из \(L\) стоят <em>левее</em> непарных <code>')'</code> из \(R\), поэтому они образуют ровно \(t = \min(L.\text{opn},\ R.\text{cls})\) новых пар! Например, на префиксе примера 1 <code>s[1..8] = "())(())("</code> левая половина <code>"())("</code> даёт тройку \((1, 1, 1)\) и правая <code>"())("</code> даёт \((1, 1, 1)\); между ними образуется \(t = \min(1, 1) = 1\) новая пара, поэтому объединение равно \((3, 1, 1)\) (длина \(2 \cdot 3 = 6\)). Оставшиеся скобки складываются:</p>
+\[\text{mat} = L.\text{mat} + R.\text{mat} + t,\quad \text{opn} = L.\text{opn} + R.\text{opn} - t,\quad \text{cls} = L.\text{cls} + R.\text{cls} - t.\]
+<p>Так как порядок \(L\) и \(R\) важен (\(L + R \ne R + L\)), в итеративном запросе держим раздельные аккумуляторы: левый <code>(lm, lo, lcl)</code> присоединяет узлы <code>lc</code> справа, а правый <code>(rm, ro, rcl)</code> присоединяет узлы <code>rc</code> слева. В конце соединяем левый и правый аккумуляторы: <code>2 * (lm + rm + min(lo, rcl))</code>. Для скорости в Python храним три плоских списка целых чисел <code>mat</code>, <code>opn</code>, <code>cls</code> вместо кортежей.</p>
+<figure data-figure="ed-cf380c-seg"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = sys.stdin.read().split()
+    s = data[0]
+    n = len(s)
+    m = int(data[1])
+
+    size = 1
+    while size &lt; n:
+        size &lt;&lt;= 1
+    mat = [0] * (2 * size)
+    opn = [0] * (2 * size)
+    cls = [0] * (2 * size)
+    for i, ch in enumerate(s):
+        if ch == "(":
+            opn[size + i] = 1
+        else:
+            cls[size + i] = 1
+    for i in range(size - 1, 0, -1):
+        li, ri = 2 * i, 2 * i + 1
+        t = opn[li] if opn[li] &lt; cls[ri] else cls[ri]
+        mat[i] = mat[li] + mat[ri] + t
+        opn[i] = opn[li] + opn[ri] - t
+        cls[i] = cls[li] + cls[ri] - t
+
+    pos = 2
+    out = []
+    for _ in range(m):
+        lc = int(data[pos]) - 1 + size
+        rc = int(data[pos + 1]) + size
+        pos += 2
+        lm = lo = lcl = 0
+        rm = ro = rcl = 0
+        while lc &lt; rc:
+            if lc &amp; 1:
+                t = lo if lo &lt; cls[lc] else cls[lc]
+                lm = lm + mat[lc] + t
+                lo = lo + opn[lc] - t
+                lcl = lcl + cls[lc] - t
+                lc += 1
+            if rc &amp; 1:
+                rc -= 1
+                t = opn[rc] if opn[rc] &lt; rcl else rcl
+                rm = mat[rc] + rm + t
+                ro = opn[rc] + ro - t
+                rcl = cls[rc] + rcl - t
+            lc &gt;&gt;= 1
+            rc &gt;&gt;= 1
+        t = lo if lo &lt; rcl else rcl
+        out.append(str(2 * (lm + rm + t)))
+    sys.stdout.write("\n".join(out) + "\n")
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n + m log n) - сборка за O(n) и O(log n) на каждый запрос. <strong>Дополнительная память:</strong> O(n) для трёх плоских списков <code>mat</code>, <code>opn</code>, <code>cls</code>.</p>

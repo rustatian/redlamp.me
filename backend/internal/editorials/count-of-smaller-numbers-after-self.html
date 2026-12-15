@@ -1,0 +1,30 @@
+<h3>Почему двойной цикл не успевает</h3>
+<p>Простая проверка всех пар \((i, j)\) с \(i &lt; j\) и \(\text{nums}[j] &lt; \text{nums}[i]\) делает \(n(n - 1) / 2\) сравнений. При \(n = 10^5\) это \(5 \cdot 10^9\) шагов - решение не уложится во время.</p>
+<h3>Идём справа налево и делим диапазон значений на блоки</h3>
+<p>Посмотрим на ограничения: все числа лежат в небольшом диапазоне \([-10^4..10^4]\). Если прибавить к каждому числу сдвиг <code>shift = 10000</code>, то все значения попадут в отрезок \(0..20\,000\) (всего \(V = 20\,001\) возможных значений).</p>
+<p>Будем идти по <code>nums</code> <strong>справа налево</strong>, поддерживая список частот <code>cnt[v]</code> - сколько раз значение \(v\) уже встретилось справа от текущей позиции. Тогда для текущего числа <code>v = nums[i] + shift</code> ответ равен сумме <code>cnt[0 .. v - 1]</code> (строго меньших значений!), после чего мы увеличиваем <code>cnt[v] += 1</code>. Например, для <code>[5, 2, 6, 1]</code> справа налево: у \(1\) меньше \(0\), у \(6\) меньше \(1\) (число \(1\)), у \(2\) меньше \(1\) (число \(1\)), у \(5\) меньше \(2\) (числа \(1\) и \(2\)) - итог <code>[2, 1, 1, 0]</code>.</p>
+<p>Чтобы считать сумму префикса <code>cnt[0 .. v - 1]</code> быстро, разобьём <code>cnt</code> длины \(V = 20\,001\) на блоки длины \(B = 142 \approx \sqrt{V}\) и храним сумму каждого блока <code>b_sum</code>: запрос суммы складывает целые блоки до <code>v // B</code> и хвост внутри блока <code>v // B</code> за O(√V), а вставка элемента меняет <code>cnt[v]</code> и <code>b_sum[v // B]</code> за O(1).</p>
+<figure data-figure="ed-smaller-sqrt"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def countSmaller(self, nums: list[int]) -&gt; list[int]:
+        shift = 10_000
+        size = 20_001
+        b = 142
+        cnt = [0] * size
+        b_sum = [0] * ((size + b - 1) // b)
+        ans = [0] * len(nums)
+
+        for i in range(len(nums) - 1, -1, -1):
+            v = nums[i] + shift
+            blk = v // b
+            total = 0
+            for j in range(blk):
+                total += b_sum[j]
+            start = blk * b
+            for j in range(start, v):
+                total += cnt[j]
+            ans[i] = total
+            cnt[v] += 1
+            b_sum[blk] += 1
+        return ans</code></pre>
+<p><strong>Время:</strong> O(n √V), где \(V = 20\,001\) и \(\sqrt{V} \approx 142\). <strong>Дополнительная память:</strong> O(V) для списка частот <code>cnt</code> и сумм блоков <code>b_sum</code>.</p>

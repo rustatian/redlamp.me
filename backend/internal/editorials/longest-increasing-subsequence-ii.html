@@ -1,0 +1,42 @@
+<h3>От квадратичного Dynamic Programming к запросу максимума на отрезке</h3>
+<p>Пусть \(\text{dp}[x]\) - наибольшая длина подходящей возрастающей Subsequence, оканчивающейся числом \(x\). Если просматривать <code>nums</code> слева направо, то перед числом \(x\) может стоять любое ранее встретившееся число \(y\) из отрезка \([\max(1, x - k)..x - 1]\):</p>
+\[\text{dp}[x] = \max\Big(\text{dp}[x],\ 1 + \max_{\max(1, x - k) \le y \le x - 1} \text{dp}[y]\Big).\]
+<p>Проверим на примере 1 (<code>nums = [4, 2, 1, 4, 3, 4, 5, 8, 15], k = 3</code>): когда приходит \(x = 5\), смотрим максимум \(\text{dp}\) на \([2..4]\) (там уже есть \(1 \to 3 \to 4\) длины \(3\)) и получаем \(\text{dp}[5] = 4\); для \(8\) смотрим \([5..7]\) и получаем \(\text{dp}[8] = 5\). Но искать максимум циклом по \(k\) значениям или по всем предыдущим элементам занимает O(n · k) или O(n²) - при \(n = k = 10^5\) это \(10^{10}\) шагов.</p>
+<h3>Ускоряем переход итеративным Segment Tree максимума</h3>
+<p>Все значения лежат в небольшом диапазоне \(1..M\) (\(M = \max(\text{nums}) \le 10^5\)). Построим итеративное Segment Tree максимума по значениям \(1..M\) (листья \(0..size - 1\), где \(0\) и листья выше \(M\) не используются): для каждого числа <code>x</code> делаем один запрос максимума на полуинтервале <code>[max(1, x - k), x)</code> за O(log M) и точечное обновление <code>dp[x] = max(dp[x], best + 1)</code> за O(log M). В конце ответ равен общему максимуму в корне <code>tree[1]</code>.</p>
+<figure data-figure="ed-lis2-seg"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def lengthOfLIS(self, nums: list[int], k: int) -&gt; int:
+        max_v = max(nums)
+        size = 1
+        while size &lt;= max_v:
+            size &lt;&lt;= 1
+        tree = [0] * (2 * size)
+
+        for x in nums:
+            lo = x - k if x - k &gt; 1 else 1
+            best = 0
+            lc, rc = lo + size, x + size
+            while lc &lt; rc:
+                if lc &amp; 1:
+                    if tree[lc] &gt; best:
+                        best = tree[lc]
+                    lc += 1
+                if rc &amp; 1:
+                    rc -= 1
+                    if tree[rc] &gt; best:
+                        best = tree[rc]
+                lc &gt;&gt;= 1
+                rc &gt;&gt;= 1
+            cand = best + 1
+            pos = x + size
+            if cand &gt; tree[pos]:
+                tree[pos] = cand
+                pos &gt;&gt;= 1
+                while pos &gt; 0:
+                    left_v = tree[2 * pos]
+                    right_v = tree[2 * pos + 1]
+                    tree[pos] = left_v if left_v &gt; right_v else right_v
+                    pos &gt;&gt;= 1
+        return tree[1]</code></pre>
+<p><strong>Время:</strong> O(n log M), где \(M = \max(\text{nums}) \le 10^5\). <strong>Дополнительная память:</strong> O(M) для списка <code>tree</code>.</p>

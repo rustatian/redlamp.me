@@ -40107,5 +40107,1713 @@
 				]
 			}
 		]
+	},
+	{
+		"slug": "range-queries",
+		"title": "Square Root Decomposition и Segment Tree",
+		"group": "Запросы на отрезках",
+		"summary": "Что делать, когда элементы меняются прямо между запросами на отрезке? Начнём с разбиения на блоки (Square Root Decomposition), ускорим до O(log n) в итеративном Segment Tree и освоим Lazy Propagation для массовых обновлений.",
+		"topics": [
+			"Array",
+			"Segment Tree",
+			"Data Structures",
+			"Range Minimum/Maximum Query"
+		],
+		"chapters": [
+			{
+				"title": "Square Root Decomposition: блоки длины √n",
+				"summary": "Разобьём список на блоки длины √n, чтобы обрабатывать и точечные изменения, и запросы на отрезках (сумму, максимум, 26-битную маску и отложенную добавку на блок) за O(√n).",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "complexity",
+						"chapter": 2
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 1
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 2
+					},
+					{
+						"set": "prefix-sums",
+						"chapter": 1
+					},
+					{
+						"set": "prefix-sums",
+						"chapter": 3
+					}
+				],
+				"lesson": "<p class=\"lead\">В главе 1 лекции «Prefix Sum и Difference Array» мы отвечали на запрос суммы отрезка \\([l..r]\\) за O(1), а в главе 3 лекции «Prefix Sum и Difference Array» умели прибавлять число на отрезке через Difference Array за O(1), но только пока запросы и изменения не перемешаны. Как только элементы начинают меняться прямо между запросами, Prefix Sum ломается: одно изменение заставляет пересчитать до \\(n\\) префиксных сумм. Разберём самый простой способ ускорить оба действия сразу - <strong>Square Root Decomposition</strong> (разбиение на блоки длины \\(\\sqrt{n}\\)).</p>\n\n<h2 id=\"s1\">1. Почему Prefix Sum и прямой цикл не справляются</h2>\n<p>Представьте список из \\(n = 100\\,000\\) чисел и \\(q = 100\\,000\\) перемешанных запросов двух видов: изменить один элемент <code>a[i] = val</code> и найти сумму (или минимум) на отрезке \\([l..r]\\).</p>\n<ul>\n<li><strong>Прямой цикл по \\([l..r]\\):</strong> изменение работает за O(1), но каждый запрос суммы просматривает до \\(n\\) элементов. За \\(q\\) запросов выходит \\(n \\cdot q = 10^{10}\\) шагов - слишком медленно.</li>\n<li><strong>Prefix Sum:</strong> запрос суммы работает за O(1), зато после изменения <code>a[0]</code> нужно пересчитать все \\(n\\) префиксных сумм. Снова до \\(n \\cdot q = 10^{10}\\) шагов.</li>\n</ul>\n<p>Нужен компромисс: пусть ни один из двух запросов не работает за O(1), но оба укладываются в пару сотен шагов.</p>\n\n<h2 id=\"s2\">2. Идея блоков и почему длина блока равна √n</h2>\n<p>Возьмём небольшой список из \\(n = 9\\) чисел: <code>a = [2, 5, 1, 4, 3, 7, 6, 2, 8]</code>. Разобьём его на \\(3\\) блока длины \\(B = 3\\) и заранее запишем сумму каждого блока: <code>blocks = [8, 14, 16]</code>.</p>\n<figure data-figure=\"rq1-blocks\"></figure>\n<p>Посмотрим, как работают обе операции на этом примере:</p>\n<ol>\n<li><strong>Запрос суммы на \\([1..7]\\):</strong> индекс \\(1\\) лежит в блоке \\(0\\) (не с начала блока), индекс \\(7\\) - в блоке \\(2\\) (не до конца блока), а блок \\(1\\) целиком внутри отрезка. Берём левый хвост \\(a[1] + a[2] = 5 + 1 = 6\\), целый блок <code>blocks[1] = 14</code> и правый хвост \\(a[6] + a[7] = 6 + 2 = 8\\). Сумма: \\(6 + 14 + 8 = 28\\).</li>\n<li><strong>Точечное обновление <code>a[4] = 10</code> (было \\(3\\)):</strong> элемент \\(4\\) лежит в блоке \\(4 // 3 = 1\\). Для суммы достаточно сделать <code>blocks[1] += 10 - 3</code> за O(1). Если блок хранит не сумму, а максимум или битовую маску, пересчитываем максимум только внутри этого одного блока длины \\(B\\) за O(B).</li>\n</ol>\n<p><strong>Почему выбирают именно \\(B \\approx \\sqrt{n}\\)?</strong> Каждый запрос смотрит не больше \\(B - 1\\) элементов в левом хвосте, не больше \\(n / B\\) целых блоков и не больше \\(B - 1\\) элементов в правом хвосте - итого порядка \\(B + n / B\\) шагов. Чтобы ни хвосты (\\(B\\)), ни число целых блоков (\\(n / B\\)) не росли слишком сильно, уравняем их: \\(B = n / B \\implies B^2 = n \\implies B = \\sqrt{n}\\). Проверим на \\(n = 100\\,000\\) три размера блока:</p>\n<ul>\n<li>если \\(B = 10\\), целых блоков \\(10\\,000\\) (слишком много блоков);</li>\n<li>если \\(B = 10\\,000\\), хвосты достигают \\(20\\,000\\) элементов (слишком длинные хвосты);</li>\n<li>если \\(B = \\lfloor\\sqrt{n}\\rfloor = 316\\), то и хвосты (до \\(316\\) шагов), и целые блоки (до \\(317\\) штук) сбалансированы: всего меньше \\(1000\\) шагов на запрос!</li>\n</ul>\n<div class=\"rule\"><strong>Правило выбора блока.</strong> В <strong>Square Root Decomposition</strong> берут длину блока \\(B = \\max(1, \\text{isqrt}(n))\\). Тогда блоков около \\(\\lceil n / B \\rceil \\approx \\sqrt{n}\\), а запрос отрезка и пересчёт одного блока работают за O(√n).</div>\n<p><strong>Важный крайний случай:</strong> если \\(l\\) и \\(r\\) лежат в одном и том же блоке (\\(l // B == r // B\\)), нельзя складывать отдельно «левый хвост до конца блока» и «правый хвост от начала блока» - просто пройдите цикл <code>for i in range(l, r + 1)</code>.</p>\n<pre><code class=\"language-python\">from math import isqrt\n\na = [2, 5, 1, 4, 3, 7, 6, 2, 8]\nn = len(a)\nb = max(1, isqrt(n))\nblocks = [0] * ((n + b - 1) // b)\nfor i, x in enumerate(a):\n    blocks[i // b] += x\n\ndef query_sum(l, r):\n    bl, br = l // b, r // b\n    if bl == br:\n        return sum(a[l : r + 1])\n    ans = sum(a[l : (bl + 1) * b])\n    for blk in range(bl + 1, br):\n        ans += blocks[blk]\n    ans += sum(a[br * b : r + 1])\n    return ans\n\ndef update(i, val):\n    blocks[i // b] += val - a[i]\n    a[i] = val\n\nprint(query_sum(1, 7), end=\" \")\nupdate(4, 10)\nprint(query_sum(1, 7), query_sum(3, 5))</code></pre>\n\n<h2 id=\"s3\">3. Не только суммы: максимумы блоков и частоты значений</h2>\n<p>В блоках можно хранить не только сумму, а любую характеристику отрезка:</p>\n<ul>\n<li><strong>Максимум блока (<code>Fruits Into Baskets III</code>):</strong> нужно для каждого фрукта найти самую левую свободную корзину с вместимостью \\(\\ge f\\) и обнулить её. Просматриваем блоки слева направо: если <code>b_max[blk] &lt; f</code>, пропускаем сразу \\(B\\) корзин одним сравнением! Как только нашли первый подходящий блок, ищем первую корзину внутри него, ставим \\(0\\) и пересчитываем <code>b_max[blk]</code> за O(B).</li>\n<li><strong>26-битная маска букв (<code>Distinct Characters Queries</code>):</strong> каждой строчной букве <code>'a'..'z'</code> соответствует бит <code>1 &lt;&lt; (ord(c) - ord('a'))</code>. Маска блока - это побитовое ИЛИ (<code>|</code>) масок его символов. На запросе объединяем маски хвостов и целых блоков через <code>|</code>, а число разных букв даёт <code>mask.bit_count()</code>.</li>\n<li><strong>Блоки по значениям, а не по индексам (<code>Count of Smaller Numbers After Self</code>):</strong> когда значения лежат в узком диапазоне \\([-10^4..10^4]\\), сдвигаем их на \\(+10\\,000\\) в диапазон \\(0..20\\,000\\) и заводим список частот <code>cnt</code> с блоками суммы длины \\(B = 142\\). Идём по <code>nums</code> справа налево: число меньших элементов равно сумме <code>cnt[0 .. v - 1]</code> за O(√V), после чего увеличиваем <code>cnt[v]</code> и его блок за O(1).</li>\n</ul>\n<pre><code class=\"language-python\">from math import isqrt\n\nfruits = [4, 2, 5]\nbaskets = [3, 5, 4]\nn = len(baskets)\nb = max(1, isqrt(n))\nb_max = [max(baskets[i : i + b]) for i in range(0, n, b)]\n\nunplaced = 0\nfor f in fruits:\n    placed = False\n    for blk, mx in enumerate(b_max):\n        if mx &lt; f:\n            continue\n        start = blk * b\n        end = min(n, start + b)\n        for j in range(start, end):\n            if baskets[j] &gt;= f:\n                baskets[j] = 0\n                b_max[blk] = max(baskets[start:end])\n                placed = True\n                break\n        if placed:\n            break\n    if not placed:\n        unplaced += 1\nprint(unplaced, baskets)</code></pre>\n\n<h2 id=\"s4\">4. Отложенная добавка на целый блок (мост к Lazy Propagation)</h2>\n<p>Что делать, если между запросами суммы приходят ещё и <strong>массовые обновления</strong> - например, прибавить \\(+5\\) ко всем числам на \\([1..7]\\)? Обновлять каждый элемент внутри целых блоков долго (O(n)), зато для целого блока достаточно завести второе число <code>add[blk]</code> - общую добавку ко всем его элементам!</p>\n<figure data-figure=\"rq1-range-add\"></figure>\n<ul>\n<li>В неполных крайних блоках (левый и правый хвосты) прибавляем <code>+x</code> прямо к нужным элементам <code>a[i]</code> и обновляем <code>blocks[blk] += x</code>.</li>\n<li>В каждом целом блоке <code>blk</code> длины <code>L</code> ничего не трогаем в <code>a</code>: просто пишем <code>add[blk] += x</code> и <code>blocks[blk] += L * x</code> за O(1).</li>\n<li>На запросе суммы в неполном хвосте элемент равен <code>a[i] + add[i // b]</code>, а для целого блока <code>blocks[blk]</code> уже хранит точную сумму.</li>\n</ul>\n<p>Обратите внимание на эту идею: не спускаться в элементы целого блока, а положить «записку» <code>add[blk]</code> на блок целиком. В главе 3 мы перенесём тот же самый приём на <strong>Segment Tree</strong> и получим <strong>Lazy Propagation</strong> за O(log n).</p>\n<pre><code class=\"language-python\">a = [2, 5, 1, 4, 3, 7, 6, 2, 8]\nn, b = len(a), 3\nblocks = [sum(a[i : i + b]) for i in range(0, n, b)]\nadd = [0] * len(blocks)\n\ndef range_add(l, r, x):\n    bl, br = l // b, r // b\n    if bl == br:\n        for i in range(l, r + 1):\n            a[i] += x\n            blocks[bl] += x\n        return\n    for i in range(l, (bl + 1) * b):\n        a[i] += x\n        blocks[bl] += x\n    for blk in range(bl + 1, br):\n        add[blk] += x\n        blocks[blk] += b * x\n    for i in range(br * b, r + 1):\n        a[i] += x\n        blocks[br] += x\n\ndef range_sum(l, r):\n    bl, br = l // b, r // b\n    if bl == br:\n        return sum(a[i] + add[bl] for i in range(l, r + 1))\n    ans = sum(a[i] + add[bl] for i in range(l, (bl + 1) * b))\n    for blk in range(bl + 1, br):\n        ans += blocks[blk]\n    ans += sum(a[i] + add[br] for i in range(br * b, r + 1))\n    return ans\n\nrange_add(1, 7, 5)\nprint(range_sum(1, 7), a[4] + add[1])</code></pre>\n\n<h2 id=\"s5\">5. Что нужно запомнить</h2>\n<ul>\n<li><strong>Время:</strong> построение блоков за O(n); точечное обновление суммы за O(1), пересчёт максимума или маски одного блока за O(√n); запрос отрезка и массовое прибавление за O(√n).</li>\n<li><strong>Дополнительная память:</strong> O(√n) для списков <code>blocks</code> и <code>add</code>, O(n) если хранится вспомогательный список флагов вроде <code>peak</code> в задаче <code>Peaks in Array</code>, и O(V) при разбиении по диапазону значений \\(0..V - 1\\).</li>\n<li><strong>Типичные ошибки:</strong> забыть ветку <code>bl == br</code> (когда \\(l\\) и \\(r\\) в одном блоке); забыть <code>min(n, (blk + 1) * b)</code> для последнего неполного блока; в задаче <code>Peaks in Array</code> забыть, что крайние позиции запроса \\(l\\) и \\(r\\) не могут быть пиками.</li>\n</ul>\n\n<h2 id=\"s6\">6. Как решать задачи этой главы</h2>\n<ol>\n<li>Определите, что именно хранит один блок: сумму (<code>Peaks in Array</code>, <code>Count of Smaller Numbers After Self</code>), максимум (<code>Fruits Into Baskets III</code>) или 26-битную маску (<code>Distinct Characters Queries</code>).</li>\n<li>Проверьте, по чему строятся блоки: по позициям <code>0..n - 1</code> или по диапазону значений <code>0..V - 1</code>.</li>\n<li>Выпишите отдельно два случая: обновление одного элемента (пересчёт своего блока) и запрос на \\([l..r]\\) с обязательной проверкой <code>bl == br</code>.</li>\n</ol>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/fruits-into-baskets-iii/",
+						"number": 3479,
+						"title": "Fruits Into Baskets III",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Binary Search",
+							"Segment Tree",
+							"Ordered Set"
+						],
+						"note": "Храните максимум каждого блока корзин длины B = isqrt(n). Для каждого фрукта пропустите блоки с b_max[blk] < f, найдите первую подходящую корзину внутри нужного блока, обнулите её и пересчитайте b_max[blk]. Время: O(n √n). Память: O(√n) для максимумов блоков.",
+						"statement": "<p>Даны два Array целых чисел <code>fruits</code> и <code>baskets</code> одинаковой длины <code>n</code>: <code>fruits[i]</code> - количество плодов <code>i</code>-го вида, <code>baskets[j]</code> - вместимость <code>j</code>-й корзины.</p><p>Фрукты раскладывают слева направо по порядку: каждый вид <code>fruits[i]</code> нужно положить в <strong>самую левую свободную корзину</strong> с вместимостью не меньше <code>fruits[i]</code>. Каждая корзина вмещает не больше одного вида фруктов. Если подходящей корзины нет, этот вид остаётся неразложенным.</p><p>Верните количество видов фруктов, оставшихся без корзины.</p><p>Метод класса <code>Solution</code>: <code>def numOfUnplacedFruits(self, fruits: list[int], baskets: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> fruits = [4,2,5], baskets = [3,5,4]\n<strong>Выход:</strong> 1</pre><p>4 кладём в корзину 1 (5), 2 кладём в корзину 0 (3), для 5 свободной корзины нет.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> fruits = [3,6,1], baskets = [6,4,7]\n<strong>Выход:</strong> 0</pre><p>3 → корзина 0 (6), 6 → корзина 2 (7), 1 → корзина 1 (4).</p><h3>Ограничения</h3><ul><li><code>n == fruits.length == baskets.length</code>.</li><li><code>1 ≤ n ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ fruits[i], baskets[i] ≤ 10<sup>9</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "numOfUnplacedFruits",
+							"cases": [
+								{
+									"input": "[[4,2,5],[3,5,4]]",
+									"expected": "1"
+								},
+								{
+									"input": "[[3,6,1],[6,4,7]]",
+									"expected": "0"
+								},
+								{
+									"input": "[[5],[4]]",
+									"expected": "1"
+								},
+								{
+									"input": "[[4],[4]]",
+									"expected": "0"
+								},
+								{
+									"input": "[[2,2,2],[1,2,3]]",
+									"expected": "1"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/peaks-in-array/",
+						"number": 3187,
+						"title": "Peaks in Array",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Segment Tree"
+						],
+						"note": "Храните флаги пиков peak[i] = 1 (если nums[i] > nums[i − 1] и nums[i] > nums[i + 1]) и суммы блоков b_sum длины √n. Запрос [1, l, r] суммирует peak на [l + 1 .. r − 1] (если r − l < 2, ответ 0), а обновление idx пересчитывает флаги только в idx − 1, idx и idx + 1. Время: O(n + q √n). Память: O(n).",
+						"statement": "<p>Элемент называется <strong>пиком</strong>, если он строго больше обоих своих соседей. Первый и последний элементы списка или рассматриваемого Subarray пиками быть не могут.</p><p>Дан Array целых чисел <code>nums</code> и список запросов <code>queries</code> двух типов:</p><ul><li><code>[1, l, r]</code> - вернуть количество пиков в Subarray <code>nums[l..r]</code> (крайние позиции <code>l</code> и <code>r</code> не считаются пиками);</li><li><code>[2, index, val]</code> - изменить <code>nums[index] = val</code>.</li></ul><p>Верните список ответов на все запросы первого типа в порядке их появления.</p><p>Метод класса <code>Solution</code>: <code>def countOfPeaks(self, nums: list[int], queries: list[list[int]]) -&gt; list[int]</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [3,1,4,2,5], queries = [[2,3,4],[1,0,4]]\n<strong>Выход:</strong> [0]</pre><p>После замены nums = [3, 1, 4, 4, 5]: строгого пика внутри [0..4] нет.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [4,1,4,2,1,5], queries = [[2,2,4],[1,0,2],[1,0,4]]\n<strong>Выход:</strong> [0,1]</pre><p>В [0..2] индекс 2 крайний (не пик), а в [0..4] индекс 2 является пиком (4 &gt; 1 и 4 &gt; 2).</p><h3>Ограничения</h3><ul><li><code>3 ≤ nums.length ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ nums[i] ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ queries.length ≤ 10<sup>5</sup></code>.</li><li>Для типа 1: <code>0 ≤ l ≤ r ≤ nums.length − 1</code>; для типа 2: <code>0 ≤ index ≤ nums.length − 1</code>, <code>1 ≤ val ≤ 10<sup>5</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "countOfPeaks",
+							"cases": [
+								{
+									"input": "[[3,1,4,2,5],[[2,3,4],[1,0,4]]]",
+									"expected": "[0]"
+								},
+								{
+									"input": "[[4,1,4,2,1,5],[[2,2,4],[1,0,2],[1,0,4]]]",
+									"expected": "[0,1]"
+								},
+								{
+									"input": "[[1,5,1],[[1,0,2],[2,1,1],[1,0,2]]]",
+									"expected": "[1,0]"
+								},
+								{
+									"input": "[[1,3,2,4,1],[[1,0,4],[1,1,3],[2,2,5],[1,0,4]]]",
+									"expected": "[2,0,1]"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/count-of-smaller-numbers-after-self/",
+						"number": 315,
+						"title": "Count of Smaller Numbers After Self",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Divide and Conquer",
+							"Segment Tree"
+						],
+						"note": "Сдвиньте значения из [−10⁴..10⁴] на +10000 в диапазон 0..20000 (V = 20001) и разбейте список частот cnt на блоки длины B = 142. Идите справа налево: сумма частот на [0..v − 1] считается за O(√V), а увеличение cnt[v] и его блока работает за O(1). Время: O(n √V). Память: O(V).",
+						"statement": "<p>Дан Array целых чисел <code>nums</code>. Верните новый список <code>counts</code> той же длины, где <code>counts[i]</code> равно количеству элементов справа от индекса <code>i</code>, которые <strong>строго меньше</strong> <code>nums[i]</code>.</p><p>Метод класса <code>Solution</code>: <code>def countSmaller(self, nums: list[int]) -&gt; list[int]</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [5,2,6,1]\n<strong>Выход:</strong> [2,1,1,0]</pre><p>Справа от 5 два меньших числа (2 и 1), справа от 2 одно (1), справа от 6 одно (1), справа от 1 ни одного.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [-1]\n<strong>Выход:</strong> [0]</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [-1,-1]\n<strong>Выход:</strong> [0,0]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code>.</li><li><code>−10<sup>4</sup> ≤ nums[i] ≤ 10<sup>4</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "countSmaller",
+							"cases": [
+								{
+									"input": "[[5,2,6,1]]",
+									"expected": "[2,1,1,0]"
+								},
+								{
+									"input": "[[-1]]",
+									"expected": "[0]"
+								},
+								{
+									"input": "[[-1,-1]]",
+									"expected": "[0,0]"
+								},
+								{
+									"input": "[[4,3,2,1]]",
+									"expected": "[3,2,1,0]"
+								},
+								{
+									"input": "[[1,2,3,4]]",
+									"expected": "[0,0,0,0]"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/1234/D",
+						"title": "Distinct Characters Queries",
+						"difficulty": "medium",
+						"topics": [
+							"Data Structures",
+							"String",
+							"Bit Manipulation"
+						],
+						"note": "Codeforces, рейтинг 1600. Закодируйте каждую букву битом 1 << (ord(c) − ord('a')) и храните 26-битную маску OR для каждого блока длины √n. При замене символа пересчитайте маску одного блока за O(√n), на запросе объедините маски хвостов и целых блоков через OR и верните bit_count(). Время: O((n + q) √n). Память: O(n).",
+						"statement": "<p>Дана строка <code>s</code> из строчных английских букв и <code>q</code> запросов двух типов:</p><ul><li><code>1 pos c</code> - заменить <code>pos</code>-й символ строки (нумерация с <code>1</code>) на строчную букву <code>c</code>;</li><li><code>2 l r</code> - найти количество <strong>различных</strong> букв на отрезке <code>s[l..r]</code> включительно.</li></ul><h3>Входные данные</h3><p>В первой строке записана строка <code>s</code> (<code>1 ≤ |s| ≤ 10<sup>5</sup></code>). Во второй строке дано число <code>q</code> (<code>1 ≤ q ≤ 10<sup>5</sup></code>). Далее следуют <code>q</code> строк с запросами в описанном формате. Гарантируется хотя бы один запрос второго типа.</p><h3>Выходные данные</h3><p>Для каждого запроса второго типа выведите одно целое число в отдельной строке.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>abacaba\n5\n2 1 4\n1 4 b\n1 5 b\n2 4 6\n2 1 7</pre><p><strong>Выходные данные:</strong></p><pre>3\n1\n2</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>dfcbbcfeeedbaea\n15\n1 6 e\n1 4 b\n2 6 14\n1 7 b\n1 12 c\n2 6 8\n2 1 6\n1 7 c\n1 2 f\n1 10 a\n2 7 9\n1 10 a\n1 14 b\n1 1 f\n2 1 11</pre><p><strong>Выходные данные:</strong></p><pre>5\n2\n5\n2\n6</pre><h3>Ограничения</h3><ul><li><code>1 ≤ |s|, q ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ pos ≤ |s|</code>, <code>1 ≤ l ≤ r ≤ |s|</code>.</li><li>Ограничение по времени: 2 секунды, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "abacaba\n5\n2 1 4\n1 4 b\n1 5 b\n2 4 6\n2 1 7\n",
+									"expected": "3\n1\n2\n"
+								},
+								{
+									"input": "dfcbbcfeeedbaea\n15\n1 6 e\n1 4 b\n2 6 14\n1 7 b\n1 12 c\n2 6 8\n2 1 6\n1 7 c\n1 2 f\n1 10 a\n2 7 9\n1 10 a\n1 14 b\n1 1 f\n2 1 11\n",
+									"expected": "5\n2\n5\n2\n6\n"
+								},
+								{
+									"input": "aaaa\n3\n2 1 4\n1 2 b\n2 1 4\n",
+									"expected": "1\n2\n"
+								},
+								{
+									"input": "abcde\n3\n2 2 4\n1 3 b\n2 2 4\n",
+									"expected": "3\n2\n"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "rq1-block-size",
+						"type": "short",
+						"prompt": "В списке n = 10 000 чисел. Какую длину блока B = isqrt(n) берут в Square Root Decomposition, чтобы уравнять длину хвостов и число блоков?",
+						"answer": "100",
+						"explain": "√10 000 = 100. Тогда и хвосты не длиннее 99 элементов, и целых блоков не больше 100.",
+						"commonMistakes": {
+							"10": "При B = 10 получится 1000 блоков - запрос будет просматривать почти 1000 блоков вместо 100.",
+							"1000": "При B = 1000 хвосты достигнут 999 элементов каждый."
+						},
+						"wrongHint": "Извлеките квадратный корень из 10 000."
+					},
+					{
+						"id": "rq1-why-sqrt",
+						"type": "choice",
+						"prompt": "Почему обычный Prefix Sum не подходит, когда точечные изменения перемешаны с запросами суммы на отрезке?",
+						"options": [
+							"Prefix Sum умеет считать только минимумы, но не суммы",
+							"После изменения a[0] приходится заново пересчитывать все n префиксных сумм, что даёт O(n · q)",
+							"В Python нельзя изменять элементы списка"
+						],
+						"answer": 1,
+						"explain": "В Prefix Sum каждый элемент pref[k] зависит от всех a[0..k − 1]. Изменение начала списка сдвигает до n ячеек.",
+						"optionExplains": [
+							"Prefix Sum как раз создан для сумм (а минимумы вычитанием префиксов вообще не найти).",
+							"",
+							"Списки в Python изменяемы за O(1), проблема именно в O(n) пересчёте префиксов."
+						]
+					},
+					{
+						"id": "rq1-same-block",
+						"type": "choice",
+						"prompt": "Что произойдёт в запросе Square Root Decomposition, если индексы l и r лежат в одном блоке (bl == br), а ветку if bl == br забыли написать?",
+						"options": [
+							"Ответ всегда получится равным нулю",
+							"Цикл по целым блокам выполнится n раз",
+							"Код сложит левый хвост до конца блока и правый хвост от начала того же блока, посчитав лишние элементы и дважды взяв [l..r]"
+						],
+						"answer": 2,
+						"explain": "При bl == br «хвост от l до конца блока» и «хвост от начала блока до r» перекрываются на отрезке [l..r] и захватывают весь блок целиком.",
+						"optionExplains": [
+							"Сумма наоборот окажется неверной, так как оба хвоста возьмут лишние элементы блока.",
+							"range(bl + 1, br) при bl == br пуст, но оба хвоста всё равно выполнятся.",
+							""
+						]
+					},
+					{
+						"id": "rq1-sum-calc",
+						"type": "short",
+						"prompt": "Дан список a = [2, 5, 1, 4, 3, 7, 6, 2, 8] с блоками длины B = 3 (blocks = [8, 14, 16]). Чему равна сумма на [1..7]?",
+						"answer": "28",
+						"explain": "Левый хвост a[1] + a[2] = 5 + 1 = 6, целый блок blocks[1] = 14, правый хвост a[6] + a[7] = 6 + 2 = 8. Итого 6 + 14 + 8 = 28.",
+						"commonMistakes": {
+							"20": "Проверьте правый хвост: в него входят оба элемента a[6] = 6 и a[7] = 2.",
+							"38": "38 - это сумма всех 9 элементов; элементы a[0] = 2 и a[8] = 8 в отрезок [1..7] не входят."
+						},
+						"wrongHint": "Сложите левый хвост (5 + 1), целый средний блок (14) и правый хвост (6 + 2)."
+					},
+					{
+						"id": "rq1-peaks-bounds",
+						"type": "choice",
+						"prompt": "В Peaks in Array запрос [1, l, r] ищет число пиков в Subarray nums[l..r]. По какому отрезку флагов peak[i] нужно брать сумму?",
+						"options": [
+							"[l + 1 .. r − 1] (и 0, если r − l < 2)",
+							"[l .. r] включительно",
+							"[l + 1 .. r]"
+						],
+						"answer": 0,
+						"explain": "По условию первый и последний элементы рассматриваемого Subarray (индексы l и r) не могут считаться пиками, даже если они были пиками во всём nums.",
+						"optionExplains": [
+							"",
+							"Тогда крайние элементы l и r ошибочно войдут в ответ, если они были пиками в исходном nums.",
+							"Правый край r также не может быть пиком внутри Subarray nums[l..r]."
+						]
+					},
+					{
+						"id": "rq1-fruits-bmax",
+						"type": "code",
+						"prompt": "В Fruits Into Baskets III нужно пропустить целый блок корзин, если в нём точно нет корзины для фрукта f. Какое условие стоит на месте ___?",
+						"language": "python",
+						"code": "for blk, mx in enumerate(b_max):\n    if mx ___ f:\n        continue",
+						"options": [
+							">=",
+							"<",
+							"=="
+						],
+						"answer": 1,
+						"explain": "Если максимум всего блока строго меньше f (mx < f), то ни одна корзина в этом блоке не вместит f, и блок можно пропустить за O(1).",
+						"optionExplains": [
+							"При mx >= f в блоке точно есть подходящая корзина - в него как раз нужно зайти.",
+							"",
+							"Корзина вместимости ровно f подходит (условие >= f), её пропускать нельзя."
+						]
+					},
+					{
+						"id": "rq1-bitmask-or",
+						"type": "choice",
+						"prompt": "В Distinct Characters Queries почему при изменении одной буквы s[pos] нельзя просто убрать её бит из маски блока операцией XOR?",
+						"options": [
+							"Операция XOR не работает с 26-битными числами",
+							"Бит старой буквы нельзя найти по её коду",
+							"В том же блоке могла остаться другая копия старой буквы, поэтому маску блока нужно пересобрать по его B символам за O(√n)"
+						],
+						"answer": 2,
+						"explain": "Побитовая маска хранит лишь факт наличия буквы в блоке, но не число её вхождений. Пересборка маски по B элементам одного блока надёжно учитывает все оставшиеся копии.",
+						"optionExplains": [
+							"В Python целые числа произвольной длины без проблем поддерживают 26-битный XOR.",
+							"Бит легко вычисляется как 1 << (ord(ch) - ord('a')), но без счётчика неясно, исчезла ли буква из блока полностью.",
+							""
+						]
+					},
+					{
+						"id": "rq1-range-add-val",
+						"type": "short",
+						"prompt": "После массового прибавления +5 на [1..7] в блоке 1 лежит элемент a[4] = 3 и отложенная добавка add[1] = 5. Чему равно настоящее значение четвёртого элемента?",
+						"answer": "8",
+						"explain": "Целый блок 1 не менял исходные ячейки a[3..5]: настоящее значение равно a[4] + add[1] = 3 + 5 = 8.",
+						"commonMistakes": {
+							"13": "Добавку add[1] = 5 нужно прибавлять ровно один раз, а не дважды.",
+							"3": "3 - это старое значение без учёта отложенной добавки add[1] = 5."
+						},
+						"wrongHint": "Сложите хранимое значение a[4] и общую добавку блока add[1]."
+					}
+				],
+				"links": [
+					{
+						"title": "Square Root Decomposition: корневые структуры",
+						"url": "https://ru.algorithmica.org/cs/range-queries/sqrt-structures/",
+						"source": "Алгоритмика"
+					},
+					{
+						"title": "Square Root Decomposition: статистики на отрезках",
+						"url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A1%D1%82%D0%B0%D1%82%D0%B8%D1%81%D1%82%D0%B8%D0%BA%D0%B8_%D0%BD%D0%B0_%D0%BE%D1%82%D1%80%D0%B5%D0%B7%D0%BA%D0%B0%D1%85._%D0%9A%D0%BE%D1%80%D0%BD%D0%B5%D0%B2%D0%B0%D1%8F_%D1%8D%D0%B2%D1%80%D0%B8%D1%81%D1%82%D0%B8%D0%BA%D0%B0",
+						"source": "Викиконспекты ИТМО"
+					},
+					{
+						"title": "Square Root Decomposition",
+						"url": "https://usaco.guide/plat/sqrt",
+						"source": "USACO Guide (англ.)"
+					},
+					{
+						"title": "Sqrt Decomposition: запросы и обновления",
+						"url": "https://cp-algorithms.com/data_structures/sqrt_decomposition.html",
+						"source": "cp-algorithms (англ.)"
+					}
+				],
+				"figures": [
+					{
+						"id": "rq1-blocks",
+						"title": "Разбиение на блоки длины B = 3: запрос и обновление",
+						"frames": [
+							{
+								"caption": "Разбиваем 9 чисел на 3 блока длины B = √9 = 3 и храним сумму каждого блока: blocks = [8, 14, 16].",
+								"rows": [
+									{
+										"label": "a",
+										"cells": [
+											2,
+											5,
+											1,
+											4,
+											3,
+											7,
+											6,
+											2,
+											8
+										]
+									},
+									{
+										"label": "blocks",
+										"cells": [
+											8,
+											14,
+											16
+										],
+										"marked": [
+											0,
+											1,
+											2
+										]
+									}
+								]
+							},
+							{
+								"caption": "Запрос суммы на [1..7]: левый хвост (5 + 1 = 6), целый блок 1 (14) и правый хвост (6 + 2 = 8). Итого 28.",
+								"rows": [
+									{
+										"label": "a",
+										"cells": [
+											2,
+											5,
+											1,
+											4,
+											3,
+											7,
+											6,
+											2,
+											8
+										],
+										"marked": [
+											1,
+											2,
+											6,
+											7
+										],
+										"window": [
+											1,
+											7
+										]
+									},
+									{
+										"label": "blocks",
+										"cells": [
+											8,
+											14,
+											16
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "Точечное обновление a[4] = 10 (было 3): меняем ровно один элемент и blocks[1] += 7 → 21 за O(1).",
+								"rows": [
+									{
+										"label": "a",
+										"cells": [
+											2,
+											5,
+											1,
+											4,
+											10,
+											7,
+											6,
+											2,
+											8
+										],
+										"marked": [
+											4
+										],
+										"pointers": {
+											"i": 4
+										}
+									},
+									{
+										"label": "blocks",
+										"cells": [
+											8,
+											21,
+											16
+										],
+										"marked": [
+											1
+										],
+										"pointers": {
+											"blk": 1
+										}
+									}
+								]
+							},
+							{
+								"caption": "Повторный запрос суммы на [1..7]: левый хвост (6) + blocks[1] (21) + правый хвост (8) = 35.",
+								"rows": [
+									{
+										"label": "a",
+										"cells": [
+											2,
+											5,
+											1,
+											4,
+											10,
+											7,
+											6,
+											2,
+											8
+										],
+										"marked": [
+											1,
+											2,
+											6,
+											7
+										],
+										"window": [
+											1,
+											7
+										]
+									},
+									{
+										"label": "blocks",
+										"cells": [
+											8,
+											21,
+											16
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "rq1-range-add",
+						"title": "Добавление +5 на [1..7] с отложенной добавкой на блок",
+						"frames": [
+							{
+								"caption": "Исходно a = [2, 5, 1, 4, 3, 7, 6, 2, 8], blocks = [8, 14, 16], отложенные добавки add = [0, 0, 0].",
+								"rows": [
+									{
+										"label": "a",
+										"cells": [
+											2,
+											5,
+											1,
+											4,
+											3,
+											7,
+											6,
+											2,
+											8
+										]
+									},
+									{
+										"label": "blocks",
+										"cells": [
+											8,
+											14,
+											16
+										]
+									},
+									{
+										"label": "add",
+										"cells": [
+											0,
+											0,
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Прибавляем +5 на [1..7]: в хвостах [1..2] и [6..7] меняем сами элементы, а в целом блоке 1 меняем только add[1] = 5 и blocks[1] += 15.",
+								"rows": [
+									{
+										"label": "a",
+										"cells": [
+											2,
+											10,
+											6,
+											4,
+											3,
+											7,
+											11,
+											7,
+											8
+										],
+										"marked": [
+											1,
+											2,
+											6,
+											7
+										],
+										"window": [
+											1,
+											7
+										]
+									},
+									{
+										"label": "blocks",
+										"cells": [
+											18,
+											29,
+											26
+										],
+										"marked": [
+											0,
+											1,
+											2
+										]
+									},
+									{
+										"label": "add",
+										"cells": [
+											0,
+											5,
+											0
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "Значение элемента в блоке 1 равно a[i] + add[1] (например a[4] + add[1] = 3 + 5 = 8), а сумма блока уже готова: blocks[1] = 29.",
+								"rows": [
+									{
+										"label": "a",
+										"cells": [
+											2,
+											10,
+											6,
+											4,
+											3,
+											7,
+											11,
+											7,
+											8
+										],
+										"marked": [
+											4
+										],
+										"pointers": {
+											"i": 4
+										}
+									},
+									{
+										"label": "blocks",
+										"cells": [
+											18,
+											29,
+											26
+										],
+										"marked": [
+											1
+										]
+									},
+									{
+										"label": "add",
+										"cells": [
+											0,
+											5,
+											0
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				"title": "Итеративное Segment Tree: запросы и обновления за O(log n)",
+				"summary": "Построим итеративное Segment Tree в одном плоском списке по схеме 2v и 2v + 1, научимся отвечать на запросы полуинтервалов [l, r) за O(log n) и сливать некоммутативные узлы.",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "complexity",
+						"chapter": 2
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 1
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 2
+					},
+					{
+						"set": "prefix-sums",
+						"chapter": 1
+					},
+					{
+						"set": "heaps-and-queues",
+						"chapter": 2
+					},
+					{
+						"set": "dynamic-programming",
+						"chapter": 1
+					},
+					{
+						"set": "trees",
+						"chapter": 1
+					}
+				],
+				"lesson": "<p class=\"lead\">В главе 1 мы ускорили запросы с обновлениями до O(√n) с помощью Square Root Decomposition. Для \\(n = 10^5\\) это около \\(316\\) шагов на запрос - часто хватает, но при \\(n = 10^6\\) и \\(q = 10^5\\) (или когда объединение двух кусков само делает несколько операций) нужно O(log n) - около \\(20\\) шагов вместо \\(1000\\). Построим <strong>итеративное Segment Tree</strong> в одном плоском списке без рекурсии: как в главе 2 лекции «Heap (Priority Queue), Queue и Deque» мы храним Binary Tree в одном списке, но берём 1-индексацию с детьми \\(2v\\) и \\(2v + 1\\) из главы 1 лекции «Tree и Dynamic Programming» (вместо 0-индексации \\(2i + 1\\) и \\(2i + 2\\)).</p>\n\n<h2 id=\"s1\">1. Зачем идти дальше Square Root Decomposition</h2>\n<p>Сравним число шагов на один запрос при \\(n = 1\\,000\\,000\\):</p>\n<ul>\n<li><strong>Square Root Decomposition:</strong> \\(B = \\sqrt{10^6} = 1000\\), каждый запрос делает до \\(2000\\) шагов; за \\(10^5\\) запросов это \\(2 \\cdot 10^8\\) операций.</li>\n<li><strong>Segment Tree:</strong> высота Binary Tree над \\(10^6\\) листьями равна \\(\\lceil \\log_2(10^6) \\rceil = 20\\). Один запрос касается не больше \\(2 \\cdot 20 = 40\\) узлов - в \\(50\\) раз меньше!</li>\n</ul>\n<p>Идея проста: вместо одного уровня блоков длины \\(\\sqrt{n}\\) объединяем пары соседей в блоки длины \\(2\\), потом пары блоков длины \\(2\\) в блоки длины \\(4\\), потом \\(8\\), \\(16\\) и так далее до одного корня на весь список.</p>\n\n<h2 id=\"s2\">2. Плоская 1-индексация (size, 2v, 2v + 1): сборка и обновление</h2>\n<p>Подберём ближайшую степень двойки <code>size &gt;= n</code> (для \\(n = 4\\) это <code>size = 4</code>; для \\(n = 5\\) берём <code>size = 8</code>, а лишние листья заполняем нейтральным элементом: \\(0\\) для суммы, \\(-\\infty\\) для максимума, \\(+\\infty\\) для минимума). Заведём список <code>tree</code> длины <code>2 * size</code>:</p>\n<ul>\n<li>индекс \\(0\\) не используем;</li>\n<li>корень сидит в <code>tree[1]</code>;</li>\n<li>у любого внутреннего узла \\(v\\) (\\(1 \\le v &lt; \\text{size}\\)) левый ребёнок равен <code>2 * v</code>, правый ребёнок равен <code>2 * v + 1</code>, а родитель любого узла \\(u &gt; 1\\) равен <code>u // 2</code> (или <code>u &gt;&gt; 1</code>);</li>\n<li>исходные элементы \\(a[0..n - 1]\\) лежат в листьях <code>tree[size + i]</code>.</li>\n</ul>\n<figure data-figure=\"rq2-build\"></figure>\n<p>Проверим на \\(a = [2, 5, 1, 4]\\) (<code>size = 4</code>): листья <code>tree[4..7] = [2, 5, 1, 4]</code>. Идём циклом <code>for i in range(size - 1, 0, -1)</code>: сначала считаем <code>tree[3] = tree[6] + tree[7] = 1 + 4 = 5</code>, затем <code>tree[2] = tree[4] + tree[5] = 2 + 5 = 7</code>, затем <code>tree[1] = tree[2] + tree[3] = 12</code>. Сборка занимает O(n) - всего \\(\\text{size} - 1\\) сложений (меньше \\(2n\\)).</p>\n<p>Чтобы обновить элемент <code>a[2] = 6</code>, ставим <code>pos = 2 + 4 = 6</code>, записываем <code>tree[6] = 6</code> и поднимаемся по родителям <code>pos //= 2</code>: <code>pos = 3</code> (пересчитываем <code>tree[3] = 6 + 4 = 10</code>), затем <code>pos = 1</code> (<code>tree[1] = 7 + 10 = 17</code>). Изменились ровно \\(3\\) узла - число узлов на пути от листа к корню равно \\(\\log_2(\\text{size}) + 1\\)!</p>\n<div class=\"rule\"><strong>Правило итеративного обновления.</strong> Положите <code>pos = idx + size</code>, запишите новое значение в <code>tree[pos]</code>, затем в цикле <code>while pos &gt; 1</code> делите <code>pos &gt;&gt;= 1</code> и обновляйте <code>tree[pos] = combine(tree[2 * pos], tree[2 * pos + 1])</code>. Время: O(log n).</div>\n<pre><code class=\"language-python\">a = [2, 5, 1, 4]\nsize = 1\nwhile size &lt; len(a):\n    size &lt;&lt;= 1\ntree = [0] * (2 * size)\nfor i, x in enumerate(a):\n    tree[size + i] = x\nfor i in range(size - 1, 0, -1):\n    tree[i] = tree[2 * i] + tree[2 * i + 1]\nprint(tree[1:])\n\npos = 2 + size\ntree[pos] = 6\nwhile pos &gt; 1:\n    pos &gt;&gt;= 1\n    tree[pos] = tree[2 * pos] + tree[2 * pos + 1]\nprint(tree[1:])</code></pre>\n\n<h2 id=\"s3\">3. Запрос на полуинтервале [l, r) снизу вверх</h2>\n<p>Удобнее всего задавать запрос полуинтервалом \\([l, r)\\): левая граница \\(l\\) включена, правая \\(r\\) не включена (тогда отрезок \\([l..r_{\\text{incl}}]\\) записывается как \\([l, r_{\\text{incl}} + 1)\\)). Переходим в листья: <code>lc = l + size</code>, <code>rc = r + size</code>.</p>\n<figure data-figure=\"rq2-query\"></figure>\n<p>Почему работает условие проверки чётности в цикле <code>while lc &lt; rc</code>? Вспомните, что у каждого родителя \\(p\\) левый ребёнок чётный (\\(2p\\)), а правый - нечётный (\\(2p + 1\\)):</p>\n<ul>\n<li><strong>Если <code>lc</code> нечётный</strong> (правый ребёнок): его родитель покрывает и левого брата <code>lc - 1</code>, который уже <em>левее</em> нашего отрезка! Значит, подняться к родителю целиком нельзя: забираем сам узел <code>tree[lc]</code> в ответ и сдвигаем <code>lc += 1</code> вправо.</li>\n<li><strong>Если <code>rc</code> нечётный</strong> (помним, что <code>rc</code> - граница <em>за</em> отрезком): последний входящий узел на этом уровне - чётный левый ребёнок <code>rc - 1</code>, а его правый брат <code>rc</code> уже вне отрезка! Значит, сначала сдвигаем <code>rc -= 1</code> и забираем <code>tree[rc]</code> в ответ.</li>\n<li>После этого оба указателя стоят на границах пар братьев, поэтому делим <code>lc &gt;&gt;= 1</code> и <code>rc &gt;&gt;= 1</code> - переходим к родителям.</li>\n</ul>\n<p>На каждом из \\(\\log_2(\\text{size}) + 1\\) уровней мы берём не больше двух узлов, поэтому весь запрос выполняется за O(log n).</p>\n<pre><code class=\"language-python\">a = [3, 1, 4, 1, 5, 9, 2, 6]\nsize = 8\ntree = [0] * (2 * size)\nfor i, x in enumerate(a):\n    tree[size + i] = x\nfor i in range(size - 1, 0, -1):\n    tree[i] = tree[2 * i] + tree[2 * i + 1]\n\ndef range_sum(l, r):\n    ans = 0\n    lc, rc = l + size, r + size\n    while lc &lt; rc:\n        if lc &amp; 1:\n            ans += tree[lc]\n            lc += 1\n        if rc &amp; 1:\n            rc -= 1\n            ans += tree[rc]\n        lc &gt;&gt;= 1\n        rc &gt;&gt;= 1\n    return ans\n\nprint(range_sum(1, 7), sum(a[1:7]))</code></pre>\n\n<h2 id=\"s4\">4. Некоммутативные узлы: зачем нужны res_l и res_r</h2>\n<p>Для суммы или максимума порядок слагаемых не важен: \\(a + b = b + a\\). Но в задаче <code>Sereja and Brackets</code> (CF 380C) в каждом узле лежит тройка \\((m, o, c)\\): число уже готовых пар скобок \\(m\\), лишних открывающих <code>'('</code> справа \\(o\\) и лишних закрывающих <code>')'</code> слева \\(c\\). Проверим на двух маленьких кусках: пусть <code>L = \"()(\"</code> (уже \\(1\\) пара и \\(1\\) лишняя <code>'('</code>: тройка \\((1, 1, 0)\\)) и <code>R = \"))(\"</code> (\\(0\\) пар, \\(1\\) лишняя <code>'('</code> и \\(2\\) лишних <code>')'</code>: тройка \\((0, 1, 2)\\)). Если поставить \\(L\\) слева от \\(R\\) (<code>\"()())(\"</code>), то \\(1\\) открывающая <code>'('</code> из \\(L\\) схлопывается с \\(1\\) из двух закрывающих <code>')'</code> из \\(R\\): получаем \\(t = \\min(1, 2) = 1\\) новую пару и итог \\((2, 1, 1)\\). Если же переставить куски местами (<code>R + L = \"))(()(\"</code>), новые пары не возникают (\\(t = \\min(1, 0) = 0\\)), итог \\((1, 2, 2)\\).</p>\n<p>В общем случае при соединении левого куска \\(L\\) с правым куском \\(R\\) новые пары возникают только между <code>'('</code> из \\(L\\) и <code>')'</code> из \\(R\\):</p>\n\\[t = \\min(L.o,\\ R.c),\\quad (m, o, c) = (L.m + R.m + t,\\ L.o + R.o - t,\\ L.c + R.c - t).\\]\n<p>Здесь \\(L + R \\ne R + L\\)! Если складывать узлы со стороны <code>lc</code> и <code>rc</code> в одну общую переменную, куски перемешаются и пары скобок посчитаются неверно. Решение изящное: заводим два аккумулятора - <code>res_l</code> (накапливает куски слева направо: <code>res_l = merge(res_l, node[lc])</code>) и <code>res_r</code> (накапливает куски справа налево: <code>res_r = merge(node[rc], res_r)</code>). После цикла соединяем их в правильном порядке: <code>merge(res_l, res_r)</code>.</p>\n<pre><code class=\"language-python\">def merge(a, b):\n    t = min(a[1], b[2])\n    return (a[0] + b[0] + t, a[1] + b[1] - t, a[2] + b[2] - t)\n\ns = \"())(())(\"\nsize = 8\ntree = [(0, 0, 0)] * (2 * size)\nfor i, ch in enumerate(s):\n    tree[size + i] = (0, 1, 0) if ch == \"(\" else (0, 0, 1)\nfor i in range(size - 1, 0, -1):\n    tree[i] = merge(tree[2 * i], tree[2 * i + 1])\n\ndef query_len(l, r):\n    res_l = (0, 0, 0)\n    res_r = (0, 0, 0)\n    lc, rc = l + size, r + size\n    while lc &lt; rc:\n        if lc &amp; 1:\n            res_l = merge(res_l, tree[lc])\n            lc += 1\n        if rc &amp; 1:\n            rc -= 1\n            res_r = merge(tree[rc], res_r)\n        lc &gt;&gt;= 1\n        rc &gt;&gt;= 1\n    return 2 * merge(res_l, res_r)[0]\n\nprint(query_len(0, 8), query_len(1, 7))</code></pre>\n\n<h2 id=\"s5\">5. Что нужно запомнить</h2>\n<ul>\n<li><strong>Время:</strong> построение за O(n), точечное обновление за O(log n), запрос отрезка за O(log n).</li>\n<li><strong>Дополнительная память:</strong> O(n) - список <code>tree</code> длины <code>2 * size</code>, где <code>size &lt; 2n</code> (всего меньше \\(4n\\) ячеек).</li>\n<li><strong>Типичные ошибки:</strong> перепутать включённый отрезок \\([l..r]\\) с полуинтервалом \\([l, r + 1)\\); взять <code>size = n</code> вместо степени двойки (при <code>size = 2^k</code> узлы всегда упорядочены слева направо, что критично для некоммутативных операций и для Lazy Propagation); забыть про отдельные <code>res_l</code> и <code>res_r</code>, когда операция некоммутативна.</li>\n</ul>\n\n<h2 id=\"s6\">6. Как решать задачи этой главы</h2>\n<ol>\n<li>Определите, что лежит в узле Segment Tree и каков нейтральный элемент (<code>0</code> для суммы и максимума длин DP, <code>(0, 0, 0)</code> для скобок).</li>\n<li>Проверьте, нужны ли запросы отрезка вообще: в <code>Xenia and Bit Operations</code> достаточно только сборки и точечного обновления до корня <code>tree[1]</code> с чередованием <code>|</code> и <code>^</code>.</li>\n<li>В задачах на значения (<code>Longest Increasing Subsequence II</code>, <code>Create Sorted Array through Instructions</code>) стройте Segment Tree по диапазону значений \\(1..10^5\\), а не по индексам списка.</li>\n</ol>\n",
+				"tasks": [
+					{
+						"url": "https://codeforces.com/problemset/problem/339/D",
+						"title": "Xenia and Bit Operations",
+						"difficulty": "medium",
+						"topics": [
+							"Data Structures",
+							"Tree",
+							"Bit Manipulation",
+							"Segment Tree"
+						],
+						"note": "Codeforces, рейтинг 1700. Размер списка уже степень двойки 2ⁿ. Постройте итеративное Segment Tree снизу вверх, чередуя OR и XOR на каждом уровне от листьев к корню; на запросе (p, b) обновите лист и поднимитесь к корню tree[1]. Время: O(2ⁿ + m · n). Память: O(2ⁿ).",
+						"statement": "<p>У Ксении есть последовательность из <code>2<sup>n</sup></code> неотрицательных целых чисел <code>a<sub>1</sub>, a<sub>2</sub>, ..., a<sub>2<sup>n</sup></sub></code>. Она последовательно сжимает пары соседних чисел до одного числа <code>v</code>:</p><ul><li>на первом шаге каждую пару заменяет побитовым ИЛИ (<code>|</code>), получая <code>2<sup>n − 1</sup></code> чисел;</li><li>на втором шаге каждую пару заменяет побитовым исключающим ИЛИ (<code>^</code>);</li><li>далее операции <code>|</code> и <code>^</code> строго чередуются, пока не останется одно число <code>v</code>.</li></ul><p>Поступают <code>m</code> запросов вида <code>p b</code>: присвоить <code>a<sub>p</sub> = b</code> (изменение сохраняется для следующих запросов) и вывести текущее значение <code>v</code>.</p><h3>Входные данные</h3><p>В первой строке даны целые числа <code>n</code> и <code>m</code> (<code>1 ≤ n ≤ 17</code>, <code>1 ≤ m ≤ 10<sup>5</sup></code>). Во второй строке записаны <code>2<sup>n</sup></code> чисел <code>a<sub>i</sub></code> (<code>0 ≤ a<sub>i</sub> &lt; 2<sup>30</sup></code>). Далее следуют <code>m</code> строк с парами <code>p b</code> (<code>1 ≤ p ≤ 2<sup>n</sup></code>, <code>0 ≤ b &lt; 2<sup>30</sup></code>).</p><h3>Выходные данные</h3><p>Выведите <code>m</code> целых чисел - значение <code>v</code> после каждого запроса.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>2 4\n1 6 3 5\n1 4\n3 4\n1 2\n1 2</pre><p><strong>Выходные данные:</strong></p><pre>1\n3\n3\n3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 17</code>, <code>1 ≤ m ≤ 10<sup>5</sup></code>.</li><li><code>0 ≤ a<sub>i</sub>, b &lt; 2<sup>30</sup></code>.</li><li>Ограничение по времени: 2 секунды, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "2 4\n1 6 3 5\n1 4\n3 4\n1 2\n1 2\n",
+									"expected": "1\n3\n3\n3\n"
+								},
+								{
+									"input": "1 2\n1 2\n1 4\n2 1\n",
+									"expected": "6\n5\n"
+								},
+								{
+									"input": "3 2\n1 2 3 4 5 6 7 8\n1 8\n8 1\n",
+									"expected": "13\n13\n"
+								},
+								{
+									"input": "2 2\n0 0 0 0\n1 7\n3 7\n",
+									"expected": "7\n0\n"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/longest-increasing-subsequence-ii/",
+						"number": 2407,
+						"title": "Longest Increasing Subsequence II",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Dynamic Programming",
+							"Segment Tree"
+						],
+						"note": "Постройте итеративное Segment Tree максимума по значениям 1..max(nums). Для каждого x найдите максимум dp на [max(1, x − k), x) и обновите dp[x] = max(dp[x], best + 1) за O(log M). Время: O(n log M), где M = max(nums). Память: O(M).",
+						"statement": "<p>Дан Array целых чисел <code>nums</code> и целое число <code>k</code>. Найдите длину самой длинной <strong>строго возрастающей</strong> Subsequence списка <code>nums</code>, в которой разность любых двух соседних элементов не превышает <code>k</code>.</p><p>Метод класса <code>Solution</code>: <code>def lengthOfLIS(self, nums: list[int], k: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [4,2,1,4,3,4,5,8,15], k = 3\n<strong>Выход:</strong> 5</pre><p>Подходит <code>[1, 3, 4, 5, 8]</code> (разности 2, 1, 1, 3 ≤ 3).</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [7,4,5,1,8,12,4,7], k = 5\n<strong>Выход:</strong> 4</pre><p>Подходит <code>[4, 5, 8, 12]</code>.</p><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [1,5], k = 1\n<strong>Выход:</strong> 1</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ nums[i], k ≤ 10<sup>5</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "lengthOfLIS",
+							"cases": [
+								{
+									"input": "[[4,2,1,4,3,4,5,8,15],3]",
+									"expected": "5"
+								},
+								{
+									"input": "[[7,4,5,1,8,12,4,7],5]",
+									"expected": "4"
+								},
+								{
+									"input": "[[1,5],1]",
+									"expected": "1"
+								},
+								{
+									"input": "[[1,2,3,4,5],1]",
+									"expected": "5"
+								},
+								{
+									"input": "[[5,4,3,2,1],5]",
+									"expected": "1"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/create-sorted-array-through-instructions/",
+						"number": 1649,
+						"title": "Create Sorted Array through Instructions",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Divide and Conquer",
+							"Segment Tree"
+						],
+						"note": "Храните частоты уже вставленных значений в итеративном Segment Tree суммы по 1..max(instructions). Для очередного x сумма на [1, x) даёт число строго меньших, а сумма на [x + 1, max + 1) - число строго больших. Время: O(n log M). Память: O(M).",
+						"statement": "<p>Дан Array целых чисел <code>instructions</code>. Изначально есть пустой список <code>nums</code>. Вы по порядку вставляете каждый элемент <code>x = instructions[i]</code> в <code>nums</code> так, чтобы <code>nums</code> оставался отсортированным.</p><p>Стоимость вставки числа <code>x</code> равна минимуму из двух величин: количества уже находящихся в <code>nums</code> чисел, <strong>строго меньших</strong> <code>x</code>, и количества чисел, <strong>строго больших</strong> <code>x</code>.</p><p>Верните суммарную стоимость всех вставок по модулю <code>10<sup>9</sup> + 7</code>.</p><p>Метод класса <code>Solution</code>: <code>def createSortedArray(self, instructions: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> instructions = [1,5,6,2]\n<strong>Выход:</strong> 1</pre><p>Вставки 1, 5, 6 стоят 0; при вставке 2 меньше него 1 число (1), больше 2 числа (5, 6), стоимость min(1, 2) = 1.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> instructions = [1,2,3,6,5,4]\n<strong>Выход:</strong> 3</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> instructions = [1,3,3,3,2,4,2,1,2]\n<strong>Выход:</strong> 4</pre><h3>Ограничения</h3><ul><li><code>1 ≤ instructions.length ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ instructions[i] ≤ 10<sup>5</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "createSortedArray",
+							"cases": [
+								{
+									"input": "[[1,5,6,2]]",
+									"expected": "1"
+								},
+								{
+									"input": "[[1,2,3,6,5,4]]",
+									"expected": "3"
+								},
+								{
+									"input": "[[1,3,3,3,2,4,2,1,2]]",
+									"expected": "4"
+								},
+								{
+									"input": "[[5,5,5]]",
+									"expected": "0"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/380/C",
+						"title": "Sereja and Brackets",
+						"difficulty": "hard",
+						"topics": [
+							"Data Structures",
+							"Segment Tree"
+						],
+						"note": "Codeforces, рейтинг 2000. Эта задача сложнее других задач главы. В узле храните (пары m, лишние '(' o, лишние ')' c); при слиянии L и R добавляется t = min(L.o, R.c) пар. Поскольку слияние некоммутативно, в итеративном запросе ведите раздельные аккумуляторы res_l и res_r. Время: O(n + m log n). Память: O(n).",
+						"statement": "<p>Дана скобочная строка <code>s</code> длины <code>n</code> из символов <code>'('</code> и <code>')'</code> и <code>m</code> запросов вида <code>l r</code> (нумерация с <code>1</code>).</p><p>Для каждого запроса найдите <strong>длину</strong> (число символов) самой длинной правильной скобочной <strong>Subsequence</strong> в отрезке <code>s[l..r]</code>.</p><h3>Входные данные</h3><p>В первой строке записана строка <code>s</code> (<code>1 ≤ |s| ≤ 10<sup>6</sup></code>). Во второй строке дано число <code>m</code> (<code>1 ≤ m ≤ 10<sup>5</sup></code>). Далее следуют <code>m</code> строк с парами <code>l r</code> (<code>1 ≤ l ≤ r ≤ |s|</code>).</p><h3>Выходные данные</h3><p>Выведите <code>m</code> целых чисел - ответы на запросы.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>())(())(())(\n7\n1 1\n2 3\n1 2\n1 12\n8 12\n5 11\n2 10</pre><p><strong>Выходные данные:</strong></p><pre>0\n0\n2\n10\n4\n6\n6</pre><h3>Ограничения</h3><ul><li><code>1 ≤ |s| ≤ 10<sup>6</sup></code>, <code>1 ≤ m ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ l ≤ r ≤ |s|</code>.</li><li>Ограничение по времени: 1 секунда, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "())(())(())(\n7\n1 1\n2 3\n1 2\n1 12\n8 12\n5 11\n2 10\n",
+									"expected": "0\n0\n2\n10\n4\n6\n6\n"
+								},
+								{
+									"input": "(\n1\n1 1\n",
+									"expected": "0\n"
+								},
+								{
+									"input": "()()\n3\n1 4\n2 3\n1 3\n",
+									"expected": "4\n0\n2\n"
+								},
+								{
+									"input": "))((\n2\n1 4\n2 3\n",
+									"expected": "0\n0\n"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "rq2-size-pow2",
+						"type": "short",
+						"prompt": "В списке n = 5 элементов. Какую наименьшую степень двойки size берут для итеративного Segment Tree?",
+						"answer": "8",
+						"explain": "Степени двойки: 1, 2, 4, 8. Первая степень двойки, не меньшая 5, равна 8 (лишние 3 листа заполняют нейтральным элементом).",
+						"commonMistakes": {
+							"16": "16 больше необходимого: 8 уже вмещает 5 листьев.",
+							"4": "4 меньше 5 - один элемент не поместится в листья.",
+							"5": "5 не степень двойки; степень двойки гарантирует упорядоченность узлов слева направо и точные пути в Lazy Propagation."
+						},
+						"wrongHint": "Найдите наименьшее число вида 2^k, которое больше или равно 5."
+					},
+					{
+						"id": "rq2-leaf-index",
+						"type": "short",
+						"prompt": "В 1-индексированном итеративном Segment Tree с size = 8 по какому индексу списка tree лежит исходный элемент a[3] (0-индексация)?",
+						"answer": "11",
+						"explain": "Листья начинаются с индекса size = 8, поэтому элемент a[i] хранится в ячейке tree[size + i] = tree[8 + 3] = tree[11].",
+						"commonMistakes": {
+							"12": "Индексация a начинается с нуля: a[0] в 8, a[1] в 9, a[2] в 10, a[3] в 11.",
+							"3": "Индекс 3 - внутренний узел (правый ребёнок корня 1), а не лист."
+						},
+						"wrongHint": "Прибавьте индекс элемента i = 3 к смещению листьев size = 8."
+					},
+					{
+						"id": "rq2-update-loop",
+						"type": "code",
+						"prompt": "В точечном обновлении суммы после сдвига pos >>= 1 к родителю как пересчитывается узел tree[pos]?",
+						"language": "python",
+						"code": "while pos > 1:\n    pos >>= 1\n    tree[pos] = ___",
+						"options": [
+							"tree[2 * pos] + tree[2 * pos + 1]",
+							"tree[pos - 1] + tree[pos + 1]",
+							"tree[pos // 2] + tree[pos]"
+						],
+						"answer": 0,
+						"explain": "В 1-индексации дети узла pos всегда стоят в ячейках 2 * pos (левый) и 2 * pos + 1 (правый).",
+						"optionExplains": [
+							"",
+							"Соседние индексы pos - 1 и pos + 1 лежат на том же уровне Segment Tree, а не являются детьми узла pos.",
+							"pos // 2 - это родитель узла pos, а не его ребёнок."
+						]
+					},
+					{
+						"id": "rq2-lc-odd",
+						"type": "choice",
+						"prompt": "В итеративном запросе по полуинтервалу [lc, rc) зачем при нечётном lc (lc & 1) узел tree[lc] сразу добавляют в ответ и делают lc += 1?",
+						"options": [
+							"Потому что нечётные индексы всегда являются листьями",
+							"Чтобы сделать список короче",
+							"Нечётный узел lc - правый ребёнок своего родителя, чей левый ребёнок lc − 1 уже левее отрезка, поэтому брать родителя целиком нельзя"
+						],
+						"answer": 2,
+						"explain": "Чётный индекс - левый ребёнок (2p), нечётный - правый (2p + 1). Если левый край стоит на правом ребёнке, его родитель вылезает влево за границу запроса.",
+						"optionExplains": [
+							"На каждом уровне половина узлов нечётна (например, внутренний узел 3 - правый ребёнок корня 1).",
+							"Список tree вообще не меняется во время запроса.",
+							""
+						]
+					},
+					{
+						"id": "rq2-rc-halfopen",
+						"type": "choice",
+						"prompt": "Почему для правой границы полуинтервала [lc, rc) при нечётном rc сначала делают rc -= 1 и только потом берут tree[rc]?",
+						"options": [
+							"Потому что tree[rc] всегда равно нулю",
+							"Граница rc не включена в полуинтервал: при нечётном rc последний входящий узел - чётный левый ребёнок rc − 1",
+							"Так принято только для минимума, но не для суммы"
+						],
+						"answer": 1,
+						"explain": "В полуинтервале [lc, rc) сам индекс rc лежит уже за отрезком. Когда rc нечётно, узел rc − 1 чётный (левый ребёнок), а его брат rc не входит в отрезок, поэтому берём именно rc − 1.",
+						"optionExplains": [
+							"tree[rc] хранит реальную сумму соседнего правого отрезка, который нельзя включать в запрос.",
+							"",
+							"Полуинтервал [l, r) работает одинаково для любой ассоциативной операции (суммы, минимума, скобок)."
+						]
+					},
+					{
+						"id": "rq2-noncomm",
+						"type": "choice",
+						"prompt": "Зачем в Sereja and Brackets (CF 380C) в итеративном запросе заводят два отдельных аккумулятора res_l и res_r?",
+						"options": [
+							"Слияние скобочных отрезков некоммутативно (L + R ≠ R + L): узлы lc идут слева направо, а узлы rc - справа налево",
+							"В Python нельзя вернуть кортеж из одного аккумулятора",
+							"Чтобы ускорить время запроса с O(log n) до O(1)"
+						],
+						"answer": 0,
+						"explain": "Пара '()' образуется только когда '(' левее ')'. Раздельные res_l = merge(res_l, tree[lc]) и res_r = merge(tree[rc], res_r) сохраняют строгий порядок кусков слева направо.",
+						"optionExplains": [
+							"",
+							"Проблема не в синтаксисе Python, а в том, что порядок склейки '(' и ')' важен.",
+							"Время остаётся O(log n), меняются лишь точность и порядок слияния."
+						]
+					},
+					{
+						"id": "rq2-xenia-root",
+						"type": "choice",
+						"prompt": "В Xenia and Bit Operations (CF 339D) при n = 3 (8 элементов) какая операция выполняется в самом корне tree[1]?",
+						"options": [
+							"Побитовое XOR (^)",
+							"Побитовое OR (|)",
+							"Сложение (+)"
+						],
+						"answer": 1,
+						"explain": "Уровни снизу вверх чередуются: шаг 1 (высота 1) - OR, шаг 2 - XOR, шаг 3 (корень при n = 3) - снова OR.",
+						"optionExplains": [
+							"XOR выполняется на чётных уровнях (при n = 2, 4, 6...), а при n = 3 корень на 3-м уровне.",
+							"",
+							"В задаче используются только побитовые операции OR и XOR."
+						]
+					},
+					{
+						"id": "rq2-brackets-merge",
+						"type": "short",
+						"prompt": "В Sereja and Brackets левый отрезок имеет тройку (1, 2, 1) (1 пара, 2 лишних '(', 1 лишняя ')'), а правый - (1, 0, 3). Какова итоговая длина (число символов) правильной Subsequence после их слияния?",
+						"answer": "8",
+						"explain": "Новых пар t = min(L.o, R.c) = min(2, 3) = 2. Всего пар m = 1 + 1 + 2 = 4, а длина в символах равна 2 · 4 = 8.",
+						"commonMistakes": {
+							"4": "4 - это количество пар скобок, а задача просит длину Subsequence в символах: 2 · 4 = 8.",
+							"6": "Вы забыли умножить 4 на 2 или взяли неверный минимум для новых пар: min(2, 3) = 2."
+						},
+						"wrongHint": "Посчитайте t = min(L.o, R.c), сложите общее число пар L.m + R.m + t и умножьте на 2."
+					}
+				],
+				"links": [
+					{
+						"title": "Segment Tree: устройство и задачи",
+						"url": "https://ru.algorithmica.org/cs/segment-tree/",
+						"source": "Алгоритмика"
+					},
+					{
+						"title": "Итеративное Segment Tree снизу вверх",
+						"url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A0%D0%B5%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F_%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%B0_%D0%B2_%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D0%B5_%D0%BE%D1%82%D1%80%D0%B5%D0%B7%D0%BA%D0%BE%D0%B2_%D1%81%D0%BD%D0%B8%D0%B7%D1%83",
+						"source": "Викиконспекты ИТМО"
+					},
+					{
+						"title": "Point Update Range Sum",
+						"url": "https://usaco.guide/gold/PURS",
+						"source": "USACO Guide (англ.)"
+					},
+					{
+						"title": "Segment Tree: теория и реализации",
+						"url": "https://cp-algorithms.com/data_structures/segment_tree.html",
+						"source": "cp-algorithms (англ.)"
+					}
+				],
+				"figures": [
+					{
+						"id": "rq2-build",
+						"title": "Итеративное Segment Tree (size = 4): сборка и обновление",
+						"frames": [
+							{
+								"caption": "size = 4: кладём элементы a = [2, 5, 1, 4] в листья tree[4..7] (1-индексация 1..7: дети узла v это 2v и 2v + 1).",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										]
+									},
+									{
+										"label": "tree",
+										"cells": [
+											"?",
+											"?",
+											"?",
+											2,
+											5,
+											1,
+											4
+										],
+										"marked": [
+											3,
+											4,
+											5,
+											6
+										]
+									}
+								]
+							},
+							{
+								"caption": "Строим снизу вверх (i = 3, 2, 1): tree[3] = 1 + 4 = 5, tree[2] = 2 + 5 = 7, tree[1] = 7 + 5 = 12.",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										]
+									},
+									{
+										"label": "tree",
+										"cells": [
+											12,
+											7,
+											5,
+											2,
+											5,
+											1,
+											4
+										],
+										"marked": [
+											0,
+											1,
+											2
+										]
+									}
+								]
+							},
+							{
+								"caption": "Обновляем a[2] = 6: записываем tree[6] = 6 и поднимаемся к корню через деление на 2 (6 → 3 → 1).",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										]
+									},
+									{
+										"label": "tree",
+										"cells": [
+											12,
+											7,
+											5,
+											2,
+											5,
+											6,
+											4
+										],
+										"marked": [
+											5
+										],
+										"pointers": {
+											"pos": 5
+										}
+									}
+								]
+							},
+							{
+								"caption": "Пересчитали только предков: tree[3] = 6 + 4 = 10 и tree[1] = 7 + 10 = 17. Изменилось O(log n) узлов.",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										]
+									},
+									{
+										"label": "tree",
+										"cells": [
+											17,
+											7,
+											10,
+											2,
+											5,
+											6,
+											4
+										],
+										"marked": [
+											0,
+											2,
+											5
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "rq2-query",
+						"title": "Запрос суммы на [1..6] снизу вверх: 4 узла вместо 6 листьев",
+						"frames": [
+							{
+								"caption": "size = 8, запрос суммы на [1..6] (полуинтервал [1, 7)): ставим lc = 1 + 8 = 9 и rc = 7 + 8 = 15 (правая граница не включена).",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7,
+											8,
+											9,
+											10,
+											11,
+											12,
+											13,
+											14,
+											15
+										]
+									},
+									{
+										"label": "tree",
+										"cells": [
+											31,
+											9,
+											22,
+											4,
+											5,
+											14,
+											8,
+											3,
+											1,
+											4,
+											1,
+											5,
+											9,
+											2,
+											6
+										],
+										"pointers": {
+											"lc": 8,
+											"rc": 14
+										}
+									}
+								]
+							},
+							{
+								"caption": "Шаг 1: lc = 9 нечётен → берём tree[9] = 1 и lc = 10; rc = 15 нечётен → rc = 14, берём tree[14] = 2. Делим на 2: lc = 5, rc = 7. Сумма = 3.",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7,
+											8,
+											9,
+											10,
+											11,
+											12,
+											13,
+											14,
+											15
+										]
+									},
+									{
+										"label": "tree",
+										"cells": [
+											31,
+											9,
+											22,
+											4,
+											5,
+											14,
+											8,
+											3,
+											1,
+											4,
+											1,
+											5,
+											9,
+											2,
+											6
+										],
+										"marked": [
+											8,
+											13
+										],
+										"pointers": {
+											"lc": 4,
+											"rc": 6
+										}
+									}
+								]
+							},
+							{
+								"caption": "Шаг 2: lc = 5 нечётен → берём tree[5] = 5 (сумма [2..3]), lc = 6; rc = 7 нечётен → rc = 6, берём tree[6] = 14 (сумма [4..5]). Делим на 2: lc = rc = 3, стоп! Итого 1 + 2 + 5 + 14 = 22.",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7,
+											8,
+											9,
+											10,
+											11,
+											12,
+											13,
+											14,
+											15
+										]
+									},
+									{
+										"label": "tree",
+										"cells": [
+											31,
+											9,
+											22,
+											4,
+											5,
+											14,
+											8,
+											3,
+											1,
+											4,
+											1,
+											5,
+											9,
+											2,
+											6
+										],
+										"marked": [
+											4,
+											5,
+											8,
+											13
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				"title": "Lazy Propagation: массовые обновления на отрезке за O(log n)",
+				"summary": "Освоим отложенные метки (Lazy Propagation) в итеративном Segment Tree через три функции apply, push и pull для массового прибавления, инверсии битов и присваивания на отрезке.",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "complexity",
+						"chapter": 2
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 1
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 2
+					},
+					{
+						"set": "prefix-sums",
+						"chapter": 3
+					},
+					{
+						"set": "range-queries",
+						"chapter": 1
+					}
+				],
+				"lesson": "<p class=\"lead\">В главе 2 мы научились отвечать на запросы отрезка и менять один элемент за O(log n). Но что делать, если запрос требует <strong>изменить целый отрезок</strong> (прибавить \\(+3\\) ко всем элементам на \\([l..r]\\), инвертировать все биты \\(0 \\leftrightarrow 1\\) или присвоить всем элементам число \\(x\\)) и между такими обновлениями приходят обычные запросы? В главе 1 мы клали отложенную добавку на целый блок длины \\(\\sqrt{n}\\). Перенесём ту же идею на узлы итеративного Segment Tree и получим <strong>Lazy Propagation</strong> за O(log n).</p>\n\n<h2 id=\"s1\">1. Почему нельзя обновлять каждый лист отдельно</h2>\n<p>Допустим, дано \\(n = 200\\,000\\) чисел и \\(m = 200\\,000\\) операций: прибавить \\(v\\) на отрезке \\([l..r]\\) и найти минимум на \\([l..r]\\).</p>\n<ul>\n<li><strong>Difference Array</strong> (глава 3 лекции «Prefix Sum и Difference Array») делает прибавление на отрезке за O(1), но требует применить все прибавления заранее и только потом читать ответы.</li>\n<li><strong>Обычное Segment Tree</strong> без отложенных меток вынуждено обновлять до \\(n\\) листьев на каждом запросе - снова O(n · m).</li>\n<li><strong>Square Root Decomposition</strong> из главы 1 справляется за O((n + m) √n), но при \\(n = m = 2 \\cdot 10^5\\) число шагов около \\(10^8\\) - в Python это на грани лимита времени.</li>\n</ul>\n<p>Идея <strong>Lazy Propagation</strong>: когда отрезок обновления накрывает узел \\(v\\) <em>целиком</em>, мы сразу обновляем итоговое значение в самом узле \\(v\\), а для его потомков оставляем в списке меток <code>lazy[v]</code> отложенную запись («потом передай детям») и <strong>не спускаемся ниже</strong>.</p>\n\n<h2 id=\"s2\">2. Три кирпичика: apply, push и pull</h2>\n<p>Возьмём конкретный пример: <code>a = [2, 5, 1, 4]</code>, <code>size = 4</code>, высота <code>height = 2</code> (\\(\\text{size} = 2^{\\text{height}}\\)). Храним два списка длины <code>2 * size</code>: минимум <code>mn</code> и отложенную добавку <code>add</code> (изначально все \\(0\\)).</p>\n<figure data-figure=\"rq3-lazy\"></figure>\n<p>Посмотрите на три короткие функции, из которых собирается любое итеративное Segment Tree с Lazy Propagation:</p>\n<ol>\n<li><strong><code>apply(node, delta)</code></strong> - применяет операцию к узлу целиком: увеличивает <code>mn[node] += delta</code> и, если <code>node &lt; size</code> (узел не лист), копит метку <code>add[node] += delta</code> для будущих спусков к детям.</li>\n<li><strong><code>push(node)</code></strong> - проходит по всем предкам листа <code>node</code> строго <strong>сверху вниз</strong> (<code>for shift in range(height, 0, -1): p = node &gt;&gt; shift</code>). Если у предка <code>p</code> есть ненулевая метка, передаёт её обоим детям <code>2 * p</code> и <code>2 * p + 1</code> через <code>apply</code> и очищает <code>add[p] = 0</code>.</li>\n<li><strong><code>pull(node)</code></strong> - после обновления отрезка поднимается от листа <code>node</code> к корню (<code>while node &gt; 1: node &gt;&gt;= 1</code>) и пересчитывает <code>mn[node] = min(mn[2 * node], mn[2 * node + 1]) + add[node]</code>. Обратите внимание на <code>+ add[node]</code>: хотя <code>push</code> очистил старые метки <em>до</em> обновления, сам цикл обновления мог только что поставить новую метку на один из предков (например, <code>add[2] = 3</code> на шаге ниже), и без <code>+ add[node]</code> функция <code>pull(4)</code> потеряла бы эту добавку!</li>\n</ol>\n<p>Проследим работу кода ниже на \\(a = [2, 5, 1, 4]\\): после <code>range_add(0, 3, 3)</code> (полуинтервал листьев \\([4, 7)\\)) узел \\(2\\) получает <code>mn[2] = 5</code> и отложенную метку <code>add[2] = 3</code>, лист \\(6\\) становится <code>mn[6] = 4</code>, а <code>pull</code> обновляет <code>mn[3] = 4</code> и корень <code>mn[1] = 4</code> (листья \\(4\\) и \\(5\\) остались нетронутыми). Затем <code>range_min(1, 3)</code> вызывает <code>push(5)</code>, спускает <code>add[2] = 3</code> в листья \\(4\\) (\\(5\\)) и \\(5\\) (\\(8\\)), обнуляет <code>add[2] = 0</code> и берёт \\(\\min(8, 4) = 4\\). Программа выводит <code>4 4 4</code>.</p>\n<div class=\"rule\"><strong>Почему хватает двух вызовов <code>push(l0)</code> и <code>push(r0 - 1)</code>?</strong> Все узлы, на которые распадается полуинтервал \\([l_0, r_0)\\), имеют предков только на двух путях от корня: к левому краю \\(l_0\\) и к правому краю \\(r_0 - 1\\). Спуская метки вдоль этих двух путей <em>перед</em> обновлением и <em>перед</em> запросом, мы гарантируем, что над всеми нужными узлами нет старых меток. Это работает даже для некоммутативных операций вроде присваивания!</div>\n<pre><code class=\"language-python\">a = [2, 5, 1, 4]\nsize, height = 4, 2\nINF = 10**18\nmn = [INF] * (2 * size)\nadd = [0] * (2 * size)\nfor i, x in enumerate(a):\n    mn[size + i] = x\nfor i in range(size - 1, 0, -1):\n    mn[i] = min(mn[2 * i], mn[2 * i + 1])\n\ndef apply(node, d):\n    mn[node] += d\n    if node &lt; size:\n        add[node] += d\n\ndef push(node):\n    for shift in range(height, 0, -1):\n        p = node &gt;&gt; shift\n        d = add[p]\n        if d:\n            apply(2 * p, d)\n            apply(2 * p + 1, d)\n            add[p] = 0\n\ndef pull(node):\n    while node &gt; 1:\n        node &gt;&gt;= 1\n        mn[node] = min(mn[2 * node], mn[2 * node + 1]) + add[node]\n\ndef range_add(l, r, d):\n    l0, r0 = l + size, r + size\n    push(l0)\n    push(r0 - 1)\n    lc, rc = l0, r0\n    while lc &lt; rc:\n        if lc &amp; 1:\n            apply(lc, d)\n            lc += 1\n        if rc &amp; 1:\n            rc -= 1\n            apply(rc, d)\n        lc &gt;&gt;= 1\n        rc &gt;&gt;= 1\n    pull(l0)\n    pull(r0 - 1)\n\ndef range_min(l, r):\n    l0, r0 = l + size, r + size\n    push(l0)\n    push(r0 - 1)\n    ans = INF\n    lc, rc = l0, r0\n    while lc &lt; rc:\n        if lc &amp; 1:\n            ans = min(ans, mn[lc])\n            lc += 1\n        if rc &amp; 1:\n            rc -= 1\n            ans = min(ans, mn[rc])\n        lc &gt;&gt;= 1\n        rc &gt;&gt;= 1\n    return ans\n\nrange_add(0, 3, 3)\nprint(mn[1], range_min(1, 3), range_min(0, 4))</code></pre>\n\n<h2 id=\"s3\">3. Три вида отложенных меток: прибавление, инверсия и присваивание</h2>\n<p>Схема <code>apply</code> / <code>push</code> / <code>pull</code> остаётся одной и той же: меняется только правило обновления узла и объединения двух меток:</p>\n<ul>\n<li><strong>Прибавление на отрезке + минимум (<code>Circular RMQ</code>, CF 52C):</strong> новая метка складывается со старой (<code>add[node] += d</code>), минимум сдвигается на <code>+d</code>. Для циклического отрезка с <code>lf &gt; rg</code> просто делим его на два обычных отрезка \\([lf, n)\\) и \\([0, rg + 1)\\).</li>\n<li><strong>Инверсия битов \\(0 \\leftrightarrow 1\\) + число единиц (<code>Handling Sum Queries After Update</code>, LC 2569):</strong> в каждом узле храним <code>ones[node]</code> (сколько единиц) и его длину <code>seg_len[node]</code>. При инверсии все \\(0\\) становятся \\(1\\), а \\(1\\) становятся \\(0\\), поэтому <code>ones[node] = seg_len[node] - ones[node]</code>, а метка <code>flip[node] ^= 1</code> (две инверсии отменяют друг друга!).</li>\n<li><strong>Присваивание значения на отрезке (<code>Knight Tournament</code>, CF 356A):</strong> метка <code>lazy[node] = val</code> полностью перезаписывает любую старую метку в узле! Если обработать бои рыцарей в <strong>обратном порядке</strong>, то каждый более ранний бой просто перезапишет более поздние на \\([l..x - 1]\\) и \\([x + 1..r]\\), и в конце останется одним проходом <code>for i in range(1, size)</code> спустить все метки в листья.</li>\n</ul>\n<p>Проверим пример с инверсией ниже на <code>nums1 = [1, 0, 1, 0]</code>: после <code>range_flip(0, 2)</code> накрыт целиком узел \\(2\\) (<code>ones[2] = 2 - 1 = 1</code>, <code>flip[2] = 1</code>, в корне <code>ones[1] = 2</code>; в <code>pull</code> проверка <code>if flip[node]</code> нужна по той же причине, что и <code>+ add[node]</code> выше). Затем <code>range_flip(1, 3)</code> вызывает <code>push(5)</code> (листья \\(4, 5\\) становятся \\(0, 1\\)) и инвертирует листья \\(5, 6\\) в \\(0, 0\\) - в корне остаётся \\(0\\) единиц (вывод: <code>2 0</code>).</p>\n<pre><code class=\"language-python\">nums1 = [1, 0, 1, 0]\nsize, height = 4, 2\nones = [0] * (2 * size)\nseg_len = [0] * (2 * size)\nflip = [0] * (2 * size)\nfor i, v in enumerate(nums1):\n    ones[size + i] = v\n    seg_len[size + i] = 1\nfor i in range(size - 1, 0, -1):\n    ones[i] = ones[2 * i] + ones[2 * i + 1]\n    seg_len[i] = seg_len[2 * i] + seg_len[2 * i + 1]\n\ndef apply_flip(node):\n    ones[node] = seg_len[node] - ones[node]\n    if node &lt; size:\n        flip[node] ^= 1\n\ndef push(node):\n    for shift in range(height, 0, -1):\n        p = node &gt;&gt; shift\n        if flip[p]:\n            apply_flip(2 * p)\n            apply_flip(2 * p + 1)\n            flip[p] = 0\n\ndef pull(node):\n    while node &gt; 1:\n        node &gt;&gt;= 1\n        val = ones[2 * node] + ones[2 * node + 1]\n        ones[node] = seg_len[node] - val if flip[node] else val\n\ndef range_flip(l, r):\n    l0, r0 = l + size, r + size\n    push(l0)\n    push(r0 - 1)\n    lc, rc = l0, r0\n    while lc &lt; rc:\n        if lc &amp; 1:\n            apply_flip(lc)\n            lc += 1\n        if rc &amp; 1:\n            rc -= 1\n            apply_flip(rc)\n        lc &gt;&gt;= 1\n        rc &gt;&gt;= 1\n    pull(l0)\n    pull(r0 - 1)\n\nrange_flip(0, 2)\nprint(ones[1], end=\" \")\nrange_flip(1, 3)\nprint(ones[1])</code></pre>\n\n<h2 id=\"s4\">4. Обратный порядок присваиваний без единого промежуточного запроса</h2>\n<p>Посмотрим отдельно на приём для <code>Knight Tournament</code>: в турнире каждого рыцаря побеждают один раз, важен <em>самый первый</em> бой, который его выбил. Разберём пример из \\(4\\) рыцарей и трёх боёв <code>(1, 2, 1)</code>, <code>(1, 3, 3)</code>, <code>(1, 4, 4)</code> с конца: сначала бой \\(3\\) присваивает \\(4\\) на \\([1..3]\\) (<code>[4, 4, 4, 0]</code>), затем бой \\(2\\) перезаписывает \\(3\\) на \\([1..2]\\) (<code>[3, 3, 4, 0]</code>), и наконец бой \\(1\\) перезаписывает \\(1\\) на \\([2..2]\\) (<code>[3, 1, 4, 0]</code>). Нам даже не нужен <code>pull</code>, зато <code>push(l0)</code> и <code>push(r0 - 1)</code> перед записью <code>lazy[v] = val</code> строго обязательны: без <code>push(5)</code> перед боем \\(1\\) на узле \\(2\\) осталась бы старая метка <code>lazy[2] = 3</code>, и итоговый спуск сверху вниз перезаписал бы лист \\(5\\) обратно тройкой вместо \\(1\\)!</p>\n<pre><code class=\"language-python\">n = 4\nfights = [(1, 2, 1), (1, 3, 3), (1, 4, 4)]\nsize, height = 4, 2\nlazy = [0] * (2 * size)\n\ndef push(node):\n    for shift in range(height, 0, -1):\n        p = node &gt;&gt; shift\n        if lazy[p]:\n            lazy[2 * p] = lazy[p]\n            lazy[2 * p + 1] = lazy[p]\n            lazy[p] = 0\n\ndef assign(l, r, val):\n    if l &gt;= r:\n        return\n    l0, r0 = l + size, r + size\n    push(l0)\n    push(r0 - 1)\n    lc, rc = l0, r0\n    while lc &lt; rc:\n        if lc &amp; 1:\n            lazy[lc] = val\n            lc += 1\n        if rc &amp; 1:\n            rc -= 1\n            lazy[rc] = val\n        lc &gt;&gt;= 1\n        rc &gt;&gt;= 1\n\nfor l, r, x in reversed(fights):\n    assign(l - 1, x - 1, x)\n    assign(x, r, x)\nfor i in range(1, size):\n    if lazy[i]:\n        lazy[2 * i] = lazy[i]\n        lazy[2 * i + 1] = lazy[i]\nprint(lazy[size : size + n])</code></pre>\n\n<h2 id=\"s5\">5. Что нужно запомнить</h2>\n<ul>\n<li><strong>Время:</strong> построение за O(n), любое массовое обновление отрезка за O(log n), любой запрос отрезка за O(log n).</li>\n<li><strong>Дополнительная память:</strong> O(n) - по списку длины <code>2 * size</code> на агрегат узла и на отложенную метку.</li>\n<li><strong>Типичные ошибки:</strong> забыть <code>push(l0)</code> и <code>push(r0 - 1)</code> перед некоммутативным обновлением (например, присваиванием) или перед запросом; не учесть длину узла <code>seg_len[node]</code> при сумме или инверсии; использовать плоский <code>split()</code> в задаче <code>Circular RMQ</code>, где тип запроса определяется числом чисел в строке (\\(2\\) или \\(3\\)).</li>\n</ul>\n\n<h2 id=\"s6\">6. Как решать задачи этой главы</h2>\n<ol>\n<li>Выпишите для узла два поля: <strong>агрегат</strong> (минимум, число единиц) и <strong>отложенную метку</strong> (добавка, бит инверсии, присвоенное значение).</li>\n<li>Проверьте функцию <code>apply(node, tag)</code>: как меняется агрегат за O(1) и как новая метка объединяется со старой (сложение, XOR, перезапись).</li>\n<li>Сначала напишите <code>push(l0)</code>, <code>push(r0 - 1)</code>, затем цикл по <code>lc &lt; rc</code>, и в обновлениях с запросами завершите <code>pull(l0)</code>, <code>pull(r0 - 1)</code>.</li>\n</ol>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/handling-sum-queries-after-update/",
+						"number": 2569,
+						"title": "Handling Sum Queries After Update",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Segment Tree"
+						],
+						"note": "Храните в итеративном Lazy Segment Tree число единиц ones[v], длину узла seg_len[v] и отложенный бит flip[v]. Запрос типа 1 инвертирует [l, r + 1) за O(log n), тип 2 прибавляет ones[1] · p к скалярной сумме sum2 за O(1), тип 3 добавляет sum2 в ответ. Время: O(n + q log n). Память: O(n).",
+						"statement": "<p>Даны два Array целых чисел <code>nums1</code> (из нулей и единиц) и <code>nums2</code> одинаковой длины <code>n</code>, а также список запросов <code>queries</code> трёх типов:</p><ul><li><code>[1, l, r]</code> - инвертировать все биты <code>nums1[i]</code> (<code>0 ↔ 1</code>) на отрезке <code>l ≤ i ≤ r</code>;</li><li><code>[2, p, 0]</code> - для всех <code>0 ≤ i &lt; n</code> прибавить <code>nums1[i] · p</code> к <code>nums2[i]</code>;</li><li><code>[3, 0, 0]</code> - записать в ответ текущую сумму всех элементов <code>nums2</code>.</li></ul><p>Верните список ответов на все запросы третьего типа.</p><p>Метод класса <code>Solution</code>: <code>def handleQuery(self, nums1: list[int], nums2: list[int], queries: list[list[int]]) -&gt; list[int]</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums1 = [1,0,1], nums2 = [0,0,0], queries = [[1,1,1],[2,1,0],[3,0,0]]\n<strong>Выход:</strong> [3]</pre><p>После инверсии индекса 1 список nums1 = [1, 1, 1], тип 2 прибавляет 3 · 1 = 3 к сумме nums2.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums1 = [1], nums2 = [5], queries = [[2,0,0],[3,0,0]]\n<strong>Выход:</strong> [5]</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums1.length == nums2.length ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ queries.length ≤ 10<sup>5</sup></code>, <code>queries[i].length == 3</code>.</li><li><code>0 ≤ nums1[i] ≤ 1</code>, <code>0 ≤ nums2[i] ≤ 10<sup>9</sup></code>, <code>0 ≤ p ≤ 10<sup>6</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "handleQuery",
+							"cases": [
+								{
+									"input": "[[1,0,1],[0,0,0],[[1,1,1],[2,1,0],[3,0,0]]]",
+									"expected": "[3]"
+								},
+								{
+									"input": "[[1],[5],[[2,0,0],[3,0,0]]]",
+									"expected": "[5]"
+								},
+								{
+									"input": "[[1,0,1,0],[1,2,3,4],[[1,0,1],[2,3,0],[3,0,0],[1,1,2],[2,5,0],[3,0,0]]]",
+									"expected": "[16,16]"
+								},
+								{
+									"input": "[[0,0,0],[10,20,30],[[1,0,2],[2,2,0],[3,0,0]]]",
+									"expected": "[66]"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/356/A",
+						"title": "Knight Tournament",
+						"difficulty": "medium",
+						"topics": [
+							"Data Structures",
+							"Segment Tree",
+							"Union Find"
+						],
+						"note": "Codeforces, рейтинг 1500. Обрабатывайте бои в обратном порядке (m − 1 .. 0) в итеративном Lazy Segment Tree присваивания: каждый бой (l, r, x) делает push по краям и записывает x на [l − 1, x − 1) и [x, r), после чего один проход сверху вниз спускает метки в листья. Время: O(n + m log n). Память: O(n).",
+						"statement": "<p>В турнире участвуют <code>n</code> рыцарей с номерами от <code>1</code> до <code>n</code> и проходит <code>m</code> боёв. В <code>i</code>-м бою сражаются все ещё не выбывшие рыцари с номерами от <code>l<sub>i</sub></code> до <code>r<sub>i</sub></code> включительно; победителем становится рыцарь <code>x<sub>i</sub></code> (<code>l<sub>i</sub> ≤ x<sub>i</sub> ≤ r<sub>i</sub></code>), а остальные участники боя выбывают.</p><p>Гарантируется, что в каждом бою участвуют хотя бы два рыцаря, и после всех боёв остаётся ровно один победитель турнира. Для каждого рыцаря выведите номер рыцаря, который его победил (или <code>0</code> для победителя турнира).</p><h3>Входные данные</h3><p>В первой строке даны целые числа <code>n</code> и <code>m</code> (<code>2 ≤ n ≤ 3 · 10<sup>5</sup></code>, <code>1 ≤ m ≤ 3 · 10<sup>5</sup></code>). Далее следуют <code>m</code> строк вида <code>l<sub>i</sub> r<sub>i</sub> x<sub>i</sub></code> (<code>1 ≤ l<sub>i</sub> &lt; r<sub>i</sub> ≤ n</code>, <code>l<sub>i</sub> ≤ x<sub>i</sub> ≤ r<sub>i</sub></code>).</p><h3>Выходные данные</h3><p>Выведите <code>n</code> чисел через пробел.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>4 3\n1 2 1\n1 3 3\n1 4 4</pre><p><strong>Выходные данные:</strong></p><pre>3 1 4 0</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>8 4\n3 5 4\n3 7 6\n2 8 8\n1 8 1</pre><p><strong>Выходные данные:</strong></p><pre>0 8 4 6 4 8 6 1</pre><h3>Ограничения</h3><ul><li><code>2 ≤ n ≤ 3 · 10<sup>5</sup></code>, <code>1 ≤ m ≤ 3 · 10<sup>5</sup></code>.</li><li>Ограничение по времени: 3 секунды, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "4 3\n1 2 1\n1 3 3\n1 4 4\n",
+									"expected": "3 1 4 0\n"
+								},
+								{
+									"input": "8 4\n3 5 4\n3 7 6\n2 8 8\n1 8 1\n",
+									"expected": "0 8 4 6 4 8 6 1\n"
+								},
+								{
+									"input": "2 1\n1 2 1\n",
+									"expected": "0 1\n"
+								},
+								{
+									"input": "3 2\n1 2 2\n2 3 3\n",
+									"expected": "2 3 0\n"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/52/C",
+						"title": "Circular RMQ",
+						"difficulty": "hard",
+						"topics": [
+							"Data Structures",
+							"Segment Tree",
+							"Range Minimum/Maximum Query"
+						],
+						"note": "Codeforces, рейтинг 2200. Эта задача сложнее других задач главы. Итеративное Lazy Segment Tree с mn и add (0-индексация отрезков!). Читайте операции построчно (2 числа - rmq, 3 числа - inc); при lf > rg разбивайте циклический отрезок на [lf, n) и [0, rg + 1). Время: O(n + m log n). Память: O(n).",
+						"statement": "<p>Дан циклический Array из <code>n</code> целых чисел <code>a<sub>0</sub>, a<sub>1</sub>, ..., a<sub>n − 1</sub></code> (индексация с нуля; за элементом <code>n − 1</code> следует элемент <code>0</code>).</p><p>Обработайте <code>m</code> операций двух видов:</p><ul><li><code>lf rg</code> (два числа в строке) - вывести минимум на циклическом отрезке от <code>lf</code> до <code>rg</code> включительно;</li><li><code>lf rg v</code> (три числа в строке) - прибавить целое число <code>v</code> ко всем элементам на циклическом отрезке от <code>lf</code> до <code>rg</code> включительно.</li></ul><p>Если <code>lf &gt; rg</code>, циклический отрезок состоит из двух частей: <code>[lf..n − 1]</code> и <code>[0..rg]</code>.</p><h3>Входные данные</h3><p>В первой строке дано <code>n</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>), во второй - <code>n</code> целых чисел <code>a<sub>i</sub></code> (<code>−10<sup>6</sup> ≤ a<sub>i</sub> ≤ 10<sup>6</sup></code>), в третьей - <code>m</code> (<code>0 ≤ m ≤ 2 · 10<sup>5</sup></code>). Далее идут <code>m</code> строк с операциями (<code>0 ≤ lf, rg ≤ n − 1</code>, <code>−10<sup>6</sup> ≤ v ≤ 10<sup>6</sup></code>).</p><h3>Выходные данные</h3><p>Для каждой операции <code>rmq</code> выведите минимальное значение в отдельной строке.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>4\n1 2 3 4\n4\n3 0\n3 0 -1\n0 1\n2 1</pre><p><strong>Выходные данные:</strong></p><pre>1\n0\n0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>, <code>0 ≤ m ≤ 2 · 10<sup>5</sup></code>.</li><li><code>−10<sup>6</sup> ≤ a<sub>i</sub>, v ≤ 10<sup>6</sup></code>.</li><li>Ограничение по времени: 1,5 секунды, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "4\n1 2 3 4\n4\n3 0\n3 0 -1\n0 1\n2 1\n",
+									"expected": "1\n0\n0\n"
+								},
+								{
+									"input": "3\n5 1 3\n3\n0 2 2\n1 2\n2 0\n",
+									"expected": "3\n5\n"
+								},
+								{
+									"input": "1\n-5\n2\n0 0 -10\n0 0\n",
+									"expected": "-15\n"
+								},
+								{
+									"input": "5\n10 20 30 40 50\n4\n3 1 -15\n0 4\n2 3 5\n2 1\n",
+									"expected": "-5\n-5\n"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "rq3-why-lazy",
+						"type": "choice",
+						"prompt": "Что делает Lazy Propagation, когда отрезок обновления целиком покрывает внутренний узел v?",
+						"options": [
+							"Сразу спускается во все листья поддерева v и обновляет их по одному",
+							"Удаляет узел v из Segment Tree",
+							"Обновляет агрегат узла v за O(1) и сохраняет отложенную метку в lazy[v], не спускаясь в поддерево"
+						],
+						"answer": 2,
+						"explain": "Остановка на полностью накрытых узлах сокращает число посещённых вершин с O(n) до O(log n). Дети получат метку позже, только когда до них дойдёт push.",
+						"optionExplains": [
+							"Спуск до всех листьев занял бы O(n) на один запрос - в этом и была проблема обычного Segment Tree.",
+							"Структура Segment Tree неизменна.",
+							""
+						]
+					},
+					{
+						"id": "rq3-push-dir",
+						"type": "code",
+						"prompt": "В каком порядке сдвигов shift функция push(node) должна проходить по предкам листа node, чтобы метки спускались сверху вниз?",
+						"language": "python",
+						"code": "for shift in ___:\n    p = node >> shift",
+						"options": [
+							"range(1, height + 1)",
+							"range(height, 0, -1)",
+							"range(0, height)"
+						],
+						"answer": 1,
+						"explain": "node >> height даёт корень 1, затем node >> (height - 1) - его ребёнка и так далее до родителя node >> 1. Сначала спускаются верхние (более старые) метки.",
+						"optionExplains": [
+							"Порядок от 1 до height идёт снизу вверх: старая метка в корне не успеет дойти до родителя до того, как мы спустим его собственную метку.",
+							"",
+							"Сдвиг shift = 0 даёт сам лист node (у листьев нет детей для спуска), и направление тоже снизу вверх."
+						]
+					},
+					{
+						"id": "rq3-two-paths",
+						"type": "choice",
+						"prompt": "Зачем перед обновлением или запросом на [l0, r0) достаточно вызвать push ровно для двух листьев: push(l0) и push(r0 - 1)?",
+						"options": [
+							"Все строгие предки любого узла из разбиения [l0, r0) лежат на пути от корня к l0 или на пути от корня к r0 − 1",
+							"Отложенные метки хранятся только в левом и правом листьях",
+							"В Segment Tree всегда не больше двух внутренних узлов"
+						],
+						"answer": 0,
+						"explain": "Каждый узел, взятый на левой границе lc, имеет родителя, содержащего l0; каждый узел на правой границе rc имеет родителя, содержащего r0 − 1. Два спуска очищают всех предков сверху.",
+						"optionExplains": [
+							"",
+							"Метки могут лежать в любом внутреннем узле, а не только в листьях (у листьев меток вообще нет).",
+							"Внутренних узлов size − 1 (до сотен тысяч), но предков у границ ровно по O(log n)."
+						]
+					},
+					{
+						"id": "rq3-flip-ones",
+						"type": "short",
+						"prompt": "В Handling Sum Queries After Update узел отвечает за отрезок длины seg_len = 8 и содержит ones = 3 единицы. Сколько единиц окажется в этом узле после одной операции инверсии (flip)?",
+						"answer": "5",
+						"explain": "Все 3 единицы станут нулями, а оставшиеся 8 − 3 = 5 нулей станут единицами: ones = seg_len − ones = 8 − 3 = 5.",
+						"commonMistakes": {
+							"3": "3 - это исходное число единиц до инверсии.",
+							"8": "8 - это полная длина отрезка, но 3 бывшие единицы стали нулями."
+						},
+						"wrongHint": "Вычтите текущее число единиц (3) из длины отрезка узла (8)."
+					},
+					{
+						"id": "rq3-flip-twice",
+						"type": "choice",
+						"prompt": "На один и тот же внутренний узел пришли две подряд отложенные инверсии битов (flip). Чему должна стать равна его метка flip[node]?",
+						"options": [
+							"2 (нужно будет инвертировать детей дважды)",
+							"1 (вторая инверсия игнорируется)",
+							"0 (две инверсии отменяют друг друга: flip[node] ^= 1)"
+						],
+						"answer": 2,
+						"explain": "Двойное переключение 0 → 1 → 0 возвращает исходный бит, поэтому накопление метки задаётся операцией XOR 1.",
+						"optionExplains": [
+							"Две инверсии ничего не меняют, хранить счётчик 2 и зря спускать его вниз не нужно.",
+							"Если игнорировать вторую инверсию, биты останутся перевёрнутыми вместо исходных.",
+							""
+						]
+					},
+					{
+						"id": "rq3-knights-order",
+						"type": "choice",
+						"prompt": "В Knight Tournament (CF 356A) зачем обрабатывать бои в обратном порядке (от последнего m − 1 к первому 0)?",
+						"options": [
+							"Чтобы победитель последнего боя получил номер 1",
+							"Чтобы более ранний бой пришёл позже и перезаписал более поздние присваивания на [l..x − 1] и [x + 1..r]",
+							"Потому что входные данные отсортированы по убыванию"
+						],
+						"answer": 1,
+						"explain": "Рыцаря выбивает его первый бой. При обратном проходе более ранний бой выполняется последним и просто затирает поверх любой поздний бой, сводя задачу к обычному присваиванию на отрезке.",
+						"optionExplains": [
+							"Победитель турнира x_m ни в одном бою не попадает ни в [l..x − 1], ни в [x + 1..r], поэтому его ответ остаётся 0.",
+							"",
+							"Бои во входе идут в хронологическом порядке (от первого к последнему)."
+						]
+					},
+					{
+						"id": "rq3-circular-split",
+						"type": "choice",
+						"prompt": "В Circular RMQ (CF 52C) пришёл запрос с 0-индексами lf = 3 и rg = 0 при n = 4. На какие два обычных полуинтервала он распадается?",
+						"options": [
+							"[3, 4) и [0, 1)",
+							"[0, 3) и [3, 4)",
+							"[3, 4) и [0, 0)"
+						],
+						"answer": 0,
+						"explain": "При lf > rg циклический отрезок идёт от lf до конца списка ([lf, n) = [3, 4)) и от начала списка до rg включительно ([0, rg + 1) = [0, 1)).",
+						"optionExplains": [
+							"",
+							"[0, 3) захватывает индексы 1 и 2, которых нет в циклическом отрезке 3 → 0.",
+							"Полуинтервал [0, 0) пуст и потеряет элемент с индексом 0."
+						]
+					},
+					{
+						"id": "rq3-min-after-add",
+						"type": "short",
+						"prompt": "Дан список a = [2, 5, 1, 4]. К отрезку [0..2] прибавили +3. Чему равен минимум на отрезке [1..2]?",
+						"answer": "4",
+						"explain": "После прибавления +3 на [0..2] список стал [5, 8, 4, 4]. Минимум на [1..2] равен min(8, 4) = 4.",
+						"commonMistakes": {
+							"1": "1 - это минимум до прибавления +3.",
+							"5": "5 стоит на индексе 0, который левее отрезка [1..2], и к тому же 4 меньше 5.",
+							"8": "8 = 5 + 3 - это значение на индексе 1, а на индексе 2 лежит 1 + 3 = 4."
+						},
+						"wrongHint": "Прибавьте 3 к элементам на индексах 1 и 2 (это 5 и 1) и возьмите минимум."
+					}
+				],
+				"links": [
+					{
+						"title": "Lazy Propagation: отложенные операции в Segment Tree",
+						"url": "https://ru.algorithmica.org/cs/segment-tree/lazy-propagation/",
+						"source": "Алгоритмика"
+					},
+					{
+						"title": "Массовые обновления в Segment Tree",
+						"url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%9D%D0%B5%D1%81%D0%BE%D0%B3%D0%BB%D0%B0%D1%81%D0%BE%D0%B2%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5_%D0%BF%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8C%D1%8F._%D0%A0%D0%B5%D0%B0%D0%BB%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F_%D0%BC%D0%B0%D1%81%D1%81%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F",
+						"source": "Викиконспекты ИТМО"
+					},
+					{
+						"title": "Range Update Range Query (Lazy Propagation)",
+						"url": "https://usaco.guide/plat/RURQ",
+						"source": "USACO Guide (англ.)"
+					},
+					{
+						"title": "Segment Tree: Range Updates и Lazy Propagation",
+						"url": "https://cp-algorithms.com/data_structures/segment_tree.html#range-updates-lazy-propagation",
+						"source": "cp-algorithms (англ.)"
+					}
+				],
+				"figures": [
+					{
+						"id": "rq3-lazy",
+						"title": "Lazy Propagation: отложенная добавка add[2] и спуск push(5)",
+						"frames": [
+							{
+								"caption": "size = 4, a = [2, 5, 1, 4]. Храним минимум mn[1..7] и отложенную добавку add[1..7] = 0.",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										]
+									},
+									{
+										"label": "mn",
+										"cells": [
+											1,
+											2,
+											1,
+											2,
+											5,
+											1,
+											4
+										]
+									},
+									{
+										"label": "add",
+										"cells": [
+											0,
+											0,
+											0,
+											0,
+											0,
+											0,
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Прибавляем +3 на [0..2] (листья [4, 7)): ставим add[2] = 3 (mn[2] = 5) и обновляем лист 6 (mn[6] = 4); pull обновляет mn[3] = 4, mn[1] = 4. Листья 4 и 5 не трогали!",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										]
+									},
+									{
+										"label": "mn",
+										"cells": [
+											4,
+											5,
+											4,
+											2,
+											5,
+											4,
+											4
+										],
+										"marked": [
+											0,
+											1,
+											2,
+											5
+										]
+									},
+									{
+										"label": "add",
+										"cells": [
+											0,
+											3,
+											0,
+											0,
+											0,
+											0,
+											0
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "Запрос min на [1..2] (листья [5, 7)): push(5) спускает add[2] = 3 в листья 4 и 5 (mn[4] = 5, mn[5] = 8, add[2] = 0). Берём min(mn[5], mn[6]) = min(8, 4) = 4.",
+								"rows": [
+									{
+										"label": "узел",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										]
+									},
+									{
+										"label": "mn",
+										"cells": [
+											4,
+											5,
+											4,
+											5,
+											8,
+											4,
+											4
+										],
+										"marked": [
+											3,
+											4,
+											5
+										]
+									},
+									{
+										"label": "add",
+										"cells": [
+											0,
+											0,
+											0,
+											0,
+											0,
+											0,
+											0
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
 	}
 ]

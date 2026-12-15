@@ -134,6 +134,15 @@ const expectedSamples = [
 	{ name: 'trees/chapter4 sample 2', output: '6 3\n5 5\n' },
 	{ name: 'trees/chapter5 sample 1', output: '[0, 5, 9, 12, 14, 15]\n10 10\n' },
 	{ name: 'trees/chapter5 sample 2', output: '[1, 1, 2] 4\n' },
+	{ name: 'range-queries/chapter1 sample 1', output: '28 35 21\n' },
+	{ name: 'range-queries/chapter1 sample 2', output: '1 [0, 0, 4]\n' },
+	{ name: 'range-queries/chapter1 sample 3', output: '63 8\n' },
+	{ name: 'range-queries/chapter2 sample 1', output: '[12, 7, 5, 2, 5, 1, 4]\n[17, 7, 10, 2, 5, 6, 4]\n' },
+	{ name: 'range-queries/chapter2 sample 2', output: '22 22\n' },
+	{ name: 'range-queries/chapter2 sample 3', output: '6 4\n' },
+	{ name: 'range-queries/chapter3 sample 1', output: '4 4 4\n' },
+	{ name: 'range-queries/chapter3 sample 2', output: '2 0\n' },
+	{ name: 'range-queries/chapter3 sample 3', output: '[3, 1, 4, 0]\n' },
 	{ name: 'starter code of a Codeforces task', output: '0\n0\n' },
 ];
 
