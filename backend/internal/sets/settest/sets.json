@@ -4667,6 +4667,523 @@
 						]
 					}
 				]
+			},
+			{
+				"title": "Meet-in-the-Middle и XOR Basis",
+				"summary": "Пробьём потолок перебора 2ⁿ: разделим задачи до n ≤ 40 пополам через Meet-in-the-Middle и сожмём до 10⁵ чисел в XOR Basis из 30 опорных чисел.",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "complexity",
+						"chapter": 2
+					},
+					{
+						"set": "permutations-and-combinations",
+						"chapter": 1
+					},
+					{
+						"set": "permutations-and-combinations",
+						"chapter": 2
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 1
+					},
+					{
+						"set": "bitmasks",
+						"chapter": 2
+					}
+				],
+				"lesson": "<p class=\"lead\">В главе 3 полный перебор всех \\(2^n\\) битовых масок отлично работал при \\(n \\le 20\\). Но уже при \\(n = 30\\) число масок превышает миллиард (\\(2^{30} \\approx 10^9\\)), а при \\(n = 10^5\\) перебор вообще невозможен. Разберём два мощных приёма, которые пробивают этот потолок: <strong>Meet-in-the-Middle</strong> для \\(n \\le 40\\) (делим список пополам и сводим \\(2^n\\) к \\(2^{n/2}\\)) и <strong>XOR Basis</strong> для задач про XOR поднаборов при любом \\(n \\le 10^5\\).</p>\n\n<h2 id=\"s1\">1. Meet-in-the-Middle: когда n около 30 или 40</h2>\n<p>Допустим, дан список из \\(n\\) чисел и цель \\(S\\): нужно проверить, можно ли выбрать набор элементов с суммой ровно \\(S\\). При \\(n = 36\\) прямой перебор делает \\(2^{36} \\approx 6{,}9 \\cdot 10^{10}\\) шагов - слишком долго. Но посмотрите, что произойдёт, если разрезать список пополам на левые \\(18\\) элементов и правые \\(18\\) элементов:</p>\n<ul>\n<li>в левой половине всего \\(2^{18} = 262\\,144\\) поднаборов - запишем все их суммы в <code>Hash Table</code> (<code>set</code>) за O(2^(n/2));</li>\n<li>в правой половине тоже \\(2^{18}\\) поднаборов: для каждой правой суммы <code>r</code> за O(1) проверяем, лежит ли <code>S - r</code> в левом <code>set</code>!</li>\n</ul>\n<p>Проверим на маленьком примере: <code>a = [3, 5, 7, 11]</code>, цель \\(S = 14\\). Левая половина <code>[3, 5]</code> даёт суммы <code>{0, 3, 5, 8}</code>. Правая половина <code>[7, 11]</code> даёт суммы <code>[0, 7, 11, 18]</code>. На \\(r = 11\\) проверяем \\(14 - 11 = 3 \\in \\{0, 3, 5, 8\\}\\) - нашли пару \\(3 + 11 = 14\\) за \\(4 + 4 = 8\\) шагов вместо \\(16\\)!</p>\n<figure data-figure=\"bm-mitm\"></figure>\n<div class=\"rule\"><strong>Правило Meet-in-the-Middle.</strong> Когда перебор по маскам требует O(2ⁿ), а \\(n\\) лежит в районе \\(25..40\\), разделите задачу на две независимые половины размера \\(n / 2\\). Сохраните ответы левой половины в <code>Hash Table</code> (<code>set</code> или <code>dict</code>), затем для каждого варианта правой половины найдите пару за O(1). Время падает с O(2ⁿ) до O(2^(n/2)).</div>\n<p>Тот же приём работает и на сетке \\(n \\times m\\) (<code>Xor-Paths</code>, CF 1006F): от \\((0, 0)\\) до \\((n - 1, m - 1)\\) ровно \\(n + m - 2 \\le 38\\) шагов вправо/вниз. Первые \\(\\lfloor(n + m - 2)/2\\rfloor \\le 19\\) шагов запускаем из \\((0, 0)\\) и сохраняем счётчики XOR на средней диагонали в <code>dict</code>; оставшиеся шаги идём назад из \\((n - 1, m - 1)\\) и складываем совпадения. Заметьте: клетка встречи <code>grid[r][c]</code> входит в оба пути, поэтому её XOR компенсируем формулой <code>need = r_xor ^ k ^ grid[r][c]</code>.</p>\n<pre><code class=\"language-python\">a = [3, 5, 7, 11]\ntarget = 14\nmid = len(a) // 2\n\nleft = {0}\nfor x in a[:mid]:\n    left |= {s + x for s in left}\n\nright = {0}\nfor x in a[mid:]:\n    right |= {s + x for s in right}\n\nfound = any((target - r) in left for r in right)\nprint(sorted(left), found)</code></pre>\n<p><strong>Время:</strong> O(2^(n/2)) для обоих проходов. <strong>Дополнительная память:</strong> O(2^(n/2)) для хранения сумм половин в <code>set</code>.</p>\n\n<h2 id=\"s2\">2. XOR Basis: как сжать 100 000 чисел до 30 опорных</h2>\n<p>А если дано \\(n = 100\\,000\\) чисел до \\(10^9 &lt; 2^{30}\\) и нужно найти наибольший XOR любого поднабора (<code>Maximum XOR of Subsequences</code>)? Даже \\(2^{n/2}\\) здесь бессильно. Но у операции XOR есть два свойства из главы 2: \\(x \\oplus x = 0\\) и \\(x \\oplus 0 = x\\). Из них следует, что любой набор чисел можно сжать в <strong>XOR Basis</strong> из не больше чем \\(B = 30\\) опорных (независимых) чисел - по одному на каждый старший бит от \\(29\\) до \\(0\\).</p>\n<p>Проверим на маленьком примере из четырёх \\(3\\)-битных чисел <code>[6, 5, 3, 7]</code> (в двоичном виде <code>110, 101, 011, 111</code>). Заведём таблицу <code>basis = [0, 0, 0]</code> (для битов \\(0, 1, 2\\)) и вставляем числа, проверяя биты <strong>сверху вниз</strong> от \\(2\\) до \\(0\\):</p>\n<ol>\n<li><code>x = 6</code> (<code>110</code>): старший бит \\(2\\) пуст (<code>basis[2] == 0</code>) - ставим <code>basis[2] = 6</code>.</li>\n<li><code>x = 5</code> (<code>101</code>): бит \\(2\\) уже занят числом \\(6\\), гасим его через XOR: \\(5 \\oplus 6 = 3\\) (<code>011</code>). Теперь старший бит \\(1\\) пуст - ставим <code>basis[1] = 3</code>.</li>\n<li><code>x = 3</code> (<code>011</code>): гасим бит \\(1\\): \\(3 \\oplus 3 = 0\\). Получился \\(0\\) - значит число \\(3\\) уже выражается как XOR опорных чисел (это зависимое, «свободное» число), пропускаем его!</li>\n<li><code>x = 7</code> (<code>111</code>): гасим бит \\(2\\): \\(7 \\oplus 6 = 1\\) (<code>001</code>). Бит \\(0\\) пуст - ставим <code>basis[0] = 1</code>.</li>\n</ol>\n<figure data-figure=\"bm-basis\"></figure>\n<p><strong>Почему обход битов обязан идти сверху вниз (\\(B - 1 \\dots 0\\))?</strong> Когда мы вычитаем через XOR число <code>basis[bit]</code>, у него старший единичный бит равен ровно <code>bit</code>, поэтому все старшие биты выше <code>bit</code> у <code>x</code> не испортятся (они уже нули), а сам бит <code>bit</code> гарантированно обнулится! Если идти снизу вверх, XOR с более старшим опорным числом снова включит уже проверенные младшие биты.</p>\n<p><strong>Как найти максимальный XOR поднабора по готовому базису?</strong> Идём по <code>bit</code> от \\(B - 1\\) до \\(0\\), начав с <code>ans = 0</code>: если <code>(ans ^ basis[bit]) &gt; ans</code>, то делаем <code>ans ^= basis[bit]</code>. Почему жадный выбор точен? Потому что вес старшего бита \\(2^{\\text{bit}}\\) строго больше суммы всех младших битов \\(2^{\\text{bit} - 1} + \\dots + 1 = 2^{\\text{bit}} - 1\\)! В нашем примере: \\(0 \\oplus 6 = 6 &gt; 0\\) (берём \\(6\\)), \\(6 \\oplus 3 = 5 &lt; 6\\) (пропускаем), \\(6 \\oplus 1 = 7 &gt; 6\\) (берём \\(1\\)) - максимум \\(7\\).</p>\n<pre><code class=\"language-python\">nums = [6, 5, 3, 7]\nbasis = [0] * 3\nrank = 0\nfor x in nums:\n    for bit in range(2, -1, -1):\n        if not ((x &gt;&gt; bit) &amp; 1):\n            continue\n        if basis[bit] == 0:\n            basis[bit] = x\n            rank += 1\n            break\n        x ^= basis[bit]\n\nbest = 0\nfor bit in range(2, -1, -1):\n    if (best ^ basis[bit]) &gt; best:\n        best ^= basis[bit]\nprint(basis, rank, best)</code></pre>\n<p><strong>Время:</strong> O(n · B), где \\(B \\le 30\\) (для чисел до \\(10^9\\)). <strong>Дополнительная память:</strong> O(B) = O(1) для списка <code>basis</code> из \\(30\\) чисел.</p>\n\n<h2 id=\"s3\">3. Размер базиса (rank), число способов и задача о разбиении</h2>\n<p>Что ещё даёт построенный XOR Basis размера <code>rank</code> (число ненулевых опорных чисел в <code>basis</code>)?</p>\n<ul>\n<li><strong>Проверка достижимости цели <code>target</code>:</strong> прогоните <code>rem = target</code> сверху вниз по <code>basis</code>. Если в конце <code>rem == 0</code>, цель достижима ровно \\(2^{n - \\text{rank}}\\) способами (каждое из \\(n - \\text{rank}\\) зависимых чисел можно независимо взять или не взять, а опорные числа однозначно «добьют» остаток). Если <code>rem != 0</code>, способов \\(0\\).</li>\n<li><strong>Разбиение без нулевого XOR (<code>(Zero XOR Subset)-less</code>, CF 1101G):</strong> нужно разрезать список \\(a\\) на наибольшее число непустых отрезков так, чтобы ни один непустой набор отрезков не имел XOR \\(0\\). Если общий XOR всех элементов равен \\(0\\), ответ сразу \\(-1\\) (весь набор отрезков даёт \\(0\\)). Иначе границы отрезков определяются их префиксными XOR \\(p_1, p_2, \\dots, p_n\\): набор отрезков имеет нулевой XOR тогда и только тогда, когда соответствующие префиксные XOR зависимы! Значит, наибольшее число независимых отрезков равно просто рангу <code>rank</code> базиса всех префиксных XOR!</li>\n</ul>\n<pre><code class=\"language-python\">a = [5, 5, 7, 2]\nbasis = [0] * 30\nrank = 0\npref = 0\nfor x in a:\n    pref ^= x\n    v = pref\n    for bit in range(29, -1, -1):\n        if not ((v &gt;&gt; bit) &amp; 1):\n            continue\n        if basis[bit] == 0:\n            basis[bit] = v\n            rank += 1\n            break\n        v ^= basis[bit]\nprint(-1 if pref == 0 else rank)</code></pre>\n<p><strong>Время:</strong> O(n · B). <strong>Дополнительная память:</strong> O(B) для <code>basis</code>.</p>\n\n<h2 id=\"s4\">4. Что нужно запомнить и как решать задачи этой главы</h2>\n<ul>\n<li><strong>Meet-in-the-Middle:</strong> при \\(n \\le 40\\) делите элементы или шаги пополам; в <code>Split Array With Same Average</code> (LC 805) сведите равенство средних к нулевой сумме \\(b_i = n \\cdot a_i - \\text{total}\\) и следите, чтобы не взять пустой или полный набор всех \\(n\\) элементов; в <code>Xor-Paths</code> (CF 1006F) встречайте два обхода на средней диагонали, не забыв один раз убрать дублирование клетки встречи.</li>\n<li><strong>XOR Basis:</strong> вставляйте числа и ищите максимум строго сверху вниз (<code>range(29, -1, -1)</code>); в <code>Maximum XOR of Subsequences</code> (LC 3681) заметьте, что \\(X \\oplus Y\\) двух любых поднаборов равно XOR одного поднабора (их симметрической разности); в CF 1101G вставьте все префиксные XOR в базис и проверьте <code>pref == 0</code>.</li>\n<li><strong>Сложность:</strong> Meet-in-the-Middle работает за O(2^(n/2)) по времени и дополнительной памяти; XOR Basis работает за O(n · B) по времени и O(B) по дополнительной памяти.</li>\n</ul>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/split-array-with-same-average/",
+						"number": 805,
+						"title": "Split Array With Same Average",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Hash Table",
+							"Math",
+							"Bit Manipulation"
+						],
+						"note": "Сведите равенство средних к нулевой сумме: b[i] = n · nums[i] − total, нужно найти непустой собственный поднабор b с суммой 0. Разделите b пополам (до 15 элементов в половине) и ищите −r в Hash Table левой половины, исключая полный набор всех n элементов. Время: O(2^(n/2)). Память: O(2^(n/2)).",
+						"statement": "<p>Дан Array целых неотрицательных чисел <code>nums</code>. Нужно разбить все его элементы на два непустых списка <code>A</code> и <code>B</code> так, чтобы их средние арифметические были равны (<code>average(A) == average(B)</code>).</p><p>Верните <code>True</code>, если такое разбиение существует, и <code>False</code> иначе.</p><p>Метод класса <code>Solution</code>: <code>def splitArraySameAverage(self, nums: list[int]) -&gt; bool</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3,4,5,6,7,8]\n<strong>Выход:</strong> True</pre><p>Можно разбить на <code>[1, 4, 5, 8]</code> и <code>[2, 3, 6, 7]</code>: среднее в обеих частях равно 4,5.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [3,1]\n<strong>Выход:</strong> False</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 30</code>.</li><li><code>0 ≤ nums[i] ≤ 10<sup>4</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "splitArraySameAverage",
+							"cases": [
+								{
+									"input": "[[1,2,3,4,5,6,7,8]]",
+									"expected": "True"
+								},
+								{
+									"input": "[[3,1]]",
+									"expected": "False"
+								},
+								{
+									"input": "[[1,2,3,4]]",
+									"expected": "True"
+								},
+								{
+									"input": "[[5]]",
+									"expected": "False"
+								},
+								{
+									"input": "[[4,4]]",
+									"expected": "True"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/1006/F",
+						"title": "Xor-Paths",
+						"difficulty": "hard",
+						"topics": [
+							"Bit Manipulation",
+							"Brute Force",
+							"Hash Table"
+						],
+						"note": "Codeforces, рейтинг 2100. Всего L = n + m − 2 ≤ 38 шагов вправо и вниз. Пройдите первые half1 = L // 2 шагов из (0, 0), сохраняя счётчики XOR в dict cnt[r], а оставшиеся шаги пройдите назад из (n − 1, m − 1), прибавляя cnt[r][cur ^ k ^ grid[r][c]]. Время: O(2^(L/2)). Память: O(2^(L/2)).",
+						"statement": "<p>Дана прямоугольная сетка размером <code>n × m</code>, в каждой клетке <code>(i, j)</code> записано целое число <code>a<sub>i,j</sub></code>. Нужно посчитать количество путей из верхней левой клетки <code>(1, 1)</code> в нижнюю правую <code>(n, m)</code>, двигаясь только на одну клетку <strong>вправо</strong> или <strong>вниз</strong>, для которых побитовый XOR всех чисел на пути равен ровно <code>k</code>.</p><h3>Входные данные</h3><p>В первой строке даны целые числа <code>n</code>, <code>m</code> и <code>k</code> (<code>1 ≤ n, m ≤ 20</code>, <code>0 ≤ k ≤ 10<sup>18</sup></code>). Далее следуют <code>n</code> строк по <code>m</code> целых чисел <code>a<sub>i,j</sub></code> (<code>0 ≤ a<sub>i,j</sub> ≤ 10<sup>18</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - количество подходящих путей.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3 3 11\n2 1 5\n7 10 0\n12 6 4</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 4 2\n1 3 3 3\n0 3 3 2\n3 0 1 1</pre><p><strong>Выходные данные:</strong></p><pre>5</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3 4 1000000000000000000\n1 3 3 3\n0 3 3 2\n3 0 1 1</pre><p><strong>Выходные данные:</strong></p><pre>0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n, m ≤ 20</code>.</li><li><code>0 ≤ k, a<sub>i,j</sub> ≤ 10<sup>18</sup></code>.</li><li>Ограничение по времени: 3 секунды, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "3 3 11\n2 1 5\n7 10 0\n12 6 4\n",
+									"expected": "3\n"
+								},
+								{
+									"input": "3 4 2\n1 3 3 3\n0 3 3 2\n3 0 1 1\n",
+									"expected": "5\n"
+								},
+								{
+									"input": "3 4 1000000000000000000\n1 3 3 3\n0 3 3 2\n3 0 1 1\n",
+									"expected": "0\n"
+								},
+								{
+									"input": "1 1 7\n7\n",
+									"expected": "1\n"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/maximum-xor-of-subsequences/",
+						"number": 3681,
+						"title": "Maximum XOR of Subsequences",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Math",
+							"Bit Manipulation"
+						],
+						"note": "XOR двух любых поднаборов X ^ Y равен XOR одного поднабора (их симметрической разности). Вставьте все числа в 30-битный XOR Basis сверху вниз и соберите наибольший XOR жадным проходом от бита 29 к 0. Время: O(n · B), где B = 30. Память: O(B).",
+						"statement": "<p>Дан Array целых неотрицательных чисел <code>nums</code>. Выберите две (возможно пустые и возможно пересекающиеся) Subsequence списка <code>nums</code>, посчитайте их побитовые XOR <code>X</code> и <code>Y</code> (для пустой Subsequence XOR равен <code>0</code>) и верните наибольшее возможное значение <code>X ^ Y</code>.</p><p>Метод класса <code>Solution</code>: <code>def maxXorSubsequences(self, nums: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3]\n<strong>Выход:</strong> 3</pre><p>Например, [1, 2] (XOR = 3) и [] (XOR = 0) дают 3 ^ 0 = 3.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [5,2]\n<strong>Выход:</strong> 7</pre><p>[5] и [2] дают 5 ^ 2 = 7.</p><h3>Ограничения</h3><ul><li><code>2 ≤ nums.length ≤ 10<sup>5</sup></code>.</li><li><code>0 ≤ nums[i] ≤ 10<sup>9</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "maxXorSubsequences",
+							"cases": [
+								{
+									"input": "[[1,2,3]]",
+									"expected": "3"
+								},
+								{
+									"input": "[[5,2]]",
+									"expected": "7"
+								},
+								{
+									"input": "[[0,0]]",
+									"expected": "0"
+								},
+								{
+									"input": "[[5,2,3]]",
+									"expected": "7"
+								},
+								{
+									"input": "[[6,5,3,7]]",
+									"expected": "7"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/1101/G",
+						"title": "(Zero XOR Subset)-less",
+						"difficulty": "hard",
+						"topics": [
+							"Bit Manipulation",
+							"Math"
+						],
+						"note": "Codeforces, рейтинг 2300. Эта задача сложнее других задач главы. Если общий XOR всех элементов равен 0, ответ −1. Иначе вставьте все префиксные XOR в 30-битный XOR Basis: наибольшее число отрезков без непустого поднабора с нулевым XOR равно рангу базиса. Время: O(n · B), где B = 30. Память: O(B).",
+						"statement": "<p>Дан Array из <code>n</code> целых неотрицательных чисел <code>a<sub>1</sub>, a<sub>2</sub>, ..., a<sub>n</sub></code>. Нужно разбить его на <strong>наибольшее</strong> возможное число непустых непрерывных отрезков так, чтобы XOR любого непустого набора выбранных отрезков не равнялся нулю.</p><p>Если подходящего разбиения не существует, выведите <code>-1</code>.</p><h3>Входные данные</h3><p>В первой строке дано <code>n</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>). Во второй строке записаны <code>n</code> чисел <code>a<sub>i</sub></code> (<code>0 ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - наибольшее число отрезков или <code>-1</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>4\n5 5 7 2</pre><p><strong>Выходные данные:</strong></p><pre>2</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3\n1 2 3</pre><p><strong>Выходные данные:</strong></p><pre>-1</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3\n3 1 10</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>.</li><li><code>0 ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code>.</li><li>Ограничение по времени: 2 секунды, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "4\n5 5 7 2\n",
+									"expected": "2\n"
+								},
+								{
+									"input": "3\n1 2 3\n",
+									"expected": "-1\n"
+								},
+								{
+									"input": "3\n3 1 10\n",
+									"expected": "3\n"
+								},
+								{
+									"input": "1\n0\n",
+									"expected": "-1\n"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "bm4-mitm-half",
+						"type": "short",
+						"prompt": "В списке n = 32 элемента. Сколько элементов попадёт в каждую половину при разбиении Meet-in-the-Middle?",
+						"answer": "16",
+						"explain": "Список делится ровно пополам: 32 // 2 = 16 элементов в левой половине и 16 в правой (по 2¹⁶ = 65 536 масок в каждой).",
+						"commonMistakes": {
+							"32": "32 элемента в одной части - это исходный перебор без деления.",
+							"8": "Мы делим пополам число элементов (32 / 2 = 16), а не на 4."
+						},
+						"wrongHint": "Разделите длину списка n = 32 на два."
+					},
+					{
+						"id": "bm4-mitm-why",
+						"type": "choice",
+						"prompt": "Почему при n = 36 Meet-in-the-Middle на порядки быстрее полного перебора масок?",
+						"options": [
+							"Он проверяет только элементы на чётных индексах",
+							"Вместо 2³⁶ ≈ 6,9 · 10¹⁰ масок мы перебираем две половины по 2¹⁸ = 262 144 масок и стыкуем их через Hash Table за O(1)",
+							"Он всегда находит ответ за O(n)"
+						],
+						"answer": 1,
+						"explain": "Корень из 2³⁶ равен 2¹⁸: полмиллиона шагов выполняются за доли секунды вместо десятков миллиардов.",
+						"optionExplains": [
+							"Учитываются все 36 элементов: 18 в левой части и 18 в правой.",
+							"",
+							"Время равно O(2^(n/2)), а не O(n)."
+						]
+					},
+					{
+						"id": "bm4-grid-dup",
+						"type": "code",
+						"prompt": "В Xor-Paths (CF 1006F) оба полупути включают клетку встречи (r, c), поэтому её значение вошло в XOR дважды. Что нужно подставить вместо ___?",
+						"language": "python",
+						"code": "need = r_xor ^ k ^ ___",
+						"options": [
+							"r + c",
+							"0",
+							"grid[r][c]"
+						],
+						"answer": 2,
+						"explain": "Так как l_xor ^ r_xor ^ grid[r][c] == k (убираем повторный XOR клетки встречи), нужное значение в левой половине равно r_xor ^ k ^ grid[r][c].",
+						"optionExplains": [
+							"Координаты r + c задают номер диагонали, а не число в клетке.",
+							"Если не скомпенсировать grid[r][c], клетка встречи обнулится (a ^ a = 0) и потеряется из пути.",
+							""
+						]
+					},
+					{
+						"id": "bm4-basis-dir",
+						"type": "choice",
+						"prompt": "Почему при вставке числа в XOR Basis биты нужно проверять строго сверху вниз (от старшего бита B − 1 к 0)?",
+						"options": [
+							"XOR с basis[bit] обнуляет бит bit и не портит уже обнулённые старшие биты выше bit",
+							"Потому что цикл range в Python работает быстрее в обратном порядке",
+							"Потому что младшие биты всегда равны нулю"
+						],
+						"answer": 0,
+						"explain": "У опорного числа basis[bit] старший единичный бит равен ровно bit. При проходе сверху вниз все биты выше bit у x уже нулевые и остаются нулевыми.",
+						"optionExplains": [
+							"",
+							"Направление range нужно для математического инварианта, а не ради скорости цикла.",
+							"Младшие биты могут быть единицами - именно поэтому проход снизу вверх испортил бы уже проверенные биты."
+						]
+					},
+					{
+						"id": "bm4-basis-max",
+						"type": "short",
+						"prompt": "В XOR Basis для [6, 5, 3, 7] лежат опорные числа basis = [1, 3, 6] (для битов 0, 1, 2). Чему равен наибольший XOR поднабора?",
+						"answer": "7",
+						"explain": "Идём сверху вниз с ans = 0: 0 ^ 6 = 6 > 0 (берём 6), 6 ^ 3 = 5 < 6 (пропускаем), 6 ^ 1 = 7 > 6 (берём 1). Максимум равен 7.",
+						"commonMistakes": {
+							"5": "Вы взяли 6 ^ 3 = 5, хотя 5 < 6 - опорное число берут только когда ans ^ basis[bit] > ans.",
+							"6": "После взятия 6 (110) можно ещё взять basis[0] = 1 (001) и получить 6 ^ 1 = 7 (111)."
+						},
+						"wrongHint": "Начните с ans = 0 и сверху вниз пробуйте XOR с 6, 3 и 1, оставляя изменение только если число растёт."
+					},
+					{
+						"id": "bm4-basis-ways",
+						"type": "short",
+						"prompt": "В списке n = 5 чисел, размер их XOR Basis равен rank = 3. Если цель target представима через базис, сколькими способами (поднаборами) можно получить target?",
+						"answer": "4",
+						"explain": "Свободных (зависимых) чисел n − rank = 5 − 3 = 2. Каждое из них можно взять или не взять (2² = 4 варианта), а опорные числа однозначно дополнят XOR до target.",
+						"commonMistakes": {
+							"2": "2 - это число свободных чисел (n − rank), а число выборов среди них равно 2² = 4.",
+							"8": "8 = 2³ - это число разных достижимых значений XOR (2^rank), а не число способов получить одно значение (2^(n − rank))."
+						},
+						"wrongHint": "Посчитайте число свободных чисел n − rank и возведите 2 в эту степень."
+					},
+					{
+						"id": "bm4-zero-total",
+						"type": "choice",
+						"prompt": "В (Zero XOR Subset)-less (CF 1101G) почему при нулевом общем XOR всех элементов ответ сразу равен −1?",
+						"options": [
+							"Потому что в списке обязательно есть нулевой элемент",
+							"Потому что XOR Basis нельзя построить для чётных чисел",
+							"При любом разбиении XOR набора из всех выбранных отрезков равен общему XOR всего списка, то есть 0"
+						],
+						"answer": 2,
+						"explain": "Взяв все отрезки разбиения вместе, мы получим непустой набор отрезков с XOR, равным XOR всех элементов списка. Если он равен 0, ни одно разбиение не подходит.",
+						"optionExplains": [
+							"В примере [1, 2, 3] нулей нет, но 1 ^ 2 ^ 3 = 0 и ответ −1.",
+							"XOR Basis работает с любыми неотрицательными целыми числами.",
+							""
+						]
+					},
+					{
+						"id": "bm4-symdiff",
+						"type": "choice",
+						"prompt": "В Maximum XOR of Subsequences (LC 3681) почему выбор двух пересекающихся Subsequence с XOR X и Y не даёт ничего большего, чем XOR одной Subsequence?",
+						"options": [
+							"Общие элементы входят в X ^ Y дважды и сокращаются (a ^ a = 0), остаётся XOR одной Subsequence из элементов, взятых ровно один раз",
+							"Потому что Y всегда обязана быть пустой",
+							"Потому что XOR двух чисел не превосходит их суммы"
+						],
+						"answer": 0,
+						"explain": "По свойству a ^ a = 0 каждый элемент, попавший в обе Subsequence, исчезает из X ^ Y. Остаётся одна Subsequence - симметрическая разность двух выбранных.",
+						"optionExplains": [
+							"",
+							"Y может быть непустой, но её общие элементы с X сократятся, а уникальные просто объединятся в одну Subsequence.",
+							"Неравенство с суммой не объясняет, почему две Subsequence сводятся к одной."
+						]
+					}
+				],
+				"links": [
+					{
+						"title": "Meet-in-the-Middle: идея и разбор задач",
+						"url": "https://ru.algorithmica.org/cs/decomposition/mitm/",
+						"source": "Алгоритмика"
+					},
+					{
+						"title": "Meet-in-the-Middle",
+						"url": "https://usaco.guide/gold/meet-in-the-middle",
+						"source": "USACO Guide (англ.)"
+					},
+					{
+						"title": "XOR Basis и базисы по модулю 2",
+						"url": "https://ru.algorithmica.org/cs/algebra/gauss/#%d0%b1%d0%b0%d0%b7%d0%b8%d1%81%d1%8b",
+						"source": "Алгоритмика"
+					},
+					{
+						"title": "XOR Basis",
+						"url": "https://usaco.guide/adv/xor-basis",
+						"source": "USACO Guide (англ.)"
+					}
+				],
+				"figures": [
+					{
+						"id": "bm-mitm",
+						"title": "Meet-in-the-Middle: 2² + 2² шагов вместо 2⁴ на [3, 5, 7, 11]",
+						"frames": [
+							{
+								"caption": "a = [3, 5, 7, 11], цель S = 14. Делим список пополам: левая [3, 5] и правая [7, 11].",
+								"rows": [
+									{
+										"label": "левая",
+										"cells": [
+											3,
+											5
+										],
+										"marked": [
+											0,
+											1
+										]
+									},
+									{
+										"label": "правая",
+										"cells": [
+											7,
+											11
+										]
+									}
+								]
+							},
+							{
+								"caption": "Собираем все 2² = 4 суммы левой половины в Hash Table set: left = {0, 3, 5, 8}.",
+								"rows": [
+									{
+										"label": "маска",
+										"cells": [
+											"00",
+											"01",
+											"10",
+											"11"
+										]
+									},
+									{
+										"label": "left",
+										"cells": [
+											0,
+											3,
+											5,
+											8
+										],
+										"marked": [
+											0,
+											1,
+											2,
+											3
+										]
+									}
+								]
+							},
+							{
+								"caption": "Перебираем суммы правой половины [0, 7, 11, 18] и ищем S − r в left: при r = 11 нужно 14 − 11 = 3 ∈ left → найдено (3 + 11 = 14)!",
+								"rows": [
+									{
+										"label": "left",
+										"cells": [
+											0,
+											3,
+											5,
+											8
+										],
+										"marked": [
+											1
+										]
+									},
+									{
+										"label": "right",
+										"cells": [
+											0,
+											7,
+											11,
+											18
+										],
+										"marked": [
+											2
+										],
+										"pointers": {
+											"r": 2
+										}
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "bm-basis",
+						"title": "Построение XOR Basis и поиск максимума на [6, 5, 3, 7]",
+						"frames": [
+							{
+								"caption": "Вставляем [6, 5, 3, 7] (в двоичном виде 110, 101, 011, 111) в пустой XOR Basis по старшим битам 2, 1, 0.",
+								"rows": [
+									{
+										"label": "бит",
+										"cells": [
+											2,
+											1,
+											0
+										]
+									},
+									{
+										"label": "basis",
+										"cells": [
+											0,
+											0,
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "x = 6 (110): старший бит 2 свободен → basis[2] = 6 (rank = 1). x = 5 (101): 5 ^ 6 = 3 (011), бит 1 свободен → basis[1] = 3 (rank = 2).",
+								"rows": [
+									{
+										"label": "бит",
+										"cells": [
+											2,
+											1,
+											0
+										]
+									},
+									{
+										"label": "basis",
+										"cells": [
+											6,
+											3,
+											0
+										],
+										"marked": [
+											0,
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "x = 3 (011): 3 ^ basis[1] = 0 → зависимое число (пропускаем). x = 7 (111): 7 ^ 6 = 1 (001) → basis[0] = 1 (rank = 3).",
+								"rows": [
+									{
+										"label": "бит",
+										"cells": [
+											2,
+											1,
+											0
+										]
+									},
+									{
+										"label": "basis",
+										"cells": [
+											6,
+											3,
+											1
+										],
+										"marked": [
+											2
+										]
+									}
+								]
+							},
+							{
+								"caption": "Жадный максимум сверху вниз (ans = 0): 0 ^ 6 = 6 > 0 (берём 6), 6 ^ 3 = 5 < 6 (пропускаем), 6 ^ 1 = 7 > 6 (берём 1) → максимум 7.",
+								"rows": [
+									{
+										"label": "бит",
+										"cells": [
+											2,
+											1,
+											0
+										]
+									},
+									{
+										"label": "basis",
+										"cells": [
+											6,
+											3,
+											1
+										],
+										"marked": [
+											0,
+											2
+										]
+									}
+								]
+							}
+						]
+					}
+				]
 			}
 		]
 	},
@@ -17037,6 +17554,535 @@
 										"marked": [
 											4
 										]
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				"title": "L1-медиана и Binary Search на выпуклых функциях",
+				"summary": "Докажем, почему сумму расстояний Σ|x − a_i| минимизирует медиана, а не среднее, и научимся находить минимум выпуклой целочисленной функции через Binary Search по условию f(mid) ≤ f(mid + 1).",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "complexity",
+						"chapter": 2
+					},
+					{
+						"set": "prefix-sums",
+						"chapter": 1
+					},
+					{
+						"set": "binary-search",
+						"chapter": 1
+					},
+					{
+						"set": "binary-search",
+						"chapter": 2
+					},
+					{
+						"set": "binary-search",
+						"chapter": 3
+					}
+				],
+				"lesson": "<p class=\"lead\">В главе 4 мы искали вершину горы и дно простой долины <code>|d(i)|</code>. В этой главе разберём два частых олимпиадных приёма: почему сумму расстояний \\(\\sum |x - a_i|\\) минимизирует <strong>медиана</strong> и как находить минимум любой <strong>выпуклой</strong> целочисленной функции (даже с плоским дном!) обычным Binary Search по условию \\(f(\\text{mid}) \\le f(\\text{mid} + 1)\\).</p>\n\n<h2 id=\"s1\">1. Почему сумму |x − a_i| минимизирует медиана, а не среднее</h2>\n<p>Представьте \\(4\\) дома на прямой в координатах <code>a = [0, 0, 0, 12]</code>. Нужно поставить магазин в точке \\(x\\), чтобы суммарный путь \\(\\sum |x - a_i|\\) был наименьшим. Кажется заманчивым взять среднее арифметическое \\((0 + 0 + 0 + 12) / 4 = 3\\), но проверим вручную:</p>\n<ul>\n<li>в среднем \\(x = 3\\): \\(3 + 3 + 3 + 9 = 18\\);</li>\n<li>в точке \\(x = 0\\) (медиана): \\(0 + 0 + 0 + 12 = 12\\) - намного лучше!</li>\n</ul>\n<p><strong>Почему так выходит?</strong> Отсортируем точки \\(a_0 \\le a_1 \\le \\dots \\le a_{n - 1}\\) и сдвинем \\(x\\) вправо на \\(+1\\). Для каждой из \\(L\\) точек слева (\\(a_i \\le x\\)) расстояние вырастет на \\(+1\\), а для каждой из \\(R\\) точек справа (\\(a_i &gt; x\\)) уменьшится на \\(-1\\). Итоговое изменение равно \\(L - R\\):</p>\n<ul>\n<li>пока \\(L &lt; R\\), сумма строго падает (двигаться вправо выгодно);</li>\n<li>когда \\(L = R\\) (между двумя средними элементами при чётном \\(n\\)), сумма не меняется - образуется плоское плато минимума;</li>\n<li>как только \\(L &gt; R\\), сумма начинает расти.</li>\n</ul>\n<figure data-figure=\"bs5-median\"></figure>\n<p>Тот же ответ даёт спаривание крайних точек: для пары \\((a_0, a_{n - 1})\\) при любом \\(x \\in [a_0..a_{n - 1}]\\) сумма \\((x - a_0) + (a_{n - 1} - x) = a_{n - 1} - a_0\\) минимальна. Значит, достаточно отсортировать <code>nums</code> и взять медиану <code>m = nums[n // 2]</code> (<code>Minimum Moves to Equal Array Elements II</code>).</p>\n<pre><code class=\"language-python\">nums = [1, 10, 2, 9]\nnums.sort()\nmed = nums[len(nums) // 2]\nprint(med, sum(abs(x - med) for x in nums))</code></pre>\n<p><strong>Время:</strong> O(n log n) на упорядочивание списка. <strong>Дополнительная память:</strong> O(1) поверх входного списка (или O(n) в Python Timsort).</p>\n\n<h2 id=\"s2\">2. Выпуклые функции и Binary Search по f(mid) ≤ f(mid + 1)</h2>\n<p>Функция \\(f(x)\\) на целых числах называется <strong>выпуклой</strong>, если её разность \\(\\Delta(x) = f(x + 1) - f(x)\\) не убывает с ростом \\(x\\) (то есть \\(f(x)\\) сначала падает, может идти ровно на плоском дне, а потом растёт). Важное свойство: <strong>сумма выпуклых функций тоже выпукла!</strong></p>\n<ul>\n<li>Каждый взвешенный модуль \\(c_i |x - a_i|\\) выпуклый (при \\(c_i \\ge 0\\)), значит их сумма в <code>Minimum Cost to Make Array Equal</code> (LC 2448) выпукла.</li>\n<li>В <code>Devu and his Brother</code> (CF 439D) функция \\(f(x) = \\sum \\max(0, x - a_i) + \\sum \\max(0, b_j - x)\\) - сумма выпуклых кусочных функций, значит она выпукла.</li>\n<li>В <code>Restorer Distance</code> (CF 1355E) эффективная цена переноса кирпича равна \\(m_{\\text{cost}} = \\min(M, A + R)\\), и итоговая цена \\(f(H)\\) тоже выпукла по высоте \\(H\\).</li>\n</ul>\n<p><strong>Почему на целых числах Binary Search лучше наивного Ternary Search?</strong> На вещественном отрезке используют <strong>Ternary Search</strong> (делят отрезок на \\(3\\) части двумя точками \\(m_1, m_2\\)), но на целых числах при <em>плоском минимуме</em> \\(f(m_1) = f(m_2)\\) наивный Ternary Search может случайно отбросить нужную сторону! Зато условие <code>f(mid) &lt;= f(mid + 1)</code> монотонно меняется с <code>False</code> (спуск) на <code>True</code> (плато или подъём) ровно в левой точке минимума!</p>\n<figure data-figure=\"bs5-convex\"></figure>\n<div class=\"rule\"><strong>Правило поиска минимума выпуклой функции.</strong> Держите отрезок <code>lo..hi</code> (<code>while lo &lt; hi</code>), берите <code>mid = (lo + hi) // 2</code>: если <code>f(mid) &lt;= f(mid + 1)</code>, минимум не правее <code>mid</code> (<code>hi = mid</code>), иначе строго правее (<code>lo = mid + 1</code>). Алгоритм находит минимум за O(log U) вычислений <code>f</code> даже при плоском дне.</div>\n<p>Проверим на примере 1 из LC 2448 (<code>nums = [1, 3, 5, 2]</code>, <code>cost = [2, 3, 1, 14]</code>): значения <code>f(1..5) = [24, 8, 20, 38, 56]</code>. При <code>lo = 1, hi = 5</code> проверяем <code>mid = 3</code> (\\(20 \\le 38 \\implies \\text{hi} = 3\\)), затем <code>mid = 2</code> (\\(8 \\le 20 \\implies \\text{hi} = 2\\)), затем <code>mid = 1</code> (\\(24 &gt; 8 \\implies \\text{lo} = 2\\)). Итог: \\(x = 2\\), стоимость \\(8\\).</p>\n<pre><code class=\"language-python\">nums = [1, 3, 5, 2]\ncost = [2, 3, 1, 14]\n\ndef f(x):\n    return sum(c * abs(v - x) for v, c in zip(nums, cost))\n\nlo, hi = min(nums), max(nums)\nwhile lo &lt; hi:\n    mid = (lo + hi) // 2\n    if f(mid) &lt;= f(mid + 1):\n        hi = mid\n    else:\n        lo = mid + 1\nprint(lo, f(lo))</code></pre>\n<p><strong>Время:</strong> O(n log U), где \\(U = \\max(a) - \\min(a)\\) (при \\(U \\le 10^9\\) это всего \\(30\\) вызовов <code>f</code>). <strong>Дополнительная память:</strong> O(1) дополнительной памяти.</p>\n\n<h2 id=\"s3\">3. Ускорение оценки f(x) через Prefix Sum (если вызовов много)</h2>\n<p>В задачах главы 5 одного вычисления <code>f(x)</code> за O(n) хватает: \\(30 \\cdot 10^5 = 3 \\cdot 10^6\\) шагов легко укладываются в \\(1\\) секунду. А когда выпуклый поиск стоит внутри другого цикла (как в задаче «Идеальная прогрессия» с \\(k\\) группами), список сортируют один раз, строят <strong>Prefix Sum</strong> (глава 1 лекции «Prefix Sum и Difference Array») и через <code>bisect_right</code> (глава 2 лекции «Binary Search») считают сумму \\(|x - a_i|\\) за O(log n) вместо O(n).</p>\n<pre><code class=\"language-python\">from bisect import bisect_right\n\na = sorted([2, 3, 1])\nb = sorted([3, 4])\n\ndef f(x):\n    return sum(x - v for v in a if v &lt; x) + sum(v - x for v in b if v &gt; x)\n\nlo, hi = min(a[0], b[0]), max(a[-1], b[-1])\nwhile lo &lt; hi:\n    mid = (lo + hi) // 2\n    if f(mid) &lt;= f(mid + 1):\n        hi = mid\n    else:\n        lo = mid + 1\nprint(lo, f(lo), bisect_right(a, lo))</code></pre>\n\n<h2 id=\"s4\">4. Что нужно запомнить и как решать задачи этой главы</h2>\n<ul>\n<li><strong>L1-медиана:</strong> для \\(\\sum |x - a_i|\\) оптимум - медиана (при чётном \\(n\\) подходит любое \\(x\\) между двумя средними элементами); среднее арифметическое ошибается на выбросах вроде <code>[0, 0, 0, 12]</code>.</li>\n<li><strong>Выпуклый Binary Search:</strong> проверьте, что функция - сумма выпуклых слагаемых, задайте границы <code>lo = min</code>, <code>hi = max</code> (в CF 439D, если уже <code>min(a) &gt;= max(b)</code>, ответ \\(0\\); в CF 1355E замените \\(M\\) на \\(\\min(M, A + R)\\)), и сужайте отрезок по <code>f(mid) &lt;= f(mid + 1)</code>.</li>\n<li><strong>Сложность:</strong> поиск медианы за O(n log n) и O(1) доп. памяти; выпуклый Binary Search за O(n log U) и O(1) дополнительной памяти.</li>\n</ul>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/minimum-moves-to-equal-array-elements-ii/",
+						"number": 462,
+						"title": "Minimum Moves to Equal Array Elements II",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Math",
+							"Sorting"
+						],
+						"note": "Сумму Σ|x − nums[i]| минимизирует медиана отсортированного списка (nums[n // 2]). Эквивалентно, после Sorting сложите разности симметричных пар nums[n − 1 − i] − nums[i]. Время: O(n log n). Память: O(1) поверх входного списка.",
+						"statement": "<p>Дан Array целых чисел <code>nums</code> длины <code>n</code>. За один ход можно увеличить или уменьшить один выбранный элемент на <code>1</code>.</p><p>Верните наименьшее количество ходов, за которое все элементы списка станут равными.</p><p>Метод класса <code>Solution</code>: <code>def minMoves2(self, nums: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3]\n<strong>Выход:</strong> 2</pre><p>Приводим все числа к медиане 2: |1 − 2| + |2 − 2| + |3 − 2| = 2.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,10,2,9]\n<strong>Выход:</strong> 16</pre><p>После упорядочивания [1, 2, 9, 10] любое целевое число из [2..9] даёт 16.</p><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code>.</li><li><code>−10<sup>9</sup> ≤ nums[i] ≤ 10<sup>9</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "minMoves2",
+							"cases": [
+								{
+									"input": "[[1,2,3]]",
+									"expected": "2"
+								},
+								{
+									"input": "[[1,10,2,9]]",
+									"expected": "16"
+								},
+								{
+									"input": "[[0,0,0,12]]",
+									"expected": "12"
+								},
+								{
+									"input": "[[7]]",
+									"expected": "0"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/minimum-cost-to-make-array-equal/",
+						"number": 2448,
+						"title": "Minimum Cost to Make Array Equal",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Binary Search",
+							"Sorting",
+							"Prefix Sum"
+						],
+						"note": "Взвешенная сумма f(x) = Σ cost[i] · |x − nums[i]| выпукла (сумма выпуклых модулей). Ищите минимум целочисленным Binary Search на [min(nums)..max(nums)] по условию f(mid) ≤ f(mid + 1). Время: O(n log U), где U = max − min ≤ 10⁶. Память: O(1).",
+						"statement": "<p>Даны два Array целых чисел <code>nums</code> и <code>cost</code> длины <code>n</code>. За одну операцию можно увеличить или уменьшить элемент <code>nums[i]</code> на <code>1</code>, заплатив за это <code>cost[i]</code>.</p><p>Верните наименьшую суммарную стоимость, за которую все элементы <code>nums</code> станут равными.</p><p>Метод класса <code>Solution</code>: <code>def minCost(self, nums: list[int], cost: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,3,5,2], cost = [2,3,1,14]\n<strong>Выход:</strong> 8</pre><p>Приводим все числа к 2: 2·1 + 3·1 + 1·3 + 14·0 = 8.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [2,2,2,2,2], cost = [4,2,8,1,3]\n<strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ nums[i], cost[i] ≤ 10<sup>6</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "minCost",
+							"cases": [
+								{
+									"input": "[[1,3,5,2],[2,3,1,14]]",
+									"expected": "8"
+								},
+								{
+									"input": "[[2,2,2,2,2],[4,2,8,1,3]]",
+									"expected": "0"
+								},
+								{
+									"input": "[[1,5],[10,1]]",
+									"expected": "4"
+								},
+								{
+									"input": "[[1,4,7],[1,1,1]]",
+									"expected": "6"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/439/D",
+						"title": "Devu and his Brother",
+						"difficulty": "medium",
+						"topics": [
+							"Binary Search",
+							"Sorting",
+							"Two Pointers"
+						],
+						"note": "Codeforces, рейтинг 1700. Если min(a) ≥ max(b), ответ 0. Иначе f(x) = Σ max(0, x − a[i]) + Σ max(0, b[j] − x) выпукла на [min(a)..max(b)], и целочисленный Binary Search по f(mid) ≤ f(mid + 1) находит минимум даже при плоском дне. Время: O((n + m) log U). Память: O(1).",
+						"statement": "<p>Даны два Array целых чисел <code>a</code> длины <code>n</code> и <code>b</code> длины <code>m</code>. За одну операцию можно увеличить любой элемент <code>a</code> на <code>1</code> или уменьшить любой элемент <code>b</code> на <code>1</code> (либо наоборот).</p><p>Найдите наименьшее число операций, после которых наименьший элемент <code>a</code> станет не меньше наибольшего элемента <code>b</code> (<code>min(a) ≥ max(b)</code>).</p><h3>Входные данные</h3><p>В первой строке даны <code>n</code> и <code>m</code> (<code>1 ≤ n, m ≤ 10<sup>5</sup></code>). Во второй строке - <code>n</code> чисел <code>a<sub>i</sub></code>, в третьей - <code>m</code> чисел <code>b<sub>j</sub></code> (<code>1 ≤ a<sub>i</sub>, b<sub>j</sub> ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - минимальное количество операций.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>2 2\n2 3\n3 5</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 2\n1 2 3\n3 4</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3 2\n4 5 6\n1 2</pre><p><strong>Выходные данные:</strong></p><pre>0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n, m ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ a<sub>i</sub>, b<sub>j</sub> ≤ 10<sup>9</sup></code>.</li><li>Ограничение по времени: 1 секунда, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "2 2\n2 3\n3 5\n",
+									"expected": "3\n"
+								},
+								{
+									"input": "3 2\n1 2 3\n3 4\n",
+									"expected": "4\n"
+								},
+								{
+									"input": "3 2\n4 5 6\n1 2\n",
+									"expected": "0\n"
+								},
+								{
+									"input": "1 1\n1\n10\n",
+									"expected": "9\n"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/1355/E",
+						"title": "Restorer Distance",
+						"difficulty": "hard",
+						"topics": [
+							"Binary Search",
+							"Math",
+							"Sorting"
+						],
+						"note": "Codeforces, рейтинг 2100. Эта задача сложнее других задач главы. Замените цену переноса на m_cost = min(M, A + R). Для фиксированной высоты H посчитайте нехватку need и избыток extra: переносов mv = min(need, extra), остальное добираем по A или R. Функция f(H) выпукла на [min(h)..max(h)], ищем минимум по f(mid) ≤ f(mid + 1). Время: O(n log U). Память: O(1).",
+						"statement": "<p>Дано <code>N</code> столбиков из кирпичей высотой <code>h<sub>1</sub>, h<sub>2</sub>, ..., h<sub>N</sub></code>. Нужно сделать высоты всех столбиков одинаковыми с помощью трёх операций:</p><ul><li>добавить один кирпич на вершину любого столбика за цену <code>A</code>;</li><li>убрать один кирпич с вершины любого столбика за цену <code>R</code>;</li><li>перенести один кирпич с одного столбика на другой за цену <code>M</code>.</li></ul><p>Найдите наименьшую суммарную стоимость выравнивания всех столбиков.</p><h3>Входные данные</h3><p>В первой строке даны <code>N, A, R, M</code> (<code>1 ≤ N ≤ 10<sup>5</sup></code>, <code>0 ≤ A, R, M ≤ 10<sup>4</sup></code>). Во второй строке записаны <code>N</code> целых чисел <code>h<sub>i</sub></code> (<code>0 ≤ h<sub>i</sub> ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - минимальную стоимость.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3 1 100 100\n1 3 8</pre><p><strong>Выходные данные:</strong></p><pre>12</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 100 1 100\n1 3 8</pre><p><strong>Выходные данные:</strong></p><pre>9</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3 100 100 1\n1 3 8</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><h3>Пример 4</h3><p><strong>Входные данные:</strong></p><pre>5 1 2 4\n5 5 3 6 5</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><h3>Пример 5</h3><p><strong>Входные данные:</strong></p><pre>5 1 2 2\n5 5 3 6 5</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ N ≤ 10<sup>5</sup></code>, <code>0 ≤ A, R, M ≤ 10<sup>4</sup></code>, <code>0 ≤ h<sub>i</sub> ≤ 10<sup>9</sup></code>.</li><li>Ограничение по времени: 1 секунда, по памяти: 256 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "3 1 100 100\n1 3 8\n",
+									"expected": "12\n"
+								},
+								{
+									"input": "3 100 1 100\n1 3 8\n",
+									"expected": "9\n"
+								},
+								{
+									"input": "3 100 100 1\n1 3 8\n",
+									"expected": "4\n"
+								},
+								{
+									"input": "5 1 2 4\n5 5 3 6 5\n",
+									"expected": "4\n"
+								},
+								{
+									"input": "5 1 2 2\n5 5 3 6 5\n",
+									"expected": "3\n"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "bs5-mean-fail",
+						"type": "short",
+						"prompt": "Дома стоят в координатах a = [0, 0, 0, 12]. Чему равна наименьшая возможная сумма расстояний Σ|x − a_i|?",
+						"answer": "12",
+						"explain": "Медиана равна 0, сумма |0 − 0| + |0 − 0| + |0 − 0| + |0 − 12| = 12. Среднее x = 3 даёт 3 + 3 + 3 + 9 = 18 - хуже.",
+						"commonMistakes": {
+							"0": "0 - это координата медианы x, а вопрос просит саму сумму расстояний Σ|0 − a_i| = 12.",
+							"18": "18 получается в среднем арифметическом x = 3, а сумму модулей минимизирует медиана x = 0."
+						},
+						"wrongHint": "Подставьте медиану x = 0 в сумму |x − 0| + |x − 0| + |x − 0| + |x − 12|."
+					},
+					{
+						"id": "bs5-slope-why",
+						"type": "choice",
+						"prompt": "При сдвиге точки x вправо на +1 (x → x + 1) как меняется сумма расстояний Σ|x − a_i|, если слева (a_i ≤ x) лежит L точек, а справа (a_i > x) лежит R точек?",
+						"options": [
+							"Увеличивается на L + R",
+							"Уменьшается на R − L только если все числа чётные",
+							"Меняется ровно на L − R (отдаляемся от L точек и приближаемся к R точкам)"
+						],
+						"answer": 2,
+						"explain": "До каждой из L точек слева расстояние растёт на 1, до каждой из R точек справа падает на 1. Поэтому при L < R выгодно двигаться вправо, а минимум достигается там, где L сравнивается с R (в медиане).",
+						"optionExplains": [
+							"До точек справа расстояние уменьшается на 1, а не увеличивается.",
+							"Чётность чисел здесь ни при чём - правило верно для любых координат.",
+							""
+						]
+					},
+					{
+						"id": "bs5-even-median",
+						"type": "choice",
+						"prompt": "Для чётного числа точек a = [1, 2, 9, 10] какие целые значения x минимизируют сумму Σ|x − a_i|?",
+						"options": [
+							"Только среднее x = 5",
+							"Любое x из отрезка [2..9] (между двумя средними элементами, везде сумма равна 16)",
+							"Только x = 2"
+						],
+						"answer": 1,
+						"explain": "На всём отрезке [2..9] слева 2 точки (1 и 2), справа 2 точки (9 и 10), поэтому L − R = 0 и сумма постоянна и равна 16.",
+						"optionExplains": [
+							"x = 5 действительно даёт 16, но x = 2, 3, ..., 9 дают ровно те же 16.",
+							"",
+							"x = 2 даёт 16, но x = 3..9 также дают 16 - на плато все точки равноценны."
+						]
+					},
+					{
+						"id": "bs5-convex-sum",
+						"type": "choice",
+						"prompt": "Почему взвешенная функция f(x) = Σ cost[i] · |x − nums[i]| (при cost[i] > 0) всегда выпукла?",
+						"options": [
+							"Каждое слагаемое c_i · |x − a_i| выпукло (его разность не убывает), а сумма выпуклых функций всегда выпукла",
+							"Потому что все значения cost[i] различны",
+							"Потому что nums отсортирован по возрастанию"
+						],
+						"answer": 0,
+						"explain": "У функции c_i · |x − a_i| шаг при сдвиге x → x + 1 равен −c_i слева от a_i и +c_i справа от a_i (не убывает). Сумма неубывающих разностей тоже не убывает.",
+						"optionExplains": [
+							"",
+							"Одинаковые стоимости тоже дают выпуклую функцию (например, все cost[i] = 1).",
+							"Выпуклость суммы не зависит от порядка элементов в nums."
+						]
+					},
+					{
+						"id": "bs5-cond-code",
+						"type": "code",
+						"prompt": "Какое условие в целочисленном Binary Search находит минимум выпуклой функции f на [lo..hi] (включая случаи с плоским дном)?",
+						"language": "python",
+						"code": "while lo < hi:\n    mid = (lo + hi) // 2\n    if ___:\n        hi = mid\n    else:\n        lo = mid + 1",
+						"options": [
+							"f(mid) >= f(mid + 1)",
+							"f(mid) <= f(mid + 1)",
+							"f(mid) == f(lo)"
+						],
+						"answer": 1,
+						"explain": "Если f(mid) ≤ f(mid + 1), мы уже не спускаемся (стоим на дне или на подъёме), поэтому минимум не правее mid (hi = mid). Иначе спуск продолжается справа (lo = mid + 1).",
+						"optionExplains": [
+							"При f(mid) > f(mid + 1) функция ещё убывает - минимум лежит правее mid, нельзя сдвигать hi влево.",
+							"",
+							"Равенство значений в двух удалённых точках ничего не говорит о направлении спуска в mid."
+						]
+					},
+					{
+						"id": "bs5-plateau-safe",
+						"type": "choice",
+						"prompt": "Чем целочисленный Binary Search по f(mid) ≤ f(mid + 1) надёжнее наивного Ternary Search на целых числах?",
+						"options": [
+							"Ternary Search вообще не работает на целых числах",
+							"Binary Search делает O(1) вызовов функции f",
+							"На плоском минимуме (f(m1) == f(m2)) наивный Ternary Search может отбросить нужную сторону, а f(mid) ≤ f(mid + 1) всегда сужается к левому краю минимума"
+						],
+						"answer": 2,
+						"explain": "Разность f(mid + 1) − f(mid) монотонна даже на плоском дне (меняет знак с < 0 на ≥ 0 ровно один раз), поэтому Binary Search никогда не ошибается на плато.",
+						"optionExplains": [
+							"На строго выпуклых функциях без плато Ternary Search работает, проблема именно на плоских участках.",
+							"Binary Search делает O(log U) вызовов f (около 30 при U = 10⁹), а не O(1).",
+							""
+						]
+					},
+					{
+						"id": "bs5-move-cap",
+						"type": "short",
+						"prompt": "В Restorer Distance (CF 1355E) цены равны A = 2 (добавить), R = 3 (убрать), M = 10 (перенести). Какую эффективную цену переноса m_cost нужно использовать в формуле?",
+						"answer": "5",
+						"explain": "Убрать лишний кирпич за 3 и добавить в другой столбик за 2 стоит 2 + 3 = 5, что дешевле прямого переноса M = 10. Берём m_cost = min(M, A + R) = min(10, 5) = 5.",
+						"commonMistakes": {
+							"10": "Перенос за 10 невыгоден: пара «убрать + добавить» даёт тот же результат за 2 + 3 = 5.",
+							"2": "2 - цена только добавления кирпича, но чтобы перенести лишний кирпич, его нужно ещё и убрать (+3)."
+						},
+						"wrongHint": "Сравните цену прямого переноса M = 10 и сумму «убрать + добавить» A + R."
+					},
+					{
+						"id": "bs5-devu-zero",
+						"type": "choice",
+						"prompt": "В Devu and his Brother (CF 439D) при каком условии ответ сразу равен 0 без единой операции?",
+						"options": [
+							"min(a) ≥ max(b)",
+							"max(a) ≥ min(b)",
+							"sum(a) ≥ sum(b)"
+						],
+						"answer": 0,
+						"explain": "Требуемое условие задачи min(a) ≥ max(b) уже выполнено, поэтому менять элементы не нужно.",
+						"optionExplains": [
+							"",
+							"Даже если max(a) ≥ min(b), минимальный элемент a всё ещё может быть меньше максимального элемента b.",
+							"Равенство или перевес сумм не гарантирует, что каждый элемент a не меньше каждого элемента b."
+						]
+					}
+				],
+				"links": [
+					{
+						"title": "Ternary Search (троичный поиск)",
+						"url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A2%D1%80%D0%BE%D0%B8%D1%87%D0%BD%D1%8B%D0%B9_%D0%BF%D0%BE%D0%B8%D1%81%D0%BA",
+						"source": "Викиконспекты ИТМО"
+					},
+					{
+						"title": "Ternary Search и поиск на целых аргументах",
+						"url": "https://cp-algorithms.com/num_methods/ternary_search.html",
+						"source": "cp-algorithms (англ.)"
+					},
+					{
+						"title": "Троичный поиск: обзор и область применения",
+						"url": "https://ru.wikipedia.org/wiki/%D0%A2%D1%80%D0%BE%D0%B8%D1%87%D0%BD%D1%8B%D0%B9_%D0%BF%D0%BE%D0%B8%D1%81%D0%BA",
+						"source": "Википедия"
+					},
+					{
+						"title": "Median: свойство минимума суммы модулей (L1)",
+						"url": "https://en.wikipedia.org/wiki/Median#Optimality_property",
+						"source": "Википедия (англ.)"
+					}
+				],
+				"figures": [
+					{
+						"id": "bs5-median",
+						"title": "L1-расстояние f(x) = Σ|x − a_i| на [1, 2, 9, 10] и плато медиан",
+						"frames": [
+							{
+								"caption": "a = [1, 2, 9, 10]. Посчитаем f(x) = Σ|x − a_i| для целых x от 1 до 10: при сдвиге x → x + 1 сумма меняется на (число ≤ x) − (число > x).",
+								"rows": [
+									{
+										"label": "x",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7,
+											8,
+											9,
+											10
+										]
+									},
+									{
+										"label": "f(x)",
+										"cells": [
+											18,
+											16,
+											16,
+											16,
+											16,
+											16,
+											16,
+											16,
+											16,
+											18
+										]
+									}
+								]
+							},
+							{
+								"caption": "На отрезке [2..9] слева и справа по 2 точки (2 − 2 = 0), поэтому f(x) образует плоское плато минимума 16. Любая медиана на [2..9] оптимальна!",
+								"rows": [
+									{
+										"label": "x",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7,
+											8,
+											9,
+											10
+										],
+										"window": [
+											1,
+											8
+										]
+									},
+									{
+										"label": "f(x)",
+										"cells": [
+											18,
+											16,
+											16,
+											16,
+											16,
+											16,
+											16,
+											16,
+											16,
+											18
+										],
+										"marked": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7,
+											8
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "bs5-convex",
+						"title": "Binary Search по условию f(mid) ≤ f(mid + 1) на выпуклой функции",
+						"frames": [
+							{
+								"caption": "Пример 1 (nums = [1, 3, 5, 2], cost = [2, 3, 1, 14]): f(x) = [24, 8, 20, 38, 56] выпукла. Границы lo = 1, hi = 5.",
+								"rows": [
+									{
+										"label": "x",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5
+										],
+										"window": [
+											0,
+											4
+										]
+									},
+									{
+										"label": "f(x)",
+										"cells": [
+											24,
+											8,
+											20,
+											38,
+											56
+										],
+										"pointers": {
+											"lo": 0,
+											"hi": 4
+										}
+									}
+								]
+							},
+							{
+								"caption": "mid = 3: сравниваем f(3) = 20 и f(4) = 38. Так как 20 ≤ 38, мы уже на подъёме → hi = 3.",
+								"rows": [
+									{
+										"label": "x",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5
+										],
+										"window": [
+											0,
+											2
+										]
+									},
+									{
+										"label": "f(x)",
+										"cells": [
+											24,
+											8,
+											20,
+											38,
+											56
+										],
+										"marked": [
+											2,
+											3
+										],
+										"pointers": {
+											"mid": 2
+										}
+									}
+								]
+							},
+							{
+								"caption": "mid = 2: f(2) = 8 ≤ f(3) = 20 → hi = 2. Следующий шаг mid = 1: f(1) = 24 > f(2) = 8 → lo = 2. Стоп: x = 2, ответ 8!",
+								"rows": [
+									{
+										"label": "x",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5
+										],
+										"window": [
+											1,
+											1
+										]
+									},
+									{
+										"label": "f(x)",
+										"cells": [
+											24,
+											8,
+											20,
+											38,
+											56
+										],
+										"marked": [
+											1
+										],
+										"pointers": {
+											"lo": 1,
+											"hi": 1
+										}
 									}
 								]
 							}

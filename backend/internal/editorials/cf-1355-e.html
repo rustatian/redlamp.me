@@ -1,0 +1,52 @@
+<h3>Шаг 1: как оптимально выровнять столбики до заданной высоты H</h3>
+<p>Сначала заметим ловушку в ценах операций: перенос одного кирпича стоит \(M\), но тот же эффект даёт пара «убрать один кирпич за \(R\) и добавить один кирпич за \(A\)» стоимостью \(A + R\). Поэтому реальная цена переноса всегда равна \(m_{\text{cost}} = \min(M, A + R)\) (в примере 4 при \(A = 1, R = 2, M = 4\) прямой перенос никогда не выгоден, потому что \(A + R = 3 &lt; 4\)).</p>
+<p>Теперь зафиксируем итоговую высоту \(H\) всех столбиков. Посчитаем отдельно:</p>
+<ul>
+<li>сколько кирпичей не хватает низким столбикам: \(\text{need}(H) = \sum_{h_i &lt; H} (H - h_i)\);</li>
+<li>сколько лишних кирпичей у высоких столбиков: \(\text{extra}(H) = \sum_{h_i &gt; H} (h_i - H)\).</li>
+</ul>
+<p>Поскольку \(m_{\text{cost}} \le A + R\), выгодно сделать как можно больше переносов между высокими и низкими столбиками: \(\text{mv} = \min(\text{need}, \text{extra})\). Оставшиеся кирпичи приходится докупать по цене \(A\) или убирать по цене \(R\):</p>
+<p>\[f(H) = \text{mv} \cdot m_{\text{cost}} + (\text{need} - \text{mv}) \cdot A + (\text{extra} - \text{mv}) \cdot R.\]</p>
+<h3>Шаг 2: почему f(H) выпукла и как найти минимум</h3>
+<p>Обозначим \(S = \sum h_i\) - общее число кирпичей. Заметим, что \(\text{need}(H) - \text{extra}(H) = N \cdot H - S\):</p>
+<ul>
+<li>при \(N \cdot H \le S\) имеем \(\text{need} \le \text{extra}\), поэтому \(f(H) = m_{\text{cost}} \cdot \text{need}(H) + R \cdot (S - N \cdot H) + R \cdot \text{need}(H) - R \cdot \text{need}(H) = (m_{\text{cost}} - R) \cdot \text{need}(H) + R \cdot \text{extra}(H)\); при сдвиге \(H \to H + 1\) число низких столбиков \(L(H)\) только растёт, а высоких \(N - L(H)\) падает, и приращение \(\Delta(H) = f(H + 1) - f(H) = L(H) \cdot m_{\text{cost}} - (N - L(H)) \cdot R\) не убывает;</li>
+<li>при \(N \cdot H \ge S\) имеем \(\text{need} \ge \text{extra}\), и приращение \(\Delta(H) = L(H) \cdot A - (N - L(H)) \cdot (A - m_{\text{cost}})\) снова не убывает, причём в точке перелома \(H \approx S / N\) выполняется \(m_{\text{cost}} \le A + R \iff m_{\text{cost}} - R \le A\), так что наклон при переходе через \(S / N\) может только <strong>вырасти</strong>!</li>
+</ul>
+<p>Значит, \(\Delta(H)\) неубывающая на всём отрезке \([\min(h), \max(h)]\), и функция \(f(H)\) выпукла. Целочисленный Binary Search по условию <code>f(mid) &lt;= f(mid + 1)</code> находит оптимальную высоту за \(\le 30\) шагов.</p>
+<h3>Проверка на примере 5</h3>
+<p>Для <code>h = [5, 5, 3, 6, 5]</code>, \(A = 1, R = 2, M = 2\) имеем \(m_{\text{cost}} = \min(2, 3) = 2\). На \([3..6]\) получаем \(f(3) = 18\), \(f(4) = 10\), \(f(5) = 3\), \(f(6) = 6\): при <code>lo = 3, hi = 6, mid = 4</code> видим \(f(4) = 10 &gt; f(5) = 3 \Rightarrow\) <code>lo = 5</code>; затем <code>mid = 5</code> даёт \(f(5) = 3 \le f(6) = 6 \Rightarrow\) <code>hi = 5</code>. Остановка на \(H = 5\), ответ \(3\) (перенос \(1\) кирпича из столбика \(6\) в столбик \(3\) за \(2\) и добавление \(1\) кирпича за \(1\)).</p>
+<figure data-figure="ed-cf1355e-bs"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, add_c, rem_c, mov_c = data[0], data[1], data[2], data[3]
+    h = data[4 : 4 + n]
+    m_cost = min(mov_c, add_c + rem_c)
+
+    def eval_cost(target: int) -&gt; int:
+        need = 0
+        extra = 0
+        for x in h:
+            if x &lt; target:
+                need += target - x
+            else:
+                extra += x - target
+        mv = need if need &lt; extra else extra
+        return mv * m_cost + (need - mv) * add_c + (extra - mv) * rem_c
+
+    lo = min(h)
+    hi = max(h)
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if eval_cost(mid) &lt;= eval_cost(mid + 1):
+            hi = mid
+        else:
+            lo = mid + 1
+    print(eval_cost(lo))
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n log U), где \(U = \max(h) - \min(h) \le 10^9\) (не больше \(30\) шагов Binary Search по \(n\) столбикам). <strong>Дополнительная память:</strong> O(1) поверх входного списка <code>h</code>.</p>
