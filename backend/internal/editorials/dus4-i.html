@@ -1,0 +1,214 @@
+<p>Сначала разберёмся, чему вообще равно минимальное значение суммы \(\sum |b_i - b_{i+1}|\) для заданного Subarray. Проверим на маленьком наборе из трёх чисел \([3, 7, 2]\) (у него \(3! = 6\) Permutation):</p>
+<ul>
+<li>\([2, 3, 7]\): \(|2 - 3| + |3 - 7| = 1 + 4 = 5\);</li>
+<li>\([7, 3, 2]\): \(|7 - 3| + |3 - 2| = 4 + 1 = 5\);</li>
+<li>\([2, 7, 3]\): \(|2 - 7| + |7 - 3| = 5 + 4 = 9\);</li>
+<li>\([3, 2, 7]\): \(|3 - 2| + |2 - 7| = 1 + 5 = 6\);</li>
+<li>\([3, 7, 2]\): \(|3 - 7| + |7 - 2| = 4 + 5 = 9\);</li>
+<li>\([7, 2, 3]\): \(|7 - 2| + |2 - 3| = 5 + 1 = 6\).</li>
+</ul>
+<p>Минимум равен \(5 = 7 - 2\), и он достигается, когда числа расставлены по возрастанию \([2, 3, 7]\) (или по убыванию). Почему так происходит для <em>любого</em> набора чисел?</p>
+<ol>
+<li>Если упорядочить элементы Subarray по неубыванию \(c_1 \le c_2 \le \dots \le c_k\), все разности неотрицательны, и соседние слагаемые сокращаются (телескопическая сумма):
+\[(c_2 - c_1) + (c_3 - c_2) + \dots + (c_k - c_{k-1}) = c_k - c_1 = \max - \min\]</li>
+<li>В любой другой Permutation элементы \(\min\) и \(\max\) где-то стоят на числовой прямой, и путь от \(\min\) к \(\max\) проходит через несколько шагов. Сумма длин шагов не может быть меньше прямого расстояния между крайними точками (неравенство треугольника): \(\sum |b_i - b_{i+1}| \ge \max - \min\).</li>
+</ol>
+<div class="rule"><p><strong>Правило.</strong> Минимальное значение \(\sum |b_i - b_{i+1}|\) по всем Permutation Subarray \(a[l..r]\) всегда равно \(\max(a[l..r]) - \min(a[l..r])\).</p></div>
+<p>Задача свелась к двум операциям на отрезке \([l, r]\): найти \(\max - \min\) и прибавить \(x\) ко всем элементам отрезка. Наивный цикл по элементам от \(l\) до \(r\) работает за O(n · q): на подзадаче 3 (\(n, q \le 10^3\)) это не больше \(10^6\) шагов, но при \(n = q = 2 \cdot 10^5\) получается \(4 \cdot 10^{10}\) действий - слишком долго. Разберём два способа ускорить запросы: сначала более простой (Square Root Decomposition), а затем более быстрый (Segment Tree).</p>
+<h3>Решение 1. Square Root Decomposition (деление на блоки по \(\sqrt{n}\))</h3>
+<p>Чтобы не пробегать все элементы отрезка \([l, r]\), разрежем Array на блоки размера \(B \approx \sqrt{n}\). Для каждого блока \(b\) сохраним всего три числа:</p>
+<ul>
+<li><code>b_min[b]</code> и <code>b_max[b]</code> - минимум и максимум элементов <code>a[i]</code> внутри блока \(b\);</li>
+<li><code>b_add[b]</code> - общее число, которое мы прибавили ко всему блоку \(b\) целиком (не меняя отдельные элементы <code>a[i]</code> внутри него).</li>
+</ul>
+<p>Тогда настоящее значение элемента в позиции \(i\) равно <code>a[i] + b_add[i // B]</code>. Как обрабатывать запросы?</p>
+<ul>
+<li><strong>Запрос <code>2 l r x</code> (прибавить \(x\) на \([l, r]\)):</strong> для каждого блока, который целиком попал внутрь \([l, r]\), делаем ровно <em>одно</em> действие <code>b_add[b] += x</code>! Только в крайних неполных блоках (их не больше двух, и в каждом не больше \(B\) элементов) прибавляем \(x\) прямо в <code>a[i]</code> и заново пересчитываем <code>b_min[b]</code> и <code>b_max[b]</code>.</li>
+<li><strong>Запрос <code>1 l r</code> (\(\max - \min\) на \([l, r]\)):</strong> для целых блоков внутри \([l, r]\) берём готовые <code>b_min[b] + b_add[b]</code> и <code>b_max[b] + b_add[b]</code>; в двух крайних неполных блоках просматриваем элементы <code>a[i] + b_add[b]</code>.</li>
+</ul>
+<p>В каждом запросе мы делаем не больше \(2B\) шагов по краям и не больше \(n / B\) шагов по целым блокам. При \(B = \lfloor\sqrt{n}\rfloor\) это O(sqrt(n)) на запрос. Код не использует ни Recursion, ни сложных деревьев, поэтому его легко написать на олимпиаде. Однако для самых больших тестов \(n = q = 2 \cdot 10^5\) значение \(q \sqrt{n} \approx 2 \cdot 10^5 \cdot 447 \approx 9 \cdot 10^7\): в C++ это успевает за секунду, а в чистом Python может превысить \(1\) секунду. Чтобы уверенно проходить и в Python при \(n = q = 2 \cdot 10^5\), перейдём к Решению 2.</p>
+<figure data-figure="sqrt-blocks"></figure>
+<pre class="no-run"><code class="language-python">import math
+import sys
+
+data = list(map(int, sys.stdin.read().split()))
+n = data[0]
+a = data[1 : 1 + n]
+q = data[1 + n]
+
+bsize = max(1, math.isqrt(n))
+blocks = (n + bsize - 1) // bsize
+b_min = [0] * blocks
+b_max = [0] * blocks
+b_add = [0] * blocks
+def rebuild(b):
+    s = b * bsize
+    e = min(n, s + bsize)
+    b_min[b] = min(a[s:e])
+    b_max[b] = max(a[s:e])
+
+
+for b in range(blocks):
+    rebuild(b)
+
+out = []
+idx = 2 + n
+for _ in range(q):
+    tp = data[idx]
+    l = data[idx + 1] - 1
+    r = data[idx + 2] - 1
+    bl, br = l // bsize, r // bsize
+    if tp == 1:
+        idx += 3
+        if bl == br:
+            cur_min = min(a[l : r + 1]) + b_add[bl]
+            cur_max = max(a[l : r + 1]) + b_add[bl]
+        else:
+            e_l = (bl + 1) * bsize
+            s_r = br * bsize
+            cur_min = min(min(a[l:e_l]) + b_add[bl], min(a[s_r : r + 1]) + b_add[br])
+            cur_max = max(max(a[l:e_l]) + b_add[bl], max(a[s_r : r + 1]) + b_add[br])
+            for b in range(bl + 1, br):
+                cur_min = min(cur_min, b_min[b] + b_add[b])
+                cur_max = max(cur_max, b_max[b] + b_add[b])
+        out.append(str(cur_max - cur_min))
+    else:
+        x = data[idx + 3]
+        idx += 4
+        if bl == br:
+            for i in range(l, r + 1):
+                a[i] += x
+            rebuild(bl)
+        else:
+            for i in range(l, (bl + 1) * bsize):
+                a[i] += x
+            rebuild(bl)
+            for b in range(bl + 1, br):
+                b_add[b] += x
+            for i in range(br * bsize, r + 1):
+                a[i] += x
+            rebuild(br)
+
+if out:
+    print("\n".join(out))
+</code></pre>
+<p><strong>Время:</strong> O((n + q) · sqrt(n)) в худшем случае: построение блоков занимает O(n), каждый запрос просматривает не больше \(2\sqrt{n}\) элементов в крайних блоках и не больше \(\sqrt{n}\) целых блоков. <strong>Дополнительная память:</strong> O(sqrt(n)) для трёх списков <code>b_min</code>, <code>b_max</code> и <code>b_add</code> (если не считать входной список <code>a</code> и вывод <code>out</code>).</p>
+<h3>Решение 2. Итеративное Segment Tree с Lazy Propagation</h3>
+<p>В Square Root Decomposition был только один уровень блоков, поэтому в запросе набиралось до \(\sqrt{n}\) блоков. Если объединять соседние пары блоков в более крупные блоки, затем снова в пары и так до одного корня, получится Binary Tree глубины \(\lceil \log_2 n \rceil \le 18\) - это и есть <strong>Segment Tree</strong>. Храним его в плоском списке длины \(2 \cdot \text{size}\) (где \(\text{size}\) - ближайшая степень двойки \(\ge n\)) точно так же, как Binary Heap: у узла \(v\) дети лежат на местах \(2v\) и \(2v + 1\), а листья лежат в позициях \(\text{size} \dots \text{size} + n - 1\).</p>
+<p>В каждом узле \(v\) храним три числа: <code>mn[v]</code> и <code>mx[v]</code> (актуальные минимум и максимум отрезка узла \(v\) с учётом всех прибавлений на нём самом и ниже) и отложенную метку <code>add[v]</code> (Lazy Propagation: сколько ещё нужно прибавить детям узла \(v\), когда мы спустимся ниже). Когда мы прибавляем \(x\) ко всему отрезку узла \(v\), оба экстремума сдвигаются ровно на \(+x\): <code>mn[v] += x</code>, <code>mx[v] += x</code>, <code>add[v] += x</code>.</p>
+<p>Проверим работу на первых четырёх числах третьего примера \([3, 2, 5, 1]\) (\(\text{size} = 4\), \(7\) узлов): листья \(4, 5, 6, 7\) хранят \(3, 2, 5, 1\); узел \(2\) (отрезок \([0..1]\)) хранит \(2..3\), узел \(3\) (отрезок \([2..3]\)) хранит \(1..5\), корень \(1\) (весь \([0..3]\)) хранит \(1..5\). На запросе <code>2 1 3 5</code> отрезок \([0..2]\) покрывается ровно двумя узлами: узлом \(2\) (становится \(7..8\) с меткой <code>add[2] = +5</code>) и листом \(6\) (становится \(10..10\)). Подъём <code>pull</code> обновляет узел \(3\) до \(1..10\) и корень \(1\) до \(1..10\). Перед запросом <code>1 1 4</code> спуск <code>push</code> передаёт метку \(+5\) из узла \(2\) в листья \(4\) (\(8..8\)) и \(5\) (\(7..7\)), обнуляет <code>add[2]</code>, и чтение корня \(1\) даёт ответ \(10 - 1 = 9\). На рисунке показан именно этот префикс из четырёх элементов третьего примера.</p>
+<ul>
+<li><strong>Обновление \([l, r)\):</strong> снизу вверх выделяем не больше \(2 \log_2 \text{size}\) узлов, покрывающих \([l, r)\), и вызываем для каждого <code>apply(node, x)</code>. Затем функцией <code>pull</code> поднимаемся от крайних листьев к корню и пересчитываем <code>mn[p] = min(mn[2p], mn[2p+1]) + add[p]</code> и аналогично <code>mx[p]</code>.</li>
+<li><strong>Запрос \([l, r)\):</strong> сначала функцией <code>push</code> спускаем отложенные метки <code>add</code> сверху вниз вдоль двух путей от корня к крайним листьям, затем снизу вверх собираем минимум и максимум по O(log n) узлам отрезка.</li>
+</ul>
+<figure data-figure="segtree-trace"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+data = list(map(int, sys.stdin.read().split()))
+n = data[0]
+a = data[1 : 1 + n]
+q = data[1 + n]
+
+size = 1
+height = 0
+while size &lt; n:
+    size &lt;&lt;= 1
+    height += 1
+
+INF = 10**18
+mn = [INF] * (2 * size)
+mx = [-INF] * (2 * size)
+add = [0] * (2 * size)
+for i, val in enumerate(a):
+    mn[size + i] = val
+    mx[size + i] = val
+for i in range(size - 1, 0, -1):
+    mn[i] = mn[2 * i] if mn[2 * i] &lt; mn[2 * i + 1] else mn[2 * i + 1]
+    mx[i] = mx[2 * i] if mx[2 * i] &gt; mx[2 * i + 1] else mx[2 * i + 1]
+
+
+def apply(node, delta):
+    mn[node] += delta
+    mx[node] += delta
+    if node &lt; size:
+        add[node] += delta
+
+
+def push(node):
+    for shift in range(height, 0, -1):
+        p = node &gt;&gt; shift
+        d = add[p]
+        if d:
+            apply(2 * p, d)
+            apply(2 * p + 1, d)
+            add[p] = 0
+
+
+def pull(node):
+    while node &gt; 1:
+        node &gt;&gt;= 1
+        d = add[node]
+        l_mn, r_mn = mn[2 * node], mn[2 * node + 1]
+        l_mx, r_mx = mx[2 * node], mx[2 * node + 1]
+        mn[node] = (l_mn if l_mn &lt; r_mn else r_mn) + d
+        mx[node] = (l_mx if l_mx &gt; r_mx else r_mx) + d
+
+
+out = []
+idx = 2 + n
+for _ in range(q):
+    tp = data[idx]
+    idx += 1
+    if tp == 1:
+        l0 = data[idx] - 1 + size
+        r0 = data[idx + 1] + size
+        idx += 2
+        push(l0)
+        push(r0 - 1)
+        cur_mn = INF
+        cur_mx = -INF
+        lc, rc = l0, r0
+        while lc &lt; rc:
+            if lc &amp; 1:
+                if mn[lc] &lt; cur_mn:
+                    cur_mn = mn[lc]
+                if mx[lc] &gt; cur_mx:
+                    cur_mx = mx[lc]
+                lc += 1
+            if rc &amp; 1:
+                rc -= 1
+                if mn[rc] &lt; cur_mn:
+                    cur_mn = mn[rc]
+                if mx[rc] &gt; cur_mx:
+                    cur_mx = mx[rc]
+            lc &gt;&gt;= 1
+            rc &gt;&gt;= 1
+        out.append(str(cur_mx - cur_mn))
+    else:
+        l0 = data[idx] - 1 + size
+        r0 = data[idx + 1] + size
+        x = data[idx + 2]
+        idx += 3
+        lc, rc = l0, r0
+        while lc &lt; rc:
+            if lc &amp; 1:
+                apply(lc, x)
+                lc += 1
+            if rc &amp; 1:
+                rc -= 1
+                apply(rc, x)
+            lc &gt;&gt;= 1
+            rc &gt;&gt;= 1
+        pull(l0)
+        pull(r0 - 1)
+
+if out:
+    print("\n".join(out))
+</code></pre>
+<p><strong>Время:</strong> O((n + q) log n) в худшем случае: построение Segment Tree занимает O(n), а каждый запрос делает не более \(2 \lceil \log_2 n \rceil \le 36\) шагов; при \(n = q = 2 \cdot 10^5\) это несколько миллионов простых действий. <strong>Дополнительная память:</strong> O(n) в худшем случае для трёх списков <code>mn</code>, <code>mx</code>, <code>add</code> длины \(2 \cdot \text{size} \lt 4n\).</p>
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Забыть учесть <code>b_add[bl]</code> (или <code>add[node]</code>) при чтении элементов.</strong> В Square Root Decomposition фактическое значение элемента равно <code>a[i] + b_add[i // bsize]</code>, а в Segment Tree перед запросом нужно протолкнуть отложенные метки <code>push(l0)</code> и <code>push(r0 - 1)</code>, а в <code>pull</code> не забывать прибавлять <code>add[node]</code>.</li>
+<li><strong>Перепутать 1-индексацию условия с 0-индексацией Python.</strong> Индексы \(l, r\) во входе идут от \(1\) до \(n\): забытый вычет единицы сдвинет отрезок на один элемент вправо.</li>
+<li><strong>Забыть инициализировать пустые листья нейтральными значениями.</strong> В Segment Tree неиспользуемые позиции правее \(n\) должны иметь <code>mn = +INF</code> и <code>mx = -INF</code>, иначе нули испортят минимум на отрезках, касающихся конца.</li>
+</ul>

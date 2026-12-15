@@ -1,0 +1,61 @@
+<p>Разберём задачу на маленьком примере 2: \(a = [1, 1, 2]\), \(l = 1\), \(r = 2\). Последний блок обязательно заканчивается на элементе \(a_2 = 2\). Какие суммы может иметь этот последний блок?</p>
+<ul>
+<li>Блок из одного элемента \([2]\): сумма \(2 \in [1, 2]\), подходит! Тогда оставшийся префикс \([1, 1]\) можно разбить \(2\) способами: \([1 | 1]\) и \([1, 1]\).</li>
+<li>Блок из двух элементов \([1, 2]\): сумма \(3 \gt 2\), не подходит.</li>
+</ul>
+<p>Итого \(2\) способа: \([1 | 1 | 2]\) и \([1, 1 | 2]\). Это сразу наводит на классическую идею Dynamic Programming: пусть <code>dp[i]</code> - количество способов разбить префикс из первых \(i\) элементов \(a_0, \dots, a_{i-1}\) на допустимые блоки. База <code>dp[0] = 1</code> (пустой префикс разбивается ровно одним пустым способом).</p>
+<p>Чтобы найти <code>dp[i]</code>, переберём начало последнего блока \(j\) (\(0 \le j \lt i\)): если сумма блока \(a_j + \dots + a_{i-1}\) лежит в \([l, r]\), прибавляем <code>dp[j]</code> к <code>dp[i]</code> по модулю \(10^9 + 7\). На подзадаче 3 (\(n \le 1000\)) такой двойной цикл делает не больше \(n^2 / 2 = 5 \cdot 10^5\) шагов и легко проходит. Но при \(n = 10^5\) число пар \((j, i)\) доходит до \(5 \cdot 10^9\) - нужен способ складывать подходящие <code>dp[j]</code> за O(1) на шаг.</p>
+<h3>Решение 1. Dynamic Programming с Prefix Sum и Two Pointers</h3>
+<p>Введём Prefix Sum исходного Array: \(P[0] = 0\), \(P[i] = a_0 + \dots + a_{i-1}\). Тогда сумма последнего блока от \(j\) до \(i - 1\) равна \(P[i] - P[j]\). Условие \(l \le P[i] - P[j] \le r\) перепишем как ограничение на \(P[j]\):</p>
+\[P[i] - r \le P[j] \le P[i] - l\]
+<p>Теперь посмотрим на важное ограничение условия: все числа положительные (\(a_i \ge 1\))! Значит, последовательность \(P[0] \lt P[1] \lt \dots \lt P[n]\) <strong>строго возрастает</strong>. Из этого следуют сразу два факта:</p>
+<ol>
+<li>При фиксированном \(i\) все подходящие индексы \(j \lt i\) образуют один <strong>непрерывный отрезок</strong> индексов \([\text{left}, \text{right} - 1]\), где <code>left</code> - первый индекс с \(P[i] - P[\text{left}] \le r\), а <code>right</code> - первый индекс с \(P[i] - P[\text{right}] \lt l\).</li>
+<li>Когда \(i\) увеличивается на \(1\), значение \(P[i]\) растёт, поэтому обе границы \(P[i] - r\) и \(P[i] - l\) тоже растут. Значит, указатели <code>left</code> и <code>right</code> <strong>никогда не двигаются влево</strong>!</li>
+</ol>
+<p>Проверим на третьем примере (\(n = 5, l = 1, r = 10, a = [1, 2, 3, 4, 5]\)), где \(P = [0, 1, 3, 6, 10, 15]\):</p>
+<ul>
+<li>\(i = 1\) (\(P[1] = 1\)): \(P[j] \in [-9, 0] \implies j \in [0..0]\), <code>dp[1] = dp[0] = 1</code>;</li>
+<li>\(i = 2\) (\(P[2] = 3\)): \(P[j] \in [-7, 2] \implies j \in [0..1]\), <code>dp[2] = 1 + 1 = 2</code>;</li>
+<li>\(i = 3\) (\(P[3] = 6\)): \(P[j] \in [-4, 5] \implies j \in [0..2]\), <code>dp[3] = 1 + 1 + 2 = 4</code>;</li>
+<li>\(i = 4\) (\(P[4] = 10\)): \(P[j] \in [0, 9] \implies j \in [0..3]\), <code>dp[4] = 1 + 1 + 2 + 4 = 8</code>;</li>
+<li>\(i = 5\) (\(P[5] = 15\)): \(P[j] \in [5, 14] \implies j \in [3..4]\) (\(P[3] = 6, P[4] = 10\)), <code>dp[5] = dp[3] + dp[4] = 4 + 8 = 12</code>.</li>
+</ul>
+<p>Чтобы не суммировать <code>dp[left..right-1]</code> в цикле, заведём второй Prefix Sum <code>dp_pref</code> по самой таблице <code>dp</code>: <code>dp_pref[k] = (dp[0] + ... + dp[k - 1]) % MOD</code>. Тогда сумма на полуинтервале <code>[left, right)</code> вычисляется за O(1) одной разностью <code>(dp_pref[right] - dp_pref[left]) % MOD</code>.</p>
+<div class="rule"><p><strong>Правило.</strong> Поддерживайте Two Pointers <code>left</code> и <code>right</code> для границ окна \(P[i] - r \le P[j] \le P[i] - l\) и храните Prefix Sum таблицы <code>dp</code> по модулю \(10^9 + 7\). Тогда переход <code>dp[i]</code> выполняется за O(1) амортизированного времени.</p></div>
+<figure data-figure="dp-window"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+MOD = 10**9 + 7
+data = list(map(int, sys.stdin.read().split()))
+n, l, r = data[0], data[1], data[2]
+a = data[3 : 3 + n]
+
+pref = [0] * (n + 1)
+for i, val in enumerate(a):
+    pref[i + 1] = pref[i] + val
+
+dp_pref = [0] * (n + 2)
+dp_pref[1] = 1  # dp[0] = 1
+
+left = 0
+right = 0
+dp_i = 0
+for i in range(1, n + 1):
+    cur = pref[i]
+    while left &lt; i and cur - pref[left] &gt; r:
+        left += 1
+    while right &lt; i and cur - pref[right] &gt;= l:
+        right += 1
+    dp_i = (dp_pref[right] - dp_pref[left]) % MOD if left &lt; right else 0
+    dp_pref[i + 1] = (dp_pref[i] + dp_i) % MOD
+
+print(dp_i)
+</code></pre>
+<p><strong>Время:</strong> O(n) в худшем случае: цикл по <code>i</code> делает \(n\) шагов, а каждый из указателей <code>left</code> и <code>right</code> увеличивается не больше \(n\) раз за всю программу (амортизированно O(1) на шаг). <strong>Дополнительная память:</strong> O(n) в худшем случае для двух списков префиксов <code>pref</code> и <code>dp_pref</code> длины \(n + 1\) и \(n + 2\).</p>
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Не учитывать пустое окно <code>left == right</code>.</strong> Поскольку \(l \le r\) и все \(a_i \ge 1\), всегда верно <code>left &lt;= right</code>. Когда ни один префикс не попадает в \([P[i] - r, P[i] - l]\) (например, <code>n = 1, l = 5, r = 10, a = [3]</code>), получаем <code>left == right == 0</code>, и <code>dp[i] = 0</code>. Явная проверка <code>left &lt; right</code> делает этот случай наглядным.</li>
+<li><strong>Не брать остаток по модулю \(10^9 + 7\) на каждом шаге.</strong> Если складывать числа без модуля и взять <code>% MOD</code> только в конце, числа вырастут до \(2^{10^5}\) (десятки тысяч цифр), и сложение замедлится до O(n<sup>2</sup>).</li>
+<li><strong>Сдвигать <code>right</code> дальше <code>i</code>.</strong> Ограничение <code>right &lt; i</code> обязательно, потому что последний блок должен быть непустым (\(j \le i - 1\)).</li>
+</ul>
