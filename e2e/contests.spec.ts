@@ -236,3 +236,17 @@ test('navigation shows confirmation dialog when flushing contest code fails', as
 	expect(await accepted).toBe('Удалить несохранённую работу и уйти с этой страницы?');
 	await expect(page).toHaveURL(`/leetcode/contests/${id}`);
 });
+
+test('a finished Olympiad bank problem shows its source and editorial without a Codeforces link', async ({ page, db }) => {
+	await signIn(page);
+	const id = crypto.randomUUID(), startedAt = Date.now() - 120 * minute;
+	await db.query('INSERT INTO contests (id,started_at,ends_at) VALUES ($1,$2,$3)', [id, iso(startedAt), iso(startedAt + 90 * minute)]);
+	await db.query("INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) VALUES ($1,1,'dus4-i','Лучшая перестановка',1600,'Data Structures','hard',6)", [id]);
+	await page.goto(`/leetcode/contests/${id}/1`);
+	await expect(page.getByText('Источник: Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год', { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Задача на Codeforces ↗', exact: true })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Показать разбор', exact: true }).click();
+	await expect(page.getByRole('heading', { name: /Решение 1\. Square Root Decomposition/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /Решение 2\. Итеративное Segment Tree/ })).toBeVisible();
+	await expect(page.locator('.katex')).not.toHaveCount(0);
+});

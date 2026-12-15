@@ -1,0 +1,158 @@
+[
+	{
+		"id": "scan",
+		"title": "Linear Scan: поиск максимума на [3, 8, 2, 9, 5]",
+		"frames": [
+			{
+				"caption": "Старт: берём первый элемент a[0] = 3 как текущий максимум best = 3.",
+				"rows": [
+					{
+						"label": "a",
+						"cells": [
+							3,
+							8,
+							2,
+							9,
+							5
+						],
+						"marked": [
+							0
+						],
+						"pointers": {
+							"i": 0
+						}
+					},
+					{
+						"label": "best",
+						"cells": [
+							3
+						],
+						"marked": [
+							0
+						]
+					}
+				]
+			},
+			{
+				"caption": "Шаг 1: a[1] = 8 > 3, обновляем best = 8.",
+				"rows": [
+					{
+						"label": "a",
+						"cells": [
+							3,
+							8,
+							2,
+							9,
+							5
+						],
+						"marked": [
+							1
+						],
+						"dimmed": [],
+						"pointers": {
+							"i": 1
+						}
+					},
+					{
+						"label": "best",
+						"cells": [
+							8
+						],
+						"marked": [
+							0
+						]
+					}
+				]
+			},
+			{
+				"caption": "Шаг 2: a[2] = 2 <= 8, best остаётся 8.",
+				"rows": [
+					{
+						"label": "a",
+						"cells": [
+							3,
+							8,
+							2,
+							9,
+							5
+						],
+						"marked": [],
+						"dimmed": [
+							2
+						],
+						"pointers": {
+							"i": 2
+						}
+					},
+					{
+						"label": "best",
+						"cells": [
+							8
+						],
+						"marked": []
+					}
+				]
+			},
+			{
+				"caption": "Шаг 3: a[3] = 9 > 8, обновляем best = 9.",
+				"rows": [
+					{
+						"label": "a",
+						"cells": [
+							3,
+							8,
+							2,
+							9,
+							5
+						],
+						"marked": [
+							3
+						],
+						"dimmed": [],
+						"pointers": {
+							"i": 3
+						}
+					},
+					{
+						"label": "best",
+						"cells": [
+							9
+						],
+						"marked": [
+							0
+						]
+					}
+				]
+			},
+			{
+				"caption": "Шаг 4: a[4] = 5 <= 9, best остаётся 9.",
+				"rows": [
+					{
+						"label": "a",
+						"cells": [
+							3,
+							8,
+							2,
+							9,
+							5
+						],
+						"marked": [],
+						"dimmed": [
+							4
+						],
+						"pointers": {
+							"i": 4
+						}
+					},
+					{
+						"label": "best",
+						"cells": [
+							9
+						],
+						"marked": []
+					}
+				]
+			}
+		]
+	}
+]

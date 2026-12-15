@@ -1,0 +1,93 @@
+<p>Посмотрим сначала на самое простое решение, которое работает на подзадаче 4 (\(q \le 1000\)): хранить обычный список Python <code>arr = []</code> и моделировать операции напрямую. Вставка в начало <code>arr.insert(0, x)</code>, вставка в центр <code>arr.insert((len(arr) + 1) // 2, x)</code>, удаление из начала или центра <code>arr.pop(...)</code> и подсчёт сумм половин <code>sum(arr[:mid])</code> работают за O(n) на один запрос, где \(n \le q\) - текущая длина списка.</p>
+<p>При \(q = 1000\) общее число действий не превышает \(q^2 / 2 \approx 5 \cdot 10^5\), что проходит мгновенно. Но при \(q = 2 \cdot 10^5\) сдвиги элементов внутри обычного списка дадут до \(q^2 / 4 \approx 10^{10}\) операций: в Python это займёт сотни секунд вместо \(1\) секунды. Нужно выполнять вставку и удаление в начале, в центре и в конце, а также узнавать суммы половин за O(1).</p>
+<h3>Решение 1. Два сбалансированных Deque</h3>
+<p>Заметим, какие именно места нашего Array мы вообще трогаем: <strong>начало</strong>, <strong>конец</strong> и <strong>середину</strong>. Кроме того, запрос <code>?</code> сравнивает ровно <strong>первую половину</strong> и <strong>вторую половину</strong>! Это прямо подсказывает идею: разрежем наш Array пополам на два Deque, <code>left</code> (первая половина) и <code>right</code> (вторая половина), и будем дополнительно хранить две переменные <code>left_sum</code> и <code>right_sum</code> - суммы чисел в каждой половине.</p>
+<p>Чтобы граница между <code>left</code> и <code>right</code> всегда совпадала с серединой Array, поддержим простой инвариант размеров для текущей длины \(N = |\text{left}| + |\text{right}|\):</p>
+\[|\text{right}| \le |\text{left}| \le |\text{right}| + 1\]
+<p>Проверим на маленьких длинах \(N = 1, 2, 3, 4\), где лежит центр при таком разбиении:</p>
+<ul>
+<li>\(N = 1\) (<code>[a]</code>): <code>left = [a]</code>, <code>right = []</code>. Центр это <code>left[-1]</code>.</li>
+<li>\(N = 2\) (<code>[a, b]</code>): <code>left = [a]</code>, <code>right = [b]</code>. Левый из двух центральных элементов снова <code>left[-1]</code>, а место «в центр» между ними это стык между <code>left</code> и <code>right</code>!</li>
+<li>\(N = 3\) (<code>[a, b, c]</code>): <code>left = [a, b]</code>, <code>right = [c]</code>. Центр это <code>left[-1] = b</code>, а «после центрального элемента» снова стык между <code>left</code> и <code>right</code> (то есть начало <code>right</code>)!</li>
+<li>\(N = 4\) (<code>[a, b, c, d]</code>): <code>left = [a, b]</code>, <code>right = [c, d]</code>. Левый из двух центральных элементов снова <code>left[-1] = b</code>!</li>
+</ul>
+<p>Получается удивительное совпадение для всех запросов:</p>
+<ol>
+<li><code>+ 0 x</code> (в начало): добавляем в начало <code>left.appendleft(x)</code>.</li>
+<li><code>+ 2 x</code> (в конец): добавляем в конец <code>right.append(x)</code>.</li>
+<li><code>+ 1 x</code> (в центр, а при нечётной длине после центра): всегда вставляем на стык в начало <code>right.appendleft(x)</code>! Проверим: если длина была чётной (\(L = R\)), после балансировки \(x\) сразу переедет в конец <code>left</code> и станет новым центральным элементом; если длина была нечётной (\(L = R + 1\)), баланс сразу сохранится (\(L = R + 1\) станет \(L = R'\)) и \(x\) останется первым в <code>right</code>, то есть ровно после центрального <code>left[-1]</code>!</li>
+<li><code>- 0</code> (первый): удаляем <code>left.popleft()</code> (так как Array не пуст, \(L \ge 1\)).</li>
+<li><code>- 1</code> (центральный, а при чётной длине левый центральный): всегда удаляем <code>left.pop()</code>!</li>
+<li><code>- 2</code> (последний): если <code>right</code> не пуст, удаляем <code>right.pop()</code>, иначе (при \(N = 1\)) удаляем <code>left.pop()</code>.</li>
+<li><code>?</code>: первая половина (включая центральный элемент при нечётной длине) это в точности <code>left</code>, вторая половина это <code>right</code>! Просто сравниваем <code>left_sum &gt;= right_sum</code>.</li>
+</ol>
+<div class="rule"><p><strong>Правило.</strong> После каждой вставки или удаления восстановите баланс половин: если <code>len(left) &gt; len(right) + 1</code>, перенесите <code>left.pop()</code> в начало <code>right</code>; если <code>len(left) &lt; len(right)</code>, перенесите <code>right.popleft()</code> в конец <code>left</code>, одновременно обновляя <code>left_sum</code> и <code>right_sum</code>.</p></div>
+<p><strong>Почему это быстро и верно.</strong> Каждый запрос меняет разницу длин <code>len(left) - len(right)</code> не больше чем на \(1\), поэтому балансировка делает не больше одного переноса элемента. Все операции <code>append</code>, <code>appendleft</code>, <code>pop</code>, <code>popleft</code> у <code>collections.deque</code> работают за O(1), а суммы <code>left_sum</code> и <code>right_sum</code> поддерживаются на лету за O(1).</p>
+<figure data-figure="two-deques"></figure>
+<pre class="no-run"><code class="language-python">import sys
+from collections import deque
+
+lines = sys.stdin.read().splitlines()
+q = int(lines[0])
+left = deque()
+right = deque()
+left_sum = 0
+right_sum = 0
+out = []
+
+
+def rebalance():
+    global left_sum, right_sum
+    if len(left) &gt; len(right) + 1:
+        v = left.pop()
+        left_sum -= v
+        right.appendleft(v)
+        right_sum += v
+    elif len(left) &lt; len(right):
+        v = right.popleft()
+        right_sum -= v
+        left.append(v)
+        left_sum += v
+
+
+for i in range(1, q + 1):
+    parts = lines[i].split()
+    op = parts[0]
+    if op == "+":
+        tp = int(parts[1])
+        x = int(parts[2])
+        if tp == 0:
+            left.appendleft(x)
+            left_sum += x
+        elif tp == 1:
+            right.appendleft(x)
+            right_sum += x
+        else:
+            right.append(x)
+            right_sum += x
+        rebalance()
+    elif op == "-":
+        tp = int(parts[1])
+        if tp == 0:
+            left_sum -= left.popleft()
+        elif tp == 1:
+            left_sum -= left.pop()
+        else:
+            if right:
+                right_sum -= right.pop()
+            else:
+                left_sum -= left.pop()
+        rebalance()
+    else:
+        out.append("FIRST" if left_sum &gt;= right_sum else "SECOND")
+
+if out:
+    print("\n".join(out))
+</code></pre>
+<p><strong>Время:</strong> O(q) в худшем случае: каждый из \(q \le 2 \cdot 10^5\) запросов выполняет O(1) операций с <code>collections.deque</code> и целыми суммами. <strong>Дополнительная память:</strong> O(q) в худшем случае для хранения не более \(q\) вставленных элементов в двух Deque <code>left</code> и <code>right</code> (список вывода <code>out</code> и входные строки не входят в дополнительную память).</p>
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Забыть случай пустого <code>right</code> при запросе <code>- 2</code>.</strong> Когда в Array ровно один элемент (как в первом примере после <code>+ 0 1</code> и <code>- 2</code>), он лежит в <code>left</code>, а <code>right</code> пуст. Вызов <code>right.pop()</code> без проверки вызовет <code>IndexError</code>.</li>
+<li><strong>Неверно обработать равенство сумм на запросе <code>?</code>.</strong> В условии сказано «не меньше», поэтому при <code>left_sum == right_sum</code> нужно выводить <code>FIRST</code> (как в третьем примере при суммах \(2\) и \(2\)), а не <code>SECOND</code>.</li>
+<li><strong>Перепутать, куда вставлять при <code>+ 1 x</code> на нечётной длине.</strong> Если вставлять <code>left.append(x)</code>, на длине \(1\) (<code>[1]</code>) элемент \(3\) окажется в <code>left = [1, 3]</code>, балансировка перенесёт \(3\) в <code>right</code>, что совпадёт, но на длине \(2\) (<code>[1], [2]</code>) элемент \(x\) попадёт в <code>left = [1, x]</code> (верно), а на длине \(3\) (<code>[1, 3], [2]</code>) вставка в <code>left.append(x)</code> даст <code>[1, 3, x], [2]</code>, и балансировка перенесёт \(x\) в <code>right = [x, 2]</code> - в итоге тоже верно, но вставка в <code>right.appendleft(x)</code> делает ровно один перенос только при чётной длине и ноль при нечётной.</li>
+</ul>
