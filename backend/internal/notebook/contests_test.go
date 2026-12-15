@@ -697,3 +697,56 @@ func TestContestSubmission(t *testing.T) {
 		})
 	}
 }
+
+func TestContestCustomSourceProblem(t *testing.T) {
+	custom := bank.Problem{
+		Slug:      "dus4-k",
+		Title:     "Раскраска дерева",
+		Rating:    1800,
+		Topics:    []string{"Tree"},
+		Source:    "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год",
+		Statement: "<p>Выведите ответ.</p>",
+		Examples:  []bank.Test{{Input: "1\n", Output: "1"}},
+		Tests:     []bank.Test{{Input: "1\n", Output: "1"}},
+	}
+	pool := database(t)
+	s := newServerWithBank(t, pool, []bank.Problem{custom})
+	s.editorials = map[string]editorials.Editorial{"dus4-k": contestEditorial}
+	s.now = func() time.Time { return contestNow }
+	student := loginAs(t, s, "student")
+
+	index := request(t, s, "/contests/bank", http.MethodGet, nil, student)
+	if index.Code != http.StatusOK {
+		t.Fatalf("bank status = %d, want %d; body %s", index.Code, http.StatusOK, index.Body.String())
+	}
+	equalJSON(t, decode[any](t, index), map[string]any{
+		"topics": []string{"Tree"},
+		"problems": []map[string]any{
+			{"slug": "dus4-k", "rating": 1800, "topics": []string{"Tree"}, "difficulty": "hard", "points": 6},
+		},
+	})
+
+	started := contestStart(t, s, student, map[string]string{"slug": "dus4-k", "topic": "Tree"})
+	if started.Code != http.StatusCreated {
+		t.Fatalf("start status = %d, want %d; body %s", started.Code, http.StatusCreated, started.Body.String())
+	}
+	created := decode[map[string]any](t, started)
+	id, _ := created["id"].(string)
+
+	activeView := request(t, s, "/contests/"+id+"/problems/1", http.MethodGet, nil, student)
+	if activeView.Code != http.StatusOK {
+		t.Fatalf("active view status = %d, want %d; body %s", activeView.Code, http.StatusOK, activeView.Body.String())
+	}
+	problemsMatchBody(t, decode[any](t, activeView), map[string]any{
+		"difficulty": "hard", "points": 6, "source": custom.Source, "url": nil, "editorial": nil,
+	})
+
+	s.now = func() time.Time { return contestNow.Add(90 * time.Minute) }
+	endedView := request(t, s, "/contests/"+id+"/problems/1", http.MethodGet, nil, student)
+	if endedView.Code != http.StatusOK {
+		t.Fatalf("ended view status = %d, want %d; body %s", endedView.Code, http.StatusOK, endedView.Body.String())
+	}
+	problemsMatchBody(t, decode[any](t, endedView), map[string]any{
+		"source": custom.Source, "url": nil, "editorial": contestEditorialBody,
+	})
+}

@@ -151,16 +151,16 @@ To add a chapter to a published set:
 - The setup shows one button for each topic of the bank. Each press adds a random problem of that topic. The notebook first chooses a random difficulty that has a free place and an unused bank problem of the topic. Each such difficulty has the same chance. Then it chooses a random unused problem of the topic with that difficulty. A bank problem is unused when it was not in an earlier contest and is not in the library. The counter **xN** of a topic button shows the number of chosen problems from that topic. A topic button is not available when no difficulty with a free place has an unused problem of the topic.
 - The list of the chosen problems shows the topic, the difficulty and the points of each problem, but not the title. **Убрать** removes a problem and frees its place. **Начать** starts the contest. It needs 1 to 4 problems. **Закрыть** closes the window and discards the choice.
 
-| Difficulty | Codeforces rating | Places in a contest | Points |
+| Difficulty | Rating | Places in a contest | Points |
 |---|---|---|---|
 | easy | 800 | 1 | 3 |
 | medium | 900, 1000, 1100 | 2 | 4 |
-| hard | 1200 | 1 | 6 |
+| hard | 1200 to 2000 | 1 | 6 |
 
 - A contest lasts exactly 90 minutes from its start. Nothing stops, pauses or extends it. Only one contest is active at a time.
 - While a contest is active, the top bar of each notebook page shows the time left as mm:ss and stays on the screen. The clock uses the server time of the response, so a wrong computer clock has no effect. At 00:00, an open contest page or **Мясорубка** page loads again and shows the result.
 - The contest page shows the score and the problems with the position, the title, the difficulty, the points, the state and the number of wrong submissions. After the end, it also shows the finish time and the rating change.
-- A problem page has two panes. The left pane has the Russian statement and the source "Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)". The right pane has the code editor, **Запустить тесты**, **Мои тесты** and the submissions. **Запустить тесты** runs the examples of the statement and the own tests in the browser. An own test shows only the output of the student. The own tests stay only on the page, and the notebook does not save them. The contest pages have no notes, no AI tutor and no AI evaluation.
+- A problem page has two panes. The left pane has the Russian statement and the source attribution (for Codeforces problems: "Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)", or the problem's `source` field for Olympiad batches). The right pane has the code editor, **Запустить тесты**, **Мои тесты** and the submissions. **Запустить тесты** runs the examples of the statement and the own tests in the browser. An own test shows only the output of the student. The own tests stay only on the page, and the notebook does not save them. The contest pages have no notes, no AI tutor and no AI evaluation.
 - The editor saves the code on the server 1.5 seconds after the last change and when the student opens another page of the notebook. A reload keeps the code. The page shows the save state: **Сохранено**, **Сохраняем** or **Не сохранено**.
 - **Отправить** checks the code on the hidden tests. The hidden tests are the official tests of the dataset: 5 to 16 for each problem, each input and output at most 4096 bytes. The browser gets the hidden inputs from the server and runs the code on them in Pyodide, with 3 seconds for each test. The run stops at the first timeout or error. Then the browser sends the outputs and the code to the server. The server compares each output with the official answer as a list of words: the spaces and the line breaks between the words have no effect. When the statement lets the answer use any letter case, the comparison also ignores the letter case.
 - The verdict shows only the verdict and the number of the failed test. It never shows a hidden input or a hidden answer. The first accepted submission solves the problem, and its code becomes read-only. The server refuses the next submissions of a solved problem.
@@ -173,7 +173,7 @@ To add a chapter to a published set:
 | **Ошибка выполнения на тесте N** | The code stops with an error on test N. The verdict also shows the error message. |
 
 - At the end, the editor becomes read-only. The server refuses a code save and the start of a check. A check that started before the end continues. A submission in the 60 seconds after the end counts, so a check that starts in the last second also counts. The server keeps no record of the check start for such a submission. The hidden inputs do not change, so a student who has the hidden inputs before the end can get at most 60 more seconds.
-- After the end, the problem page shows "Контест закончился." with the link **Результат**, the last code as read-only text, the submissions and the link **Задача на Codeforces ↗**. When the problem has an Editorial, the button **Показать разбор** shows next to the link. The server sends the Editorial only after the end, see [Editorials](#editorials). The parent sees the contest pages without the runner and cannot change the code.
+- After the end, the problem page shows "Контест закончился." with the link **Результат**, the last code as read-only text, the submissions and, for Codeforces problems, the link **Задача на Codeforces ↗**. When the problem has an Editorial, the button **Показать разбор** shows next to the link. The server sends the Editorial only after the end, see [Editorials](#editorials). The parent sees the contest pages without the runner and cannot change the code.
 - When a problem is removed from the bank, its problem page shows "Задача убрана из банка" in place of the statement, and the server refuses its check. A finished contest keeps its result and its rating change.
 
 The score is the sum of the points of the solved problems. The finish time is the time from the start to the latest first accepted submission, plus 5 minutes for each wrong submission before the first accepted submission of a solved problem. Wrong answer, time limit and error verdicts are all wrong submissions. The wrong submissions of an unsolved problem add no time. A contest without a solved problem has the finish time 0, and the pages do not show it.
@@ -184,7 +184,7 @@ The rating starts at 800. Each finished contest changes it, in the order of the 
 
 The problem bank is the files `backend/internal/bank/problems-NNN.json`. The Go server embeds them and reads them at start, in the order of their names. A file that is not valid JSON stops the start of the server. A deployment publishes the bank. The repository is public, so the hidden tests and their answers are readable on GitHub.
 
-A bank problem has these fields: `slug` (`cf-<contest>-<index>`, with the index in lower case), `title` (English), `rating`, `topics`, `statement` (Russian HTML), `ignoreCase`, `examples` and `tests`. `examples` and `tests` are lists of objects with the fields `input` and `output`. The examples are visible. The tests are hidden.
+A bank problem has these fields: `slug` (`cf-<contest>-<index>` for Codeforces or `dus<N>-<index>` for Olympiad shifts, with the index in lower case), `title`, `rating`, `topics`, optional `source` (required for non-Codeforces slugs), `statement` (Russian HTML), `ignoreCase`, `examples` and `tests`. `examples` and `tests` are lists of objects with the fields `input` and `output`. The examples are visible. The tests are hidden.
 
 The statements, the examples and the tests come from the Hugging Face dataset [open-r1/codeforces](https://huggingface.co/datasets/open-r1/codeforces). The accepted solutions of the check come from the dataset [open-r1/codeforces-submissions](https://huggingface.co/datasets/open-r1/codeforces-submissions). Both datasets have the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which requires credit to the source. The bank has Russian translations of the statements. Each contest problem page names the dataset open-r1/codeforces and its license.
 
@@ -247,7 +247,8 @@ The batch tooling is not in the repository. A new batch must meet these rules:
    - A repeated slug.
    - A slug of a wrong format.
    - A slug of a learning set task.
-   - A rating that is not 800 to 1200 in steps of 100.
+   - A rating that is not 800 to 2000 in steps of 100.
+   - A non-Codeforces problem without a `source`.
    - A problem without topics or with a topic that is not a canonical name.
    - A statement element outside the list or with an attribute.
    - A missing statement section.

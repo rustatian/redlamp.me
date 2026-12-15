@@ -80,6 +80,8 @@ func TestRatingChange(t *testing.T) {
 		{name: "one easy solved at 800", before: 800, problems: ratingProblems(true), want: 16},
 		{name: "one easy unsolved at 800", before: 800, problems: ratingProblems(false), want: -16},
 		{name: "one hard solved at 900", before: 900, problems: []problemResult{{Rating: 1200, Solved: true}}, want: 27},
+		{name: "one 1800 solved at 800", before: 800, problems: []problemResult{{Rating: 1800, Solved: true}}, want: 32},
+		{name: "one 1800 solved at 1400", before: 1400, problems: []problemResult{{Rating: 1800, Solved: true}}, want: 29},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

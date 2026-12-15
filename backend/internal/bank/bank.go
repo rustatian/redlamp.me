@@ -1,4 +1,4 @@
-// Package bank is the bank of Codeforces problems for the contests.
+// Package bank is the bank of problems for the contests.
 package bank
 
 import (
@@ -14,12 +14,14 @@ type Test struct {
 	Output string `json:"output"`
 }
 
-// Problem is a Codeforces problem with a Russian statement. The examples are visible, the tests are hidden.
+// Problem is a contest problem with a Russian statement. The examples are visible, the tests are hidden.
+// Source names the problem origin when the problem does not come from the open-r1/codeforces dataset.
 type Problem struct {
 	Slug       string   `json:"slug"`
 	Title      string   `json:"title"`
 	Rating     int      `json:"rating"`
 	Topics     []string `json:"topics"`
+	Source     string   `json:"source,omitempty"`
 	Statement  string   `json:"statement"`
 	IgnoreCase bool     `json:"ignoreCase"`
 	Examples   []Test   `json:"examples"`
@@ -50,14 +52,17 @@ var Load = sync.OnceValues(func() ([]Problem, error) {
 	return all, nil
 })
 
-// Difficulty returns "easy" for the rating 800, "medium" for 900 to 1100, "hard" for 1200, and "" for other ratings.
+// Difficulty returns "easy" for rating 800, "medium" for 900 to 1100, "hard" for 1200 to 2000 in steps of 100, and "" for other ratings.
 func Difficulty(rating int) string {
-	switch rating {
-	case 800:
+	if rating%100 != 0 {
+		return ""
+	}
+	switch {
+	case rating == 800:
 		return "easy"
-	case 900, 1000, 1100:
+	case rating >= 900 && rating <= 1100:
 		return "medium"
-	case 1200:
+	case rating >= 1200 && rating <= 2000:
 		return "hard"
 	}
 	return ""

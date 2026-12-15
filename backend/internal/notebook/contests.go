@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -94,6 +95,7 @@ type contestProblemView struct {
 	Difficulty  string                `json:"difficulty"`
 	Points      int                   `json:"points"`
 	Topic       string                `json:"topic"`
+	Source      string                `json:"source,omitempty"`
 	Statement   *string               `json:"statement"`
 	IgnoreCase  bool                  `json:"ignoreCase"`
 	Examples    []bank.Test           `json:"examples"`
@@ -297,13 +299,16 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		return writeJSON(w, r, http.StatusCreated, result)
 	}
 	if inBank {
+		view.Source = problem.Source
 		view.IgnoreCase = problem.IgnoreCase
 		view.Examples = append(view.Examples, problem.Examples...)
 		view.Statement = &problem.Statement
 	}
 	if !active {
-		url := sets.URL(slug)
-		view.URL = &url
+		if strings.HasPrefix(slug, "cf-") {
+			url := sets.URL(slug)
+			view.URL = &url
+		}
 		if editorial, ok := s.editorial(slug); ok {
 			view.Editorial = &editorial
 		}

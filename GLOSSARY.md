@@ -108,7 +108,7 @@ A round of 1 to 4 problems from the problem bank in **Мясорубка**. A co
 One bank problem in a contest, with its position, the topic of its pick, its difficulty, its points and the last code of the student. A contest problem does not go into the library. A bank problem is in at most one contest.
 
 **Problem bank**:
-The Codeforces problems rated 800 to 1200 with Russian statements, visible examples and 5 to 16 hidden tests, from which a contest takes its problems. The bank is repository content.
+The contest problems rated 800 to 2000 with Russian statements, visible examples and 5 to 16 hidden tests, from which a contest takes its problems. The bank is repository content.
 
 **Contest submission**:
 A check of the code of a contest problem on its hidden tests, with the verdict and the number of the failed test. The first accepted contest submission solves the contest problem.
