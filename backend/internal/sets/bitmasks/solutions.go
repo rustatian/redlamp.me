@@ -15,7 +15,7 @@ var (
 	allowedText  = regexp.MustCompile(`^[a-z]{1,26}$`)
 	wordText     = regexp.MustCompile(`^[a-z]{1,10}$`)
 	bracketText  = regexp.MustCompile(`^[ABC]{2,50}$`)
-	nonNeg18     = regexp.MustCompile(`^(?:0|[1-9][0-9]{0,18})$`)
+	nonNeg18     = regexp.MustCompile(`^[0-9]{1,19}$`)
 )
 
 // With three letters, either only the first letter opens or only the last letter closes.
@@ -157,10 +157,16 @@ var References = map[string]sets.Reference{
 		}
 		mid := n / 2
 		left, right := b[:mid], b[mid:]
-		lNonEmpty := make(map[int]bool, 1<<len(left))
 		lProper := make(map[int]bool, 1<<len(left))
 		fullLeftMask := (1 << len(left)) - 1
-		for mask := 1; mask <= fullLeftMask; mask++ {
+		fullLeftSum := 0
+		for _, v := range left {
+			fullLeftSum += v
+		}
+		if fullLeftSum == 0 {
+			return true
+		}
+		for mask := 1; mask < fullLeftMask; mask++ {
 			s := 0
 			for i, v := range left {
 				if (mask>>i)&1 == 1 {
@@ -170,10 +176,7 @@ var References = map[string]sets.Reference{
 			if s == 0 {
 				return true
 			}
-			lNonEmpty[s] = true
-			if mask < fullLeftMask {
-				lProper[s] = true
-			}
+			lProper[s] = true
 		}
 		fullRightMask := (1 << len(right)) - 1
 		for mask := 1; mask <= fullRightMask; mask++ {
@@ -183,14 +186,7 @@ var References = map[string]sets.Reference{
 					s += v
 				}
 			}
-			if s == 0 {
-				return true
-			}
-			if mask == fullRightMask {
-				if lProper[-s] {
-					return true
-				}
-			} else if lNonEmpty[-s] {
+			if s == 0 || lProper[-s] || (mask < fullRightMask && -s == fullLeftSum) {
 				return true
 			}
 		}
