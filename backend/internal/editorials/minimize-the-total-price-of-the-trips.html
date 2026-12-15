@@ -1,0 +1,63 @@
+<h3>Сначала отделим маршруты от выбора скидок</h3>
+<p>Наивный перебор всех допустимых независимых наборов вершин требует до O(2ⁿ) шагов: уже для \(n = 50\) это слишком много. Заметим, что между любыми двумя вершинами в Tree существует <strong>единственный</strong> простой путь, и выбор скидок не меняет сами маршруты.</p>
+<p>Значит, достаточно один раз посчитать, сколько маршрутов проходит через каждую вершину <code>cnt[v]</code>. Тогда полный вклад вершины <code>v</code> во все маршруты равен <code>cnt[v] * price[v]</code>, а вклад со скидкой вдвое равен <code>cnt[v] * (price[v] // 2)</code>. Поскольку \(n \le 50\) и число маршрутов \(m \le 100\), для каждого маршрута <code>[a, b]</code> легко найти путь через обычный BFS от <code>a</code>.</p>
+<h3>Два состояния на поддереве: full и half</h3>
+<p>Теперь нужно выбрать несоседние вершины для скидки, чтобы суммарная стоимость была минимальной. Это классический DP на Tree в порядке <code>reversed(order)</code>:</p>
+<ul>
+<li><code>full[v]</code> - наименьшая стоимость поддерева <code>v</code>, если цену вершины <code>v</code> оставили полной: каждый ребёнок <code>c</code> может быть как полным, так и со скидкой - прибавляем <code>min(full[c], half[c])</code>.</li>
+<li><code>half[v]</code> - наименьшая стоимость поддерева <code>v</code>, если цену <code>v</code> уменьшили вдвое: детей уменьшать нельзя - прибавляем <code>full[c]</code>.</li>
+</ul>
+<figure data-figure="ed-trips-dp"></figure>
+<pre class="no-run"><code class="language-python">from collections import deque
+
+
+class Solution:
+    def minimumTotalPrice(
+        self,
+        n: int,
+        edges: list[list[int]],
+        price: list[int],
+        trips: list[list[int]],
+    ) -&gt; int:
+        adj = [[] for _ in range(n)]
+        for u, v in edges:
+            adj[u].append(v)
+            adj[v].append(u)
+
+        cnt = [0] * n
+        for start, end in trips:
+            par = [-1] * n
+            seen = [False] * n
+            seen[start] = True
+            q = deque([start])
+            while q:
+                u = q.popleft()
+                if u == end:
+                    break
+                for nxt in adj[u]:
+                    if not seen[nxt]:
+                        seen[nxt] = True
+                        par[nxt] = u
+                        q.append(nxt)
+            cur = end
+            while cur != -1:
+                cnt[cur] += 1
+                cur = par[cur]
+
+        parent = [-1] * n
+        order = [0]
+        for u in order:
+            for nxt in adj[u]:
+                if nxt != parent[u]:
+                    parent[nxt] = u
+                    order.append(nxt)
+
+        full = [cnt[i] * price[i] for i in range(n)]
+        half = [cnt[i] * (price[i] // 2) for i in range(n)]
+        for v in reversed(order):
+            p = parent[v]
+            if p != -1:
+                full[p] += min(full[v], half[v])
+                half[p] += full[v]
+        return min(full[0], half[0])</code></pre>
+<p><strong>Время:</strong> O(m · n) на \(m\) обходов BFS по \(n\) вершинам плюс O(n) на один проход DP. <strong>Дополнительная память:</strong> O(n) для списков смежности, BFS и таблиц <code>full</code> и <code>half</code>.</p>

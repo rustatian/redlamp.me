@@ -1,0 +1,22 @@
+<h3>Сводим к задаче о достижимой сумме (0/1 Knapsack)</h3>
+<p>Перебор всех наборов элементов занимает O(2ⁿ) и при \(n = 200\) невозможен. Посчитаем общую сумму <code>total = sum(nums)</code>. Если <code>total</code> нечётно (например, для <code>[1, 2, 3, 5]</code> сумма равна \(11\)), разбить на две равные целые части нельзя - сразу возвращаем <code>False</code>. Если же <code>total</code> чётно (как у <code>[1, 5, 11, 5]</code> с суммой \(22\)), достаточно проверить, можно ли набрать ровно <code>target = total // 2</code> (\(11\)), беря каждый элемент не больше одного раза: тогда оставшиеся элементы автоматически образуют дополнение с суммой \(\text{total} - \text{target} = \text{target}\) (<code>[1, 5, 5]</code> и <code>[11]</code>).</p>
+<h3>Одномерная таблица и проход назад</h3>
+<p>Заведём булев список <code>dp</code> длины <code>target + 1</code>: <code>dp[s] == True</code>, если сумму \(s\) уже можно набрать из просмотренных чисел. База: <code>dp[0] = True</code>.</p>
+<p>Для очередного числа <code>x</code> обновляем <code>dp[s] = dp[s] or dp[s - x]</code>, проходя <code>s</code> <strong>справа налево</strong> от <code>target</code> до <code>x</code>. Обратный порядок гарантирует, что <code>dp[s - x]</code> берётся из предыдущего слоя (до добавления <code>x</code>), поэтому одно и то же число <code>x</code> не будет использовано дважды. Как только <code>dp[target]</code> стало <code>True</code>, можно сразу вернуть ответ.</p>
+<figure data-figure="ed-partition-dp"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def canPartition(self, nums: list[int]) -&gt; bool:
+        total = sum(nums)
+        if total % 2 != 0:
+            return False
+        target = total // 2
+        dp = [False] * (target + 1)
+        dp[0] = True
+        for x in nums:
+            for s in range(target, x - 1, -1):
+                if dp[s - x]:
+                    dp[s] = True
+            if dp[target]:
+                return True
+        return dp[target]</code></pre>
+<p><strong>Время:</strong> O(n · S), где \(S = \text{total} // 2 \le 10\,000\). <strong>Дополнительная память:</strong> O(S) для списка <code>dp</code>.</p>

@@ -1,0 +1,20 @@
+<h3>Почему порядок двух циклов меняет ответ</h3>
+<p>Возьмём крошечный пример: <code>coins = [1, 2]</code>, <code>amount = 3</code>. Задача просит число <strong>неупорядоченных</strong> Combinations, поэтому ответом служат два набора: <code>1 + 1 + 1</code> и <code>1 + 2</code> (набор <code>2 + 1</code> совпадает с <code>1 + 2</code>).</p>
+<p>Если поставить снаружи цикл по сумме <code>s</code>, а внутри по монетам <code>c</code>, то сумма \(3\) получит вклад и от \(2 + 1\), и от \(1 + 2\), и ответ станет равен \(3\) (упорядоченные суммы) вместо \(2\).</p>
+<h3>Внешний цикл по монетам и прямой проход по сумме</h3>
+<p>Ставим цикл <strong>по монетам снаружи</strong>, а цикл <strong>по сумме внутри вперёд</strong> от <code>c</code> до <code>amount</code>:</p>
+<ul>
+<li>Внешний цикл фиксирует порядок добавления номиналов: сначала используем только первую монету, потом добавляем вторую и так далее. Поэтому набор <code>1 + 2</code> соберётся один раз, а <code>2 + 1</code> не возникнет.</li>
+<li>Прямой проход <code>for s in range(c, amount + 1)</code> позволяет брать текущую монету <code>c</code> неограниченное число раз (в отличие от обратного прохода в 0/1 Knapsack).</li>
+</ul>
+<figure data-figure="ed-coin2-dp"></figure>
+<p>База: <code>dp[0] = 1</code> (один способ набрать сумму \(0\) - не брать ни одной монеты). Если <code>amount == 0</code>, ответ \(1\).</p>
+<pre class="no-run"><code class="language-python">class Solution:
+    def change(self, amount: int, coins: list[int]) -&gt; int:
+        dp = [0] * (amount + 1)
+        dp[0] = 1
+        for c in coins:
+            for s in range(c, amount + 1):
+                dp[s] += dp[s - c]
+        return dp[amount]</code></pre>
+<p><strong>Время:</strong> O(k · amount), где \(k = \text{len}(\text{coins})\). <strong>Дополнительная память:</strong> O(amount) для таблицы <code>dp</code>.</p>

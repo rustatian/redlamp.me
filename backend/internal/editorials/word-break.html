@@ -1,0 +1,20 @@
+<h3>Почему не сработает жадное откусывание слов и обычный перебор</h3>
+<p>Посмотрим на <code>s = "cars"</code> и <code>wordDict = ["car", "ca", "rs"]</code>. Если жадно откусить самое длинное подходящее слово с начала (<code>"car"</code>), останется <code>"s"</code>, которого нет в словаре, хотя <code>"ca" + "rs"</code> подходит. А прямой Backtracking на строке <code>"aaa...ab"</code> со словарём <code>["a", "aa", "aaa"]</code> заново разбирает одни и те же хвосты экспоненциальное число раз.</p>
+<h3>Запоминаем достижимые префиксы</h3>
+<p>Пусть \(\text{dp}[i]\) равно <code>True</code>, если префикс <code>s[:i]</code> длины \(i\) можно собрать из слов словаря. База: \(\text{dp}[0] = \text{True}\). Переложим <code>wordDict</code> в Hash Table <code>words = set(wordDict)</code> и запомним максимальную длину слова <code>max_len</code> (по условию \(L \le 20\)).</p>
+<p>Для каждого \(i\) от \(1\) до \(n\) проверяем длины \(l\) от \(1\) до \(\min(\text{max\_len}, i)\): если \(\text{dp}[i - l]\) истинно и срез <code>s[i - l:i]</code> есть в <code>words</code>, ставим \(\text{dp}[i] = \text{True}\) и переходим к следующему \(i\).</p>
+<figure data-figure="ed-word-break"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def wordBreak(self, s: str, wordDict: list[str]) -&gt; bool:
+        words = set(wordDict)
+        max_len = max(len(w) for w in words)
+        n = len(s)
+        dp = [False] * (n + 1)
+        dp[0] = True
+        for i in range(1, n + 1):
+            for length in range(1, min(max_len, i) + 1):
+                if dp[i - length] and s[i - length : i] in words:
+                    dp[i] = True
+                    break
+        return dp[n]</code></pre>
+<p><strong>Время:</strong> O(n · L² + W), где \(L \le 20\) - максимальная длина слова (до \(L\) проверок на позицию, каждая копирует и хеширует срез длины до \(L\)), а \(W\) - суммарная длина слов словаря. <strong>Дополнительная память:</strong> O(n + W) для таблицы <code>dp</code> и множества <code>words</code>.</p>

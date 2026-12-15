@@ -162,6 +162,35 @@ func TestGreedyProblemConstraints(t *testing.T) {
 	}
 }
 
+func TestDPAndTreeKnapsackConstraints(t *testing.T) {
+	tests := []struct{ name, slug, input string }{
+		{"zero stairs", "climbing-stairs", "[0]"},
+		{"too many stairs", "climbing-stairs", "[46]"},
+		{"single cost step", "min-cost-climbing-stairs", "[[5]]"},
+		{"empty houses", "house-robber", "[[]]"},
+		{"zero coin value", "coin-change", "[[0],5]"},
+		{"non-digit decode char", "decode-ways", `["1a"]`},
+		{"decode overflow above int32", "decode-ways", `["1111111111111111111111111111111111111111111111"]`},
+		{"duplicate word in dict", "word-break", `["a",["a","a"]]`},
+		{"jump vii starts on one", "jump-game-vii", `["10",1,1]`},
+		{"jump vii min above max", "jump-game-vii", `["000",2,1]`},
+		{"secret delay equals forget", "number-of-people-aware-of-a-secret", "[5,3,3]"},
+		{"partition zero element", "partition-equal-subset-sum", "[[0,2]]"},
+		{"target sum total above 1000", "target-sum", "[[600,500],100]"},
+		{"duplicate coin in change ii", "coin-change-ii", "[5,[2,2]]"},
+		{"empty stones", "last-stone-weight-ii", "[[]]"},
+		{"odd vertex price in trips", "minimize-the-total-price-of-the-trips", "[2,[[0,1]],[3,2],[[0,1]]]"},
+		{"repeated edge in cf-161-d", "cf-161-d", "3 1\n1 2\n1 2\n"},
+		{"discount equals price in cf-815-c", "cf-815-c", "1 10\n5 5\n"},
+		{"parent not smaller in cf-815-c", "cf-815-c", "2 10\n5 1\n5 1 2\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			equalJSON(t, expectedOf(content.References[tt.slug], tt.input), map[string]any{"error": "constraints"})
+		})
+	}
+}
+
 // Each output letter can use either case: https://codeforces.com/problemset/problem/1097/B
 func TestSetReferencesCodeforces1097BJudges(t *testing.T) {
 	tests := []struct {

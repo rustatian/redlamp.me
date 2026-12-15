@@ -19,6 +19,9 @@ var lesson3 string
 //go:embed chapter4.html
 var lesson4 string
 
+//go:embed chapter5.html
+var lesson5 string
+
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "trees",
@@ -782,7 +785,7 @@ ___
 		{
 			Title:         "Dynamic Programming на поддеревьях",
 			Summary:       "Состояние вершины хранит лучший ответ её поддерева. Вы выбираете: взять вершину или пропустить её, какой конец отрезка записать в вершину, какую цепочку вниз продолжить. Две самые длинные цепочки детей дают самый длинный путь через вершину.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 4}, {Set: "heaps-and-queues", Chapter: 5}, {Set: "trees", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 4}, {Set: "heaps-and-queues", Chapter: 5}, {Set: "dynamic-programming", Chapter: 1}, {Set: "trees", Chapter: 1}},
 			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
@@ -1540,6 +1543,237 @@ print(da)`,
 						{Caption: "Остались вершины 0 и 1: это центры. Каждая вершина удалена один раз, время O(n).", Rows: []sets.FigureRow{
 							{Label: "вершина", Cells: []any{0, 1, 2, 3, 4, 5, 6}},
 							{Label: "степень", Cells: []any{1, 1, 1, 1, 1, 1, 1}, Marked: []int{0, 1}, Dimmed: []int{2, 3, 4, 5, 6}},
+						}},
+					},
+				},
+			},
+		},
+		{
+			Title:         "Tree Knapsack: Dynamic Programming по размеру поддерева",
+			Summary:       "Соединим 0/1 Knapsack и обход поддеревьев: научимся сливать таблицы детей в родителя, докажем оценку O(n²) по парам вершин и решим задачи на расстояния и бюджет.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "trees", Chapter: 1}, {Set: "trees", Chapter: 2}, {Set: "trees", Chapter: 3}, {Set: "dynamic-programming", Chapter: 3}},
+			Lesson:        lesson5,
+			Tasks: []sets.Task{
+				{
+					URL:        "https://leetcode.com/problems/minimize-the-total-price-of-the-trips/",
+					Number:     new(int64(2646)),
+					Title:      "Minimize the Total Price of the Trips",
+					Difficulty: "hard",
+					Topics:     []string{"Array", "Dynamic Programming", "Tree", "Depth-First Search", "Breadth-First Search"},
+					Note:       "Посчитайте число проходов cnt[v] через каждую вершину по всем маршрутам (единственный путь в Tree через BFS). Затем решите DP с двумя состояниями: full[v] и half[v] (соседние вершины нельзя уменьшать обе). Время: O(m · n) для m маршрутов. Память: O(n).",
+					Statement: `<p>Дано неориентированное Tree из <code>n</code> вершин с номерами от <code>0</code> до <code>n − 1</code> и список рёбер <code>edges</code>. У каждой вершины есть чётная цена прохода <code>price[i]</code>.</p><p>Перед началом поездок можно выбрать набор <strong>несоседних</strong> вершин и уменьшить цену каждой выбранной вершины вдвое. Дан список маршрутов <code>trips</code>, где <code>trips[j] = [start, end]</code>: нужно пройти по единственному простому пути от <code>start</code> до <code>end</code>, заплатив сумму цен всех вершин на пути (включая концы).</p><p>Верните наименьшую суммарную стоимость всех маршрутов.</p><p>Метод класса <code>Solution</code>: <code>def minimumTotalPrice(self, n: int, edges: list[list[int]], price: list[int], trips: list[list[int]]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> n = 4, edges = [[0,1],[1,2],[1,3]], price = [2,2,10,6], trips = [[0,3],[2,1],[2,3]]
+<strong>Выход:</strong> 23</pre><p>Уменьшаем вдвое вершины 0, 2 и 3: цены становятся [1, 2, 5, 3], суммы маршрутов 1+2+3=6, 5+2=7 и 5+2+3=10, итого 23.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> n = 2, edges = [[0,1]], price = [2,2], trips = [[0,0]]
+<strong>Выход:</strong> 1</pre><p>Уменьшаем цену вершины 0 с 2 до 1.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 50</code>.</li><li><code>edges.length == n − 1</code>, рёбра задают Tree.</li><li><code>2 ≤ price[i] ≤ 1000</code>, все <code>price[i]</code> чётные.</li><li><code>1 ≤ trips.length ≤ 100</code>, <code>0 ≤ start, end &lt; n</code>.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "call", Method: "minimumTotalPrice", Cases: []sets.TestCase{
+						{Input: "[4,[[0,1],[1,2],[1,3]],[2,2,10,6],[[0,3],[2,1],[2,3]]]", Expected: new("23")},
+						{Input: "[2,[[0,1]],[2,2],[[0,0]]]", Expected: new("1")},
+						{Input: "[1,[],[4],[[0,0],[0,0]]]", Expected: new("4")},
+						{Input: "[3,[[0,1],[1,2]],[2,10,2],[[0,2]]]", Expected: new("9")},
+					}},
+				},
+				{
+					URL:        "https://codeforces.com/problemset/problem/161/D",
+					Title:      "Distance in Tree",
+					Difficulty: "hard",
+					Topics:     []string{"Tree", "Dynamic Programming", "Depth-First Search"},
+					Note:       "Codeforces, рейтинг 1800. dp[v][d] - число вершин на глубине d в поддереве v. Перед слиянием ветви v в родителя p прибавьте sum(dp[p][d] · dp[v][k − 1 − d]), затем обновите dp[p][d + 1] += dp[v][d]. Время: O(n · k). Память: O(n · k).",
+					Statement: `<p>Дано Tree из <code>n</code> вершин и положительное целое число <code>k</code>. Расстоянием между двумя вершинами называется число рёбер на единственном простом пути между ними.</p><p>Найдите количество различных неупорядоченных пар вершин <code>(u, v)</code>, расстояние между которыми равно ровно <code>k</code>.</p><h3>Входные данные</h3><p>В первой строке даны два целых числа <code>n</code> и <code>k</code> (<code>1 ≤ n ≤ 50000</code>, <code>1 ≤ k ≤ 500</code>). В следующих <code>n − 1</code> строках заданы рёбра Tree парами вершин <code>a b</code> (<code>1 ≤ a, b ≤ n</code>, <code>a ≠ b</code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - количество пар вершин на расстоянии ровно <code>k</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>5 2
+1 2
+2 3
+3 4
+2 5</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><p>Пары на расстоянии 2: (1, 3), (1, 5), (3, 5) и (2, 4).</p><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>5 3
+1 2
+2 3
+3 4
+4 5</pre><p><strong>Выходные данные:</strong></p><pre>2</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 50000</code>.</li><li><code>1 ≤ k ≤ 500</code>.</li><li>Ограничение по времени: 3 секунды, по памяти: 512 мегабайт.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "stdio", Cases: []sets.TestCase{
+						{Input: "5 2\n1 2\n2 3\n3 4\n2 5\n", Expected: new("4\n")},
+						{Input: "5 3\n1 2\n2 3\n3 4\n4 5\n", Expected: new("2\n")},
+						{Input: "1 1\n", Expected: new("0\n")},
+						{Input: "4 2\n1 2\n1 3\n1 4\n", Expected: new("3\n")},
+					}},
+				},
+				{
+					URL:        "https://codeforces.com/problemset/problem/815/C",
+					Title:      "Karen and Supermarket",
+					Difficulty: "hard",
+					Topics:     []string{"Tree", "Dynamic Programming"},
+					Note:       "Codeforces, рейтинг 2400. Эта задача сложнее других задач главы. Tree Knapsack с двумя таблицами по числу товаров: dp0[v][k] (купон v не использован) и dp1[v][k] (купон v использован, товар v куплен). Ограничивайте циклы слияния текущими размерами поддеревьев. Время: O(n²). Память: O(n) в пике при освобождении таблиц детей (или O(n²), если хранить все таблицы).",
+					Statement: `<p>У Карен есть бюджет <code>b</code> долларов, а в магазине продаются <code>n</code> разных товаров с ценами <code>c<sub>i</sub></code>. Каждый товар можно купить не больше одного раза.</p><p>У Карен есть <code>n</code> купонов: при покупке товара <code>i</code> можно применить купон <code>i</code> и снизить его цену на <code>d<sub>i</sub></code> (до <code>c<sub>i</sub> − d<sub>i</sub></code>). Для каждого товара <code>i ≥ 2</code> применить купон <code>i</code> разрешается только в том случае, если также применён купон <code>x<sub>i</sub></code> (<code>1 ≤ x<sub>i</sub> &lt; i</code>). Покупать товар <code>i</code> без купона за полную цену <code>c<sub>i</sub></code> можно без всяких условий.</p><p>Найдите наибольшее число различных товаров, которое Карен может купить в пределах бюджета <code>b</code>.</p><h3>Входные данные</h3><p>В первой строке даны целые числа <code>n</code> и <code>b</code> (<code>1 ≤ n ≤ 5000</code>, <code>1 ≤ b ≤ 10<sup>9</sup></code>). Далее следуют <code>n</code> строк: для товара <code>1</code> записаны <code>c<sub>1</sub> d<sub>1</sub></code>, а для каждого товара <code>i ≥ 2</code> записаны <code>c<sub>i</sub> d<sub>i</sub> x<sub>i</sub></code> (<code>1 ≤ d<sub>i</sub> &lt; c<sub>i</sub> ≤ 10<sup>9</sup></code>, <code>1 ≤ x<sub>i</sub> &lt; i</code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - наибольшее число купленных товаров.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>6 16
+10 9
+10 5 1
+12 2 1
+20 18 3
+10 2 3
+2 1 5</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><p>Можно купить товар 1 с купоном (1), товар 3 с купоном (10), товар 4 с купоном (2) и товар 6 без купона (2). Итого 15 ≤ 16.</p><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>5 10
+3 1
+3 1 1
+3 1 2
+3 1 3
+3 1 4</pre><p><strong>Выходные данные:</strong></p><pre>5</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 5000</code>.</li><li><code>1 ≤ b ≤ 10<sup>9</sup></code>, <code>1 ≤ d<sub>i</sub> &lt; c<sub>i</sub> ≤ 10<sup>9</sup></code>, <code>1 ≤ x<sub>i</sub> &lt; i</code>.</li><li>Ограничение по времени: 2 секунды, по памяти: 512 мегабайт.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "stdio", Cases: []sets.TestCase{
+						{Input: "6 16\n10 9\n10 5 1\n12 2 1\n20 18 3\n10 2 3\n2 1 5\n", Expected: new("4\n")},
+						{Input: "5 10\n3 1\n3 1 1\n3 1 2\n3 1 3\n3 1 4\n", Expected: new("5\n")},
+						{Input: "1 5\n10 6\n", Expected: new("1\n")},
+						{Input: "1 3\n10 6\n", Expected: new("0\n")},
+					}},
+				},
+			},
+			Cards: []sets.Card{
+				{
+					ID: "tr5-state-meaning", Type: "choice", Prompt: "Что хранит значение dp[v][k] в базовой задаче Tree Knapsack?",
+					Options: []string{
+						"Расстояние от вершины v до вершины k",
+						"Лучший ответ в поддереве вершины v при выборе ровно k вершин из этого поддерева",
+						"Число вершин в поддереве v на глубине k",
+					}, Answer: 1,
+					Explain: "Вторая координата k в Tree Knapsack - это бюджет или число выбранных элементов внутри поддерева v (от 0 до размера поддерева).",
+					OptionExplains: []string{
+						"Расстояние между парой вершин не является таблицей рюкзака по поддереву.",
+						"",
+						"Число вершин на глубине k - это состояние задачи Distance in Tree, а не выбор k элементов в рюкзак.",
+					},
+				},
+				{
+					ID: "tr5-conv-count", Type: "short", Prompt: "В любом Tree из 5 вершин чему равна сумма произведений sz[p] · sz[v] по всем 4 слияниям рёбер?", Answer: "10",
+					Explain: "Каждая неупорядоченная пара различных вершин встречается в произведении ровно один раз в ближайшем общем предке. Пар всего 5 · 4 / 2 = 10.",
+					CommonMistakes: map[string]string{
+						"25": "25 = n² включает пары вершины с самой собой и учитывает (u, w) и (w, u) дважды. Точное число равно n(n − 1) / 2 = 10.",
+						"20": "20 = n(n − 1) считает упорядоченные пары (u, w) и (w, u) отдельно. Каждая пара сливается один раз.",
+					},
+					WrongHint: "Посчитайте число неупорядоченных пар среди 5 вершин по формуле n(n − 1) / 2.",
+				},
+				{
+					ID: "tr5-order-temp", Type: "choice", Prompt: "Почему результат слияния dp[p] и dp[c] в Tree Knapsack записывают в новый временный список nxt?",
+					Options: []string{
+						"Потому что списки list в Python нельзя менять по индексу",
+						"Чтобы размер списка не менялся",
+						"Чтобы не смешать старые значения dp[p] с уже обновлёнными от этого же ребёнка c",
+					}, Answer: 2,
+					Explain: "Если писать прямо в dp[p] в прямом порядке, элементы ветви c успеют слиться сами с собой второй раз. Временный список nxt держит старый dp[p] нетронутым.",
+					OptionExplains: []string{
+						"Списки в Python изменяемы, но запись на месте без обратного порядка испортит ответы.",
+						"Длина списка как раз растёт с len(dp[p]) до len(dp[p]) + len(dp[c]) − 1.",
+						"",
+					},
+				},
+				{
+					ID: "tr5-pair-bound", Type: "choice", Prompt: "Почему суммарное время слияний в Tree Knapsack равно O(n²), а не O(n³), если циклы идут только до текущих размеров sz[p] и sz[c]?",
+					Options: []string{
+						"Каждая пара вершин (u, w) перемножается ровно один раз - в их ближайшем общем предке",
+						"У каждой вершины не больше двух детей",
+						"Размер каждого поддерева не больше √n",
+					}, Answer: 0,
+					Explain: "В момент слияния ветви c в p перемножаются только пары из разных частей. После слияния эти вершины лежат вместе и больше не перемножаются; всего пар n(n − 1) / 2 = O(n²).",
+					OptionExplains: []string{
+						"",
+						"Оценка O(n²) верна для любого Tree, даже для звезды с n − 1 детьми у корня.",
+						"У корня размер поддерева всегда равен n, а не √n.",
+					},
+				},
+				{
+					ID: "tr5-dist-merge", Type: "choice", Prompt: "В Distance in Tree (CF 161D) почему пары между dp[p] и dp[v] нужно посчитать ДО прибавления dp[v] в dp[p]?",
+					Options: []string{
+						"Потому что после сложения dp[v] удаляется",
+						"Чтобы не посчитать пары из двух вершин внутри одного и того же поддерева v",
+						"Иначе ответ получится отрицательным",
+					}, Answer: 1,
+					Explain: "Все пути внутри поддерева v уже посчитаны ранее при обработке v. В родителе p нужно соединять только вершину из старых ветвей p с вершиной из новой ветви v.",
+					OptionExplains: []string{
+						"Прибавление не удаляет dp[v], проблема именно в двойном подсчёте пар из одной ветви.",
+						"",
+						"Суммы и произведения неотрицательны, но ответ окажется завышен.",
+					},
+				},
+				{
+					ID: "tr5-dist-sample", Type: "short", Prompt: "В пути из 5 вершин 1 − 2 − 3 − 4 − 5 сколько неупорядоченных пар вершин находятся на расстоянии ровно k = 3?", Answer: "2",
+					Explain: "На расстоянии 3 стоят только пары (1, 4) и (2, 5) - всего 2 пары.",
+					CommonMistakes: map[string]string{
+						"3": "Пар длины 2 три штуки ((1,3), (2,4), (3,5)), а на расстоянии 3 всего две: (1,4) и (2,5).",
+						"4": "4 - это число рёбер (пар на расстоянии 1), а не на расстоянии 3.",
+					},
+					WrongHint: "Выпишите вершины 1, 2, 3, 4, 5 подряд и проверьте пары (i, i + 3).",
+				},
+				{
+					ID: "tr5-karen-coupon", Type: "choice", Prompt: "В Karen and Supermarket (CF 815C) при обновлении dp0[p] (купон родителя p НЕ использован) какую таблицу ребёнка c разрешено брать?",
+					Options: []string{"min(dp0[c], dp1[c])", "Только dp1[c]", "Только dp0[c]"}, Answer: 2,
+					Explain: "По условию купон ребёнка c нельзя применить без купона родителя p. Поэтому в dp0[p] разрешён только вариант dp0[c].",
+					OptionExplains: []string{
+						"min(dp0[c], dp1[c]) можно брать только в dp1[p], когда купон родителя p уже применён.",
+						"dp1[c] требует купона p, который в состоянии dp0[p] не использован.",
+						"",
+					},
+				},
+				{
+					ID: "tr5-karen-dp1", Type: "choice", Prompt: "Почему в Karen and Supermarket база для dp1[v][0] равна бесконечности (b + 1), а не 0?",
+					Options: []string{
+						"Состояние dp1[v] означает, что купон v применён, а значит сам товар v обязан быть куплен (0 товаров купить нельзя)",
+						"Ноль товаров стоит дороже бюджета b",
+						"Чтобы пропустить индекс 0 во всех циклах",
+					}, Answer: 0,
+					Explain: "Купон v работает только при покупке товара v, поэтому в состоянии dp1[v] число купленных товаров всегда ≥ 1.",
+					OptionExplains: []string{
+						"",
+						"Ноль товаров стоит 0, но это состояние dp0[v][0] (без купона), а не dp1[v][0].",
+						"В dp0[v][0] индекс 0 равен 0 и участвует в слиянии: от ребёнка можно ничего не покупать.",
+					},
+				},
+			},
+			Links: []sets.Link{
+				{Title: "Knapsack Problem: формулировки и варианты", URL: "https://en.wikipedia.org/wiki/Knapsack_problem", Source: "Википедия (англ.)"},
+				{Title: "Корневые Tree и поддеревья", URL: "https://ru.algorithmica.org/cs/trees/", Source: "Алгоритмика"},
+				{Title: "Слияние поддеревьев (Small-To-Large)", URL: "https://usaco.guide/plat/merging", Source: "USACO Guide (англ.)"},
+			},
+			Figures: []sets.Figure{
+				{
+					ID:    "tr5-merge",
+					Title: "Слияние таблиц dp в порядке reversed(order)",
+					Frames: []sets.FigureFrame{
+						{Caption: "Tree из 5 вершин (веса [5, 2, 4, 3, 1]). До слияний у каждой вершины dp[v] = [0, w[v]].", Rows: []sets.FigureRow{
+							{Label: "dp[1]", Cells: []any{0, 2}},
+							{Label: "dp[4]", Cells: []any{0, 1}, Marked: []int{1}},
+							{Label: "dp[3]", Cells: []any{0, 3}},
+						}},
+						{Caption: "v = 4 → 1 (1 · 1 = 1 пара): dp[1] = [0, 2, 3] (размер поддерева 1 стал 2).", Rows: []sets.FigureRow{
+							{Label: "dp[1]", Cells: []any{0, 2, 3}, Marked: []int{1, 2}},
+							{Label: "dp[3]", Cells: []any{0, 3}, Marked: []int{1}},
+						}},
+						{Caption: "v = 3 → 1 (2 · 1 = 2 пары): dp[1] = [0, 3, 5, 6] (размер поддерева 1 стал 3).", Rows: []sets.FigureRow{
+							{Label: "dp[1]", Cells: []any{0, 3, 5, 6}, Marked: []int{1, 2, 3}},
+							{Label: "dp[0]", Cells: []any{0, 5}},
+							{Label: "dp[2]", Cells: []any{0, 4}, Marked: []int{1}},
+						}},
+						{Caption: "v = 2 → 0 (1 · 1 = 1 пара): dp[0] = [0, 5, 9] (размер корня 0 стал 2).", Rows: []sets.FigureRow{
+							{Label: "dp[0]", Cells: []any{0, 5, 9}, Marked: []int{1, 2}},
+							{Label: "dp[1]", Cells: []any{0, 3, 5, 6}},
+						}},
+						{Caption: "v = 1 → 0 (2 · 3 = 6 пар): dp[0] = [0, 5, 9, 12, 14, 15]. Всего 1 + 2 + 1 + 6 = 10 пар.", Rows: []sets.FigureRow{
+							{Label: "dp[0]", Cells: []any{0, 5, 9, 12, 14, 15}, Marked: []int{2, 3, 4, 5}},
+						}},
+					},
+				},
+				{
+					ID:    "tr5-dist-k",
+					Title: "Подсчёт пар на расстоянии k = 2 при слиянии поддеревьев",
+					Frames: []sets.FigureFrame{
+						{Caption: "Пример 1 (n = 5, k = 2): ветви 1 − 2, 2 − 3 − 4, 2 − 5. Порядок BFS: [1, 2, 3, 5, 4].", Rows: []sets.FigureRow{
+							{Label: "dp[4]", Cells: []any{1, 0, 0}, Marked: []int{0}},
+							{Label: "dp[5]", Cells: []any{1, 0, 0}, Marked: []int{0}},
+						}},
+						{Caption: "v = 4 → 3: пар длины 2 пока 0, сдвигаем глубины на +1 → dp[3] = [1, 1, 0].", Rows: []sets.FigureRow{
+							{Label: "dp[3]", Cells: []any{1, 1, 0}, Marked: []int{0, 1}},
+							{Label: "dp[2]", Cells: []any{1, 0, 0}},
+						}},
+						{Caption: "v = 5 → 2: пар длины 2 пока 0 (dp[2][0]·dp[5][1] + dp[2][1]·dp[5][0] = 0), dp[2] = [1, 1, 0].", Rows: []sets.FigureRow{
+							{Label: "dp[2]", Cells: []any{1, 1, 0}, Marked: []int{0, 1}},
+							{Label: "dp[3]", Cells: []any{1, 1, 0}, Marked: []int{0, 1}},
+						}},
+						{Caption: "v = 3 → 2: пары (2, 4) и (5, 3) дают dp[2][0]·dp[3][1] + dp[2][1]·dp[3][0] = 1 + 1 = 2. Теперь dp[2] = [1, 2, 1].", Rows: []sets.FigureRow{
+							{Label: "dp[2]", Cells: []any{1, 2, 1}, Marked: []int{1, 2}},
+							{Label: "dp[1]", Cells: []any{1, 0, 0}, Marked: []int{0}},
+						}},
+						{Caption: "v = 2 → 1: пары (1, 3) и (1, 5) дают dp[1][0]·dp[2][1] = 2 (всего 2 + 2 = 4). Итог: dp[1] = [1, 1, 2], ответ 4.", Rows: []sets.FigureRow{
+							{Label: "dp[1]", Cells: []any{1, 1, 2}, Marked: []int{2}},
 						}},
 					},
 				},
