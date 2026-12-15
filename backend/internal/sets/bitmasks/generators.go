@@ -1,7 +1,9 @@
 package bitmasks
 
 import (
+	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
@@ -92,5 +94,69 @@ var Generators = map[string]sets.Generator{
 			inputs = append(inputs, sets.Call(sets.List(random, n, 1, 100_000)))
 		}
 		return inputs
+	},
+	"split-array-with-same-average": func(random func() float64) []string {
+		out := []string{
+			"[[0]]",
+			"[[5,5]]",
+			"[[1,3]]",
+			"[[0,0,0,0]]",
+			"[[1,2,3,4]]",
+			"[[6,8,18,3,1]]",
+		}
+		for _, n := range []int{6, 12, 18, 22, 26} {
+			out = append(out, sets.Call(sets.List(random, n, 0, 10_000)))
+		}
+		// Guaranteed solvable 26-element case: two identical halves.
+		half := sets.List(random, 13, 1, 500)
+		twin := slices.Concat(half, half)
+		out = append(out, sets.Call(twin))
+		return out
+	},
+	"cf-1006-f": func(random func() float64) []string {
+		out := []string{
+			"1 1 5\n5\n",
+			"1 1 5\n4\n",
+			"1 4 7\n1 2 4 0\n",
+			"4 1 3\n1\n2\n0\n0\n",
+			"2 2 1000000000000000000\n1000000000000000000 0\n0 0\n",
+		}
+		for _, cfg := range [][3]int{{3, 3, 15}, {4, 5, 31}, {6, 6, 7}, {8, 8, 3}, {10, 10, 15}, {12, 12, 3}} {
+			n, m, lim := cfg[0], cfg[1], cfg[2]
+			var b strings.Builder
+			fmt.Fprintf(&b, "%d %d %d\n", n, m, sets.Between(random, 0, lim))
+			for range n {
+				b.WriteString(sets.Join(sets.List(random, m, 0, lim)) + "\n")
+			}
+			out = append(out, b.String())
+		}
+		return out
+	},
+	"maximum-xor-of-subsequences": func(random func() float64) []string {
+		out := []string{
+			"[[0,0]]",
+			"[[0,1000000000]]",
+			"[[1,2,4,8,16]]",
+			"[[7,7,7,7]]",
+			"[[5,2,3]]",
+		}
+		for _, n := range []int{5, 25, 200, 1500, 8000, 20_000} {
+			out = append(out, sets.Call(sets.List(random, n, 0, 1_000_000_000)))
+		}
+		return out
+	},
+	"cf-1101-g": func(random func() float64) []string {
+		out := []string{
+			"1\n0\n",
+			"1\n1000000000\n",
+			"2\n5 5\n",
+			"4\n1 2 4 8\n",
+			"5\n0 0 0 0 0\n",
+		}
+		for _, cfg := range [][2]int{{10, 15}, {50, 63}, {400, 1023}, {2000, 1_000_000}, {10_000, 1_000_000_000}, {25_000, 1_000_000_000}} {
+			n, lim := cfg[0], cfg[1]
+			out = append(out, fmt.Sprintf("%d\n%s\n", n, sets.Join(sets.List(random, n, 0, lim))))
+		}
+		return out
 	},
 }
