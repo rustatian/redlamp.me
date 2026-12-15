@@ -39,6 +39,7 @@ var topicAliases = []struct {
 	{"Bucket Sort", nil},
 	{"Ordered Set", []string{"Упорядоченное множество"}},
 	{"Range Minimum/Maximum Query", []string{"Минимум и максимум на отрезке"}},
+	{"Segment Tree", []string{"Дерево отрезков"}},
 	{"Graph Theory", []string{"Graph", "Graphs", "Граф", "Графы"}},
 	{"Permutations", []string{"Перестановки"}},
 	{"Combinations", []string{"Сочетания"}},
