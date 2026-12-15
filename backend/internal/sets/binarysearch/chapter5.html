@@ -1,0 +1,74 @@
+<p class="lead">В главе 4 мы искали вершину горы и дно простой долины <code>|d(i)|</code>. В этой главе разберём два частых олимпиадных приёма: почему сумму расстояний \(\sum |x - a_i|\) минимизирует <strong>медиана</strong> и как находить минимум любой <strong>выпуклой</strong> целочисленной функции (даже с плоским дном!) обычным Binary Search по условию \(f(\text{mid}) \le f(\text{mid} + 1)\).</p>
+
+<h2 id="s1">1. Почему сумму |x − a_i| минимизирует медиана, а не среднее</h2>
+<p>Представьте \(4\) дома на прямой в координатах <code>a = [0, 0, 0, 12]</code>. Нужно поставить магазин в точке \(x\), чтобы суммарный путь \(\sum |x - a_i|\) был наименьшим. Кажется заманчивым взять среднее арифметическое \((0 + 0 + 0 + 12) / 4 = 3\), но проверим вручную:</p>
+<ul>
+<li>в среднем \(x = 3\): \(3 + 3 + 3 + 9 = 18\);</li>
+<li>в точке \(x = 0\) (медиана): \(0 + 0 + 0 + 12 = 12\) - намного лучше!</li>
+</ul>
+<p><strong>Почему так выходит?</strong> Отсортируем точки \(a_0 \le a_1 \le \dots \le a_{n - 1}\) и сдвинем \(x\) вправо на \(+1\). Для каждой из \(L\) точек слева (\(a_i \le x\)) расстояние вырастет на \(+1\), а для каждой из \(R\) точек справа (\(a_i &gt; x\)) уменьшится на \(-1\). Итоговое изменение равно \(L - R\):</p>
+<ul>
+<li>пока \(L &lt; R\), сумма строго падает (двигаться вправо выгодно);</li>
+<li>когда \(L = R\) (между двумя средними элементами при чётном \(n\)), сумма не меняется - образуется плоское плато минимума;</li>
+<li>как только \(L &gt; R\), сумма начинает расти.</li>
+</ul>
+<figure data-figure="bs5-median"></figure>
+<p>Тот же ответ даёт спаривание крайних точек: для пары \((a_0, a_{n - 1})\) при любом \(x \in [a_0..a_{n - 1}]\) сумма \((x - a_0) + (a_{n - 1} - x) = a_{n - 1} - a_0\) минимальна. Значит, достаточно отсортировать <code>nums</code> и взять медиану <code>m = nums[n // 2]</code> (<code>Minimum Moves to Equal Array Elements II</code>).</p>
+<pre><code class="language-python">nums = [1, 10, 2, 9]
+nums.sort()
+med = nums[len(nums) // 2]
+print(med, sum(abs(x - med) for x in nums))</code></pre>
+<p><strong>Время:</strong> O(n log n) на упорядочивание списка. <strong>Дополнительная память:</strong> O(1) поверх входного списка (или O(n) в Python Timsort).</p>
+
+<h2 id="s2">2. Выпуклые функции и Binary Search по f(mid) ≤ f(mid + 1)</h2>
+<p>Функция \(f(x)\) на целых числах называется <strong>выпуклой</strong>, если её разность \(\Delta(x) = f(x + 1) - f(x)\) не убывает с ростом \(x\) (то есть \(f(x)\) сначала падает, может идти ровно на плоском дне, а потом растёт). Важное свойство: <strong>сумма выпуклых функций тоже выпукла!</strong></p>
+<ul>
+<li>Каждый взвешенный модуль \(c_i |x - a_i|\) выпуклый (при \(c_i \ge 0\)), значит их сумма в <code>Minimum Cost to Make Array Equal</code> (LC 2448) выпукла.</li>
+<li>В <code>Devu and his Brother</code> (CF 439D) функция \(f(x) = \sum \max(0, x - a_i) + \sum \max(0, b_j - x)\) - сумма выпуклых кусочных функций, значит она выпукла.</li>
+<li>В <code>Restorer Distance</code> (CF 1355E) эффективная цена переноса кирпича равна \(m_{\text{cost}} = \min(M, A + R)\), и итоговая цена \(f(H)\) тоже выпукла по высоте \(H\).</li>
+</ul>
+<p><strong>Почему на целых числах Binary Search лучше наивного Ternary Search?</strong> На вещественном отрезке используют <strong>Ternary Search</strong> (делят отрезок на \(3\) части двумя точками \(m_1, m_2\)), но на целых числах при <em>плоском минимуме</em> \(f(m_1) = f(m_2)\) наивный Ternary Search может случайно отбросить нужную сторону! Зато условие <code>f(mid) &lt;= f(mid + 1)</code> монотонно меняется с <code>False</code> (спуск) на <code>True</code> (плато или подъём) ровно в левой точке минимума!</p>
+<figure data-figure="bs5-convex"></figure>
+<div class="rule"><strong>Правило поиска минимума выпуклой функции.</strong> Держите отрезок <code>lo..hi</code> (<code>while lo &lt; hi</code>), берите <code>mid = (lo + hi) // 2</code>: если <code>f(mid) &lt;= f(mid + 1)</code>, минимум не правее <code>mid</code> (<code>hi = mid</code>), иначе строго правее (<code>lo = mid + 1</code>). Алгоритм находит минимум за O(log U) вычислений <code>f</code> даже при плоском дне.</div>
+<p>Проверим на примере 1 из LC 2448 (<code>nums = [1, 3, 5, 2]</code>, <code>cost = [2, 3, 1, 14]</code>): значения <code>f(1..5) = [24, 8, 20, 38, 56]</code>. При <code>lo = 1, hi = 5</code> проверяем <code>mid = 3</code> (\(20 \le 38 \implies \text{hi} = 3\)), затем <code>mid = 2</code> (\(8 \le 20 \implies \text{hi} = 2\)), затем <code>mid = 1</code> (\(24 &gt; 8 \implies \text{lo} = 2\)). Итог: \(x = 2\), стоимость \(8\).</p>
+<pre><code class="language-python">nums = [1, 3, 5, 2]
+cost = [2, 3, 1, 14]
+
+def f(x):
+    return sum(c * abs(v - x) for v, c in zip(nums, cost))
+
+lo, hi = min(nums), max(nums)
+while lo &lt; hi:
+    mid = (lo + hi) // 2
+    if f(mid) &lt;= f(mid + 1):
+        hi = mid
+    else:
+        lo = mid + 1
+print(lo, f(lo))</code></pre>
+<p><strong>Время:</strong> O(n log U), где \(U = \max(a) - \min(a)\) (при \(U \le 10^9\) это всего \(30\) вызовов <code>f</code>). <strong>Дополнительная память:</strong> O(1) дополнительной памяти.</p>
+
+<h2 id="s3">3. Ускорение оценки f(x) через Prefix Sum (если вызовов много)</h2>
+<p>В задачах главы 5 одного вычисления <code>f(x)</code> за O(n) хватает: \(30 \cdot 10^5 = 3 \cdot 10^6\) шагов легко укладываются в \(1\) секунду. А когда выпуклый поиск стоит внутри другого цикла (как в задаче «Идеальная прогрессия» с \(k\) группами), список сортируют один раз, строят <strong>Prefix Sum</strong> (глава 1 лекции «Prefix Sum и Difference Array») и через <code>bisect_right</code> (глава 2 лекции «Binary Search») считают сумму \(|x - a_i|\) за O(log n) вместо O(n).</p>
+<pre><code class="language-python">from bisect import bisect_right
+
+a = sorted([2, 3, 1])
+b = sorted([3, 4])
+
+def f(x):
+    return sum(x - v for v in a if v &lt; x) + sum(v - x for v in b if v &gt; x)
+
+lo, hi = min(a[0], b[0]), max(a[-1], b[-1])
+while lo &lt; hi:
+    mid = (lo + hi) // 2
+    if f(mid) &lt;= f(mid + 1):
+        hi = mid
+    else:
+        lo = mid + 1
+print(lo, f(lo), bisect_right(a, lo))</code></pre>
+
+<h2 id="s4">4. Что нужно запомнить и как решать задачи этой главы</h2>
+<ul>
+<li><strong>L1-медиана:</strong> для \(\sum |x - a_i|\) оптимум - медиана (при чётном \(n\) подходит любое \(x\) между двумя средними элементами); среднее арифметическое ошибается на выбросах вроде <code>[0, 0, 0, 12]</code>.</li>
+<li><strong>Выпуклый Binary Search:</strong> проверьте, что функция - сумма выпуклых слагаемых, задайте границы <code>lo = min</code>, <code>hi = max</code> (в CF 439D, если уже <code>min(a) &gt;= max(b)</code>, ответ \(0\); в CF 1355E замените \(M\) на \(\min(M, A + R)\)), и сужайте отрезок по <code>f(mid) &lt;= f(mid + 1)</code>.</li>
+<li><strong>Сложность:</strong> поиск медианы за O(n log n) и O(1) доп. памяти; выпуклый Binary Search за O(n log U) и O(1) дополнительной памяти.</li>
+</ul>
