@@ -6,9 +6,10 @@
 <li>пропустить дом \(i\) и оставить лучший ответ на \(0..i - 1\): \(\text{dp}[i - 1]\);</li>
 <li>взять дом \(i\), пропустив соседа \(i - 1\), и прибавить лучший ответ на \(0..i - 2\): \(\text{dp}[i - 2] + \text{nums}[i]\).</li>
 </ul>
+<p>Все значения \(\text{nums}[i] \ge 0\), поэтому база для первых двух домов: \(\text{dp}[0] = \text{nums}[0]\) и \(\text{dp}[1] = \max(\text{nums}[0], \text{nums}[1])\). Для \(i \ge 2\) действует переход:</p>
 \[\text{dp}[i] = \max(\text{dp}[i - 1],\ \text{dp}[i - 2] + \text{nums}[i]).\]
 <figure data-figure="ed-rob-dp"></figure>
-<p>Если завести <code>prev2 = 0</code> (пустой префикс до 0) и <code>prev1 = 0</code>, единый цикл работает даже для списка из одного дома без отдельных проверок длины.</p>
+<p>Если завести две переменные <code>prev2 = 0</code> (пустой префикс) и <code>prev1 = 0</code>, единый цикл вычисляет ту же последовательность (на первом шаге <code>max(0, 0 + nums[0]) = nums[0]</code>, на втором <code>max(nums[0], 0 + nums[1])</code>) и работает без отдельной проверки длины 1.</p>
 <pre class="no-run"><code class="language-python">class Solution:
     def rob(self, nums: list[int]) -&gt; int:
         prev2, prev1 = 0, 0

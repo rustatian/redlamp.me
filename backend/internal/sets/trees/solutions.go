@@ -644,12 +644,9 @@ var References = map[string]sets.Reference{
 			dp[i][0] = 1
 		}
 		var ans int64
-		for i := n - 1; i >= 0; i-- {
+		for i := n - 1; i > 0; i-- {
 			v := order[i]
 			p := parent[v]
-			if p == -1 {
-				continue
-			}
 			for d := range k {
 				ans += int64(dp[p][d]) * int64(dp[v][k-1-d])
 			}

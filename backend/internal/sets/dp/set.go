@@ -27,7 +27,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "Одномерное Dynamic Programming: состояния и переходы",
 			Summary:       "Заменим медленную Recursion таблицей dp, разберём выбор «взять или пропустить» и решим задачу о размене монет, где Greedy ошибается.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "greedy", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "greedy", Chapter: 1}},
 			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
@@ -108,14 +108,14 @@ var Set = sets.LearningSet{
 				{
 					ID: "dp1-stairs-base", Type: "choice", Prompt: "Зачем в Climbing Stairs удобно задать базу dp[0] = 1 и dp[1] = 1?",
 					Options: []string{
-						"Есть 1 способ остаться на старте (0 шагов), и тогда общая формула dp[2] = dp[1] + dp[0] сразу даёт 2",
 						"Ступеньки 0 не существует, поэтому подойдёт любое число",
+						"Есть 1 способ остаться на старте (0 шагов), и тогда общая формула dp[2] = dp[1] + dp[0] сразу даёт 2",
 						"Иначе цикл начнётся с отрицательного индекса",
-					}, Answer: 0,
+					}, Answer: 1,
 					Explain: "Пустая последовательность шагов - один допустимый способ оказаться в 0. Тогда dp[2] = dp[1] + dp[0] = 2 работает без отдельного ветвления.",
 					OptionExplains: []string{
-						"",
 						"Если поставить dp[0] = 0, формула даст dp[2] = 1 вместо 2.",
+						"",
 						"Цикл начинается с i = 2, поэтому i − 2 = 0 всегда неотрицательно.",
 					},
 				},
@@ -139,12 +139,12 @@ var Set = sets.LearningSet{
 				},
 				{
 					ID: "dp1-rob-step", Type: "code", Prompt: "Какой переход задаёт наибольшую сумму на первых домах 0..i в House Robber?", Language: "python", Code: "dp[i] = max(___)",
-					Options: []string{"dp[i - 1], dp[i - 2] + nums[i]", "dp[i - 1] + nums[i], dp[i - 2]", "dp[i - 2], dp[i - 3] + nums[i]"}, Answer: 0,
+					Options: []string{"dp[i - 1] + nums[i], dp[i - 2]", "dp[i - 2], dp[i - 3] + nums[i]", "dp[i - 1], dp[i - 2] + nums[i]"}, Answer: 2,
 					Explain: "Если дом i пропущен, остаётся dp[i − 1]; если взят, то дом i − 1 брать нельзя и прибавляем nums[i] к dp[i − 2].",
 					OptionExplains: []string{
-						"",
 						"dp[i − 1] мог уже включить соседний дом i − 1, поэтому прибавлять к нему nums[i] запрещено.",
 						"Выражение пропускает случай, когда дом i − 1 был взят, а дом i пропущен.",
+						"",
 					},
 				},
 				{
@@ -181,11 +181,11 @@ var Set = sets.LearningSet{
 				},
 				{
 					ID: "dp1-space-o1", Type: "choice", Prompt: "В какой из этих задач дополнительную память Dynamic Programming можно свести с O(n) к O(1) двумя переменными?",
-					Options: []string{"House Robber", "Coin Change", "Word Break"}, Answer: 0,
+					Options: []string{"Coin Change", "House Robber", "Word Break"}, Answer: 1,
 					Explain: "В House Robber переход dp[i] обращается только к двум предыдущим значениям dp[i − 1] и dp[i − 2], поэтому вся таблица не нужна.",
 					OptionExplains: []string{
-						"",
 						"В Coin Change переход заглядывает назад на величину монеты c, которая может быть до amount.",
+						"",
 						"В Word Break переход проверяет сразу несколько предыдущих позиций на длине слов словаря.",
 					},
 				},
@@ -242,7 +242,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "Dynamic Programming с Prefix Sum и Two Pointers",
 			Summary:       "Научимся считать разбиения строки и ускорять переходы по отрезку состояний DP с O(n²) до O(n) с помощью счётчика окна и Prefix Sum.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "prefix-sums", Chapter: 1}, {Set: "sliding-window", Chapter: 1}, {Set: "modular-arithmetic", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "two-pointers", Chapter: 1}, {Set: "prefix-sums", Chapter: 1}, {Set: "sliding-window", Chapter: 1}, {Set: "modular-arithmetic", Chapter: 1}},
 			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
@@ -270,7 +270,7 @@ var Set = sets.LearningSet{
 					Title:      "Word Break",
 					Difficulty: "medium",
 					Topics:     []string{"Array", "Hash Table", "String", "Dynamic Programming"},
-					Note:       "dp[i] истинно, если префикс s[:i] собирается из слов словаря. Проверяйте длины l от 1 до maxLen ≤ 20 через Hash Table set. Время: O(n · L²), где L - наибольшая длина слова. Память: O(n + W) для dp и словаря.",
+					Note:       "dp[i] истинно, если префикс s[:i] собирается из слов словаря. Проверяйте длины l от 1 до maxLen ≤ 20 через Hash Table set. Время: O(n · L² + W), где L - наибольшая длина слова, W - суммарная длина слов словаря. Память: O(n + W) для dp и словаря.",
 					Statement: `<p>Дана строка <code>s</code> и список разных слов <code>wordDict</code>. Верните <code>True</code>, если строку <code>s</code> можно разбить на последовательность слов из <code>wordDict</code> (слова можно использовать многократно), и <code>False</code> иначе.</p><p>Метод класса <code>Solution</code>: <code>def wordBreak(self, s: str, wordDict: list[str]) -&gt; bool</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> s = "leetcode", wordDict = ["leet","code"]
 <strong>Выход:</strong> True</pre><p>Разбиение: <code>"leet" + "code"</code>.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> s = "applepenapple", wordDict = ["apple","pen"]
 <strong>Выход:</strong> True</pre><p>Слово <code>"apple"</code> можно использовать дважды.</p><h3>Пример 3</h3><pre><strong>Вход:</strong> s = "catsandog", wordDict = ["cats","dog","sand","and","cat"]
@@ -355,36 +355,36 @@ var Set = sets.LearningSet{
 				},
 				{
 					ID: "dp2-jump-window", Type: "code", Prompt: "В Jump Game VII какой индекс покидает окно [i − maxJump .. i − minJump] при переходе на шаг i?", Language: "python", Code: "if i > maxJump and dp[___]:\n    window -= 1",
-					Options: []string{"i - maxJump - 1", "i - maxJump", "i - minJump - 1"}, Answer: 0,
+					Options: []string{"i - maxJump", "i - maxJump - 1", "i - minJump - 1"}, Answer: 1,
 					Explain: "На предыдущем шаге i − 1 левый край окна стоял в (i − 1) − maxJump = i − maxJump − 1. На шаге i этот индекс вышел из окна.",
 					OptionExplains: []string{
-						"",
 						"Индекс i − maxJump ещё находится на левой границе текущего окна (прыжок длины ровно maxJump допустим).",
+						"",
 						"i − minJump − 1 лежит внутри окна, если minJump < maxJump.",
 					},
 				},
 				{
 					ID: "dp2-jump-blocked", Type: "choice", Prompt: "В Jump Game VII на позиции i стоит символ '1', но счётчик окна window > 0. Какое значение должно попасть в dp[i]?",
-					Options: []string{"False", "True", "window нужно сразу обнулить"}, Answer: 0,
+					Options: []string{"True", "window нужно сразу обнулить", "False"}, Answer: 2,
 					Explain: "На ячейку с '1' приземляться запрещено условием, даже если до неё дотягиваются прыжки из окна. При этом окно продолжает двигаться дальше для следующих позиций.",
 					OptionExplains: []string{
-						"",
 						"На '1' нельзя встать, поэтому dp[i] обязано быть False.",
 						"Обнулять window нельзя: позиции из этого окна всё ещё могут перепрыгнуть через '1' на следующие нули.",
+						"",
 					},
 				},
 				{
 					ID: "dp2-secret-range", Type: "choice", Prompt: "В Number of People Aware of a Secret какие люди рассказывают секрет в день day?",
 					Options: []string{
-						"Узнавшие секрет в дни [day − forget + 1 .. day − delay]",
 						"Узнавшие секрет в дни [day − forget .. day − delay]",
 						"Все, кто узнал секрет в дни [1 .. day − 1]",
-					}, Answer: 0,
+						"Узнавшие секрет в дни [day − forget + 1 .. day − delay]",
+					}, Answer: 2,
 					Explain: "Узнавший в день j начинает делиться в день j + delay (j ≤ day − delay) и забывает до рассказа в день j + forget (j > day − forget, то есть j ≥ day − forget + 1).",
 					OptionExplains: []string{
-						"",
 						"Узнавшие в день day − forget именно в день day забывают секрет и уже не рассказывают его.",
 						"Это игнорирует и задержку delay, и забывание через forget дней.",
+						"",
 					},
 				},
 				{
@@ -412,8 +412,8 @@ var Set = sets.LearningSet{
 				},
 			},
 			Links: []sets.Link{
-				{Title: "Накопленные суммы в Python: itertools.accumulate", URL: "https://docs.python.org/3.14/library/itertools.html#itertools.accumulate", Source: "Python docs (англ.)"},
-				{Title: "Динамика сверху вниз и таблицы состояний", URL: "https://ru.algorithmica.org/cs/general-dynamic/memoization/", Source: "Алгоритмика"},
+				{Title: "Prefix Sum в Python: itertools.accumulate", URL: "https://docs.python.org/3.14/library/itertools.html#itertools.accumulate", Source: "Python docs (англ.)"},
+				{Title: "Dynamic Programming сверху вниз и таблицы состояний", URL: "https://ru.algorithmica.org/cs/general-dynamic/memoization/", Source: "Алгоритмика"},
 				{Title: "Dynamic Programming: обзор принципов", URL: "https://en.wikipedia.org/wiki/Dynamic_programming", Source: "Википедия (англ.)"},
 			},
 			Figures: []sets.Figure{
@@ -426,19 +426,19 @@ var Set = sets.LearningSet{
 						{Label: "s", Cells: []any{"0", "1", "1", "0", "1", "0"}, Marked: []int{1}, Pointers: &sets.Pointers{{Name: "i", Cell: 1}}},
 						{Label: "dp", Cells: []any{"T", "F", "?", "?", "?", "?"}, Marked: []int{1}},
 					}},
-					{Caption: "i = 2 (s[2]='1'): окно [0..0] содержит 1 достижимых → dp[2] = F.", Rows: []sets.FigureRow{
+					{Caption: "i = 2 (s[2]='1'): окно [0..0], достижимых: 1 → dp[2] = F.", Rows: []sets.FigureRow{
 						{Label: "s", Cells: []any{"0", "1", "1", "0", "1", "0"}, Marked: []int{2}, Pointers: &sets.Pointers{{Name: "i", Cell: 2}}},
 						{Label: "dp", Cells: []any{"T", "F", "F", "?", "?", "?"}, Marked: []int{2}, Window: &[2]int{0, 0}},
 					}},
-					{Caption: "i = 3 (s[3]='0'): окно [0..1] содержит 1 достижимых → dp[3] = T.", Rows: []sets.FigureRow{
+					{Caption: "i = 3 (s[3]='0'): окно [0..1], достижимых: 1 → dp[3] = T.", Rows: []sets.FigureRow{
 						{Label: "s", Cells: []any{"0", "1", "1", "0", "1", "0"}, Marked: []int{3}, Pointers: &sets.Pointers{{Name: "i", Cell: 3}}},
 						{Label: "dp", Cells: []any{"T", "F", "F", "T", "?", "?"}, Marked: []int{3}, Window: &[2]int{0, 1}},
 					}},
-					{Caption: "i = 4 (s[4]='1'): окно [1..2] содержит 0 достижимых → dp[4] = F.", Rows: []sets.FigureRow{
+					{Caption: "i = 4 (s[4]='1'): окно [1..2], достижимых: 0 → dp[4] = F.", Rows: []sets.FigureRow{
 						{Label: "s", Cells: []any{"0", "1", "1", "0", "1", "0"}, Marked: []int{4}, Pointers: &sets.Pointers{{Name: "i", Cell: 4}}},
 						{Label: "dp", Cells: []any{"T", "F", "F", "T", "F", "?"}, Marked: []int{4}, Window: &[2]int{1, 2}},
 					}},
-					{Caption: "i = 5 (s[5]='0'): окно [2..3] содержит 1 достижимых → dp[5] = T.", Rows: []sets.FigureRow{
+					{Caption: "i = 5 (s[5]='0'): окно [2..3], достижимых: 1 → dp[5] = T.", Rows: []sets.FigureRow{
 						{Label: "s", Cells: []any{"0", "1", "1", "0", "1", "0"}, Marked: []int{5}, Pointers: &sets.Pointers{{Name: "i", Cell: 5}}},
 						{Label: "dp", Cells: []any{"T", "F", "F", "T", "F", "T"}, Marked: []int{5}, Window: &[2]int{2, 3}},
 					}},
@@ -478,7 +478,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "0/1 Knapsack и суммы поднаборов",
 			Summary:       "Решим задачу о рюкзаке 0/1, разберём обратный цикл в одномерной таблице dp и отличим Combinations монет от упорядоченных сумм.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "greedy", Chapter: 1}, {Set: "dynamic-programming", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "greedy", Chapter: 1}, {Set: "dynamic-programming", Chapter: 1}},
 			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
@@ -568,14 +568,14 @@ var Set = sets.LearningSet{
 				{
 					ID: "dp3-backward-why", Type: "choice", Prompt: "Зачем в одномерном 0/1 Knapsack внутренний цикл по сумме s идёт назад (от cap до w)?",
 					Options: []string{
-						"Чтобы dp[s − w] ещё хранило значение с предыдущего слоя и текущий предмет не учли дважды",
 						"Потому что цикл range назад работает быстрее в Python",
+						"Чтобы dp[s − w] ещё хранило значение с предыдущего слоя и текущий предмет не учли дважды",
 						"Чтобы можно было брать один предмет бесконечное число раз",
-					}, Answer: 0,
+					}, Answer: 1,
 					Explain: "При обратном проходе меньшие индексы s − w ещё не обновлены на текущем предмете, поэтому каждый предмет добавляется не больше одного раза.",
 					OptionExplains: []string{
-						"",
 						"Скорость прохода одинакова - направление определяет логику повторов.",
+						"",
 						"Неограниченное число копий даёт как раз прямой цикл вперёд от w до cap.",
 					},
 				},
@@ -591,15 +591,15 @@ var Set = sets.LearningSet{
 				{
 					ID: "dp3-partition-odd", Type: "choice", Prompt: "Почему для nums = [1, 2, 4] в Partition Equal Subset Sum можно сразу вернуть False без таблицы dp?",
 					Options: []string{
-						"Общая сумма 7 нечётна, поэтому двух равных целых половин не существует",
 						"В списке нечётное число элементов (3)",
 						"В списке нет одинаковых чисел",
-					}, Answer: 0,
+						"Общая сумма 7 нечётна, поэтому двух равных целых половин не существует",
+					}, Answer: 2,
 					Explain: "Две части с равной целой суммой T дают общую сумму 2T - она всегда чётна.",
 					OptionExplains: []string{
-						"",
 						"Список [1, 2, 3] тоже имеет нечётную длину 3, но разбивается на [1, 2] и [3].",
 						"Одинаковые числа не нужны: [1, 2, 3] состоит из разных чисел и разбивается поровну.",
+						"",
 					},
 				},
 				{
@@ -612,7 +612,7 @@ var Set = sets.LearningSet{
 					WrongHint: "Подставьте total = 5 и target = 3 в формулу P = (total + target) // 2.",
 				},
 				{
-					ID: "dp3-coin2-order", Type: "code", Prompt: "Как вложить циклы в Coin Change II, чтобы считать неупорядоченные Combinations с повторами?", Language: "python", Code: "___:\n    dp[s] += dp[s - c]",
+					ID: "dp3-coin2-order", Type: "code", Prompt: "Как вложить циклы в Coin Change II, чтобы считать неупорядоченные Combinations с повторами?", Language: "python", Code: "___:\n        dp[s] += dp[s - c]",
 					Options: []string{
 						"for c in coins:\n    for s in range(c, amount + 1)",
 						"for s in range(1, amount + 1):\n    for c in coins",
@@ -645,9 +645,9 @@ var Set = sets.LearningSet{
 				},
 			},
 			Links: []sets.Link{
-				{Title: "Knapsack DP: 0/1 и неограниченный рюкзак", URL: "https://usaco.guide/gold/knapsack", Source: "USACO Guide (англ.)"},
-				{Title: "Задача о рюкзаке: постановки и сложность", URL: "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5", Source: "Википедия"},
-				{Title: "Задача о рюкзаке: разбор переходов", URL: "https://neerc.ifmo.ru/wiki/index.php?title=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5", Source: "Викиконспекты ИТМО"},
+				{Title: "0/1 Knapsack и неограниченный рюкзак", URL: "https://usaco.guide/gold/knapsack", Source: "USACO Guide (англ.)"},
+				{Title: "0/1 Knapsack: постановки и сложность", URL: "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5", Source: "Википедия"},
+				{Title: "0/1 Knapsack: разбор переходов", URL: "https://neerc.ifmo.ru/wiki/index.php?title=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5", Source: "Викиконспекты ИТМО"},
 			},
 			Figures: []sets.Figure{
 				{ID: "dp3-backward", Title: "Почему в 0/1 Knapsack цикл по сумме идёт назад", Frames: []sets.FigureFrame{

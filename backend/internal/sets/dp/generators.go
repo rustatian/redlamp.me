@@ -87,14 +87,16 @@ var Generators = map[string]sets.Generator{
 		for _, n := range []int{4, 10, 20, 40, 80} {
 			buf := make([]byte, n)
 			for i := range n {
-				// Independent 4-char blocks capped at <= 2 ways each keep the total <= 2^(n/4) << MaxInt32.
+				// Independent 4-char blocks [7..9][1..2][3..6][3..9] allow pairing only at (1,2), capping total ways at 2^(n/4) << MaxInt32.
 				switch i % 4 {
 				case 0:
 					buf[i] = byte('7' + sets.Between(random, 0, 2))
-				case 3:
-					buf[i] = byte('3' + sets.Between(random, 0, 6))
-				default:
+				case 1:
 					buf[i] = byte('1' + sets.Between(random, 0, 1))
+				case 2:
+					buf[i] = byte('3' + sets.Between(random, 0, 3))
+				default:
+					buf[i] = byte('3' + sets.Between(random, 0, 6))
 				}
 			}
 			inputs = append(inputs, sets.Call(string(buf)))
@@ -233,9 +235,9 @@ var Generators = map[string]sets.Generator{
 			{500, []int{3, 5, 7, 8, 9, 10, 11}},
 			{5000, []int{5000, 2500, 1000}},
 		})
-		for _, spec := range [][3]int{{15, 3, 10}, {40, 4, 25}, {120, 5, 60}, {400, 6, 150}, {1000, 8, 400}, {3000, 10, 1500}} {
+		for _, spec := range [][3]int{{15, 3, 10}, {40, 4, 25}, {120, 5, 60}, {400, 6, 150}, {1000, 8, 400}, {2500, 60, 1800}} {
 			amount, k, lo := spec[0], spec[1], spec[2]
-			coins := sets.Distinct(random, k, max(1, lo/3), lo*2)
+			coins := sets.Distinct(random, k, max(1, lo/3), min(5000, lo*2))
 			for !coinChange2MaxOK(amount, coins) {
 				amount /= 2
 			}

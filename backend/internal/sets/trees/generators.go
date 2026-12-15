@@ -718,14 +718,7 @@ var Generators = map[string]sets.Generator{
 	},
 	"cf-161-d": func(random func() float64) []string {
 		makeCase := func(parent []int, k int) string {
-			n := len(parent)
-			edges := tree(random, parent, 1, false)
-			var out strings.Builder
-			out.WriteString(strconv.Itoa(n) + " " + strconv.Itoa(k) + "\n")
-			for _, e := range edges {
-				out.WriteString(strconv.Itoa(e[0]) + " " + strconv.Itoa(e[1]) + "\n")
-			}
-			return out.String()
+			return strconv.Itoa(len(parent)) + " " + edgeLines(k, tree(random, parent, 1, false))
 		}
 		return []string{
 			"1 1\n",
@@ -769,7 +762,7 @@ var Generators = map[string]sets.Generator{
 			makeCase(randomShape(random, 40), 500, 50),
 			makeCase(starShape(80), 2000, 100),
 			makeCase(chainWithLeaves(150), 5000, 200),
-			makeCase(randomShape(random, 350), 1_000_000_000, 10_000_000),
+			makeCase(randomShape(random, 350), 1_000_000_000, 1_000_000_000),
 		}
 	},
 }

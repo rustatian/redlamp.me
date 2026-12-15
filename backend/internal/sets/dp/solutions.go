@@ -89,7 +89,7 @@ var References = map[string]sets.Reference{
 		dp := make([]bool, n+1)
 		dp[0] = true
 		for i := 1; i <= n; i++ {
-			for l := 1; l <= maxLen && l <= i; l++ {
+			for l := 1; l <= min(maxLen, i); l++ {
 				if dp[i-l] && words[s[i-l:i]] {
 					dp[i] = true
 					break
