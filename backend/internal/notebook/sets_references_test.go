@@ -136,6 +136,32 @@ func TestBitmaskProblemConstraints(t *testing.T) {
 	}
 }
 
+func TestGreedyProblemConstraints(t *testing.T) {
+	tests := []struct{ name, slug, input string }{
+		{"empty children", "assign-cookies", "[[],[1]]"},
+		{"zero greed", "assign-cookies", "[[0],[1]]"},
+		{"zero truck size", "maximum-units-on-a-truck", "[[[1,1]],0]"},
+		{"zero units per box", "maximum-units-on-a-truck", "[[[1,0]],1]"},
+		{"empty prices", "best-time-to-buy-and-sell-stock-ii", "[[]]"},
+		{"negative price", "best-time-to-buy-and-sell-stock-ii", "[[-1]]"},
+		{"odd people count", "two-city-scheduling", "[[[1,2],[3,4],[5,6]]]"},
+		{"zero flight cost", "two-city-scheduling", "[[[0,1],[1,1]]]"},
+		{"degenerate interval", "non-overlapping-intervals", "[[[2,2]]]"},
+		{"reversed interval", "non-overlapping-intervals", "[[[3,1]]]"},
+		{"empty jumps", "jump-game", "[[]]"},
+		{"negative jump", "jump-game", "[[-1]]"},
+		{"empty partition string", "partition-labels", `[""]`},
+		{"uppercase partition letter", "partition-labels", `["Abc"]`},
+		{"mismatched gas and cost lengths", "gas-station", "[[1,2],[1]]"},
+		{"non-unique valid start", "gas-station", "[[2,2],[2,2]]"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			equalJSON(t, expectedOf(content.References[tt.slug], tt.input), map[string]any{"error": "constraints"})
+		})
+	}
+}
+
 // Each output letter can use either case: https://codeforces.com/problemset/problem/1097/B
 func TestSetReferencesCodeforces1097BJudges(t *testing.T) {
 	tests := []struct {

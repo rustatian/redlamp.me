@@ -1,0 +1,304 @@
+[
+  {
+    "id": "ed-partition-cut",
+    "title": "Расширение границы end и разрезы на 'abacdd'",
+    "frames": [
+      {
+        "caption": "Для каждой буквы строки 'abacdd' нашли последний индекс last[ch].",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "c",
+              "d",
+              "d"
+            ]
+          },
+          {
+            "label": "last",
+            "cells": [
+              2,
+              1,
+              2,
+              3,
+              5,
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 0, 'a': last['a'] = 2, граница куска end = 2.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "c",
+              "d",
+              "d"
+            ],
+            "marked": [
+              0
+            ],
+            "dimmed": [],
+            "pointers": {
+              "i": 0,
+              "end": 2
+            },
+            "window": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "last",
+            "cells": [
+              2,
+              1,
+              2,
+              3,
+              5,
+              5
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 1, 'b': last['b'] = 1, граница куска end = 2.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "c",
+              "d",
+              "d"
+            ],
+            "marked": [
+              1
+            ],
+            "dimmed": [],
+            "pointers": {
+              "i": 1,
+              "end": 2
+            },
+            "window": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "last",
+            "cells": [
+              2,
+              1,
+              2,
+              3,
+              5,
+              5
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 2, 'a': end = 2, i == end! Режем кусок [0..2] длины 3. Ответ: [3].",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "c",
+              "d",
+              "d"
+            ],
+            "marked": [
+              0,
+              1,
+              2
+            ],
+            "dimmed": [],
+            "pointers": {
+              "i": 2,
+              "end": 2
+            },
+            "window": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "last",
+            "cells": [
+              2,
+              1,
+              2,
+              3,
+              5,
+              5
+            ],
+            "marked": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 3, 'c': end = 3, i == end! Режем кусок [3..3] длины 1. Ответ: [3, 1].",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "c",
+              "d",
+              "d"
+            ],
+            "marked": [
+              3
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ],
+            "pointers": {
+              "i": 3,
+              "end": 3
+            },
+            "window": [
+              3,
+              3
+            ]
+          },
+          {
+            "label": "last",
+            "cells": [
+              2,
+              1,
+              2,
+              3,
+              5,
+              5
+            ],
+            "marked": [
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 4, 'd': last['d'] = 5, граница куска end = 5.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "c",
+              "d",
+              "d"
+            ],
+            "marked": [
+              4
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "pointers": {
+              "i": 4,
+              "end": 5
+            },
+            "window": [
+              4,
+              5
+            ]
+          },
+          {
+            "label": "last",
+            "cells": [
+              2,
+              1,
+              2,
+              3,
+              5,
+              5
+            ],
+            "marked": [
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "i = 5, 'd': end = 5, i == end! Режем кусок [4..5] длины 2. Ответ: [3, 1, 2].",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "a",
+              "c",
+              "d",
+              "d"
+            ],
+            "marked": [
+              4,
+              5
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "pointers": {
+              "i": 5,
+              "end": 5
+            },
+            "window": [
+              4,
+              5
+            ]
+          },
+          {
+            "label": "last",
+            "cells": [
+              2,
+              1,
+              2,
+              3,
+              5,
+              5
+            ],
+            "marked": [
+              5
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
