@@ -1,0 +1,52 @@
+<h3>Почему BFS от каждой вершины слишком медленный</h3>
+<p>Простое решение запускает BFS от каждой вершины и считает число вершин на расстоянии \(k\) (затем делит сумму на \(2\)). Это работает за O(n²): для \(n = 50\,000\) нужно \(2{,}5 \cdot 10^9\) посещений - не уложится во время. Заметим, что \(k \le 500\) намного меньше \(n\).</p>
+<h3>Считаем пары в самой верхней вершине пути</h3>
+<p>Подвесим Tree за вершину \(1\) (индекс \(0\)) и построим порядок BFS <code>order</code>. Для каждой вершины \(v\) храним список <code>dp[v]</code> длины \(k + 1\): <code>dp[v][d]</code> равно числу вершин в поддереве \(v\) на глубине ровно \(d\) от \(v\). База: <code>dp[v][0] = 1</code>.</p>
+<p>Идём в обратном порядке <code>reversed(order)</code>. Когда обрабатываем ребро от ребёнка \(v\) к родителю \(p\), любая пара из уже присоединённой части \(p\) (глубина \(d\) от \(p\)) и поддерева \(v\) (глубина \(k - 1 - d\) от \(v\)) имеет расстояние ровно \(d + 1 + (k - 1 - d) = k\), а их ближайший общий предок - ровно \(p\).</p>
+<ol>
+<li>Сначала прибавляем к ответу <code>dp[p][d] * dp[v][k - 1 - d]</code> для всех \(0 \le d &lt; k\). Важно считать пары <em>до</em> слияния, чтобы не спарить две вершины внутри ветви \(v\).</li>
+<li>Затем сливаем счётчики: <code>dp[p][d + 1] += dp[v][d]</code> для \(0 \le d &lt; k\).</li>
+</ol>
+<figure data-figure="ed-cf161d-dist"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, k = data[0], data[1]
+    adj = [[] for _ in range(n)]
+    pos = 2
+    for _ in range(n - 1):
+        u, v = data[pos] - 1, data[pos + 1] - 1
+        pos += 2
+        adj[u].append(v)
+        adj[v].append(u)
+
+    parent = [-1] * n
+    order = [0]
+    for u in order:
+        for nxt in adj[u]:
+            if nxt != parent[u]:
+                parent[nxt] = u
+                order.append(nxt)
+
+    dp = [[0] * (k + 1) for _ in range(n)]
+    for v in range(n):
+        dp[v][0] = 1
+
+    ans = 0
+    for v in reversed(order):
+        p = parent[v]
+        if p == -1:
+            continue
+        dp_p = dp[p]
+        dp_v = dp[v]
+        for d in range(k):
+            ans += dp_p[d] * dp_v[k - 1 - d]
+        for d in range(k):
+            dp_p[d + 1] += dp_v[d]
+    print(ans)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n · k) - на каждое из \(n - 1\) рёбер выполняется \(2k\) шагов. <strong>Дополнительная память:</strong> O(n · k) для таблицы <code>dp</code> (плюс O(n) на список соседей и порядок BFS).</p>

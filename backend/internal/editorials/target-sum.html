@@ -1,0 +1,22 @@
+<h3>От перебора 2ⁿ расстановок знаков к сумме плюсов</h3>
+<p>При \(n \le 20\) прямой перебор знаков \(+\) и \(-\) делает до \(2^{20} \approx 10^6\) шагов, что уже заметно медленнее таблицы. Но задачу можно свести к классическому подсчёту 0/1 Knapsack.</p>
+<p>Пусть \(P\) - сумма чисел, перед которыми поставили \(+\), а \(N\) - сумма чисел со знаком \(-\). Тогда выполняются два равенства: \(P + N = \text{total}\) и \(P - N = \text{target}\). Сложим их:</p>
+\[2P = \text{total} + \text{target} \implies P = \frac{\text{total} + \text{target}}{2}.\]
+<p>Если \(|\text{target}| &gt; \text{total}\) или \(\text{total} + \text{target}\) нечётно, целого неотрицательного \(P\) не существует - возвращаем \(0\). Иначе остаётся посчитать, сколькими способами можно выбрать элементы с суммой ровно \(P\).</p>
+<h3>Подсчёт способов и важный случай с нулями</h3>
+<p>Храним <code>dp[s]</code> - число способов набрать сумму \(s\) (база <code>dp[0] = 1</code>). Для каждого элемента <code>x</code> идём по <code>s</code> <strong>назад</strong> от <code>p</code> до <code>x</code> и прибавляем <code>dp[s] += dp[s - x]</code>.</p>
+<p>Проверьте случай <code>nums = [0], target = 0</code>: здесь \(P = 0\), и обратный цикл <code>for s in range(0, -1, -1)</code> делает <code>dp[0] += dp[0]</code>, превращая \(1\) в \(2\). Это именно то, что нужно: для нуля обе расстановки <code>+0</code> и <code>-0</code> считаются разными способами!</p>
+<figure data-figure="ed-target-dp"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def findTargetSumWays(self, nums: list[int], target: int) -&gt; int:
+        total = sum(nums)
+        if abs(target) &gt; total or (total + target) % 2 != 0:
+            return 0
+        p = (total + target) // 2
+        dp = [0] * (p + 1)
+        dp[0] = 1
+        for x in nums:
+            for s in range(p, x - 1, -1):
+                dp[s] += dp[s - x]
+        return dp[p]</code></pre>
+<p><strong>Время:</strong> O(n · P), где \(P \le 1000\) и \(n \le 20\). <strong>Дополнительная память:</strong> O(P) для таблицы <code>dp</code>.</p>

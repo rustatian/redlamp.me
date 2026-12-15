@@ -1,0 +1,21 @@
+<h3>Почему жадное столкновение двух самых тяжёлых камней неверно</h3>
+<p>Если на каждом шаге сталкивать два самых тяжёлых камня (как в простой версии задачи), уже на <code>stones = [31, 26, 33, 21, 40]</code> получаем: \(40 - 33 = 7\), затем \(31 - 26 = 5\), затем \(21 - 7 = 14\), затем \(14 - 5 = 9\). Но правильный порядок столкновений даёт остаток \(5\)!</p>
+<h3>Сводим столкновения к разбиению на две группы</h3>
+<p>Раскроем скобки в любом дереве столкновений: каждый исходный камень входит в итоговый остаток либо со знаком \(+\), либо со знаком \(-\). Например, \((a - b) - (c - d) = (a + d) - (b + c)\). Значит, задача равносильна разбиению камней на две группы с суммами \(A\) и \(B = \text{total} - A\) так, чтобы разность \(|B - A| = \text{total} - 2A\) (при \(A \le \text{total} // 2\)) была как можно меньше.</p>
+<p>Находим с помощью булева 0/1 Knapsack (обратный цикл по сумме) наибольшую достижимую сумму \(A \le \text{total} // 2\) и возвращаем \(\text{total} - 2A\).</p>
+<figure data-figure="ed-stones-dp"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def lastStoneWeightII(self, stones: list[int]) -&gt; int:
+        total = sum(stones)
+        half = total // 2
+        dp = [False] * (half + 1)
+        dp[0] = True
+        for weight in stones:
+            for s in range(half, weight - 1, -1):
+                if dp[s - weight]:
+                    dp[s] = True
+        for best in range(half, -1, -1):
+            if dp[best]:
+                return total - 2 * best
+        return total</code></pre>
+<p><strong>Время:</strong> O(n · S), где \(S = \text{total} // 2 \le 1500\) и \(n \le 30\). <strong>Дополнительная память:</strong> O(S) для таблицы <code>dp</code>.</p>

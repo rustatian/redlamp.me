@@ -1,0 +1,65 @@
+<h3>Почему не подходит обычный 0/1 Knapsack по бюджету</h3>
+<p>Бюджет \(b \le 10^9\) слишком велик, чтобы делать его индексом таблицы <code>dp</code>, зато число товаров \(n \le 5000\) невелико! Меняем местами индекс и значение: вместо «максимум товаров на бюджет \(s\)» будем хранить <strong>наименьшую стоимость покупки ровно \(k\) товаров</strong> в поддереве \(v\). Все суммы больше \(b\) сразу ограничиваем значением <code>inf = b + 1</code>.</p>
+<h3>Два состояния Tree Knapsack и оценка O(n²)</h3>
+<p>По условию для каждого товара \(i \ge 2\) родитель его купона \(x_i &lt; i\), значит нумерация \(n - 1 \dots 0\) уже обходит всех детей строго раньше их родителей. Для каждой вершины \(v\) держим два списка длины \(\text{sz}[v] + 1\):</p>
+<ul>
+<li><code>dp0[v][k]</code> - наименьшая стоимость \(k\) товаров в поддереве \(v\), если купон \(v\) <strong>не</strong> применён (ни один купон в поддереве тоже нельзя применить): база <code>[0, min(c[v], inf)]</code>.</li>
+<li><code>dp1[v][k]</code> - наименьшая стоимость \(k\) товаров в поддереве \(v\), если купон \(v\) <strong>применён</strong> (товар \(v\) обязан быть куплен, поэтому \(k = 0\) невозможно): база <code>[inf, min(c[v] - d[v], inf)]</code>.</li>
+</ul>
+<p>При слиянии ребёнка \(v\) (размер \(\text{sz}_v\)) в родителя \(p\) (текущий размер \(\text{sz}_p\)) строим новые списки <code>n0</code> и <code>n1</code> длины \(\text{sz}_p + \text{sz}_v + 1\): в <code>n0</code> ребёнок даёт только <code>dp0[v][k]</code>, а в <code>n1</code> - лучший из двух вариантов <code>min(dp0[v][k], dp1[v][k])</code>. По теореме о парах вершин (глава 5 лекции «Tree и Dynamic Programming») каждая пара разных вершин сливается ровно один раз в ближайшем общем предке, поэтому суммарное число шагов не превышает O(n²).</p>
+<figure data-figure="ed-karen-knapsack"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, b = data[0], data[1]
+    inf = b + 1
+    c = [0] * n
+    d = [0] * n
+    parent = [-1] * n
+    pos = 2
+    for i in range(n):
+        c[i] = data[pos]
+        d[i] = data[pos + 1]
+        pos += 2
+        if i &gt; 0:
+            parent[i] = data[pos] - 1
+            pos += 1
+
+    dp0 = [[0, c[i] if c[i] &lt; inf else inf] for i in range(n)]
+    dp1 = [[inf, c[i] - d[i] if c[i] - d[i] &lt; inf else inf] for i in range(n)]
+
+    for v in range(n - 1, 0, -1):
+        p = parent[v]
+        p0, p1 = dp0[p], dp1[p]
+        v0, v1 = dp0[v], dp1[v]
+        sz_p = len(p0) - 1
+        sz_v = len(v0) - 1
+        best_v = [a if a &lt; x else x for a, x in zip(v0, v1)]
+        n0 = [inf] * (sz_p + sz_v + 1)
+        n1 = [inf] * (sz_p + sz_v + 1)
+        for a in range(sz_p + 1):
+            cost0 = p0[a]
+            if cost0 &lt;= b:
+                for k in range(sz_v + 1):
+                    if v0[k] &lt;= b and cost0 + v0[k] &lt; n0[a + k]:
+                        n0[a + k] = cost0 + v0[k]
+            cost1 = p1[a]
+            if cost1 &lt;= b:
+                for k in range(sz_v + 1):
+                    if best_v[k] &lt;= b and cost1 + best_v[k] &lt; n1[a + k]:
+                        n1[a + k] = cost1 + best_v[k]
+        dp0[p], dp1[p] = n0, n1
+        dp0[v] = dp1[v] = []
+
+    ans = 0
+    for k in range(n, -1, -1):
+        if dp0[0][k] &lt;= b or dp1[0][k] &lt;= b:
+            ans = k
+            break
+    print(ans)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n²) суммарно по всем слияниям поддеревьев. <strong>Дополнительная память:</strong> O(n²) в худшем случае (освобождение <code>dp0[v]</code> и <code>dp1[v]</code> после слияния снижает пиковую память на глубоких ветвях).</p>

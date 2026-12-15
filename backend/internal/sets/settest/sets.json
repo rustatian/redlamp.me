@@ -33615,6 +33615,1914 @@
 		]
 	},
 	{
+		"slug": "dynamic-programming",
+		"title": "Dynamic Programming",
+		"group": "Dynamic Programming",
+		"summary": "Как не считать одну и ту же подзадачу миллион раз? Освоим состояния, базу и переходы в одномерном Dynamic Programming, ускорим переходы через Prefix Sum и решим 0/1 Knapsack.",
+		"topics": [
+			"Dynamic Programming",
+			"Array",
+			"Prefix Sum",
+			"Two Pointers"
+		],
+		"chapters": [
+			{
+				"title": "Одномерное Dynamic Programming: состояния и переходы",
+				"summary": "Заменим медленную Recursion таблицей dp, разберём выбор «взять или пропустить» и решим задачу о размене монет, где Greedy ошибается.",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "complexity",
+						"chapter": 2
+					},
+					{
+						"set": "greedy",
+						"chapter": 1
+					}
+				],
+				"lesson": "<p class=\"lead\">Научимся разбивать задачу на меньшие подзадачи, записывать состояние, базу и переход, и поймём, почему Dynamic Programming решает задачи, где Greedy ошибается.</p>\n<h2 id=\"s1\">1. Повторные вычисления и лестница</h2>\n<p>Вы стоите перед лестницей из \\(n\\) ступенек и за один шаг можете подняться на \\(1\\) или на \\(2\\) ступеньки. Сколькими способами можно добраться до ступеньки \\(n\\) (Climbing Stairs)? Проверим руками на маленьких числах:</p>\n<ul>\n<li>\\(n = 1\\): один способ <code>(1)</code> - ответ \\(1\\).</li>\n<li>\\(n = 2\\): <code>(1+1)</code> и <code>(2)</code> - ответ \\(2\\).</li>\n<li>\\(n = 3\\): <code>(1+1+1)</code>, <code>(1+2)</code>, <code>(2+1)</code> - ответ \\(3\\).</li>\n<li>\\(n = 4\\): перед последним шагом мы стояли либо на ступеньке \\(3\\) (шаг \\(+1\\)), либо на ступеньке \\(2\\) (шаг \\(+2\\)). Эти два набора путей не пересекаются, поэтому по Sum Rule из главы 1 лекции «Permutations и Combinations» получаем \\(3 + 2 = 5\\) способов.</li>\n</ul>\n<p>Та же логика верна для любой ступеньки \\(i \\ge 2\\): к ней ведут ровно два последних шага - из \\(i - 1\\) и из \\(i - 2\\), значит:</p>\n\\[\\text{dp}[i] = \\text{dp}[i - 1] + \\text{dp}[i - 2].\\]\n<p>Если написать это прямой Recursion <code>f(i) = f(i - 1) + f(i - 2)</code> без сохранения результатов, вызов <code>f(5)</code> посчитает <code>f(3)</code> дважды, а <code>f(2)</code> трижды. Число вызовов растёт экспоненциально (O(2ⁿ)): уже для \\(n = 45\\) простая Recursion не успеет за секунду. Идея <strong>Dynamic Programming</strong> проста: считаем ответы один раз в порядке роста \\(i = 0, 1, \\dots, n\\) и храним их в таблице <code>dp</code> (или даже в двух последних переменных, ведь для <code>dp[i]</code> нужны только <code>dp[i - 1]</code> и <code>dp[i - 2]</code>).</p>\n<p>Удобная база: \\(\\text{dp}[0] = 1\\) (один способ остаться на старте - не делать шагов) и \\(\\text{dp}[1] = 1\\). Проверим: \\(\\text{dp}[2] = 1 + 1 = 2\\), \\(\\text{dp}[3] = 2 + 1 = 3\\) - формула работает с самого \\(i = 2\\) без особых случаев.</p>\n<pre><code class=\"language-python\">n = 6\ndp = [0] * (n + 1)\ndp[0] = dp[1] = 1\nfor i in range(2, n + 1):\n    dp[i] = dp[i - 1] + dp[i - 2]\n\nprev2, prev1 = 1, 1\nfor _ in range(2, n + 1):\n    prev2, prev1 = prev1, prev2 + prev1\n\nprint(dp)\nprint(prev1)</code></pre>\n<p>Таблица <code>dp</code> равна <code>[1, 1, 2, 3, 5, 8, 13]</code>, а версия с двумя переменными даёт тот же ответ <code>13</code> при O(1) дополнительной памяти. В задаче <strong>Min Cost Climbing Stairs</strong> за выход со ступеньки \\(i\\) платят <code>cost[i]</code>, а стартовать можно бесплатно с \\(0\\) или \\(1\\): база \\(\\text{dp}[0] = \\text{dp}[1] = 0\\), переход \\(\\text{dp}[i] = \\min(\\text{dp}[i - 1] + \\text{cost}[i - 1],\\ \\text{dp}[i - 2] + \\text{cost}[i - 2])\\). Для <code>[10, 15, 20]</code> получаем \\(\\text{dp}[2] = \\min(0 + 15, 0 + 10) = 10\\), \\(\\text{dp}[3] = \\min(10 + 20, 0 + 15) = 15\\).</p>\n<h2 id=\"s2\">2. Выбор «взять или пропустить»: House Robber</h2>\n<p>Вдоль улицы стоят дома с суммами <code>nums = [2, 7, 9, 3, 1]</code>. Нельзя заходить в два соседних дома. Какую наибольшую сумму можно собрать?</p>\n<p>Попробуем сначала простые идеи:</p>\n<ul>\n<li><strong>Брать через один (только чётные или только нечётные индексы)?</strong> Проверим на <code>[2, 1, 1, 2]</code>: чётные дают \\(2 + 1 = 3\\), нечётные дают \\(1 + 2 = 3\\), но дома \\(0\\) и \\(3\\) не соседние и дают \\(2 + 2 = 4\\)!</li>\n<li><strong>Greedy (брать самый богатый доступный дом)?</strong> На <code>[3, 5, 4]</code> Greedy возьмёт \\(5\\) и заблокирует \\(3\\) и \\(4\\), получив \\(5\\) вместо \\(3 + 4 = 7\\).</li>\n</ul>\n<p>Переформулируем задачу по префиксам. Пусть \\(\\text{dp}[i]\\) - наибольшая сумма, которую можно собрать среди первых домов \\(0..i\\). Когда мы смотрим на дом \\(i\\), вариантов ровно два:</p>\n<ol>\n<li><strong>Пропустить дом \\(i\\):</strong> тогда лучший итог совпадает с лучшим ответом для домов \\(0..i - 1\\), то есть \\(\\text{dp}[i - 1]\\).</li>\n<li><strong>Взять дом \\(i\\):</strong> тогда соседа \\(i - 1\\) брать нельзя, а среди домов \\(0..i - 2\\) можно взять лучший допустимый набор - получаем \\(\\text{dp}[i - 2] + \\text{nums}[i]\\).</li>\n</ol>\n<p>Выбираем максимум из двух вариантов:</p>\n\\[\\text{dp}[i] = \\max(\\text{dp}[i - 1],\\ \\text{dp}[i - 2] + \\text{nums}[i]).\\]\n<p>База для маленького входа: при одном доме \\(\\text{dp}[0] = \\text{nums}[0]\\); при двух домах \\(\\text{dp}[1] = \\max(\\text{nums}[0], \\text{nums}[1])\\). Если завести две переменные <code>prev2 = 0</code> и <code>prev1 = 0</code>, цикл <code>prev2, prev1 = prev1, max(prev1, prev2 + x)</code> автоматически работает даже для списка длины \\(1\\).</p>\n<figure data-figure=\"dp1-rob\"></figure>\n<pre><code class=\"language-python\">nums = [2, 7, 9, 3, 1]\ndp = [0] * len(nums)\ndp[0] = nums[0]\ndp[1] = max(nums[0], nums[1])\nfor i in range(2, len(nums)):\n    dp[i] = max(dp[i - 1], dp[i - 2] + nums[i])\nprint(dp, dp[-1])</code></pre>\n<p>Код печатает <code>[2, 7, 11, 11, 12] 12</code>: выбраны дома \\(0, 2, 4\\) с суммами \\(2 + 9 + 1 = 12\\). Позже ту же идею «взять или пропустить» мы увидим на ветвях в главе 3 лекции «Tree и Dynamic Programming».</p>\n<h2 id=\"s3\">3. Когда Greedy ошибся: Coin Change</h2>\n<p>В главе 1 лекции «Greedy» мы видели контрпример: для монет <code>[1, 3, 4]</code> и суммы \\(6\\) Greedy выбирал \\(4 + 1 + 1\\) (три монеты), хотя верно \\(3 + 3\\) (две монеты). Почему Greedy проиграл? Потому что выбор первой монеты \\(4\\) сузил остаток до \\(2\\), и мы не сравнили этот вариант с монетой \\(3\\).</p>\n<p>Dynamic Programming проверяет <strong>все возможные последние монеты</strong> для каждой суммы \\(s\\) от \\(1\\) до \\(\\text{amount}\\). Зададим четыре части решения:</p>\n<ul>\n<li><strong>Состояние:</strong> \\(\\text{dp}[s]\\) - наименьшее число монет для суммы \\(s\\) (или число больше \\(\\text{amount}\\), например \\(\\text{amount} + 1\\), если сумму \\(s\\) пока нельзя набрать).</li>\n<li><strong>База:</strong> \\(\\text{dp}[0] = 0\\) (для суммы \\(0\\) нужно \\(0\\) монет).</li>\n<li><strong>Переход:</strong> если последней взяли монету \\(c \\le s\\), то оставшуюся сумму \\(s - c\\) нужно набрать наименьшим числом монет \\(\\text{dp}[s - c]\\). Перебираем все монеты \\(c \\in \\text{coins}\\) с \\(c \\le s\\):</li>\n</ul>\n\\[\\text{dp}[s] = \\min_{c \\in \\text{coins},\\ c \\le s} (\\text{dp}[s - c] + 1).\\]\n<ul>\n<li><strong>Порядок:</strong> по возрастанию \\(s = 1, 2, \\dots, \\text{amount}\\), потому что \\(s - c &lt; s\\) (все номиналы положительны) и значение \\(\\text{dp}[s - c]\\) уже готово.</li>\n</ul>\n<p>Проверим руками на монетах <code>[1, 3, 4]</code> для сумм \\(0..6\\): \\(\\text{dp}[0] = 0\\), \\(\\text{dp}[1] = 1\\), \\(\\text{dp}[2] = 2\\), \\(\\text{dp}[3] = \\min(\\text{dp}[2] + 1, \\text{dp}[0] + 1) = 1\\), \\(\\text{dp}[4] = 1\\), \\(\\text{dp}[5] = \\min(\\text{dp}[4] + 1, \\text{dp}[2] + 1, \\text{dp}[1] + 1) = 2\\), \\(\\text{dp}[6] = \\min(\\text{dp}[5] + 1, \\text{dp}[3] + 1, \\text{dp}[2] + 1) = \\min(3, 2, 3) = 2\\)!</p>\n<figure data-figure=\"dp1-coins\"></figure>\n<pre><code class=\"language-python\">coins = [1, 3, 4]\namount = 6\nINF = amount + 1\ndp = [INF] * (amount + 1)\ndp[0] = 0\nfor s in range(1, amount + 1):\n    for c in coins:\n        if c &lt;= s and dp[s - c] + 1 &lt; dp[s]:\n            dp[s] = dp[s - c] + 1\nprint(dp)\nprint(dp[amount] if dp[amount] &lt; INF else -1)</code></pre>\n<p>Зачем брать <code>INF = amount + 1</code>? Наименьший номинал монеты равен \\(1\\), поэтому любой реальный размен использует не больше \\(\\text{amount}\\) монет. Значит, число \\(\\text{amount} + 1\\) гарантированно больше любого возможного ответа и безопасно играет роль бесконечности (если сумма недостижима, как для <code>coins = [2], amount = 3</code>, в <code>dp[amount]</code> останется <code>INF</code>, и мы вернём <code>-1</code>).</p>\n<h2 id=\"s4\">4. Четыре вопроса для любой задачи DP и сложность</h2>\n<div class=\"rule\">Перед написанием кода запишите четыре вещи: 1) смысл состояния <code>dp[i]</code>; 2) базу для минимальных значений; 3) формулу перехода из уже готовых состояний; 4) порядок обхода, при котором все нужные прошлые значения уже посчитаны.</div>\n<p><strong>Время:</strong> O(n) для Climbing Stairs, Min Cost Climbing Stairs и House Robber (по O(1) операций на каждое из \\(n\\) состояний); O(amount · k) для Coin Change, где \\(k = \\text{len}(\\text{coins})\\). <strong>Дополнительная память:</strong> O(1) для Climbing Stairs, Min Cost Climbing Stairs и House Robber, если хранить только два последних значения <code>prev2</code> и <code>prev1</code> (или O(n) с полной таблицей <code>dp</code>); O(amount) для Coin Change, потому что переход может заглядывать на величину самой крупной монеты назад.</p>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/climbing-stairs/",
+						"number": 70,
+						"title": "Climbing Stairs",
+						"difficulty": "easy",
+						"topics": [
+							"Math",
+							"Dynamic Programming"
+						],
+						"note": "На ступеньку i можно попасть с i − 1 или с i − 2, поэтому dp[i] = dp[i − 1] + dp[i − 2] с базой dp[0] = 1, dp[1] = 1. Время: O(n). Память: O(1) при хранении двух последних значений (или O(n) для таблицы).",
+						"statement": "<p>Вы поднимаетесь по лестнице из <code>n</code> ступенек. За один шаг можно подняться на <code>1</code> или на <code>2</code> ступеньки.</p><p>Сколькими различными способами можно добраться до вершины лестницы?</p><p>Метод класса <code>Solution</code>: <code>def climbStairs(self, n: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> n = 2\n<strong>Выход:</strong> 2</pre><p>Два способа: <code>1 + 1</code> и <code>2</code>.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> n = 3\n<strong>Выход:</strong> 3</pre><p>Три способа: <code>1 + 1 + 1</code>, <code>1 + 2</code> и <code>2 + 1</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 45</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "climbStairs",
+							"cases": [
+								{
+									"input": "[2]",
+									"expected": "2"
+								},
+								{
+									"input": "[3]",
+									"expected": "3"
+								},
+								{
+									"input": "[1]",
+									"expected": "1"
+								},
+								{
+									"input": "[5]",
+									"expected": "8"
+								},
+								{
+									"input": "[10]",
+									"expected": "89"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/min-cost-climbing-stairs/",
+						"number": 746,
+						"title": "Min Cost Climbing Stairs",
+						"difficulty": "easy",
+						"topics": [
+							"Array",
+							"Dynamic Programming"
+						],
+						"note": "Старт с 0 или 1 бесплатный: dp[0] = dp[1] = 0. Для i ≥ 2 берите dp[i] = min(dp[i − 1] + cost[i − 1], dp[i − 2] + cost[i − 2]). Время: O(n). Память: O(1) при двух последних значениях.",
+						"statement": "<p>Дан Array целых чисел <code>cost</code>, где <code>cost[i]</code> - плата за выход со ступеньки <code>i</code>. Заплатив <code>cost[i]</code>, вы можете подняться на <code>1</code> или на <code>2</code> ступеньки вверх.</p><p>Можно начать со ступеньки <code>0</code> или со ступеньки <code>1</code>. Верните наименьшую стоимость, чтобы добраться до вершины лестницы (за последнюю ступеньку <code>n − 1</code>).</p><p>Метод класса <code>Solution</code>: <code>def minCostClimbingStairs(self, cost: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> cost = [10,15,20]\n<strong>Выход:</strong> 15</pre><p>Начинаем со ступеньки 1, платим 15 и прыгаем на 2 ступеньки сразу к вершине.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> cost = [1,100,1,1,1,100,1,1,100,1]\n<strong>Выход:</strong> 6</pre><p>Идём по единицам: 0 → 2 → 4 → 6 → 7 → 9 → вершина, сумма 6.</p><h3>Ограничения</h3><ul><li><code>2 ≤ cost.length ≤ 1000</code>.</li><li><code>0 ≤ cost[i] ≤ 999</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "minCostClimbingStairs",
+							"cases": [
+								{
+									"input": "[[10,15,20]]",
+									"expected": "15"
+								},
+								{
+									"input": "[[1,100,1,1,1,100,1,1,100,1]]",
+									"expected": "6"
+								},
+								{
+									"input": "[[0,0]]",
+									"expected": "0"
+								},
+								{
+									"input": "[[5,2]]",
+									"expected": "2"
+								},
+								{
+									"input": "[[10,15,20,5]]",
+									"expected": "20"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/house-robber/",
+						"number": 198,
+						"title": "House Robber",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Dynamic Programming"
+						],
+						"note": "Дом i либо пропускаем (dp[i − 1]), либо берём вместе с лучшим на 0..i − 2 (dp[i − 2] + nums[i]). Время: O(n). Память: O(1) при двух переменных prev2 и prev1.",
+						"statement": "<p>Вдоль улицы стоят дома, в доме <code>i</code> лежит сумма <code>nums[i]</code>. Нельзя выбрать два соседних дома подряд.</p><p>Верните наибольшую сумму, которую можно собрать.</p><p>Метод класса <code>Solution</code>: <code>def rob(self, nums: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3,1]\n<strong>Выход:</strong> 4</pre><p>Выбираем дома 0 и 2: 1 + 3 = 4.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [2,7,9,3,1]\n<strong>Выход:</strong> 12</pre><p>Выбираем дома 0, 2 и 4: 2 + 9 + 1 = 12.</p><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 100</code>.</li><li><code>0 ≤ nums[i] ≤ 400</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "rob",
+							"cases": [
+								{
+									"input": "[[1,2,3,1]]",
+									"expected": "4"
+								},
+								{
+									"input": "[[2,7,9,3,1]]",
+									"expected": "12"
+								},
+								{
+									"input": "[[2,1,1,2]]",
+									"expected": "4"
+								},
+								{
+									"input": "[[3,5,4]]",
+									"expected": "7"
+								},
+								{
+									"input": "[[7]]",
+									"expected": "7"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/coin-change/",
+						"number": 322,
+						"title": "Coin Change",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Dynamic Programming",
+							"Breadth-First Search"
+						],
+						"note": "Greedy ошибается на [1, 3, 4] для суммы 6. Задайте dp[0] = 0, остальные amount + 1, и перебирайте все монеты c ≤ s: dp[s] = min(dp[s], dp[s − c] + 1). Время: O(amount · k) для k монет. Память: O(amount).",
+						"statement": "<p>Дан Array номиналов монет <code>coins</code> и целое число <code>amount</code> - нужная сумма. Монет каждого номинала бесконечно много.</p><p>Верните наименьшее число монет, которым можно набрать ровно <code>amount</code>. Если набрать эту сумму нельзя, верните <code>-1</code>.</p><p>Метод класса <code>Solution</code>: <code>def coinChange(self, coins: list[int], amount: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> coins = [1,2,5], amount = 11\n<strong>Выход:</strong> 3</pre><p>11 = 5 + 5 + 1.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> coins = [2], amount = 3\n<strong>Выход:</strong> -1</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> coins = [1], amount = 0\n<strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ coins.length ≤ 12</code>.</li><li><code>1 ≤ coins[i] ≤ 2<sup>31</sup> − 1</code>.</li><li><code>0 ≤ amount ≤ 10<sup>4</sup></code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "coinChange",
+							"cases": [
+								{
+									"input": "[[1,2,5],11]",
+									"expected": "3"
+								},
+								{
+									"input": "[[2],3]",
+									"expected": "-1"
+								},
+								{
+									"input": "[[1],0]",
+									"expected": "0"
+								},
+								{
+									"input": "[[1,3,4],6]",
+									"expected": "2"
+								},
+								{
+									"input": "[[2,5,10,1],27]",
+									"expected": "4"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "dp1-stairs-base",
+						"type": "choice",
+						"prompt": "Зачем в Climbing Stairs удобно задать базу dp[0] = 1 и dp[1] = 1?",
+						"options": [
+							"Есть 1 способ остаться на старте (0 шагов), и тогда общая формула dp[2] = dp[1] + dp[0] сразу даёт 2",
+							"Ступеньки 0 не существует, поэтому подойдёт любое число",
+							"Иначе цикл начнётся с отрицательного индекса"
+						],
+						"answer": 0,
+						"explain": "Пустая последовательность шагов - один допустимый способ оказаться в 0. Тогда dp[2] = dp[1] + dp[0] = 2 работает без отдельного ветвления.",
+						"optionExplains": [
+							"",
+							"Если поставить dp[0] = 0, формула даст dp[2] = 1 вместо 2.",
+							"Цикл начинается с i = 2, поэтому i − 2 = 0 всегда неотрицательно."
+						]
+					},
+					{
+						"id": "dp1-stairs-val",
+						"type": "short",
+						"prompt": "Сколькими способами можно подняться на лестницу из n = 5 ступенек шагами по 1 или 2?",
+						"answer": "8",
+						"explain": "По формуле dp[i] = dp[i − 1] + dp[i − 2] получаем: dp[0]=1, dp[1]=1, dp[2]=2, dp[3]=3, dp[4]=5, dp[5]=8.",
+						"commonMistakes": {
+							"13": "13 - это ответ для n = 6, на один шаг дальше.",
+							"5": "5 - это ответ для n = 4 (или 5-е число ряда с 0). Для n = 5 сложите ответы для 4 и 3: 5 + 3 = 8."
+						},
+						"wrongHint": "Выпишите подряд значения dp[1] = 1, dp[2] = 2 и складывайте два предыдущих до индекса 5."
+					},
+					{
+						"id": "dp1-min-cost",
+						"type": "short",
+						"prompt": "Для cost = [10, 15, 20] какова минимальная стоимость добраться до вершины в Min Cost Climbing Stairs?",
+						"answer": "15",
+						"explain": "Можно бесплатно стартовать со ступеньки 1, заплатить 15 и прыгнуть на 2 ступеньки сразу за конец списка.",
+						"commonMistakes": {
+							"10": "10 - стоимость шага с 0, но с 0 прыжок на 2 приводит только на ступеньку 2, откуда ещё нужно заплатить 20.",
+							"30": "Вы стартовали с 0 и прошли 0 → 2 → вершина (10 + 20 = 30), забыв, что можно стартовать с 1."
+						},
+						"wrongHint": "Проверьте оба бесплатных старта (индекс 0 и индекс 1) и помните, что вершина находится на индексе 3."
+					},
+					{
+						"id": "dp1-rob-step",
+						"type": "code",
+						"prompt": "Какой переход задаёт наибольшую сумму на первых домах 0..i в House Robber?",
+						"language": "python",
+						"code": "dp[i] = max(___)",
+						"options": [
+							"dp[i - 1], dp[i - 2] + nums[i]",
+							"dp[i - 1] + nums[i], dp[i - 2]",
+							"dp[i - 2], dp[i - 3] + nums[i]"
+						],
+						"answer": 0,
+						"explain": "Если дом i пропущен, остаётся dp[i − 1]; если взят, то дом i − 1 брать нельзя и прибавляем nums[i] к dp[i − 2].",
+						"optionExplains": [
+							"",
+							"dp[i − 1] мог уже включить соседний дом i − 1, поэтому прибавлять к нему nums[i] запрещено.",
+							"Выражение пропускает случай, когда дом i − 1 был взят, а дом i пропущен."
+						]
+					},
+					{
+						"id": "dp1-rob-calc",
+						"type": "short",
+						"prompt": "В House Robber дан список nums = [2, 1, 1, 2]. Какую наибольшую сумму можно собрать?",
+						"answer": "4",
+						"explain": "Выбираем дома 0 и 3 (между ними два дома, они не соседи): 2 + 2 = 4. Проход dp: [2, 2, 3, 4].",
+						"commonMistakes": {
+							"2": "Дома 0 и 3 не соседние, поэтому их можно взять вместе.",
+							"3": "3 дают только чётные (2 + 1) или только нечётные (1 + 2) индексы. Можно пропустить сразу два дома подряд."
+						},
+						"wrongHint": "Не ограничивайтесь шагом ровно через один дом - посчитайте dp[0..3] по формуле."
+					},
+					{
+						"id": "dp1-coin-greedy-fail",
+						"type": "short",
+						"prompt": "Монеты [1, 3, 4], сумма amount = 6. Какой ответ найдёт Dynamic Programming в Coin Change?",
+						"answer": "2",
+						"explain": "dp[6] = min(dp[5]+1, dp[3]+1, dp[2]+1) = min(3, 2, 3) = 2 (две монеты 3 + 3).",
+						"commonMistakes": {
+							"3": "3 (4 + 1 + 1) даёт Greedy. Dynamic Programming проверяет все последние монеты и находит 3 + 3.",
+							"6": "Столько монет выходит, если брать только единицы."
+						},
+						"wrongHint": "Сравните три варианта последней монеты для суммы 6: 6 − 1, 6 − 3 и 6 − 4."
+					},
+					{
+						"id": "dp1-coin-inf",
+						"type": "choice",
+						"prompt": "Почему в Coin Change таблицу dp[1..amount] заполняют числом amount + 1, а не нулём?",
+						"options": [
+							"Чтобы операция min не оставляла 0 вместо реального числа монет, а amount + 1 больше любого возможного ответа",
+							"Потому что список из нулей нельзя изменять",
+							"Чтобы цикл начинался с amount + 1"
+						],
+						"answer": 0,
+						"explain": "Поскольку минимальный номинал монеты ≥ 1, любой размен требует не больше amount монет. Значение amount + 1 безопасно играет роль бесконечности для min.",
+						"optionExplains": [
+							"",
+							"Список list в Python изменяемый независимо от начальных значений.",
+							"Цикл по суммам идёт от 1 до amount, а amount + 1 - лишь метка недостижимости."
+						]
+					},
+					{
+						"id": "dp1-space-o1",
+						"type": "choice",
+						"prompt": "В какой из этих задач дополнительную память Dynamic Programming можно свести с O(n) к O(1) двумя переменными?",
+						"options": [
+							"House Robber",
+							"Coin Change",
+							"Word Break"
+						],
+						"answer": 0,
+						"explain": "В House Robber переход dp[i] обращается только к двум предыдущим значениям dp[i − 1] и dp[i − 2], поэтому вся таблица не нужна.",
+						"optionExplains": [
+							"",
+							"В Coin Change переход заглядывает назад на величину монеты c, которая может быть до amount.",
+							"В Word Break переход проверяет сразу несколько предыдущих позиций на длине слов словаря."
+						]
+					}
+				],
+				"links": [
+					{
+						"title": "Введение в Dynamic Programming",
+						"url": "https://usaco.guide/gold/intro-dp",
+						"source": "USACO Guide (англ.)"
+					},
+					{
+						"title": "Основы Dynamic Programming и переходов",
+						"url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html",
+						"source": "cp-algorithms (англ.)"
+					},
+					{
+						"title": "Общие приёмы Dynamic Programming",
+						"url": "https://ru.algorithmica.org/cs/general-dynamic/",
+						"source": "Алгоритмика"
+					}
+				],
+				"figures": [
+					{
+						"id": "dp1-rob",
+						"title": "Выбор «пропустить или взять» на [2, 7, 9, 3, 1]",
+						"frames": [
+							{
+								"caption": "База: dp[0] = 2 (один дом), dp[1] = max(2, 7) = 7.",
+								"rows": [
+									{
+										"label": "nums",
+										"cells": [
+											2,
+											7,
+											9,
+											3,
+											1
+										],
+										"marked": [
+											0,
+											1
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											2,
+											7,
+											"?",
+											"?",
+											"?"
+										],
+										"marked": [
+											0,
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "Дом 2 (9): пропустить = 7, взять = dp[0] + 9 = 11. dp[2] = 11.",
+								"rows": [
+									{
+										"label": "nums",
+										"cells": [
+											2,
+											7,
+											9,
+											3,
+											1
+										],
+										"marked": [
+											2
+										],
+										"pointers": {
+											"i": 2
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											2,
+											7,
+											11,
+											"?",
+											"?"
+										],
+										"marked": [
+											0,
+											1,
+											2
+										],
+										"pointers": {
+											"i": 2
+										}
+									}
+								]
+							},
+							{
+								"caption": "Дом 3 (3): пропустить = 11, взять = dp[1] + 3 = 10. dp[3] = 11.",
+								"rows": [
+									{
+										"label": "nums",
+										"cells": [
+											2,
+											7,
+											9,
+											3,
+											1
+										],
+										"marked": [
+											3
+										],
+										"pointers": {
+											"i": 3
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											2,
+											7,
+											11,
+											11,
+											"?"
+										],
+										"marked": [
+											1,
+											2,
+											3
+										],
+										"pointers": {
+											"i": 3
+										}
+									}
+								]
+							},
+							{
+								"caption": "Дом 4 (1): пропустить = 11, взять = dp[2] + 1 = 12. dp[4] = 12.",
+								"rows": [
+									{
+										"label": "nums",
+										"cells": [
+											2,
+											7,
+											9,
+											3,
+											1
+										],
+										"marked": [
+											4
+										],
+										"pointers": {
+											"i": 4
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											2,
+											7,
+											11,
+											11,
+											12
+										],
+										"marked": [
+											2,
+											3,
+											4
+										],
+										"pointers": {
+											"i": 4
+										}
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "dp1-coins",
+						"title": "Минимум монет [1, 3, 4] для сумм 0..6",
+						"frames": [
+							{
+								"caption": "Монеты [1, 3, 4], сумма 6. База: dp[0] = 0, остальные пока ∞.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											0,
+											"∞",
+											"∞",
+											"∞",
+											"∞",
+											"∞",
+											"∞"
+										],
+										"marked": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Сумма 1: min(dp[0]+1=1) = 1.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											0,
+											1,
+											"∞",
+											"∞",
+											"∞",
+											"∞",
+											"∞"
+										],
+										"marked": [
+											1
+										],
+										"pointers": {
+											"s": 1
+										}
+									}
+								]
+							},
+							{
+								"caption": "Сумма 2: min(dp[1]+1=2) = 2.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											0,
+											1,
+											2,
+											"∞",
+											"∞",
+											"∞",
+											"∞"
+										],
+										"marked": [
+											2
+										],
+										"pointers": {
+											"s": 2
+										}
+									}
+								]
+							},
+							{
+								"caption": "Сумма 3: min(dp[2]+1=3, dp[0]+1=1) = 1.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											0,
+											1,
+											2,
+											1,
+											"∞",
+											"∞",
+											"∞"
+										],
+										"marked": [
+											3
+										],
+										"pointers": {
+											"s": 3
+										}
+									}
+								]
+							},
+							{
+								"caption": "Сумма 4: min(dp[3]+1=2, dp[1]+1=2, dp[0]+1=1) = 1.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											0,
+											1,
+											2,
+											1,
+											1,
+											"∞",
+											"∞"
+										],
+										"marked": [
+											4
+										],
+										"pointers": {
+											"s": 4
+										}
+									}
+								]
+							},
+							{
+								"caption": "Сумма 5: min(dp[4]+1=2, dp[2]+1=3, dp[1]+1=2) = 2.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											0,
+											1,
+											2,
+											1,
+											1,
+											2,
+											"∞"
+										],
+										"marked": [
+											5
+										],
+										"pointers": {
+											"s": 5
+										}
+									}
+								]
+							},
+							{
+								"caption": "Сумма 6: min(dp[5]+1=3, dp[3]+1=2, dp[2]+1=3) = 2.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											0,
+											1,
+											2,
+											1,
+											1,
+											2,
+											2
+										],
+										"marked": [
+											6
+										],
+										"pointers": {
+											"s": 6
+										}
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				"title": "Dynamic Programming с Prefix Sum и Two Pointers",
+				"summary": "Научимся считать разбиения строки и ускорять переходы по отрезку состояний DP с O(n²) до O(n) с помощью счётчика окна и Prefix Sum.",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "prefix-sums",
+						"chapter": 1
+					},
+					{
+						"set": "sliding-window",
+						"chapter": 1
+					},
+					{
+						"set": "modular-arithmetic",
+						"chapter": 1
+					}
+				],
+				"lesson": "<p class=\"lead\">Научимся строить переходы по разбиениям строки и ускорять пересчёт суммы на отрезке состояний DP с O(n²) до O(n) с помощью Prefix Sum и Sliding Window.</p>\n<h2 id=\"s1\">1. Разбиение строки на куски: Decode Ways и Word Break</h2>\n<p>В главе 1 каждое состояние смотрело на фиксированные \\(1\\) или \\(2\\) предыдущих шага. Теперь посмотрим на задачи, где нужно разрезать строку на допустимые куски.</p>\n<p><strong>Decode Ways.</strong> Буквы <code>A..Z</code> закодированы числами <code>1..26</code>. Сколькими способами можно расшифровать строку цифр <code>s</code>? Проверим на <code>s = \"226\"</code>: есть \\(3\\) способа - <code>2|2|6</code> (<code>BBF</code>), <code>22|6</code> (<code>VF</code>) и <code>2|26</code> (<code>BZ</code>). А на строке <code>\"06\"</code> ответ \\(0\\): ведущего нуля в кодах <code>1..26</code> нет.</p>\n<p>Зададим \\(\\text{dp}[i]\\) как число способов расшифровать префикс длины \\(i\\) (первые \\(i\\) символов <code>s[:i]</code>). База: \\(\\text{dp}[0] = 1\\) (пустую строку можно расшифровать одним способом - ничего не писать). Переход для \\(i \\ge 1\\):</p>\n<ul>\n<li>Если последняя цифра <code>s[i - 1] != '0'</code>, она сама задаёт букву от <code>1</code> до <code>9</code> - прибавляем \\(\\text{dp}[i - 1]\\).</li>\n<li>Если \\(i \\ge 2\\) и пара цифр <code>s[i - 2:i]</code> лежит в <code>10..26</code>, эта пара задаёт букву - прибавляем \\(\\text{dp}[i - 2]\\).</li>\n</ul>\n<p>Обратите внимание на цифру <code>'0'</code>: сама по себе она не даёт букву, поэтому первое слагаемое пропускается, а второе сработает только для <code>\"10\"</code> и <code>\"20\"</code>. Для <code>\"30\"</code> или <code>\"06\"</code> оба условия ложны, и <code>dp[i]</code> остаётся \\(0\\).</p>\n<pre><code class=\"language-python\">s = \"226\"\ndp = [0] * (len(s) + 1)\ndp[0] = 1\nfor i in range(1, len(s) + 1):\n    if s[i - 1] != \"0\":\n        dp[i] += dp[i - 1]\n    if i &gt;= 2 and 10 &lt;= int(s[i - 2:i]) &lt;= 26:\n        dp[i] += dp[i - 2]\nprint(dp, dp[-1])</code></pre>\n<p>Вывод: <code>[1, 1, 2, 3] 3</code>. В задаче <strong>Word Break</strong> вместо цифр \\(1\\) или \\(2\\) длины мы режем строку на слова из словаря <code>wordDict</code>. Состояние \\(\\text{dp}[i]\\) - булево значение «можно ли собрать префикс <code>s[:i]</code> из слов словаря». База \\(\\text{dp}[0] = \\text{True}\\). Для каждого \\(i\\) проверяем все прошлые разрезы \\(j &lt; i\\): если \\(\\text{dp}[j]\\) истинно и кусок <code>s[j:i]</code> лежит в множестве <code>words = set(wordDict)</code>, ставим \\(\\text{dp}[i] = \\text{True}\\). Поскольку длина слова не больше \\(L \\le 20\\), достаточно проверять только \\(j\\) от \\(\\max(0, i - L)\\) до \\(i - 1\\).</p>\n<h2 id=\"s2\">2. Переход с целого отрезка: Jump Game VII</h2>\n<p>Дана двоичная строка <code>s</code> длины \\(n\\) (где <code>s[0] == '0'</code>) и границы прыжка <code>minJump</code>, <code>maxJump</code>. Из ячейки \\(j\\) можно прыгнуть в ячейку \\(i\\), если <code>s[i] == '0'</code> и \\(j + \\text{minJump} \\le i \\le j + \\text{maxJump}\\). Можно ли добраться до \\(n - 1\\)?</p>\n<p>Перепишем условие прыжка относительно цели \\(i\\): в ячейку \\(i\\) можно попасть из любой достижимой ячейки \\(j\\) на отрезке:</p>\n\\[i - \\text{maxJump} \\le j \\le i - \\text{minJump}.\\]\n<p><strong>Сначала простое решение за O(n²).</strong> Храним \\(\\text{dp}[i]\\) - достижима ли ячейка \\(i\\), база \\(\\text{dp}[0] = \\text{True}\\). Для каждой позиции \\(i\\) с <code>s[i] == '0'</code> проверяем цикл по всем \\(j\\) от \\(\\max(0, i - \\text{maxJump})\\) до \\(i - \\text{minJump}\\): есть ли там хоть одно \\(\\text{dp}[j] = \\text{True}\\)? На примере <code>s = \"011010\", minJump = 2, maxJump = 3</code> это сработает мгновенно, но при \\(n = 10^5\\) и <code>maxJump - minJump = 50 000</code> внутренний цикл сделает около \\(2{,}5 \\cdot 10^9\\) проверок - слишком медленно!</p>\n<p><strong>Ускорение до O(n).</strong> Посмотрите на два соседних шага \\(i - 1\\) и \\(i\\). Отрезок разрешённых стартов <code>[i - maxJump .. i - minJump]</code> просто <strong>сдвигается на \\(1\\) вправо</strong> - это точно такое же Sliding Window фиксированной длины, как в главе 1 лекции «Sliding Window»! Вместо того чтобы заново проверять весь отрезок, держим один счётчик <code>window</code> - сколько значений <code>True</code> сейчас лежит в окне:</p>\n<ul>\n<li>В окно справа входит индекс <code>i - minJump</code>: если он \\(\\ge 0\\) и <code>dp[i - minJump]</code> истинно, делаем <code>window += 1</code>.</li>\n<li>Из окна слева выходит индекс <code>i - maxJump - 1</code>: если он \\(\\ge 0\\) и <code>dp[i - maxJump - 1]</code> истинно, делаем <code>window -= 1</code>.</li>\n<li>Тогда <code>dp[i] = (s[i] == '0' and window &gt; 0)</code> считается за O(1)!</li>\n</ul>\n<figure data-figure=\"dp2-jump-window\"></figure>\n<pre><code class=\"language-python\">s = \"011010\"\nmin_jump, max_jump = 2, 3\nn = len(s)\ndp = [False] * n\ndp[0] = True\nwindow = 0\nfor i in range(1, n):\n    if i &gt;= min_jump and dp[i - min_jump]:\n        window += 1\n    if i &gt; max_jump and dp[i - max_jump - 1]:\n        window -= 1\n    dp[i] = s[i] == \"0\" and window &gt; 0\nprint(dp, dp[-1])</code></pre>\n<p>На входе <code>\"011010\"</code> получаем <code>[True, False, False, True, False, True] True</code>: из \\(0\\) допрыгнули в \\(3\\) (длина \\(3\\)), а из \\(3\\) - в \\(5\\) (длина \\(2\\)).</p>\n<h2 id=\"s3\">3. Сумма на отрезке по модулю: Number of People Aware of a Secret</h2>\n<p>В день \\(1\\) секрет узнаёт \\(1\\) человек. Каждый, кто узнал секрет в день \\(j\\), начинает рассказывать его по одному новому человеку каждый день через <code>delay</code> дней (начиная с дня \\(j + \\text{delay}\\)) и полностью забывает секрет в день \\(j + \\text{forget}\\) (в этот день он уже никому не рассказывает). Сколько человек помнят секрет в конце дня \\(n\\)? Ответ нужен по модулю \\(10^9 + 7\\) (см. главу 1 лекции «Modular Arithmetic»).</p>\n<p>Проверим руками на маленьком примере <code>n = 6, delay = 2, forget = 4</code>. Пусть \\(\\text{dp}[d]\\) - число людей, которые <strong>впервые узнали</strong> секрет в день \\(d\\). База: \\(\\text{dp}[1] = 1\\):</p>\n<ul>\n<li>День \\(2\\): человек дня \\(1\\) начнёт делиться только в день \\(1 + 2 = 3\\), поэтому \\(\\text{dp}[2] = 0\\).</li>\n<li>День \\(3\\): делится день \\(1\\), значит \\(\\text{dp}[3] = 1\\).</li>\n<li>День \\(4\\): делятся дни \\(1\\) и \\(2\\) (день \\(1\\) забудет только в день \\(1 + 4 = 5\\)), значит \\(\\text{dp}[4] = 1 + 0 = 1\\).</li>\n<li>День \\(5\\): день \\(1\\) забыл, зато включился день \\(3\\) (\\(3 + 2 = 5\\)), делятся дни \\(2..3\\), значит \\(\\text{dp}[5] = 0 + 1 = 1\\).</li>\n<li>День \\(6\\): делятся дни \\(3..4\\), значит \\(\\text{dp}[6] = 1 + 1 = 2\\).</li>\n</ul>\n<p>В конце дня \\(6\\) секрет ещё не забыли те, кто узнал его в дни от \\(6 - 4 + 1 = 3\\) до \\(6\\): \\(\\text{dp}[3] + \\text{dp}[4] + \\text{dp}[5] + \\text{dp}[6] = 1 + 1 + 1 + 2 = 5\\).</p>\n<p>В общем виде в день \\(d\\) рассказывают секрет все, кто узнал его в отрезке дней <code>[d - forget + 1 .. d - delay]</code>:</p>\n\\[\\text{dp}[d] = \\sum_{j = \\max(1,\\, d - \\text{forget} + 1)}^{d - \\text{delay}} \\text{dp}[j] \\pmod{10^9 + 7}.\\]\n<p>Наивное суммирование внутри цикла работает за O(n²). Но при переходе от \\(d - 1\\) к \\(d\\) в сумму активных рассказчиков <code>share</code> входит одно число <code>dp[d - delay]</code> и уходит одно число <code>dp[d - forget]</code> - точно так же, как с Prefix Sum из главы 1 лекции «Prefix Sum и Difference Array»! Когда правая и левая границы окна двигаются не с постоянной шириной (например, по условию на сумму элементов), правую границу ведёт внешний цикл, а левую границу двигает второй указатель Two Pointers, а сумму отрезка берут за O(1) как разность <code>(pref[r] - pref[l]) % MOD</code>.</p>\n<figure data-figure=\"dp2-secret-share\"></figure>\n<pre><code class=\"language-python\">MOD = 10**9 + 7\nn, delay, forget = 6, 2, 4\ndp = [0] * (n + 1)\ndp[1] = 1\nshare = 0\nfor day in range(2, n + 1):\n    if day - delay &gt;= 1:\n        share = (share + dp[day - delay]) % MOD\n    if day - forget &gt;= 1:\n        share = (share - dp[day - forget]) % MOD\n    dp[day] = share\nans = sum(dp[n - forget + 1:]) % MOD\nprint(dp, ans)</code></pre>\n<p>Вывод: <code>[0, 1, 0, 1, 1, 1, 2] 5</code>. В Python остаток <code>% MOD</code> для отрицательной разности сразу даёт число от \\(0\\) до \\(\\text{MOD} - 1\\).</p>\n<h2 id=\"s4\">4. Когда переход можно ускорить и сложность</h2>\n<div class=\"rule\">Если формула перехода берёт сумму или проверку «есть ли True» по непрерывному отрезку прошлых состояний <code>dp[L..R]</code> и границы <code>L, R</code> не идут назад, замените внутренний цикл на счётчик окна или разность Prefix Sum <code>pref[R + 1] - pref[L]</code>. Время упадёт с O(n²) до O(n).</div>\n<p><strong>Время:</strong> O(n) для Decode Ways, Jump Game VII и Number of People Aware of a Secret; O(n · L²) для Word Break (где \\(L\\) - наибольшая длина слова в словаре: для каждой позиции проверяем до \\(L\\) длин и копируем срез длины до \\(L\\) для поиска в Hash Table <code>set</code>). <strong>Дополнительная память:</strong> O(n) для таблицы <code>dp</code> (в Decode Ways можно свести к O(1), храня два последних значения; в Word Break дополнительно O(W) на словарь слов).</p>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/decode-ways/",
+						"number": 91,
+						"title": "Decode Ways",
+						"difficulty": "medium",
+						"topics": [
+							"String",
+							"Dynamic Programming"
+						],
+						"note": "dp[i] - число способов расшифровать префикс длины i. Прибавляйте dp[i − 1], если s[i − 1] != '0', и dp[i − 2], если пара цифр лежит в 10..26. Время: O(n). Память: O(1) при двух последних значениях (или O(n) для таблицы).",
+						"statement": "<p>Сообщение из заглавных английских букв закодировано числами: <code>'A' → \"1\"</code>, <code>'B' → \"2\"</code>, ..., <code>'Z' → \"26\"</code>.</p><p>Дана строка <code>s</code> только из цифр. Верните количество способов расшифровать её в буквы. Коды с ведущим нулём (например <code>\"06\"</code>) недопустимы. Гарантируется, что ответ помещается в 32-битное знаковое целое.</p><p>Метод класса <code>Solution</code>: <code>def numDecodings(self, s: str) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> s = \"12\"\n<strong>Выход:</strong> 2</pre><p><code>\"AB\"</code> (1 2) или <code>\"L\"</code> (12).</p><h3>Пример 2</h3><pre><strong>Вход:</strong> s = \"226\"\n<strong>Выход:</strong> 3</pre><p><code>\"BZ\"</code> (2 26), <code>\"VF\"</code> (22 6) или <code>\"BBF\"</code> (2 2 6).</p><h3>Пример 3</h3><pre><strong>Вход:</strong> s = \"06\"\n<strong>Выход:</strong> 0</pre><p>Цифра <code>'0'</code> не может начинать код.</p><h3>Ограничения</h3><ul><li><code>1 ≤ s.length ≤ 100</code>.</li><li><code>s</code> состоит только из цифр и может начинаться с нуля.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "numDecodings",
+							"cases": [
+								{
+									"input": "[\"12\"]",
+									"expected": "2"
+								},
+								{
+									"input": "[\"226\"]",
+									"expected": "3"
+								},
+								{
+									"input": "[\"06\"]",
+									"expected": "0"
+								},
+								{
+									"input": "[\"10\"]",
+									"expected": "1"
+								},
+								{
+									"input": "[\"2101\"]",
+									"expected": "1"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/word-break/",
+						"number": 139,
+						"title": "Word Break",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Hash Table",
+							"String",
+							"Dynamic Programming"
+						],
+						"note": "dp[i] истинно, если префикс s[:i] собирается из слов словаря. Проверяйте длины l от 1 до maxLen ≤ 20 через Hash Table set. Время: O(n · L²), где L - наибольшая длина слова. Память: O(n + W) для dp и словаря.",
+						"statement": "<p>Дана строка <code>s</code> и список разных слов <code>wordDict</code>. Верните <code>True</code>, если строку <code>s</code> можно разбить на последовательность слов из <code>wordDict</code> (слова можно использовать многократно), и <code>False</code> иначе.</p><p>Метод класса <code>Solution</code>: <code>def wordBreak(self, s: str, wordDict: list[str]) -&gt; bool</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> s = \"leetcode\", wordDict = [\"leet\",\"code\"]\n<strong>Выход:</strong> True</pre><p>Разбиение: <code>\"leet\" + \"code\"</code>.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> s = \"applepenapple\", wordDict = [\"apple\",\"pen\"]\n<strong>Выход:</strong> True</pre><p>Слово <code>\"apple\"</code> можно использовать дважды.</p><h3>Пример 3</h3><pre><strong>Вход:</strong> s = \"catsandog\", wordDict = [\"cats\",\"dog\",\"sand\",\"and\",\"cat\"]\n<strong>Выход:</strong> False</pre><h3>Ограничения</h3><ul><li><code>1 ≤ s.length ≤ 300</code>.</li><li><code>1 ≤ wordDict.length ≤ 1000</code>.</li><li><code>1 ≤ wordDict[i].length ≤ 20</code>.</li><li>Строки содержат только строчные английские буквы, все слова в <code>wordDict</code> различны.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "wordBreak",
+							"cases": [
+								{
+									"input": "[\"leetcode\",[\"leet\",\"code\"]]",
+									"expected": "True"
+								},
+								{
+									"input": "[\"applepenapple\",[\"apple\",\"pen\"]]",
+									"expected": "True"
+								},
+								{
+									"input": "[\"catsandog\",[\"cats\",\"dog\",\"sand\",\"and\",\"cat\"]]",
+									"expected": "False"
+								},
+								{
+									"input": "[\"cars\",[\"car\",\"ca\",\"rs\"]]",
+									"expected": "True"
+								},
+								{
+									"input": "[\"a\",[\"b\"]]",
+									"expected": "False"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/jump-game-vii/",
+						"number": 1871,
+						"title": "Jump Game VII",
+						"difficulty": "medium",
+						"topics": [
+							"String",
+							"Dynamic Programming",
+							"Sliding Window",
+							"Prefix Sum"
+						],
+						"note": "В позицию i можно прыгнуть из окна [i − maxJump .. i − minJump]. Храните счётчик window достижимых позиций в этом окне, обновляя его за O(1). Время: O(n). Память: O(n) для dp.",
+						"statement": "<p>Дана строка <code>s</code> из символов <code>'0'</code> и <code>'1'</code> (<code>s[0] == '0'</code>) и два целых числа <code>minJump</code> и <code>maxJump</code>. Вы начинаете в индексе <code>0</code>.</p><p>Из индекса <code>j</code> можно прыгнуть в индекс <code>i</code>, если <code>j + minJump ≤ i ≤ min(j + maxJump, len(s) − 1)</code> и <code>s[i] == '0'</code>. Верните <code>True</code>, если можно добраться до последнего индекса <code>len(s) − 1</code>, и <code>False</code> иначе.</p><p>Метод класса <code>Solution</code>: <code>def canReach(self, s: str, minJump: int, maxJump: int) -&gt; bool</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> s = \"011010\", minJump = 2, maxJump = 3\n<strong>Выход:</strong> True</pre><p>Путь: 0 → 3 → 5.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> s = \"01101110\", minJump = 2, maxJump = 3\n<strong>Выход:</strong> False</pre><h3>Ограничения</h3><ul><li><code>2 ≤ s.length ≤ 10<sup>5</sup></code>.</li><li><code>s[i]</code> равно <code>'0'</code> или <code>'1'</code>, <code>s[0] == '0'</code>.</li><li><code>1 ≤ minJump ≤ maxJump &lt; s.length</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "canReach",
+							"cases": [
+								{
+									"input": "[\"011010\",2,3]",
+									"expected": "True"
+								},
+								{
+									"input": "[\"01101110\",2,3]",
+									"expected": "False"
+								},
+								{
+									"input": "[\"00\",1,1]",
+									"expected": "True"
+								},
+								{
+									"input": "[\"01\",1,1]",
+									"expected": "False"
+								},
+								{
+									"input": "[\"000000\",2,3]",
+									"expected": "True"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/number-of-people-aware-of-a-secret/",
+						"number": 2327,
+						"title": "Number of People Aware of a Secret",
+						"difficulty": "medium",
+						"topics": [
+							"Dynamic Programming",
+							"Queue",
+							"Simulation"
+						],
+						"note": "dp[d] - число людей, впервые узнавших секрет в день d. Сумма активных рассказчиков share на отрезке [d − forget + 1 .. d − delay] обновляется за O(1): +dp[d − delay] − dp[d − forget] по модулю 10⁹ + 7. Время: O(n). Память: O(n).",
+						"statement": "<p>В день <code>1</code> секрет узнаёт один человек. Каждый человек, узнавший секрет в день <code>j</code>, начинает рассказывать его по одному новому человеку каждый день, начиная с дня <code>j + delay</code>, и забывает секрет в день <code>j + forget</code> (в этот день он уже никому не рассказывает).</p><p>Верните количество людей, которые помнят секрет в конце дня <code>n</code>, по модулю <code>10<sup>9</sup> + 7</code>.</p><p>Метод класса <code>Solution</code>: <code>def peopleAwareOfSecret(self, n: int, delay: int, forget: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> n = 6, delay = 2, forget = 4\n<strong>Выход:</strong> 5</pre><p>Новые узнавшие по дням 1..6: 1, 0, 1, 1, 1, 2. В конце дня 6 помнят дни 3..6: 1 + 1 + 1 + 2 = 5.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> n = 4, delay = 1, forget = 3\n<strong>Выход:</strong> 6</pre><p>Новые узнавшие по дням 1..4: 1, 1, 2, 3. В конце дня 4 помнят дни 2..4: 1 + 2 + 3 = 6.</p><h3>Ограничения</h3><ul><li><code>2 ≤ n ≤ 1000</code>.</li><li><code>1 ≤ delay &lt; forget ≤ n</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "peopleAwareOfSecret",
+							"cases": [
+								{
+									"input": "[6,2,4]",
+									"expected": "5"
+								},
+								{
+									"input": "[4,1,3]",
+									"expected": "6"
+								},
+								{
+									"input": "[2,1,2]",
+									"expected": "2"
+								},
+								{
+									"input": "[10,2,5]",
+									"expected": "30"
+								},
+								{
+									"input": "[6,1,2]",
+									"expected": "2"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "dp2-decode-zero",
+						"type": "short",
+						"prompt": "Сколькими способами можно расшифровать строку \"10\" в Decode Ways?",
+						"answer": "1",
+						"explain": "Цифру '0' отдельно расшифровать нельзя, зато пара \"10\" даёт ровно одну букву 'J'. Ответ 1.",
+						"commonMistakes": {
+							"0": "Ноль нельзя брать отдельно, но вместе с единицей слева пара \"10\" допустима.",
+							"2": "Разбиение \"1|0\" недопустимо, потому что кода \"0\" нет."
+						},
+						"wrongHint": "Проверьте два варианта: одна последняя цифра ('0' нельзя) и две последние цифры (\"10\" в 10..26)."
+					},
+					{
+						"id": "dp2-decode-val",
+						"type": "short",
+						"prompt": "Сколькими способами можно расшифровать строку \"226\" в Decode Ways?",
+						"answer": "3",
+						"explain": "Три допустимых разбиения: 2|2|6, 22|6 и 2|26. Таблица dp = [1, 1, 2, 3].",
+						"commonMistakes": {
+							"2": "Вы пропустили одно из двух разбиений с двузначным числом (22 или 26).",
+							"4": "Для строки длины 3 есть 4 способа расставить границы, но '226' не является кодом."
+						},
+						"wrongHint": "Посчитайте последовательно dp[1], dp[2] и dp[3], проверяя последнюю цифру и последнюю пару."
+					},
+					{
+						"id": "dp2-word-break",
+						"type": "choice",
+						"prompt": "Что означает dp[i] == True в решении Word Break?",
+						"options": [
+							"Префикс s[:i] из первых i символов можно целиком составить из слов wordDict",
+							"Символ s[i] встречается в каком-нибудь слове wordDict",
+							"В wordDict есть ровно i слов"
+						],
+						"answer": 0,
+						"explain": "dp[i] отвечает за весь префикс длины i. Тогда для нового префикса s[:k] достаточно найти такой j < k, что dp[j] истинно и кусок s[j:k] есть в словаре.",
+						"optionExplains": [
+							"",
+							"Отдельный символ ничего не говорит о том, склеиваются ли предыдущие символы в слова.",
+							"Индекс i отвечает за длину префикса строки s, а не за число слов."
+						]
+					},
+					{
+						"id": "dp2-jump-window",
+						"type": "code",
+						"prompt": "В Jump Game VII какой индекс покидает окно [i − maxJump .. i − minJump] при переходе на шаг i?",
+						"language": "python",
+						"code": "if i > maxJump and dp[___]:\n    window -= 1",
+						"options": [
+							"i - maxJump - 1",
+							"i - maxJump",
+							"i - minJump - 1"
+						],
+						"answer": 0,
+						"explain": "На предыдущем шаге i − 1 левый край окна стоял в (i − 1) − maxJump = i − maxJump − 1. На шаге i этот индекс вышел из окна.",
+						"optionExplains": [
+							"",
+							"Индекс i − maxJump ещё находится на левой границе текущего окна (прыжок длины ровно maxJump допустим).",
+							"i − minJump − 1 лежит внутри окна, если minJump < maxJump."
+						]
+					},
+					{
+						"id": "dp2-jump-blocked",
+						"type": "choice",
+						"prompt": "В Jump Game VII на позиции i стоит символ '1', но счётчик окна window > 0. Какое значение должно попасть в dp[i]?",
+						"options": [
+							"False",
+							"True",
+							"window нужно сразу обнулить"
+						],
+						"answer": 0,
+						"explain": "На ячейку с '1' приземляться запрещено условием, даже если до неё дотягиваются прыжки из окна. При этом окно продолжает двигаться дальше для следующих позиций.",
+						"optionExplains": [
+							"",
+							"На '1' нельзя встать, поэтому dp[i] обязано быть False.",
+							"Обнулять window нельзя: позиции из этого окна всё ещё могут перепрыгнуть через '1' на следующие нули."
+						]
+					},
+					{
+						"id": "dp2-secret-range",
+						"type": "choice",
+						"prompt": "В Number of People Aware of a Secret какие люди рассказывают секрет в день day?",
+						"options": [
+							"Узнавшие секрет в дни [day − forget + 1 .. day − delay]",
+							"Узнавшие секрет в дни [day − forget .. day − delay]",
+							"Все, кто узнал секрет в дни [1 .. day − 1]"
+						],
+						"answer": 0,
+						"explain": "Узнавший в день j начинает делиться в день j + delay (j ≤ day − delay) и забывает до рассказа в день j + forget (j > day − forget, то есть j ≥ day − forget + 1).",
+						"optionExplains": [
+							"",
+							"Узнавшие в день day − forget именно в день day забывают секрет и уже не рассказывают его.",
+							"Это игнорирует и задержку delay, и забывание через forget дней."
+						]
+					},
+					{
+						"id": "dp2-secret-calc",
+						"type": "short",
+						"prompt": "В Number of People Aware of a Secret при n = 4, delay = 1, forget = 3 сколько человек помнят секрет в конце дня 4?",
+						"answer": "6",
+						"explain": "Новые узнавшие по дням 1..4: dp = [0, 1, 1, 2, 3]. В день 4 человек дня 1 забыл, поэтому помнят дни 2..4: 1 + 2 + 3 = 6.",
+						"commonMistakes": {
+							"3": "3 - число новых людей именно в день 4. Нужно сложить всех, кто помнит секрет в конце дня 4.",
+							"7": "Вы сложили все дни 1..4, забыв, что узнавший в день 1 забывает секрет в день 1 + 3 = 4."
+						},
+						"wrongHint": "Посчитайте dp[1..4] по дням, затем сложите только последние forget = 3 дня (дни 2, 3 и 4)."
+					},
+					{
+						"id": "dp2-prefix-speedup",
+						"type": "choice",
+						"prompt": "Как ускорить переход dp[i] = sum(dp[L..R]) с O(n²) до O(n), если границы L и R не двигаются назад?",
+						"options": [
+							"Поддерживать текущую сумму окна или брать разность Prefix Sum pref[R + 1] − pref[L] за O(1)",
+							"Выполнять Sorting таблицы dp после каждого шага",
+							"Переписать цикл через Recursion"
+						],
+						"answer": 0,
+						"explain": "Сдвиг границ L и R вперёд добавляет и убирает каждый элемент не больше одного раза (или Prefix Sum даёт сумму отрезка за одно вычитание), поэтому общее время становится O(n).",
+						"optionExplains": [
+							"",
+							"Sorting изменит индексы состояний и замедлит решение до O(n² log n).",
+							"Recursion сама по себе не убирает внутренний цикл суммирования по отрезку."
+						]
+					}
+				],
+				"links": [
+					{
+						"title": "Накопленные суммы в Python: itertools.accumulate",
+						"url": "https://docs.python.org/3.14/library/itertools.html#itertools.accumulate",
+						"source": "Python docs (англ.)"
+					},
+					{
+						"title": "Динамика сверху вниз и таблицы состояний",
+						"url": "https://ru.algorithmica.org/cs/general-dynamic/memoization/",
+						"source": "Алгоритмика"
+					},
+					{
+						"title": "Dynamic Programming: обзор принципов",
+						"url": "https://en.wikipedia.org/wiki/Dynamic_programming",
+						"source": "Википедия (англ.)"
+					}
+				],
+				"figures": [
+					{
+						"id": "dp2-jump-window",
+						"title": "Счётчик достижимых позиций в окне [i − maxJump .. i − minJump]",
+						"frames": [
+							{
+								"caption": "s = '011010', minJump = 2, maxJump = 3. База: dp[0] = T, счётчик окна window = 0.",
+								"rows": [
+									{
+										"label": "s",
+										"cells": [
+											"0",
+											"1",
+											"1",
+											"0",
+											"1",
+											"0"
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"?",
+											"?",
+											"?",
+											"?",
+											"?"
+										],
+										"marked": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "i = 1: до него меньше minJump = 2, окно пустое (window = 0) → dp[1] = F.",
+								"rows": [
+									{
+										"label": "s",
+										"cells": [
+											"0",
+											"1",
+											"1",
+											"0",
+											"1",
+											"0"
+										],
+										"marked": [
+											1
+										],
+										"pointers": {
+											"i": 1
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"?",
+											"?",
+											"?",
+											"?"
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "i = 2 (s[2]='1'): окно [0..0] содержит 1 достижимых → dp[2] = F.",
+								"rows": [
+									{
+										"label": "s",
+										"cells": [
+											"0",
+											"1",
+											"1",
+											"0",
+											"1",
+											"0"
+										],
+										"marked": [
+											2
+										],
+										"pointers": {
+											"i": 2
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"?",
+											"?",
+											"?"
+										],
+										"marked": [
+											2
+										],
+										"window": [
+											0,
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "i = 3 (s[3]='0'): окно [0..1] содержит 1 достижимых → dp[3] = T.",
+								"rows": [
+									{
+										"label": "s",
+										"cells": [
+											"0",
+											"1",
+											"1",
+											"0",
+											"1",
+											"0"
+										],
+										"marked": [
+											3
+										],
+										"pointers": {
+											"i": 3
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"T",
+											"?",
+											"?"
+										],
+										"marked": [
+											3
+										],
+										"window": [
+											0,
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "i = 4 (s[4]='1'): окно [1..2] содержит 0 достижимых → dp[4] = F.",
+								"rows": [
+									{
+										"label": "s",
+										"cells": [
+											"0",
+											"1",
+											"1",
+											"0",
+											"1",
+											"0"
+										],
+										"marked": [
+											4
+										],
+										"pointers": {
+											"i": 4
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"T",
+											"F",
+											"?"
+										],
+										"marked": [
+											4
+										],
+										"window": [
+											1,
+											2
+										]
+									}
+								]
+							},
+							{
+								"caption": "i = 5 (s[5]='0'): окно [2..3] содержит 1 достижимых → dp[5] = T.",
+								"rows": [
+									{
+										"label": "s",
+										"cells": [
+											"0",
+											"1",
+											"1",
+											"0",
+											"1",
+											"0"
+										],
+										"marked": [
+											5
+										],
+										"pointers": {
+											"i": 5
+										}
+									},
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"T",
+											"F",
+											"T"
+										],
+										"marked": [
+											5
+										],
+										"window": [
+											2,
+											3
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "dp2-secret-share",
+						"title": "Окно активных рассказчиков для n = 6, delay = 2, forget = 4",
+						"frames": [
+							{
+								"caption": "n = 6, delay = 2, forget = 4. День 1: dp[1] = 1, активных рассказчиков share = 0.",
+								"rows": [
+									{
+										"label": "день",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											1,
+											"?",
+											"?",
+											"?",
+											"?",
+											"?"
+										],
+										"marked": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "День 2: никто ещё не прошёл delay = 2, share = 0 → dp[2] = 0.",
+								"rows": [
+									{
+										"label": "день",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6
+										],
+										"marked": [
+											1
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											1,
+											0,
+											"?",
+											"?",
+											"?",
+											"?"
+										],
+										"marked": [
+											1
+										],
+										"pointers": {
+											"day": 1
+										}
+									}
+								]
+							},
+							{
+								"caption": "День 3: окно рассказчиков [1..1], share = 1 → dp[3] = 1.",
+								"rows": [
+									{
+										"label": "день",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6
+										],
+										"marked": [
+											2
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											1,
+											0,
+											1,
+											"?",
+											"?",
+											"?"
+										],
+										"marked": [
+											2
+										],
+										"pointers": {
+											"day": 2
+										},
+										"window": [
+											0,
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "День 4: окно рассказчиков [1..2], share = 1 → dp[4] = 1.",
+								"rows": [
+									{
+										"label": "день",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6
+										],
+										"marked": [
+											3
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											1,
+											0,
+											1,
+											1,
+											"?",
+											"?"
+										],
+										"marked": [
+											3
+										],
+										"pointers": {
+											"day": 3
+										},
+										"window": [
+											0,
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "День 5: окно рассказчиков [2..3], share = 1 → dp[5] = 1.",
+								"rows": [
+									{
+										"label": "день",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6
+										],
+										"marked": [
+											4
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											1,
+											0,
+											1,
+											1,
+											1,
+											"?"
+										],
+										"marked": [
+											4
+										],
+										"pointers": {
+											"day": 4
+										},
+										"window": [
+											1,
+											2
+										]
+									}
+								]
+							},
+							{
+								"caption": "День 6: окно рассказчиков [3..4], share = 2 → dp[6] = 2.",
+								"rows": [
+									{
+										"label": "день",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6
+										],
+										"marked": [
+											5
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											1,
+											0,
+											1,
+											1,
+											1,
+											2
+										],
+										"marked": [
+											5
+										],
+										"pointers": {
+											"day": 5
+										},
+										"window": [
+											2,
+											3
+										]
+									}
+								]
+							},
+							{
+								"caption": "В конце дня 6 секрет помнят узнавшие в дни [3..6]: 1 + 1 + 1 + 2 = 5.",
+								"rows": [
+									{
+										"label": "день",
+										"cells": [
+											1,
+											2,
+											3,
+											4,
+											5,
+											6
+										]
+									},
+									{
+										"label": "dp",
+										"cells": [
+											1,
+											0,
+											1,
+											1,
+											1,
+											2
+										],
+										"marked": [
+											2,
+											3,
+											4,
+											5
+										],
+										"window": [
+											2,
+											5
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				"title": "0/1 Knapsack и суммы поднаборов",
+				"summary": "Решим задачу о рюкзаке 0/1, разберём обратный цикл в одномерной таблице dp и отличим Combinations монет от упорядоченных сумм.",
+				"prerequisites": [
+					{
+						"set": "complexity",
+						"chapter": 1
+					},
+					{
+						"set": "greedy",
+						"chapter": 1
+					},
+					{
+						"set": "dynamic-programming",
+						"chapter": 1
+					}
+				],
+				"lesson": "<p class=\"lead\">Решим задачу о рюкзаке 0/1, разберёмся, почему в одномерной таблице цикл по сумме обязан идти назад, и научимся отличать выбор без повторов от неограниченного числа копий.</p>\n<h2 id=\"s1\">1. Почему Greedy не решает 0/1 Knapsack</h2>\n<p>Вспомним пример из главы 1 лекции «Greedy»: вместимость рюкзака \\(W = 4\\), есть три предмета - один предмет веса \\(3\\) и ценности \\(5\\) (цена \\(5/3 \\approx 1{,}67\\) за единицу веса) и два предмета веса \\(2\\) и ценности \\(3\\) (цена \\(1{,}5\\) за единицу веса). Каждую вещь можно либо взять целиком (\\(1\\)), либо не брать (\\(0\\)) - отсюда название <strong>0/1 Knapsack</strong>. Greedy по цене за единицу веса возьмёт вещь веса \\(3\\) и ценности \\(5\\), оставит пустое место \\(1\\) и получит \\(5\\). Но два предмета веса \\(2\\) полностью заполняют рюкзак и дают \\(3 + 3 = 6\\).</p>\n<p>Чтобы не ошибиться, запишем двумерное состояние: пусть \\(\\text{dp}[i][s]\\) - наибольшая ценность, которую можно набрать из первых \\(i\\) предметов при вместимости не больше \\(s\\) (\\(0 \\le i \\le n\\), \\(0 \\le s \\le W\\)). База: \\(\\text{dp}[0][s] = 0\\) (без предметов ценность \\(0\\)). Когда добавляем предмет \\(i\\) с весом \\(w\\) и ценностью \\(v\\), есть ровно два варианта:</p>\n<ul>\n<li><strong>Не брать предмет \\(i\\):</strong> остаётся лучший ответ из первых \\(i - 1\\) предметов, то есть \\(\\text{dp}[i - 1][s]\\).</li>\n<li><strong>Взять предмет \\(i\\) (если \\(s \\ge w\\)):</strong> к лучшему ответу для оставшейся вместимости \\(s - w\\) на первых \\(i - 1\\) предметах прибавляем \\(v\\), то есть \\(\\text{dp}[i - 1][s - w] + v\\).</li>\n</ul>\n\\[\\text{dp}[i][s] = \\max(\\text{dp}[i - 1][s],\\ \\text{dp}[i - 1][s - w] + v).\\]\n<p>Проверим на нашем примере <code>weights = [3, 2, 2], values = [5, 3, 3], W = 4</code>:</p>\n<table><caption>Таблица dp[i][s] для предметов (3, 5), (2, 3), (2, 3)</caption><thead><tr><th>Предметы</th><th>s = 0</th><th>s = 1</th><th>s = 2</th><th>s = 3</th><th>s = 4</th></tr></thead><tbody><tr><td>0 (пусто)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>1: (w=3, v=5)</td><td>0</td><td>0</td><td>0</td><td>5</td><td>5</td></tr><tr><td>2: (w=2, v=3)</td><td>0</td><td>0</td><td>3</td><td>5</td><td>5</td></tr><tr><td>3: (w=2, v=3)</td><td>0</td><td>0</td><td>3</td><td>5</td><td>6</td></tr></tbody></table>\n<p>В последней строке при \\(s = 4\\) получили \\(\\max(5,\\ \\text{dp}[2][4 - 2] + 3) = \\max(5,\\ 3 + 3) = 6\\).</p>\n<pre><code class=\"language-python\">weights = [3, 2, 2]\nvalues = [5, 3, 3]\ncap = 4\ndp = [0] * (cap + 1)\nfor w, v in zip(weights, values):\n    for s in range(cap, w - 1, -1):\n        if dp[s - w] + v &gt; dp[s]:\n            dp[s] = dp[s - w] + v\nprint(dp, dp[cap])</code></pre>\n<p>Вывод: <code>[0, 0, 3, 5, 6] 6</code>. Заметьте, что мы обошлись одной строкой <code>dp</code> размера \\(W + 1\\) вместо таблицы \\(n \\times W\\), но цикл по <code>s</code> пошёл <strong>назад</strong> от <code>cap</code> к <code>w</code>. Разберём, почему это критично.</p>\n<h2 id=\"s2\">2. Зачем в 0/1 Knapsack идти по сумме назад</h2>\n<p>Пусть у нас есть всего <strong>один</strong> предмет веса \\(w = 3\\), а мы хотим проверить, какие суммы от \\(0\\) до \\(6\\) можно из него набрать (<code>dp[0] = True</code>, остальные <code>False</code>). Очевидно, из одного предмета веса \\(3\\) можно набрать только \\(0\\) и \\(3\\), но никак не \\(6\\).</p>\n<p>Что случится, если запустить цикл <strong>вперёд</strong> <code>for s in range(3, 7)</code>?</p>\n<ul>\n<li>На шаге \\(s = 3\\): видим <code>dp[0] == True</code>, записываем <code>dp[3] = True</code>.</li>\n<li>На шаге \\(s = 6\\): читаем <code>dp[6 - 3] = dp[3]</code> - но в <code>dp[3]</code> уже лежит <strong>новое</strong> значение с этого же шага, поэтому ставится <code>dp[6] = True</code>! Один предмет посчитался дважды.</li>\n</ul>\n<p>А если идти <strong>назад</strong> <code>for s in range(6, 2, -1)</code>, то на шаге \\(s = 6\\) ячейка <code>dp[3]</code> ещё не тронута - в ней лежит старое значение <code>False</code> из прошлого слоя (до этого предмета), поэтому <code>dp[6]</code> останется <code>False</code>. Только потом шаг \\(s = 3\\) запишет <code>dp[3] = True</code>.</p>\n<figure data-figure=\"dp3-backward\"></figure>\n<pre><code class=\"language-python\">cap, w = 6, 3\n\nwrong = [True] + [False] * cap\nfor s in range(w, cap + 1):\n    wrong[s] = wrong[s] or wrong[s - w]\n\nright = [True] + [False] * cap\nfor s in range(cap, w - 1, -1):\n    right[s] = right[s] or right[s - w]\n\nprint(wrong)\nprint(right)</code></pre>\n<p>Код наглядно показывает разницу: <code>wrong</code> ошибочно пометил сумму \\(6\\) как <code>True</code>, а <code>right</code> пометил только \\(0\\) и \\(3\\).</p>\n<div class=\"rule\">Каждый предмет можно взять не больше одного раза (0/1 Knapsack) - ведите цикл по сумме <strong>назад</strong> (от <code>cap</code> до <code>w</code>). Предмет можно брать сколько угодно раз (Unbounded Knapsack) - ведите цикл по сумме <strong>вперёд</strong> (от <code>w</code> до <code>cap</code>).</div>\n<h2 id=\"s3\">3. Сведение задач к сумме поднабора: Partition, Target Sum и Last Stone</h2>\n<p>Три классические задачи сводятся к одному и тому же 0/1 Knapsack по сумме:</p>\n<ol>\n<li><strong>Partition Equal Subset Sum:</strong> можно ли разбить <code>nums</code> на две части с равной суммой? Пусть \\(S = \\sum \\text{nums}\\). Если \\(S\\) нечётно, ответ сразу <code>False</code>. Иначе нужно проверить, достижима ли сумма \\(S / 2\\) (булев 0/1 Knapsack).</li>\n<li><strong>Last Stone Weight II:</strong> каждый шаг сталкивает два камня и оставляет их разность \\(|x - y|\\). Это равносильно расстановке знаков \\(+\\) и \\(-\\) перед камнями, то есть разбиению на две группы с суммами \\(A\\) и \\(B = S - A\\), чтобы минимизировать \\(|B - A| = S - 2A\\) при \\(A \\le S // 2\\). Находим наибольшую достижимую сумму \\(A \\le S // 2\\) и возвращаем \\(S - 2A\\). Проверим на <code>[2, 7, 4, 1, 8, 1]</code>: \\(S = 23\\), \\(S // 2 = 11\\), сумма \\(11\\) достижима (\\(7 + 4\\)), ответ \\(23 - 22 = 1\\).</li>\n<li><strong>Target Sum:</strong> перед каждым элементом <code>nums</code> ставим знак \\(+\\) или \\(-\\), нужно получить <code>target</code>. Обозначим сумму чисел со знаком \\(+\\) через \\(P\\), а сумму чисел со знаком \\(-\\) через \\(N\\). Тогда \\(P + N = S\\) и \\(P - N = \\text{target}\\). Сложим оба равенства:</li>\n</ol>\n\\[2P = S + \\text{target} \\implies P = \\frac{S + \\text{target}}{2}.\\]\n<p>Если \\(|\\text{target}| &gt; S\\) или \\(S + \\text{target}\\) нечётно, ответ \\(0\\). Иначе считаем <strong>число способов</strong> набрать сумму \\(P\\) (база \\(\\text{dp}[0] = 1\\), переход <code>dp[s] += dp[s - x]</code> при обратном цикле <code>for s in range(P, x - 1, -1)</code>). Обратите внимание на нулевые элементы <code>x == 0</code>: обратный цикл от \\(P\\) до \\(0\\) делает <code>dp[s] += dp[s]</code> (удваивает число способов), что точно верно, ведь перед нулём можно поставить и \\(+0\\), и \\(-0\\).</p>\n<h2 id=\"s4\">4. Порядок циклов в Coin Change II и сложность</h2>\n<p>В задаче <strong>Coin Change II</strong> нужно посчитать число <strong>неупорядоченных наборов</strong> (Combinations) монет, дающих сумму <code>amount</code>, если каждую монету можно брать сколько угодно раз. Проверим на монетах <code>[1, 2]</code> и сумме \\(3\\): есть ровно \\(2\\) набора - <code>1 + 1 + 1</code> и <code>1 + 2</code> (а <code>2 + 1</code> - тот же самый набор).</p>\n<p>Здесь критичен <strong>порядок двух циклов</strong>:</p>\n<ul>\n<li><strong>Внешний цикл по монетам, внутренний по сумме вперёд:</strong> сначала строим все суммы только из монеты \\(1\\), потом добавляем к ним монету \\(2\\). Вариант <code>1 + 2</code> учтётся, а <code>2 + 1</code> никогда не появится, потому что монету \\(1\\) мы уже закончили. Получим \\(2\\) - это Combinations!</li>\n<li><strong>Внешний цикл по сумме, внутренний по монетам:</strong> к сумме \\(3\\) можно прийти и из \\(2 + 1\\), и из \\(1 + 2\\) - оба порядка посчитаются отдельно, выйдет \\(3\\) (<code>1+1+1</code>, <code>1+2</code>, <code>2+1</code>).</li>\n</ul>\n<pre><code class=\"language-python\">coins = [1, 2]\namount = 3\n\ncomb = [0] * (amount + 1)\ncomb[0] = 1\nfor c in coins:\n    for s in range(c, amount + 1):\n        comb[s] += comb[s - c]\n\nordered = [0] * (amount + 1)\nordered[0] = 1\nfor s in range(1, amount + 1):\n    for c in coins:\n        if c &lt;= s:\n            ordered[s] += ordered[s - c]\n\nprint(comb[amount], ordered[amount])</code></pre>\n<p>Вывод: <code>2 3</code>. Для неупорядоченных наборов всегда ставьте цикл по предметам (монетам) снаружи.</p>\n<p><strong>Время:</strong> O(n · T), где \\(n\\) - число предметов или монет, а \\(T\\) - целевая сумма (например, \\(S / 2\\) в Partition и Last Stone, \\(P\\) в Target Sum, \\(\\text{amount}\\) в Coin Change II). <strong>Дополнительная память:</strong> O(T) для одномерной таблицы <code>dp</code> (вместо O(n · T) для двумерной таблицы).</p>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/partition-equal-subset-sum/",
+						"number": 416,
+						"title": "Partition Equal Subset Sum",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Dynamic Programming"
+						],
+						"note": "Если сумма всех чисел нечётна, ответ False. Иначе проверьте достижимость target = sum // 2 булевым 0/1 Knapsack с обратным циклом по s. Время: O(n · S), где S = sum // 2. Память: O(S).",
+						"statement": "<p>Дан Array положительных целых чисел <code>nums</code>. Верните <code>True</code>, если его можно разбить на два непересекающихся набора с равной суммой элементов, и <code>False</code> иначе.</p><p>Метод класса <code>Solution</code>: <code>def canPartition(self, nums: list[int]) -&gt; bool</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,5,11,5]\n<strong>Выход:</strong> True</pre><p>Наборы <code>[1, 5, 5]</code> и <code>[11]</code> имеют сумму 11.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,2,3,5]\n<strong>Выход:</strong> False</pre><p>Сумма равна 11 (нечётная), поровну разбить нельзя.</p><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 200</code>.</li><li><code>1 ≤ nums[i] ≤ 100</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "canPartition",
+							"cases": [
+								{
+									"input": "[[1,5,11,5]]",
+									"expected": "True"
+								},
+								{
+									"input": "[[1,2,3,5]]",
+									"expected": "False"
+								},
+								{
+									"input": "[[1,2,5]]",
+									"expected": "False"
+								},
+								{
+									"input": "[[3,3,3,4,5]]",
+									"expected": "True"
+								},
+								{
+									"input": "[[2,2]]",
+									"expected": "True"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/target-sum/",
+						"number": 494,
+						"title": "Target Sum",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Dynamic Programming",
+							"Backtracking"
+						],
+						"note": "Из P + N = total и P − N = target получаем P = (total + target) / 2. Посчитайте число способов набрать сумму P обратным циклом 0/1 Knapsack (обратный цикл автоматически удваивает ответы на нулях). Время: O(n · P). Память: O(P).",
+						"statement": "<p>Дан Array неотрицательных целых чисел <code>nums</code> и целое число <code>target</code>. Перед каждым числом нужно поставить знак <code>'+'</code> или <code>'-'</code> и сложить получившиеся числа.</p><p>Верните количество различных расстановок знаков, дающих в сумме ровно <code>target</code>.</p><p>Метод класса <code>Solution</code>: <code>def findTargetSumWays(self, nums: list[int], target: int) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,1,1,1,1], target = 3\n<strong>Выход:</strong> 5</pre><p>Пять способов поставить один минус и четыре плюса.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1], target = 1\n<strong>Выход:</strong> 1</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 20</code>.</li><li><code>0 ≤ nums[i] ≤ 1000</code>.</li><li><code>0 ≤ sum(nums) ≤ 1000</code>.</li><li><code>−1000 ≤ target ≤ 1000</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "findTargetSumWays",
+							"cases": [
+								{
+									"input": "[[1,1,1,1,1],3]",
+									"expected": "5"
+								},
+								{
+									"input": "[[1],1]",
+									"expected": "1"
+								},
+								{
+									"input": "[[0],0]",
+									"expected": "2"
+								},
+								{
+									"input": "[[1,0],1]",
+									"expected": "2"
+								},
+								{
+									"input": "[[1,1,1],1]",
+									"expected": "3"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/coin-change-ii/",
+						"number": 518,
+						"title": "Coin Change II",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Dynamic Programming"
+						],
+						"note": "Нужны неупорядоченные Combinations с повторами: внешний цикл по монетам c, внутренний по сумме s вперёд от c до amount, dp[s] += dp[s − c]. Время: O(k · amount) для k монет. Память: O(amount).",
+						"statement": "<p>Дан Array различных номиналов монет <code>coins</code> и целое число <code>amount</code>. Монет каждого номинала бесконечно много.</p><p>Верните количество различных <strong>неупорядоченных</strong> Combinations монет, сумма которых равна <code>amount</code>. Гарантируется, что ответ помещается в 32-битное знаковое целое.</p><p>Метод класса <code>Solution</code>: <code>def change(self, amount: int, coins: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> amount = 5, coins = [1,2,5]\n<strong>Выход:</strong> 4</pre><p>Четыре набора: <code>5</code>, <code>2+2+1</code>, <code>2+1+1+1</code> и <code>1+1+1+1+1</code>.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> amount = 3, coins = [2]\n<strong>Выход:</strong> 0</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> amount = 10, coins = [10]\n<strong>Выход:</strong> 1</pre><h3>Ограничения</h3><ul><li><code>1 ≤ coins.length ≤ 300</code>.</li><li><code>1 ≤ coins[i] ≤ 5000</code>, все номиналы различны.</li><li><code>0 ≤ amount ≤ 5000</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "change",
+							"cases": [
+								{
+									"input": "[5,[1,2,5]]",
+									"expected": "4"
+								},
+								{
+									"input": "[3,[2]]",
+									"expected": "0"
+								},
+								{
+									"input": "[10,[10]]",
+									"expected": "1"
+								},
+								{
+									"input": "[0,[7]]",
+									"expected": "1"
+								},
+								{
+									"input": "[3,[1,2]]",
+									"expected": "2"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://leetcode.com/problems/last-stone-weight-ii/",
+						"number": 1049,
+						"title": "Last Stone Weight II",
+						"difficulty": "medium",
+						"topics": [
+							"Array",
+							"Dynamic Programming"
+						],
+						"note": "Столкновения камней сводятся к разбиению на две группы A и total − A. Найдите 0/1 Knapsack наибольшую достижимую сумму A ≤ total // 2 и верните total − 2 · A. Время: O(n · S), где S = total // 2. Память: O(S).",
+						"statement": "<p>Дан Array положительных весов камней <code>stones</code>. На каждом шаге можно выбрать два камня весов <code>x</code> и <code>y</code> (<code>x ≤ y</code>) и столкнуть их: если <code>x == y</code>, оба исчезают; иначе остаётся один камень веса <code>y − x</code>.</p><p>В конце остаётся не больше одного камня. Верните наименьший возможный вес оставшегося камня (или <code>0</code>, если камней не осталось).</p><p>Метод класса <code>Solution</code>: <code>def lastStoneWeightII(self, stones: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> stones = [2,7,4,1,8,1]\n<strong>Выход:</strong> 1</pre><p>Группы (7 + 4 = 11) и (8 + 2 + 1 + 1 = 12) дают остаток 12 − 11 = 1.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> stones = [31,26,33,21,40]\n<strong>Выход:</strong> 5</pre><p>Сумма 151: группы 40 + 33 = 73 и 31 + 26 + 21 = 78 дают остаток 78 − 73 = 5.</p><h3>Ограничения</h3><ul><li><code>1 ≤ stones.length ≤ 30</code>.</li><li><code>1 ≤ stones[i] ≤ 100</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "lastStoneWeightII",
+							"cases": [
+								{
+									"input": "[[2,7,4,1,8,1]]",
+									"expected": "1"
+								},
+								{
+									"input": "[[31,26,33,21,40]]",
+									"expected": "5"
+								},
+								{
+									"input": "[[5]]",
+									"expected": "5"
+								},
+								{
+									"input": "[[5,5]]",
+									"expected": "0"
+								},
+								{
+									"input": "[[1,2]]",
+									"expected": "1"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "dp3-knapsack-cap4",
+						"type": "short",
+						"prompt": "Вместимость рюкзака 4. Есть три предмета (вес, ценность): (3, 5), (2, 3), (2, 3), каждый можно взять не больше раза. Какова наибольшая ценность?",
+						"answer": "6",
+						"explain": "Два предмета веса 2 дают вес 4 и ценность 3 + 3 = 6, что лучше одного предмета (3, 5).",
+						"commonMistakes": {
+							"5": "5 даёт Greedy по цене за единицу веса (5/3 > 3/2). В 0/1 Knapsack нужно проверить все веса до 4.",
+							"8": "Веса 3 + 2 = 5 превышают вместимость 4."
+						},
+						"wrongHint": "Сравните набор из одного предмета веса 3 и набор из двух предметов веса 2."
+					},
+					{
+						"id": "dp3-backward-why",
+						"type": "choice",
+						"prompt": "Зачем в одномерном 0/1 Knapsack внутренний цикл по сумме s идёт назад (от cap до w)?",
+						"options": [
+							"Чтобы dp[s − w] ещё хранило значение с предыдущего слоя и текущий предмет не учли дважды",
+							"Потому что цикл range назад работает быстрее в Python",
+							"Чтобы можно было брать один предмет бесконечное число раз"
+						],
+						"answer": 0,
+						"explain": "При обратном проходе меньшие индексы s − w ещё не обновлены на текущем предмете, поэтому каждый предмет добавляется не больше одного раза.",
+						"optionExplains": [
+							"",
+							"Скорость прохода одинакова - направление определяет логику повторов.",
+							"Неограниченное число копий даёт как раз прямой цикл вперёд от w до cap."
+						]
+					},
+					{
+						"id": "dp3-forward-trap",
+						"type": "short",
+						"prompt": "Вместимость 6, dp = [True, False, False, False, False, False, False]. Для одного предмета веса 3 по ошибке запустили прямой цикл for s in range(3, 7): dp[s] |= dp[s - 3]. Сколько значений True станет в dp?",
+						"answer": "3",
+						"explain": "Пометятся индексы 0 (база), 3 (от 0) и 6 (ошибочно от нового dp[3]) - всего 3 значения True вместо 2.",
+						"commonMistakes": {
+							"2": "2 значения True (0 и 3) даёт верный обратный цикл. Прямой цикл использует предмет второй раз для суммы 6.",
+							"4": "Вес равен 3, поэтому обновляются только кратные трём индексы: 0, 3 и 6."
+						},
+						"wrongHint": "Пройдите s = 3, 4, 5, 6 по порядку и посмотрите, какое значение лежит в dp[3], когда дойдёте до s = 6."
+					},
+					{
+						"id": "dp3-partition-odd",
+						"type": "choice",
+						"prompt": "Почему для nums = [1, 2, 4] в Partition Equal Subset Sum можно сразу вернуть False без таблицы dp?",
+						"options": [
+							"Общая сумма 7 нечётна, поэтому двух равных целых половин не существует",
+							"В списке нечётное число элементов (3)",
+							"В списке нет одинаковых чисел"
+						],
+						"answer": 0,
+						"explain": "Две части с равной целой суммой T дают общую сумму 2T - она всегда чётна.",
+						"optionExplains": [
+							"",
+							"Список [1, 2, 3] тоже имеет нечётную длину 3, но разбивается на [1, 2] и [3].",
+							"Одинаковые числа не нужны: [1, 2, 3] состоит из разных чисел и разбивается поровну."
+						]
+					},
+					{
+						"id": "dp3-target-formula",
+						"type": "short",
+						"prompt": "В Target Sum даны nums = [1, 1, 1, 1, 1] (сумма 5) и target = 3. Какую сумму P элементов со знаком '+' нужно набрать?",
+						"answer": "4",
+						"explain": "Из P + N = 5 и P − N = 3 получаем 2P = 8, значит P = 4 (четыре плюса и один минус).",
+						"commonMistakes": {
+							"2": "При P = 2 сумма минусов равна 3, разность равна −1 вместо 3.",
+							"3": "3 - это разность P − N, а не сама сумма плюсов P."
+						},
+						"wrongHint": "Подставьте total = 5 и target = 3 в формулу P = (total + target) // 2."
+					},
+					{
+						"id": "dp3-coin2-order",
+						"type": "code",
+						"prompt": "Как вложить циклы в Coin Change II, чтобы считать неупорядоченные Combinations с повторами?",
+						"language": "python",
+						"code": "___:\n    dp[s] += dp[s - c]",
+						"options": [
+							"for c in coins:\n    for s in range(c, amount + 1)",
+							"for s in range(1, amount + 1):\n    for c in coins",
+							"for c in coins:\n    for s in range(amount, c - 1, -1)"
+						],
+						"answer": 0,
+						"explain": "Внешний цикл по монетам фиксирует порядок монет в наборе (не считает 1+2 и 2+1 дважды), а внутренний цикл вперёд разрешает брать монету много раз.",
+						"optionExplains": [
+							"",
+							"При внешнем цикле по сумме варианты 1+2 и 2+1 считаются разными (упорядоченные суммы).",
+							"Обратный цикл по сумме разрешает взять каждую монету не больше одного раза (0/1 Knapsack)."
+						]
+					},
+					{
+						"id": "dp3-coin2-calc",
+						"type": "short",
+						"prompt": "Сколько неупорядоченных наборов монет [1, 2, 5] дают сумму 5 в Coin Change II?",
+						"answer": "4",
+						"explain": "Четыре набора: 5, 2+2+1, 2+1+1+1 и 1+1+1+1+1.",
+						"commonMistakes": {
+							"3": "Проверьте, не забыли ли вы одну монету 5 или пять единиц 1+1+1+1+1.",
+							"9": "9 - число упорядоченных сумм (когда 1+2+2 и 2+1+2 считают разными)."
+						},
+						"wrongHint": "Переберите, сколько монет номинала 5 (0 или 1) и номинала 2 (0, 1 или 2) вы берёте."
+					},
+					{
+						"id": "dp3-stones-half",
+						"type": "short",
+						"prompt": "В Last Stone Weight II сумма всех камней равна 23, а наибольшая достижимая сумма группы ≤ 11 равна 11. Какой минимальный вес останется?",
+						"answer": "1",
+						"explain": "Вторая группа имеет вес 23 − 11 = 12. После столкновений останется 23 − 2 · 11 = 1.",
+						"commonMistakes": {
+							"11": "11 - вес меньшей группы, а ответом служит разность весов двух групп: 12 − 11 = 1.",
+							"12": "12 - вес большей группы. Нужно вычесть меньшую группу из большей."
+						},
+						"wrongHint": "Подставьте total = 23 и A = 11 в формулу total − 2 · A."
+					}
+				],
+				"links": [
+					{
+						"title": "Knapsack DP: 0/1 и неограниченный рюкзак",
+						"url": "https://usaco.guide/gold/knapsack",
+						"source": "USACO Guide (англ.)"
+					},
+					{
+						"title": "Задача о рюкзаке: постановки и сложность",
+						"url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5",
+						"source": "Википедия"
+					},
+					{
+						"title": "Задача о рюкзаке: разбор переходов",
+						"url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5",
+						"source": "Викиконспекты ИТМО"
+					}
+				],
+				"figures": [
+					{
+						"id": "dp3-backward",
+						"title": "Почему в 0/1 Knapsack цикл по сумме идёт назад",
+						"frames": [
+							{
+								"caption": "Один предмет веса 3, вместимость 0..6. До обработки: dp = [T, F, F, F, F, F, F].",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F"
+										],
+										"marked": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Идём назад, s = 6: смотрим dp[3] = F (из прошлого слоя) → dp[6] = F.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F"
+										],
+										"marked": [
+											3,
+											6
+										],
+										"pointers": {
+											"s-w": 3,
+											"s": 6
+										}
+									}
+								]
+							},
+							{
+								"caption": "Идём назад, s = 5: смотрим dp[2] = F (из прошлого слоя) → dp[5] = F.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F"
+										],
+										"marked": [
+											2,
+											5
+										],
+										"pointers": {
+											"s-w": 2,
+											"s": 5
+										}
+									}
+								]
+							},
+							{
+								"caption": "Идём назад, s = 4: смотрим dp[1] = F (из прошлого слоя) → dp[4] = F.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F",
+											"F"
+										],
+										"marked": [
+											1,
+											4
+										],
+										"pointers": {
+											"s-w": 1,
+											"s": 4
+										}
+									}
+								]
+							},
+							{
+								"caption": "Идём назад, s = 3: смотрим dp[0] = T (из прошлого слоя) → dp[3] = T.",
+								"rows": [
+									{
+										"label": "dp",
+										"cells": [
+											"T",
+											"F",
+											"F",
+											"T",
+											"F",
+											"F",
+											"F"
+										],
+										"marked": [
+											0,
+											3
+										],
+										"pointers": {
+											"s-w": 0,
+											"s": 3
+										}
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+	{
 		"slug": "trees",
 		"title": "Tree и Dynamic Programming",
 		"group": "Tree и Dynamic Programming",
@@ -37615,6 +39523,549 @@
 											4,
 											5,
 											6
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				"title": "Tree Knapsack: Dynamic Programming по размеру поддерева",
+				"summary": "Соединим 0/1 Knapsack и обход поддеревьев: научимся сливать таблицы детей в родителя, докажем оценку O(n²) по парам вершин и решим задачи на расстояния и бюджет.",
+				"prerequisites": [
+					{
+						"set": "trees",
+						"chapter": 2
+					},
+					{
+						"set": "trees",
+						"chapter": 3
+					},
+					{
+						"set": "dynamic-programming",
+						"chapter": 3
+					}
+				],
+				"lesson": "<p class=\"lead\">Объединим 0/1 Knapsack и обход поддеревьев: научимся сливать таблицы dp детей в родителя и докажем, почему слияние по размеру поддерева работает за O(n²), а не за O(n³).</p>\n<h2 id=\"s1\">1. Когда одного числа на вершину мало: Tree Knapsack</h2>\n<p>В главе 3 этой лекции для каждой вершины \\(v\\) хватало одного или двух чисел (например, <code>take[v]</code> и <code>skip[v]</code>). Но что делать, если в задаче есть <strong>бюджет или счётчик выбранных вершин</strong>? Например, дано Tree из \\(n\\) вершин с весами \\(w[v]\\), и нужно выбрать ровно \\(k\\) вершин с наибольшей суммой весов (или с условием на поддеревья, как в задачах с купонами и ограничениями на раскраску).</p>\n<p>Возьмём маленькое Tree из \\(5\\) вершин с корнем \\(0\\): у \\(0\\) дети \\(1\\) и \\(2\\), у \\(1\\) дети \\(3\\) и \\(4\\), веса <code>w = [5, 2, 4, 3, 1]</code>. Зададим состояние \\(\\text{dp}[v][k]\\) - наибольшая сумма весов при выборе \\(k\\) вершин в поддереве \\(v\\) (для всех \\(0 \\le k \\le \\text{sz}[v]\\), где \\(\\text{sz}[v]\\) - число вершин в поддереве \\(v\\)).</p>\n<p>Сначала в каждой вершине \\(v\\) лежит только сама вершина \\(v\\): таблица длины \\(2\\) вида <code>[0, w[v]]</code> (выбрали \\(0\\) вершин - сумма \\(0\\); выбрали \\(1\\) вершину \\(v\\) - сумма \\(w[v]\\)). Когда мы идём снизу вверх в порядке <code>reversed(order)</code> (глава 2 этой лекции) и присоединяем готового ребёнка \\(c\\) к родителю \\(p\\), нужно объединить две таблицы <code>dp[p]</code> и <code>dp[c]</code>, точно как в 0/1 Knapsack из главы 3 лекции «Dynamic Programming»:</p>\n\\[\\text{nxt}[a + b] = \\max\\bigl(\\text{nxt}[a + b],\\ \\text{dp}[p][a] + \\text{dp}[c][b]\\bigr).\\]\n<p>Здесь \\(a\\) пробегает \\(0..\\text{sz}[p]\\) (сколько вершин выбрано в уже присоединённой части поддерева \\(p\\)), а \\(b\\) пробегает \\(0..\\text{sz}[c]\\) (сколько вершин выбрано в ветви ребёнка \\(c\\)). Результат пишем в новый список <code>nxt</code> длины \\(\\text{sz}[p] + \\text{sz}[c] + 1\\), чтобы не смешать старые значения <code>dp[p]</code> с уже обновлёнными от того же ребёнка \\(c\\) (иначе один ребёнок \\(c\\) учтётся дважды).</p>\n<figure data-figure=\"tr5-merge\"></figure>\n<h2 id=\"s2\">2. Почему слияние по размеру работает за O(n²), а не за O(n³)</h2>\n<p>На первый взгляд три вложенных цикла - по всем \\(n - 1\\) рёбрам, по \\(a \\le n\\) и по \\(b \\le n\\) - дают O(n³), что для \\(n = 5000\\) составило бы \\(10^{11}\\) операций. Но если ограничивать внутренние циклы <strong>текущими размерами</strong> \\(\\text{sz}[p]\\) и \\(\\text{sz}[c]\\) (и обновлять \\(\\text{sz}[p] \\mathrel{+}= \\text{sz}[c]\\) только <em>после</em> слияния), происходит чудо.</p>\n<p>Посчитаем число пар ненулевых вершин \\(\\text{sz}[p] \\cdot \\text{sz}[c]\\) на нашем дереве из \\(5\\) вершин:</p>\n<ul>\n<li>Ребёнок \\(3\\) (размер \\(1\\)) сливается с вершиной \\(1\\) (размер \\(1\\)): \\(1 \\cdot 1 = 1\\) пара. Размер \\(1\\) стал \\(2\\).</li>\n<li>Ребёнок \\(4\\) (размер \\(1\\)) сливается с \\(1\\) (размер \\(2\\)): \\(2 \\cdot 1 = 2\\) пары. Размер \\(1\\) стал \\(3\\).</li>\n<li>Ребёнок \\(1\\) (размер \\(3\\)) сливается с корнем \\(0\\) (размер \\(1\\)): \\(1 \\cdot 3 = 3\\) пары. Размер \\(0\\) стал \\(4\\).</li>\n<li>Ребёнок \\(2\\) (размер \\(1\\)) сливается с корнем \\(0\\) (размер \\(4\\)): \\(4 \\cdot 1 = 4\\) пары. Размер \\(0\\) стал \\(5\\).</li>\n</ul>\n<p>Сложим: \\(1 + 2 + 3 + 4 = 10\\). А сколько всего неупорядоченных пар различных вершин в дереве из \\(5\\) вершин? Ровно \\(\\binom{5}{2} = \\frac{5 \\cdot 4}{2} = 10\\)!</p>\n<p>Почему совпадение не случайно и верно для <strong>любого</strong> Tree из \\(n\\) вершин? Рассмотрим любую пару разных вершин \\((u, w)\\). У них есть ровно одна ближайшая общая вершина-предок \\(p\\) (либо одна из них является предком другой, и тогда \\(p\\) - верхняя из них). Вершины \\(u\\) и \\(w\\) попадают в одно произведение \\(\\text{sz}[p] \\cdot \\text{sz}[c]\\) ровно <strong>один раз за весь алгоритм</strong> - в тот самый миг, когда ветвь, содержащая вторую из них, впервые сливается в вершине \\(p\\) с уже собранной частью, содержащей первую! После этого они лежат в одном поддереве и больше никогда не окажутся по разные стороны слияния.</p>\n<p>Значит, сумма \\(\\text{sz}[p] \\cdot \\text{sz}[c]\\) по всем рёбрам любого Tree равна в точности \\(\\frac{n(n - 1)}{2}\\). А с учётом нулевых индексов \\(a = 0\\) и \\(b = 0\\) добавляется не больше O(n²) шагов (на каждом слиянии \\(\\text{sz}[p] + \\text{sz}[c] + 1 \\le n + 1\\) для \\(n - 1\\) рёбер). Итог - строго O(n²)!</p>\n<pre><code class=\"language-python\">parent = [-1, 0, 0, 1, 1]\norder = [0, 1, 2, 3, 4]\nw = [5, 2, 4, 3, 1]\ndp = [[0, x] for x in w]\npairs = 0\nfor v in reversed(order):\n    p = parent[v]\n    if p == -1:\n        continue\n    sz_p = len(dp[p]) - 1\n    sz_v = len(dp[v]) - 1\n    pairs += sz_p * sz_v\n    nxt = [0] * (sz_p + sz_v + 1)\n    for a in range(sz_p + 1):\n        for b in range(sz_v + 1):\n            val = dp[p][a] + dp[v][b]\n            if val &gt; nxt[a + b]:\n                nxt[a + b] = val\n    dp[p] = nxt\nprint(dp[0])\nprint(pairs, len(w) * (len(w) - 1) // 2)</code></pre>\n<p>Код печатает <code>[0, 5, 9, 12, 14, 15]</code> и <code>10 10</code>: число произведений <code>sz_p * sz_v</code> совпало с \\(\\frac{n(n - 1)}{2}\\).</p>\n<div class=\"rule\">Ограничивайте циклы слияния в Tree Knapsack текущими длинами таблиц <code>len(dp[p])</code> и <code>len(dp[v])</code>, и пишите итог в новый список <code>nxt</code>. Тогда каждое слияние учитывает каждую пару вершин ровно один раз, а суммарное время по всему Tree равно O(n²).</div>\n<h2 id=\"s3\">3. Счётчики глубин и пары на расстоянии k: Distance in Tree</h2>\n<p><strong>Codeforces 161D</strong> (рейтинг 1800). Дано Tree из \\(n\\) вершин (\\(n \\le 50\\,000\\)) и число \\(k \\le 500\\). Нужно найти число неупорядоченных пар вершин на расстоянии ровно \\(k\\) рёбер. Проверить BFS от каждой вершины стоит O(n²) \\(\\approx 2{,}5 \\cdot 10^9\\) шагов - слишком долго.</p>\n<p>Заведём для каждой вершины \\(v\\) список \\(\\text{dp}[v]\\) длины \\(k + 1\\): \\(\\text{dp}[v][d]\\) - сколько вершин в поддереве \\(v\\) находятся на глубине ровно \\(d\\) от \\(v\\). База: у каждой вершины \\(\\text{dp}[v][0] = 1\\) (она сама на расстоянии \\(0\\)).</p>\n<p>Когда ребёнок \\(v\\) присоединяется к родителю \\(p\\), каждый путь длины \\(k\\), чья верхняя вершина равна \\(p\\) и один конец лежит в ветви \\(v\\), соединяет вершину на глубине \\(d\\) в уже собранных ветвях \\(p\\) с вершиной на глубине \\(k - 1 - d\\) в поддереве \\(v\\) (ещё \\(1\\) ребро идёт между \\(p\\) и \\(v\\)). Поэтому:</p>\n<ol>\n<li><strong>Сначала считаем пары</strong> между старыми ветвями \\(p\\) и новой ветвью \\(v\\): прибавляем к ответу \\(\\sum_{d = 0}^{k - 1} \\text{dp}[p][d] \\cdot \\text{dp}[v][k - 1 - d]\\). Важно делать это <em>до</em> сложения таблиц, чтобы не соединить две вершины из одной и той же ветви \\(v\\).</li>\n<li><strong>Затем сливаем ветвь \\(v\\) в \\(p\\):</strong> для \\(d = 0..k - 1\\) прибавляем \\(\\text{dp}[p][d + 1] \\mathrel{+}= \\text{dp}[v][d]\\).</li>\n</ol>\n<figure data-figure=\"tr5-dist-k\"></figure>\n<pre><code class=\"language-python\">n, k = 5, 2\nedges = [(1, 2), (2, 3), (3, 4), (2, 5)]\nadj = [[] for _ in range(n)]\nfor u, v in edges:\n    adj[u - 1].append(v - 1)\n    adj[v - 1].append(u - 1)\n\nparent = [-1] * n\norder = [0]\nfor u in order:\n    for nxt in adj[u]:\n        if nxt != parent[u]:\n            parent[nxt] = u\n            order.append(nxt)\n\ndp = [[0] * (k + 1) for _ in range(n)]\nfor v in range(n):\n    dp[v][0] = 1\nans = 0\nfor v in reversed(order):\n    p = parent[v]\n    if p == -1:\n        continue\n    for d in range(k):\n        ans += dp[p][d] * dp[v][k - 1 - d]\n    for d in range(k):\n        dp[p][d + 1] += dp[v][d]\nprint(dp[0], ans)</code></pre>\n<p>Вывод: <code>[1, 1, 2] 4</code>. На каждое из \\(n - 1\\) рёбер уходит ровно \\(2k\\) операций, итого O(n · k).</p>\n<h2 id=\"s4\">4. Два состояния в Tree Knapsack и сложность</h2>\n<p>Иногда к счётчику вершин \\(k\\) добавляется флаг состояния самой вершины \\(v\\), как в главе 3 этой лекции.</p>\n<ul>\n<li><strong>Minimize the Total Price of the Trips (LeetCode 2646):</strong> мягкий переход к комбинированным задачам на Tree. Сначала для каждого маршрута <code>[start, end]</code> проходим единственный путь в Tree и считаем, сколько раз посетили каждую вершину <code>cnt[v]</code>. После этого задача превращается в два состояния <code>full[v]</code> (полная цена) и <code>half[v]</code> (половина цены, соседей уменьшать нельзя) - в точности шаблон из раздела 3 главы 3 этой лекции!</li>\n<li><strong>Karen and Supermarket (Codeforces 815C, рейтинг 2400):</strong> в магазине \\(n \\le 5000\\) товаров цены \\(c_i\\) и бюджет \\(b \\le 10^9\\). Купон \\(i\\) даёт скидку \\(d_i\\) (цена \\(c_i - d_i\\)), но при \\(i \\ge 2\\) применить купон \\(i\\) можно только вместе с купоном родителя \\(x_i &lt; i\\). Храним две таблицы по числу купленных товаров \\(k\\) в поддереве \\(v\\):\n  <ul>\n  <li><code>dp0[v][k]</code> - наименьшая стоимость \\(k\\) товаров в поддереве \\(v\\), если купон \\(v\\) <strong>не</strong> использован (тогда в поддереве нельзя использовать ни один купон: база <code>[0, c[v]]</code>, от каждого ребёнка берём только <code>dp0[c]</code>).</li>\n  <li><code>dp1[v][k]</code> - наименьшая стоимость \\(k\\) товаров, если купон \\(v\\) <strong>использован</strong> (товар \\(v\\) обязательно куплен со скидкой, поэтому \\(k = 0\\) невозможно: база <code>[b + 1, c[v] - d[v]]</code>, а от каждого ребёнка можно взять <code>min(dp0[c][j], dp1[c][j])</code>).</li>\n  </ul>\n  Сливаем таблицы с ограничением по текущим размерам поддеревьев - и получаем O(n²). В ответе берём наибольшее \\(k\\), для которого \\(\\min(\\text{dp0}[0][k], \\text{dp1}[0][k]) \\le b\\). Ограничивая слишком большие суммы значением \\(b + 1\\), мы экономим проверки.</li>\n</ul>\n<p><strong>Время:</strong> O(m · n) для Minimize the Total Price of the Trips (\\(m\\) маршрутов, \\(n \\le 50\\)); O(n · k) для Distance in Tree; O(n²) для Tree Knapsack и Karen and Supermarket. <strong>Дополнительная память:</strong> O(n) для Minimize the Total Price of the Trips; O(n · k) для Distance in Tree; O(n²) в худшем случае для хранения всех таблиц Tree Knapsack (и меньше, если освобождать <code>dp[v]</code> после слияния в родителя).</p>\n",
+				"tasks": [
+					{
+						"url": "https://leetcode.com/problems/minimize-the-total-price-of-the-trips/",
+						"number": 2646,
+						"title": "Minimize the Total Price of the Trips",
+						"difficulty": "hard",
+						"topics": [
+							"Array",
+							"Dynamic Programming",
+							"Tree",
+							"Depth-First Search",
+							"Breadth-First Search"
+						],
+						"note": "Посчитайте число проходов cnt[v] через каждую вершину по всем маршрутам (единственный путь в Tree через BFS). Затем решите DP с двумя состояниями: full[v] и half[v] (соседние вершины нельзя уменьшать обе). Время: O(m · n) для m маршрутов. Память: O(n).",
+						"statement": "<p>Дано неориентированное Tree из <code>n</code> вершин с номерами от <code>0</code> до <code>n − 1</code> и список рёбер <code>edges</code>. У каждой вершины есть чётная цена прохода <code>price[i]</code>.</p><p>Перед началом поездок можно выбрать набор <strong>несоседних</strong> вершин и уменьшить цену каждой выбранной вершины вдвое. Дан список маршрутов <code>trips</code>, где <code>trips[j] = [start, end]</code>: нужно пройти по единственному простому пути от <code>start</code> до <code>end</code>, заплатив сумму цен всех вершин на пути (включая концы).</p><p>Верните наименьшую суммарную стоимость всех маршрутов.</p><p>Метод класса <code>Solution</code>: <code>def minimumTotalPrice(self, n: int, edges: list[list[int]], price: list[int], trips: list[list[int]]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> n = 4, edges = [[0,1],[1,2],[1,3]], price = [2,2,10,6], trips = [[0,3],[2,1],[2,3]]\n<strong>Выход:</strong> 23</pre><p>Уменьшаем вдвое вершины 0, 2 и 3: цены становятся [1, 2, 5, 3], суммы маршрутов 1+2+3=6, 5+2=7 и 5+2+3=10, итого 23.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> n = 2, edges = [[0,1]], price = [2,2], trips = [[0,0]]\n<strong>Выход:</strong> 1</pre><p>Уменьшаем цену вершины 0 с 2 до 1.</p><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 50</code>.</li><li><code>edges.length == n − 1</code>, рёбра задают Tree.</li><li><code>2 ≤ price[i] ≤ 1000</code>, все <code>price[i]</code> чётные.</li><li><code>1 ≤ trips.length ≤ 100</code>, <code>0 ≤ start, end &lt; n</code>.</li></ul>",
+						"tests": {
+							"mode": "call",
+							"method": "minimumTotalPrice",
+							"cases": [
+								{
+									"input": "[4,[[0,1],[1,2],[1,3]],[2,2,10,6],[[0,3],[2,1],[2,3]]]",
+									"expected": "23"
+								},
+								{
+									"input": "[2,[[0,1]],[2,2],[[0,0]]]",
+									"expected": "1"
+								},
+								{
+									"input": "[1,[],[4],[[0,0],[0,0]]]",
+									"expected": "4"
+								},
+								{
+									"input": "[3,[[0,1],[1,2]],[2,10,2],[[0,2]]]",
+									"expected": "9"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/161/D",
+						"title": "Distance in Tree",
+						"difficulty": "hard",
+						"topics": [
+							"Tree",
+							"Dynamic Programming",
+							"Depth-First Search"
+						],
+						"note": "Codeforces, рейтинг 1800. dp[v][d] - число вершин на глубине d в поддереве v. Перед слиянием ветви v в родителя p прибавьте sum(dp[p][d] · dp[v][k − 1 − d]), затем обновите dp[p][d + 1] += dp[v][d]. Время: O(n · k). Память: O(n · k).",
+						"statement": "<p>Дано Tree из <code>n</code> вершин и положительное целое число <code>k</code>. Расстоянием между двумя вершинами называется число рёбер на единственном простом пути между ними.</p><p>Найдите количество различных неупорядоченных пар вершин <code>(u, v)</code>, расстояние между которыми равно ровно <code>k</code>.</p><h3>Входные данные</h3><p>В первой строке даны два целых числа <code>n</code> и <code>k</code> (<code>1 ≤ n ≤ 50000</code>, <code>1 ≤ k ≤ 500</code>). В следующих <code>n − 1</code> строках заданы рёбра Tree парами вершин <code>a b</code> (<code>1 ≤ a, b ≤ n</code>, <code>a ≠ b</code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - количество пар вершин на расстоянии ровно <code>k</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>5 2\n1 2\n2 3\n3 4\n2 5</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><p>Пары на расстоянии 2: (1, 3), (1, 5), (3, 5) и (2, 4).</p><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>5 3\n1 2\n2 3\n3 4\n4 5</pre><p><strong>Выходные данные:</strong></p><pre>2</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 50000</code>.</li><li><code>1 ≤ k ≤ 500</code>.</li><li>Ограничение по времени: 3 секунды, по памяти: 512 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "5 2\n1 2\n2 3\n3 4\n2 5\n",
+									"expected": "4\n"
+								},
+								{
+									"input": "5 3\n1 2\n2 3\n3 4\n4 5\n",
+									"expected": "2\n"
+								},
+								{
+									"input": "1 1\n",
+									"expected": "0\n"
+								},
+								{
+									"input": "4 2\n1 2\n1 3\n1 4\n",
+									"expected": "3\n"
+								}
+							]
+						}
+					},
+					{
+						"url": "https://codeforces.com/problemset/problem/815/C",
+						"title": "Karen and Supermarket",
+						"difficulty": "hard",
+						"topics": [
+							"Tree",
+							"Dynamic Programming"
+						],
+						"note": "Codeforces, рейтинг 2400. Tree Knapsack с двумя таблицами по числу товаров: dp0[v][k] (купон v не использован) и dp1[v][k] (купон v использован, товар v куплен). Ограничивайте циклы слияния текущими размерами поддеревьев. Время: O(n²). Память: O(n²).",
+						"statement": "<p>У Карен есть бюджет <code>b</code> долларов, а в магазине продаются <code>n</code> разных товаров с ценами <code>c<sub>i</sub></code>. Каждый товар можно купить не больше одного раза.</p><p>У Карен есть <code>n</code> купонов: при покупке товара <code>i</code> можно применить купон <code>i</code> и снизить его цену на <code>d<sub>i</sub></code> (до <code>c<sub>i</sub> − d<sub>i</sub></code>). Для каждого товара <code>i ≥ 2</code> применить купон <code>i</code> разрешается только в том случае, если также применён купон <code>x<sub>i</sub></code> (<code>1 ≤ x<sub>i</sub> &lt; i</code>). Покупать товар <code>i</code> без купона за полную цену <code>c<sub>i</sub></code> можно без всяких условий.</p><p>Найдите наибольшее число различных товаров, которое Карен может купить в пределах бюджета <code>b</code>.</p><h3>Входные данные</h3><p>В первой строке даны целые числа <code>n</code> и <code>b</code> (<code>1 ≤ n ≤ 5000</code>, <code>1 ≤ b ≤ 10<sup>9</sup></code>). Далее следуют <code>n</code> строк: для товара <code>1</code> записаны <code>c<sub>1</sub> d<sub>1</sub></code>, а для каждого товара <code>i ≥ 2</code> записаны <code>c<sub>i</sub> d<sub>i</sub> x<sub>i</sub></code> (<code>1 ≤ d<sub>i</sub> &lt; c<sub>i</sub> ≤ 10<sup>9</sup></code>, <code>1 ≤ x<sub>i</sub> &lt; i</code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - наибольшее число купленных товаров.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>6 16\n10 9\n10 5 1\n12 2 1\n20 18 3\n10 2 3\n2 1 5</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><p>Можно купить товар 1 с купоном (1), товар 3 с купоном (10), товар 4 с купоном (2) и товар 6 без купона (2). Итого 15 ≤ 16.</p><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>5 10\n3 1\n3 1 1\n3 1 2\n3 1 3\n3 1 4</pre><p><strong>Выходные данные:</strong></p><pre>5</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 5000</code>.</li><li><code>1 ≤ b ≤ 10<sup>9</sup></code>, <code>1 ≤ d<sub>i</sub> &lt; c<sub>i</sub> ≤ 10<sup>9</sup></code>, <code>1 ≤ x<sub>i</sub> &lt; i</code>.</li><li>Ограничение по времени: 2 секунды, по памяти: 512 мегабайт.</li></ul>",
+						"tests": {
+							"mode": "stdio",
+							"cases": [
+								{
+									"input": "6 16\n10 9\n10 5 1\n12 2 1\n20 18 3\n10 2 3\n2 1 5\n",
+									"expected": "4\n"
+								},
+								{
+									"input": "5 10\n3 1\n3 1 1\n3 1 2\n3 1 3\n3 1 4\n",
+									"expected": "5\n"
+								},
+								{
+									"input": "1 5\n10 6\n",
+									"expected": "1\n"
+								},
+								{
+									"input": "1 3\n10 6\n",
+									"expected": "0\n"
+								}
+							]
+						}
+					}
+				],
+				"cards": [
+					{
+						"id": "tr5-state-meaning",
+						"type": "choice",
+						"prompt": "Что хранит значение dp[v][k] в базовой задаче Tree Knapsack?",
+						"options": [
+							"Лучший ответ в поддереве вершины v при выборе ровно k вершин из этого поддерева",
+							"Расстояние от вершины v до вершины k",
+							"Число вершин в поддереве v на глубине k"
+						],
+						"answer": 0,
+						"explain": "Вторая координата k в Tree Knapsack - это бюджет или число выбранных элементов внутри поддерева v (от 0 до размера поддерева).",
+						"optionExplains": [
+							"",
+							"Расстояние между парой вершин не является таблицей рюкзака по поддереву.",
+							"Число вершин на глубине k - это состояние задачи Distance in Tree, а не выбор k элементов в рюкзак."
+						]
+					},
+					{
+						"id": "tr5-conv-count",
+						"type": "short",
+						"prompt": "В любом Tree из 5 вершин чему равна сумма произведений sz_before · sz_child по всем 4 слияниям рёбер?",
+						"answer": "10",
+						"explain": "Каждая неупорядоченная пара различных вершин встречается в произведении ровно один раз в ближайшем общем предке. Пар всего 5 · 4 / 2 = 10.",
+						"commonMistakes": {
+							"20": "20 = n(n − 1) считает упорядоченные пары (u, w) и (w, u) отдельно. Каждая пара сливается один раз.",
+							"25": "25 = n² включает пары вершины с самой собой и учитывает (u, w) и (w, u) дважды. Точное число равно n(n − 1) / 2 = 10."
+						},
+						"wrongHint": "Посчитайте число неупорядоченных пар среди 5 вершин по формуле n(n − 1) / 2."
+					},
+					{
+						"id": "tr5-order-temp",
+						"type": "choice",
+						"prompt": "Почему результат слияния dp[p] и dp[c] в Tree Knapsack записывают в новый временный список nxt?",
+						"options": [
+							"Чтобы не смешать старые значения dp[p] с уже обновлёнными от этого же ребёнка c",
+							"Потому что списки list в Python нельзя менять по индексу",
+							"Чтобы размер списка не менялся"
+						],
+						"answer": 0,
+						"explain": "Если писать прямо в dp[p] в прямом порядке, элементы ветви c успеют слиться сами с собой второй раз. Временный список nxt держит старый dp[p] нетронутым.",
+						"optionExplains": [
+							"",
+							"Списки в Python изменяемы, но запись на месте без обратного порядка испортит ответы.",
+							"Длина списка как раз растёт с len(dp[p]) до len(dp[p]) + len(dp[c]) − 1."
+						]
+					},
+					{
+						"id": "tr5-pair-bound",
+						"type": "choice",
+						"prompt": "Почему суммарное время слияний в Tree Knapsack равно O(n²), а не O(n³), если циклы идут только до текущих размеров sz[p] и sz[c]?",
+						"options": [
+							"Каждая пара вершин (u, w) перемножается ровно один раз - в их ближайшем общем предке",
+							"У каждой вершины не больше двух детей",
+							"Размер каждого поддерева не больше √n"
+						],
+						"answer": 0,
+						"explain": "В момент слияния ветви c в p перемножаются только пары из разных частей. После слияния эти вершины лежат вместе и больше не перемножаются; всего пар n(n − 1) / 2 = O(n²).",
+						"optionExplains": [
+							"",
+							"Оценка O(n²) верна для любого Tree, даже для звезды с n − 1 детьми у корня.",
+							"У корня размер поддерева всегда равен n, а не √n."
+						]
+					},
+					{
+						"id": "tr5-dist-merge",
+						"type": "choice",
+						"prompt": "В Distance in Tree (CF 161D) почему пары между dp[p] и dp[v] нужно посчитать ДО прибавления dp[v] в dp[p]?",
+						"options": [
+							"Чтобы не посчитать пары из двух вершин внутри одного и того же поддерева v",
+							"Потому что после сложения dp[v] удаляется",
+							"Иначе ответ получится отрицательным"
+						],
+						"answer": 0,
+						"explain": "Все пути внутри поддерева v уже посчитаны ранее при обработке v. В родителе p нужно соединять только вершину из старых ветвей p с вершиной из новой ветви v.",
+						"optionExplains": [
+							"",
+							"Прибавление не удаляет dp[v], проблема именно в двойном подсчёте пар из одной ветви.",
+							"Суммы и произведения неотрицательны, но ответ окажется завышен."
+						]
+					},
+					{
+						"id": "tr5-dist-sample",
+						"type": "short",
+						"prompt": "В пути из 5 вершин 1 − 2 − 3 − 4 − 5 сколько неупорядоченных пар вершин находятся на расстоянии ровно k = 3?",
+						"answer": "2",
+						"explain": "На расстоянии 3 стоят только пары (1, 4) и (2, 5) - всего 2 пары.",
+						"commonMistakes": {
+							"3": "Пар длины 2 три штуки ((1,3), (2,4), (3,5)), а на расстоянии 3 всего две: (1,4) и (2,5).",
+							"4": "4 - это число рёбер (пар на расстоянии 1), а не на расстоянии 3."
+						},
+						"wrongHint": "Выпишите вершины 1, 2, 3, 4, 5 подряд и проверьте пары (i, i + 3)."
+					},
+					{
+						"id": "tr5-karen-coupon",
+						"type": "choice",
+						"prompt": "В Karen and Supermarket (CF 815C) при обновлении dp0[p] (купон родителя p НЕ использован) какую таблицу ребёнка c разрешено брать?",
+						"options": [
+							"Только dp0[c]",
+							"min(dp0[c], dp1[c])",
+							"Только dp1[c]"
+						],
+						"answer": 0,
+						"explain": "По условию купон ребёнка c нельзя применить без купона родителя p. Поэтому в dp0[p] разрешён только вариант dp0[c].",
+						"optionExplains": [
+							"",
+							"min(dp0[c], dp1[c]) можно брать только в dp1[p], когда купон родителя p уже применён.",
+							"dp1[c] требует купона p, который в состоянии dp0[p] не использован."
+						]
+					},
+					{
+						"id": "tr5-karen-dp1",
+						"type": "choice",
+						"prompt": "Почему в Karen and Supermarket база для dp1[v][0] равна бесконечности (b + 1), а не 0?",
+						"options": [
+							"Состояние dp1[v] означает, что купон v применён, а значит сам товар v обязан быть куплен (0 товаров купить нельзя)",
+							"Ноль товаров стоит дороже бюджета b",
+							"Чтобы пропустить индекс 0 во всех циклах"
+						],
+						"answer": 0,
+						"explain": "Купон v работает только при покупке товара v, поэтому в состоянии dp1[v] число купленных товаров всегда ≥ 1.",
+						"optionExplains": [
+							"",
+							"Ноль товаров стоит 0, но это состояние dp0[v][0] (без купона), а не dp1[v][0].",
+							"В dp0[v][0] индекс 0 равен 0 и участвует в слиянии: от ребёнка можно ничего не покупать."
+						]
+					}
+				],
+				"links": [
+					{
+						"title": "Knapsack Problem: формулировки и варианты",
+						"url": "https://en.wikipedia.org/wiki/Knapsack_problem",
+						"source": "Википедия (англ.)"
+					},
+					{
+						"title": "Корневые деревья и поддеревья",
+						"url": "https://ru.algorithmica.org/cs/trees/",
+						"source": "Алгоритмика"
+					},
+					{
+						"title": "Слияние поддеревьев (Small-To-Large)",
+						"url": "https://usaco.guide/plat/merging",
+						"source": "USACO Guide (англ.)"
+					}
+				],
+				"figures": [
+					{
+						"id": "tr5-merge",
+						"title": "Слияние таблиц dp по размеру поддерева",
+						"frames": [
+							{
+								"caption": "Дерево из 5 вершин (веса [5, 2, 4, 3, 1]). У каждого листа dp = [0, w[v]].",
+								"rows": [
+									{
+										"label": "dp[1]",
+										"cells": [
+											0,
+											2
+										]
+									},
+									{
+										"label": "dp[3]",
+										"cells": [
+											0,
+											3
+										],
+										"marked": [
+											1
+										]
+									},
+									{
+										"label": "dp[4]",
+										"cells": [
+											0,
+											1
+										],
+										"marked": [
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "Сливаем ребёнка 3 в вершину 1 (1 · 1 пара ненулевых): dp[1] = [0, 3, 5].",
+								"rows": [
+									{
+										"label": "dp[1]",
+										"cells": [
+											0,
+											3,
+											5
+										],
+										"marked": [
+											1,
+											2
+										]
+									},
+									{
+										"label": "dp[4]",
+										"cells": [
+											0,
+											1
+										]
+									}
+								]
+							},
+							{
+								"caption": "Сливаем ребёнка 4 в вершину 1 (2 · 1 пары): dp[1] = [0, 3, 5, 6] (размер поддерева 3).",
+								"rows": [
+									{
+										"label": "dp[1]",
+										"cells": [
+											0,
+											3,
+											5,
+											6
+										],
+										"marked": [
+											3
+										]
+									},
+									{
+										"label": "dp[0]",
+										"cells": [
+											0,
+											5
+										]
+									},
+									{
+										"label": "dp[2]",
+										"cells": [
+											0,
+											4
+										]
+									}
+								]
+							},
+							{
+								"caption": "Сливаем поддерево 1 (размер 3) в корень 0 (размер 1): dp[0] = [0, 5, 8, 10, 11].",
+								"rows": [
+									{
+										"label": "dp[0]",
+										"cells": [
+											0,
+											5,
+											8,
+											10,
+											11
+										],
+										"marked": [
+											1,
+											2,
+											3,
+											4
+										]
+									},
+									{
+										"label": "dp[2]",
+										"cells": [
+											0,
+											4
+										]
+									}
+								]
+							},
+							{
+								"caption": "Сливаем лист 2 (размер 1) в корень 0 (размер 4): dp[0] = [0, 5, 9, 12, 14, 15]. Всего 1 + 2 + 3 + 4 = 10 пар.",
+								"rows": [
+									{
+										"label": "dp[0]",
+										"cells": [
+											0,
+											5,
+											9,
+											12,
+											14,
+											15
+										],
+										"marked": [
+											2,
+											3,
+											4,
+											5
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "tr5-dist-k",
+						"title": "Подсчёт пар на расстоянии k = 2 при слиянии поддеревьев",
+						"frames": [
+							{
+								"caption": "Пример 1 (n = 5, k = 2): корень 1, ветви 1-2, 2-3-4, 2-5. У листьев 4 и 5: dp = [1, 0, 0].",
+								"rows": [
+									{
+										"label": "dp[4]",
+										"cells": [
+											1,
+											0,
+											0
+										],
+										"marked": [
+											0
+										]
+									},
+									{
+										"label": "dp[5]",
+										"cells": [
+											1,
+											0,
+											0
+										],
+										"marked": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Вершина 3 получает ребёнка 4 (сдвиг глубины на +1): пар длины 2 пока 0, dp[3] = [1, 1, 0].",
+								"rows": [
+									{
+										"label": "dp[3]",
+										"cells": [
+											1,
+											1,
+											0
+										],
+										"marked": [
+											0,
+											1
+										]
+									},
+									{
+										"label": "dp[2]",
+										"cells": [
+											1,
+											0,
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Вершина 2 сливает ребёнка 3: пара (2, 4) даёт dp[2][0]·dp[3][1] = 1 (всего 1). Теперь dp[2] = [1, 1, 1].",
+								"rows": [
+									{
+										"label": "dp[2]",
+										"cells": [
+											1,
+											1,
+											1
+										],
+										"marked": [
+											0,
+											1,
+											2
+										]
+									},
+									{
+										"label": "dp[5]",
+										"cells": [
+											1,
+											0,
+											0
+										],
+										"marked": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Вершина 2 сливает ребёнка 5: пара (3, 5) даёт dp[2][1]·dp[5][0] = 1 (всего 2). Теперь dp[2] = [1, 2, 1].",
+								"rows": [
+									{
+										"label": "dp[2]",
+										"cells": [
+											1,
+											2,
+											1
+										],
+										"marked": [
+											1
+										]
+									},
+									{
+										"label": "dp[1]",
+										"cells": [
+											1,
+											0,
+											0
+										],
+										"marked": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"caption": "Корень 1 сливает ребёнка 2: пары (1, 3) и (1, 5) дают dp[1][0]·dp[2][1] = 2. Итого 4 пары!",
+								"rows": [
+									{
+										"label": "dp[1]",
+										"cells": [
+											1,
+											1,
+											2
+										],
+										"marked": [
+											2
 										]
 									}
 								]

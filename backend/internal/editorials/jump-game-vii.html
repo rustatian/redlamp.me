@@ -1,0 +1,24 @@
+<h3>От квадратичного DP к окну достижимых стартов</h3>
+<p>Прямое решение с таблицей \(\text{dp}[i]\) («можно ли допрыгнуть до ячейки \(i\)») для каждого нуля <code>s[i] == '0'</code> проверяет все предыдущие ячейки \(j\) из отрезка <code>[i - maxJump .. i - minJump]</code>: есть ли среди них хотя бы одно \(\text{dp}[j] = \text{True}\)? Это верно, но при \(n = 10^5\) и ширине окна \(50\,000\) внутренний цикл сделает порядка \(2{,}5 \cdot 10^9\) проверок.</p>
+<h3>Поддерживаем счётчик окна за O(1)</h3>
+<p>При переходе от \(i - 1\) к \(i\) отрезок разрешённых стартов <code>[i - maxJump .. i - minJump]</code> сдвигается ровно на \(1\) вправо:</p>
+<ul>
+<li>справа входит индекс <code>i - minJump</code> (при \(i \ge \text{minJump}\)): если <code>dp[i - minJump]</code> истинно, делаем <code>window += 1</code>;</li>
+<li>слева выходит индекс <code>i - maxJump - 1</code> (при \(i &gt; \text{maxJump}\)): если <code>dp[i - maxJump - 1]</code> истинно, делаем <code>window -= 1</code>.</li>
+</ul>
+<p>Тогда условие «в окне есть хотя бы одна достижимая ячейка» превращается в простую проверку <code>window &gt; 0</code>. Ячейка \(i\) достижима тогда и только тогда, когда <code>s[i] == '0'</code> и <code>window &gt; 0</code>. Если <code>s[i] == '1'</code>, ставим <code>dp[i] = False</code>, но счётчик <code>window</code> не обнуляем - окно продолжит перепрыгивать через единицы.</p>
+<figure data-figure="ed-jump7-window"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def canReach(self, s: str, minJump: int, maxJump: int) -&gt; bool:
+        n = len(s)
+        dp = [False] * n
+        dp[0] = True
+        window = 0
+        for i in range(1, n):
+            if i &gt;= minJump and dp[i - minJump]:
+                window += 1
+            if i &gt; maxJump and dp[i - maxJump - 1]:
+                window -= 1
+            dp[i] = s[i] == "0" and window &gt; 0
+        return dp[-1]</code></pre>
+<p><strong>Время:</strong> O(n) за один линейный проход по строке длины \(n\). <strong>Дополнительная память:</strong> O(n) для таблицы <code>dp</code>.</p>

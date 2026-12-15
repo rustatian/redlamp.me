@@ -1,0 +1,19 @@
+<h3>Почему Greedy ошибается</h3>
+<p>Кажется естественным всегда брать самую крупную монету, не большую остатка. Но уже для монет <code>[1, 3, 4]</code> и суммы \(6\) Greedy берёт \(4 + 1 + 1\) (\(3\) монеты), тогда как \(3 + 3\) даёт \(2\) монеты. А прямой перебор всех комбинаций монет экспоненциален и не успеет при <code>amount = 10000</code>.</p>
+<h3>Считаем минимум монет для всех сумм от 0 до amount</h3>
+<p>Пусть \(\text{dp}[s]\) - наименьшее число монет для суммы \(s\). База: \(\text{dp}[0] = 0\). Для недостижимых сумм ставим число <code>inf = amount + 1</code>: поскольку все номиналы \(\ge 1\), любой реальный размен использует не больше <code>amount</code> монет.</p>
+<p>Если последней монетой для суммы \(s\) стала монета \(c \le s\), то оставшуюся сумму \(s - c\) нужно разменять за \(\text{dp}[s - c]\) монет:</p>
+\[\text{dp}[s] = \min_{c \in \text{coins},\ c \le s} (\text{dp}[s - c] + 1).\]
+<figure data-figure="ed-coin-dp"></figure>
+<p>Порядок обхода по монетам снаружи и по суммам <code>s</code> от <code>c</code> до <code>amount</code> внутри работает быстрее на Python (сразу отсекает монеты \(c &gt; \text{amount}\)) и даёт ту же таблицу минимумов.</p>
+<pre class="no-run"><code class="language-python">class Solution:
+    def coinChange(self, coins: list[int], amount: int) -&gt; int:
+        inf = amount + 1
+        dp = [inf] * (amount + 1)
+        dp[0] = 0
+        for c in coins:
+            for s in range(c, amount + 1):
+                if dp[s - c] + 1 &lt; dp[s]:
+                    dp[s] = dp[s - c] + 1
+        return dp[amount] if dp[amount] &lt; inf else -1</code></pre>
+<p><strong>Время:</strong> O(amount · k), где \(k = \text{len}(\text{coins}) \le 12\). <strong>Дополнительная память:</strong> O(amount) для таблицы <code>dp</code>.</p>
