@@ -16,6 +16,9 @@ var lesson2 string
 //go:embed chapter3.html
 var lesson3 string
 
+//go:embed chapter4.html
+var lesson4 string
+
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "bitmasks",
@@ -479,6 +482,233 @@ NO</pre><p>В первой строке замените <code>A</code> на <co
 						{Label: "Цены", Cells: []any{4, 3, 2}, Marked: []int{0, 1, 2}},
 					}},
 				}},
+			},
+		},
+		{
+			Title:         "Meet-in-the-Middle и XOR Basis",
+			Summary:       "Пробьём потолок перебора 2ⁿ: разделим задачи до n ≤ 40 пополам через Meet-in-the-Middle и сожмём до 10⁵ чисел в XOR Basis из 30 опорных чисел.",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "permutations-and-combinations", Chapter: 1}, {Set: "permutations-and-combinations", Chapter: 2}, {Set: "bitmasks", Chapter: 1}, {Set: "bitmasks", Chapter: 2}},
+			Lesson:        lesson4,
+			Tasks: []sets.Task{
+				{
+					URL:        "https://leetcode.com/problems/split-array-with-same-average/",
+					Number:     new(int64(805)),
+					Title:      "Split Array With Same Average",
+					Difficulty: "hard",
+					Topics:     []string{"Array", "Hash Table", "Math", "Bit Manipulation"},
+					Note:       "Сведите равенство средних к нулевой сумме: b[i] = n · nums[i] − total, нужно найти непустой собственный поднабор b с суммой 0. Разделите b пополам (до 15 элементов в половине) и ищите −r в Hash Table левой половины, исключая полный набор всех n элементов. Время: O(2^(n/2)). Память: O(2^(n/2)).",
+					Statement: `<p>Дан Array целых неотрицательных чисел <code>nums</code>. Нужно разбить все его элементы на два непустых списка <code>A</code> и <code>B</code> так, чтобы их средние арифметические были равны (<code>average(A) == average(B)</code>).</p><p>Верните <code>True</code>, если такое разбиение существует, и <code>False</code> иначе.</p><p>Метод класса <code>Solution</code>: <code>def splitArraySameAverage(self, nums: list[int]) -&gt; bool</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3,4,5,6,7,8]
+<strong>Выход:</strong> True</pre><p>Можно разбить на <code>[1, 4, 5, 8]</code> и <code>[2, 3, 6, 7]</code>: среднее в обеих частях равно 4,5.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [3,1]
+<strong>Выход:</strong> False</pre><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 30</code>.</li><li><code>0 ≤ nums[i] ≤ 10<sup>4</sup></code>.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "call", Method: "splitArraySameAverage", Cases: []sets.TestCase{
+						{Input: "[[1,2,3,4,5,6,7,8]]", Expected: new("True")},
+						{Input: "[[3,1]]", Expected: new("False")},
+						{Input: "[[1,2,3,4]]", Expected: new("True")},
+						{Input: "[[5]]", Expected: new("False")},
+						{Input: "[[4,4]]", Expected: new("True")},
+					}},
+				},
+				{
+					URL:        "https://codeforces.com/problemset/problem/1006/F",
+					Title:      "Xor-Paths",
+					Difficulty: "hard",
+					Topics:     []string{"Bit Manipulation", "Brute Force", "Hash Table"},
+					Note:       "Codeforces, рейтинг 2100. Всего L = n + m − 2 ≤ 38 шагов вправо и вниз. Пройдите первые half1 = L // 2 шагов из (0, 0), сохраняя счётчики XOR в dict cnt[r], а оставшиеся шаги пройдите назад из (n − 1, m − 1), прибавляя cnt[r][cur ^ k ^ grid[r][c]]. Время: O(2^(L/2)). Память: O(2^(L/2)).",
+					Statement: `<p>Дана прямоугольная сетка размером <code>n × m</code>, в каждой клетке <code>(i, j)</code> записано целое число <code>a<sub>i,j</sub></code>. Нужно посчитать количество путей из верхней левой клетки <code>(1, 1)</code> в нижнюю правую <code>(n, m)</code>, двигаясь только на одну клетку <strong>вправо</strong> или <strong>вниз</strong>, для которых побитовый XOR всех чисел на пути равен ровно <code>k</code>.</p><h3>Входные данные</h3><p>В первой строке даны целые числа <code>n</code>, <code>m</code> и <code>k</code> (<code>1 ≤ n, m ≤ 20</code>, <code>0 ≤ k ≤ 10<sup>18</sup></code>). Далее следуют <code>n</code> строк по <code>m</code> целых чисел <code>a<sub>i,j</sub></code> (<code>0 ≤ a<sub>i,j</sub> ≤ 10<sup>18</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - количество подходящих путей.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3 3 11
+2 1 5
+7 10 0
+12 6 4</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 4 2
+1 3 3 3
+0 3 3 2
+3 0 1 1</pre><p><strong>Выходные данные:</strong></p><pre>5</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3 4 1000000000000000000
+1 3 3 3
+0 3 3 2
+3 0 1 1</pre><p><strong>Выходные данные:</strong></p><pre>0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n, m ≤ 20</code>.</li><li><code>0 ≤ k, a<sub>i,j</sub> ≤ 10<sup>18</sup></code>.</li><li>Ограничение по времени: 3 секунды, по памяти: 256 мегабайт.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "stdio", Cases: []sets.TestCase{
+						{Input: "3 3 11\n2 1 5\n7 10 0\n12 6 4\n", Expected: new("3\n")},
+						{Input: "3 4 2\n1 3 3 3\n0 3 3 2\n3 0 1 1\n", Expected: new("5\n")},
+						{Input: "3 4 1000000000000000000\n1 3 3 3\n0 3 3 2\n3 0 1 1\n", Expected: new("0\n")},
+						{Input: "1 1 7\n7\n", Expected: new("1\n")},
+					}},
+				},
+				{
+					URL:        "https://leetcode.com/problems/maximum-xor-of-subsequences/",
+					Number:     new(int64(3681)),
+					Title:      "Maximum XOR of Subsequences",
+					Difficulty: "hard",
+					Topics:     []string{"Array", "Math", "Bit Manipulation"},
+					Note:       "В X ^ Y общие элементы двух Subsequence сокращаются по правилу a ^ a = 0, поэтому остаётся XOR одной Subsequence. Вставьте все числа в 30-битный XOR Basis сверху вниз и соберите наибольший XOR жадным проходом от бита 29 к 0. Время: O(n · B), где B = 30. Память: O(B).",
+					Statement: `<p>Дан Array целых неотрицательных чисел <code>nums</code>. Выберите две (возможно пустые и возможно пересекающиеся) Subsequence списка <code>nums</code>, посчитайте их побитовые XOR <code>X</code> и <code>Y</code> (для пустой Subsequence XOR равен <code>0</code>) и верните наибольшее возможное значение <code>X ^ Y</code>.</p><p>Метод класса <code>Solution</code>: <code>def maxXorSubsequences(self, nums: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3]
+<strong>Выход:</strong> 3</pre><p>Например, [1, 2] (XOR = 3) и [] (XOR = 0) дают 3 ^ 0 = 3.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [5,2]
+<strong>Выход:</strong> 7</pre><p>[5] и [2] дают 5 ^ 2 = 7.</p><h3>Ограничения</h3><ul><li><code>2 ≤ nums.length ≤ 10<sup>5</sup></code>.</li><li><code>0 ≤ nums[i] ≤ 10<sup>9</sup></code>.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "call", Method: "maxXorSubsequences", Cases: []sets.TestCase{
+						{Input: "[[1,2,3]]", Expected: new("3")},
+						{Input: "[[5,2]]", Expected: new("7")},
+						{Input: "[[0,0]]", Expected: new("0")},
+						{Input: "[[5,2,3]]", Expected: new("7")},
+						{Input: "[[6,5,3,7]]", Expected: new("7")},
+					}},
+				},
+				{
+					URL:        "https://codeforces.com/problemset/problem/1101/G",
+					Title:      "(Zero XOR Subset)-less",
+					Difficulty: "hard",
+					Topics:     []string{"Bit Manipulation", "Math"},
+					Note:       "Codeforces, рейтинг 2300. Эта задача сложнее других задач главы. Если общий XOR всех элементов равен 0, ответ −1. Иначе вставьте все префиксные XOR в 30-битный XOR Basis: наибольшее число отрезков без непустого поднабора с нулевым XOR равно рангу базиса. Время: O(n · B), где B = 30. Память: O(B).",
+					Statement: `<p>Дан Array из <code>n</code> целых неотрицательных чисел <code>a<sub>1</sub>, a<sub>2</sub>, ..., a<sub>n</sub></code>. Нужно разбить его на <strong>наибольшее</strong> возможное число непустых непрерывных отрезков так, чтобы XOR любого непустого набора выбранных отрезков не равнялся нулю.</p><p>Если подходящего разбиения не существует, выведите <code>-1</code>.</p><h3>Входные данные</h3><p>В первой строке дано <code>n</code> (<code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>). Во второй строке записаны <code>n</code> чисел <code>a<sub>i</sub></code> (<code>0 ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - наибольшее число отрезков или <code>-1</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>4
+5 5 7 2</pre><p><strong>Выходные данные:</strong></p><pre>2</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3
+1 2 3</pre><p><strong>Выходные данные:</strong></p><pre>-1</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3
+3 1 10</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 2 · 10<sup>5</sup></code>.</li><li><code>0 ≤ a<sub>i</sub> ≤ 10<sup>9</sup></code>.</li><li>Ограничение по времени: 2 секунды, по памяти: 256 мегабайт.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "stdio", Cases: []sets.TestCase{
+						{Input: "4\n5 5 7 2\n", Expected: new("2\n")},
+						{Input: "3\n1 2 3\n", Expected: new("-1\n")},
+						{Input: "3\n3 1 10\n", Expected: new("3\n")},
+						{Input: "1\n0\n", Expected: new("-1\n")},
+					}},
+				},
+			},
+			Cards: []sets.Card{
+				{
+					ID: "bm4-mitm-half", Type: "short", Prompt: "В списке n = 32 элемента. Сколько элементов попадёт в каждую половину при разбиении Meet-in-the-Middle?", Answer: "16",
+					Explain: "Список делится ровно пополам: 32 // 2 = 16 элементов в левой половине и 16 в правой (по 2¹⁶ = 65 536 масок в каждой).",
+					CommonMistakes: map[string]string{
+						"8":  "Мы делим пополам число элементов (32 / 2 = 16), а не на 4.",
+						"32": "32 элемента в одной части - это исходный перебор без деления.",
+					},
+					WrongHint: "Разделите длину списка n = 32 на два.",
+				},
+				{
+					ID: "bm4-mitm-why", Type: "choice", Prompt: "Почему при n = 36 Meet-in-the-Middle на порядки быстрее полного перебора масок?",
+					Options: []string{
+						"Он отбрасывает все нечётные позиции списка и перебирает лишь 18 чётных позиций из 36",
+						"Вместо 2³⁶ масок он перебирает две половины по 2¹⁸ масок и стыкует их через Hash Table",
+						"Он заменяет экспоненциальный перебор одним проходом по элементам списка за O(n) шагов",
+					}, Answer: 1,
+					Explain: "Корень из 2³⁶ равен 2¹⁸ = 262 144: полмиллиона шагов с ожидаемым O(1) поиском в Hash Table выполняются за доли секунды вместо 6,9 · 10¹⁰ операций.",
+					OptionExplains: []string{
+						"Учитываются все 36 элементов: 18 в левой части и 18 в правой.",
+						"",
+						"Время равно O(2^(n/2)), а не O(n).",
+					},
+				},
+				{
+					ID: "bm4-grid-dup", Type: "code", Prompt: "В Xor-Paths (CF 1006F) оба полупути включают клетку встречи (r, c), поэтому её значение вошло в XOR дважды. Что нужно подставить вместо ___?", Language: "python", Code: "need = r_xor ^ k ^ ___",
+					Options: []string{"r + c", "0", "grid[r][c]"}, Answer: 2,
+					Explain: "Так как l_xor ^ r_xor ^ grid[r][c] == k (убираем повторный XOR клетки встречи), нужное значение в левой половине равно r_xor ^ k ^ grid[r][c].",
+					OptionExplains: []string{
+						"Координаты r + c задают номер диагонали, а не число в клетке.",
+						"Если не скомпенсировать grid[r][c], клетка встречи обнулится (a ^ a = 0) и потеряется из пути.",
+						"",
+					},
+				},
+				{
+					ID: "bm4-basis-dir", Type: "choice", Prompt: "Почему при вставке числа в XOR Basis биты нужно проверять строго сверху вниз (от старшего бита B − 1 к 0)?",
+					Options: []string{
+						"XOR с basis[bit] обнуляет бит bit и не портит уже обнулённые старшие биты выше bit",
+						"Потому что цикл range в Python работает быстрее в обратном порядке",
+						"Потому что младшие биты всегда равны нулю",
+					}, Answer: 0,
+					Explain: "У опорного числа basis[bit] старший единичный бит равен ровно bit. При проходе сверху вниз все биты выше bit у x уже нулевые и остаются нулевыми.",
+					OptionExplains: []string{
+						"",
+						"Направление range нужно для математического инварианта, а не ради скорости цикла.",
+						"Младшие биты могут быть единицами - именно поэтому проход снизу вверх испортил бы уже проверенные биты.",
+					},
+				},
+				{
+					ID: "bm4-basis-max", Type: "short", Prompt: "В XOR Basis для [6, 5, 3, 7] лежат опорные числа basis = [1, 3, 6] (для битов 0, 1, 2). Чему равен наибольший XOR поднабора?", Answer: "7",
+					Explain: "Идём сверху вниз с ans = 0: 0 ^ 6 = 6 > 0 (берём 6), 6 ^ 3 = 5 < 6 (пропускаем), 6 ^ 1 = 7 > 6 (берём 1). Максимум равен 7.",
+					CommonMistakes: map[string]string{
+						"6": "После взятия 6 (110) можно ещё взять basis[0] = 1 (001) и получить 6 ^ 1 = 7 (111).",
+						"5": "Вы взяли 6 ^ 3 = 5, хотя 5 < 6 - опорное число берут только когда ans ^ basis[bit] > ans.",
+					},
+					WrongHint: "Начните с ans = 0 и сверху вниз пробуйте XOR с 6, 3 и 1, оставляя изменение только если число растёт.",
+				},
+				{
+					ID: "bm4-basis-ways", Type: "short", Prompt: "В списке n = 5 чисел, размер их XOR Basis равен rank = 3. Если цель target представима через базис, сколькими способами (поднаборами) можно получить target?", Answer: "4",
+					Explain: "Свободных (зависимых) чисел n − rank = 5 − 3 = 2. Каждое из них можно взять или не взять (2² = 4 варианта), а опорные числа однозначно дополнят XOR до target.",
+					CommonMistakes: map[string]string{
+						"8": "8 = 2³ - это число разных достижимых значений XOR (2^rank), а не число способов получить одно значение (2^(n − rank)).",
+						"2": "2 - это число свободных чисел (n − rank), а число выборов среди них равно 2² = 4.",
+					},
+					WrongHint: "Посчитайте число свободных чисел n − rank и возведите 2 в эту степень.",
+				},
+				{
+					ID: "bm4-zero-total", Type: "choice", Prompt: "В (Zero XOR Subset)-less (CF 1101G) почему при нулевом общем XOR всех элементов ответ сразу равен −1?",
+					Options: []string{
+						"Потому что в списке обязательно есть нулевой элемент",
+						"Потому что XOR Basis нельзя построить для чётных чисел",
+						"При любом разбиении XOR набора из всех выбранных отрезков равен общему XOR всего списка, то есть 0",
+					}, Answer: 2,
+					Explain: "Взяв все отрезки разбиения вместе, мы получим непустой набор отрезков с XOR, равным XOR всех элементов списка. Если он равен 0, ни одно разбиение не подходит.",
+					OptionExplains: []string{
+						"В примере [1, 2, 3] нулей нет, но 1 ^ 2 ^ 3 = 0 и ответ −1.",
+						"XOR Basis работает с любыми неотрицательными целыми числами.",
+						"",
+					},
+				},
+				{
+					ID: "bm4-symdiff", Type: "choice", Prompt: "В Maximum XOR of Subsequences (LC 3681) почему выбор двух пересекающихся Subsequence с XOR X и Y не даёт большего ответа, чем XOR одной Subsequence?",
+					Options: []string{
+						"Общие элементы входят в X ^ Y дважды и сокращаются (a ^ a = 0), оставляя XOR одной Subsequence",
+						"По условию вторая Subsequence обязана оставаться пустой, если первая уже содержит максимум списка",
+						"Побитовый XOR двух разных Subsequence всегда строго меньше, чем XOR их объединения с повторами",
+					}, Answer: 0,
+					Explain: "По свойству a ^ a = 0 каждый элемент, попавший в обе Subsequence, исчезает из X ^ Y. Остаются ровно те элементы, которые взяты один раз - то есть одна Subsequence.",
+					OptionExplains: []string{
+						"",
+						"Y может быть непустой, но её общие элементы с X сократятся, а уникальные просто объединятся в одну Subsequence.",
+						"Неравенство с суммой не объясняет, почему две Subsequence сводятся к одной.",
+					},
+				},
+			},
+			Links: []sets.Link{
+				{Title: "Meet-in-the-Middle: идея и разбор задач", URL: "https://ru.algorithmica.org/cs/decomposition/mitm/", Source: "Алгоритмика"},
+				{Title: "Meet-in-the-Middle", URL: "https://usaco.guide/gold/meet-in-the-middle", Source: "USACO Guide (англ.)"},
+				{Title: "XOR Basis и базисы по модулю 2", URL: "https://ru.algorithmica.org/cs/algebra/gauss/#%d0%b1%d0%b0%d0%b7%d0%b8%d1%81%d1%8b", Source: "Алгоритмика"},
+				{Title: "XOR Basis", URL: "https://usaco.guide/adv/xor-basis", Source: "USACO Guide (англ.)"},
+			},
+			Figures: []sets.Figure{
+				{
+					ID:    "bm-mitm",
+					Title: "Meet-in-the-Middle: 2² + 2² шагов вместо 2⁴ на [3, 5, 7, 11]",
+					Frames: []sets.FigureFrame{
+						{Caption: "a = [3, 5, 7, 11], цель S = 14. Делим список пополам: левая [3, 5] и правая [7, 11].", Rows: []sets.FigureRow{
+							{Label: "левая", Cells: []any{3, 5}, Marked: []int{0, 1}},
+							{Label: "правая", Cells: []any{7, 11}},
+						}},
+						{Caption: "Собираем все 2² = 4 суммы левой половины в Hash Table set: left = {0, 3, 5, 8}.", Rows: []sets.FigureRow{
+							{Label: "маска", Cells: []any{"00", "01", "10", "11"}},
+							{Label: "left", Cells: []any{0, 3, 5, 8}, Marked: []int{0, 1, 2, 3}},
+						}},
+						{Caption: "Перебираем суммы правой половины [0, 7, 11, 18] и ищем S − r в left: при r = 11 нужно 14 − 11 = 3 ∈ left → найдено (3 + 11 = 14)!", Rows: []sets.FigureRow{
+							{Label: "left", Cells: []any{0, 3, 5, 8}, Marked: []int{1}},
+							{Label: "right", Cells: []any{0, 7, 11, 18}, Marked: []int{2}, Pointers: &sets.Pointers{{Name: "r", Cell: 2}}},
+						}},
+					},
+				},
+				{
+					ID:    "bm-basis",
+					Title: "Построение XOR Basis и поиск максимума на [6, 5, 3, 7]",
+					Frames: []sets.FigureFrame{
+						{Caption: "Вставляем [6, 5, 3, 7] (в двоичном виде 110, 101, 011, 111) в пустой XOR Basis по старшим битам 2, 1, 0.", Rows: []sets.FigureRow{
+							{Label: "бит", Cells: []any{2, 1, 0}},
+							{Label: "basis", Cells: []any{0, 0, 0}},
+						}},
+						{Caption: "x = 6 (110): старший бит 2 свободен → basis[2] = 6 (rank = 1). x = 5 (101): 5 ^ 6 = 3 (011), бит 1 свободен → basis[1] = 3 (rank = 2).", Rows: []sets.FigureRow{
+							{Label: "бит", Cells: []any{2, 1, 0}},
+							{Label: "basis", Cells: []any{6, 3, 0}, Marked: []int{0, 1}},
+						}},
+						{Caption: "x = 3 (011): 3 ^ basis[1] = 0 → зависимое число (пропускаем). x = 7 (111): 7 ^ 6 = 1 (001) → basis[0] = 1 (rank = 3).", Rows: []sets.FigureRow{
+							{Label: "бит", Cells: []any{2, 1, 0}},
+							{Label: "basis", Cells: []any{6, 3, 1}, Marked: []int{2}},
+						}},
+						{Caption: "Жадный максимум сверху вниз (ans = 0): 0 ^ 6 = 6 > 0 (берём 6), 6 ^ 3 = 5 < 6 (пропускаем), 6 ^ 1 = 7 > 6 (берём 1) → максимум 7.", Rows: []sets.FigureRow{
+							{Label: "бит", Cells: []any{2, 1, 0}},
+							{Label: "basis", Cells: []any{6, 3, 1}, Marked: []int{0, 2}},
+						}},
+					},
+				},
 			},
 		},
 	},

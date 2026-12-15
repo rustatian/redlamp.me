@@ -37,6 +37,7 @@ const chapters = [
 	{ name: 'bitmasks 1', slug: 'bitmasks', number: 1, count: 3 },
 	{ name: 'bitmasks 2', slug: 'bitmasks', number: 2, count: 4 },
 	{ name: 'bitmasks 3', slug: 'bitmasks', number: 3, count: 3 },
+	{ name: 'bitmasks 4', slug: 'bitmasks', number: 4, count: 4 },
 	{ name: 'two pointers 1', slug: 'two-pointers', number: 1, count: 5 },
 	{ name: 'two pointers 2', slug: 'two-pointers', number: 2, count: 5 },
 	{ name: 'two pointers 3', slug: 'two-pointers', number: 3, count: 4 },
@@ -54,6 +55,7 @@ const chapters = [
 	{ name: 'binary search 2', slug: 'binary-search', number: 2, count: 5 },
 	{ name: 'binary search 3', slug: 'binary-search', number: 3, count: 5 },
 	{ name: 'binary search 4', slug: 'binary-search', number: 4, count: 5 },
+	{ name: 'binary search 5', slug: 'binary-search', number: 5, count: 4 },
 	{ name: 'sliding window 1', slug: 'sliding-window', number: 1, count: 5 },
 	{ name: 'sliding window 2', slug: 'sliding-window', number: 2, count: 5 },
 	{ name: 'sliding window 3', slug: 'sliding-window', number: 3, count: 5 },
@@ -177,12 +179,12 @@ for (const row of layouts) {
 // solvedSets accepts all problems of these sets. A quiz is [deck, passed]. progress is [number, problems, quizzes] of some lectures.
 const later = 'Впереди';
 const paths = [
-	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [3, 'Задач принято 0 из 10', 'Квизов пройдено 0 из 3'], [10, 'Задач принято 0 из 8', 'Квизов пройдено 0 из 2'], [11, 'Задач принято 0 из 12', 'Квизов пройдено 0 из 3'], [12, 'Задач принято 0 из 23', 'Квизов пройдено 0 из 5'], [13, 'Задач принято 0 из 11', 'Квизов пройдено 0 из 3']] },
+	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [3, 'Задач принято 0 из 14', 'Квизов пройдено 0 из 4'], [10, 'Задач принято 0 из 8', 'Квизов пройдено 0 из 2'], [11, 'Задач принято 0 из 12', 'Квизов пройдено 0 из 3'], [12, 'Задач принято 0 из 23', 'Квизов пройдено 0 из 5'], [13, 'Задач принято 0 из 11', 'Квизов пройдено 0 из 3']] },
 	{ name: 'passed root quizzes finish the root lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
 	{ name: 'parent sees the path of the student', role: 'parent', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
 	{ name: 'failed quiz does not finish a lecture', role: 'student', solved: [], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', false]], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 1 из 2']] },
 	{ name: 'passed quizzes without all problems do not finish a lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true], ['permutations-and-combinations-2', true], ['permutations-and-combinations-3', true], ['permutations-and-combinations-4', true]], statuses: ['Пройдена', 'Текущая'], progress: [[2, 'Задач принято 1 из 19', 'Квизов пройдено 4 из 4']] },
-	{ name: 'bitmasks follows combinatorics', role: 'student', solved: ['single-number'], solvedSets: ['permutations-and-combinations'], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true], ['permutations-and-combinations-2', true], ['permutations-and-combinations-3', true], ['permutations-and-combinations-4', true], ['bitmasks-1', true]], statuses: ['Пройдена', 'Пройдена', 'Текущая'], progress: [[3, 'Задач принято 1 из 10', 'Квизов пройдено 1 из 3']] },
+	{ name: 'bitmasks follows combinatorics', role: 'student', solved: ['single-number'], solvedSets: ['permutations-and-combinations'], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true], ['permutations-and-combinations-2', true], ['permutations-and-combinations-3', true], ['permutations-and-combinations-4', true], ['bitmasks-1', true]], statuses: ['Пройдена', 'Пройдена', 'Текущая'], progress: [[3, 'Задач принято 1 из 14', 'Квизов пройдено 1 из 4']] },
 	{ name: 'accepted problems without all quizzes do not finish a lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['complexity-1', true], ['complexity-2', true], ['modular-arithmetic-1', true], ['modular-arithmetic-2', true]], statuses: ['Пройдена', 'Текущая'], progress: [[9, 'Задач принято 19 из 19', 'Квизов пройдено 2 из 4']] },
 	{ name: 'finished later lecture stays finished after the current lecture', role: 'student', solved: [], solvedSets: ['modular-arithmetic'], quizzes: [['modular-arithmetic-1', true], ['modular-arithmetic-2', true], ['modular-arithmetic-3', true], ['modular-arithmetic-4', true]], statuses: ['Текущая', later, later, later, later, later, later, later, 'Пройдена'], progress: [[9, 'Задач принято 19 из 19', 'Квизов пройдено 4 из 4']] },
 ] as const;

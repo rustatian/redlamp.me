@@ -1,6 +1,7 @@
 package binarysearch
 
 import (
+	"fmt"
 	"maps"
 	"math"
 	"slices"
@@ -401,5 +402,60 @@ var Generators = map[string]sets.Generator{
 			[][]any{{atMin, atMin[p]}, {beforeMin, beforeMin[q-1]}, {missing, absent(random, missing, -1e4, 1e4)}},
 		))
 
+	},
+	"minimum-moves-to-equal-array-elements-ii": func(random func() float64) []string {
+		out := []string{
+			"[[0]]",
+			"[[-1000000000,1000000000]]",
+			"[[0,0,0,12]]",
+			"[[7,7,7,7,7]]",
+			"[[-5,-1,3,100]]",
+		}
+		for _, n := range []int{5, 30, 200, 1500, 10_000, 25_000} {
+			out = append(out, sets.Call(sets.List(random, n, -1_000_000_000, 1_000_000_000)))
+		}
+		return out
+	},
+	"minimum-cost-to-make-array-equal": func(random func() float64) []string {
+		out := []string{
+			"[[5],[10]]",
+			"[[1,1000000],[1,1]]",
+			"[[1,1000000],[1000000,1]]",
+			"[[1,2,3,4],[5,5,5,5]]",
+			"[[1,100,200],[1,1000,1]]",
+		}
+		for _, n := range []int{6, 30, 200, 1000, 5000, 12_000} {
+			out = append(out, sets.Call(sets.List(random, n, 1, 1_000_000), sets.List(random, n, 1, 100_000)))
+		}
+		return out
+	},
+	"cf-439-d": func(random func() float64) []string {
+		out := []string{
+			"1 1\n5\n3\n",
+			"1 1\n1\n1000000000\n",
+			"2 2\n1 1\n10 10\n",
+			"3 3\n1 5 9\n2 6 10\n",
+			"2 3\n10 20\n5 10 10\n",
+		}
+		for _, cfg := range [][3]int{{5, 5, 20}, {30, 40, 1000}, {300, 250, 100_000}, {2000, 2000, 1_000_000_000}, {6000, 6000, 1_000_000_000}, {10_000, 10_000, 1_000_000_000}} {
+			n, m, lim := cfg[0], cfg[1], cfg[2]
+			out = append(out, fmt.Sprintf("%d %d\n%s\n%s\n", n, m, sets.Join(sets.List(random, n, 1, lim)), sets.Join(sets.List(random, m, 1, lim))))
+		}
+		return out
+	},
+	"cf-1355-e": func(random func() float64) []string {
+		out := []string{
+			"1 10 10 10\n5\n",
+			"3 0 5 10\n1 5 10\n",
+			"3 5 0 10\n1 5 10\n",
+			"3 5 5 0\n1 5 10\n",
+			"4 10000 10000 10000\n0 0 1000000000 1000000000\n",
+		}
+		for _, cfg := range [][2]int{{6, 20}, {40, 1000}, {300, 100_000}, {2000, 1_000_000_000}, {6000, 1_000_000_000}, {10_000, 1_000_000_000}} {
+			n, lim := cfg[0], cfg[1]
+			aC, rC, mC := sets.Between(random, 0, 10_000), sets.Between(random, 0, 10_000), sets.Between(random, 0, 10_000)
+			out = append(out, fmt.Sprintf("%d %d %d %d\n%s\n", n, aC, rC, mC, sets.Join(sets.List(random, n, 0, lim))))
+		}
+		return out
 	},
 }

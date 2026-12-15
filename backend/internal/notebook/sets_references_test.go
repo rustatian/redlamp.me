@@ -217,6 +217,32 @@ func TestRangeQueriesProblemConstraints(t *testing.T) {
 	}
 }
 
+func TestBitmasksCh4AndBinarySearchCh5Constraints(t *testing.T) {
+	tests := []struct{ name, slug, input string }{
+		{"empty split average array", "split-array-with-same-average", "[[]]"},
+		{"split average element above 10000", "split-array-with-same-average", "[[10001]]"},
+		{"zero rows in cf-1006-f", "cf-1006-f", "0 1 0\n"},
+		{"k above 1e18 in cf-1006-f", "cf-1006-f", "1 1 1000000000000000001\n0\n"},
+		{"single element in max xor", "maximum-xor-of-subsequences", "[[5]]"},
+		{"negative element in max xor", "maximum-xor-of-subsequences", "[[-1,2]]"},
+		{"zero n in cf-1101-g", "cf-1101-g", "0\n"},
+		{"element above 1e9 in cf-1101-g", "cf-1101-g", "1\n1000000001\n"},
+		{"empty min moves ii", "minimum-moves-to-equal-array-elements-ii", "[[]]"},
+		{"out of range min moves ii", "minimum-moves-to-equal-array-elements-ii", "[[1000000001]]"},
+		{"mismatched min cost lengths", "minimum-cost-to-make-array-equal", "[[1,2],[1]]"},
+		{"zero cost in min cost", "minimum-cost-to-make-array-equal", "[[1],[0]]"},
+		{"zero value in cf-439-d", "cf-439-d", "1 1\n0\n5\n"},
+		{"value above 1e9 in cf-439-d", "cf-439-d", "1 1\n1\n1000000001\n"},
+		{"add cost above 10000 in cf-1355-e", "cf-1355-e", "1 10001 0 0\n5\n"},
+		{"negative height in cf-1355-e", "cf-1355-e", "1 1 1 1\n-1\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			equalJSON(t, expectedOf(content.References[tt.slug], tt.input), map[string]any{"error": "constraints"})
+		})
+	}
+}
+
 // Each output letter can use either case: https://codeforces.com/problemset/problem/1097/B
 func TestSetReferencesCodeforces1097BJudges(t *testing.T) {
 	tests := []struct {

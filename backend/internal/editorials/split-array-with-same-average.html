@@ -1,0 +1,51 @@
+<h3>Почему прямой перебор масок не успевает</h3>
+<p>В задаче нужно выбрать непустую собственную часть элементов списка <code>nums</code> (от \(1\) до \(n - 1\) штук), чьё среднее арифметическое равно среднему оставшихся элементов. При \(n = 30\) полный перебор всех масок проверяет \(2^{30} \approx 10^9\) вариантов и не укладывается во время.</p>
+<h3>Шаг 1: убираем дроби и сводим условие к нулевой сумме</h3>
+<p>Проверим на маленьком примере <code>nums = [1, 2, 3, 4]</code> (\(n = 4\), общая сумма \(\text{total} = 10\), общее среднее \(2{,}5\)). Если часть <code>A</code> из \(k\) элементов имеет сумму \(S\), а оставшаяся часть <code>B</code> имеет такое же среднее, то среднее <code>A</code> обязано совпадать со средним всего списка:</p>
+<p>\[\frac{S}{k} = \frac{\text{total}}{n} \iff n \cdot S = k \cdot \text{total} \iff \sum_{i \in A} (n \cdot \text{nums}[i] - \text{total}) = 0.\]</p>
+<p>Построим новый список \(b[i] = n \cdot \text{nums}[i] - \text{total}\). Для <code>[1, 2, 3, 4]</code> получаем \(b = [-6, -2, 2, 6]\): теперь размер \(k\) исчез из уравнения! Задача свелась к поиску <strong>непустого собственного</strong> поднабора \(b\) с суммой ровно \(0\) (подходят, например, \(\{-6, 6\}\) и \(\{-2, 2\}\)).</p>
+<h3>Шаг 2: Meet-in-the-Middle и защита от пустого или полного набора</h3>
+<p>При \(n \le 30\) делим \(b\) пополам на левую часть длины \(m = \lfloor n / 2 \rfloor \le 15\) и правую длины \(n - m \le 15\). В каждой половине не больше \(2^{15} = 32\,768\) поднаборов. Если собирать список сумм шаг за шагом (при добавлении элемента <code>x</code> дописывать <code>s + x</code> ко всем уже полученным суммам), то индекс <code>0</code> всегда отвечает пустому набору, а последний элемент <code>sums[-1]</code> - полному набору всей половины:</p>
+<ul>
+<li>если в левой половине есть непустой набор с суммой \(0\) (<code>0 in left_nonempty</code>), его уже можно взять целиком в <code>A</code>, потому что правая половина непуста и останется в <code>B</code>;</li>
+<li>аналогично, если в правой половине непустой набор даёт сумму <code>rs == 0</code>, ответ сразу <code>True</code>;</li>
+<li>если берём часть из левой половины и часть из правой с суммой <code>-rs</code>, нельзя взять <strong>обе половины целиком</strong> (иначе <code>B</code> окажется пустым, а сумма всех \(n\) чисел \(b[i]\) всегда равна \(0\)). Поэтому для полного правого набора (<code>idx == len(right_list) - 1</code>) ищем <code>-rs</code> только среди собственных непустых левых сумм <code>left_proper</code>, а для остальных правых наборов - среди всех <code>left_nonempty</code>.</li>
+</ul>
+<p>На примере <code>nums = [1, 2, 3, 4]</code> (\(b = [-6, -2, 2, 6]\)) левая половина <code>[-6, -2]</code> даёт непустые суммы <code>{-6, -2, -8}</code> (собственные <code>{-6, -2}</code>). В правой половине <code>[2, 6]</code> неполный набор <code>{2}</code> даёт <code>rs = 2</code>, и <code>-2</code> лежит в <code>left_nonempty</code> - значит разбиение <code>[2, 3]</code> и <code>[1, 4]</code> найдено.</p>
+<figure data-figure="ed-split-avg"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def splitArraySameAverage(self, nums: list[int]) -&gt; bool:
+        n = len(nums)
+        if n == 1:
+            return False
+
+        total = sum(nums)
+        b = [n * x - total for x in nums]
+        mid = n // 2
+
+        def subset_sums(arr: list[int]) -&gt; list[int]:
+            sums = [0]
+            for x in arr:
+                sums.extend([s + x for s in sums])
+            return sums
+
+        left_list = subset_sums(b[:mid])
+        left_nonempty = set(left_list[1:])
+        if 0 in left_nonempty:
+            return True
+        left_proper = set(left_list[1:-1])
+
+        right_list = subset_sums(b[mid:])
+        last = len(right_list) - 1
+        for idx in range(1, len(right_list)):
+            rs = right_list[idx]
+            if rs == 0:
+                return True
+            if idx == last:
+                if -rs in left_proper:
+                    return True
+            elif -rs in left_nonempty:
+                return True
+
+        return False</code></pre>
+<p><strong>Время:</strong> ожидаемое O(2^(n/2)) - не более \(2^{15} = 32\,768\) сумм в каждой половине и проверка в <code>set</code> за ожидаемое O(1). <strong>Дополнительная память:</strong> O(2^(n/2)) для списков и множеств сумм половин.</p>

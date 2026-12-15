@@ -1,0 +1,30 @@
+<h3>Шаг 1: сводим две Subsequence к одной</h3>
+<p>Условие разрешает выбрать две Subsequence списка <code>nums</code> (возможно пустые и возможно с общими позициями) и максимизировать \(X \oplus Y\). Посмотрим, что происходит с элементом <code>nums[i]</code>, который попал в <strong>обе</strong> Subsequence: в выражении \(X \oplus Y\) он участвует дважды и сокращается по правилу \(a \oplus a = 0\).</p>
+<p>Значит, \(X \oplus Y\) равно XOR ровно тех элементов, которые вошли ровно в одну из двух Subsequence - то есть XOR <strong>одной</strong> Subsequence! И наоборот, любую одну Subsequence \(S\) можно получить, взяв \(S\) первой и пустую Subsequence (с XOR \(0\)) второй. Задача полностью эквивалентна поиску наибольшего XOR одной Subsequence списка <code>nums</code>.</p>
+<h3>Шаг 2: строим 30-битный XOR Basis и собираем максимум сверху вниз</h3>
+<p>При \(n \le 10^5\) перебирать \(2^n\) поднаборов невозможно, но каждое число удовлетворяет \(0 \le \text{nums}[i] \le 10^9 &lt; 2^{30}\), то есть использует не больше \(B = 30\) битов (от \(0\) до \(29\)). Заведём таблицу <code>basis = [0] * 30</code>, где <code>basis[bit]</code> хранит опорное число со старшим единичным битом ровно в позиции <code>bit</code>.</p>
+<p>При вставке очередного числа <code>x</code> находим его старший единичный бит <code>bit = x.bit_length() - 1</code> (это быстрее, чем проверять нулевые биты в цикле от \(29\) до \(0\), и даёт тот же порядок сверху вниз):</p>
+<ul>
+<li>если <code>basis[bit] == 0</code>, кладём <code>basis[bit] = x</code> и выходим;</li>
+<li>иначе гасим старший бит: <code>x ^= basis[bit]</code> и повторяем, пока <code>x &gt; 0</code>.</li>
+</ul>
+<p>Когда все числа вставлены, любая достижимая комбинация XOR получается из опорных чисел <code>basis</code>. Чтобы максимизировать <code>ans</code>, идём от старшего бита \(29\) к \(0\): на каждом шаге пробуем <code>ans ^ basis[bit]</code> и принимаем замену, если результат стал больше. Выгода от единицы в старшем бите \(2^{\text{bit}}\) всегда перевешивает сумму всех младших битов \(2^{\text{bit}} - 1\).</p>
+<p>Проверим на маленьком примере <code>nums = [5, 2, 3]</code> (в двоичной записи \(101, 010, 011\)): вставляем \(5 \to \text{basis}[2] = 5\), \(2 \to \text{basis}[1] = 2\), для \(3\) получаем \(3 \oplus 2 = 1 \to \text{basis}[0] = 1\). Жадный проход с <code>ans = 0</code>: \(0 \oplus 5 = 5\) (берём), \(5 \oplus 2 = 7\) (берём), \(7 \oplus 1 = 6 &lt; 7\) (пропускаем). Ответ: \(7\).</p>
+<figure data-figure="ed-max-xor-basis"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def maxXorSubsequences(self, nums: list[int]) -&gt; int:
+        basis = [0] * 30
+        for x in nums:
+            while x:
+                bit = x.bit_length() - 1
+                if basis[bit] == 0:
+                    basis[bit] = x
+                    break
+                x ^= basis[bit]
+
+        ans = 0
+        for bit in range(29, -1, -1):
+            if (ans ^ basis[bit]) &gt; ans:
+                ans ^= basis[bit]
+        return ans</code></pre>
+<p><strong>Время:</strong> O(n · B), где \(B = 30\) - на каждое число выполняется не более \(30\) операций XOR. <strong>Дополнительная память:</strong> O(B) = O(1) для списка <code>basis</code> из \(30\) ячеек.</p>

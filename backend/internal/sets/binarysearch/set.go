@@ -19,6 +19,9 @@ var lesson3 string
 //go:embed chapter4.html
 var lesson4 string
 
+//go:embed chapter5.html
+var lesson5 string
+
 // Set is the content of the learning set.
 var Set = sets.LearningSet{
 	Slug:    "binary-search",
@@ -1515,6 +1518,232 @@ else:
 						{Caption: "lo = hi = 4: минимум nums[4] = 0 после 3 проверок. Части [4, 5, 6, 7] и [0, 1, 2] упорядочены.", Rows: []sets.FigureRow{
 							{Label: "nums", Cells: []any{4, 5, 6, 7, 0, 1, 2}, Marked: []int{4}, Pointers: &sets.Pointers{{Name: "минимум", Cell: 4}}},
 							{Label: "nums[i] ≤ 2", Cells: []any{"нет", "нет", "нет", "нет", "да", "да", "да"}, Marked: []int{4}},
+						}},
+					},
+				},
+			},
+		},
+		{
+			Title:         "L1-медиана и Binary Search на выпуклых функциях",
+			Summary:       "Докажем, почему сумму расстояний Σ|x − a_i| минимизирует медиана, а не среднее, и научимся находить минимум выпуклой целочисленной функции через Binary Search по условию f(mid) ≤ f(mid + 1).",
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "prefix-sums", Chapter: 1}, {Set: "binary-search", Chapter: 1}, {Set: "binary-search", Chapter: 2}, {Set: "binary-search", Chapter: 3}},
+			Lesson:        lesson5,
+			Tasks: []sets.Task{
+				{
+					URL:        "https://leetcode.com/problems/minimum-moves-to-equal-array-elements-ii/",
+					Number:     new(int64(462)),
+					Title:      "Minimum Moves to Equal Array Elements II",
+					Difficulty: "medium",
+					Topics:     []string{"Array", "Math", "Sorting"},
+					Note:       "Сумму Σ|x − nums[i]| минимизирует медиана отсортированного списка (nums[n // 2]). Эквивалентно, после Sorting сложите разности симметричных пар nums[n − 1 − i] − nums[i]. Время: O(n log n). Память: O(1) поверх входного списка.",
+					Statement: `<p>Дан Array целых чисел <code>nums</code> длины <code>n</code>. За один ход можно увеличить или уменьшить один выбранный элемент на <code>1</code>.</p><p>Верните наименьшее количество ходов, за которое все элементы списка станут равными.</p><p>Метод класса <code>Solution</code>: <code>def minMoves2(self, nums: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,2,3]
+<strong>Выход:</strong> 2</pre><p>Приводим все числа к медиане 2: |1 − 2| + |2 − 2| + |3 − 2| = 2.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [1,10,2,9]
+<strong>Выход:</strong> 16</pre><p>После упорядочивания [1, 2, 9, 10] любое целевое число из [2..9] даёт 16.</p><h3>Ограничения</h3><ul><li><code>1 ≤ nums.length ≤ 10<sup>5</sup></code>.</li><li><code>−10<sup>9</sup> ≤ nums[i] ≤ 10<sup>9</sup></code>.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "call", Method: "minMoves2", Cases: []sets.TestCase{
+						{Input: "[[1,2,3]]", Expected: new("2")},
+						{Input: "[[1,10,2,9]]", Expected: new("16")},
+						{Input: "[[0,0,0,12]]", Expected: new("12")},
+						{Input: "[[7]]", Expected: new("0")},
+					}},
+				},
+				{
+					URL:        "https://leetcode.com/problems/minimum-cost-to-make-array-equal/",
+					Number:     new(int64(2448)),
+					Title:      "Minimum Cost to Make Array Equal",
+					Difficulty: "hard",
+					Topics:     []string{"Array", "Binary Search", "Sorting", "Prefix Sum"},
+					Note:       "Взвешенная сумма f(x) = Σ cost[i] · |x − nums[i]| выпукла (сумма выпуклых модулей). Ищите минимум целочисленным Binary Search на [min(nums)..max(nums)] по условию f(mid) ≤ f(mid + 1). Время: O(n log U), где U = max − min ≤ 10⁶. Память: O(1).",
+					Statement: `<p>Даны два Array целых чисел <code>nums</code> и <code>cost</code> длины <code>n</code>. За одну операцию можно увеличить или уменьшить элемент <code>nums[i]</code> на <code>1</code>, заплатив за это <code>cost[i]</code>.</p><p>Верните наименьшую суммарную стоимость, за которую все элементы <code>nums</code> станут равными.</p><p>Метод класса <code>Solution</code>: <code>def minCost(self, nums: list[int], cost: list[int]) -&gt; int</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [1,3,5,2], cost = [2,3,1,14]
+<strong>Выход:</strong> 8</pre><p>Приводим все числа к 2: 2·1 + 3·1 + 1·3 + 14·0 = 8.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [2,2,2,2,2], cost = [4,2,8,1,3]
+<strong>Выход:</strong> 0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ nums[i], cost[i] ≤ 10<sup>6</sup></code>.</li><li><code>ответ ≤ 2<sup>53</sup> - 1</code> (граница точной проверки целых чисел в тренажёре).</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "call", Method: "minCost", Cases: []sets.TestCase{
+						{Input: "[[1,3,5,2],[2,3,1,14]]", Expected: new("8")},
+						{Input: "[[2,2,2,2,2],[4,2,8,1,3]]", Expected: new("0")},
+						{Input: "[[1,5],[10,1]]", Expected: new("4")},
+						{Input: "[[1,4,7],[1,1,1]]", Expected: new("6")},
+					}},
+				},
+				{
+					URL:        "https://codeforces.com/problemset/problem/439/D",
+					Title:      "Devu and his Brother",
+					Difficulty: "medium",
+					Topics:     []string{"Binary Search", "Sorting", "Two Pointers"},
+					Note:       "Codeforces, рейтинг 1700. Если min(a) ≥ max(b), ответ 0. Иначе f(x) = Σ max(0, x − a[i]) + Σ max(0, b[j] − x) выпукла на [min(a)..max(b)], и целочисленный Binary Search по f(mid) ≤ f(mid + 1) находит минимум даже при плоском дне. Время: O((n + m) log U), где U = max(b) − min(a) ≤ 10⁹. Память: O(1).",
+					Statement: `<p>Даны два Array целых чисел <code>a</code> длины <code>n</code> и <code>b</code> длины <code>m</code>. За одну операцию можно увеличить любой элемент <code>a</code> на <code>1</code> или уменьшить любой элемент <code>b</code> на <code>1</code> (либо наоборот).</p><p>Найдите наименьшее число операций, после которых наименьший элемент <code>a</code> станет не меньше наибольшего элемента <code>b</code> (<code>min(a) ≥ max(b)</code>).</p><h3>Входные данные</h3><p>В первой строке даны <code>n</code> и <code>m</code> (<code>1 ≤ n, m ≤ 10<sup>5</sup></code>). Во второй строке - <code>n</code> чисел <code>a<sub>i</sub></code>, в третьей - <code>m</code> чисел <code>b<sub>j</sub></code> (<code>1 ≤ a<sub>i</sub>, b<sub>j</sub> ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - минимальное количество операций.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>2 2
+2 3
+3 5</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 2
+1 2 3
+3 4</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3 2
+4 5 6
+1 2</pre><p><strong>Выходные данные:</strong></p><pre>0</pre><h3>Ограничения</h3><ul><li><code>1 ≤ n, m ≤ 10<sup>5</sup></code>.</li><li><code>1 ≤ a<sub>i</sub>, b<sub>j</sub> ≤ 10<sup>9</sup></code>.</li><li>Ограничение по времени: 1 секунда, по памяти: 256 мегабайт.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "stdio", Cases: []sets.TestCase{
+						{Input: "2 2\n2 3\n3 5\n", Expected: new("3\n")},
+						{Input: "3 2\n1 2 3\n3 4\n", Expected: new("4\n")},
+						{Input: "3 2\n4 5 6\n1 2\n", Expected: new("0\n")},
+						{Input: "1 1\n1\n10\n", Expected: new("9\n")},
+					}},
+				},
+				{
+					URL:        "https://codeforces.com/problemset/problem/1355/E",
+					Title:      "Restorer Distance",
+					Difficulty: "hard",
+					Topics:     []string{"Binary Search", "Math", "Sorting"},
+					Note:       "Codeforces, рейтинг 2100. Эта задача сложнее других задач главы. Замените цену переноса на m_cost = min(M, A + R). Для фиксированной высоты H посчитайте нехватку need и избыток extra: переносов mv = min(need, extra), остальное добираем по A или R. Функция f(H) выпукла на [min(h)..max(h)], ищем минимум по f(mid) ≤ f(mid + 1). Время: O(n log U), где U = max(h) − min(h) ≤ 10⁹. Память: O(1).",
+					Statement: `<p>Дано <code>N</code> столбиков из кирпичей высотой <code>h<sub>1</sub>, h<sub>2</sub>, ..., h<sub>N</sub></code>. Нужно сделать высоты всех столбиков одинаковыми с помощью трёх операций:</p><ul><li>добавить один кирпич на вершину любого столбика за цену <code>A</code>;</li><li>убрать один кирпич с вершины любого столбика за цену <code>R</code>;</li><li>перенести один кирпич с одного столбика на другой за цену <code>M</code>.</li></ul><p>Найдите наименьшую суммарную стоимость выравнивания всех столбиков.</p><h3>Входные данные</h3><p>В первой строке даны <code>N, A, R, M</code> (<code>1 ≤ N ≤ 10<sup>5</sup></code>, <code>0 ≤ A, R, M ≤ 10<sup>4</sup></code>). Во второй строке записаны <code>N</code> целых чисел <code>h<sub>i</sub></code> (<code>0 ≤ h<sub>i</sub> ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число - минимальную стоимость.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3 1 100 100
+1 3 8</pre><p><strong>Выходные данные:</strong></p><pre>12</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 100 1 100
+1 3 8</pre><p><strong>Выходные данные:</strong></p><pre>9</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3 100 100 1
+1 3 8</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><h3>Пример 4</h3><p><strong>Входные данные:</strong></p><pre>5 1 2 4
+5 5 3 6 5</pre><p><strong>Выходные данные:</strong></p><pre>4</pre><h3>Пример 5</h3><p><strong>Входные данные:</strong></p><pre>5 1 2 2
+5 5 3 6 5</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Ограничения</h3><ul><li><code>1 ≤ N ≤ 10<sup>5</sup></code>, <code>0 ≤ A, R, M ≤ 10<sup>4</sup></code>, <code>0 ≤ h<sub>i</sub> ≤ 10<sup>9</sup></code>.</li><li>Ограничение по времени: 1 секунда, по памяти: 256 мегабайт.</li></ul>`,
+					Tests: &sets.TaskTests{Mode: "stdio", Cases: []sets.TestCase{
+						{Input: "3 1 100 100\n1 3 8\n", Expected: new("12\n")},
+						{Input: "3 100 1 100\n1 3 8\n", Expected: new("9\n")},
+						{Input: "3 100 100 1\n1 3 8\n", Expected: new("4\n")},
+						{Input: "5 1 2 4\n5 5 3 6 5\n", Expected: new("4\n")},
+						{Input: "5 1 2 2\n5 5 3 6 5\n", Expected: new("3\n")},
+					}},
+				},
+			},
+			Cards: []sets.Card{
+				{
+					ID: "bs5-mean-fail", Type: "short", Prompt: "Дома стоят в координатах a = [0, 0, 0, 12]. Чему равна наименьшая возможная сумма расстояний Σ|x − a_i|?", Answer: "12",
+					Explain: "Медиана равна 0, сумма |0 − 0| + |0 − 0| + |0 − 0| + |0 − 12| = 12. Среднее x = 3 даёт 3 + 3 + 3 + 9 = 18 - хуже.",
+					CommonMistakes: map[string]string{
+						"18": "18 получается в среднем арифметическом x = 3, а сумму модулей минимизирует медиана x = 0.",
+						"0":  "0 - это координата медианы x, а вопрос просит саму сумму расстояний Σ|0 − a_i| = 12.",
+					},
+					WrongHint: "Подставьте медиану x = 0 в сумму |x − 0| + |x − 0| + |x − 0| + |x − 12|.",
+				},
+				{
+					ID: "bs5-slope-why", Type: "choice", Prompt: "При сдвиге точки x вправо на +1 (x → x + 1) как меняется сумма расстояний Σ|x − a_i|, если слева (a_i ≤ x) лежит L точек, а справа (a_i > x) лежит R точек?",
+					Options: []string{
+						"Увеличивается на L + R",
+						"Уменьшается на R − L только если все числа чётные",
+						"Меняется ровно на L − R (отдаляемся от L точек и приближаемся к R точкам)",
+					}, Answer: 2,
+					Explain: "До каждой из L точек слева расстояние растёт на 1, до каждой из R точек справа падает на 1. Поэтому при L < R выгодно двигаться вправо, а минимум достигается там, где L сравнивается с R (в медиане).",
+					OptionExplains: []string{
+						"До точек справа расстояние уменьшается на 1, а не увеличивается.",
+						"Чётность чисел здесь ни при чём - правило верно для любых координат.",
+						"",
+					},
+				},
+				{
+					ID: "bs5-even-median", Type: "choice", Prompt: "Для чётного числа точек a = [1, 2, 9, 10] какие целые значения x минимизируют сумму Σ|x − a_i|?",
+					Options: []string{
+						"Только среднее значение x = 5, так как оно равноудалено от краёв",
+						"Любое целое x из отрезка [2..9], везде сумма одинакова и равна 16",
+						"Только левый средний элемент x = 2, а при x = 3..9 сумма уже растёт",
+					}, Answer: 1,
+					Explain: "На всём отрезке [2..9] слева 2 точки (1 и 2), справа 2 точки (9 и 10), поэтому L − R = 0 и сумма постоянна и равна 16.",
+					OptionExplains: []string{
+						"x = 5 действительно даёт 16, но x = 2, 3, ..., 9 дают ровно те же 16.",
+						"",
+						"x = 2 даёт 16, но x = 3..9 также дают 16 - на плато все точки равноценны.",
+					},
+				},
+				{
+					ID: "bs5-convex-sum", Type: "choice", Prompt: "Почему взвешенная функция f(x) = Σ cost[i] · |x − nums[i]| (при cost[i] > 0) всегда выпукла?",
+					Options: []string{
+						"У каждого слагаемого c_i · |x − a_i| разность не убывает, а сумма выпуклых функций выпукла",
+						"Все веса cost[i] различны и образуют строго возрастающую последовательность значений",
+						"Список nums всегда можно считать упорядоченным, а сумма модулей растёт только вправо",
+					}, Answer: 0,
+					Explain: "У функции c_i · |x − a_i| шаг при сдвиге x → x + 1 равен −c_i слева от a_i и +c_i справа от a_i (не убывает). Сумма неубывающих разностей тоже не убывает.",
+					OptionExplains: []string{
+						"",
+						"Одинаковые стоимости тоже дают выпуклую функцию (например, все cost[i] = 1).",
+						"Выпуклость суммы не зависит от порядка элементов в nums, а слева от минимума сумма убывает.",
+					},
+				},
+				{
+					ID: "bs5-cond-code", Type: "code", Prompt: "Какое условие в целочисленном Binary Search находит минимум выпуклой функции f на [lo..hi] (включая случаи с плоским дном)?", Language: "python", Code: "while lo < hi:\n    mid = (lo + hi) // 2\n    if ___:\n        hi = mid\n    else:\n        lo = mid + 1",
+					Options: []string{
+						"f(mid) >= f(mid + 1)",
+						"f(mid) <= f(mid + 1)",
+						"f(mid) == f(lo)",
+					}, Answer: 1,
+					Explain: "Если f(mid) ≤ f(mid + 1), мы уже не спускаемся (стоим на дне или на подъёме), поэтому минимум не правее mid (hi = mid). Иначе спуск продолжается справа (lo = mid + 1).",
+					OptionExplains: []string{
+						"При f(mid) > f(mid + 1) функция ещё убывает - минимум лежит правее mid, нельзя сдвигать hi влево.",
+						"",
+						"Равенство значений в двух удалённых точках ничего не говорит о направлении спуска в mid.",
+					},
+				},
+				{
+					ID: "bs5-plateau-safe", Type: "choice", Prompt: "Чем целочисленный Binary Search по f(mid) ≤ f(mid + 1) удобнее Ternary Search при поиске минимума выпуклой функции?",
+					Options: []string{
+						"Ternary Search вообще не применим к целочисленным выпуклым функциям даже без плато",
+						"Binary Search вычисляет функцию f за O(1) вызовов независимо от ширины отрезка U",
+						"Он режет отрезок вдвое (≈ 1,7× меньше вызовов f), не зацикливается при hi − lo ≤ 2 и даёт левый край минимума",
+					}, Answer: 2,
+					Explain: "Binary Search делит отрезок в 2 раза вместо 3/2 (≈ 60 вызовов f вместо ≈ 102 при U = 10⁹), обходится без отдельного добора при hi − lo ≤ 2 и сразу останавливается на самом левом минимуме.",
+					OptionExplains: []string{
+						"Ternary Search работает на выпуклых функциях (с аккуратной остановкой при hi − lo ≤ 2), но требует больше вызовов f и добора концов.",
+						"Binary Search делает 2 log₂ U вызовов f (около 60 при U = 10⁹), а не O(1).",
+						"",
+					},
+				},
+				{
+					ID: "bs5-move-cap", Type: "short", Prompt: "В Restorer Distance (CF 1355E) цены равны A = 2 (добавить), R = 3 (убрать), M = 10 (перенести). Какую эффективную цену переноса m_cost нужно использовать в формуле?", Answer: "5",
+					Explain: "Убрать лишний кирпич за 3 и добавить в другой столбик за 2 стоит 2 + 3 = 5, что дешевле прямого переноса M = 10. Берём m_cost = min(M, A + R) = min(10, 5) = 5.",
+					CommonMistakes: map[string]string{
+						"10": "Перенос за 10 невыгоден: пара «убрать + добавить» даёт тот же результат за 2 + 3 = 5.",
+						"2":  "2 - цена только добавления кирпича, но чтобы перенести лишний кирпич, его нужно ещё и убрать (+3).",
+					},
+					WrongHint: "Сравните цену прямого переноса M = 10 и сумму «убрать + добавить» A + R.",
+				},
+				{
+					ID: "bs5-devu-zero", Type: "choice", Prompt: "В Devu and his Brother (CF 439D) при каком условии ответ сразу равен 0 без единой операции?",
+					Options: []string{
+						"min(a) ≥ max(b)",
+						"max(a) ≥ min(b)",
+						"sum(a) ≥ sum(b)",
+					}, Answer: 0,
+					Explain: "Требуемое условие задачи min(a) ≥ max(b) уже выполнено, поэтому менять элементы не нужно.",
+					OptionExplains: []string{
+						"",
+						"Даже если max(a) ≥ min(b), минимальный элемент a всё ещё может быть меньше максимального элемента b.",
+						"Равенство или перевес сумм не гарантирует, что каждый элемент a не меньше каждого элемента b.",
+					},
+				},
+			},
+			Links: []sets.Link{
+				{Title: "Ternary Search (троичный поиск)", URL: "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A2%D1%80%D0%BE%D0%B8%D1%87%D0%BD%D1%8B%D0%B9_%D0%BF%D0%BE%D0%B8%D1%81%D0%BA", Source: "Викиконспекты ИТМО"},
+				{Title: "Ternary Search и поиск на целых аргументах", URL: "https://cp-algorithms.com/num_methods/ternary_search.html", Source: "cp-algorithms (англ.)"},
+				{Title: "Троичный поиск: обзор и область применения", URL: "https://ru.wikipedia.org/wiki/%D0%A2%D1%80%D0%BE%D0%B8%D1%87%D0%BD%D1%8B%D0%B9_%D0%BF%D0%BE%D0%B8%D1%81%D0%BA", Source: "Википедия"},
+				{Title: "Median: свойство минимума суммы модулей (L1)", URL: "https://en.wikipedia.org/wiki/Median#Optimality_property", Source: "Википедия (англ.)"},
+			},
+			Figures: []sets.Figure{
+				{
+					ID:    "bs5-median",
+					Title: "L1-расстояние f(x) = Σ|x − a_i| на [1, 2, 9, 10] и плато медиан",
+					Frames: []sets.FigureFrame{
+						{Caption: "a = [1, 2, 9, 10]. Посчитаем f(x) = Σ|x − a_i| для целых x от 1 до 10: при сдвиге x → x + 1 сумма меняется на (число ≤ x) − (число > x).", Rows: []sets.FigureRow{
+							{Label: "x", Cells: []any{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}},
+							{Label: "f(x)", Cells: []any{18, 16, 16, 16, 16, 16, 16, 16, 16, 18}},
+						}},
+						{Caption: "На отрезке [2..9] слева и справа по 2 точки (2 − 2 = 0), поэтому f(x) образует плоское плато минимума 16. Любая медиана на [2..9] оптимальна!", Rows: []sets.FigureRow{
+							{Label: "x", Cells: []any{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, Window: &[2]int{1, 8}},
+							{Label: "f(x)", Cells: []any{18, 16, 16, 16, 16, 16, 16, 16, 16, 18}, Marked: []int{1, 2, 3, 4, 5, 6, 7, 8}},
+						}},
+					},
+				},
+				{
+					ID:    "bs5-convex",
+					Title: "Binary Search по условию f(mid) ≤ f(mid + 1) на выпуклой функции",
+					Frames: []sets.FigureFrame{
+						{Caption: "Пример 1 (nums = [1, 3, 5, 2], cost = [2, 3, 1, 14]): f(x) = [24, 8, 20, 38, 56] выпукла. Границы lo = 1, hi = 5.", Rows: []sets.FigureRow{
+							{Label: "x", Cells: []any{1, 2, 3, 4, 5}, Window: &[2]int{0, 4}},
+							{Label: "f(x)", Cells: []any{24, 8, 20, 38, 56}, Pointers: &sets.Pointers{{Name: "lo", Cell: 0}, {Name: "hi", Cell: 4}}},
+						}},
+						{Caption: "mid = 3: сравниваем f(3) = 20 и f(4) = 38. Так как 20 ≤ 38, мы уже на подъёме → hi = 3.", Rows: []sets.FigureRow{
+							{Label: "x", Cells: []any{1, 2, 3, 4, 5}, Window: &[2]int{0, 2}},
+							{Label: "f(x)", Cells: []any{24, 8, 20, 38, 56}, Marked: []int{2, 3}, Pointers: &sets.Pointers{{Name: "mid", Cell: 2}}},
+						}},
+						{Caption: "mid = 2: f(2) = 8 ≤ f(3) = 20 → hi = 2. Следующий шаг mid = 1: f(1) = 24 > f(2) = 8 → lo = 2. Стоп: x = 2, ответ 8!", Rows: []sets.FigureRow{
+							{Label: "x", Cells: []any{1, 2, 3, 4, 5}, Window: &[2]int{1, 1}},
+							{Label: "f(x)", Cells: []any{24, 8, 20, 38, 56}, Marked: []int{1}, Pointers: &sets.Pointers{{Name: "lo", Cell: 1}, {Name: "hi", Cell: 1}}},
 						}},
 					},
 				},

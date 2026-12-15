@@ -1,0 +1,38 @@
+<h3>Почему обычный перебор всех значений x не успевает</h3>
+<p>Пусть все элементы списка <code>nums</code> приводим к одному целому значению \(x\). Суммарная стоимость равна:</p>
+<p>\[f(x) = \sum_{i=0}^{n-1} \text{cost}[i] \cdot |x - \text{nums}[i]|.\]</p>
+<p>Очевидно, оптимальное \(x\) лежит на отрезке \([\min(\text{nums}), \max(\text{nums})]\): если уйти левее минимума или правее максимума, каждое слагаемое \(|x - \text{nums}[i]|\) только вырастет. Но диапазон \(U = \max - \min\) достигает \(10^6\), а \(n \le 10^5\), поэтому перебор всех \(x\) потребует до \(10^{11}\) шагов.</p>
+<h3>Почему f(x) выпукла и как найти минимум через Binary Search</h3>
+<p>Заменим каждый элемент <code>nums[i]</code> с весом <code>cost[i]</code> мысленно на <code>cost[i]</code> копий числа <code>nums[i]</code>. Посмотрим, как меняется одно слагаемое \(c_i \cdot |x - a_i|\) при сдвиге \(x \to x + 1\):</p>
+<ul>
+<li>пока \(x &lt; a_i\), мы приближаемся к \(a_i\), поэтому изменение равно \(-c_i\);</li>
+<li>как только \(x \ge a_i\), мы удаляемся от \(a_i\), поэтому изменение равно \(+c_i\).</li>
+</ul>
+<p>Разность каждого слагаемого при сдвиге \(x \to x + 1\) никогда не убывает (она скачком растёт от \(-c_i\) к \(+c_i\)). Значит, и разность всей суммы \(\Delta(x) = f(x + 1) - f(x)\) является <strong>неубывающей</strong> функцией \(x\): сначала \(\Delta(x) &lt; 0\) (функция \(f\) спускается), затем \(\Delta(x) \ge 0\) (достигнут минимум или начался подъём). Это и означает, что \(f(x)\) выпукла.</p>
+<p>Раз условие <code>f(mid) &lt;= f(mid + 1)</code> (то есть \(\Delta(\text{mid}) \ge 0\)) монотонно переходит из «нет» в «да», обычный целочисленный Binary Search на отрезке <code>[min(nums), max(nums)]</code> находит наименьшее оптимальное \(x\) за \(\lceil \log_2(10^6) \rceil \le 20\) итераций (до \(40\) вызовов <code>eval_cost</code>)! Знак <code>&lt;=</code> также безопасно обрабатывает плоское дно, когда несколько соседних \(x\) дают равный минимум. (Другой способ решения - упорядочить пары \((a_i, c_i)\) и найти взвешенную медиану за O(n log n).)</p>
+<h3>Проверка на примере 1</h3>
+<p>Для <code>nums = [1, 3, 5, 2]</code>, <code>cost = [2, 3, 1, 14]</code> на отрезке \([1..5]\) имеем \(f = [24, 8, 20, 38, 56]\):</p>
+<ul>
+<li><code>lo = 1, hi = 5, mid = 3</code>: \(f(3) = 20 \le f(4) = 38 \Rightarrow\) <code>hi = 3</code>;</li>
+<li><code>lo = 1, hi = 3, mid = 2</code>: \(f(2) = 8 \le f(3) = 20 \Rightarrow\) <code>hi = 2</code>;</li>
+<li><code>lo = 1, hi = 2, mid = 1</code>: \(f(1) = 24 &gt; f(2) = 8 \Rightarrow\) <code>lo = 2</code>.</li>
+</ul>
+<p>Цикл останавливается на <code>lo = 2</code> с ответом \(f(2) = 8\).</p>
+<figure data-figure="ed-mincost-eq"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def minCost(self, nums: list[int], cost: list[int]) -&gt; int:
+        pairs = list(zip(nums, cost))
+
+        def eval_cost(target: int) -&gt; int:
+            return sum(abs(x - target) * c for x, c in pairs)
+
+        lo = min(nums)
+        hi = max(nums)
+        while lo &lt; hi:
+            mid = (lo + hi) // 2
+            if eval_cost(mid) &lt;= eval_cost(mid + 1):
+                hi = mid
+            else:
+                lo = mid + 1
+        return eval_cost(lo)</code></pre>
+<p><strong>Время:</strong> O(n log U), где \(U = \max(\text{nums}) - \min(\text{nums}) \le 10^6\) (не больше \(20\) итераций поиска по \(n\) элементам). <strong>Дополнительная память:</strong> O(n) для списка пар (или O(1), если индексировать напрямую по <code>range(len(nums))</code>).</p>

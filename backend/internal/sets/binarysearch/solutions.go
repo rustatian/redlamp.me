@@ -275,6 +275,87 @@ var References = map[string]sets.Reference{
 		}
 		return sets.Py(-1)
 	}},
+	// O(n log n): sort and sum distances to the median (equivalently pair outer elements nums[n - 1 - i] - nums[i]).
+	"minimum-moves-to-equal-array-elements-ii": {Arity: 1, Call: func(args []any) any {
+		nums := sets.Ints(args[0], 1, 100_000, -1_000_000_000, 1_000_000_000)
+		slices.Sort(nums)
+		ans := 0
+		for l, r := 0, len(nums)-1; l < r; l, r = l+1, r-1 {
+			ans += nums[r] - nums[l]
+		}
+		return sets.Py(ans)
+	}},
+	// O(n log U): sum of weighted |x - nums[i]| is convex; Binary Search on f(mid) <= f(mid + 1) handles flat plateaus.
+	"minimum-cost-to-make-array-equal": {Arity: 2, Call: func(args []any) any {
+		nums := sets.Ints(args[0], 1, 100_000, 1, 1_000_000)
+		cost := sets.Ints(args[1], len(nums), len(nums), 1, 1_000_000)
+		eval := func(target int) int64 {
+			var total int64
+			for i, v := range nums {
+				total += int64(max(v-target, target-v)) * int64(cost[i])
+			}
+			return total
+		}
+		ans := convexMin(slices.Min(nums), slices.Max(nums), eval)
+		// sets.Py encodes integers as float64, which stays exact up to 2^53 - 1.
+		sets.Need(ans <= (1<<53)-1)
+		return sets.Py(int(ans))
+	}},
+	// O((n + m) log U): f(x) = sum max(0, x - a_i) + sum max(0, b_j - x) is convex; Binary Search on f(mid) <= f(mid + 1).
+	"cf-439-d": {Stdio: func(stdin string) string {
+		r := sets.NewReader(stdin)
+		n, m := r.Int(1, 100_000), r.Int(1, 100_000)
+		a := sets.From(n, func(int) int { return r.Int(1, 1_000_000_000) })
+		b := sets.From(m, func(int) int { return r.Int(1, 1_000_000_000) })
+		r.End()
+		minA, maxB := slices.Min(a), slices.Max(b)
+		if minA >= maxB {
+			return "0\n"
+		}
+		eval := func(target int) int64 {
+			var total int64
+			for _, x := range a {
+				if x < target {
+					total += int64(target - x)
+				}
+			}
+			for _, y := range b {
+				if y > target {
+					total += int64(y - target)
+				}
+			}
+			return total
+		}
+		return strconv.FormatInt(convexMin(minA, maxB, eval), 10) + "\n"
+	}},
+	// O(n log U): effective move cost is min(M, A + R); total cost f(H) is convex in H.
+	"cf-1355-e": {Stdio: func(stdin string) string {
+		r := sets.NewReader(stdin)
+		n := r.Int(1, 100_000)
+		addC := int64(r.Int(0, 10_000))
+		remC := int64(r.Int(0, 10_000))
+		movC := min(int64(r.Int(0, 10_000)), addC+remC)
+		h := sets.From(n, func(int) int { return r.Int(0, 1_000_000_000) })
+		r.End()
+		eval := func(target int) int64 {
+			var need, extra int64
+			for _, x := range h {
+				if x < target {
+					need += int64(target - x)
+				} else {
+					extra += int64(x - target)
+				}
+			}
+			mv := min(need, extra)
+			return mv*movC + (need-mv)*addC + (extra-mv)*remC
+		}
+		return strconv.FormatInt(convexMin(slices.Min(h), slices.Max(h), eval), 10) + "\n"
+	}},
+}
+
+// convexMin finds the minimum value of a discrete convex function eval on [lo, hi].
+func convexMin(lo, hi int, eval func(int) int64) int64 {
+	return eval(lo + sort.Search(hi-lo, func(d int) bool { return eval(lo+d) <= eval(lo+d+1) }))
 }
 
 // rotation checks that nums is an increasing Array of different numbers after a rotation, and returns the index of its minimum: the first index with nums[i] <= nums[n - 1].
