@@ -597,4 +597,124 @@ var References = map[string]sets.Reference{
 		}
 		return sets.Py(max(d[0], d[1], (d[0]+1)/2+(d[1]+1)/2+1))
 	}},
+	// O(m * n): count visits along the unique tree path of each trip, then run 2-state tree DP (full vs halved non-adjacent vertices).
+	"minimize-the-total-price-of-the-trips": {Arity: 4, Call: func(args []any) any {
+		n := sets.Int(args[0], 1, 50)
+		adj := adjacency(n, edgePairs(args[1], n-1, 0, n-1), 0)
+		order, parent := bfsOrder(adj, 0)
+		price := sets.Ints(args[2], n, n, 2, 1000)
+		for _, p := range price {
+			sets.Need(p%2 == 0)
+		}
+		rawTrips, ok := args[3].([]any)
+		sets.Need(ok && len(rawTrips) >= 1 && len(rawTrips) <= 100)
+		cnt := make([]int, n)
+		for _, item := range rawTrips {
+			pair, ok := item.([]any)
+			sets.Need(ok && len(pair) == 2)
+			a, b := sets.Int(pair[0], 0, n-1), sets.Int(pair[1], 0, n-1)
+			_, tripParent := bfsOrder(adj, a)
+			for v := b; v != -1; v = tripParent[v] {
+				cnt[v]++
+			}
+		}
+		full := make([]int, n)
+		half := make([]int, n)
+		for i := n - 1; i >= 0; i-- {
+			v := order[i]
+			full[v] += cnt[v] * price[v]
+			half[v] += cnt[v] * (price[v] / 2)
+			if p := parent[v]; p != -1 {
+				full[p] += min(full[v], half[v])
+				half[p] += full[v]
+			}
+		}
+		return sets.Py(min(full[0], half[0]))
+	}},
+	// O(n * k): dp[v][d] counts vertices at depth d in subtree v. Pair each child branch against already-merged branches of p before merging.
+	"cf-161-d": {Stdio: func(stdin string) string {
+		r := sets.NewReader(stdin)
+		n, k := r.Int(1, 50_000), r.Int(1, 500)
+		adj := readTree(r, n)
+		r.End()
+		order, parent := bfsOrder(adj, 0)
+		dp := make([][]int, n)
+		for i := range n {
+			dp[i] = make([]int, k+1)
+			dp[i][0] = 1
+		}
+		var ans int64
+		for i := n - 1; i >= 0; i-- {
+			v := order[i]
+			p := parent[v]
+			if p == -1 {
+				continue
+			}
+			for d := range k {
+				ans += int64(dp[p][d]) * int64(dp[v][k-1-d])
+			}
+			for d := range k {
+				dp[p][d+1] += dp[v][d]
+			}
+		}
+		return strconv.FormatInt(ans, 10) + "\n"
+	}},
+	// O(n^2): Tree Knapsack with two states (dp0: coupon v unused, dp1: coupon v used), capping costs at b + 1 and bounding merges by subtree size.
+	"cf-815-c": {Stdio: func(stdin string) string {
+		r := sets.NewReader(stdin)
+		n, b := r.Int(1, 5000), r.Int(1, 1_000_000_000)
+		c := make([]int, n)
+		d := make([]int, n)
+		parent := make([]int, n)
+		parent[0] = -1
+		for i := range n {
+			c[i] = r.Int(2, 1_000_000_000)
+			d[i] = r.Int(1, c[i]-1)
+			if i > 0 {
+				parent[i] = r.Int(1, i) - 1
+			}
+		}
+		r.End()
+		inf := b + 1
+		dp0 := make([][]int, n)
+		dp1 := make([][]int, n)
+		for i := range n {
+			dp0[i] = []int{0, min(c[i], inf)}
+			dp1[i] = []int{inf, min(c[i]-d[i], inf)}
+		}
+		for v := n - 1; v >= 1; v-- {
+			p := parent[v]
+			szP, szV := len(dp0[p])-1, len(dp0[v])-1
+			n0 := slices.Repeat([]int{inf}, szP+szV+1)
+			n1 := slices.Repeat([]int{inf}, szP+szV+1)
+			for a := range szP + 1 {
+				p0, p1 := dp0[p][a], dp1[p][a]
+				if p0 <= b {
+					for k := range szV + 1 {
+						if dp0[v][k] <= b {
+							n0[a+k] = min(n0[a+k], p0+dp0[v][k])
+						}
+					}
+				}
+				if p1 <= b {
+					for k := range szV + 1 {
+						best := min(dp0[v][k], dp1[v][k])
+						if best <= b {
+							n1[a+k] = min(n1[a+k], p1+best)
+						}
+					}
+				}
+			}
+			dp0[p], dp1[p] = n0, n1
+			dp0[v], dp1[v] = nil, nil
+		}
+		ans := 0
+		for k := n; k >= 0; k-- {
+			if min(dp0[0][k], dp1[0][k]) <= b {
+				ans = k
+				break
+			}
+		}
+		return strconv.Itoa(ans) + "\n"
+	}},
 }

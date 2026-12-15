@@ -694,4 +694,82 @@ var Generators = map[string]sets.Generator{
 		))
 
 	},
+	"minimize-the-total-price-of-the-trips": func(random func() float64) []string {
+		makeCase := func(parent []int, m int) []any {
+			n := len(parent)
+			edges := tree(random, parent, 0, false)
+			price := sets.From(n, func(int) int { return 2 * sets.Between(random, 1, 500) })
+			trips := sets.From(m, func(int) []int { return []int{sets.Between(random, 0, n-1), sets.Between(random, 0, n-1)} })
+			return []any{n, edges, price, trips}
+		}
+		return sets.Calls([][]any{
+			{1, [][]int{}, []int{2}, [][]int{{0, 0}}},
+			{2, [][]int{{0, 1}}, []int{2, 2}, [][]int{{0, 0}}},
+			{4, [][]int{{0, 1}, {1, 2}, {1, 3}}, []int{2, 2, 10, 6}, [][]int{{0, 3}, {2, 1}, {2, 3}}},
+			makeCase(pathShape(6), 10),
+			makeCase(starShape(8), 15),
+			makeCase(randomShape(random, 12), 20),
+			makeCase(randomShape(random, 20), 40),
+			makeCase(pathShape(35), 60),
+			makeCase(starShape(50), 100),
+			makeCase(randomShape(random, 50), 100),
+			makeCase(chainWithLeaves(50), 100),
+		})
+	},
+	"cf-161-d": func(random func() float64) []string {
+		makeCase := func(parent []int, k int) string {
+			n := len(parent)
+			edges := tree(random, parent, 1, false)
+			var out strings.Builder
+			out.WriteString(strconv.Itoa(n) + " " + strconv.Itoa(k) + "\n")
+			for _, e := range edges {
+				out.WriteString(strconv.Itoa(e[0]) + " " + strconv.Itoa(e[1]) + "\n")
+			}
+			return out.String()
+		}
+		return []string{
+			"1 1\n",
+			"2 1\n1 2\n",
+			"2 2\n1 2\n",
+			"5 2\n1 2\n2 3\n3 4\n2 5\n",
+			"5 3\n1 2\n2 3\n3 4\n4 5\n",
+			makeCase(starShape(10), 2),
+			makeCase(pathShape(20), 5),
+			makeCase(randomShape(random, 50), 6),
+			makeCase(randomShape(random, 250), 15),
+			makeCase(chainWithLeaves(500), 25),
+			makeCase(randomShape(random, 1500), 60),
+			makeCase(pathShape(2000), 150),
+		}
+	},
+	"cf-815-c": func(random func() float64) []string {
+		makeCase := func(parent []int, b, maxC int) string {
+			n := len(parent)
+			var out strings.Builder
+			out.WriteString(strconv.Itoa(n) + " " + strconv.Itoa(b) + "\n")
+			for i := range n {
+				ci := sets.Between(random, 2, maxC)
+				di := sets.Between(random, 1, ci-1)
+				if i == 0 {
+					out.WriteString(strconv.Itoa(ci) + " " + strconv.Itoa(di) + "\n")
+				} else {
+					out.WriteString(strconv.Itoa(ci) + " " + strconv.Itoa(di) + " " + strconv.Itoa(parent[i]+1) + "\n")
+				}
+			}
+			return out.String()
+		}
+		return []string{
+			"1 1\n2 1\n",
+			"1 1\n5 2\n",
+			"6 16\n10 9\n10 5 1\n12 2 1\n20 18 3\n10 2 3\n2 1 5\n",
+			"5 10\n3 1\n3 1 1\n3 1 2\n3 1 3\n3 1 4\n",
+			makeCase(starShape(6), 25, 20),
+			makeCase(pathShape(8), 30, 15),
+			makeCase(randomShape(random, 15), 100, 30),
+			makeCase(randomShape(random, 40), 500, 50),
+			makeCase(starShape(80), 2000, 100),
+			makeCase(chainWithLeaves(150), 5000, 200),
+			makeCase(randomShape(random, 350), 1_000_000_000, 10_000_000),
+		}
+	},
 }
