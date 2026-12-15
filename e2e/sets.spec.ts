@@ -61,6 +61,8 @@ const chapters = [
 	{ name: 'modular arithmetic 2', slug: 'modular-arithmetic', number: 2, count: 5 },
 	{ name: 'modular arithmetic 3', slug: 'modular-arithmetic', number: 3, count: 4 },
 	{ name: 'modular arithmetic 4', slug: 'modular-arithmetic', number: 4, count: 5 },
+	{ name: 'greedy 1', slug: 'greedy', number: 1, count: 4 },
+	{ name: 'greedy 2', slug: 'greedy', number: 2, count: 4 },
 	{ name: 'trees 1', slug: 'trees', number: 1, count: 5 },
 	{ name: 'trees 2', slug: 'trees', number: 2, count: 5 },
 	{ name: 'trees 3', slug: 'trees', number: 3, count: 5 },
@@ -110,7 +112,7 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 	await signIn(page);
 	await page.getByRole('link', { name: 'Лекции', exact: true }).click();
 	const nodes = lectures(page);
-	await expect(nodes.locator('.path-number')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+	await expect(nodes.locator('.path-number')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
 	await expect(nodes.nth(2).getByRole('heading', { level: 3 })).toHaveText('Bitmasks');
 	await expect(nodes.getByRole('heading', { level: 3 })).toHaveText(content.map(set => set.title));
 	// The card of each lecture starts with its group.
@@ -126,7 +128,7 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 		expect(header.fontWeight).toBe(headers[0].fontWeight);
 	}
 	// The first lecture of each group has the group heading.
-	await expect(page.locator('main h2')).toHaveText(['Основа', 'Комбинаторика', 'Указатели, префиксы и поиск', 'Окна и очереди', 'Остатки', 'Tree и Dynamic Programming']);
+	await expect(page.locator('main h2')).toHaveText(['Основа', 'Комбинаторика', 'Указатели, префиксы и поиск', 'Окна и очереди', 'Остатки', 'Жадные алгоритмы', 'Tree и Dynamic Programming']);
 	for (const [i, set] of content.entries()) await expect(nodes.nth(i).getByRole('link', { name: set.title, exact: true })).toHaveAttribute('href', `/leetcode/sets/${set.slug}`);
 	// A connector goes from each lecture to the next lecture. A screen reader skips it.
 	const lines = page.locator('.path-line');
@@ -145,8 +147,8 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 
 // The place of each number circle as [row, column]. A wide window has 3 lectures in a row, and the next row goes back. A narrow window has one column.
 const layouts = [
-	{ name: 'a desktop window', width: 1440, places: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2]] },
-	{ name: 'a narrow window', width: 900, places: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0]] },
+	{ name: 'a desktop window', width: 1440, places: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2], [3, 1]] },
+	{ name: 'a narrow window', width: 900, places: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0]] },
 ];
 for (const row of layouts) {
 	test(`lays the path out as a snake in ${row.name}`, async ({ page }) => {
@@ -168,7 +170,7 @@ for (const row of layouts) {
 // solvedSets accepts all problems of these sets. A quiz is [deck, passed]. progress is [number, problems, quizzes] of some lectures.
 const later = 'Впереди';
 const paths = [
-	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [3, 'Задач принято 0 из 10', 'Квизов пройдено 0 из 3'], [10, 'Задач принято 0 из 20', 'Квизов пройдено 0 из 4']] },
+	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [3, 'Задач принято 0 из 10', 'Квизов пройдено 0 из 3'], [10, 'Задач принято 0 из 8', 'Квизов пройдено 0 из 2'], [11, 'Задач принято 0 из 20', 'Квизов пройдено 0 из 4']] },
 	{ name: 'passed root quizzes finish the root lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
 	{ name: 'parent sees the path of the student', role: 'parent', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
 	{ name: 'failed quiz does not finish a lecture', role: 'student', solved: [], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', false]], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 1 из 2']] },
@@ -344,6 +346,7 @@ test('fits the lesson to the width of the page', async ({ page }) => {
 
 const lessonLayouts = [
 	{ name: 'Bitmasks on a dark phone', slug: 'bitmasks', chapter: 1, figure: 'bm-flags', width: 390, theme: 'dark' },
+	{ name: 'Greedy on a dark phone', slug: 'greedy', chapter: 2, figure: 'gr2-intervals', width: 390, theme: 'dark' },
 	{ name: 'Two Pointers on a dark phone', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 390, theme: 'dark' },
 	{ name: 'Heap on a light phone', slug: 'heaps-and-queues', chapter: 2, figure: 'hq2-stones', width: 390, theme: 'light' },
 	{ name: 'Two Pointers on a light desktop', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 1000, theme: 'light' },
