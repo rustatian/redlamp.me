@@ -4,7 +4,7 @@
 <p>Значит, список <code>nums2</code> целиком нам не нужен - достаточно хранить одно число <code>sum2 = sum(nums2)</code> и уметь быстро инвертировать биты на отрезке <code>[l..r]</code> и знать общее число единиц <code>ones[1]</code>.</p>
 <h3>Итеративное Lazy Segment Tree с битом инверсии</h3>
 <p>В каждом узле <code>node</code> храним число единиц <code>ones[node]</code>, число настоящих листьев под ним <code>seg_len[node]</code> и отложенный бит инверсии <code>flip[node]</code> (0 или 1). Когда на узел приходит инверсия, нули и единицы меняются местами: <code>ones[node] = seg_len[node] - ones[node]</code>, а для внутреннего узла (<code>node &lt; size</code>) переключаем метку <code>flip[node] ^= 1</code> (две инверсии отменяют друг друга).</p>
-<p>На запросе типа 1 вызываем <code>push(l0)</code> и <code>push(r0 - 1)</code>, применяем <code>apply</code> ко всем покрывающим узлам на <code>[l0, r0)</code> и обновляем предков через <code>pull(l0)</code> и <code>pull(r0 - 1)</code>. Тогда на типе 2 просто делаем <code>sum2 += ones[1] * p</code> за O(1).</p>
+<p>На запросе типа 1 вызываем <code>push(l0)</code> и <code>push(r0 - 1)</code>, применяем <code>apply</code> ко всем покрывающим узлам на <code>[l0, r0)</code> и обновляем предков через <code>pull(l0)</code> и <code>pull(r0 - 1)</code>. Проверим на <code>nums1 = [1, 0, 1, 0]</code> (<code>size = 4</code>): запрос <code>[1, 0, 1]</code> целиком накрывает узел \(2\) (<code>ones[2] = 2 - 1 = 1</code>, <code>flip[2] = 1</code>, в корне <code>ones[1] = 2</code>), а следующий запрос <code>[1, 1, 2]</code> вызывает <code>push(5)</code> (спускает <code>flip[2]</code> в листья \(4, 5\)) и обнуляет листья \(5, 6\), доводя <code>ones[1]</code> до \(0\). Тогда на типе 2 просто делаем <code>sum2 += ones[1] * p</code> за O(1).</p>
 <figure data-figure="ed-flip-lazy"></figure>
 <pre class="no-run"><code class="language-python">class Solution:
     def handleQuery(self, nums1: list[int], nums2: list[int], queries: list[list[int]]) -&gt; list[int]:
@@ -68,4 +68,4 @@
             else:
                 ans.append(sum2)
         return ans</code></pre>
-<p><strong>Время:</strong> O(n + q \(\log n\)) - тип 1 работает за O(\(\log n\)), типы 2 и 3 за O(1). <strong>Дополнительная память:</strong> O(n) для списков <code>ones</code>, <code>seg_len</code> и <code>flip</code>.</p>
+<p><strong>Время:</strong> O(n + q log n) - тип 1 работает за O(log n), типы 2 и 3 за O(1). <strong>Дополнительная память:</strong> O(n) для списков <code>ones</code>, <code>seg_len</code> и <code>flip</code>.</p>

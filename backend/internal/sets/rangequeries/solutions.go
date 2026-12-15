@@ -15,6 +15,7 @@ var (
 	lowerLetters = regexp.MustCompile(`^[a-z]+$`)
 	singleLower  = regexp.MustCompile(`^[a-z]$`)
 	bracketText  = regexp.MustCompile(`^[()]+$`)
+	signedInt    = regexp.MustCompile(`^(?:0|-?[1-9][0-9]*)$`)
 )
 
 // References are the reference solutions for the "Square Root Decomposition и Segment Tree" learning set.
@@ -58,22 +59,6 @@ var References = map[string]sets.Reference{
 		n := len(nums)
 		rawQueries, ok := args[1].([]any)
 		sets.Need(ok && len(rawQueries) >= 1 && len(rawQueries) <= 100_000)
-		queries := make([][3]int, len(rawQueries))
-		for i, item := range rawQueries {
-			q, ok := item.([]any)
-			sets.Need(ok && len(q) == 3)
-			tp := sets.Int(q[0], 1, 2)
-			switch tp {
-			case 1:
-				l := sets.Int(q[1], 0, n-1)
-				r := sets.Int(q[2], l, n-1)
-				queries[i] = [3]int{1, l, r}
-			case 2:
-				idx := sets.Int(q[1], 0, n-1)
-				val := sets.Int(q[2], 1, 100_000)
-				queries[i] = [3]int{2, idx, val}
-			}
-		}
 		bit := make([]int, n+1)
 		add := func(i, delta int) {
 			for idx := i + 1; idx <= n; idx += idx & -idx {
@@ -104,21 +89,26 @@ var References = map[string]sets.Reference{
 		for i := 1; i < n-1; i++ {
 			refresh(i)
 		}
-		out := make([]int, 0)
-		for _, q := range queries {
-			if q[0] == 1 {
-				if q[2]-q[1] < 2 {
+		var out []int
+		for _, item := range rawQueries {
+			q, ok := item.([]any)
+			sets.Need(ok && len(q) == 3)
+			switch sets.Int(q[0], 1, 2) {
+			case 1:
+				l := sets.Int(q[1], 0, n-1)
+				r := sets.Int(q[2], l, n-1)
+				if r-l < 2 {
 					out = append(out, 0)
 				} else {
-					out = append(out, prefix(q[2]-1)-prefix(q[1]))
+					out = append(out, prefix(r-1)-prefix(l))
 				}
-				continue
+			case 2:
+				idx := sets.Int(q[1], 0, n-1)
+				nums[idx] = sets.Int(q[2], 1, 100_000)
+				refresh(idx - 1)
+				refresh(idx)
+				refresh(idx + 1)
 			}
-			idx := q[1]
-			nums[idx] = q[2]
-			refresh(idx - 1)
-			refresh(idx)
-			refresh(idx + 1)
 		}
 		return sets.Py(out)
 	}},
@@ -340,26 +330,6 @@ var References = map[string]sets.Reference{
 		nums2 := sets.Ints(args[1], n, n, 0, 1_000_000_000)
 		rawQueries, ok := args[2].([]any)
 		sets.Need(ok && len(rawQueries) >= 1 && len(rawQueries) <= 100_000)
-		queries := make([][3]int, len(rawQueries))
-		for i, item := range rawQueries {
-			q, ok := item.([]any)
-			sets.Need(ok && len(q) == 3)
-			tp := sets.Int(q[0], 1, 3)
-			switch tp {
-			case 1:
-				l := sets.Int(q[1], 0, n-1)
-				r := sets.Int(q[2], l, n-1)
-				queries[i] = [3]int{1, l, r}
-			case 2:
-				p := sets.Int(q[1], 0, 1_000_000)
-				sets.Int(q[2], 0, 0)
-				queries[i] = [3]int{2, p, 0}
-			case 3:
-				sets.Int(q[1], 0, 0)
-				sets.Int(q[2], 0, 0)
-				queries[i] = [3]int{3, 0, 0}
-			}
-		}
 		sum2 := 0
 		for _, v := range nums2 {
 			sum2 += v
@@ -406,11 +376,15 @@ var References = map[string]sets.Reference{
 				}
 			}
 		}
-		out := make([]int, 0)
-		for _, q := range queries {
-			switch q[0] {
+		var out []int
+		for _, item := range rawQueries {
+			q, ok := item.([]any)
+			sets.Need(ok && len(q) == 3)
+			switch sets.Int(q[0], 1, 3) {
 			case 1:
-				l0, r0 := q[1]+size, q[2]+1+size
+				l := sets.Int(q[1], 0, n-1)
+				r := sets.Int(q[2], l, n-1)
+				l0, r0 := l+size, r+1+size
 				push(l0)
 				push(r0 - 1)
 				for lc, rc := l0, r0; lc < rc; lc, rc = lc>>1, rc>>1 {
@@ -426,8 +400,12 @@ var References = map[string]sets.Reference{
 				pull(l0)
 				pull(r0 - 1)
 			case 2:
-				sum2 += ones[1] * q[1]
+				p := sets.Int(q[1], 0, 1_000_000)
+				sets.Int(q[2], 0, 0)
+				sum2 += ones[1] * p
 			case 3:
+				sets.Int(q[1], 0, 0)
+				sets.Int(q[2], 0, 0)
 				out = append(out, sum2)
 			}
 		}
@@ -471,19 +449,16 @@ var References = map[string]sets.Reference{
 		}
 		sets.Need(alive == 1)
 		r.End()
-		parts := make([]string, n)
-		for i := 1; i <= n; i++ {
-			parts[i-1] = strconv.Itoa(ans[i])
-		}
-		return strings.Join(parts, " ") + "\n"
+		return sets.Join(ans[1:]) + "\n"
 	}},
 	"cf-52-c": {Stdio: func(stdin string) string {
-		rawLines := strings.Split(strings.TrimRight(stdin, "\r\n"), "\n")
+		rawLines := strings.Split(strings.TrimSpace(stdin), "\n")
 		sets.Need(len(rawLines) >= 3)
 		parseInts := func(line string) []int {
 			fields := strings.Fields(line)
 			res := make([]int, len(fields))
 			for i, f := range fields {
+				sets.Need(signedInt.MatchString(f))
 				v, err := strconv.Atoi(f)
 				sets.Need(err == nil)
 				res[i] = v
@@ -509,11 +484,8 @@ var References = map[string]sets.Reference{
 			height++
 		}
 		const inf = int64(1) << 60
-		mn := make([]int64, 2*size)
+		mn := slices.Repeat([]int64{inf}, 2*size)
 		add := make([]int64, 2*size)
-		for i := range mn {
-			mn[i] = inf
-		}
 		for i, x := range arr {
 			mn[size+i] = int64(x)
 		}

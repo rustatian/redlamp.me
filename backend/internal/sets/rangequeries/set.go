@@ -27,7 +27,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "Square Root Decomposition: блоки длины √n",
 			Summary:       "Разобьём список на блоки длины √n, чтобы обрабатывать и точечные изменения, и запросы на отрезках (сумму, максимум, 26-битную маску и отложенную добавку на блок) за O(√n).",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "prefix-sums", Chapter: 1}, {Set: "prefix-sums", Chapter: 3}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "bitmasks", Chapter: 1}, {Set: "bitmasks", Chapter: 2}, {Set: "prefix-sums", Chapter: 1}, {Set: "prefix-sums", Chapter: 3}},
 			Lesson:        lesson1,
 			Tasks: []sets.Task{
 				{
@@ -71,7 +71,7 @@ var Set = sets.LearningSet{
 					Title:      "Count of Smaller Numbers After Self",
 					Difficulty: "hard",
 					Topics:     []string{"Array", "Divide and Conquer", "Segment Tree"},
-					Note:       "Сдвиньте значения из [−10⁴..10⁴] на +10000 в диапазон 0..20000 (V = 20001) и разбейте список частот cnt на блоки длины B = 142. Идите справа налево: сумма частот на [0..v − 1] считается за O(√V), а увеличение cnt[v] и его блока работает за O(1). Время: O(n √V). Память: O(V + n).",
+					Note:       "Сдвиньте значения из [−10⁴..10⁴] на +10000 в диапазон 0..20000 (V = 20001) и разбейте список частот cnt на блоки длины B = 142. Идите справа налево: сумма частот на [0..v − 1] считается за O(√V), а увеличение cnt[v] и его блока работает за O(1). Время: O(n √V). Память: O(V).",
 					Statement: `<p>Дан Array целых чисел <code>nums</code>. Верните новый список <code>counts</code> той же длины, где <code>counts[i]</code> равно количеству элементов справа от индекса <code>i</code>, которые <strong>строго меньше</strong> <code>nums[i]</code>.</p><p>Метод класса <code>Solution</code>: <code>def countSmaller(self, nums: list[int]) -&gt; list[int]</code>.</p><h3>Пример 1</h3><pre><strong>Вход:</strong> nums = [5,2,6,1]
 <strong>Выход:</strong> [2,1,1,0]</pre><p>Справа от 5 два меньших числа (2 и 1), справа от 2 одно (1), справа от 6 одно (1), справа от 1 ни одного.</p><h3>Пример 2</h3><pre><strong>Вход:</strong> nums = [-1]
 <strong>Выход:</strong> [0]</pre><h3>Пример 3</h3><pre><strong>Вход:</strong> nums = [-1,-1]
@@ -89,7 +89,7 @@ var Set = sets.LearningSet{
 					Title:      "Distinct Characters Queries",
 					Difficulty: "medium",
 					Topics:     []string{"Data Structures", "String", "Bit Manipulation"},
-					Note:       "Codeforces, рейтинг 1600. Закодируйте каждую букву битом 1 << (ord(c) − 97) и храните 26-битную маску OR для каждого блока длины √n. При замене символа пересчитайте маску одного блока за O(√n), на запросе объедините маски хвостов и целых блоков через OR и верните bit_count(). Время: O((n + q) √n). Память: O(n).",
+					Note:       "Codeforces, рейтинг 1600. Закодируйте каждую букву битом 1 << (ord(c) − ord('a')) и храните 26-битную маску OR для каждого блока длины √n. При замене символа пересчитайте маску одного блока за O(√n), на запросе объедините маски хвостов и целых блоков через OR и верните bit_count(). Время: O((n + q) √n). Память: O(n).",
 					Statement: `<p>Дана строка <code>s</code> из строчных английских букв и <code>q</code> запросов двух типов:</p><ul><li><code>1 pos c</code> - заменить <code>pos</code>-й символ строки (нумерация с <code>1</code>) на строчную букву <code>c</code>;</li><li><code>2 l r</code> - найти количество <strong>различных</strong> букв на отрезке <code>s[l..r]</code> включительно.</li></ul><h3>Входные данные</h3><p>В первой строке записана строка <code>s</code> (<code>1 ≤ |s| ≤ 10<sup>5</sup></code>). Во второй строке дано число <code>q</code> (<code>1 ≤ q ≤ 10<sup>5</sup></code>). Далее следуют <code>q</code> строк с запросами в описанном формате. Гарантируется хотя бы один запрос второго типа.</p><h3>Выходные данные</h3><p>Для каждого запроса второго типа выведите одно целое число в отдельной строке.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>abacaba
 5
 2 1 4
@@ -160,14 +160,14 @@ var Set = sets.LearningSet{
 					}, Answer: 2,
 					Explain: "При bl == br «хвост от l до конца блока» и «хвост от начала блока до r» перекрываются на отрезке [l..r] и захватывают весь блок целиком.",
 					OptionExplains: []string{
-						"Сумма наоборот окажется завышенной, так как оба хвоста возьмут лишние элементы блока.",
+						"Сумма наоборот окажется неверной, так как оба хвоста возьмут лишние элементы блока.",
 						"range(bl + 1, br) при bl == br пуст, но оба хвоста всё равно выполнятся.",
 						"",
 					},
 				},
 				{
-					ID: "rq1-sum-calc", Type: "short", Prompt: "Дан список a = [2, 5, 1, 4, 3, 7, 6, 2, 8] с блоками длины B = 3 (block = [8, 14, 16]). Чему равна сумма на [1..7]?", Answer: "28",
-					Explain: "Левый хвост a[1] + a[2] = 5 + 1 = 6, целый блок block[1] = 14, правый хвост a[6] + a[7] = 6 + 2 = 8. Итого 6 + 14 + 8 = 28.",
+					ID: "rq1-sum-calc", Type: "short", Prompt: "Дан список a = [2, 5, 1, 4, 3, 7, 6, 2, 8] с блоками длины B = 3 (blocks = [8, 14, 16]). Чему равна сумма на [1..7]?", Answer: "28",
+					Explain: "Левый хвост a[1] + a[2] = 5 + 1 = 6, целый блок blocks[1] = 14, правый хвост a[6] + a[7] = 6 + 2 = 8. Итого 6 + 14 + 8 = 28.",
 					CommonMistakes: map[string]string{
 						"38": "38 - это сумма всех 9 элементов; элементы a[0] = 2 и a[8] = 8 в отрезок [1..7] не входят.",
 						"20": "Проверьте правый хвост: в него входят оба элемента a[6] = 6 и a[7] = 2.",
@@ -233,21 +233,21 @@ var Set = sets.LearningSet{
 					ID:    "rq1-blocks",
 					Title: "Разбиение на блоки длины B = 3: запрос и обновление",
 					Frames: []sets.FigureFrame{
-						{Caption: "Разбиваем 9 чисел на 3 блока длины B = √9 = 3 и храним сумму каждого блока: block = [8, 14, 16].", Rows: []sets.FigureRow{
+						{Caption: "Разбиваем 9 чисел на 3 блока длины B = √9 = 3 и храним сумму каждого блока: blocks = [8, 14, 16].", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{2, 5, 1, 4, 3, 7, 6, 2, 8}},
-							{Label: "block", Cells: []any{8, 14, 16}, Marked: []int{0, 1, 2}},
+							{Label: "blocks", Cells: []any{8, 14, 16}, Marked: []int{0, 1, 2}},
 						}},
 						{Caption: "Запрос суммы на [1..7]: левый хвост (5 + 1 = 6), целый блок 1 (14) и правый хвост (6 + 2 = 8). Итого 28.", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{2, 5, 1, 4, 3, 7, 6, 2, 8}, Marked: []int{1, 2, 6, 7}, Window: &[2]int{1, 7}},
-							{Label: "block", Cells: []any{8, 14, 16}, Marked: []int{1}},
+							{Label: "blocks", Cells: []any{8, 14, 16}, Marked: []int{1}},
 						}},
-						{Caption: "Точечное обновление a[4] = 10 (было 3): меняем ровно один элемент и block[1] += 7 → 21 за O(1).", Rows: []sets.FigureRow{
+						{Caption: "Точечное обновление a[4] = 10 (было 3): меняем ровно один элемент и blocks[1] += 7 → 21 за O(1).", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{2, 5, 1, 4, 10, 7, 6, 2, 8}, Marked: []int{4}, Pointers: &sets.Pointers{{Name: "i", Cell: 4}}},
-							{Label: "block", Cells: []any{8, 21, 16}, Marked: []int{1}, Pointers: &sets.Pointers{{Name: "b", Cell: 1}}},
+							{Label: "blocks", Cells: []any{8, 21, 16}, Marked: []int{1}, Pointers: &sets.Pointers{{Name: "blk", Cell: 1}}},
 						}},
-						{Caption: "Повторный запрос суммы на [1..7]: левый хвост (6) + block[1] (21) + правый хвост (8) = 35.", Rows: []sets.FigureRow{
+						{Caption: "Повторный запрос суммы на [1..7]: левый хвост (6) + blocks[1] (21) + правый хвост (8) = 35.", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{2, 5, 1, 4, 10, 7, 6, 2, 8}, Marked: []int{1, 2, 6, 7}, Window: &[2]int{1, 7}},
-							{Label: "block", Cells: []any{8, 21, 16}, Marked: []int{1}},
+							{Label: "blocks", Cells: []any{8, 21, 16}, Marked: []int{1}},
 						}},
 					},
 				},
@@ -255,19 +255,19 @@ var Set = sets.LearningSet{
 					ID:    "rq1-range-add",
 					Title: "Добавление +5 на [1..7] с отложенной добавкой на блок",
 					Frames: []sets.FigureFrame{
-						{Caption: "Исходно a = [2, 5, 1, 4, 3, 7, 6, 2, 8], block = [8, 14, 16], отложенные добавки add = [0, 0, 0].", Rows: []sets.FigureRow{
+						{Caption: "Исходно a = [2, 5, 1, 4, 3, 7, 6, 2, 8], blocks = [8, 14, 16], отложенные добавки add = [0, 0, 0].", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{2, 5, 1, 4, 3, 7, 6, 2, 8}},
-							{Label: "block", Cells: []any{8, 14, 16}},
+							{Label: "blocks", Cells: []any{8, 14, 16}},
 							{Label: "add", Cells: []any{0, 0, 0}},
 						}},
-						{Caption: "Прибавляем +5 на [1..7]: в хвостах [1..2] и [6..7] меняем сами элементы, а в целом блоке 1 меняем только add[1] = 5 и block[1] += 15.", Rows: []sets.FigureRow{
+						{Caption: "Прибавляем +5 на [1..7]: в хвостах [1..2] и [6..7] меняем сами элементы, а в целом блоке 1 меняем только add[1] = 5 и blocks[1] += 15.", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{2, 10, 6, 4, 3, 7, 11, 7, 8}, Marked: []int{1, 2, 6, 7}, Window: &[2]int{1, 7}},
-							{Label: "block", Cells: []any{18, 29, 26}, Marked: []int{0, 1, 2}},
+							{Label: "blocks", Cells: []any{18, 29, 26}, Marked: []int{0, 1, 2}},
 							{Label: "add", Cells: []any{0, 5, 0}, Marked: []int{1}},
 						}},
-						{Caption: "Значение элемента в блоке 1 равно a[i] + add[1] (например a[4] + add[1] = 3 + 5 = 8), а сумма блока уже готова: block[1] = 29.", Rows: []sets.FigureRow{
+						{Caption: "Значение элемента в блоке 1 равно a[i] + add[1] (например a[4] + add[1] = 3 + 5 = 8), а сумма блока уже готова: blocks[1] = 29.", Rows: []sets.FigureRow{
 							{Label: "a", Cells: []any{2, 10, 6, 4, 3, 7, 11, 7, 8}, Marked: []int{4}, Pointers: &sets.Pointers{{Name: "i", Cell: 4}}},
-							{Label: "block", Cells: []any{18, 29, 26}, Marked: []int{1}},
+							{Label: "blocks", Cells: []any{18, 29, 26}, Marked: []int{1}},
 							{Label: "add", Cells: []any{0, 5, 0}, Marked: []int{1}},
 						}},
 					},
@@ -277,7 +277,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "Итеративное Segment Tree: запросы и обновления за O(log n)",
 			Summary:       "Построим итеративное Segment Tree в одном плоском списке по схеме 2v и 2v + 1, научимся отвечать на запросы полуинтервалов [l, r) за O(log n) и сливать некоммутативные узлы.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "prefix-sums", Chapter: 1}, {Set: "heaps-and-queues", Chapter: 2}, {Set: "trees", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "bitmasks", Chapter: 1}, {Set: "bitmasks", Chapter: 2}, {Set: "prefix-sums", Chapter: 1}, {Set: "heaps-and-queues", Chapter: 2}, {Set: "dynamic-programming", Chapter: 1}, {Set: "trees", Chapter: 1}},
 			Lesson:        lesson2,
 			Tasks: []sets.Task{
 				{
@@ -475,7 +475,7 @@ var Set = sets.LearningSet{
 					ID:    "rq2-build",
 					Title: "Итеративное Segment Tree (size = 4): сборка и обновление",
 					Frames: []sets.FigureFrame{
-						{Caption: "size = 4: кладём элементы a = [2, 5, 1, 4] в листья tree[4..7] (индексы 1..7 как в Binary Heap: дети v это 2v и 2v + 1).", Rows: []sets.FigureRow{
+						{Caption: "size = 4: кладём элементы a = [2, 5, 1, 4] в листья tree[4..7] (1-индексация 1..7: дети узла v это 2v и 2v + 1).", Rows: []sets.FigureRow{
 							{Label: "узел", Cells: []any{1, 2, 3, 4, 5, 6, 7}},
 							{Label: "tree", Cells: []any{"?", "?", "?", 2, 5, 1, 4}, Marked: []int{3, 4, 5, 6}},
 						}},
@@ -499,7 +499,7 @@ var Set = sets.LearningSet{
 					Frames: []sets.FigureFrame{
 						{Caption: "size = 8, запрос суммы на [1..6] (полуинтервал [1, 7)): ставим lc = 1 + 8 = 9 и rc = 7 + 8 = 15 (правая граница не включена).", Rows: []sets.FigureRow{
 							{Label: "узел", Cells: []any{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}},
-							{Label: "tree", Cells: []any{31, 9, 22, 4, 5, 14, 8, 3, 1, 4, 1, 5, 9, 2, 6}, Marked: []int{8, 14}, Pointers: &sets.Pointers{{Name: "lc", Cell: 8}, {Name: "rc", Cell: 14}}},
+							{Label: "tree", Cells: []any{31, 9, 22, 4, 5, 14, 8, 3, 1, 4, 1, 5, 9, 2, 6}, Pointers: &sets.Pointers{{Name: "lc", Cell: 8}, {Name: "rc", Cell: 14}}},
 						}},
 						{Caption: "Шаг 1: lc = 9 нечётен → берём tree[9] = 1 и lc = 10; rc = 15 нечётен → rc = 14, берём tree[14] = 2. Делим на 2: lc = 5, rc = 7. Сумма = 3.", Rows: []sets.FigureRow{
 							{Label: "узел", Cells: []any{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}},
@@ -516,7 +516,7 @@ var Set = sets.LearningSet{
 		{
 			Title:         "Lazy Propagation: массовые обновления на отрезке за O(log n)",
 			Summary:       "Освоим отложенные метки (Lazy Propagation) в итеративном Segment Tree через три функции apply, push и pull для массового прибавления, инверсии битов и присваивания на отрезке.",
-			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "prefix-sums", Chapter: 3}, {Set: "range-queries", Chapter: 1}},
+			Prerequisites: []sets.Prerequisite{{Set: "complexity", Chapter: 1}, {Set: "complexity", Chapter: 2}, {Set: "bitmasks", Chapter: 1}, {Set: "bitmasks", Chapter: 2}, {Set: "prefix-sums", Chapter: 3}, {Set: "range-queries", Chapter: 1}},
 			Lesson:        lesson3,
 			Tasks: []sets.Task{
 				{
@@ -655,7 +655,7 @@ var Set = sets.LearningSet{
 					}, Answer: 1,
 					Explain: "Рыцаря выбивает его первый бой. При обратном проходе более ранний бой выполняется последним и просто затирает поверх любой поздний бой, сводя задачу к обычному присваиванию на отрезке.",
 					OptionExplains: []string{
-						"Победитель последнего боя x_m вообще не попадает ни в [l..x − 1], ни в [x + 1..r], поэтому его ответ остаётся 0.",
+						"Победитель турнира x_m ни в одном бою не попадает ни в [l..x − 1], ни в [x + 1..r], поэтому его ответ остаётся 0.",
 						"",
 						"Бои во входе идут в хронологическом порядке (от первого к последнему).",
 					},

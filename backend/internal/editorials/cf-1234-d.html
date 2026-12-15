@@ -1,10 +1,11 @@
 <h3>Почему подсчёт множества букв в цикле слишком медленный</h3>
 <p>В запросе <code>2 l r</code> можно было бы собрать множество <code>set(s[l - 1 : r])</code> и вывести его размер. Но при \(|s| = 10^5\) и \(q = 10^5\) это даст до \(10^{10}\) просмотренных символов.</p>
 <h3>26-битные маски блоков (Square Root Decomposition)</h3>
-<p>Строчных английских букв всего \(26\), поэтому набор букв на любом отрезке помещается в одно целое число (битовую маску): буква <code>c</code> даёт бит <code>1 &lt;&lt; (ord(c) - 97)</code>. Объединение двух наборов букв - это одна побитовая операция ИЛИ (<code>|</code>), а число разных букв в итоговой маске возвращает <code>mask.bit_count()</code>.</p>
+<p>Строчных английских букв всего \(26\), поэтому набор букв на любом отрезке помещается в одно целое число (битовую маску): буква <code>c</code> даёт бит <code>1 &lt;&lt; (ord(c) - ord('a'))</code> (где <code>ord('a') = 97</code>). Объединение двух наборов букв - это одна побитовая операция ИЛИ (<code>|</code>), а число разных букв в итоговой маске возвращает <code>mask.bit_count()</code>.</p>
+<p>Проверим пример 1 (<code>s = "abacaba"</code>, \(n = 7\), \(B = \text{isqrt}(7) = 2\)): 4 блока имеют маски <code>{ab}</code>, <code>{ac}</code>, <code>{ab}</code>, <code>{a}</code>. Запрос <code>2 1 4</code> (индексы \(0..3\)) объединяет блоки \(0\) и \(1\) в <code>{abc}</code> (ответ \(3\)). После замен <code>1 4 b</code> и <code>1 5 b</code> строка становится <code>"ababbba"</code>, маски блоков \(1\) и \(2\) обновляются до <code>{ab}</code> и <code>{b}</code>, запрос <code>2 4 6</code> даёт <code>{b}</code> (\(1\)), а запрос <code>2 1 7</code> даёт <code>{ab}</code> (\(2\)).</p>
 <p>Разобьём строку на блоки длины \(B = \max(1, \text{isqrt}(n))\) и для каждого блока сохраним маску <code>b_mask[blk]</code> (побитовое ИЛИ всех букв блока):</p>
 <ul>
-<li><strong>Запрос <code>1 pos c</code>:</strong> меняем бит в позиции <code>idx = pos - 1</code> и заново собираем <code>b_mask[idx // B]</code> по всем символам этого одного блока за O(\(\sqrt{n}\)) (просто вычеркнуть старый бит через XOR нельзя, потому что в том же блоке могла остаться ещё одна такая же буква).</li>
+<li><strong>Запрос <code>1 pos c</code>:</strong> меняем бит в позиции <code>idx = pos - 1</code> и заново собираем <code>b_mask[idx // B]</code> по всем символам этого одного блока за O(√n) (просто вычеркнуть старый бит через XOR нельзя, потому что в том же блоке могла остаться ещё одна такая же буква).</li>
 <li><strong>Запрос <code>2 l r</code>:</strong> объединяем через <code>|</code> биты левого хвоста, маски целых блоков и биты правого хвоста (если <code>bl == br</code>, просто проходим от <code>l</code> до <code>r</code>), затем выводим <code>mask.bit_count()</code>.</li>
 </ul>
 <figure data-figure="ed-cf1234d-sqrt"></figure>
@@ -17,7 +18,8 @@ def solve() -&gt; None:
     s = data[0]
     n = len(s)
     b = max(1, isqrt(n))
-    bits = [1 &lt;&lt; (ord(ch) - 97) for ch in s]
+    base = ord("a")
+    bits = [1 &lt;&lt; (ord(ch) - base) for ch in s]
     num_blocks = (n + b - 1) // b
     b_mask = [0] * num_blocks
     for i, bit in enumerate(bits):
@@ -32,7 +34,7 @@ def solve() -&gt; None:
             idx = int(data[pos + 1]) - 1
             ch = data[pos + 2]
             pos += 3
-            new_bit = 1 &lt;&lt; (ord(ch) - 97)
+            new_bit = 1 &lt;&lt; (ord(ch) - base)
             if bits[idx] != new_bit:
                 bits[idx] = new_bit
                 blk = idx // b
@@ -63,4 +65,4 @@ def solve() -&gt; None:
 
 
 solve()</code></pre>
-<p><strong>Время:</strong> O((n + q) \(\sqrt{n}\)) - обновление пересобирает один блок длины \(\sqrt{n}\), запрос просматривает два хвоста и до \(\sqrt{n}\) блоков. <strong>Дополнительная память:</strong> O(n) для списка битов <code>bits</code> и масок блоков <code>b_mask</code>.</p>
+<p><strong>Время:</strong> O((n + q) √n) - обновление пересобирает один блок длины √n, запрос просматривает два хвоста и до √n блоков. <strong>Дополнительная память:</strong> O(n) для списка битов <code>bits</code> и масок блоков <code>b_mask</code>.</p>

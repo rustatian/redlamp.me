@@ -32,7 +32,7 @@ func TestTopics(t *testing.T) {
 		{name: "prefix topics", values: []any{"Префиксные суммы", "Префиксное дерево"}, want: []string{"Prefix Sum", "Trie"}},
 		{name: "NFC before alias lookup", values: []any{"Подсчёт", "Подсчёт"}, want: []string{"Counting"}},
 		{name: "Sorting topics remain distinct", values: []any{"Сортировка", "Сортировка подсчётом", "bucket sort"}, want: []string{"Sorting", "Counting Sort", "Bucket Sort"}},
-		{name: "ordered and range topics", values: []any{"Упорядоченное множество", "Минимум и максимум на отрезке"}, want: []string{"Ordered Set", "Range Minimum/Maximum Query"}},
+		{name: "ordered and range topics", values: []any{"Упорядоченное множество", "Минимум и максимум на отрезке", "Дерево отрезков"}, want: []string{"Ordered Set", "Range Minimum/Maximum Query", "Segment Tree"}},
 		{name: "Graph Theory uses the current name", values: []any{"Graphs", "graph theory"}, want: []string{"Graph Theory"}},
 		{name: "counting objects", values: []any{"Перестановки", "Сочетания", "Подмножества", "Факториал"}, want: []string{"Permutations", "Combinations", "Subsets", "Factorial"}},
 		{name: "counting rules", values: []any{"Правило произведения", "Правило суммы"}, want: []string{"Product Rule", "Sum Rule"}},
