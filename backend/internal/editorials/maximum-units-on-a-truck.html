@@ -1,0 +1,20 @@
+<h3>Почему здесь работает жадный выбор</h3>
+<p>Посмотрим на пример <code>boxTypes = [[1, 3], [2, 2], [3, 1]]</code> и <code>truckSize = 4</code>. Наивный способ - развернуть все коробки в один длинный список отдельных коробок (например <code>[3, 2, 2, 1, 1, 1]</code>), упорядочить его и взять первые <code>truckSize</code>. При \(1000\) типах по \(1000\) коробок это уже \(10^6\) элементов, хотя типов всего не больше \(1000\).</p>
+<p>Ключевое условие задачи: <strong>каждая коробка занимает ровно одно место</strong>. Если в оптимальной загрузке лежит коробка с \(u\) предметами, а на складе осталась коробка с \(v &gt; u\) предметами, замена первой коробки на вторую сохранит число коробок и увеличит ответ на \(v - u &gt; 0\). Значит, нужно брать коробки от самых вместительных к самым маленьким.</p>
+<h3>Берём целыми типами</h3>
+<p>Упорядочим пары <code>[count, units]</code> по убыванию <code>units</code>. На каждом типе в грузовик поместится <code>take = min(count, left)</code> коробок, где <code>left</code> - число свободных мест. Прибавляем <code>take * units</code> к ответу и уменьшаем <code>left</code> на <code>take</code>. Когда <code>left == 0</code>, выходим из цикла.</p>
+<figure data-figure="ed-truck-load"></figure>
+<p>Если <code>truckSize</code> больше общего числа коробок на складе (например <code>[[2, 5]]</code> и <code>truckSize = 10</code>), цикл спокойно закончится, взяв все доступные коробки: <code>min(2, 10) = 2</code>, ответ \(10\).</p>
+<pre class="no-run"><code class="language-python">class Solution:
+    def maximumUnits(self, boxTypes: list[list[int]], truckSize: int) -&gt; int:
+        ordered = sorted(boxTypes, key=lambda box: box[1], reverse=True)
+        left = truckSize
+        total = 0
+        for count, units in ordered:
+            take = min(count, left)
+            total += take * units
+            left -= take
+            if left == 0:
+                break
+        return total</code></pre>
+<p><strong>Время:</strong> O(n log n) на Sorting \(n\) типов коробок и O(n) на один проход. <strong>Дополнительная память:</strong> O(n) для нового списка <code>ordered</code> и работы Timsort.</p>
