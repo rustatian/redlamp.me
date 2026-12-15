@@ -14,14 +14,14 @@ import (
 
 var (
 	checkBankCFSlug  = regexp.MustCompile(`^cf-\d+-[a-z]\d?$`)
-	checkBankAltSlug = regexp.MustCompile(`^dus\d+-[a-z]\d?$`)
+	checkBankDusSlug = regexp.MustCompile(`^dus\d+-[a-z]$`)
 )
 
 // checkBankProblem is the check of one bank problem. taskSlugs is the slugs of the learning set tasks.
 func checkBankProblem(t *testing.T, problem bank.Problem, taskSlugs map[string]bool) {
 	t.Helper()
 	isCF := checkBankCFSlug.MatchString(problem.Slug)
-	if !isCF && !checkBankAltSlug.MatchString(problem.Slug) {
+	if !isCF && !checkBankDusSlug.MatchString(problem.Slug) {
 		t.Errorf("slug %q has a wrong format", problem.Slug)
 	}
 	if !isCF && strings.TrimSpace(problem.Source) == "" {

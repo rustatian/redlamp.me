@@ -21,6 +21,15 @@
 <li><code>- 2</code> (последний): если <code>right</code> не пуст, удаляем <code>right.pop()</code>, иначе (при \(N = 1\)) удаляем <code>left.pop()</code>.</li>
 <li><code>?</code>: первая половина (включая центральный элемент при нечётной длине) это в точности <code>left</code>, вторая половина это <code>right</code>! Просто сравниваем <code>left_sum &gt;= right_sum</code>.</li>
 </ol>
+<p>Проследим, как это работает на числах второго примера:</p>
+<ul>
+<li><code>+ 0 1</code>: <code>left = [1]</code>, <code>right = []</code> (суммы \(1\) и \(0\)).</li>
+<li><code>+ 1 3</code>: вставляем \(3\) в <code>right.appendleft(3)</code> \(\to\) <code>left = [1]</code>, <code>right = [3]</code> (суммы \(1\) и \(3\)), баланс соблюдён!</li>
+<li><code>+ 2 2</code>: добавляем \(2\) в <code>right.append(2)</code> \(\to\) <code>left = [1]</code>, <code>right = [3, 2]</code>. Так как \(|\text{left}| \lt |\text{right}|\), переносим \(3\) из начала <code>right</code> в конец <code>left</code>: <code>left = [1, 3]</code>, <code>right = [2]</code> (суммы \(4\) и \(2\)).</li>
+<li><code>?</code>: \(4 \ge 2 \implies\) <code>FIRST</code>.</li>
+<li><code>- 1</code>: удаляем центр <code>left.pop()</code> (\(= 3\)) \(\to\) <code>left = [1]</code>, <code>right = [2]</code> (суммы \(1\) и \(2\)), баланс сохранился.</li>
+<li><code>?</code>: \(1 \lt 2 \implies\) <code>SECOND</code>.</li>
+</ul>
 <div class="rule"><p><strong>Правило.</strong> После каждой вставки или удаления восстановите баланс половин: если <code>len(left) &gt; len(right) + 1</code>, перенесите <code>left.pop()</code> в начало <code>right</code>; если <code>len(left) &lt; len(right)</code>, перенесите <code>right.popleft()</code> в конец <code>left</code>, одновременно обновляя <code>left_sum</code> и <code>right_sum</code>.</p></div>
 <p><strong>Почему это быстро и верно.</strong> Каждый запрос меняет разницу длин <code>len(left) - len(right)</code> не больше чем на \(1\), поэтому балансировка делает не больше одного переноса элемента. Все операции <code>append</code>, <code>appendleft</code>, <code>pop</code>, <code>popleft</code> у <code>collections.deque</code> работают за O(1), а суммы <code>left_sum</code> и <code>right_sum</code> поддерживаются на лету за O(1).</p>
 <figure data-figure="two-deques"></figure>

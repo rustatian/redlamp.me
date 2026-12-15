@@ -86,6 +86,7 @@ it.each([
 	{ name: 'exponent and absolute difference terms', texts: ['Показатели степени и показатель 0, а также модуль разности.'], expected: ['[Показатели степени] и показатель 0, а также [модуль разности].'] },
 	{ name: 'absolute value of a number keeps bare modulus plain', texts: ['По модулю 7 берут остаток, а модулю числа равен его вклад.'], expected: ['По модулю 7 берут остаток, а [модулю числа] равен его вклад.'] },
 	{ name: 'lcm, gcd and Euclidean algorithm terms', texts: ['Общие кратные и наименьшее общее кратное, наибольший общий делитель, алгоритм Евклида и расширенный алгоритм Евклида.'], expected: ['Общие [кратные] и [наименьшее общее кратное], [наибольший общий делитель], [алгоритм Евклида] и [расширенный алгоритм Евклида].'] },
+	{ name: 'range query, tree knapsack, XOR basis and convex terms keep precedence', texts: ['Square Root Decomposition, Segment Tree с Lazy Propagation, Tree Knapsack, Meet-in-the-Middle, XOR Basis и выпуклая функция; далее XOR и Tree.'], expected: ['[Square Root Decomposition], [Segment Tree] с [Lazy Propagation], [Tree Knapsack], [Meet-in-the-Middle], [XOR Basis] и [выпуклая] функция; далее [XOR] и [Tree].'] },
 	{ name: 'text without hard words', texts: ['Два указателя идут навстречу.'], expected: ['Два указателя идут навстречу.'] },
 	{ name: 'empty text', texts: [''], expected: [''] },
 ])('$name', ({ texts, expected }) => {

@@ -306,8 +306,7 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 	}
 	if !active {
 		if strings.HasPrefix(slug, "cf-") {
-			url := sets.URL(slug)
-			view.URL = &url
+			view.URL = new(sets.URL(slug))
 		}
 		if editorial, ok := s.editorial(slug); ok {
 			view.Editorial = &editorial
