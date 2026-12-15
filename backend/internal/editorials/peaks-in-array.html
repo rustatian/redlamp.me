@@ -1,0 +1,55 @@
+<h3>Почему нельзя просто проверять пики в цикле</h3>
+<p>На запросе <code>[1, l, r]</code> прямой подсчёт пиков от <code>l + 1</code> до <code>r - 1</code> делает до \(n\) шагов, что при \(n = q = 10^5\) даёт O(n · q) = \(10^{10}\) операций. При этом Prefix Sum не поможет напрямую, потому что запросы второго типа меняют элементы <code>nums</code> прямо между подсчётами.</p>
+<h3>Храним флаги пиков и суммы блоков длины √n</h3>
+<p>Заметим два факта:</p>
+<ol>
+<li>Внутри Subarray <code>nums[l..r]</code> крайние позиции <code>l</code> и <code>r</code> пиками быть не могут, а для любого внутреннего индекса \(i \in [l + 1..r - 1]\) оба его соседа \(i - 1\) и \(i + 1\) лежат в <code>nums[l..r]</code>. Значит, пик на \(i\) внутри <code>nums[l..r]</code> в точности совпадает с глобальным флагом <code>peak[i] = 1</code>, и ответ на запрос равен сумме <code>peak[l + 1 .. r - 1]</code> (или \(0\), если \(r - l &lt; 2\)).</li>
+<li>Изменение <code>nums[idx] = val</code> влияет на статус пика только в трёх соседних позициях: <code>idx - 1</code>, <code>idx</code> и <code>idx + 1</code> (внутри \(1..n - 2\)).</li>
+</ol>
+<p>Разобьём список флагов <code>peak</code> на блоки длины \(B = \max(1, \text{isqrt}(n))\) и поддерживаем суммы блоков <code>b_sum</code>. Точечное обновление меняет не больше трёх флагов и три суммы блоков за O(1), а запрос суммы на <code>[l + 1 .. r - 1]</code> работает за O(\(\sqrt{n}\)) (не забываем отдельную ветку, когда оба края в одном блоке).</p>
+<figure data-figure="ed-peaks-sqrt"></figure>
+<pre class="no-run"><code class="language-python">from math import isqrt
+
+
+class Solution:
+    def countOfPeaks(self, nums: list[int], queries: list[list[int]]) -&gt; list[int]:
+        n = len(nums)
+        b = max(1, isqrt(n))
+        peak = [0] * n
+        b_sum = [0] * ((n + b - 1) // b)
+
+        def refresh(i: int) -&gt; None:
+            if i &lt;= 0 or i &gt;= n - 1:
+                return
+            want = 1 if nums[i] &gt; nums[i - 1] and nums[i] &gt; nums[i + 1] else 0
+            if want != peak[i]:
+                b_sum[i // b] += want - peak[i]
+                peak[i] = want
+
+        for i in range(1, n - 1):
+            refresh(i)
+
+        ans = []
+        for q in queries:
+            if q[0] == 1:
+                lo, hi = q[1] + 1, q[2] - 1
+                if lo &gt; hi:
+                    ans.append(0)
+                    continue
+                bl, br = lo // b, hi // b
+                if bl == br:
+                    ans.append(sum(peak[lo : hi + 1]))
+                else:
+                    total = sum(peak[lo : (bl + 1) * b])
+                    for blk in range(bl + 1, br):
+                        total += b_sum[blk]
+                    total += sum(peak[br * b : hi + 1])
+                    ans.append(total)
+            else:
+                idx, val = q[1], q[2]
+                nums[idx] = val
+                refresh(idx - 1)
+                refresh(idx)
+                refresh(idx + 1)
+        return ans</code></pre>
+<p><strong>Время:</strong> O(n + q \(\sqrt{n}\)) - построение за O(n), обновление за O(1), каждый запрос за O(\(\sqrt{n}\)). <strong>Дополнительная память:</strong> O(n) для флагов <code>peak</code> и сумм блоков <code>b_sum</code>.</p>

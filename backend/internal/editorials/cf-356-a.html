@@ -1,0 +1,66 @@
+<h3>Почему прямая симуляция боёв слишком медленная</h3>
+<p>Если в каждом бое <code>(l, r, x)</code> проходить циклом по всем рыцарям от <code>l</code> до <code>r</code> и отмечать ещё живых, то даже выбывшие рыцари будут проверяться снова и снова. При \(n = m = 3 \cdot 10^5\) это даст до \(9 \cdot 10^{10}\) итераций.</p>
+<h3>Обратный порядок боёв и присваивание в Lazy Segment Tree</h3>
+<p>Каждого проигравшего рыцаря выбивает <strong>самый первый</strong> по времени бой, в котором он попал в \([l_i..r_i] \setminus \{x_i\}\). Перевернём время: обработаем бои с конца (\(m - 1 \dots 0\))! Тогда более ранний бой приходит <em>позже</em> и просто перезаписывает ответы на двух отрезках \([l_i - 1, x_i - 1)\) и \([x_i, r_i)\) значением \(x_i\). Победитель всего турнира \(x_m\) ни в один из этих отрезков не попадёт и сохранит \(0\).</p>
+<p>Заводим итеративное Lazy Segment Tree со списком меток <code>lazy</code> длины <code>2 * size</code> (изначально все \(0\)). Поскольку присваивание некоммутативно, перед записью нового значения <code>val</code> на покрывающие узлы полуинтервала <code>[l0, r0)</code> обязательно вызываем <code>push(l0)</code> и <code>push(r0 - 1)</code> - спускаем сверху вниз все более старые метки с предков. Промежуточных запросов нет, поэтому <code>pull</code> вообще не нужен: после всех боёв одним проходом <code>for i in range(1, size)</code> спускаем оставшиеся метки к листьям <code>lazy[size : size + n]</code>.</p>
+<figure data-figure="ed-cf356a-lazy"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, m = data[0], data[1]
+    fights = []
+    pos = 2
+    for _ in range(m):
+        fights.append((data[pos], data[pos + 1], data[pos + 2]))
+        pos += 3
+
+    size, height = 1, 0
+    while size &lt; n:
+        size &lt;&lt;= 1
+        height += 1
+    lazy = [0] * (2 * size)
+
+    def push(node: int) -&gt; None:
+        for shift in range(height, 0, -1):
+            p = node &gt;&gt; shift
+            tag = lazy[p]
+            if tag:
+                lazy[2 * p] = tag
+                lazy[2 * p + 1] = tag
+                lazy[p] = 0
+
+    def assign(lo: int, hi: int, val: int) -&gt; None:
+        if lo &gt;= hi:
+            return
+        l0, r0 = lo + size, hi + size
+        push(l0)
+        push(r0 - 1)
+        lc, rc = l0, r0
+        while lc &lt; rc:
+            if lc &amp; 1:
+                lazy[lc] = val
+                lc += 1
+            if rc &amp; 1:
+                rc -= 1
+                lazy[rc] = val
+            lc &gt;&gt;= 1
+            rc &gt;&gt;= 1
+
+    for l, r, x in reversed(fights):
+        assign(l - 1, x - 1, x)
+        assign(x, r, x)
+
+    for i in range(1, size):
+        tag = lazy[i]
+        if tag:
+            lazy[2 * i] = tag
+            lazy[2 * i + 1] = tag
+            lazy[i] = 0
+
+    sys.stdout.write(" ".join(map(str, lazy[size : size + n])) + "\n")
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n + m \(\log n\)) - два присваивания за O(\(\log n\)) на каждый бой и один линейный спуск в конце. <strong>Дополнительная память:</strong> O(n + m) для списка боёв и списка меток <code>lazy</code>.</p>

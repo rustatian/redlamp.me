@@ -1,0 +1,56 @@
+<h3>Почему пересчёт всех уровней на каждом запросе не успевает</h3>
+<p>В задаче дано \(2^n\) чисел (при \(n = 17\) это \(131\,072\) элемента) и до \(m = 10^5\) обновлений. Если после каждого обновления заново сжимать все пары до одного числа, то каждый запрос потребует O(\(2^n\)) шагов, а всего до \(10^{10}\) операций.</p>
+<h3>Процесс сжатия пар - это готовое итеративное Segment Tree</h3>
+<p>Посмотрите на правило задачи: элементы разбиваются на пары, пары на четвёрки, четвёрки на восьмёрки - это в точности полное Binary Tree из \(2 \cdot 2^n\) ячеек! Причём размер <code>size = 1 &lt;&lt; n</code> уже является точной степенью двойки:</p>
+<ul>
+<li>исходные числа \(a_1..a_{2^n}\) кладём в листья <code>tree[size .. 2 * size - 1]</code>;</li>
+<li>уровень сразу над листьями (высота \(1\)) объединяет детей операцией <code>|</code> (OR), следующий уровень (высота \(2\)) - операцией <code>^</code> (XOR), и так далее с чередованием до корня <code>tree[1]</code>.</li>
+</ul>
+<p>Когда меняется один элемент <code>a[p] = b</code>, изменяются только его \(n\) предков на пути от листа <code>p - 1 + size</code> до корня <code>tree[1]</code>! Поднимаемся по <code>idx &gt;&gt;= 1</code>, переключая флаг <code>do_or = not do_or</code> на каждом шаге, и выводим <code>tree[1]</code>.</p>
+<figure data-figure="ed-cf339d-tree"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, m = data[0], data[1]
+    size = 1 &lt;&lt; n
+    tree = [0] * (2 * size)
+    for i in range(size):
+        tree[size + i] = data[2 + i]
+
+    do_or = True
+    level = size &gt;&gt; 1
+    while level &gt; 0:
+        if do_or:
+            for i in range(level, 2 * level):
+                tree[i] = tree[2 * i] | tree[2 * i + 1]
+        else:
+            for i in range(level, 2 * level):
+                tree[i] = tree[2 * i] ^ tree[2 * i + 1]
+        do_or = not do_or
+        level &gt;&gt;= 1
+
+    pos = 2 + size
+    out = []
+    for _ in range(m):
+        p = data[pos]
+        b = data[pos + 1]
+        pos += 2
+        idx = p - 1 + size
+        tree[idx] = b
+        or_step = True
+        idx &gt;&gt;= 1
+        while idx &gt; 0:
+            if or_step:
+                tree[idx] = tree[2 * idx] | tree[2 * idx + 1]
+            else:
+                tree[idx] = tree[2 * idx] ^ tree[2 * idx + 1]
+            or_step = not or_step
+            idx &gt;&gt;= 1
+        out.append(str(tree[1]))
+    sys.stdout.write("\n".join(out) + "\n")
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(\(2^n + m \cdot n\)) - сборка за \(2^n\) шагов и \(n \le 17\) шагов на каждый запрос. <strong>Дополнительная память:</strong> O(\(2^n\)) для плоского списка <code>tree</code>.</p>

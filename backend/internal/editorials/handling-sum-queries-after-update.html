@@ -1,0 +1,71 @@
+<h3>Почему не нужно хранить весь список nums2</h3>
+<p>Наивная симуляция на каждом запросе типа 1 переворачивает до \(n\) битов <code>nums1</code>, а на типе 2 пробегает все \(n\) элементов <code>nums2</code> - итого O(n · q) = \(10^{10}\) операций. Но посмотрите на запросы типа 2 и 3: тип 3 спрашивает только <strong>общую сумму</strong> всех элементов <code>nums2</code>! А запрос типа 2 прибавляет к этой сумме ровно <code>p * (число единиц в nums1)</code>:</p>
+\[\sum_{i=0}^{n-1} (\text{nums2}[i] + p \cdot \text{nums1}[i]) = \text{sum2} + p \cdot \sum_{i=0}^{n-1} \text{nums1}[i].\]
+<p>Значит, список <code>nums2</code> целиком нам не нужен - достаточно хранить одно число <code>sum2 = sum(nums2)</code> и уметь быстро инвертировать биты на отрезке <code>[l..r]</code> и знать общее число единиц <code>ones[1]</code>.</p>
+<h3>Итеративное Lazy Segment Tree с битом инверсии</h3>
+<p>В каждом узле <code>node</code> храним число единиц <code>ones[node]</code>, число настоящих листьев под ним <code>seg_len[node]</code> и отложенный бит инверсии <code>flip[node]</code> (0 или 1). Когда на узел приходит инверсия, нули и единицы меняются местами: <code>ones[node] = seg_len[node] - ones[node]</code>, а для внутреннего узла (<code>node &lt; size</code>) переключаем метку <code>flip[node] ^= 1</code> (две инверсии отменяют друг друга).</p>
+<p>На запросе типа 1 вызываем <code>push(l0)</code> и <code>push(r0 - 1)</code>, применяем <code>apply</code> ко всем покрывающим узлам на <code>[l0, r0)</code> и обновляем предков через <code>pull(l0)</code> и <code>pull(r0 - 1)</code>. Тогда на типе 2 просто делаем <code>sum2 += ones[1] * p</code> за O(1).</p>
+<figure data-figure="ed-flip-lazy"></figure>
+<pre class="no-run"><code class="language-python">class Solution:
+    def handleQuery(self, nums1: list[int], nums2: list[int], queries: list[list[int]]) -&gt; list[int]:
+        n = len(nums1)
+        size, height = 1, 0
+        while size &lt; n:
+            size &lt;&lt;= 1
+            height += 1
+        ones = [0] * (2 * size)
+        seg_len = [0] * (2 * size)
+        flip = [0] * (2 * size)
+        for i in range(n):
+            ones[size + i] = nums1[i]
+            seg_len[size + i] = 1
+        for i in range(size - 1, 0, -1):
+            ones[i] = ones[2 * i] + ones[2 * i + 1]
+            seg_len[i] = seg_len[2 * i] + seg_len[2 * i + 1]
+
+        def apply(node: int) -&gt; None:
+            ones[node] = seg_len[node] - ones[node]
+            if node &lt; size:
+                flip[node] ^= 1
+
+        def push(node: int) -&gt; None:
+            for shift in range(height, 0, -1):
+                p = node &gt;&gt; shift
+                if flip[p]:
+                    apply(2 * p)
+                    apply(2 * p + 1)
+                    flip[p] = 0
+
+        def pull(node: int) -&gt; None:
+            node &gt;&gt;= 1
+            while node &gt; 0:
+                val = ones[2 * node] + ones[2 * node + 1]
+                ones[node] = seg_len[node] - val if flip[node] else val
+                node &gt;&gt;= 1
+
+        sum2 = sum(nums2)
+        ans = []
+        for q in queries:
+            tp = q[0]
+            if tp == 1:
+                l0, r0 = q[1] + size, q[2] + 1 + size
+                push(l0)
+                push(r0 - 1)
+                lc, rc = l0, r0
+                while lc &lt; rc:
+                    if lc &amp; 1:
+                        apply(lc)
+                        lc += 1
+                    if rc &amp; 1:
+                        rc -= 1
+                        apply(rc)
+                    lc &gt;&gt;= 1
+                    rc &gt;&gt;= 1
+                pull(l0)
+                pull(r0 - 1)
+            elif tp == 2:
+                sum2 += ones[1] * q[1]
+            else:
+                ans.append(sum2)
+        return ans</code></pre>
+<p><strong>Время:</strong> O(n + q \(\log n\)) - тип 1 работает за O(\(\log n\)), типы 2 и 3 за O(1). <strong>Дополнительная память:</strong> O(n) для списков <code>ones</code>, <code>seg_len</code> и <code>flip</code>.</p>

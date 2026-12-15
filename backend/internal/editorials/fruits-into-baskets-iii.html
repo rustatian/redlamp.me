@@ -1,0 +1,34 @@
+<h3>Почему линейный поиск корзин не успевает</h3>
+<p>Наивное решение для каждого фрукта просматривает корзины слева направо с индекса \(0\), пока не найдёт первую свободную корзину \(\ge f\), и обнуляет её. Если в начале стоят маленькие корзины, а крупные в самом конце, каждый из \(n = 10^5\) фруктов проверит почти весь список: до \(n^2 / 2 \approx 5 \cdot 10^9\) сравнений.</p>
+<h3>Пропускаем целые блоки по максимуму (Square Root Decomposition)</h3>
+<p>Разобьём корзины на блоки длины \(B = \max(1, \text{isqrt}(n))\) и для каждого блока <code>blk</code> сохраним максимум <code>b_max[blk]</code> среди его свободных корзин. Разберём пример 1: <code>fruits = [4, 2, 5]</code>, <code>baskets = [3, 5, 4]</code>, \(B = 2\), <code>b_max = [5, 4]</code>. Для фрукта \(4\) проверяем блок \(0\): \(5 \ge 4\), значит внутри блока точно есть подходящая корзина - находим корзину \(1\) (вместимость \(5\)), обнуляем её и пересчитываем <code>b_max[0] = 3</code>.</p>
+<p>Если же <code>b_max[blk] &lt; f</code>, то во всём блоке нет ни одной подходящей корзины, и мы пропускаем сразу \(B\) элементов за O(1). На один фрукт просматриваем не больше \(\lceil n / B \rceil\) блоков и заходим ровно в один блок длины \(B\), затем за O(B) пересчитываем его максимум.</p>
+<figure data-figure="ed-fruits3-sqrt"></figure>
+<pre class="no-run"><code class="language-python">from math import isqrt
+
+
+class Solution:
+    def numOfUnplacedFruits(self, fruits: list[int], baskets: list[int]) -&gt; int:
+        n = len(baskets)
+        b = max(1, isqrt(n))
+        b_max = [max(baskets[i : i + b]) for i in range(0, n, b)]
+        unplaced = 0
+        for f in fruits:
+            placed = False
+            for blk, mx in enumerate(b_max):
+                if mx &lt; f:
+                    continue
+                start = blk * b
+                end = min(n, start + b)
+                for j in range(start, end):
+                    if baskets[j] &gt;= f:
+                        baskets[j] = 0
+                        b_max[blk] = max(baskets[start:end])
+                        placed = True
+                        break
+                if placed:
+                    break
+            if not placed:
+                unplaced += 1
+        return unplaced</code></pre>
+<p><strong>Время:</strong> O(n \(\sqrt{n}\)) - до \(O(\sqrt{n})\) проверок блоков и один проход по блоку длины \(\sqrt{n}\) на каждый фрукт. <strong>Дополнительная память:</strong> O(\(\sqrt{n}\)) для списка максимумов <code>b_max</code>.</p>

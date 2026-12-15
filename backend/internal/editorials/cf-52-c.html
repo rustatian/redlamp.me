@@ -1,0 +1,110 @@
+<h3>Почему нельзя делать цикл по отрезку и как обработать кольцо</h3>
+<p>При \(n = 2 \cdot 10^5\) и \(m = 2 \cdot 10^5\) прямое прибавление <code>+v</code> или поиск минимума циклом на отрезке делает до \(4 \cdot 10^{10}\) шагов. А отличие от обычного отрезка здесь только в кольцевой нумерации (\(0..n - 1\)): если <code>lf &lt;= rg</code>, мы работаем с одним обычным полуинтервалом <code>[lf, rg + 1)</code>; если же <code>lf &gt; rg</code>, циклический отрезок распадается ровно на два обычных полуинтервала: <code>[lf, n)</code> и <code>[0, rg + 1)</code>.</p>
+<p>Обратите внимание на формат ввода: запрос минимума содержит 2 числа в строке, а запрос прибавления - 3 числа, поэтому вход нужно читать <strong>построчно</strong> (<code>splitlines()</code>), а не плоским <code>split()</code>.</p>
+<h3>Итеративное Lazy Segment Tree: range_add и range_min</h3>
+<p>Храним два списка длины <code>2 * size</code>: минимум <code>mn</code> (неиспользуемые листья равны \(+\infty\)) и отложенную добавку <code>add</code> (изначально \(0\)). Когда ко всем элементам узла прибавляется <code>d</code>, его минимум увеличивается ровно на <code>d</code>: <code>mn[node] += d</code>, а для внутреннего узла <code>node &lt; size</code> копим <code>add[node] += d</code>.</p>
+<p>Перед каждым обновлением и каждым запросом минимума спускаем метки по двум граничным путям <code>push(l0)</code> и <code>push(r0 - 1)</code>, обрабатываем покрывающие узлы в цикле <code>while lc &lt; rc</code>, а после обновления пересчитываем предков через <code>pull(l0)</code> и <code>pull(r0 - 1)</code>. Итог для <code>lf &gt; rg</code> в <code>rmq</code> - это минимум из двух обычных запросов.</p>
+<figure data-figure="ed-cf52c-lazy"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    lines = sys.stdin.read().splitlines()
+    n = int(lines[0])
+    arr = list(map(int, lines[1].split()))
+    m = int(lines[2])
+
+    size, height = 1, 0
+    while size &lt; n:
+        size &lt;&lt;= 1
+        height += 1
+    inf = 10**18
+    mn = [inf] * (2 * size)
+    add = [0] * (2 * size)
+    for i, x in enumerate(arr):
+        mn[size + i] = x
+    for i in range(size - 1, 0, -1):
+        left_v, right_v = mn[2 * i], mn[2 * i + 1]
+        mn[i] = left_v if left_v &lt; right_v else right_v
+
+    def apply(node: int, d: int) -&gt; None:
+        mn[node] += d
+        if node &lt; size:
+            add[node] += d
+
+    def push(node: int) -&gt; None:
+        for shift in range(height, 0, -1):
+            p = node &gt;&gt; shift
+            d = add[p]
+            if d:
+                apply(2 * p, d)
+                apply(2 * p + 1, d)
+                add[p] = 0
+
+    def pull(node: int) -&gt; None:
+        node &gt;&gt;= 1
+        while node &gt; 0:
+            left_v, right_v = mn[2 * node], mn[2 * node + 1]
+            mn[node] = (left_v if left_v &lt; right_v else right_v) + add[node]
+            node &gt;&gt;= 1
+
+    def range_add(lo: int, hi: int, d: int) -&gt; None:
+        l0, r0 = lo + size, hi + size
+        push(l0)
+        push(r0 - 1)
+        lc, rc = l0, r0
+        while lc &lt; rc:
+            if lc &amp; 1:
+                apply(lc, d)
+                lc += 1
+            if rc &amp; 1:
+                rc -= 1
+                apply(rc, d)
+            lc &gt;&gt;= 1
+            rc &gt;&gt;= 1
+        pull(l0)
+        pull(r0 - 1)
+
+    def range_min(lo: int, hi: int) -&gt; int:
+        l0, r0 = lo + size, hi + size
+        push(l0)
+        push(r0 - 1)
+        res = inf
+        lc, rc = l0, r0
+        while lc &lt; rc:
+            if lc &amp; 1:
+                if mn[lc] &lt; res:
+                    res = mn[lc]
+                lc += 1
+            if rc &amp; 1:
+                rc -= 1
+                if mn[rc] &lt; res:
+                    res = mn[rc]
+            lc &gt;&gt;= 1
+            rc &gt;&gt;= 1
+        return res
+
+    out = []
+    for i in range(3, 3 + m):
+        parts = list(map(int, lines[i].split()))
+        lf, rg = parts[0], parts[1]
+        if len(parts) == 2:
+            if lf &lt;= rg:
+                out.append(str(range_min(lf, rg + 1)))
+            else:
+                a = range_min(lf, n)
+                b = range_min(0, rg + 1)
+                out.append(str(a if a &lt; b else b))
+        else:
+            v = parts[2]
+            if lf &lt;= rg:
+                range_add(lf, rg + 1, v)
+            else:
+                range_add(lf, n, v)
+                range_add(0, rg + 1, v)
+    if out:
+        sys.stdout.write("\n".join(out) + "\n")
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n + m \(\log n\)) - сборка за O(n) и не больше двух запросов по O(\(\log n\)) на каждую операцию. <strong>Дополнительная память:</strong> O(n) для списков <code>mn</code> и <code>add</code>.</p>
