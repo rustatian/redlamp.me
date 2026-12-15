@@ -1,0 +1,120 @@
+<p class="lead">В главе 1 мы ускорили запросы с обновлениями до O(\(\sqrt{n}\)) с помощью Square Root Decomposition. Для \(n = 10^5\) это около \(316\) шагов на запрос - часто хватает, но при \(n = 10^6\) и \(q = 10^5\) (или когда объединение двух кусков само делает несколько операций) нужно O(\(\log n\)) - около \(20\) шагов вместо \(1000\). Построим <strong>итеративное Segment Tree</strong> в одном плоском списке без рекурсии, опираясь на нумерацию узлов \(2v\) и \(2v + 1\) из главы 2 лекции «Heap (Priority Queue), Queue и Deque» и главы 1 лекции «Tree и Dynamic Programming».</p>
+
+<h2 id="s1">1. Зачем идти дальше Square Root Decomposition</h2>
+<p>Сравним число шагов на один запрос при \(n = 1\,000\,000\):</p>
+<ul>
+<li><strong>Square Root Decomposition:</strong> \(B = \sqrt{10^6} = 1000\), каждый запрос делает до \(2000\) шагов; за \(10^5\) запросов это \(2 \cdot 10^8\) операций.</li>
+<li><strong>Segment Tree:</strong> высота Binary Tree над \(10^6\) листьями равна \(\lceil \log_2(10^6) \rceil = 20\). Один запрос касается не больше \(2 \cdot 20 = 40\) узлов - в \(50\) раз меньше!</li>
+</ul>
+<p>Идея проста: вместо одного уровня блоков длины \(\sqrt{n}\) объединяем пары соседей в блоки длины \(2\), потом пары блоков длины \(2\) в блоки длины \(4\), потом \(8\), \(16\) и так далее до одного корня на весь список.</p>
+
+<h2 id="s2">2. Плоская 1-индексация (size, 2v, 2v + 1): сборка и обновление</h2>
+<p>Подберём ближайшую степень двойки <code>size &gt;= n</code> (для \(n = 4\) это <code>size = 4</code>; для \(n = 5\) берём <code>size = 8</code>, а лишние листья заполняем нейтральным элементом: \(0\) для суммы, \(-\infty\) для максимума, \(+\infty\) для минимума). Заведём список <code>tree</code> длины <code>2 * size</code>:</p>
+<ul>
+<li>индекс \(0\) не используем;</li>
+<li>корень сидит в <code>tree[1]</code>;</li>
+<li>у любого внутреннего узла \(v\) (\(1 \le v &lt; \text{size}\)) левый ребёнок равен <code>2 * v</code>, правый ребёнок равен <code>2 * v + 1</code>, а родитель любого узла \(u &gt; 1\) равен <code>u // 2</code> (или <code>u &gt;&gt; 1</code>);</li>
+<li>исходные элементы \(a[0..n - 1]\) лежат в листьях <code>tree[size + i]</code>.</li>
+</ul>
+<figure data-figure="rq2-build"></figure>
+<p>Проверим на \(a = [2, 5, 1, 4]\) (<code>size = 4</code>): листья <code>tree[4..7] = [2, 5, 1, 4]</code>. Идём циклом <code>for i in range(size - 1, 0, -1)</code>: сначала считаем <code>tree[3] = tree[6] + tree[7] = 1 + 4 = 5</code>, затем <code>tree[2] = tree[4] + tree[5] = 2 + 5 = 7</code>, затем <code>tree[1] = tree[2] + tree[3] = 12</code>. Сборка занимает O(n) - всего \(n - 1\) сложений.</p>
+<p>Чтобы обновить элемент <code>a[2] = 6</code>, ставим <code>pos = 2 + 4 = 6</code>, записываем <code>tree[6] = 6</code> и поднимаемся по родителям <code>pos //= 2</code>: <code>pos = 3</code> (пересчитываем <code>tree[3] = 6 + 4 = 10</code>), затем <code>pos = 1</code> (<code>tree[1] = 7 + 10 = 17</code>). Изменились ровно \(3\) узла - высота \(\log_2(\text{size}) + 1\)!</p>
+<div class="rule"><strong>Правило итеративного обновления.</strong> Положите <code>pos = idx + size</code>, запишите новое значение в <code>tree[pos]</code>, затем в цикле <code>while pos &gt; 1</code> делите <code>pos &gt;&gt;= 1</code> и обновляйте <code>tree[pos] = combine(tree[2 * pos], tree[2 * pos + 1])</code>. Время: O(\(\log n\)).</div>
+<pre><code class="language-python">a = [2, 5, 1, 4]
+size = 1
+while size &lt; len(a):
+    size &lt;&lt;= 1
+tree = [0] * (2 * size)
+for i, x in enumerate(a):
+    tree[size + i] = x
+for i in range(size - 1, 0, -1):
+    tree[i] = tree[2 * i] + tree[2 * i + 1]
+print(tree[1:])
+
+pos = 2 + size
+tree[pos] = 6
+while pos &gt; 1:
+    pos &gt;&gt;= 1
+    tree[pos] = tree[2 * pos] + tree[2 * pos + 1]
+print(tree[1:])</code></pre>
+
+<h2 id="s3">3. Запрос на полуинтервале [l, r) снизу вверх</h2>
+<p>Удобнее всего задавать запрос полуинтервалом \([l, r)\): левая граница \(l\) включена, правая \(r\) не включена (тогда отрезок \([l..r_{\text{incl}}]\) записывается как \([l, r_{\text{incl}} + 1)\)). Переходим в листья: <code>lc = l + size</code>, <code>rc = r + size</code>.</p>
+<figure data-figure="rq2-query"></figure>
+<p>Почему работает условие проверки чётности в цикле <code>while lc &lt; rc</code>? Вспомните, что у каждого родителя \(p\) левый ребёнок чётный (\(2p\)), а правый - нечётный (\(2p + 1\)):</p>
+<ul>
+<li><strong>Если <code>lc</code> нечётный</strong> (правый ребёнок): его родитель покрывает и левого брата <code>lc - 1</code>, который уже <em>левее</em> нашего отрезка! Значит, подняться к родителю целиком нельзя: забираем сам узел <code>tree[lc]</code> в ответ и сдвигаем <code>lc += 1</code> вправо.</li>
+<li><strong>Если <code>rc</code> нечётный</strong> (помним, что <code>rc</code> - граница <em>за</em> отрезком): последний входящий узел на этом уровне - чётный левый ребёнок <code>rc - 1</code>, а его правый брат <code>rc</code> уже вне отрезка! Значит, сначала сдвигаем <code>rc -= 1</code> и забираем <code>tree[rc]</code> в ответ.</li>
+<li>После этого оба указателя стоят на границах пар братьев, поэтому делим <code>lc &gt;&gt;= 1</code> и <code>rc &gt;&gt;= 1</code> - переходим к родителям.</li>
+</ul>
+<p>На каждом из \(\log_2(\text{size})\) уровней мы берём не больше двух узлов, поэтому весь запрос выполняется за O(\(\log n\)).</p>
+<pre><code class="language-python">a = [3, 1, 4, 1, 5, 9, 2, 6]
+size = 8
+tree = [0] * (2 * size)
+for i, x in enumerate(a):
+    tree[size + i] = x
+for i in range(size - 1, 0, -1):
+    tree[i] = tree[2 * i] + tree[2 * i + 1]
+
+def range_sum(l, r):
+    ans = 0
+    lc, rc = l + size, r + size
+    while lc &lt; rc:
+        if lc &amp; 1:
+            ans += tree[lc]
+            lc += 1
+        if rc &amp; 1:
+            rc -= 1
+            ans += tree[rc]
+        lc &gt;&gt;= 1
+        rc &gt;&gt;= 1
+    return ans
+
+print(range_sum(1, 7), sum(a[1:7]))</code></pre>
+
+<h2 id="s4">4. Некоммутативные узлы: зачем нужны res_l и res_r</h2>
+<p>Для суммы или максимума порядок слагаемых не важен: \(a + b = b + a\). Но в задаче <code>Sereja and Brackets</code> (CF 380C) в каждом узле лежит тройка \((m, o, c)\): число уже готовых пар скобок \(m\), лишних открывающих <code>'('</code> справа \(o\) и лишних закрывающих <code>')'</code> слева \(c\). При соединении левого куска \(L\) с правым куском \(R\) новые пары возникают только между <code>'('</code> из \(L\) и <code>')'</code> из \(R\):</p>
+\[t = \min(L.o,\ R.c),\quad (m, o, c) = (L.m + R.m + t,\ L.o + R.o - t,\ L.c + R.c - t).\]
+<p>Здесь \(L + R \ne R + L\)! Если складывать узлы со стороны <code>lc</code> и <code>rc</code> в одну общую переменную, куски перемешаются и пары скобок посчитаются неверно. Решение изящное: заводим два аккумулятора - <code>res_l</code> (накапливает куски слева направо: <code>res_l = merge(res_l, node[lc])</code>) и <code>res_r</code> (накапливает куски справа налево: <code>res_r = merge(node[rc], res_r)</code>). После цикла соединяем их в правильном порядке: <code>merge(res_l, res_r)</code>.</p>
+<pre><code class="language-python">def merge(a, b):
+    t = min(a[1], b[2])
+    return (a[0] + b[0] + t, a[1] + b[1] - t, a[2] + b[2] - t)
+
+s = "())(())("
+size = 8
+tree = [(0, 0, 0)] * (2 * size)
+for i, ch in enumerate(s):
+    tree[size + i] = (0, 1, 0) if ch == "(" else (0, 0, 1)
+for i in range(size - 1, 0, -1):
+    tree[i] = merge(tree[2 * i], tree[2 * i + 1])
+
+def query_len(l, r):
+    res_l = (0, 0, 0)
+    res_r = (0, 0, 0)
+    lc, rc = l + size, r + size
+    while lc &lt; rc:
+        if lc &amp; 1:
+            res_l = merge(res_l, tree[lc])
+            lc += 1
+        if rc &amp; 1:
+            rc -= 1
+            res_r = merge(tree[rc], res_r)
+        lc &gt;&gt;= 1
+        rc &gt;&gt;= 1
+    return 2 * merge(res_l, res_r)[0]
+
+print(query_len(0, 8), query_len(1, 7))</code></pre>
+
+<h2 id="s5">5. Что нужно запомнить</h2>
+<ul>
+<li><strong>Время:</strong> построение за O(n), точечное обновление за O(\(\log n\)), запрос отрезка за O(\(\log n\)).</li>
+<li><strong>Дополнительная память:</strong> O(n) - список <code>tree</code> длины <code>2 * size</code>, где <code>size &lt; 2n</code> (всего меньше \(4n\) ячеек).</li>
+<li><strong>Типичные ошибки:</strong> перепутать включённый отрезок \([l..r]\) с полуинтервалом \([l, r + 1)\); взять <code>size = n</code> вместо степени двойки (при <code>size = 2^k</code> узлы всегда упорядочены слева направо, что критично для некоммутативных операций и для Lazy Propagation); забыть про отдельные <code>res_l</code> и <code>res_r</code>, когда операция некоммутативна.</li>
+</ul>
+
+<h2 id="s6">6. Как решать задачи этой главы</h2>
+<ol>
+<li>Определите, что лежит в узле Segment Tree и каков нейтральный элемент (<code>0</code> для суммы и максимума длин DP, <code>(0, 0, 0)</code> для скобок).</li>
+<li>Проверьте, нужны ли запросы отрезка вообще: в <code>Xenia and Bit Operations</code> достаточно только сборки и точечного обновления до корня <code>tree[1]</code> с чередованием <code>|</code> и <code>^</code>.</li>
+<li>В задачах на значения (<code>Longest Increasing Subsequence II</code>, <code>Create Sorted Array through Instructions</code>) стройте Segment Tree по диапазону значений \(1..10^5\), а не по индексам списка.</li>
+</ol>
