@@ -36,7 +36,7 @@
         ]
       },
       {
-        "caption": "[2,3]: start = 2 >= last_end (2), оставляем. Новый last_end = 3.",
+        "caption": "[2,3]: start = 2 ≥ last_end (2), оставляем. Новый last_end = 3.",
         "rows": [
           {
             "label": "отрезки",
@@ -112,7 +112,7 @@
         ]
       },
       {
-        "caption": "[3,4]: start = 3 >= last_end (3), оставляем. Новый last_end = 4.",
+        "caption": "[3,4]: start = 3 ≥ last_end (3), оставляем. Новый last_end = 4.",
         "rows": [
           {
             "label": "отрезки",

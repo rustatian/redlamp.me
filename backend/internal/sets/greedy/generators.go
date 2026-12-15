@@ -7,9 +7,6 @@ import (
 )
 
 func gasUniqueCase(random func() float64, n int) ([]int, []int) {
-	if n == 1 {
-		return []int{sets.Between(random, 0, 10)}, []int{0}
-	}
 	// Build prefix sums p[0]=p[n]=0 with a unique strict minimum at start so the valid start is unique.
 	start := sets.Between(random, 0, n-1)
 	p := make([]int, n+1)

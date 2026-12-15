@@ -16,8 +16,9 @@ func pairs(value any, minLen, maxLen, lo, hi int) [][2]int {
 	sets.Need(ok && len(raw) >= minLen && len(raw) <= maxLen)
 	out := make([][2]int, len(raw))
 	for i, item := range raw {
-		pair := sets.Ints(item, 2, 2, lo, hi)
-		out[i] = [2]int{pair[0], pair[1]}
+		pair, ok := item.([]any)
+		sets.Need(ok && len(pair) == 2)
+		out[i] = [2]int{sets.Int(pair[0], lo, hi), sets.Int(pair[1], lo, hi)}
 	}
 	return out
 }
@@ -137,22 +138,15 @@ var References = map[string]sets.Reference{
 			return sets.Py(-1)
 		}
 		// Enforce the LeetCode 134 uniqueness guarantee: exactly one station can complete the circuit.
-		prefMin := make([]int, n+1)
-		prefMin[0] = prefix[0]
-		for i := 1; i <= n; i++ {
-			prefMin[i] = min(prefMin[i-1], prefix[i])
-		}
 		sufMin := make([]int, n+1)
 		sufMin[n] = prefix[n]
 		for i := n - 1; i >= 0; i-- {
 			sufMin[i] = min(sufMin[i+1], prefix[i])
 		}
-		answer, found := -1, false
+		prefMin, answer, found := 0, -1, false
 		for s := range n {
-			if sufMin[s+1] < prefix[s] {
-				continue
-			}
-			if s > 0 && prefMin[s]+total < prefix[s] {
+			prefMin = min(prefMin, prefix[s])
+			if sufMin[s+1] < prefix[s] || prefMin+total < prefix[s] {
 				continue
 			}
 			sets.Need(!found)
