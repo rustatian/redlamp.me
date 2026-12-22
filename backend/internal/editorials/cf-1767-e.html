@@ -1,0 +1,108 @@
+<h3>Шаг 1: сводим прыжки к задаче о вершинах в Graph</h3>
+<p>С платформы <code>i</code> можно прыгнуть на <code>i + 1</code> или <code>i + 2</code>, поэтому перескочить сразу через <strong>две соседние выключенные</strong> платформы невозможно. Верно и обратное: если первая и последняя платформы включены и нет двух подряд выключенных платформ, то путь всегда существует (с платформы <code>i</code> прыгаем на <code>i + 1</code>, если она включена, иначе обязана быть включена <code>i + 2</code>).</p>
+<p>Значит, набор купленных цветов подходит тогда и только тогда, когда:</p>
+<ul>
+<li>куплены цвета <code>c[0]</code> и <code>c[n - 1]</code> (старт и финиш);</li>
+<li>для каждой пары соседних платформ <code>(i, i + 1)</code> куплен хотя бы один из цветов <code>c[i]</code> и <code>c[i + 1]</code>. Если <code>c[i] == c[i + 1]</code>, этот цвет обязательно нужно купить.</li>
+</ul>
+<p>Запишем все обязательные цвета в битовую маску <code>forced</code> (их стоимость сразу прибавим к <code>base_cost</code>). Между оставшимися цветами проведём ребро <code>(u, v)</code>, если где-то <code>c[i] = u</code> и <code>c[i + 1] = v</code>. Любое ребро, касающееся цвета из <code>forced</code>, уже выполнено. Остальные цвета без рёбер можно не покупать. Пусть осталось <code>k</code> цветов в списке <code>rem</code> с общей стоимостью <code>total_rem_cost</code>.</p>
+<p>Мы должны выбрать в этом Graph <code>vertex cover</code> наименьшей стоимости (из каждого ребра взят хотя бы один конец). Посмотрим на <strong>невыбранные</strong> цвета: ни одно ребро не может соединять два невыбранных цвета, то есть дополнение образует <code>independent set</code> (независимый набор вершин без рёбер между ними). Поэтому:</p>
+<p>\[\min \text{cost}(\text{cover}) = \text{total\_rem\_cost} - \max \text{cost}(\text{independent set}).\]</p>
+<h3>Шаг 2: Meet-in-the-Middle в Graph из k ≤ 39 вершин</h3>
+<p>Если <code>m ≤ 40</code>, то после удаления обязательных цветов <code>c[0]</code> и <code>c[n - 1]</code> остаётся <code>k ≤ 39</code> (а если <code>c[0] ≠ c[n - 1]</code>, то <code>k ≤ 38</code>). Прямой перебор \(2^{39}\) невозможен, поэтому разделим <code>rem</code> на две половины: левую длины <code>left_n = k // 2 ≤ 19</code> и правую длины <code>right_n = k - left_n ≤ 20</code>.</p>
+<ul>
+<li><strong>Левая половина (Dynamic Programming по маскам):</strong> пусть <code>dp[mask]</code> хранит наибольший вес независимого набора, все вершины которого лежат в <code>mask</code>. Возьмём любую вершину <code>v</code> из <code>mask</code> (удобнее самую младшую <code>lsb = mask &amp; -mask</code>): либо <code>v</code> не берём (ответ <code>dp[mask ^ lsb]</code>), либо берём <code>v</code> и запрещаем всех её соседей (ответ <code>r_cost[v] + dp[(mask ^ lsb) &amp; ~r_adj[v]]</code>).</li>
+<li><strong>Правая половина (DFS по независимым наборам):</strong> перебираем только корректные независимые наборы правой половины. Поддерживаем битовую маску <code>allowed_l</code> тех вершин левой половины, которые не имеют рёбер ни к одной уже выбранной вершине справа. Для каждого такого набора с суммой весов <code>val</code> лучший общий ответ равен <code>val + dp[allowed_l]</code>.</li>
+</ul>
+<div class="rule"><p><strong>Правило.</strong> Уберите обязательные цвета <code>c[0]</code>, <code>c[n - 1]</code> и цвета с <code>c[i] == c[i + 1]</code>, а также изолированные цвета. На оставшихся <code>k</code> цветах посчитайте <code>dp[mask]</code> для левой половины и найдите лучший <code>val + dp[allowed_l]</code> обходом независимых наборов правой половины. Ответ: <code>base_cost + total_rem_cost - best</code>.</p></div>
+<p>Проверим на примере 4: <code>n = 10</code>, <code>m = 10</code>, <code>c = [3, 8, 6, 2, 10, 5, 2, 3, 7, 3]</code>, <code>x = [9, 7, 4, 2, 1, 8, 2, 6, 2, 2]</code>. Цвет <code>3</code> обязателен (<code>base_cost = 4</code>). Цвета <code>1, 4, 7, 9</code> не образуют рёбер вне <code>forced</code>. Остаётся <code>k = 5</code> цветов <code>rem = [2, 5, 6, 8, 10]</code> с весами <code>[7, 1, 8, 6, 2]</code> (сумма <code>24</code>). Делим на левую <code>[2, 5]</code> (между ними есть ребро <code>(2, 5)</code>, так как <code>c[5] = 5</code> и <code>c[6] = 2</code>) и правую <code>[6, 8, 10]</code>. Лучший независимый набор получается из <code>{8}</code> справа (вес <code>6</code>) и выбора <code>{2}</code> внутри свободной маски <code>{2, 5}</code> слева (<code>dp[11] = 7</code>): всего <code>best = 13</code>. Ответ: \(4 + 24 - 13 = 15\).</p>
+<figure data-figure="ed-cf1767e-mitm"></figure>
+<p><strong>Почему алгоритм корректен:</strong> каждый независимый набор <code>I</code> в <code>rem</code> распадается на <code>I_l</code> в левой половине и <code>I_r</code> в правой половине без рёбер между ними. DFS посещает каждый независимый набор <code>I_r</code> ровно один раз и передаёт точную маску <code>allowed_l</code> вершин слева без соседей в <code>I_r</code>. Значит, <code>dp[allowed_l]</code> находит лучший совместимый <code>I_l</code>, а формула <code>base_cost + total_rem_cost - best</code> даёт точную минимальную стоимость покрытия.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, m = data[0], data[1]
+    c = [x - 1 for x in data[2 : 2 + n]]
+    costs = data[2 + n : 2 + n + m]
+
+    forced = (1 &lt;&lt; c[0]) | (1 &lt;&lt; c[-1])
+    adj = [0] * m
+    for i in range(n - 1):
+        u, v = c[i], c[i + 1]
+        if u == v:
+            forced |= 1 &lt;&lt; u
+        else:
+            adj[u] |= 1 &lt;&lt; v
+            adj[v] |= 1 &lt;&lt; u
+
+    base_cost = 0
+    rem = []
+    for v in range(m):
+        if (forced &gt;&gt; v) &amp; 1:
+            base_cost += costs[v]
+        elif adj[v] &amp; ~forced:
+            rem.append(v)
+
+    k = len(rem)
+    if k == 0:
+        print(base_cost)
+        return
+
+    r_adj = [0] * k
+    r_cost = [costs[v] for v in rem]
+    idx_map = {v: i for i, v in enumerate(rem)}
+    for i, u in enumerate(rem):
+        mask = adj[u] &amp; ~forced
+        nm = 0
+        while mask:
+            lsb = mask &amp; -mask
+            v = lsb.bit_length() - 1
+            nm |= 1 &lt;&lt; idx_map[v]
+            mask ^= lsb
+        r_adj[i] = nm
+
+    total_rem_cost = sum(r_cost)
+    left_n = k // 2
+    right_n = k - left_n
+    left_full = (1 &lt;&lt; left_n) - 1
+
+    dp = [0] * (1 &lt;&lt; left_n)
+    for mask in range(1, 1 &lt;&lt; left_n):
+        lsb = mask &amp; -mask
+        v = lsb.bit_length() - 1
+        without_v = mask ^ lsb
+        a = dp[without_v]
+        b = r_cost[v] + dp[without_v &amp; ~r_adj[v]]
+        dp[mask] = a if a &gt;= b else b
+
+    adj_r_to_l = [r_adj[left_n + i] &amp; left_full for i in range(right_n)]
+    adj_r_to_r = [r_adj[left_n + i] &gt;&gt; left_n for i in range(right_n)]
+    cost_r = [r_cost[left_n + i] for i in range(right_n)]
+
+    best = dp[left_full]
+    stack = [(0, (1 &lt;&lt; right_n) - 1, left_full)]
+    while stack:
+        val, avail, allowed_l = stack.pop()
+        tot = val + dp[allowed_l]
+        if tot &gt; best:
+            best = tot
+        while avail:
+            lsb = avail &amp; -avail
+            i = lsb.bit_length() - 1
+            avail ^= lsb
+            stack.append((val + cost_r[i], avail &amp; ~adj_r_to_r[i], allowed_l &amp; ~adj_r_to_l[i]))
+
+    print(base_cost + total_rem_cost - best)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n + m^2 + 2^(k/2)) - построение Graph и перенумерация занимают O(n + m^2), Dynamic Programming по маскам левой половины занимает O(2^(k/2)) по O(1) на маску, и обход независимых наборов правой половины посещает не больше \(2^{\lceil k/2 \rceil}\) состояний (при \(k \le 39\) левая половина не больше \(2^{19} = 524\,288\), правая не больше \(2^{20} = 1\,048\,576\)). <strong>Дополнительная память:</strong> O(m + 2^(k/2)) для списков рёбер, весов и таблицы <code>dp</code> (входной список <code>c</code> размера O(n) относится к хранению входа).</p>
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Забыть петлю <code>c[i] == c[i + 1]</code>:</strong> две подряд платформы одного цвета нельзя пропустить одним прыжком длины 2, поэтому этот цвет обязателен и должен попасть в <code>forced</code>.</li>
+<li><strong>Не учитывать, что <code>c[0]</code> и <code>c[n - 1]</code> обязательны:</strong> в примере 3 (<code>c = [2, 2, 1, 1]</code>) оба цвета вынуждены быть куплены даже без рёбер между ними.</li>
+<li><strong>Не исключать соседей в правой половине:</strong> при добавлении вершины <code>i</code> в DFS нужно снимать и <code>adj_r_to_r[i]</code> из <code>avail</code>, и <code>adj_r_to_l[i]</code> из <code>allowed_l</code>, и уже пройденные вершины правой половины (поэтому <code>avail ^= lsb</code> делается до <code>stack.append</code>).</li>
+</ul>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

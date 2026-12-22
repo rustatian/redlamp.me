@@ -11,6 +11,7 @@ const aliases: Record<string, string[]> = {
 	Queue: ['Очередь'], Deque: ['Дек', 'Двусторонняя очередь'], Stack: ['Стек'],
 	Quickselect: ['Быстрый выбор'],
 	'Divide and Conquer': ['Разделяй и властвуй'],
+	'Meet-in-the-Middle': ['Meet in the Middle'],
 	Greedy: ['Жадный алгоритм'],
 	Simulation: ['Моделирование'],
 	Math: ['Математика'],

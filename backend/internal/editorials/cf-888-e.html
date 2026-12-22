@@ -1,0 +1,58 @@
+<h3>Почему прямой перебор не успевает</h3>
+<p>Нужно выбрать любой (возможно пустой) набор элементов Array <code>a</code> так, чтобы остаток их суммы по модулю <code>m</code> был как можно больше. При \(n = 35\) полный перебор проверяет \(2^{35} = 34\,359\,738\,368\) вариантов и не успевает. Запомнить все достижимые остатки в таблице Dynamic Programming тоже нельзя, потому что \(m\) доходит до \(10^9\).</p>
+<h3>Решение 1. Meet-in-the-Middle и Binary Search</h3>
+<p>Сначала заменим каждый элемент на его остаток \(a_i \bmod m\): на остаток итоговой суммы это не влияет. Затем разделим список пополам на левую часть длины \(\lfloor n / 2 \rfloor \le 17\) и правую часть длины \(\lceil n / 2 \rceil \le 18\). В левой половине не больше \(2^{17} = 131\,072\) сумм, а в правой не больше \(2^{18} = 262\,144\).</p>
+<p>Пусть мы выбрали сумму <code>l</code> из левой половины и сумму <code>r</code> из правой половины, причём \(0 \le l \lt m\) и \(0 \le r \lt m\). Тогда их обычная сумма лежит в промежутке \(0 \le l + r \le 2m - 2\), и возможны ровно два случая:</p>
+<ul>
+<li><strong>Без перехода через <code>m</code> (\(l + r \lt m\)):</strong> остаток равен \(l + r\). Чтобы сделать его как можно больше, нужен наибольший <code>l</code> из левой половины, который не больше <code>m - 1 - r</code>.</li>
+<li><strong>С переходом через <code>m</code> (\(l + r \ge m\)):</strong> остаток равен \(l + r - m\). Поскольку вычитается одно и то же число <code>m</code>, этот вариант тем больше, чем больше сам <code>l</code>. Значит, достаточно проверить только самый большой элемент <code>left[-1]</code>.</li>
+</ul>
+<div class="rule"><p><strong>Правило.</strong> Сохраните все уникальные суммы левой половины по модулю <code>m</code> в упорядоченном списке <code>left</code>. Для каждой суммы <code>r</code> из правой половины найдите через Binary Search (<code>bisect_left</code>) наибольшее значение <code>l ≤ m - 1 - r</code> и дополнительно проверьте пару <code>(r + left[-1]) % m</code>.</p></div>
+<p>Проверим на примере 1: <code>n = 4</code>, <code>m = 4</code>, <code>a = [5, 2, 4, 1]</code>. После взятия остатков получаем <code>[1, 2, 0, 1]</code>. Левая половина <code>[1, 2]</code> даёт уникальные суммы <code>left = [0, 1, 2, 3]</code>. Правая половина <code>[0, 1]</code> даёт <code>right = [0, 1]</code>. Уже на первом значении <code>r = 0</code> ищем <code>need = 4 - 1 - 0 = 3</code>: <code>bisect_left(left, 3) = 3</code> и <code>left[3] = 3</code>, поэтому достигается наибольший возможный остаток \(m - 1 = 3\) и программа сразу завершается.</p>
+<figure data-figure="ed-cf888e-mitm"></figure>
+<p><strong>Почему алгоритм корректен:</strong> любой набор индексов из <code>0..n - 1</code> однозначно распадается на набор в левой половине (с остатком суммы <code>l</code>) и набор в правой половине (с остатком суммы <code>r</code>), включая пустой набор (<code>l = 0, r = 0</code>). Для каждого фиксированного <code>r</code> разобранные два случая покрывают все значения <code>l</code>: если <code>l + r &lt; m</code>, то <code>l ≤ m - 1 - r</code> и <code>left[idx - 1]</code> (или <code>left[idx]</code> при точном совпадении) не меньше <code>l</code>; если <code>l + r ≥ m</code>, то <code>(r + left[-1]) % m</code> не меньше <code>(r + l) % m</code>, потому что <code>left[-1] ≥ l</code> и <code>r + left[-1] &lt; 2m</code>.</p>
+<pre class="no-run"><code class="language-python">import sys
+from bisect import bisect_left
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, m = data[0], data[1]
+    a = [x % m for x in data[2 : 2 + n]]
+    mid = n // 2
+
+    def subset_sums(arr: list[int]) -&gt; list[int]:
+        sums = [0]
+        for x in arr:
+            sums.extend([(s + x) % m for s in sums])
+        return sums
+
+    left = sorted(set(subset_sums(a[:mid])))
+    right = set(subset_sums(a[mid:]))
+    ans = 0
+    last = left[-1]
+    for r in right:
+        need = m - 1 - r
+        idx = bisect_left(left, need)
+        if idx &lt; len(left) and left[idx] == need:
+            print(m - 1)
+            return
+        if idx &gt; 0:
+            v = r + left[idx - 1]
+            if v &gt; ans:
+                ans = v
+        v = (r + last) % m
+        if v &gt; ans:
+            ans = v
+    print(ans)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> ожидаемое O(2^(n/2) · n) (из-за операций с Hash Table <code>set</code>): в левой половине не больше \(2^{17}\) сумм, их Sorting стоит O(2^(n/2) · n), а каждый из \(2^{18}\) поисков <code>bisect_left</code> работает за O(n) (так как \(\log_2 2^{n/2} = n / 2\)). <strong>Дополнительная память:</strong> O(2^(n/2)) для списков и множеств сумм половин.</p>
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Забыть проверку <code>idx &gt; 0</code> или <code>(r + last) % m</code>:</strong> при <code>bisect_left(left, need)</code> значение <code>idx</code> может быть равно <code>0</code> (если все левые суммы больше <code>need</code>). Тогда нужно опираться на переход через <code>m</code> через пару с <code>last = left[-1]</code>.</li>
+<li><strong>Не взять остаток <code>% m</code> в <code>(r + last) % m</code>:</strong> если <code>r + last &lt; m</code>, то без <code>% m</code> ответ всё равно верен, но если <code>r + last ≥ m</code>, без остатка программа выведет число не меньше <code>m</code>, что неверно.</li>
+<li><strong>Отправлять <code>a</code> в <code>bisect_left</code> с неотсортированными суммами:</strong> <code>bisect_left</code> требует отсортированный (неубывающий) список <code>left</code>.</li>
+</ul>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

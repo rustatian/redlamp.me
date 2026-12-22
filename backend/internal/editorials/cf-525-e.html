@@ -1,0 +1,71 @@
+<h3>Почему прямой перебор не успевает</h3>
+<p>Для каждого из <code>n</code> кубиков есть <strong>три</strong> варианта: не брать кубик, взять число <code>a[i]</code> без наклейки, или взять <code>a[i]!</code> и потратить одну из <code>k</code> наклеек. При \(n = 25\) полный перебор даёт \(3^{25} \approx 8{,}47 \cdot 10^{11}\) вариантов и не укладывается во время.</p>
+<h3>Решение 1. Meet-in-the-Middle с тремя вариантами и Hash Table</h3>
+<p>Сначала заметим, что Factorial растёт очень быстро: \(18! = 6\,402\,373\,705\,728\,000 \le 10^{16}\), а \(19! = 121\,645\,100\,408\,832\,000 \gt 10^{16}\). Значит, при любом \(S \le 10^{16}\) наклейку можно ставить только на кубики с числом \(a_i \le 18\) (точнее, пока <code>fact[x] ≤ S</code>). Заранее вычислим список <code>fact</code> значений \(0!, 1!, \dots\), останавливаясь после первого значения Factorial, которое превысило <code>S</code> (такое последнее значение отбрасывается проверкой <code>ns ≤ S</code>).</p>
+<p>Теперь разделим кубики пополам: левая половина длины \(m = \lfloor n / 2 \rfloor \le 12\) (теоретический потолок \(3^{12} = 531\,441\) состояний) и правая длины \(n - m \le 13\). В каждой половине сохраняем таблицу словарей <code>states[u]</code> (Hash Table): по сумме <code>s</code> лежит количество способов получить эту сумму, потратив ровно <code>u</code> наклеек (<code>0 ≤ u ≤ k</code>). Все суммы больше <code>S</code> сразу отбрасываем, потому что числа на кубиках положительны и сумма не убывает.</p>
+<p>При стыковке половин нужно, чтобы суммарное число наклеек удовлетворяло условию \(u_l + u_r \le k\), а сумма чисел равнялась <code>S</code>. Если перебирать <code>u_l</code> сверху вниз от <code>k</code> к <code>0</code>, то допустимая верхняя граница <code>u_r = k - u_l</code> растёт на <code>1</code> на каждом шаге. Поэтому мы постепенно складываем <code>right[u_r]</code> в общий словарь <code>pref</code>: на шаге <code>u_l</code> в <code>pref[t]</code> лежит точное число способов правой половины набрать сумму <code>t</code>, потратив <strong>не больше</strong> <code>k - u_l</code> наклеек. Остаётся для каждой пары <code>(s, cnt)</code> из <code>left[u_l]</code> прибавить <code>cnt * pref.get(S - s, 0)</code>.</p>
+<div class="rule"><p><strong>Правило.</strong> Предвычислите Factorial чисел до <code>S</code>. Соберите словари <code>left[u]</code> и <code>right[u]</code> для двух половин, отбрасывая суммы больше <code>S</code>. Идите по <code>u_l</code> от <code>k</code> вниз до <code>0</code>, добавляя <code>right[k - u_l]</code> в <code>pref</code>, и суммируйте произведения <code>left[u_l][s] · pref[S - s]</code>.</p></div>
+<p>Проверим на маленьком примере <code>n = 4</code>, <code>k = 1</code>, <code>S = 7</code>, <code>a = [1, 3, 2, 1]</code>. Половины <code>[1, 3]</code> и <code>[2, 1]</code>. При \(a_i = 1\) взятие без наклейки (<code>1</code>, <code>u = 0</code>) и взятие с наклейкой (<code>1! = 1</code>, <code>u = 1</code>) считаются разными способами! В <code>left[1]</code> суммы <code>{1:1, 4:1, 6:1, 7:1}</code>, в <code>right[0]</code> суммы <code>{0:1, 1:1, 2:1, 3:1}</code>, поэтому при <code>u_l = 1</code> пары <code>(4, 3)</code>, <code>(6, 1)</code>, <code>(7, 0)</code> дают <code>3</code> способа. При <code>u_l = 0</code> добавляем <code>right[1] = {1:1, 2:1, 3:2}</code> в <code>pref</code>: для суммы <code>3</code> в <code>pref</code> теперь <code>3</code> способа, и <code>left[0][4] = 1</code> даёт ещё <code>3</code> способа. Всего <code>6</code> способов.</p>
+<figure data-figure="ed-cf525e-mitm"></figure>
+<p><strong>Почему алгоритм корректен:</strong> каждый способ для всего списка однозначно задаётся выбором на левой половине (число наклеек <code>u_l</code>, сумма <code>s</code>) и выбором на правой половине (число наклеек <code>u_r</code>, сумма <code>t</code>) при условиях <code>u_l + u_r ≤ k</code> и <code>s + t = S</code>. Обработка <code>u_l</code> от <code>k</code> к <code>0</code> с накоплением <code>pref</code> учитывает каждую допустимую пару <code>(u_l, u_r)</code> ровно один раз.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    n, k, S = data[0], data[1], data[2]
+    a = data[3 : 3 + n]
+    fact = [1]
+    while fact[-1] &lt;= S:
+        fact.append(fact[-1] * len(fact))
+    max_f = len(fact) - 1
+
+    def gen_half(arr: list[int]) -&gt; list[dict[int, int]]:
+        states: list[dict[int, int]] = [{} for _ in range(k + 1)]
+        states[0][0] = 1
+        for x in arr:
+            fx = fact[x] if x &lt;= max_f else -1
+            new_states = [d.copy() for d in states]
+            for u in range(k + 1):
+                cur = states[u]
+                if not cur:
+                    continue
+                target_same = new_states[u]
+                for s, cnt in cur.items():
+                    ns = s + x
+                    if ns &lt;= S:
+                        target_same[ns] = target_same.get(ns, 0) + cnt
+                if fx != -1 and u + 1 &lt;= k:
+                    target_next = new_states[u + 1]
+                    for s, cnt in cur.items():
+                        ns = s + fx
+                        if ns &lt;= S:
+                            target_next[ns] = target_next.get(ns, 0) + cnt
+            states = new_states
+        return states
+
+    mid = n // 2
+    left = gen_half(a[:mid])
+    right = gen_half(a[mid:])
+
+    ans = 0
+    pref: dict[int, int] = {}
+    for u_l in range(k, -1, -1):
+        u_r = k - u_l
+        for s, cnt in right[u_r].items():
+            pref[s] = pref.get(s, 0) + cnt
+        for s, cnt in left[u_l].items():
+            rc = pref.get(S - s)
+            if rc:
+                ans += cnt * rc
+    print(ans)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> ожидаемое O(3^(n/2)) (из-за операций со словарём <code>dict</code>), где O(3^(n/2)) ограничивает худшее число различных пар <code>(u, s)</code> в половинах (при \(n = 25\) на практике сильно меньше из-за объединения одинаковых сумм в <code>dict</code> и отсечения <code>s &gt; S</code>). <strong>Дополнительная память:</strong> O(3^(n/2)) для хранения словарей состояний <code>left</code>, <code>right</code> и <code>pref</code>.</p>
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Считать <code>1</code> и <code>1!</code> одним и тем же способом:</strong> по условию два способа различны, если отличаются наборы кубиков с наклейками. В примере 3 (<code>a = [1, 1, 1]</code>, <code>k = 1</code>, <code>S = 1</code>) ответ равен <code>6</code>, а не <code>3</code>.</li>
+<li><strong>Вычислять <code>math.factorial(10**9)</code> без проверки границы:</strong> это мгновенно исчерпает память и время. Если <code>x &gt; max_f</code> (при <code>S ≤ 10<sup>16</sup></code> уже <code>19! &gt; S</code>), наклейку ставить нельзя.</li>
+<li><strong>Менять <code>states</code> на месте во время прохода по <code>u</code>:</strong> тогда один кубик можно случайно учесть несколько раз. Копия <code>new_states</code> защищает от повторного использования одного элемента.</li>
+</ul>

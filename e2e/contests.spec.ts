@@ -284,3 +284,34 @@ test('a problem from an earlier contest can be drawn again when no unseen proble
 	await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Показать разбор', exact: true })).toHaveCount(0);
 });
+
+test('Meet-in-the-Middle can be picked in the setup and a finished cf-888-e shows its Codeforces source and editorial', async ({ page, db }) => {
+	await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+	await signIn(page);
+	await page.goto('/leetcode/contests');
+	await page.getByRole('button', { name: 'В мясорубку', exact: true }).click();
+	await page.getByRole('button', { name: 'Да', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Выбор задач' });
+	const topic = dialog.getByRole('group', { name: 'Темы' }).getByRole('button', { name: /^Meet-in-the-Middle x\d$/ });
+	await expect(topic).toBeEnabled();
+	await expect(topic).toHaveText('Meet-in-the-Middle x0');
+	await topic.click();
+	await expect(topic).toHaveText('Meet-in-the-Middle x1');
+	await expect(topic).toBeDisabled();
+	await dialog.getByRole('button', { name: 'Начать', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
+	const createdId = new URL(page.url()).pathname.split('/').at(-1)!;
+	const { rows } = await db.query<{ slug: string }>('SELECT slug FROM contest_problems WHERE contest_id = $1 ORDER BY position', [createdId]);
+	expect(rows).toHaveLength(1);
+	expect(['cf-888-e', 'cf-525-e', 'cf-799-d', 'cf-1767-e']).toContain(rows[0].slug);
+
+	const finishedId = crypto.randomUUID(), startedAt = Date.now() - 120 * minute;
+	await db.query('INSERT INTO contests (id,started_at,ends_at) VALUES ($1,$2,$3)', [finishedId, iso(startedAt), iso(startedAt + 90 * minute)]);
+	await db.query("INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) VALUES ($1,1,'cf-888-e','Maximum Subsequence',1800,'Meet-in-the-Middle','hard',6)", [finishedId]);
+	await page.goto(`/leetcode/contests/${finishedId}/1`);
+	await expect(page.getByText('Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)', { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Задача на Codeforces ↗', exact: true })).toHaveAttribute('href', 'https://codeforces.com/problemset/problem/888/E');
+	await page.getByRole('button', { name: 'Показать разбор', exact: true }).click();
+	await expect(page.locator('.katex')).not.toHaveCount(0);
+	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+});

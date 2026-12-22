@@ -27,6 +27,7 @@ func TestTopics(t *testing.T) {
 		{name: "common Graph and String forms", values: []any{"Graph", "Граф", "Графы", "Строки"}, want: []string{"Graph Theory", "String"}},
 		{name: "alternate Hash Table and Binary Search spelling", values: []any{"Хэш-таблица", "Хеш таблица", "Hash-Table", "Бинарный поиск"}, want: []string{"Hash Table", "Binary Search"}},
 		{name: "selection and divide topics", values: []any{"Быстрый выбор", "Разделяй и властвуй"}, want: []string{"Quickselect", "Divide and Conquer"}},
+		{name: "Meet-in-the-Middle aliases", values: []any{"meet-in-the-middle", "Meet in the Middle", "Meet-in-the-Middle"}, want: []string{"Meet-in-the-Middle"}},
 		{name: "Greedy and Simulation", values: []any{"Жадный алгоритм", "Моделирование"}, want: []string{"Greedy", "Simulation"}},
 		{name: "mathematical topics", values: []any{"Математика", "Комбинаторика", "Рекурсия", "Матрица"}, want: []string{"Math", "Combinatorics", "Recursion", "Matrix"}},
 		{name: "prefix topics", values: []any{"Префиксные суммы", "Префиксное дерево"}, want: []string{"Prefix Sum", "Trie"}},

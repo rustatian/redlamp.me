@@ -26,6 +26,7 @@ var topicAliases = []struct {
 	{"Stack", []string{"Стек"}},
 	{"Quickselect", []string{"Быстрый выбор"}},
 	{"Divide and Conquer", []string{"Разделяй и властвуй"}},
+	{"Meet-in-the-Middle", []string{"Meet in the Middle"}},
 	{"Greedy", []string{"Жадный алгоритм"}},
 	{"Simulation", []string{"Моделирование"}},
 	{"Math", []string{"Математика"}},

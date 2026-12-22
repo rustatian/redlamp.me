@@ -52,7 +52,7 @@ var Load = sync.OnceValues(func() ([]Problem, error) {
 	return all, nil
 })
 
-// Difficulty returns "easy" for rating 800, "medium" for 900 to 1100, "hard" for 1200 to 2000 in steps of 100, and "" for other ratings.
+// Difficulty returns "easy" for rating 800, "medium" for 900 to 1100, "hard" for 1200 to 2500 in steps of 100, and "" for other ratings.
 func Difficulty(rating int) string {
 	if rating%100 != 0 {
 		return ""
@@ -62,7 +62,7 @@ func Difficulty(rating int) string {
 		return "easy"
 	case rating >= 900 && rating <= 1100:
 		return "medium"
-	case rating >= 1200 && rating <= 2000:
+	case rating >= 1200 && rating <= 2500:
 		return "hard"
 	}
 	return ""
