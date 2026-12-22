@@ -768,6 +768,9 @@ func TestContestReuseIsolation(t *testing.T) {
 	if saved.Code != http.StatusNoContent {
 		t.Fatalf("save code status = %d, want %d; body %s", saved.Code, http.StatusNoContent, saved.Body.String())
 	}
+	if got := queryValue[string](t, pool, "SELECT code FROM contest_problems WHERE contest_id=$1 AND position=1", secondID); got != "print('draft')" {
+		t.Fatalf("saved code = %q, want %q", got, "print('draft')")
+	}
 
 	wrong := request(t, s, "/contests/"+secondID+"/problems/1/submissions", http.MethodPost, map[string]any{
 		"code": "print('wrong')", "outputs": []map[string]any{{"value": "x"}, {"value": "4"}},

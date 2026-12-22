@@ -260,13 +260,11 @@ test('a problem from an earlier contest can be drawn again when no unseen proble
 	const { problems } = await bankRes.json() as { problems: BankEntry[] };
 	const entries = problems.filter(p => p.topics.includes(topicName));
 	expect(entries.map(p => p.slug)).toContain('dus4-i');
-	for (let i = 0; i < entries.length; i += 4) {
+	for (const [i, entry] of entries.entries()) {
 		const id = crypto.randomUUID(), startedAt = Date.now() - (120 + i * 100) * minute;
 		await db.query('INSERT INTO contests (id,started_at,ends_at) VALUES ($1,$2,$3)', [id, iso(startedAt), iso(startedAt + 90 * minute)]);
-		for (const [offset, entry] of entries.slice(i, i + 4).entries()) {
-			await db.query('INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-				[id, offset + 1, entry.slug, entry.slug, entry.rating, topicName, entry.difficulty, entry.points]);
-		}
+		await db.query('INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) VALUES ($1,1,$2,$2,$3,$4,$5,$6)',
+			[id, entry.slug, entry.rating, topicName, entry.difficulty, entry.points]);
 	}
 	await page.goto('/leetcode/contests');
 	await page.getByRole('button', { name: 'В мясорубку', exact: true }).click();
