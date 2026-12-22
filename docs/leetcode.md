@@ -155,7 +155,7 @@ To add a chapter to a published set:
 |---|---|---|---|
 | easy | 800 | 1 | 3 |
 | medium | 900, 1000, 1100 | 2 | 4 |
-| hard | 1200 to 2000 | 1 | 6 |
+| hard | 1200 to 2500 | 1 | 6 |
 
 - A contest lasts exactly 90 minutes from its start. Nothing stops, pauses or extends it. Only one contest is active at a time.
 - While a contest is active, the top bar of each notebook page shows the time left as mm:ss and stays on the screen. The clock uses the server time of the response, so a wrong computer clock has no effect. At 00:00, an open contest page or **Мясорубка** page loads again and shows the result.
@@ -194,7 +194,7 @@ The batch tooling is not in the repository. A new batch must meet these rules:
 2. Join the list with `open-r1/codeforces` by the contest and the index. The dataset `id` is `<contest>/<index>`.
 3. Keep a problem only when it meets all of these conditions:
 
-   - The rating is 800 to 2000 in steps of 100 (Codeforces batches use 800 to 1200; Olympiad batches can use up to 2000 for hard problems).
+   - The rating is 800 to 2500 in steps of 100 (general Codeforces batches use 800 to 1200; Olympiad and advanced topic batches can use up to 2500 for hard problems).
    - `generated_checker` is null.
    - `input_mode` is `stdio`.
    - `interaction_format` is empty.
@@ -231,6 +231,7 @@ The batch tooling is not in the repository. A new batch must meet these rules:
    | `shortest paths` | Shortest Path |
    | `matrices` | Matrix |
    | `divide and conquer` | Divide and Conquer |
+   | `meet-in-the-middle` | Meet-in-the-Middle |
 
 5. Check each problem with a real accepted solution from `open-r1/codeforces-submissions`, with a `programmingLanguage` that starts with `Python 3` or `PyPy 3`. Take the first such submission of the configuration `selected_accepted`. When the problem has none, take the first such submission of the configuration `default` with the verdict `OK`. The submissions are code from the internet, so run them in a container without network, for example `podman run --rm --network none python:3.13-slim`. Run each submission with CPython on the examples and the hidden tests, with 1 second for each test, so the problem is also fast enough for Pyodide in the browser. Compare the outputs with the official answers by the rule of the server. Leave out a problem without such a submission or with a different output. When an output is the same only with a different letter case, keep the problem only when its statement lets the answer use any letter case.
 6. Translate the statement into Russian HTML. Codeforces problems keep their English title; Olympiad batches keep their Russian title and set `source`. Use only the elements `h3 p ul ol li table thead tbody tr th td pre code strong em sup sub`, without attributes. Write the description, `<h3>Входные данные</h3>` and `<h3>Выходные данные</h3>`. For each example, write `<h3>Пример N</h3>` with `<p><strong>Входные данные:</strong></p><pre>...</pre><p><strong>Выходные данные:</strong></p><pre>...</pre>`. Write `<h3>Примечание</h3>` when the dataset has a note. Write `<h3>Ограничения</h3>` with a list of the constraints of the input section. Do not write the time limit or the memory limit. In the `pre` elements of the statement, escape `<`, `>` and `&`. Do not use LaTeX: use `code`, `sup`, `sub` and the signs ≤ ≥ · ×. Algorithm and data-structure names stay English. Set `ignoreCase` to true only when the output section lets the answer use any letter case. Copy the `examples` and the `tests` without changes. When the statement allows more than one correct answer, leave out the problem.
@@ -247,7 +248,7 @@ The batch tooling is not in the repository. A new batch must meet these rules:
    - A repeated slug.
    - A slug of a wrong format.
    - A slug of a learning set task.
-   - A rating that is not 800 to 2000 in steps of 100.
+   - A rating that is not 800 to 2500 in steps of 100.
    - A non-Codeforces problem without a `source`.
    - A problem without topics or with a topic that is not a canonical name.
    - A statement element outside the list or with an attribute.

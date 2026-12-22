@@ -34,7 +34,7 @@ func checkBankProblem(t *testing.T, problem bank.Problem, taskSlugs map[string]b
 		t.Errorf("a learning set has the task %q", problem.Slug)
 	}
 	if bank.Difficulty(problem.Rating) == "" {
-		t.Errorf("rating %d is not 800 to 2000 in steps of 100", problem.Rating)
+		t.Errorf("rating %d is not 800 to 2500 in steps of 100", problem.Rating)
 	}
 	if len(problem.Topics) == 0 {
 		t.Error("the problem has no topics")
@@ -118,10 +118,13 @@ func TestBankDifficulty(t *testing.T) {
 		{name: "1200 is hard", rating: 1200, want: "hard"},
 		{name: "1600 is hard", rating: 1600, want: "hard"},
 		{name: "2000 is hard", rating: 2000, want: "hard"},
+		{name: "2100 is hard", rating: 2100, want: "hard"},
+		{name: "2500 is hard", rating: 2500, want: "hard"},
 		{name: "700 is below the bank", rating: 700, want: ""},
-		{name: "2100 is above the bank", rating: 2100, want: ""},
+		{name: "2600 is above the bank", rating: 2600, want: ""},
 		{name: "1150 is not a step of 100", rating: 1150, want: ""},
 		{name: "1250 is not a step of 100", rating: 1250, want: ""},
+		{name: "2150 is not a step of 100", rating: 2150, want: ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
