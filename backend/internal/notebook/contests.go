@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/rustatian/redlamp.me/backend/internal/answers"
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
@@ -529,16 +528,22 @@ func (s *Server) listContests(w http.ResponseWriter, r *http.Request, now time.T
 	return writeJSON(w, r, http.StatusOK, list)
 }
 
-// bankIndex writes all topics of the bank and the bank problems that are not in a contest and not in the library.
+// bankIndex writes all topics of the bank and the bank problems that are not in the library, marking problems used in earlier contests.
 func (s *Server) bankIndex(w http.ResponseWriter, r *http.Request) error {
-	rows, err := s.db.Query(r.Context(), "SELECT slug FROM contest_problems UNION SELECT slug FROM problems")
+	rows, err := s.db.Query(r.Context(), "SELECT slug, false FROM contest_problems UNION SELECT slug, true FROM problems")
 	if err != nil {
 		return err
 	}
-	used := map[string]bool{}
+	usedInContest := map[string]bool{}
+	inLibrary := map[string]bool{}
 	var slug string
-	if _, err := pgx.ForEachRow(rows, []any{&slug}, func() error {
-		used[slug] = true
+	var library bool
+	if _, err := pgx.ForEachRow(rows, []any{&slug, &library}, func() error {
+		if library {
+			inLibrary[slug] = true
+		} else {
+			usedInContest[slug] = true
+		}
 		return nil
 	}); err != nil {
 		return err
@@ -549,6 +554,7 @@ func (s *Server) bankIndex(w http.ResponseWriter, r *http.Request) error {
 		Topics     []string `json:"topics"`
 		Difficulty string   `json:"difficulty"`
 		Points     int      `json:"points"`
+		Used       bool     `json:"used"`
 	}
 	index := struct {
 		Topics   []string `json:"topics"`
@@ -556,9 +562,9 @@ func (s *Server) bankIndex(w http.ResponseWriter, r *http.Request) error {
 	}{Topics: []string{}, Problems: []entry{}}
 	for _, p := range s.bank {
 		index.Topics = append(index.Topics, p.Topics...)
-		if !used[p.Slug] {
+		if !inLibrary[p.Slug] {
 			difficulty := bank.Difficulty(p.Rating)
-			index.Problems = append(index.Problems, entry{Slug: p.Slug, Rating: p.Rating, Topics: p.Topics, Difficulty: difficulty, Points: bank.Points(difficulty)})
+			index.Problems = append(index.Problems, entry{Slug: p.Slug, Rating: p.Rating, Topics: p.Topics, Difficulty: difficulty, Points: bank.Points(difficulty), Used: usedInContest[p.Slug]})
 		}
 	}
 	slices.Sort(index.Topics)
@@ -566,7 +572,7 @@ func (s *Server) bankIndex(w http.ResponseWriter, r *http.Request) error {
 	return writeJSON(w, r, http.StatusOK, index)
 }
 
-// startContest makes a contest of 1 to 4 bank problems that are not in an earlier contest and not in the library:
+// startContest makes a contest of 1 to 4 bank problems that are not in the library:
 // at most 1 easy, 2 medium and 1 hard. The contest starts now and lasts contestLength. Only one contest is active at a time.
 func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.Time) error {
 	ctx := r.Context()
@@ -603,7 +609,7 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 		picks[i] = pick{problem: p, topic: topic, difficulty: difficulty}
 	}
 	id := newID()
-	used := &HTTPError{Status: http.StatusConflict, Code: "problem_used", Message: "Эта задача уже была в контесте или есть в тетради."}
+	used := &HTTPError{Status: http.StatusConflict, Code: "problem_used", Message: "Эта задача уже есть в тетради."}
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		// Serialize concurrent contest starts within this schema without a guard table.
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':contest:start', 0))"); err != nil {
@@ -619,10 +625,6 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 		for i, p := range picks {
 			tag, err := tx.Exec(ctx, "INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) SELECT $1,$2,$3,$4,$5,$6,$7,$8 WHERE NOT EXISTS (SELECT 1 FROM problems WHERE slug=$3)",
 				id, i+1, p.problem.Slug, p.problem.Title, p.problem.Rating, p.topic, p.difficulty, bank.Points(p.difficulty))
-			if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
-				// The unique index contest_problems_slug: the problem was in an earlier contest.
-				return used
-			}
 			if err != nil {
 				return err
 			}

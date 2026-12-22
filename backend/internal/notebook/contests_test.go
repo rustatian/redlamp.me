@@ -170,13 +170,19 @@ func TestContestStart(t *testing.T) {
 		{name: "the same slug twice", role: "student", problems: []pick{{"slug": "cf-104-b", "topic": "Sorting"}, {"slug": "cf-104-b", "topic": "Greedy"}}, wantStatus: http.StatusBadRequest, wantCode: "invalid_input"},
 		{name: "topic that the problem does not have", role: "student", problems: []pick{{"slug": "cf-102-a", "topic": "Math"}}, wantStatus: http.StatusBadRequest, wantCode: "invalid_input"},
 		{
-			name:         "problem of an earlier contest",
+			name:         "problem of an earlier contest can be reused",
 			role:         "student",
 			contests:     []contestSeed{{start: -3 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}}}},
 			problems:     []pick{{"slug": "cf-103-b", "topic": "Greedy"}, {"slug": "cf-101-a", "topic": "Math"}},
-			wantStatus:   http.StatusConflict,
-			wantCode:     "problem_used",
-			wantContests: 1,
+			wantStatus:   http.StatusCreated,
+			wantContests: 2,
+			wantBody: map[string]any{
+				"active": true, "total": 2,
+				"problems": []map[string]any{
+					{"position": 1, "title": "Medium One", "difficulty": "medium", "points": 4, "topic": "Greedy", "rating": nil, "solved": false, "wrong": 0, "acceptedSeconds": nil},
+					{"position": 2, "title": "Easy One", "difficulty": "easy", "points": 3, "topic": "Math", "rating": nil, "solved": false, "wrong": 0, "acceptedSeconds": nil},
+				},
+			},
 		},
 		{name: "problem in the library", role: "student", library: "cf-101-a", problems: []pick{{"slug": "cf-103-b", "topic": "Greedy"}, {"slug": "cf-101-a", "topic": "Math"}}, wantStatus: http.StatusConflict, wantCode: "problem_used"},
 		{
@@ -372,16 +378,35 @@ func TestContestBankIndex(t *testing.T) {
 		want     map[string]any
 	}{
 		{
-			name:     "used and library problems are left out",
-			contests: []contestSeed{{start: -3 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}}}},
-			library:  "cf-105-c",
+			name: "earlier contest problems are marked used and library problems are left out",
+			contests: []contestSeed{
+				{start: -5 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}}},
+				{start: -3 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}}},
+			},
+			library: "cf-105-c",
 			want: map[string]any{
 				"topics": []string{"Brute Force", "Dynamic Programming", "Greedy", "Math", "Sorting", "String"},
 				"problems": []map[string]any{
-					{"slug": "cf-102-a", "rating": 800, "topics": []string{"String"}, "difficulty": "easy", "points": 3},
-					{"slug": "cf-103-b", "rating": 1000, "topics": []string{"Greedy"}, "difficulty": "medium", "points": 4},
-					{"slug": "cf-104-b", "rating": 1000, "topics": []string{"Sorting", "Greedy"}, "difficulty": "medium", "points": 4},
-					{"slug": "cf-106-d", "rating": 1200, "topics": []string{"Dynamic Programming", "Math"}, "difficulty": "hard", "points": 6},
+					{"slug": "cf-101-a", "rating": 800, "topics": []string{"Math", "Brute Force"}, "difficulty": "easy", "points": 3, "used": true},
+					{"slug": "cf-102-a", "rating": 800, "topics": []string{"String"}, "difficulty": "easy", "points": 3, "used": false},
+					{"slug": "cf-103-b", "rating": 1000, "topics": []string{"Greedy"}, "difficulty": "medium", "points": 4, "used": false},
+					{"slug": "cf-104-b", "rating": 1000, "topics": []string{"Sorting", "Greedy"}, "difficulty": "medium", "points": 4, "used": false},
+					{"slug": "cf-106-d", "rating": 1200, "topics": []string{"Dynamic Programming", "Math"}, "difficulty": "hard", "points": 6, "used": false},
+				},
+			},
+		},
+		{
+			name:     "problem in both an earlier contest and the library is left out",
+			contests: []contestSeed{{start: -3 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}}}},
+			library:  "cf-101-a",
+			want: map[string]any{
+				"topics": []string{"Brute Force", "Dynamic Programming", "Greedy", "Math", "Sorting", "String"},
+				"problems": []map[string]any{
+					{"slug": "cf-102-a", "rating": 800, "topics": []string{"String"}, "difficulty": "easy", "points": 3, "used": false},
+					{"slug": "cf-103-b", "rating": 1000, "topics": []string{"Greedy"}, "difficulty": "medium", "points": 4, "used": false},
+					{"slug": "cf-104-b", "rating": 1000, "topics": []string{"Sorting", "Greedy"}, "difficulty": "medium", "points": 4, "used": false},
+					{"slug": "cf-105-c", "rating": 1100, "topics": []string{"Math"}, "difficulty": "medium", "points": 4, "used": false},
+					{"slug": "cf-106-d", "rating": 1200, "topics": []string{"Dynamic Programming", "Math"}, "difficulty": "hard", "points": 6, "used": false},
 				},
 			},
 		},
@@ -722,7 +747,7 @@ func TestContestCustomSourceProblem(t *testing.T) {
 	equalJSON(t, decode[any](t, index), map[string]any{
 		"topics": []string{"Tree"},
 		"problems": []map[string]any{
-			{"slug": "dus4-k", "rating": 1800, "topics": []string{"Tree"}, "difficulty": "hard", "points": 6},
+			{"slug": "dus4-k", "rating": 1800, "topics": []string{"Tree"}, "difficulty": "hard", "points": 6, "used": false},
 		},
 	})
 

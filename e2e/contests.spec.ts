@@ -250,3 +250,22 @@ test('a finished Olympiad bank problem shows its source and editorial without a 
 	await expect(page.getByRole('heading', { name: /Решение 2\. Итеративное Segment Tree/ })).toBeVisible();
 	await expect(page.locator('.katex')).not.toHaveCount(0);
 });
+
+test('a problem from an earlier contest can be drawn again when no unseen problem remains in its topic', async ({ page, db }) => {
+	await signIn(page);
+	const id = crypto.randomUUID(), startedAt = Date.now() - 120 * minute;
+	await db.query('INSERT INTO contests (id,started_at,ends_at) VALUES ($1,$2,$3)', [id, iso(startedAt), iso(startedAt + 90 * minute)]);
+	await db.query("INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) VALUES ($1,1,'dus4-i','Лучшая перестановка',1600,'Range Minimum/Maximum Query','hard',6)", [id]);
+	await page.goto('/leetcode/contests');
+	await page.getByRole('button', { name: 'В мясорубку', exact: true }).click();
+	await page.getByRole('button', { name: 'Да', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Выбор задач' });
+	const topic = dialog.getByRole('group', { name: 'Темы' }).getByRole('button', { name: /^Range Minimum\/Maximum Query x\d$/ });
+	await expect(topic).toBeEnabled();
+	await topic.click();
+	await expect(topic).toHaveText('Range Minimum/Maximum Query x1');
+	await expect(topic).toBeDisabled();
+	await dialog.getByRole('button', { name: 'Начать', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
+	await expect(page.getByRole('table')).toContainText('Лучшая перестановка');
+});

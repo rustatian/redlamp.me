@@ -105,7 +105,7 @@ _Avoid_: Parent discussion.
 A round of 1 to 4 problems from the problem bank in **Мясорубка**. A contest lasts exactly 90 minutes from its start, and only the end of the time ends it. At most one contest is active at a time. A contest gives no XP and no badges.
 
 **Contest problem**:
-One bank problem in a contest, with its position, the topic of its pick, its difficulty, its points and the last code of the student. A contest problem does not go into the library. A bank problem is in at most one contest.
+One bank problem in a contest, with its position, the topic of its pick, its difficulty, its points and the last code of the student. A contest problem does not go into the library. A bank problem can appear in more than one contest, at most once in the same contest.
 
 **Problem bank**:
 The contest problems rated 800 to 2000 with Russian statements, visible examples and 5 to 16 hidden tests, from which a contest takes its problems. The bank is repository content.

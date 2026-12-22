@@ -12,11 +12,17 @@ export function freeDifficulties(bank: BankEntry[], picked: Picked[], topic: str
 	return (Object.keys(places) as Difficulty[]).filter(difficulty => picked.filter(p => p.difficulty === difficulty).length < places[difficulty] && unpicked(bank, picked, topic, difficulty).length > 0);
 }
 
-// A random free difficulty with equal chance, then a random unpicked problem of the topic with that difficulty. Null when no difficulty is free.
+// Prefer unseen problems first: choose a random free difficulty that has an unseen unpicked problem of the topic,
+// then a random unseen unpicked problem of that difficulty. When no free difficulty has an unseen problem left,
+// fall back to previously used unpicked problems. Null when no difficulty is free.
 export function draw(bank: BankEntry[], picked: Picked[], topic: string, random: () => number): Picked | null {
 	const free = freeDifficulties(bank, picked, topic);
 	if (!free.length) return null;
-	const difficulty = free[Math.floor(random() * free.length)], candidates = unpicked(bank, picked, topic, difficulty);
+	const unseen = free.filter(difficulty => unpicked(bank, picked, topic, difficulty).some(entry => !entry.used));
+	const pool = unseen.length ? unseen : free;
+	const difficulty = pool[Math.floor(random() * pool.length)];
+	const all = unpicked(bank, picked, topic, difficulty);
+	const candidates = unseen.length ? all.filter(entry => !entry.used) : all;
 	const { slug, rating, points } = candidates[Math.floor(random() * candidates.length)];
 	return { slug, topic, difficulty, rating, points };
 }
