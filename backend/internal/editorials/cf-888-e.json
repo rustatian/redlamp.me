@@ -1,0 +1,104 @@
+[
+  {
+    "id": "ed-cf888e-mitm",
+    "title": "Meet-in-the-Middle и Binary Search на примере 1 (m = 4, a = [5, 2, 4, 1])",
+    "frames": [
+      {
+        "caption": "Делим a mod 4 = [1, 2, 0, 1] пополам: левая [1, 2], правая [0, 1].",
+        "rows": [
+          {
+            "label": "a mod 4",
+            "cells": [
+              1,
+              2,
+              0,
+              1
+            ],
+            "window": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "left",
+            "cells": [
+              1,
+              2
+            ],
+            "marked": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "right",
+            "cells": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Уникальные суммы половин mod 4: left = [0, 1, 2, 3], right = [0, 1].",
+        "rows": [
+          {
+            "label": "left",
+            "cells": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "marked": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "right",
+            "cells": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "r = 0: ищем need = 3 - 0 = 3 в left. bisect_left -> idx = 3, left[3] = 3: сумма 3 = m - 1. Ответ 3.",
+        "rows": [
+          {
+            "label": "left",
+            "cells": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "marked": [
+              3
+            ],
+            "pointers": {
+              "idx": 3
+            }
+          },
+          {
+            "label": "right",
+            "cells": [
+              0,
+              1
+            ],
+            "marked": [
+              0
+            ],
+            "pointers": {
+              "r": 0
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,125 @@
+<h3>Главное наблюдение: хватит 34 самых больших расширений</h3>
+<p>Все множители не меньше \(2\), а стороны прямоугольника \(a, b \le 10^5\). Поскольку \(2^{17} = 131\,072 \gt 10^5\), для увеличения <code>h</code> до <code>a</code> нужно не больше \(17\) расширений, и для увеличения <code>w</code> до <code>b</code> тоже не больше \(17\) расширений. Значит, больше \(17 + 17 = 34\) расширений никогда не понадобится.</p>
+<p>К тому же по правилу обмена всегда выгодно брать самые большие множители: если в каком-то ответе из <code>k</code> расширений использован множитель меньше одного из неиспользованных, заменим его на больший - итоговые стороны только вырастут. Поэтому упорядочим множители по убыванию и оставим только первые <code>34</code> (<code>ext[:34]</code>).</p>
+<p>Есть два варианта повернуть прямоугольник: получить <code>h ≥ a, w ≥ b</code> или <code>h ≥ b, w ≥ a</code>. Для каждой цели нужны минимальные суммарные множители <code>nh = ceil(target_h / h)</code> и <code>nw = ceil(target_w / w)</code> (так как \(a, b, h, w \ge 1\), формула <code>(target + cur - 1) // cur</code> всегда не меньше <code>1</code>). Если хотя бы для одной цели <code>nh == 1</code> и <code>nw == 1</code>, ответ сразу <code>0</code>.</p>
+<h3>Решение 1. Meet-in-the-Middle и Two Pointers</h3>
+<p>Пробуем число расширений <code>k_len</code> от <code>1</code> до <code>len(ext)</code>. При минимальном подходящем <code>k_len</code> мы обязаны использовать <strong>все</strong> <code>k_len</code> самых больших расширений (иначе хватило бы <code>k_len - 1</code>). Значит, нужно разбить <code>ext[:k_len]</code> на две группы с произведениями <code>P ≥ nh</code> и <code>Q ≥ nw</code>.</p>
+<p>При <code>k_len = 34</code> прямой перебор \(2^{34}\) невозможен. Применим <code>Meet-in-the-Middle</code>: разделим <code>ext[:k_len]</code> пополам (по не больше \(17\) элементов). В каждой половине храним только <strong>недоминируемые</strong> пары <code>(p, q)</code> с обрезкой <code>p = min(p, nh)</code> и <code>q = min(q, nw)</code>: если у двух пар одинаковое <code>p</code>, оставляем большее <code>q</code>; идя по убыванию <code>p</code>, оставляем пару, только если её <code>q</code> строго больше уже встреченного максимума. После этого в <code>left</code> (развернув список) <code>p</code> растёт, а <code>q</code> убывает; в <code>right</code> <code>p</code> убывает, а <code>q</code> растёт.</p>
+<p>Теперь проверяем, найдутся ли <code>(lp, lq) ∈ left</code> и <code>(rp, rq) ∈ right</code> с <code>lp · rp ≥ nh</code> и <code>lq · rq ≥ nw</code>, с помощью <code>Two Pointers</code>: при росте <code>lp</code> нижняя граница <code>req_rp = ceil(nh / lp)</code> не растёт, поэтому указатель <code>j</code> по <code>right</code> движется только вправо, поддерживая <code>max_rq</code> среди всех правых пар с <code>rp ≥ req_rp</code>. Пара найдена, когда <code>lq · max_rq ≥ nw</code>.</p>
+<p>Проверим на примере 4: <code>a = 3</code>, <code>b = 4</code>, <code>h = 1</code>, <code>w = 1</code>, <code>ext = [3, 2, 2]</code>. Для цели <code>(nh, nw) = (3, 4)</code> при <code>k_len = 3</code> получаем <code>left = [(1, 3), (3, 1)]</code> (из <code>[3]</code>) и <code>right = [(3, 1), (2, 2), (1, 4)]</code> (из <code>[2, 2]</code>). На <code>(1, 3)</code> нужно <code>rp ≥ 3</code>: подходит только <code>(3, 1)</code>, произведение \(3 \cdot 1 = 3 \lt 4\). На <code>(3, 1)</code> нужно <code>rp ≥ 1</code>: подходят все три пары, <code>max_rq = 4</code>, и \(1 \cdot 4 = 4 \ge 4\) - ответ <code>3</code>.</p>
+<figure data-figure="ed-cf799d-mitm"></figure>
+<p><strong>Почему алгоритм корректен:</strong> обрезка значений до <code>nh</code> и <code>nw</code> не меняет истинность неравенств <code>lp · rp ≥ nh</code> и <code>lq · rq ≥ nw</code>. Отбрасывание доминируемых пар безопасно: если <code>p1 ≥ p2</code> и <code>q1 ≥ q2</code>, то любая правая пара, подходящая к <code>(p2, q2)</code>, подойдёт и к <code>(p1, q1)</code>.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    a, b, h, w, n = data[0], data[1], data[2], data[3], data[4]
+    ext = sorted(data[5 : 5 + n], reverse=True)[:34]
+
+    def need_mult(target: int, cur: int) -&gt; int:
+        return (target + cur - 1) // cur
+
+    def can_with_k(k_len: int, nh: int, nw: int) -&gt; bool:
+        if nh == 1 and nw == 1:
+            return True
+        arr = ext[:k_len]
+        mid = k_len // 2
+
+        def gen(sub: list[int]) -&gt; list[tuple[int, int]]:
+            pairs = [(1, 1)]
+            for x in sub:
+                best: dict[int, int] = {}
+                for p, q in pairs:
+                    np = min(p * x, nh)
+                    if q &gt; best.get(np, 0):
+                        best[np] = q
+                    nq = min(q * x, nw)
+                    if nq &gt; best.get(p, 0):
+                        best[p] = nq
+                pruned: list[tuple[int, int]] = []
+                max_q = 0
+                for p, q in sorted(best.items(), reverse=True):
+                    if q &gt; max_q:
+                        pruned.append((p, q))
+                        max_q = q
+                pairs = pruned
+            return pairs
+
+        left = gen(arr[:mid])
+        right = gen(arr[mid:])
+        left.reverse()
+        j = 0
+        max_rq = 0
+        len_r = len(right)
+        for lp, lq in left:
+            req_rp = (nh + lp - 1) // lp
+            while j &lt; len_r and right[j][0] &gt;= req_rp:
+                if right[j][1] &gt; max_rq:
+                    max_rq = right[j][1]
+                j += 1
+            if max_rq &gt; 0 and lq * max_rq &gt;= nw:
+                return True
+        return False
+
+    goals = [(need_mult(a, h), need_mult(b, w)), (need_mult(b, h), need_mult(a, w))]
+    if any(nh &lt;= 1 and nw &lt;= 1 for nh, nw in goals):
+        print(0)
+        return
+    for k_len in range(1, len(ext) + 1):
+        for nh, nw in goals:
+            if can_with_k(k_len, nh, nw):
+                print(k_len)
+                return
+    print(-1)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n log n + K^2 · P log P), где \(K = \min(n, 34)\), а <code>P</code> - размер недоминируемого фронта одной половины (не больше \(\min(2^{K/2}, \max(a, b))\); на практике благодаря объединению одинаковых произведений и отсечению <code>P</code> очень мал). <strong>Дополнительная память:</strong> O(n + P) для списка расширений и фронтов <code>left</code> и <code>right</code>.</p>
+<h3>Решение 2. Dynamic Programming по длине стороны (разбор Codeforces)</h3>
+<p>Ту же идею отбора <code>34</code> самых больших множителей можно записать через <code>Dynamic Programming</code>: будем хранить в <code>Hash Table</code> <code>dp[x]</code> наибольшую достижимую вторую сторону <code>y</code> при первой стороне <code>x</code>, обрезая обе координаты сверху значением <code>lim = max(a, b)</code> (если сторона уже не меньше <code>max(a, b)</code>, она подходит и под <code>a</code>, и под <code>b</code>). На каждом шаге <code>step</code> для каждого состояния <code>(x, y)</code> либо умножаем <code>x</code> на <code>mult</code>, либо умножаем <code>y</code> на <code>mult</code>, и после пересчёта проверяем, вмещается ли прямоугольник <code>a × b</code> (или <code>b × a</code>).</p>
+<figure data-figure="ed-cf799d-dp"></figure>
+<p><strong>Почему алгоритм корректен:</strong> если ответ равен <code>step</code>, оптимальное решение использует <code>step</code> наибольших множителей. После <code>step</code> итераций словарь <code>dp</code> содержит все пары достижимых обрезанных сторон с максимальной второй стороной для каждой первой, поэтому подходящая пара гарантированно найдётся ровно на шаге <code>step</code>.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.read().split()))
+    a, b, h, w, n = data[0], data[1], data[2], data[3], data[4]
+    ext = sorted(data[5 : 5 + n], reverse=True)[:34]
+    if (h &gt;= a and w &gt;= b) or (h &gt;= b and w &gt;= a):
+        print(0)
+        return
+
+    lim = max(a, b)
+    dp: dict[int, int] = {min(h, lim): min(w, lim)}
+    for step, mult in enumerate(ext, 1):
+        nxt: dict[int, int] = {}
+        for x, y in dp.items():
+            nx = x * mult
+            if nx &gt; lim:
+                nx = lim
+            if y &gt; nxt.get(nx, 0):
+                nxt[nx] = y
+            ny = y * mult
+            if ny &gt; lim:
+                ny = lim
+            if ny &gt; nxt.get(x, 0):
+                nxt[x] = ny
+        dp = nxt
+        for x, y in dp.items():
+            if (x &gt;= a and y &gt;= b) or (x &gt;= b and y &gt;= a):
+                print(step)
+                return
+    print(-1)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> ожидаемое O(n log n + K · S), где \(K = \min(n, 34)\), а <code>S</code> - число достижимых обрезанных длин <code>x ≤ max(a, b)</code> (в худшем случае не больше <code>10<sup>5</sup></code>, обычно намного меньше). <strong>Дополнительная память:</strong> O(n + S) для списка расширений и словарей <code>dp</code> и <code>nxt</code>.</p>
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Забыть повернуть прямоугольник:</strong> в условии можно разместить <code>a × b</code> как вдоль <code>h × w</code>, так и вдоль <code>w × h</code>. Проверяйте обе ориентации.</li>
+<li><strong>Сделать <code>ext[:17]</code> вместо <code>ext[:34]</code>:</strong> <code>17</code> расширений хватает на <strong>одну</strong> сторону, а при старте <code>1 × 1</code> и цели <code>10<sup>5</sup> × 10<sup>5</sup></code> с множителями <code>2</code> нужны по <code>17</code> расширений на каждую сторону (всего <code>34</code>).</li>
+<li><strong>Не округлять <code>target / cur</code> вверх:</strong> если <code>a = 5</code> и <code>h = 2</code>, множителя <code>2</code> мало (<code>2 · 2 = 4 &lt; 5</code>); нужен минимум <code>ceil(5 / 2) = 3</code>.</li>
+</ul>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>
