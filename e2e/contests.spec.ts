@@ -1,4 +1,5 @@
 import type { Client } from 'pg';
+import type { BankEntry } from '../shared/leetcode';
 import { test, expect, signIn } from './fixtures';
 
 // cf-678-a of backend/internal/bank/problems-001.json: the smallest x above n that k divides. Its statement has 3 examples.
@@ -249,4 +250,37 @@ test('a finished Olympiad bank problem shows its source and editorial without a 
 	await expect(page.getByRole('heading', { name: /Решение 1\. Square Root Decomposition/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /Решение 2\. Итеративное Segment Tree/ })).toBeVisible();
 	await expect(page.locator('.katex')).not.toHaveCount(0);
+});
+
+test('a problem from an earlier contest can be drawn again when no unseen problem remains in its topic', async ({ page, db }) => {
+	await signIn(page);
+	const topicName = 'Range Minimum/Maximum Query';
+	const bankRes = await page.request.get('/leetcode/api/contests/bank');
+	expect(bankRes.status()).toBe(200);
+	const { problems } = await bankRes.json() as { problems: BankEntry[] };
+	const entries = problems.filter(p => p.topics.includes(topicName));
+	expect(entries.map(p => p.slug)).toContain('dus4-i');
+	for (const [i, entry] of entries.entries()) {
+		const id = crypto.randomUUID(), startedAt = Date.now() - (120 + i * 100) * minute;
+		await db.query('INSERT INTO contests (id,started_at,ends_at) VALUES ($1,$2,$3)', [id, iso(startedAt), iso(startedAt + 90 * minute)]);
+		await db.query('INSERT INTO contest_problems (contest_id,position,slug,title,rating,topic,difficulty,points) VALUES ($1,1,$2,$2,$3,$4,$5,$6)',
+			[id, entry.slug, entry.rating, topicName, entry.difficulty, entry.points]);
+	}
+	await page.goto('/leetcode/contests');
+	await page.getByRole('button', { name: 'В мясорубку', exact: true }).click();
+	await page.getByRole('button', { name: 'Да', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Выбор задач' });
+	const topic = dialog.getByRole('group', { name: 'Темы' }).getByRole('button', { name: /^Range Minimum\/Maximum Query x\d$/ });
+	await expect(topic).toBeEnabled();
+	await topic.click();
+	await expect(topic).toHaveText('Range Minimum/Maximum Query x1');
+	await dialog.getByRole('button', { name: 'Начать', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
+	const createdId = new URL(page.url()).pathname.split('/').at(-1)!;
+	const { rows } = await db.query<{ slug: string }>('SELECT slug FROM contest_problems WHERE contest_id = $1 ORDER BY position', [createdId]);
+	expect(rows).toHaveLength(1);
+	expect(entries.map(p => p.slug)).toContain(rows[0].slug);
+	await page.goto(`/leetcode/contests/${createdId}/1`);
+	await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Показать разбор', exact: true })).toHaveCount(0);
 });
