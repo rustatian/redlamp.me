@@ -534,16 +534,12 @@ func (s *Server) bankIndex(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	usedInContest := map[string]bool{}
-	inLibrary := map[string]bool{}
+	// seen maps a slug to true when it is in the library, or false when it only appeared in earlier contests.
+	seen := map[string]bool{}
 	var slug string
 	var library bool
 	if _, err := pgx.ForEachRow(rows, []any{&slug, &library}, func() error {
-		if library {
-			inLibrary[slug] = true
-		} else {
-			usedInContest[slug] = true
-		}
+		seen[slug] = seen[slug] || library
 		return nil
 	}); err != nil {
 		return err
@@ -562,10 +558,12 @@ func (s *Server) bankIndex(w http.ResponseWriter, r *http.Request) error {
 	}{Topics: []string{}, Problems: []entry{}}
 	for _, p := range s.bank {
 		index.Topics = append(index.Topics, p.Topics...)
-		if !inLibrary[p.Slug] {
-			difficulty := bank.Difficulty(p.Rating)
-			index.Problems = append(index.Problems, entry{Slug: p.Slug, Rating: p.Rating, Topics: p.Topics, Difficulty: difficulty, Points: bank.Points(difficulty), Used: usedInContest[p.Slug]})
+		inLibrary, used := seen[p.Slug]
+		if inLibrary {
+			continue
 		}
+		difficulty := bank.Difficulty(p.Rating)
+		index.Problems = append(index.Problems, entry{Slug: p.Slug, Rating: p.Rating, Topics: p.Topics, Difficulty: difficulty, Points: bank.Points(difficulty), Used: used})
 	}
 	slices.Sort(index.Topics)
 	index.Topics = slices.Compact(index.Topics)
@@ -609,7 +607,6 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 		picks[i] = pick{problem: p, topic: topic, difficulty: difficulty}
 	}
 	id := newID()
-	used := &HTTPError{Status: http.StatusConflict, Code: "problem_used", Message: "Эта задача уже есть в тетради."}
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		// Serialize concurrent contest starts within this schema without a guard table.
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':contest:start', 0))"); err != nil {
@@ -629,7 +626,7 @@ func (s *Server) startContest(w http.ResponseWriter, r *http.Request, now time.T
 				return err
 			}
 			if tag.RowsAffected() == 0 {
-				return used
+				return &HTTPError{Status: http.StatusConflict, Code: "problem_used", Message: "Эта задача уже есть в тетради."}
 			}
 		}
 		return nil

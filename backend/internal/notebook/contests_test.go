@@ -172,7 +172,7 @@ func TestContestStart(t *testing.T) {
 		{
 			name:         "problem of an earlier contest can be reused",
 			role:         "student",
-			contests:     []contestSeed{{start: -3 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}}}},
+			contests:     []contestSeed{{start: -3 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3, wrong: []time.Duration{5 * time.Minute}, accepted: []time.Duration{10 * time.Minute}}}}},
 			problems:     []pick{{"slug": "cf-103-b", "topic": "Greedy"}, {"slug": "cf-101-a", "topic": "Math"}},
 			wantStatus:   http.StatusCreated,
 			wantContests: 2,
@@ -183,8 +183,23 @@ func TestContestStart(t *testing.T) {
 					{"position": 2, "title": "Easy One", "difficulty": "easy", "points": 3, "topic": "Math", "rating": nil, "solved": false, "wrong": 0, "acceptedSeconds": nil},
 				},
 			},
+			wantRows: []map[string]any{
+				{"position": 1, "slug": "cf-101-a", "title": "Problem 1", "rating": 800, "topic": "Math", "difficulty": "easy", "points": 3},
+				{"position": 1, "slug": "cf-103-b", "title": "Medium One", "rating": 1000, "topic": "Greedy", "difficulty": "medium", "points": 4},
+				{"position": 2, "slug": "cf-101-a", "title": "Easy One", "rating": 800, "topic": "Math", "difficulty": "easy", "points": 3},
+			},
 		},
 		{name: "problem in the library", role: "student", library: "cf-101-a", problems: []pick{{"slug": "cf-103-b", "topic": "Greedy"}, {"slug": "cf-101-a", "topic": "Math"}}, wantStatus: http.StatusConflict, wantCode: "problem_used"},
+		{
+			name:         "problem in both an earlier contest and the library",
+			role:         "student",
+			contests:     []contestSeed{{start: -3 * time.Hour, problems: []problemSeed{{slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3}}}},
+			library:      "cf-101-a",
+			problems:     []pick{{"slug": "cf-103-b", "topic": "Greedy"}, {"slug": "cf-101-a", "topic": "Math"}},
+			wantStatus:   http.StatusConflict,
+			wantCode:     "problem_used",
+			wantContests: 1,
+		},
 		{
 			name:         "second start while a contest is active",
 			role:         "student",
@@ -222,7 +237,7 @@ func TestContestStart(t *testing.T) {
 				problemsMatchBody(t, decode[any](t, w), tt.wantBody)
 			}
 			if tt.wantRows != nil {
-				equalJSON(t, problemsTableRows(t, pool, "SELECT position,slug,title,rating,topic,difficulty,points FROM contest_problems ORDER BY position"), tt.wantRows)
+				equalJSON(t, problemsTableRows(t, pool, "SELECT p.position,p.slug,p.title,p.rating,p.topic,p.difficulty,p.points FROM contest_problems p JOIN contests c ON c.id=p.contest_id ORDER BY c.started_at,p.position"), tt.wantRows)
 			}
 		})
 	}
@@ -721,6 +736,91 @@ func TestContestSubmission(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestContestReuseIsolation(t *testing.T) {
+	pool, s := contestServer(t)
+	seedContests(t, pool, contestSeed{
+		start: -3 * time.Hour,
+		problems: []problemSeed{{
+			slug: "cf-101-a", rating: 800, difficulty: "easy", points: 3,
+			wrong: []time.Duration{5 * time.Minute}, accepted: []time.Duration{10 * time.Minute},
+		}},
+	})
+	exec(t, pool, "UPDATE contest_problems SET code=$1 WHERE contest_id=$2 AND position=1", "print('old')", contestID(0))
+	student := loginAs(t, s, "student")
+
+	started := contestStart(t, s, student, map[string]string{"slug": "cf-101-a", "topic": "Math"})
+	if started.Code != http.StatusCreated {
+		t.Fatalf("start status = %d, want %d; body %s", started.Code, http.StatusCreated, started.Body.String())
+	}
+	secondID, _ := decode[map[string]any](t, started)["id"].(string)
+
+	initial := request(t, s, "/contests/"+secondID+"/problems/1", http.MethodGet, nil, student)
+	if initial.Code != http.StatusOK {
+		t.Fatalf("initial view status = %d, want %d; body %s", initial.Code, http.StatusOK, initial.Body.String())
+	}
+	problemsMatchBody(t, decode[any](t, initial), map[string]any{
+		"position": 1, "title": "Easy One", "code": "", "solved": false, "submissions": []any{}, "url": nil, "editorial": nil,
+	})
+
+	saved := request(t, s, "/contests/"+secondID+"/problems/1/code", http.MethodPut, map[string]any{"code": "print('draft')"}, student)
+	if saved.Code != http.StatusNoContent {
+		t.Fatalf("save code status = %d, want %d; body %s", saved.Code, http.StatusNoContent, saved.Body.String())
+	}
+
+	wrong := request(t, s, "/contests/"+secondID+"/problems/1/submissions", http.MethodPost, map[string]any{
+		"code": "print('wrong')", "outputs": []map[string]any{{"value": "x"}, {"value": "4"}},
+	}, student)
+	if wrong.Code != http.StatusCreated {
+		t.Fatalf("wrong submission status = %d, want %d; body %s", wrong.Code, http.StatusCreated, wrong.Body.String())
+	}
+	equalJSON(t, decode[any](t, wrong), map[string]any{"verdict": "wrong", "test": 1, "error": nil})
+
+	s.now = func() time.Time { return contestNow.Add(15 * time.Minute) }
+	accepted := request(t, s, "/contests/"+secondID+"/problems/1/submissions", http.MethodPost, map[string]any{
+		"code": "print('new')", "outputs": []map[string]any{{"value": "hidden-answer-5519"}, {"value": "4"}},
+	}, student)
+	if accepted.Code != http.StatusCreated {
+		t.Fatalf("accepted submission status = %d, want %d; body %s", accepted.Code, http.StatusCreated, accepted.Body.String())
+	}
+	equalJSON(t, decode[any](t, accepted), map[string]any{"verdict": "accepted", "test": nil, "error": nil})
+
+	secondView := request(t, s, "/contests/"+secondID+"/problems/1", http.MethodGet, nil, student)
+	if secondView.Code != http.StatusOK {
+		t.Fatalf("second view status = %d, want %d; body %s", secondView.Code, http.StatusOK, secondView.Body.String())
+	}
+	problemsMatchBody(t, decode[any](t, secondView), map[string]any{
+		"code": "print('new')", "solved": true, "url": nil, "editorial": nil,
+		"submissions": []map[string]any{
+			{"verdict": "wrong", "test": 1, "error": nil, "createdAt": "2026-11-20T12:00:00.000Z"},
+			{"verdict": "accepted", "test": nil, "error": nil, "createdAt": "2026-11-20T12:15:00.000Z"},
+		},
+	})
+
+	oldView := request(t, s, "/contests/"+contestID(0)+"/problems/1", http.MethodGet, nil, student)
+	if oldView.Code != http.StatusOK {
+		t.Fatalf("old view status = %d, want %d; body %s", oldView.Code, http.StatusOK, oldView.Body.String())
+	}
+	problemsMatchBody(t, decode[any](t, oldView), map[string]any{
+		"code": "print('old')", "solved": true,
+		"url": "https://codeforces.com/problemset/problem/101/A", "editorial": contestEditorialBody,
+		"submissions": []map[string]any{
+			{"verdict": "wrong", "test": nil, "error": nil, "createdAt": "2026-11-20T09:05:00.000Z"},
+			{"verdict": "accepted", "test": nil, "error": nil, "createdAt": "2026-11-20T09:10:00.000Z"},
+		},
+	})
+
+	oldDetail := request(t, s, "/contests/"+contestID(0), http.MethodGet, nil, student)
+	if oldDetail.Code != http.StatusOK {
+		t.Fatalf("old detail status = %d, want %d; body %s", oldDetail.Code, http.StatusOK, oldDetail.Body.String())
+	}
+	problemsMatchBody(t, decode[any](t, oldDetail), map[string]any{
+		"active": false, "solved": 1, "total": 1, "score": 3, "finishSeconds": 900, "ratingChange": 16, "ratingAfter": 816,
+		"problems": []map[string]any{
+			{"position": 1, "rating": 800, "solved": true, "wrong": 1, "acceptedSeconds": 600},
+		},
+	})
 }
 
 func TestContestCustomSourceProblem(t *testing.T) {

@@ -120,6 +120,7 @@ export interface ContestDetail extends ContestSummary { now: string; problems: C
 export interface ContestVerdict { verdict: 'accepted' | 'wrong' | 'timeout' | 'error'; test: number | null; error: string | null }
 // statement is null for a problem that is not in the bank. url and editorial are null while the contest is active.
 export interface ContestProblem { position: number; title: string; difficulty: Difficulty; points: number; topic: string; source?: string; statement: string | null; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: (ContestVerdict & { createdAt: string })[]; url: string | null; editorial: Editorial | null; endsAt: string; now: string }
+// used is true when an earlier contest included the problem. /contests/bank omits library problems.
 export interface BankEntry { slug: string; rating: number; topics: string[]; difficulty: Difficulty; points: number; used: boolean }
 export function newApproach(): Approach {
 	return { id: crypto.randomUUID(), label: '', idea: '', correctness: '', timeComplexity: '', spaceComplexity: '', edgeCases: '', mistakes: '', language: '', code: '' };

@@ -95,24 +95,17 @@ func TestBaselineIndexes(t *testing.T) {
 	}
 	ctx := t.Context()
 	pool := baseline(t)
-	t.Run("problems_topics is dropped", func(t *testing.T) {
-		var dropped *string
-		if err := pool.QueryRow(ctx, "SELECT to_regclass('problems_topics')::text").Scan(&dropped); err != nil {
-			t.Fatal(err)
-		}
-		if dropped != nil {
-			t.Errorf("problems_topics index = %q, want dropped", *dropped)
-		}
-	})
-	t.Run("contest_problems_slug is dropped", func(t *testing.T) {
-		var dropped *string
-		if err := pool.QueryRow(ctx, "SELECT to_regclass('contest_problems_slug')::text").Scan(&dropped); err != nil {
-			t.Fatal(err)
-		}
-		if dropped != nil {
-			t.Errorf("contest_problems_slug index = %q, want dropped", *dropped)
-		}
-	})
+	for _, name := range []string{"problems_topics", "contest_problems_slug"} {
+		t.Run(name+" is dropped", func(t *testing.T) {
+			var dropped *string
+			if err := pool.QueryRow(ctx, "SELECT to_regclass($1)::text", name).Scan(&dropped); err != nil {
+				t.Fatal(err)
+			}
+			if dropped != nil {
+				t.Errorf("%s index = %q, want dropped", name, *dropped)
+			}
+		})
+	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var table, columns string

@@ -35,17 +35,19 @@ const draws: { name: string; picked: Picked[]; topic: string; random: number; dr
 ];
 it.each(draws)('$name', row => { expect(draw(bank, row.picked, row.topic, () => row.random)).toEqual(row.drawn); });
 
-const withUsed = (...used: string[]): BankEntry[] => bank.map(entry => ({ ...entry, used: used.includes(entry.slug) }));
-
 const reuseCases: { name: string; used: string[]; picked: Picked[]; topic: string; random: number; free: Difficulty[]; drawn: Picked | null }[] = [
 	{ name: 'unseen problem is preferred over used problem in the same difficulty', used: ['cf-3-b'], picked: picks('cf-1-a', 'cf-6-d'), topic: 'Math', random: 0, free: ['medium'], drawn: { slug: 'cf-4-b', topic: 'Math', difficulty: 'medium', rating: 1100, points: 4 } },
+	{ name: 'unseen problem is preferred over trailing used problem in the same difficulty', used: ['cf-4-b'], picked: picks('cf-1-a', 'cf-6-d'), topic: 'Math', random: 0.99, free: ['medium'], drawn: { slug: 'cf-3-b', topic: 'Math', difficulty: 'medium', rating: 900, points: 4 } },
 	{ name: 'difficulty with unseen problems is preferred over difficulty with only used problems', used: ['cf-1-a'], picked: [], topic: 'Math', random: 0, free: ['easy', 'medium', 'hard'], drawn: { slug: 'cf-3-b', topic: 'Math', difficulty: 'medium', rating: 900, points: 4 } },
-	{ name: 'falls back to used problem when topic has only used problems', used: ['cf-7-d'], picked: [], topic: 'Geometry', random: 0, free: ['hard'], drawn: { slug: 'cf-7-d', topic: 'Geometry', difficulty: 'hard', rating: 1200, points: 6 } },
+	{ name: 'random near 1 indexes unseen difficulties rather than all free difficulties', used: ['cf-1-a'], picked: [], topic: 'Math', random: 0.99, free: ['easy', 'medium', 'hard'], drawn: { slug: 'cf-6-d', topic: 'Math', difficulty: 'hard', rating: 1200, points: 6 } },
+	{ name: 'trailing difficulty with only used problems is skipped when unseen difficulties exist', used: ['cf-6-d'], picked: [], topic: 'Math', random: 0.99, free: ['easy', 'medium', 'hard'], drawn: { slug: 'cf-4-b', topic: 'Math', difficulty: 'medium', rating: 1100, points: 4 } },
+	{ name: 'falls back to first free difficulty when all problems of topic are used', used: ['cf-1-a', 'cf-3-b', 'cf-4-b', 'cf-6-d'], picked: [], topic: 'Math', random: 0, free: ['easy', 'medium', 'hard'], drawn: { slug: 'cf-1-a', topic: 'Math', difficulty: 'easy', rating: 800, points: 3 } },
+	{ name: 'falls back to last free difficulty when all problems of topic are used', used: ['cf-1-a', 'cf-3-b', 'cf-4-b', 'cf-6-d'], picked: [], topic: 'Math', random: 0.99, free: ['easy', 'medium', 'hard'], drawn: { slug: 'cf-6-d', topic: 'Math', difficulty: 'hard', rating: 1200, points: 6 } },
 	{ name: 'falls back to used problem when all unseen problems are picked', used: ['cf-3-b'], picked: picks('cf-1-a', 'cf-4-b', 'cf-6-d'), topic: 'Math', random: 0, free: ['medium'], drawn: { slug: 'cf-3-b', topic: 'Math', difficulty: 'medium', rating: 900, points: 4 } },
-	{ name: 'used problem already picked in the same contest is not drawn again', used: ['cf-7-d'], picked: picks('cf-7-d'), topic: 'Geometry', random: 0, free: [], drawn: null },
+	{ name: 'used problem already picked in the same contest is not drawn again', used: ['cf-3-b', 'cf-4-b'], picked: picks('cf-1-a', 'cf-3-b', 'cf-6-d'), topic: 'Math', random: 0, free: ['medium'], drawn: { slug: 'cf-4-b', topic: 'Math', difficulty: 'medium', rating: 1100, points: 4 } },
 ];
 it.each(reuseCases)('$name', row => {
-	const entries = withUsed(...row.used);
+	const entries = bank.map(entry => ({ ...entry, used: row.used.includes(entry.slug) }));
 	expect(freeDifficulties(entries, row.picked, row.topic)).toEqual(row.free);
 	expect(draw(entries, row.picked, row.topic, () => row.random)).toEqual(row.drawn);
 });
