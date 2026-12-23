@@ -230,21 +230,14 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		if err != nil {
 			return err
 		}
-		verdict, test, message := contestVerdict(*problem, outputs)
-		result := submissionVerdict{Verdict: verdict}
-		if test > 0 {
-			result.Test = &test
-		}
-		if verdict == "error" {
-			result.Error = &message
-		}
+		result := makeVerdict(contestVerdict(*problem, outputs))
 		err = s.tx(ctx, func(tx pgx.Tx) error {
 			// Updating the problem row serializes concurrent submissions on the same task; the waiter sees the accepted submission in its next snapshot.
 			if _, err := tx.Exec(ctx, "UPDATE contest_problems SET code=$1 WHERE contest_id=$2 AND position=$3", code, id, position); err != nil {
 				return err
 			}
 			tag, err := tx.Exec(ctx, "INSERT INTO contest_submissions (id,contest_id,position,verdict,failed_test,error,code,created_at) SELECT $1,$2,$3,$4,$5,$6,$7,$8 WHERE NOT EXISTS (SELECT 1 FROM contest_submissions WHERE contest_id=$2 AND position=$3 AND verdict='accepted')",
-				newID(), id, position, verdict, result.Test, result.Error, code, view.Now)
+				newID(), id, position, result.Verdict, result.Test, result.Error, code, view.Now)
 			if err != nil {
 				return err
 			}
@@ -372,6 +365,18 @@ func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test
 	return judgeVerdict(p.Tests, outputs, func(t bank.Test, got string) bool {
 		return answers.Same(spec, t.Output, got)
 	})
+}
+
+// makeVerdict builds a submissionVerdict from judgeVerdict output values.
+func makeVerdict(verdict string, test int, message string) submissionVerdict {
+	result := submissionVerdict{Verdict: verdict}
+	if test > 0 {
+		result.Test = &test
+	}
+	if message != "" {
+		result.Error = &message
+	}
+	return result
 }
 
 func (s *Server) contests(w http.ResponseWriter, r *http.Request, user *SessionUser, id string) error {

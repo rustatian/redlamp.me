@@ -50,6 +50,8 @@ func TestCheckGardenerMars(t *testing.T) {
 		{name: "missing coordinates", input: sample2In, want: sample2Want, output: "YES\n2 1\n", ok: false},
 		{name: "malformed input q equals zero", input: "0\n", want: "", output: "", ok: false},
 		{name: "malformed input q negative", input: "-1\n", want: "", output: "", ok: false},
+		{name: "malformed input h equals zero", input: "1\n0 2\n", want: "NO\n", output: "NO\n", ok: false},
+		{name: "malformed input w equals zero", input: "1\n2 0\n", want: "NO\n", output: "NO\n", ok: false},
 		{name: "malformed input truncated grid", input: "1\n2 2\n1 2\n2\n", want: "NO\n", output: "NO\n", ok: false},
 		{name: "malformed expected missing verdict", input: sample2In, want: "", output: "NO\n", ok: false},
 		{name: "malformed expected missing coordinates", input: sample2In, want: "YES\n2 1\n", output: "YES\n2 1\n3 3\n", ok: false},

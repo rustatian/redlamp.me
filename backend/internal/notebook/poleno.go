@@ -138,23 +138,16 @@ func (s *Server) polenoProblemRoute(w http.ResponseWriter, r *http.Request, user
 		if err != nil {
 			return err
 		}
-		verdict, test, message := polenoVerdict(*problem, outputs)
 		result := contestSubmission{
-			submissionVerdict: submissionVerdict{Verdict: verdict},
+			submissionVerdict: makeVerdict(polenoVerdict(*problem, outputs)),
 			CreatedAt:         nowText,
-		}
-		if test > 0 {
-			result.Test = &test
-		}
-		if verdict == "error" {
-			result.Error = &message
 		}
 		err = s.tx(ctx, func(tx pgx.Tx) error {
 			if _, err := tx.Exec(ctx, "INSERT INTO poleno_code (slug,code,updated_at) VALUES ($1,$2,$3) ON CONFLICT (slug) DO UPDATE SET code=EXCLUDED.code, updated_at=EXCLUDED.updated_at", slug, code, now); err != nil {
 				return err
 			}
 			_, err := tx.Exec(ctx, "INSERT INTO poleno_submissions (id,slug,verdict,failed_test,error,code,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
-				newID(), slug, verdict, result.Test, result.Error, code, nowText)
+				newID(), slug, result.Verdict, result.Test, result.Error, code, nowText)
 			return err
 		})
 		if err != nil {
