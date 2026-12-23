@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -224,7 +225,7 @@ func (s *Server) polenoProblemRoute(w http.ResponseWriter, r *http.Request, user
 		Source:      problem.Source,
 		Statement:   problem.Statement,
 		IgnoreCase:  problem.IgnoreCase,
-		Examples:    append([]bank.Test{}, problem.Examples...),
+		Examples:    slices.Clone(problem.Examples),
 		Submissions: []contestSubmission{},
 	}
 	err := s.db.QueryRow(ctx, "SELECT code FROM poleno_code WHERE slug=$1", slug).Scan(&view.Code)
@@ -252,18 +253,7 @@ func (s *Server) polenoProblemRoute(w http.ResponseWriter, r *http.Request, user
 }
 
 func polenoVerdict(p poleno.Problem, outputs []judgeOutput) (verdict string, test int, message string) {
-	for i, t := range p.Tests {
-		output := outputs[i]
-		if output.Value != nil && poleno.Check(p, t.Input, t.Output, *output.Value) {
-			continue
-		}
-		switch {
-		case output.Value != nil:
-			return "wrong", i + 1, ""
-		case output.Error != nil:
-			return "error", i + 1, cut(*output.Error)
-		}
-		return "timeout", i + 1, ""
-	}
-	return "accepted", 0, ""
+	return judgeVerdict(p.Tests, outputs, func(t bank.Test, got string) bool {
+		return poleno.Check(p, t.Input, t.Output, got)
+	})
 }

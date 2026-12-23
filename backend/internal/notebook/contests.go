@@ -314,13 +314,12 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 	return writeJSON(w, r, http.StatusOK, view)
 }
 
-// contestVerdict compares the outputs with the answers of the hidden tests, test by test. The first failed test gives the verdict and its 1-based number.
+// judgeVerdict compares the outputs with the answers of the hidden tests, test by test. The first failed test gives the verdict and its 1-based number.
 // message is the cut error message of an error verdict.
-func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test int, message string) {
-	spec := answers.Spec{Mode: "stdio", IgnoreCase: p.IgnoreCase}
-	for i, t := range p.Tests {
+func judgeVerdict(tests []bank.Test, outputs []judgeOutput, match func(t bank.Test, got string) bool) (verdict string, test int, message string) {
+	for i, t := range tests {
 		output := outputs[i]
-		if output.Value != nil && answers.Same(spec, t.Output, *output.Value) {
+		if output.Value != nil && match(t, *output.Value) {
 			continue
 		}
 		switch {
@@ -332,6 +331,14 @@ func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test
 		return "timeout", i + 1, ""
 	}
 	return "accepted", 0, ""
+}
+
+// contestVerdict checks contest outputs using standard token matching.
+func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test int, message string) {
+	spec := answers.Spec{Mode: "stdio", IgnoreCase: p.IgnoreCase}
+	return judgeVerdict(p.Tests, outputs, func(t bank.Test, got string) bool {
+		return answers.Same(spec, t.Output, got)
+	})
 }
 
 func (s *Server) contests(w http.ResponseWriter, r *http.Request, user *SessionUser, id string) error {

@@ -160,6 +160,9 @@ func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, t
 		if err := json.Unmarshal([]byte(lines[i]), &result); err != nil {
 			return append(problems, fmt.Sprintf("%s: bad result %q: %v", where, solutionHead(lines[i]), err))
 		}
+		if check == nil {
+			check = func(_, want, got string) bool { return answers.Same(compare, want, got) }
+		}
 		switch {
 		case result.Error != nil:
 			line := "no line"
@@ -167,9 +170,7 @@ func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, t
 				line = fmt.Sprintf("line %d", *result.Error.Line)
 			}
 			problems = append(problems, fmt.Sprintf("%s: error at %s: %s", where, line, result.Error.Message))
-		case check != nil && !check(test.input, test.want, result.Output):
-			problems = append(problems, fmt.Sprintf("%s: output %q, want %q", where, solutionHead(result.Output), solutionHead(test.want)))
-		case check == nil && !answers.Same(compare, test.want, result.Output):
+		case !check(test.input, test.want, result.Output):
 			problems = append(problems, fmt.Sprintf("%s: output %q, want %q", where, solutionHead(result.Output), solutionHead(test.want)))
 		case result.Seconds > solutionLimit.Seconds():
 			problems = append(problems, fmt.Sprintf("%s: %.2f s, want at most %v", where, result.Seconds, solutionLimit))

@@ -1,7 +1,6 @@
 package notebook
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -33,56 +32,7 @@ func checkPolenoProblem(t *testing.T, problem poleno.Problem, used map[string]st
 	if problem.Checker != "" && !poleno.HasChecker(problem.Checker) {
 		t.Errorf("checker %q is not registered", problem.Checker)
 	}
-	if bank.Difficulty(problem.Rating) == "" {
-		t.Errorf("rating %d is not 800 to 2500 in steps of 100", problem.Rating)
-	}
-	if len(problem.Topics) == 0 {
-		t.Error("the problem has no topics")
-	}
-	checkNone(t, "repeated topics", checkRepeated(problem.Topics))
-	var topics []string
-	for _, topic := range problem.Topics {
-		if topicNames[strings.ToLower(topic)] != topic {
-			topics = append(topics, topic)
-		}
-	}
-	checkNone(t, "topics that are not canonical names", topics)
-	if checkBadStatement(problem.Statement) {
-		t.Error("the statement has no example or constraints heading, or has a bad tag or an attribute")
-	}
-	headings := []string{"<h3>Входные данные</h3>", "<h3>Выходные данные</h3>"}
-	for i := range problem.Examples {
-		headings = append(headings, fmt.Sprintf("<h3>Пример %d</h3>", i+1))
-	}
-	var missing []string
-	for _, heading := range headings {
-		if !strings.Contains(problem.Statement, heading) {
-			missing = append(missing, heading)
-		}
-	}
-	checkNone(t, "statement headings that are missing", missing)
-	if strings.Contains(problem.Statement, "$") {
-		t.Error("the statement has a $ of LaTeX")
-	}
-	if len(problem.Examples) == 0 {
-		t.Error("the problem has no examples")
-	}
-	var examples, tests []string
-	for i, example := range problem.Examples {
-		if !strings.HasSuffix(example.Input, "\n") || strings.TrimSpace(example.Output) == "" {
-			examples = append(examples, fmt.Sprint(i+1))
-		}
-	}
-	checkNone(t, "examples with a wrong input or answer", examples)
-	if n := len(problem.Tests); n < 5 || n > 16 {
-		t.Errorf("%d tests, want 5 to 16", n)
-	}
-	for i, test := range problem.Tests {
-		if !strings.HasSuffix(test.Input, "\n") || len(test.Input) > 4096 || strings.TrimSpace(test.Output) == "" || len(test.Output) > 4096 {
-			tests = append(tests, fmt.Sprint(i+1))
-		}
-	}
-	checkNone(t, "tests with a wrong input or answer", tests)
+	checkProblemFields(t, problem.Rating, problem.Topics, problem.Statement, problem.Examples, problem.Tests)
 }
 
 func TestPolenoContent(t *testing.T) {

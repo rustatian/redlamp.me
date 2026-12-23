@@ -6,14 +6,14 @@
 <p>Значит, при <code>total != 0</code> ответ <code>YES</code> тогда и только тогда, когда \(k \ge 3\) и в Tree можно удалить 2 ребра, получив 3 Connected Components с XOR равным <code>total</code>.</p>
 <p>Проверим на пути <code>1 - 2 - 3 - 4 - 5</code> со значениями \([3, 3, 3, 3, 3]\): здесь <code>total = 3</code>. При \(k = 2\) (это запрещает удалять больше одного ребра) ответ <code>NO</code>. При \(k = 3\) можно удалить рёбра <code>(4, 5)</code> и <code>(3, 4)</code>: получатся три Connected Components <code>{5}</code>, <code>{4}</code> и <code>{1, 2, 3}</code> с XOR равным <code>3</code>, ответ <code>YES</code>.</p>
 
-<h3>Медленный подход и жадный DFS снизу вверх</h3>
+<h3>Медленный подход и Greedy DFS снизу вверх</h3>
 <p>Перебор всех пар удаляемых рёбер с подсчётом XOR Connected Components требует O(n<sup>2</sup>) времени, что не подходит для \(n = 10^5\).</p>
 <p>Подвесим Tree за вершину <code>1</code> с помощью итеративного <strong>DFS</strong> (без рекурсии, чтобы не получить <code>RecursionError</code> на длинной цепочке) и запомним порядок входа <code>order</code> и родителей <code>parent</code>. Затем пройдём по <code>reversed(order)</code> - от листьев к корню, поддерживая в <code>sub[v]</code> текущий XOR оставшегося поддерева вершины <code>v</code>:</p>
 <ul>
 <li>если \(v \ne 1\) и <code>sub[v] == total</code>, режем ребро <code>(v, parent[v])</code>: увеличиваем счётчик <code>cuts</code> и <em>не</em> передаём <code>sub[v]</code> родителю (оставляем вклад <code>0</code>);</li>
 <li>иначе делаем <code>sub[parent[v]] ^= sub[v]</code>.</li>
 </ul>
-<p>Почему этот жадный алгоритм не упустит верное разбиение на 3 Connected Components? Возможны два расположения двух верных разрезов <code>x</code> и <code>y</code>:</p>
+<p>Почему этот Greedy подход не упустит верное разбиение на 3 Connected Components? Возможны два расположения двух верных разрезов <code>x</code> и <code>y</code>:</p>
 <ol>
 <li>Поддеревья <code>x</code> и <code>y</code> не вложены друг в друга, и оба имеют XOR равный <code>total</code>. При проходе снизу вверх внутри поддерева <code>x</code> обязательно найдётся первый разрез (либо сам <code>x</code>, либо более глубокий узел с XOR <code>total</code>). Аналогично внутри <code>y</code> найдётся второй разрез.</li>
 <li>Поддерево <code>x</code> вложено в <code>y</code>: исходный XOR у <code>x</code> равен <code>total</code>, а у <code>y</code> равен <code>0</code> (так как оставшаяся часть <code>y</code> без <code>x</code> имеет XOR <code>total</code>). Когда внутри <code>x</code> отрезается кусок с XOR <code>total</code>, остаточный XOR узла <code>y</code> меняется с <code>0</code> на <code>total</code>, поэтому при подъёме до <code>y</code> (если не нашёлся разрез раньше внутри <code>y</code> без <code>x</code>) будет отрезан и <code>y</code>.</li>
