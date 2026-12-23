@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { checkGardenerMars } from '../shared/answers';
 import type { ContestVerdict, OwnTest, PolenoList, PolenoProblem, ProblemTests, SessionUser, TestSpec } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { hiddenOutputs } from './acceptance';
@@ -10,7 +11,31 @@ import { loginHref, useResource } from './useResource';
 import type { LeaveGuard, RegisterGuard } from './useDraft';
 import { Panes } from './Workspace';
 
+type SubmissionItem = ContestVerdict & { createdAt: string };
 const verdictText = (item: ContestVerdict) => item.verdict === 'accepted' ? 'Принято' : `${failures[item.verdict]} ${item.test}${item.error ? `: ${item.error}` : ''}`;
+
+function readRecovery(key: string, serverCode: string): string | null {
+	try {
+		const raw = sessionStorage.getItem(key);
+		if (!raw) return null;
+		const parsed: unknown = JSON.parse(raw);
+		if (parsed && typeof parsed === 'object' && 'code' in parsed && typeof parsed.code === 'string' && parsed.code !== serverCode) {
+			return parsed.code;
+		}
+	} catch { /* No recovery storage is available. */ }
+	return null;
+}
+
+function writeRecovery(key: string, value: string, serverCode: string) {
+	try {
+		if (value !== serverCode) sessionStorage.setItem(key, JSON.stringify({ code: value }));
+		else sessionStorage.removeItem(key);
+	} catch { /* No recovery storage is available. */ }
+}
+
+function clearRecovery(key: string) {
+	try { sessionStorage.removeItem(key); } catch { /* No recovery storage is available. */ }
+}
 
 export function Poleno() {
 	const { data, error, unauthorized } = useResource<PolenoList>('/poleno');
@@ -41,16 +66,20 @@ export function Poleno() {
 export function PolenoProblemPage({ slug, user, registerGuard }: { slug: string; user: SessionUser; registerGuard: RegisterGuard }) {
 	const view = useResource<PolenoProblem>(`/poleno/${slug}`);
 	if (!view.data) return <p role="status">{view.error || 'Открываем задачу...'}{view.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
-	return <PolenoEditor path={`/poleno/${slug}`} problem={view.data} student={user.role === 'student'} reload={view.reload} registerGuard={registerGuard} />;
+	return <PolenoEditor path={`/poleno/${slug}`} problem={view.data} student={user.role === 'student'} registerGuard={registerGuard} />;
 }
 
-function PolenoEditor({ path, problem, student, reload, registerGuard }: { path: string; problem: PolenoProblem; student: boolean; reload: () => void; registerGuard: RegisterGuard }) {
-	const [code, setCode] = useState(problem.code), [status, setStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
-	const [saveError, setSaveError] = useState(''), [saveAuth, setSaveAuth] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [verdict, setVerdict] = useState<ContestVerdict | null>(null);
+function PolenoEditor({ path, problem, student, registerGuard }: { path: string; problem: PolenoProblem; student: boolean; registerGuard: RegisterGuard }) {
+	const recoveryKey = `leetcode:poleno:${problem.slug}`;
+	const [initialRecovery] = useState(() => student ? readRecovery(recoveryKey, problem.code) : null);
+	const [recovered, setRecovered] = useState(initialRecovery !== null);
+	const [code, setCode] = useState(initialRecovery ?? problem.code), [status, setStatus] = useState<'saved' | 'saving' | 'unsaved'>(initialRecovery !== null ? 'unsaved' : 'saved');
+	const [saveError, setSaveError] = useState(''), [saveAuth, setSaveAuth] = useState(false), [error, setError] = useState(''), [submitAuth, setSubmitAuth] = useState(false), [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [verdict, setVerdict] = useState<ContestVerdict | null>(null);
+	const [submissions, setSubmissions] = useState<SubmissionItem[]>(problem.submissions);
 	const [own, setOwn] = useState<OwnTest[]>([]), [input, setInput] = useState('');
-	const latest = useRef(problem.code), stored = useRef(problem.code), pending = useRef<Promise<boolean>>(Promise.resolve(true)), timer = useRef<ReturnType<typeof setTimeout>>(undefined), statement = useRef<HTMLElement>(null);
+	const latest = useRef(initialRecovery ?? problem.code), stored = useRef(problem.code), pending = useRef<Promise<boolean>>(Promise.resolve(true)), timer = useRef<ReturnType<typeof setTimeout>>(undefined), statement = useRef<HTMLElement>(null);
 	const alive = useRef(true), leaving = useRef(false), unmount = useRef(new AbortController());
-	const solved = problem.solved || verdict?.verdict === 'accepted', editable = student;
+	const solved = problem.solved || submissions.some(item => item.verdict === 'accepted'), editable = student;
 	const editableRef = useRef(editable);
 	editableRef.current = editable;
 	const spec: TestSpec = { mode: 'stdio', ignoreCase: problem.ignoreCase }, tests: ProblemTests = { spec, source: 'set', standard: problem.examples.map(e => ({ input: e.input, expected: e.output })), own, skeleton: '' };
@@ -64,7 +93,12 @@ function PolenoEditor({ path, problem, student, reload, registerGuard }: { path:
 			try {
 				await api(`${path}/code`, { method: 'PUT', body: JSON.stringify({ code: sent }) });
 				stored.current = sent;
-				if (alive.current) { setSaveError(''); setSaveAuth(false); }
+				if (latest.current === sent) clearRecovery(recoveryKey);
+				if (alive.current) {
+					setSaveError('');
+					setSaveAuth(false);
+					if (latest.current === sent) setRecovered(false);
+				}
 				return true;
 			} catch (error) {
 				if (alive.current) {
@@ -80,12 +114,24 @@ function PolenoEditor({ path, problem, student, reload, registerGuard }: { path:
 		return next;
 	}
 	async function flush(): Promise<boolean> {
+		if (!(await pending.current)) return false;
 		while (dirty()) { if (!(await save())) return false; }
 		return true;
 	}
 	function discard() {
 		leaving.current = true;
 		clearTimeout(timer.current);
+		clearRecovery(recoveryKey);
+	}
+	function resetRecovery() {
+		clearTimeout(timer.current);
+		clearRecovery(recoveryKey);
+		latest.current = stored.current;
+		setCode(stored.current);
+		setRecovered(false);
+		setStatus('saved');
+		setSaveError('');
+		setSaveAuth(false);
 	}
 	const guardActions = useRef<LeaveGuard>({ flush, discard });
 	guardActions.current = { flush, discard };
@@ -107,27 +153,34 @@ function PolenoEditor({ path, problem, student, reload, registerGuard }: { path:
 		};
 	}, []);
 	function change(value: string) {
-		latest.current = value; setCode(value); setStatus(value === stored.current ? 'saved' : 'unsaved');
+		latest.current = value; setCode(value); writeRecovery(recoveryKey, value, stored.current);
+		if (value === stored.current) setRecovered(false);
+		setStatus(value === stored.current ? 'saved' : 'unsaved');
 		clearTimeout(timer.current);
 		timer.current = setTimeout(() => void save(), 1500);
 	}
 	async function submit() {
-		setBusy(true); setError(''); setVerdict(null);
+		setBusy(true); setError(''); setSubmitAuth(false); setVerdict(null);
 		const controller = unmount.current;
 		try {
 			await save();
 			if (controller.signal.aborted) return;
 			const sent = latest.current, { inputs } = await api<{ inputs: string[] }>(`${path}/check`, { method: 'POST', signal: controller.signal });
 			const outputs = await hiddenOutputs(sent, spec, inputs, (done, total) => setProgress(`Проверяем: ${done} из ${total}`), controller.signal);
-			const result = await api<ContestVerdict>(`${path}/submissions`, { method: 'POST', body: JSON.stringify({ code: sent, outputs }), signal: controller.signal });
+			const result = await api<SubmissionItem>(`${path}/submissions`, { method: 'POST', body: JSON.stringify({ code: sent, outputs }), signal: controller.signal });
+			stored.current = sent;
+			if (latest.current === sent) clearRecovery(recoveryKey);
 			if (controller.signal.aborted) return;
 			setVerdict(result);
-			stored.current = sent; setSaveError(''); setSaveAuth(false); setStatus(latest.current === sent ? 'saved' : 'unsaved');
+			setSubmissions(items => [...items, result]);
+			setSaveError(''); setSaveAuth(false); setStatus(latest.current === sent ? 'saved' : 'unsaved');
+			if (latest.current === sent) setRecovered(false);
 		} catch (error) {
 			if (controller.signal.aborted) return;
 			setError(message(error));
+			setSubmitAuth(error instanceof ApiError && error.status === 401);
 		} finally {
-			if (!controller.signal.aborted) { setBusy(false); setProgress(''); reload(); }
+			if (!controller.signal.aborted) { setBusy(false); setProgress(''); }
 		}
 	}
 	const example = problem.examples[0]?.input.trimEnd(), placeholder = `Входные данные, как в условии${example ? `, например:\n${example}` : ''}`;
@@ -135,9 +188,10 @@ function PolenoEditor({ path, problem, student, reload, registerGuard }: { path:
 	const after = <>{editable && <button type="button" className="primary" disabled={busy || !code.trim()} onClick={() => void submit()} data-tip="Проверить решение на скрытых тестах. Тесты сайт не показывает.">Отправить</button>}{progress && <p role="status">{progress}</p>}{verdict && (verdict.verdict === 'accepted' ? <p role="status"><span className="tag good">Принято</span></p> : <p className="error" role="alert" aria-label="Результат проверки">{verdictText(verdict)}</p>)}</>;
 	const right = <div className="stack">
 		{editable && <p role="status" aria-label="Состояние сохранения" aria-live="polite">{{ saved: 'Сохранено', saving: 'Сохраняем', unsaved: 'Не сохранено' }[status]}</p>}
-		{(error || saveError) && <p className="error" role="alert">{error || saveError}{saveAuth && <> <a href={loginHref()}>Войти снова</a></>}</p>}
+		{editable && recovered && <div className="row" role="status"><p>Восстановлена несохранённая копия кода.</p><button type="button" disabled={busy || status === 'saving'} onClick={resetRecovery} data-tip="Удалить восстановленную копию и вернуть код с сервера.">Сбросить копию</button></div>}
+		{(error || saveError) && <p className="error" role="alert">{error || saveError}{(error ? submitAuth : saveAuth) && <> <a href={loginHref()}>Войти снова</a></>}</p>}
 		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable} locked={busy} onChange={change} />
-			{student && <><Runner code={code} tests={tests} live={editable} before={null} after={after} />
+			{student && <><Runner code={code} tests={tests} live={editable} check={problem.checker === 'ro26-1a' ? checkGardenerMars : undefined} before={null} after={after} />
 				<section className="card card-pad stack"><h2>Мои тесты</h2><p>Тесты остаются только на этой странице.</p>
 					{own.length > 0 ? <ol className="messages" aria-label="Мои тесты">{own.map((test, index) => <li key={test.id}><strong>Тест {tests.standard.length + index + 1}</strong><span className="prose">Ввод: <code>{test.input}</code></span><button type="button" aria-label={`Удалить тест ${tests.standard.length + index + 1}`} onClick={() => setOwn(own.filter(item => item !== test))} data-tip="Удалить этот тест.">Удалить</button></li>)}</ol> : <p>Своих тестов пока нет.</p>}
 					<form className="stack" onSubmit={event => { event.preventDefault(); setOwn([...own, { id: crypto.randomUUID(), input, createdAt: new Date().toISOString() }]); setInput(''); }}>
@@ -146,7 +200,7 @@ function PolenoEditor({ path, problem, student, reload, registerGuard }: { path:
 					</form>
 				</section></>}
 		</fieldset>
-		<section className="card card-pad stack"><h2>Отправки</h2>{problem.submissions.length ? <ol className="messages" aria-label="Отправки">{problem.submissions.map((item, index) => <li key={index} className={item.verdict === 'accepted' ? 'pass' : 'fail'}>{new Date(item.createdAt).toLocaleTimeString('ru-RU')} {verdictText(item)}</li>)}</ol> : <p>Отправок пока нет.</p>}</section>
+		<section className="card card-pad stack"><h2>Отправки</h2>{submissions.length ? <ol className="messages" aria-label="Отправки">{submissions.map((item, index) => <li key={index} className={item.verdict === 'accepted' ? 'pass' : 'fail'}>{new Date(item.createdAt).toLocaleTimeString('ru-RU')} {verdictText(item)}</li>)}</ol> : <p>Отправок пока нет.</p>}</section>
 	</div>;
 	return <div className="stack">
 		<div className="heading"><div><p className="small"><a href="/leetcode/poleno">Полено</a></p><h1>{problem.letter}. {problem.title}</h1><div className="tags"><span className={`tag ${problem.difficulty}`}>{difficultyLabels[problem.difficulty]}</span>{problem.topics.map(topic => <span className="tag" key={topic}>{topic}</span>)}{solved && <span className="tag good">Решена</span>}</div></div></div>

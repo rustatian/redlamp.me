@@ -12,7 +12,7 @@ def solve():
         csum = [sum(grid[r][c] for r in range(h)) for c in range(w)]
         total = sum(rsum)
         if h != w:
-            out.append("YES\\n2 2\\n2 2" if total == 0 else "NO")
+            out.append("YES\\n1 1\\n1 1" if total == 0 else "NO")
             continue
         if total % h != 0:
             out.append("NO")
@@ -78,35 +78,61 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	// Autosave persists across reload.
 	const code = page.getByLabel('Код решения', { exact: true });
 	const status = page.getByRole('status', { name: 'Состояние сохранения' });
+	const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
 	await code.fill('print("NO")\n');
 	await expect(status).toHaveText('Не сохранено');
+	await saved;
 	await expect(status).toHaveText('Сохранено');
 	await page.reload();
 	await expect(code.locator('.cm-line')).toHaveText(['print("NO")', '']);
 
 	// Wrong answer hides test input and expected answer.
 	const send = page.getByRole('button', { name: 'Отправить', exact: true });
+	const submissions = page.getByRole('list', { name: 'Отправки' }).getByRole('listitem');
 	await send.click();
 	await expect(page.getByRole('alert', { name: 'Результат проверки' })).toHaveText('Неверный ответ на тесте 1', { timeout: 60_000 });
 	await expect(page.getByText(/Верный ответ/)).toHaveCount(0);
+	await expect(submissions).toHaveCount(1);
+
+	// Local test runner uses the custom checker for alternate valid answers.
+	await code.fill(sol1a);
+	await page.getByRole('button', { name: 'Запустить тесты', exact: true }).click();
+	await expect(page.getByText('Пройдено 2 из 2', { exact: true })).toBeVisible({ timeout: 60_000 });
 
 	// Alternate valid swap passes the custom checker and editor stays editable.
-	await code.fill(sol1a);
 	await send.click();
 	await expect(page.getByText('Принято', { exact: true })).toBeVisible({ timeout: 60_000 });
 	await expect(code).toBeEditable();
 	await expect(send).toBeVisible();
+	await expect(submissions).toHaveCount(2);
 
-	// Tour list reflects solved status.
+	// Re-submission after Принято succeeds and appends to the submission list.
+	await send.click();
+	await expect(submissions).toHaveCount(3, { timeout: 60_000 });
+	await expect(page.getByText('Принято', { exact: true })).toBeVisible();
+
+	// Submission history persists across reload.
+	await page.reload();
+	await expect(submissions).toHaveCount(3);
+	await expect(submissions.nth(0)).toContainText('Неверный ответ на тесте 1');
+	await expect(submissions.nth(1)).toContainText('Принято');
+	await expect(submissions.nth(2)).toContainText('Принято');
+
+	// Tour list reflects solved status and wrong submission count.
 	await page.getByRole('link', { name: 'Полено', exact: true }).first().click();
 	const row = page.getByRole('row', { name: /Садовник с Марса/ });
 	await expect(row).toContainText('Решена');
+	await expect(row.getByRole('cell').nth(4)).toHaveText('1');
 });
 
 test('parent sees Полено read-only with editorial available and no Отправить button', async ({ page }) => {
 	await signIn(page, 'parent');
 	await page.goto('/leetcode/poleno/ro26-1a');
-	await expect(page.getByRole('button', { name: 'Показать разбор', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Показать разбор', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Разбор', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Запустить тесты', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Мои тесты', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveCount(0);
 	await expect(page.getByLabel('Код решения', { exact: true })).not.toBeEditable();
 });

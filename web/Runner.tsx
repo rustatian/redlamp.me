@@ -10,7 +10,7 @@ type Case = TestCase & { note?: string };
 const ownCase = (input: string, answer: Expected): Case => ({ input, expected: answer && 'value' in answer ? answer.value : null, note: answer ? 'error' in answer ? notes[answer.error] : undefined : notes.none });
 
 // The run button is in one row with the buttons before and after it. The row stays mounted while the tests load, so a focused button keeps the focus.
-export function Runner({ problemId, code, tests, live, latest, record, before, after }: { problemId?: string; code: string; tests?: ProblemTests; live: boolean; latest?: TestRun; record?: (run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) => Promise<void>; before: ReactNode; after: ReactNode }) {
+export function Runner({ problemId, code, tests, live, latest, record, check, before, after }: { problemId?: string; code: string; tests?: ProblemTests; live: boolean; latest?: TestRun; record?: (run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) => Promise<void>; check?: (input: string, expected: string, output: string) => boolean; before: ReactNode; after: ReactNode }) {
 	const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]), [results, setResults] = useState<RunResult[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), [hash, setHash] = useState('');
 	// The results show the cases of their run. A later change of the own tests does not move them.
 	const [ran, setRan] = useState<Case[]>([]), total = ran.filter(item => item.expected !== null).length;
@@ -35,7 +35,13 @@ export function Runner({ problemId, code, tests, live, latest, record, before, a
 			// Without a problem there is no reference solution, so an own test shows only the output.
 			const cases = [...standard, ...own.map((test, index) => problemId ? ownCase(test.input, answers[index]) : { input: test.input, expected: null })];
 			setRan(cases);
-			await runTests(code, spec!, cases, result => { passed += Number(result.ok === true); setResults(items => [...items, result]); }, 2, controller.signal);
+			let index = 0;
+			await runTests(code, spec!, cases, result => {
+				const test = cases[index++];
+				const next = check && test.expected !== null && !result.error ? { ...result, ok: check(test.input, test.expected, result.output) } : result;
+				passed += Number(next.ok === true);
+				setResults(items => [...items, next]);
+			}, 2, controller.signal);
 			if (controller.signal.aborted) return;
 			await record?.({ passed, total: cases.filter(item => item.expected !== null).length, codeHash: await sha256(code) });
 		} catch (error) { if (!controller.signal.aborted) setError(message(error)); } finally { if (!controller.signal.aborted) setBusy(false); }
