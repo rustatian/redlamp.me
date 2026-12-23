@@ -1,0 +1,212 @@
+[
+  {
+    "id": "ed-cf895c-basis",
+    "title": "Построение XOR basis на примере [1, 2, 4, 5, 8]",
+    "frames": [
+      {
+        "caption": "a[0] = 1, Bitmask чётности (простые 5, 2) = 00: обнулился, элемент свободный (rank = 0).",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              2,
+              4,
+              5,
+              8
+            ],
+            "pointers": {
+              "i": 0
+            },
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "basis",
+            "cells": [
+              "00",
+              "00"
+            ],
+            "marked": []
+          },
+          {
+            "label": "rank",
+            "cells": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "a[1] = 2, Bitmask чётности (простые 5, 2) = 01: записан в basis[0] (rank = 1).",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              2,
+              4,
+              5,
+              8
+            ],
+            "pointers": {
+              "i": 1
+            },
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "basis",
+            "cells": [
+              "01",
+              "00"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "rank",
+            "cells": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "a[2] = 4, Bitmask чётности (простые 5, 2) = 00: обнулился, элемент свободный (rank = 1).",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              2,
+              4,
+              5,
+              8
+            ],
+            "pointers": {
+              "i": 2
+            },
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "basis",
+            "cells": [
+              "01",
+              "00"
+            ],
+            "marked": []
+          },
+          {
+            "label": "rank",
+            "cells": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "a[3] = 5, Bitmask чётности (простые 5, 2) = 10: записан в basis[1] (rank = 2).",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              2,
+              4,
+              5,
+              8
+            ],
+            "pointers": {
+              "i": 3
+            },
+            "marked": [
+              3
+            ]
+          },
+          {
+            "label": "basis",
+            "cells": [
+              "01",
+              "10"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "rank",
+            "cells": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "a[4] = 8, Bitmask чётности (простые 5, 2) = 01: обнулился, элемент свободный (rank = 2).",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              2,
+              4,
+              5,
+              8
+            ],
+            "pointers": {
+              "i": 4
+            },
+            "marked": [
+              4
+            ]
+          },
+          {
+            "label": "basis",
+            "cells": [
+              "01",
+              "10"
+            ],
+            "marked": []
+          },
+          {
+            "label": "rank",
+            "cells": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Итог: n = 5, rank = 2, свободных элементов n - rank = 3. Ответ: 2^3 - 1 = 7.",
+        "rows": [
+          {
+            "label": "basis",
+            "cells": [
+              "01",
+              "10"
+            ],
+            "marked": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "ответ",
+            "cells": [
+              "2^3 - 1 = 7"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

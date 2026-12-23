@@ -1,0 +1,184 @@
+[
+  {
+    "id": "ed-cf706c-dp",
+    "title": "Таблица Dynamic Programming для примера 2 (\"aa\", \"ba\", \"ac\")",
+    "frames": [
+      {
+        "caption": "Шаг i = 0, строка \"aa\" (цена разворота 1): без разворота цена 0, с разворотом \"aa\" цена 1.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "aa",
+              "ba",
+              "ac"
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "rev",
+            "cells": [
+              "aa",
+              "ab",
+              "ca"
+            ]
+          },
+          {
+            "label": "keep",
+            "cells": [
+              0,
+              "-",
+              "-"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "flip",
+            "cells": [
+              1,
+              "-",
+              "-"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг i = 1, строка \"ba\" (rev=\"ab\", цена 3). Допустимые переходы: \"aa\" <= \"ba\" (0->0), \"aa\" <= \"ba\" (1->1), \"aa\" <= \"ab\" (0->3), \"aa\" <= \"ab\" (1->4). Итог: keep[1] = 0, flip[1] = 3.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "aa",
+              "ba",
+              "ac"
+            ],
+            "pointers": {
+              "i": 1
+            }
+          },
+          {
+            "label": "rev",
+            "cells": [
+              "aa",
+              "ab",
+              "ca"
+            ]
+          },
+          {
+            "label": "keep",
+            "cells": [
+              0,
+              0,
+              "-"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "flip",
+            "cells": [
+              1,
+              3,
+              "-"
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг i = 2, строка \"ac\" (rev=\"ca\", цена 1). Допустимые переходы: \"ab\" <= \"ac\" (1->3), \"ba\" <= \"ca\" (0->1), \"ab\" <= \"ca\" (1->4). Итог: keep[2] = 3, flip[2] = 1.",
+        "rows": [
+          {
+            "label": "s[i]",
+            "cells": [
+              "aa",
+              "ba",
+              "ac"
+            ],
+            "pointers": {
+              "i": 2
+            }
+          },
+          {
+            "label": "rev",
+            "cells": [
+              "aa",
+              "ab",
+              "ca"
+            ]
+          },
+          {
+            "label": "keep",
+            "cells": [
+              0,
+              0,
+              3
+            ],
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "flip",
+            "cells": [
+              1,
+              3,
+              1
+            ],
+            "marked": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Ответ: min(keep[2], flip[2]) = min(3, 1) = 1. Выгоднее развернуть строку 3 (\"ac\" -> \"ca\") за цену 1.",
+        "rows": [
+          {
+            "label": "итог",
+            "cells": [
+              "aa",
+              "ba",
+              "ca"
+            ],
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "keep",
+            "cells": [
+              0,
+              0,
+              3
+            ],
+            "dimmed": [
+              2
+            ]
+          },
+          {
+            "label": "flip",
+            "cells": [
+              1,
+              3,
+              1
+            ],
+            "marked": [
+              2
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

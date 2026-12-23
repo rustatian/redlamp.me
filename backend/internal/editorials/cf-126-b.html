@@ -1,0 +1,42 @@
+<h3>Разбор на маленьком примере</h3><p>Посмотрим на пример 1: <code>s = "fixprefixsuffix"</code> длины 15. Ищем такую непустую Substring <code>t</code>, которая стоит в начале строки (индексы с 0), в конце строки (до индекса 14) и ещё где-то строго внутри (индекс начала от 1, индекс конца не больше 13).</p><p>Короткий префикс <code>"fix"</code> подходит: он есть в начале (0..2), в конце (12..14) и внутри на позициях 6..8. Более длинных таких совпадений нет, поэтому ответ равен <code>"fix"</code>.</p><h3>Почему прямой перебор слишком медленный</h3><p>Простейший способ (Brute Force) перебирает все длины <code>L</code> от \(n - 1\) до 1, проверяет равенство <code>s[:L] == s[n - L:]</code> и ищет <code>s[:L]</code> в срезе <code>s[1:n - 1]</code>. На строке длины \(n = 10^6\) из почти одинаковых букв такой перебор делает O(n²) сравнений и не укладывается во время.</p><h3>Border и Prefix Function</h3><p>Строку, которая одновременно является префиксом и суффиксом строки <code>s</code> (но короче самой <code>s</code>), называют Border. Чтобы быстро находить все Border, построим Prefix Function: <code>pi[i]</code> равно длине самого длинного собственного префикса Substring <code>s[0..i]</code>, который совпадает с её суффиксом.</p><p>Для <code>s[0]</code> собственного непустого префикса нет, поэтому <code>pi[0] = 0</code>. Чтобы вычислить <code>pi[i]</code>, пробуем продлить предыдущую границу длины <code>j = pi[i - 1]</code> символом <code>s[i]</code>. Если <code>s[i] == s[j]</code>, то <code>pi[i] = j + 1</code>. Если символы не совпали, откатываем <code>j</code> на следующую более короткую границу префикса <code>s[0..j - 1]</code>, то есть <code>j = pi[j - 1]</code>, потому что любое более длинное совпадение уже должно было быть Border для <code>s[0..j - 1]</code>.</p>
+<figure data-figure="ed-cf126b-prefix"></figure>
+<h3>Почему достаточно проверить только две длины</h3><p>Пусть <code>L = pi[n - 1]</code>. Это самый длинный Border всей строки <code>s</code>. Если <code>L = 0</code>, непустого Border нет вообще, ответ <code>"Just a legend"</code>.</p><p>Если <code>L &gt; 0</code>, проверим, встречается ли число <code>L</code> среди <code>pi[0..n - 2]</code>:</p><ul><li><strong>Случай 1:</strong> существует индекс <code>i</code> с \(0 \le i \le n - 2\) и <code>pi[i] = L</code>. Тогда префикс длины <code>L</code> заканчивается на <code>i</code> (до конца строки) и начинается на \(i - L + 1 \ge 1\) (потому что <code>pi[i]</code> это собственный префикс <code>s[0..i]</code>, так что \(L \le i\)). Значит, ответ равен <code>s[:L]</code>.</li><li><strong>Случай 2:</strong> числа <code>L</code> нет в <code>pi[0..n - 2]</code>. Проверим, может ли <code>s[:L]</code> всё-таки спрятаться внутри на какой-то позиции, где <code>pi[i] = M &gt; L</code>. Поскольку <code>L &lt; M</code>, строка <code>s[:L]</code> является префиксом <code>s[:M]</code>. А так как <code>s[:M]</code> совпадает с <code>s[i - M + 1..i]</code>, то копия <code>s[:L]</code> уже стояла в начале этого более длинного Border, заканчиваясь на позиции \(i' = i - M + L \lt i\) (и начиналась на \(i - M + 1 \ge 1\)). Повторяя этот шаг, мы дойдём до самого левого внутреннего вхождения, где уже обязано быть <code>pi[i'] = L</code>. Противоречие, значит <code>s[:L]</code> внутри нет.</li></ul><p>Если <code>L</code> не подходит, любой более короткий Border всей строки <code>s</code> является собственным Border префикса <code>s[:L]</code>. Самый длинный из них имеет длину <code>fallback = pi[L - 1]</code>. Если <code>fallback &gt; 0</code>, он гарантированно встречается внутри <code>s</code>: префикс <code>s[:L]</code> совпадает с суффиксом <code>s[n - L..n - 1]</code>, поэтому копия <code>s[:fallback]</code> стоит на индексах от \(n - L \ge 1\) до \(n - L + \text{fallback} - 1 \le n - 2\). Если же <code>fallback = 0</code>, ответа нет.</p>
+<figure data-figure="ed-cf126b-fallback"></figure>
+<p>На рисунке выше для <code>"papapapap"</code> (длина 9): <code>L1 = pi[8] = 7</code> не встречается в <code>pi[0..7]</code> (там максимум 6), поэтому переходим к <code>L2 = pi[6] = 5</code> и получаем <code>"papap"</code>.</p><h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    s = sys.stdin.read().strip()
+    n = len(s)
+    pi = [0] * n
+    j = 0
+    for i in range(1, n):
+        while j &gt; 0 and s[i] != s[j]:
+            j = pi[j - 1]
+        if s[i] == s[j]:
+            j += 1
+        pi[i] = j
+
+    length = pi[-1]
+    if length == 0:
+        print("Just a legend")
+        return
+
+    found_inside = False
+    for i in range(n - 1):
+        if pi[i] == length:
+            found_inside = True
+            break
+
+    if found_inside:
+        print(s[:length])
+        return
+
+    fallback = pi[length - 1]
+    if fallback &gt; 0:
+        print(s[:fallback])
+    else:
+        print("Just a legend")
+
+
+solve()</code></pre><p><strong>Время:</strong> O(n), где \(n = |s|\). Значение <code>j</code> увеличивается не больше одного раза на шаг цикла (всего не больше \(n\) раз) и каждый шаг цикла <code>while</code> строго уменьшает <code>j</code>, поэтому внутренний цикл выполняется суммарно не больше \(n\) раз. <strong>Дополнительная память:</strong> O(n) для списка <code>pi</code> длины \(n\).</p>

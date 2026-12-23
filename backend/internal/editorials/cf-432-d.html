@@ -1,0 +1,35 @@
+<h3>Разбор на маленьком примере</h3><p>Возьмём пример 1: <code>s = "ABACABA"</code> длины 7. Найдём все префиксы, которые совпадают с суффиксом той же длины (то есть все Border строки, включая саму строку длины 7):</p><ul><li>длина 1: <code>"A"</code> встречается на индексах 0, 2, 4, 6 (4 раза);</li><li>длина 3: <code>"ABA"</code> встречается на индексах 0..2 и 4..6 (2 раза);</li><li>длина 7: <code>"ABACABA"</code> встречается 1 раз (индексы 0..6).</li></ul><p>Выводим количество 3 и пары в порядке возрастания длины: <code>1 4</code>, <code>3 2</code>, <code>7 1</code>.</p><h3>Почему прямой подсчёт не успевает</h3><p>Прямой способ (Brute Force) для каждой длины <code>L</code> от 1 до \(n\) проверяет совпадение префикса и суффикса и считает все вхождения Substring <code>s[:L]</code> в <code>s</code>. На строке <code>"AAAA...A"</code> длины \(n = 10^5\) это потребует O(n²) сравнений и не уложится в лимит времени.</p><h3>Как найти все Border с помощью Prefix Function</h3><p>Назовём Border строки <code>s</code> её префикс, который совпадает с суффиксом той же длины. Построим Prefix Function <code>pi</code>: в ячейке <code>pi[i]</code> хранится длина самого длинного собственного (то есть короче самой Substring) префикса <code>s[0..i]</code>, который совпадает с её суффиксом. Самая длинная строка в ответе это сама <code>s</code> (длина <code>n</code>). Самый длинный собственный Border имеет длину <code>pi[n - 1]</code>. Любой ещё более короткий Border строки <code>s</code> совпадает и с префиксом, и с суффиксом строки <code>s[:pi[n - 1]]</code>, поэтому он находится по тому же правилу: <code>cur = pi[cur - 1]</code>, пока <code>cur &gt; 0</code>. Так мы получаем все нужные длины по убыванию; разворачиваем список, чтобы вывести их по возрастанию.</p><h3>Подсчёт вхождений каждого префикса через Dynamic Programming</h3><p>Пусть <code>cnt[L]</code> хранит, сколько раз префикс <code>s[:L]</code> встречается в строке <code>s</code> как Substring. Заметим простую вещь: каждое вхождение префикса <code>s[:L]</code> заканчивается на некотором индексе <code>i</code>, где <code>s[:L]</code> является суффиксом строки <code>s[0..i]</code>.</p><p>Сначала для каждой длины <code>L</code> от 1 до \(n\) положим <code>cnt[L] = 1</code>: это учитывает сам префикс <code>s[:L]</code>, который заканчивается на индексе <code>L - 1</code>. Теперь будем идти сверху вниз, от <code>length = n</code> до 1:</p>\[\text{cnt}[\text{pi}[\text{length} - 1]] \mathrel{+}= \text{cnt}[\text{length}].\]<p>Почему это работает без двойного счёта? Если префикс длины <code>length</code> встретился где-то в строке, то в конце этого же вхождения обязательно лежит и его самый длинный собственный Border длины <code>p = pi[length - 1]</code>. Поскольку \(p \lt \text{length}\), к моменту обработки <code>length</code> значение <code>cnt[length]</code> уже полностью посчитано (большие длины обработаны раньше). Прибавляя <code>cnt[length]</code> к <code>cnt[p]</code>, мы передаём все эти вхождения именно ближайшему более короткому Border, а он затем передаст их своему Border и так далее. В результате каждое вхождение любого префикса <code>s[:L]</code> учитывается ровно один раз: на том индексе <code>i</code>, где оно заканчивается.</p>
+<figure data-figure="ed-cf432d-counts"></figure>
+<h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    s = sys.stdin.read().strip()
+    n = len(s)
+    pi = [0] * n
+    j = 0
+    for i in range(1, n):
+        while j &gt; 0 and s[i] != s[j]:
+            j = pi[j - 1]
+        if s[i] == s[j]:
+            j += 1
+        pi[i] = j
+
+    cnt = [0] + [1] * n
+    for length in range(n, 0, -1):
+        cnt[pi[length - 1]] += cnt[length]
+
+    borders = []
+    cur = n
+    while cur &gt; 0:
+        borders.append(cur)
+        cur = pi[cur - 1]
+    borders.reverse()
+
+    out = [str(len(borders))]
+    for length in borders:
+        out.append(f"{length} {cnt[length]}")
+    sys.stdout.write("\n".join(out) + "\n")
+
+
+solve()</code></pre><p><strong>Время:</strong> O(n), где \(n = |s|\). Построение <code>pi</code>, один обратный проход для <code>cnt</code> и проход по цепочке Border выполняются за линейное число действий. <strong>Дополнительная память:</strong> O(n) для списков <code>pi</code>, <code>cnt</code> и <code>borders</code>.</p>

@@ -1,0 +1,32 @@
+<h3>Посчитаем пример 1 вручную</h3><p>Пусть <code>k = 1</code> и <code>s = "1010"</code>. Выпишем все непустые участки с ровно одной единицей:</p><ul><li>кончаются на позиции <code>0</code>: <code>"1"</code> (1 штука);</li><li>кончаются на позиции <code>1</code>: <code>"10"</code> (1 штука);</li><li>кончаются на позиции <code>2</code>: <code>"01"</code> и <code>"1"</code> (2 штуки);</li><li>кончаются на позиции <code>3</code>: <code>"010"</code> и <code>"10"</code> (2 штуки).</li></ul><p>Всего получаем \(1 + 1 + 2 + 2 = 6\).</p><h3>Почему обычное окно не подходит напрямую</h3><p>Перебор Brute Force всех пар <code>(l, r)</code> даже с помощью Prefix Sum требует времени O(n<sup>2</sup>), а при <code>n = 10<sup>6</sup></code> это \(10^{12}\) проверок.</p><p>Обычное Sliding Window для условия «ровно <code>k</code> единиц» тоже неудобно: из-за нулей на одной и той же правой границе <code>r</code> подходит сразу несколько левых границ <code>l</code>. Особенно это видно при <code>k = 0</code>: например, в <code>"000"</code> подходят все <code>6</code> подстрок из одних нулей.</p><h3>Трюк: «ровно k» через «не больше k»</h3><p>Обозначим через <code>at_most(limit)</code> число подстрок, в которых не больше <code>limit</code> единиц. Подстрока содержит ровно <code>k</code> единиц тогда и только тогда, когда в ней не больше <code>k</code> единиц, но не выполняется «не больше <code>k - 1</code> единиц»:</p>\[\text{exact}(k) = \text{at\_most}(k) - \text{at\_most}(k - 1).\]<p>Проверим на примере 1 (<code>s = "1010"</code>, <code>k = 1</code>): участков с <code>≤ 1</code> единицей всего <code>8</code>, а участков с <code>0</code> единицами всего <code>2</code> (две одиночные <code>"0"</code>). Разность даёт \(8 - 2 = 6\). Если <code>k = 0</code>, считаем <code>at_most(-1) = 0</code>, и формула возвращает просто число участков без единиц (для <code>"000"</code> это <code>1 + 2 + 3 = 6</code>).</p><div class="rule"><p><strong>Как считать вклад одного шага <code>r</code>:</strong> держим самое длинное окно <code>[l, r]</code> с числом единиц <code>ones ≤ limit</code>. Тогда для любого старта <code>i</code> от <code>l</code> до <code>r</code> участок <code>s[i..r]</code> тоже содержит не больше <code>limit</code> единиц. Таких стартов ровно <code>r - l + 1</code>. Если <code>ones &gt; limit</code> при пустом окне (например, <code>limit = 0</code> и <code>s[r] == '1'</code>), цикл сдвигает <code>l</code> в <code>r + 1</code>, и прибавляется <code>0</code>.</p></div><p>Проследим оба вызова на примере 1.</p>
+<figure data-figure="cf-165-c-atmost-1"></figure>
+
+<figure data-figure="cf-165-c-atmost-0"></figure>
+<p>Есть и альтернативный способ с Prefix Sum и списком частот <code>freq</code>: он тоже работает за O(n), но требует O(n) дополнительной памяти на <code>freq</code>, тогда как <code>at_most</code> использует лишь O(1) рабочих переменных. Для <code>n = 10<sup>6</sup></code> ответ может достигать \(n(n + 1)/2 \approx 5 \cdot 10^{11}\), что больше 32-битного предела; в Python целые числа не переполняются.</p><h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def at_most(s: str, limit: int) -&gt; int:
+    if limit &lt; 0:
+        return 0
+    l = 0
+    ones = 0
+    total = 0
+    for r, ch in enumerate(s):
+        if ch == "1":
+            ones += 1
+        while ones &gt; limit:
+            if s[l] == "1":
+                ones -= 1
+            l += 1
+        total += r - l + 1
+    return total
+
+
+def solve() -&gt; None:
+    tokens = sys.stdin.read().split()
+    k = int(tokens[0])
+    s = tokens[1]
+    print(at_most(s, k) - at_most(s, k - 1))
+
+
+solve()</code></pre><p><strong>Время:</strong> O(n), где <code>n</code> равно длине String <code>s</code>. Мы дважды вызываем <code>at_most</code>, и в каждом вызове обе границы <code>l</code> и <code>r</code> двигаются только вправо. <strong>Дополнительная память:</strong> O(n) для хранения входной String <code>s</code> и O(1) для рабочих переменных.</p>

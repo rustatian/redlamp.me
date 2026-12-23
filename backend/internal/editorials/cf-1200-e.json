@@ -1,0 +1,389 @@
+[
+  {
+    "id": "ed-cf1200e-pi",
+    "title": "Поиск перекрытия \"sample\" и \"please\" через Prefix Function",
+    "frames": [
+      {
+        "caption": "Склеиваем \"sample\" и \"please\": берём хвост длины min(6, 6) = 6 (\"sample\") и строим pattern = \"please#sample\". Символ \"#\" не даёт совпадению перейти границу.",
+        "rows": [
+          {
+            "label": "i",
+            "cells": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          },
+          {
+            "label": "ch",
+            "cells": [
+              "p",
+              "l",
+              "e",
+              "a",
+              "s",
+              "e",
+              "#",
+              "s",
+              "a",
+              "m",
+              "p",
+              "l",
+              "e"
+            ],
+            "marked": [
+              6
+            ]
+          },
+          {
+            "label": "pi",
+            "cells": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Вычисляем Prefix Function: последнее значение pi[12] = 3. Значит, префикс \"ple\" совпадает с суффиксом \"ple\".",
+        "rows": [
+          {
+            "label": "i",
+            "cells": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          },
+          {
+            "label": "ch",
+            "cells": [
+              "p",
+              "l",
+              "e",
+              "a",
+              "s",
+              "e",
+              "#",
+              "s",
+              "a",
+              "m",
+              "p",
+              "l",
+              "e"
+            ],
+            "window": [
+              10,
+              12
+            ],
+            "marked": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "label": "pi",
+            "cells": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              2,
+              3
+            ],
+            "marked": [
+              12
+            ],
+            "pointers": {
+              "ov": 12
+            }
+          }
+        ]
+      },
+      {
+        "caption": "Отбрасываем первые 3 символа слова \"please\" (\"ple\") и дописываем остаток \"ase\" к \"sample\". Результат: \"samplease\".",
+        "rows": [
+          {
+            "label": "res",
+            "cells": [
+              "s",
+              "a",
+              "m",
+              "p",
+              "l",
+              "e"
+            ],
+            "window": [
+              3,
+              5
+            ]
+          },
+          {
+            "label": "word",
+            "cells": [
+              "p",
+              "l",
+              "e",
+              "a",
+              "s",
+              "e"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ],
+            "marked": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "label": "итог",
+            "cells": [
+              "s",
+              "a",
+              "m",
+              "p",
+              "l",
+              "e",
+              "a",
+              "s",
+              "e"
+            ],
+            "marked": [
+              6,
+              7,
+              8
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ed-cf1200e-merges",
+    "title": "Пошаговое сжатие примера 2 (\"sample please ease in out\")",
+    "frames": [
+      {
+        "caption": "Начальное слово: \"sample\".",
+        "rows": [
+          {
+            "label": "слова",
+            "cells": [
+              "sample",
+              "please",
+              "ease",
+              "in",
+              "out"
+            ],
+            "marked": [
+              0
+            ],
+            "pointers": {
+              "step": 0
+            }
+          },
+          {
+            "label": "результат",
+            "cells": [
+              "sample"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 1: слово \"please\", хвост \"sample\" (длина 6). pattern = \"please#sample\", перекрытие = 3 (\"ple\"), дописываем \"ase\". Итог: \"samplease\".",
+        "rows": [
+          {
+            "label": "слова",
+            "cells": [
+              "sample",
+              "please",
+              "ease",
+              "in",
+              "out"
+            ],
+            "marked": [
+              1
+            ],
+            "pointers": {
+              "step": 1
+            }
+          },
+          {
+            "label": "хвост",
+            "cells": [
+              "sample",
+              "ov=3",
+              "ase"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "результат",
+            "cells": [
+              "samplease"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 2: слово \"ease\", хвост \"ease\" (длина 4). pattern = \"ease#ease\", перекрытие = 4 (\"ease\"), ничего не дописываем. Итог: \"samplease\".",
+        "rows": [
+          {
+            "label": "слова",
+            "cells": [
+              "sample",
+              "please",
+              "ease",
+              "in",
+              "out"
+            ],
+            "marked": [
+              2
+            ],
+            "pointers": {
+              "step": 2
+            }
+          },
+          {
+            "label": "хвост",
+            "cells": [
+              "ease",
+              "ov=4",
+              "∅"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "результат",
+            "cells": [
+              "samplease"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 3: слово \"in\", хвост \"se\" (длина 2). pattern = \"in#se\", перекрытие = 0, дописываем \"in\". Итог: \"sampleasein\".",
+        "rows": [
+          {
+            "label": "слова",
+            "cells": [
+              "sample",
+              "please",
+              "ease",
+              "in",
+              "out"
+            ],
+            "marked": [
+              3
+            ],
+            "pointers": {
+              "step": 3
+            }
+          },
+          {
+            "label": "хвост",
+            "cells": [
+              "se",
+              "ov=0",
+              "in"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "результат",
+            "cells": [
+              "sampleasein"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 4: слово \"out\", хвост \"ein\" (длина 3). pattern = \"out#ein\", перекрытие = 0, дописываем \"out\". Итог: \"sampleaseinout\".",
+        "rows": [
+          {
+            "label": "слова",
+            "cells": [
+              "sample",
+              "please",
+              "ease",
+              "in",
+              "out"
+            ],
+            "marked": [
+              4
+            ],
+            "pointers": {
+              "step": 4
+            }
+          },
+          {
+            "label": "хвост",
+            "cells": [
+              "ein",
+              "ov=0",
+              "out"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "результат",
+            "cells": [
+              "sampleaseinout"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
