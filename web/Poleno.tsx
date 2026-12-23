@@ -69,6 +69,22 @@ function clearRecovery(key: string) {
 
 const activeEditors = new Map<string, { token: string; abort: () => void }>();
 
+export function claimPolenoEditor(key: string, token: string, abort: () => void) {
+	const previous = activeEditors.get(key);
+	if (previous && previous.token !== token) previous.abort();
+	activeEditors.set(key, { token, abort });
+}
+
+export function isPolenoEditorSuperseded(key: string, token: string, signal: AbortSignal): boolean {
+	if (signal.aborted) return true;
+	const active = activeEditors.get(key);
+	return active !== undefined && active.token !== token;
+}
+
+export function releasePolenoEditor(key: string, token: string) {
+	if (activeEditors.get(key)?.token === token) activeEditors.delete(key);
+}
+
 export function Poleno() {
 	const { data, error, unauthorized } = useResource<PolenoList>('/poleno');
 	if (!data) return <div className="stack"><h1>Полено</h1><p role="status">{error || 'Открываем задачи...'}{unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p></div>;
@@ -113,19 +129,16 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	const [submissions, setSubmissions] = useState<SubmissionItem[]>(problem.submissions);
 	const [own, setOwn] = useState<OwnTest[]>([]), [input, setInput] = useState('');
 	const latest = useRef(initialCode), stored = useRef(problem.code), inFlight = useRef<Promise<boolean> | null>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), statement = useRef<HTMLElement>(null);
-	const alive = useRef(true), leaving = useRef(false), unmount = useRef(new AbortController()), submitController = useRef(new AbortController()), flushing = useRef(0);
+	const alive = useRef(true), leaving = useRef(false), saveController = useRef(new AbortController()), submitController = useRef(new AbortController()), flushing = useRef(0);
 	const solved = problem.solved || submissions.some(item => item.verdict === 'accepted'), editable = student;
 	const editableRef = useRef(editable);
 	editableRef.current = editable;
 	const spec: TestSpec = { mode: 'stdio', ignoreCase: problem.ignoreCase }, tests: ProblemTests = { spec, source: 'set', standard: problem.examples.map(e => ({ input: e.input, expected: e.output })), own, skeleton: '' };
 	const dirty = () => editableRef.current && latest.current !== stored.current;
-	const superseded = () => {
-		const active = activeEditors.get(recoveryKey);
-		return active !== undefined && active.token !== editorToken.current;
-	};
+	const superseded = () => isPolenoEditorSuperseded(recoveryKey, editorToken.current, saveController.current.signal);
 	const releaseEditor = () => {
-		if (!alive.current && inFlight.current === null && flushing.current === 0 && activeEditors.get(recoveryKey)?.token === editorToken.current) {
-			activeEditors.delete(recoveryKey);
+		if (!alive.current && inFlight.current === null && flushing.current === 0) {
+			releasePolenoEditor(recoveryKey, editorToken.current);
 		}
 	};
 	function scheduleSave() {
@@ -141,7 +154,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 				if (!editableRef.current || sent === stored.current || superseded()) return true;
 				clearTimeout(timer.current);
 				if (alive.current) setStatus('saving');
-				await api(`${path}/code`, { method: 'PUT', body: JSON.stringify({ code: sent }), signal: unmount.current.signal });
+				await api(`${path}/code`, { method: 'PUT', body: JSON.stringify({ code: sent }), signal: saveController.current.signal });
 				if (superseded()) return true;
 				stored.current = sent;
 				if (latest.current === sent) {
@@ -157,7 +170,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 				}
 				return true;
 			} catch (error) {
-				if (unmount.current.signal.aborted || superseded()) return true;
+				if (superseded()) return true;
 				if (alive.current) {
 					setSaveError(message(error));
 					setSaveAuth(error instanceof ApiError && error.status === 401);
@@ -222,13 +235,11 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	}, [registerGuard]);
 	useEffect(() => {
 		alive.current = true;
-		const controller = new AbortController();
+		const saveCtrl = new AbortController();
 		const submitCtrl = new AbortController();
-		unmount.current = controller;
+		saveController.current = saveCtrl;
 		submitController.current = submitCtrl;
-		const previous = activeEditors.get(recoveryKey);
-		if (previous && previous.token !== editorToken.current) previous.abort();
-		activeEditors.set(recoveryKey, { token: editorToken.current, abort: () => controller.abort() });
+		claimPolenoEditor(recoveryKey, editorToken.current, () => saveCtrl.abort());
 		if (student && initialRecovery?.kind === 'restored' && latest.current === initialRecovery.code && latest.current !== stored.current) {
 			writePolenoRecovery(recoveryKey, initialRecovery.code, stored.current, editorToken.current);
 		}

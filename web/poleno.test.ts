@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { clearPolenoRecoveryIfOwned, polenoRecoveryKey, readPolenoRecovery, writePolenoRecovery } from './Poleno';
+import { claimPolenoEditor, clearPolenoRecoveryIfOwned, isPolenoEditorSuperseded, polenoRecoveryKey, readPolenoRecovery, releasePolenoEditor, writePolenoRecovery } from './Poleno';
 
 function createStorage() {
 	const store = new Map<string, string>();
@@ -82,4 +82,69 @@ it.each([
 	clearPolenoRecoveryIfOwned(key, token);
 	expect(storage.getItem(key) !== null).toBe(keep);
 	if (keep) expect(storage.getItem(key)).toBe(raw);
+});
+
+it.each([
+	{
+		name: 'active owner is not superseded',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: false };
+		},
+		want: { firstAborted: false, firstSuperseded: false, secondSuperseded: false },
+	},
+	{
+		name: 'newer editor aborts and supersedes previous editor',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			const c2 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			claimPolenoEditor(key, 'tok-2', () => c2.abort());
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal) };
+		},
+		want: { firstAborted: true, firstSuperseded: true, secondSuperseded: false },
+	},
+	{
+		name: 'superseded persists after newer editor releases cleanly',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			const c2 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			claimPolenoEditor(key, 'tok-2', () => c2.abort());
+			releasePolenoEditor(key, 'tok-2');
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: false };
+		},
+		want: { firstAborted: true, firstSuperseded: true, secondSuperseded: false },
+	},
+	{
+		name: 'clean release of own token allows editor to remain active until aborted',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			releasePolenoEditor(key, 'tok-1');
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: false };
+		},
+		want: { firstAborted: false, firstSuperseded: false, secondSuperseded: false },
+	},
+	{
+		name: 'foreign release does not drop active owner',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			const c2 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			claimPolenoEditor(key, 'tok-2', () => c2.abort());
+			releasePolenoEditor(key, 'tok-1');
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal) };
+		},
+		want: { firstAborted: true, firstSuperseded: true, secondSuperseded: false },
+	},
+])('editor ownership: $name', ({ name, run, want }) => {
+	const key = polenoRecoveryKey('alice', `ownership-${name}`);
+	try {
+		expect(run(key)).toEqual(want);
+	} finally {
+		releasePolenoEditor(key, 'tok-1');
+		releasePolenoEditor(key, 'tok-2');
+	}
 });

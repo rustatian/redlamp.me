@@ -215,24 +215,34 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 	await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
 	let releasePut!: () => void;
 	let markStarted!: () => void;
+	let putCount = 0;
 	const putStarted = new Promise<void>(resolve => { markStarted = resolve; });
 	const putGate = new Promise<void>(resolve => { releasePut = resolve; });
 	await page.route('**/leetcode/api/poleno/ro26-1a/code', async route => {
 		if (route.request().method() === 'PUT') {
+			putCount++;
 			markStarted();
 			await putGate;
 		}
-		await route.continue();
+		await route.continue().catch(() => {});
 	});
-	await code.fill('print("INFLIGHT")\n');
-	await putStarted;
-	await page.getByRole('link', { name: 'Полено', exact: true }).first().click();
-	await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
-	const inFlightDone = waitForCodePut(page);
-	releasePut();
-	await inFlightDone;
-	await expect(page).toHaveURL(/\/leetcode\/poleno$/);
-	await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+	try {
+		await code.fill('print("INFLIGHT")\n');
+		await putStarted;
+		await page.getByRole('link', { name: 'Полено', exact: true }).first().click();
+		await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+		await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
+		await expect(status).toHaveText('Сохраняем');
+		expect(putCount).toBe(1);
+		const inFlightDone = waitForCodePut(page);
+		releasePut();
+		await inFlightDone;
+		await expect(page).toHaveURL(/\/leetcode\/poleno$/);
+		expect(putCount).toBe(1);
+	} finally {
+		releasePut();
+		await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+	}
 	await page.goto('/leetcode/poleno/ro26-1a');
 	await expect(code.locator('.cm-line')).toHaveText(['print("INFLIGHT")', '']);
 
@@ -252,6 +262,186 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 	await page.getByRole('button', { name: 'Выйти', exact: true }).click();
 	await expect(page).toHaveURL(/\/leetcode\/login$/);
 	expect(await page.evaluate(key => sessionStorage.getItem(key), recoveryKey)).toBeNull();
+});
+
+test('ro26-1a handles undo during save, unmounted flush, remount supersede, and submit abort', async ({ page }) => {
+	test.slow();
+	const waitForCodePutBody = (expected: string) => page.waitForResponse(response => {
+		if (new URL(response.url()).pathname !== '/leetcode/api/poleno/ro26-1a/code' || response.request().method() !== 'PUT' || !response.ok()) return false;
+		const body = response.request().postDataJSON() as { code: string } | null;
+		return body?.code === expected;
+	});
+	await signIn(page);
+	await page.goto('/leetcode/poleno');
+	await page.getByRole('link', { name: /Садовник с Марса/ }).click();
+	await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
+
+	const code = page.getByLabel('Код решения', { exact: true });
+	const status = page.getByRole('status', { name: 'Состояние сохранения' });
+	const savedBase = waitForCodePutBody('print("BASE")\n');
+	await code.fill('print("BASE")\n');
+	await savedBase;
+	await expect(status).toHaveText('Сохранено');
+
+	// Undo back to stored.current during an active PUT persists the undone code.
+	{
+		const bodies: string[] = [];
+		let releaseFirst!: () => void;
+		let markFirstStarted!: () => void;
+		const firstStarted = new Promise<void>(resolve => { markFirstStarted = resolve; });
+		const firstGate = new Promise<void>(resolve => { releaseFirst = resolve; });
+		await page.route('**/leetcode/api/poleno/ro26-1a/code', async route => {
+			if (route.request().method() === 'PUT') {
+				const body = route.request().postDataJSON() as { code: string };
+				bodies.push(body.code);
+				if (bodies.length === 1) {
+					markFirstStarted();
+					await firstGate;
+				}
+			}
+			await route.continue().catch(() => {});
+		});
+		try {
+			await code.fill('print("TEMP")\n');
+			await firstStarted;
+			await code.fill('print("BASE")\n');
+			const firstDone = waitForCodePutBody('print("TEMP")\n');
+			const secondDone = waitForCodePutBody('print("BASE")\n');
+			releaseFirst();
+			await firstDone;
+			await secondDone;
+			await expect(status).toHaveText('Сохранено');
+			expect(bodies).toEqual(['print("TEMP")\n', 'print("BASE")\n']);
+		} finally {
+			releaseFirst();
+			await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+		}
+		await page.reload();
+		await expect(code.locator('.cm-line')).toHaveText(['print("BASE")', '']);
+	}
+
+	// Unmounted flush() after Back sends a follow-up PUT for the queued edit.
+	{
+		let releaseFirst!: () => void;
+		let markFirstStarted!: () => void;
+		let putCount = 0;
+		const firstStarted = new Promise<void>(resolve => { markFirstStarted = resolve; });
+		const firstGate = new Promise<void>(resolve => { releaseFirst = resolve; });
+		await page.route('**/leetcode/api/poleno/ro26-1a/code', async route => {
+			if (route.request().method() === 'PUT') {
+				putCount++;
+				if (putCount === 1) {
+					markFirstStarted();
+					await firstGate;
+				}
+			}
+			await route.continue().catch(() => {});
+		});
+		try {
+			await code.fill('print("BACK_1")\n');
+			await firstStarted;
+			await code.fill('print("BACK_2")\n');
+			await page.goBack();
+			await expect(page).toHaveURL(/\/leetcode\/poleno$/);
+			const secondDone = waitForCodePutBody('print("BACK_2")\n');
+			releaseFirst();
+			await secondDone;
+			expect(putCount).toBe(2);
+		} finally {
+			releaseFirst();
+			await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+		}
+		await page.goForward();
+		await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
+		await expect(code.locator('.cm-line')).toHaveText(['print("BACK_2")', '']);
+	}
+
+	// Remount supersede during an unmounted follow-up PUT preserves the newer editor code.
+	{
+		let releaseOld1!: () => void;
+		let markOld1Started!: () => void;
+		let releaseOld2!: () => void;
+		let markOld2Started!: () => void;
+		const old1Started = new Promise<void>(resolve => { markOld1Started = resolve; });
+		const old1Gate = new Promise<void>(resolve => { releaseOld1 = resolve; });
+		const old2Started = new Promise<void>(resolve => { markOld2Started = resolve; });
+		const old2Gate = new Promise<void>(resolve => { releaseOld2 = resolve; });
+		await page.route('**/leetcode/api/poleno/ro26-1a/code', async route => {
+			if (route.request().method() === 'PUT') {
+				const body = route.request().postDataJSON() as { code: string };
+				if (body.code === 'print("OLD_1")\n') {
+					markOld1Started();
+					await old1Gate;
+				} else if (body.code === 'print("OLD_2")\n') {
+					markOld2Started();
+					await old2Gate;
+				}
+			}
+			await route.continue().catch(() => {});
+		});
+		try {
+			await code.fill('print("OLD_1")\n');
+			await old1Started;
+			await code.fill('print("OLD_2")\n');
+			await page.goBack();
+			await expect(page).toHaveURL(/\/leetcode\/poleno$/);
+			releaseOld1();
+			await old2Started;
+			await page.goForward();
+			await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
+			await expect(page.getByText(/устаревшая несохранённая копия/i)).toBeVisible();
+			await page.getByRole('button', { name: 'Сбросить копию', exact: true }).click();
+			await expect(code).toBeEditable();
+			const newDone = waitForCodePutBody('print("NEW")\n');
+			await code.fill('print("NEW")\n');
+			await newDone;
+			await expect(status).toHaveText('Сохранено');
+			releaseOld2();
+			await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+		} finally {
+			releaseOld1();
+			releaseOld2();
+			await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+		}
+		await page.reload();
+		await expect(code.locator('.cm-line')).toHaveText(['print("NEW")', '']);
+	}
+
+	// Leaving during POST /check aborts submission so no POST /submissions is sent.
+	{
+		const submissions = page.getByRole('list', { name: 'Отправки' }).getByRole('listitem');
+		const beforeSubmissions = await submissions.count();
+		let releaseCheck!: () => void;
+		let markCheckStarted!: () => void;
+		let submissionPosts = 0;
+		const checkStarted = new Promise<void>(resolve => { markCheckStarted = resolve; });
+		const checkGate = new Promise<void>(resolve => { releaseCheck = resolve; });
+		await page.route('**/leetcode/api/poleno/ro26-1a/check', async route => {
+			markCheckStarted();
+			await checkGate;
+			await route.continue().catch(() => {});
+		});
+		await page.route('**/leetcode/api/poleno/ro26-1a/submissions', async route => {
+			submissionPosts++;
+			await route.continue().catch(() => {});
+		});
+		try {
+			await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+			await checkStarted;
+			await page.goBack();
+			await expect(page).toHaveURL(/\/leetcode\/poleno$/);
+			releaseCheck();
+			await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+			expect(submissionPosts).toBe(0);
+		} finally {
+			releaseCheck();
+			await page.unroute('**/leetcode/api/poleno/ro26-1a/check');
+			await page.unroute('**/leetcode/api/poleno/ro26-1a/submissions');
+		}
+		await page.goForward();
+		await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
+		await expect(submissions).toHaveCount(beforeSubmissions);
+	}
 });
 
 test('parent sees Полено read-only with editorial available and no Отправить button', async ({ page }) => {
