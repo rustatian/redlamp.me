@@ -29,8 +29,21 @@ func checkPolenoProblem(t *testing.T, problem poleno.Problem, used map[string]st
 	if strings.TrimSpace(problem.Source) == "" {
 		t.Error("the problem has no source")
 	}
-	if problem.Checker != "" && !poleno.HasChecker(problem.Checker) {
-		t.Errorf("checker %q is not registered", problem.Checker)
+	if problem.Checker != "" {
+		if !poleno.HasChecker(problem.Checker) {
+			t.Errorf("checker %q is not registered", problem.Checker)
+		} else {
+			for i, tc := range problem.Examples {
+				if !poleno.Check(problem, tc.Input, tc.Output, tc.Output) {
+					t.Errorf("example %d does not pass checker %q", i+1, problem.Checker)
+				}
+			}
+			for i, tc := range problem.Tests {
+				if !poleno.Check(problem, tc.Input, tc.Output, tc.Output) {
+					t.Errorf("test %d does not pass checker %q", i+1, problem.Checker)
+				}
+			}
+		}
 	}
 	checkProblemFields(t, problem.Rating, problem.Topics, problem.Statement, problem.Examples, problem.Tests)
 }
@@ -39,6 +52,9 @@ func TestPolenoContent(t *testing.T) {
 	tours, err := poleno.Load()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(tours) == 0 {
+		t.Fatal("poleno tours are empty")
 	}
 	bankProblems, err := bank.Load()
 	if err != nil {

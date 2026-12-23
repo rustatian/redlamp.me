@@ -75,7 +75,7 @@ func checkGardenerMars(input, expected, output string) bool {
 	got := newTokenReader(output)
 
 	q, ok := in.nextInt()
-	if !ok || q < 0 {
+	if !ok || q <= 0 {
 		return false
 	}
 	for range q {

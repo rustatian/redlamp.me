@@ -71,8 +71,20 @@ func buildSolutionLookup(problems []bank.Problem, tours []poleno.Tour) (map[stri
 	return setTasks, bankProblems, polenoProblems
 }
 
+// stdioTests builds solution test cases from example and hidden stdio tests.
+func stdioTests(examples, hidden []bank.Test) []solutionTest {
+	tests := make([]solutionTest, 0, len(examples)+len(hidden))
+	for i, example := range examples {
+		tests = append(tests, solutionTest{name: fmt.Sprintf("example %d", i+1), input: example.Input, want: example.Output})
+	}
+	for i, test := range hidden {
+		tests = append(tests, solutionTest{name: fmt.Sprintf("test %d", i+1), input: test.Input, want: test.Output})
+	}
+	return tests
+}
+
 // solutionTests returns the spec, tests, and optional custom checker of a problem.
-func solutionTests(slug string, setTasks map[string]sets.Task, bankProblems map[string]bank.Problem, polenoProblems map[string]poleno.Problem) (sets.TestSpec, []solutionTest, func(input, want, got string) bool, bool) {
+func solutionTests(slug string, setTasks map[string]sets.Task, bankProblems map[string]bank.Problem, polenoProblems map[string]poleno.Problem) (sets.TestSpec, []solutionTest, poleno.Checker, bool) {
 	var tests []solutionTest
 	if task, ok := setTasks[slug]; ok {
 		reference := content.References[slug]
@@ -91,26 +103,14 @@ func solutionTests(slug string, setTasks map[string]sets.Task, bankProblems map[
 		return task.Tests.TestSpec, tests, nil, true
 	}
 	if problem, ok := bankProblems[slug]; ok {
-		for i, example := range problem.Examples {
-			tests = append(tests, solutionTest{name: fmt.Sprintf("example %d", i+1), input: example.Input, want: example.Output})
-		}
-		for i, test := range problem.Tests {
-			tests = append(tests, solutionTest{name: fmt.Sprintf("test %d", i+1), input: test.Input, want: test.Output})
-		}
-		return sets.TestSpec{Mode: "stdio", IgnoreCase: problem.IgnoreCase}, tests, nil, true
+		return sets.TestSpec{Mode: "stdio", IgnoreCase: problem.IgnoreCase}, stdioTests(problem.Examples, problem.Tests), nil, true
 	}
 	if problem, ok := polenoProblems[slug]; ok {
-		for i, example := range problem.Examples {
-			tests = append(tests, solutionTest{name: fmt.Sprintf("example %d", i+1), input: example.Input, want: example.Output})
-		}
-		for i, test := range problem.Tests {
-			tests = append(tests, solutionTest{name: fmt.Sprintf("test %d", i+1), input: test.Input, want: test.Output})
-		}
-		var check func(input, want, got string) bool
+		var check poleno.Checker
 		if problem.Checker != "" {
 			check = func(input, want, got string) bool { return poleno.Check(problem, input, want, got) }
 		}
-		return sets.TestSpec{Mode: "stdio", IgnoreCase: problem.IgnoreCase}, tests, check, true
+		return sets.TestSpec{Mode: "stdio", IgnoreCase: problem.IgnoreCase}, stdioTests(problem.Examples, problem.Tests), check, true
 	}
 	return sets.TestSpec{}, nil, nil, false
 }
@@ -124,7 +124,7 @@ func solutionHead(text string) string {
 }
 
 // solutionRun runs the code on all tests in one python3 process and returns the problem of each failed test.
-func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, tests []solutionTest, check func(input, want, got string) bool) []string {
+func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, tests []solutionTest, check poleno.Checker) []string {
 	inputs := make([]string, len(tests))
 	for i, test := range tests {
 		inputs[i] = test.input
@@ -143,6 +143,9 @@ func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, t
 	out, err := cmd.Output()
 	lines := slices.Collect(strings.Lines(string(out)))
 	compare := answers.Spec{Mode: spec.Mode, Order: spec.Order, IgnoreCase: spec.IgnoreCase}
+	if check == nil {
+		check = func(_, want, got string) bool { return answers.Same(compare, want, got) }
+	}
 	var problems []string
 	for i, test := range tests {
 		where := fmt.Sprintf("%s, input %q", test.name, solutionHead(test.input))
@@ -159,9 +162,6 @@ func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, t
 		}
 		if err := json.Unmarshal([]byte(lines[i]), &result); err != nil {
 			return append(problems, fmt.Sprintf("%s: bad result %q: %v", where, solutionHead(lines[i]), err))
-		}
-		if check == nil {
-			check = func(_, want, got string) bool { return answers.Same(compare, want, got) }
 		}
 		switch {
 		case result.Error != nil:

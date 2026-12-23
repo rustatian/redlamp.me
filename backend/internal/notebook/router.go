@@ -37,10 +37,9 @@ type Server struct {
 	// bank is the bank of the contest problems. bankBySlug indexes elements of bank by slug.
 	bank       []bank.Problem
 	bankBySlug map[string]*bank.Problem
-	// poleno holds the untimed Olympiad tours. polenoBySlug indexes elements of poleno by slug.
-	poleno           []poleno.Tour
-	polenoBySlug     map[string]*poleno.Problem
-	polenoTourBySlug map[string]*poleno.Tour
+	// poleno holds the untimed Olympiad tours. polenoBySlug indexes their problems by slug.
+	poleno       []poleno.Tour
+	polenoBySlug map[string]*poleno.Problem
 	// editorials holds injected Editorials for tests; editorialFn resolves Editorials on demand in production.
 	editorials  map[string]editorials.Editorial
 	editorialFn func(slug string) (editorials.Editorial, bool)
@@ -103,27 +102,26 @@ func New(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("the public origin %q does not have the form https://host", cfg.PublicOrigin)
 	}
 	s := &Server{
-		db:               cfg.DB,
-		origin:           cfg.PublicOrigin,
-		cookieName:       siteCookie,
-		leetcode:         cfg.LeetCode,
-		sets:             cfg.Sets,
-		decks:            decksOf(cfg.Sets),
-		references:       cfg.References,
-		generators:       cfg.Generators,
-		bank:             cfg.Bank,
-		bankBySlug:       make(map[string]*bank.Problem, len(cfg.Bank)),
-		poleno:           cfg.Poleno,
-		polenoBySlug:     make(map[string]*poleno.Problem),
-		polenoTourBySlug: make(map[string]*poleno.Tour),
-		editorials:       cfg.Editorials,
-		editorialFn:      cfg.Editorial,
-		now:              time.Now,
-		random:           rand.IntN,
-		tutor:            cfg.Tutor,
-		thinkingEvery:    10 * time.Second,
-		transcriber:      cfg.Transcriber,
-		assets:           cfg.Assets,
+		db:            cfg.DB,
+		origin:        cfg.PublicOrigin,
+		cookieName:    siteCookie,
+		leetcode:      cfg.LeetCode,
+		sets:          cfg.Sets,
+		decks:         decksOf(cfg.Sets),
+		references:    cfg.References,
+		generators:    cfg.Generators,
+		bank:          cfg.Bank,
+		bankBySlug:    make(map[string]*bank.Problem, len(cfg.Bank)),
+		poleno:        cfg.Poleno,
+		polenoBySlug:  make(map[string]*poleno.Problem),
+		editorials:    cfg.Editorials,
+		editorialFn:   cfg.Editorial,
+		now:           time.Now,
+		random:        rand.IntN,
+		tutor:         cfg.Tutor,
+		thinkingEvery: 10 * time.Second,
+		transcriber:   cfg.Transcriber,
+		assets:        cfg.Assets,
 	}
 	s.handlers = []func(http.ResponseWriter, *http.Request, *SessionUser) (bool, error){
 		s.handleProblems, s.handleAttempts, s.handleReviews, s.handleSets,
@@ -135,11 +133,9 @@ func New(cfg Config) (*Server, error) {
 		s.bankBySlug[s.bank[i].Slug] = &s.bank[i]
 	}
 	for i := range s.poleno {
-		tour := &s.poleno[i]
-		for j := range tour.Problems {
-			problem := &tour.Problems[j]
+		for j := range s.poleno[i].Problems {
+			problem := &s.poleno[i].Problems[j]
 			s.polenoBySlug[problem.Slug] = problem
-			s.polenoTourBySlug[problem.Slug] = tour
 		}
 	}
 	if u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1") {
