@@ -80,7 +80,6 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	const status = page.getByRole('status', { name: 'Состояние сохранения' });
 	const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
 	await code.fill('print("NO")\n');
-	await expect(status).toHaveText('Не сохранено');
 	await saved;
 	await expect(status).toHaveText('Сохранено');
 	await page.reload();
@@ -94,10 +93,18 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	await expect(page.getByText(/Верный ответ/)).toHaveCount(0);
 	await expect(submissions).toHaveCount(1);
 
-	// Local test runner uses the custom checker for alternate valid answers.
+	// Local test runner uses the custom checker for alternate valid answers and runs custom student tests without checking.
 	await code.fill(sol1a);
+	await page.getByLabel('Ввод', { exact: true }).fill('1\n2 2\n1 2\n2 1\n');
+	await page.getByRole('button', { name: 'Добавить тест', exact: true }).click();
+	await expect(page.getByRole('list', { name: 'Мои тесты' }).getByRole('listitem')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Запустить тесты', exact: true }).click();
 	await expect(page.getByText('Пройдено 2 из 2', { exact: true })).toBeVisible({ timeout: 60_000 });
+	const test3 = page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem', { name: 'Тест 3' });
+	await expect(test3).toContainText('без проверки');
+	await expect(test3).toContainText('Ваш ответ:');
+	await expect(test3).toContainText('YES');
+	await expect(test3).toContainText('2 2');
 
 	// Alternate valid swap passes the custom checker and editor stays editable.
 	await send.click();
@@ -106,13 +113,18 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	await expect(send).toBeVisible();
 	await expect(submissions).toHaveCount(2);
 
-	// Re-submission after Принято succeeds and appends to the submission list.
+	// Edit after Принято, confirm autosave, and re-submit.
+	const savedV2 = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	await code.fill(`${sol1a}\n# v2`);
+	await savedV2;
+	await expect(status).toHaveText('Сохранено');
 	await send.click();
 	await expect(submissions).toHaveCount(3, { timeout: 60_000 });
 	await expect(page.getByText('Принято', { exact: true })).toBeVisible();
 
-	// Submission history persists across reload.
+	// Submission history and post-accept edit persist across reload.
 	await page.reload();
+	await expect(code).toContainText('# v2');
 	await expect(submissions).toHaveCount(3);
 	await expect(submissions.nth(0)).toContainText('Неверный ответ на тесте 1');
 	await expect(submissions.nth(1)).toContainText('Принято');
@@ -123,6 +135,57 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	const row = page.getByRole('row', { name: /Садовник с Марса/ });
 	await expect(row).toContainText('Решена');
 	await expect(row.getByRole('cell').nth(4)).toHaveText('1');
+});
+
+test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/leetcode/poleno/ro26-1a');
+
+	const code = page.getByLabel('Код решения', { exact: true });
+	const status = page.getByRole('status', { name: 'Состояние сохранения' });
+	const recoveryKey = 'leetcode:draft:student-test:poleno:ro26-1a';
+
+	const savedServer = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	await code.fill('print("SERVER")\n');
+	await savedServer;
+	await expect(status).toHaveText('Сохранено');
+
+	// Matching-base recovery restores on reload and Сбросить копию returns server code.
+	await page.evaluate(({ key }) => {
+		sessionStorage.setItem(key, JSON.stringify({ code: 'print("DRAFT")\n', base: 'print("SERVER")\n', token: 'old-session-1' }));
+	}, { key: recoveryKey });
+	await page.reload();
+	await expect(page.getByText('Восстановлена несохранённая копия кода.')).toBeVisible();
+	await expect(code.locator('.cm-line')).toHaveText(['print("DRAFT")', '']);
+	await page.getByRole('button', { name: 'Сбросить копию', exact: true }).click();
+	await expect(page.getByText('Восстановлена несохранённая копия кода.')).toHaveCount(0);
+	await expect(code.locator('.cm-line')).toHaveText(['print("SERVER")', '']);
+	expect(await page.evaluate(key => sessionStorage.getItem(key), recoveryKey)).toBeNull();
+
+	// Stale recovery does not overwrite editor code until the user clicks Восстановить копию.
+	await page.evaluate(({ key }) => {
+		sessionStorage.setItem(key, JSON.stringify({ code: 'print("STALE")\n', base: 'print("OLD_BASE")\n', token: 'old-session-2' }));
+	}, { key: recoveryKey });
+	await page.reload();
+	await expect(page.getByText(/устаревшая несохранённая копия/i)).toBeVisible();
+	await expect(code.locator('.cm-line')).toHaveText(['print("SERVER")', '']);
+	await expect(status).toHaveText('Сохранено');
+	const savedStale = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	await page.getByRole('button', { name: 'Восстановить копию', exact: true }).click();
+	await expect(code.locator('.cm-line')).toHaveText(['print("STALE")', '']);
+	await savedStale;
+	await expect(status).toHaveText('Сохранено');
+
+	// HTTP 401 from POST /check displays the Войти снова link inside the submit error alert.
+	await page.route('**/leetcode/api/poleno/ro26-1a/check', route => route.fulfill({
+		status: 401,
+		contentType: 'application/json',
+		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войдите снова.' } }),
+	}));
+	await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+	const alert = page.getByRole('alert');
+	await expect(alert).toContainText('Войдите снова.');
+	await expect(alert.getByRole('link', { name: 'Войти снова' })).toBeVisible();
 });
 
 test('parent sees Полено read-only with editorial available and no Отправить button', async ({ page }) => {

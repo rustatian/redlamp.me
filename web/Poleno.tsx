@@ -14,22 +14,52 @@ import { Panes } from './Workspace';
 type SubmissionItem = ContestVerdict & { createdAt: string };
 const verdictText = (item: ContestVerdict) => item.verdict === 'accepted' ? 'Принято' : `${failures[item.verdict]} ${item.test}${item.error ? `: ${item.error}` : ''}`;
 
-function readRecovery(key: string, serverCode: string): string | null {
+type PolenoRecovery = { code: string; base: string; token: string };
+export type PolenoRecoveryState = { kind: 'restored' | 'stale'; code: string };
+
+function parseRecoveryEntry(raw: string | null): PolenoRecovery | null {
+	if (!raw) return null;
 	try {
-		const raw = sessionStorage.getItem(key);
-		if (!raw) return null;
 		const parsed: unknown = JSON.parse(raw);
-		if (parsed && typeof parsed === 'object' && 'code' in parsed && typeof parsed.code === 'string' && parsed.code !== serverCode) {
-			return parsed.code;
+		if (
+			parsed !== null &&
+			typeof parsed === 'object' &&
+			!Array.isArray(parsed) &&
+			'code' in parsed && typeof parsed.code === 'string' &&
+			'base' in parsed && typeof parsed.base === 'string' &&
+			'token' in parsed && typeof parsed.token === 'string'
+		) {
+			return { code: parsed.code, base: parsed.base, token: parsed.token };
 		}
+	} catch { /* No valid recovery entry is available. */ }
+	return null;
+}
+
+export const polenoRecoveryKey = (username: string, slug: string) => `leetcode:draft:${username}:poleno:${slug}`;
+
+export function readPolenoRecovery(key: string, serverCode: string): PolenoRecoveryState | null {
+	try {
+		const entry = parseRecoveryEntry(sessionStorage.getItem(key));
+		if (!entry) return null;
+		if (entry.code === serverCode) {
+			sessionStorage.removeItem(key);
+			return null;
+		}
+		return { kind: entry.base === serverCode ? 'restored' : 'stale', code: entry.code };
 	} catch { /* No recovery storage is available. */ }
 	return null;
 }
 
-function writeRecovery(key: string, value: string, serverCode: string) {
+export function writePolenoRecovery(key: string, code: string, base: string, token: string) {
 	try {
-		if (value !== serverCode) sessionStorage.setItem(key, JSON.stringify({ code: value }));
-		else sessionStorage.removeItem(key);
+		sessionStorage.setItem(key, JSON.stringify({ code, base, token }));
+	} catch { /* No recovery storage is available. */ }
+}
+
+export function clearPolenoRecoveryIfOwned(key: string, token: string) {
+	try {
+		const entry = parseRecoveryEntry(sessionStorage.getItem(key));
+		if (entry?.token === token) sessionStorage.removeItem(key);
 	} catch { /* No recovery storage is available. */ }
 }
 
@@ -66,18 +96,21 @@ export function Poleno() {
 export function PolenoProblemPage({ slug, user, registerGuard }: { slug: string; user: SessionUser; registerGuard: RegisterGuard }) {
 	const view = useResource<PolenoProblem>(`/poleno/${slug}`);
 	if (!view.data) return <p role="status">{view.error || 'Открываем задачу...'}{view.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
-	return <PolenoEditor path={`/poleno/${slug}`} problem={view.data} student={user.role === 'student'} registerGuard={registerGuard} />;
+	return <PolenoEditor path={`/poleno/${slug}`} problem={view.data} username={user.username} student={user.role === 'student'} registerGuard={registerGuard} />;
 }
 
-function PolenoEditor({ path, problem, student, registerGuard }: { path: string; problem: PolenoProblem; student: boolean; registerGuard: RegisterGuard }) {
-	const recoveryKey = `leetcode:poleno:${problem.slug}`;
-	const [initialRecovery] = useState(() => student ? readRecovery(recoveryKey, problem.code) : null);
-	const [recovered, setRecovered] = useState(initialRecovery !== null);
-	const [code, setCode] = useState(initialRecovery ?? problem.code), [status, setStatus] = useState<'saved' | 'saving' | 'unsaved'>(initialRecovery !== null ? 'unsaved' : 'saved');
+function PolenoEditor({ path, problem, username, student, registerGuard }: { path: string; problem: PolenoProblem; username: string; student: boolean; registerGuard: RegisterGuard }) {
+	const recoveryKey = polenoRecoveryKey(username, problem.slug);
+	const editorToken = useRef(crypto.randomUUID());
+	const [initialRecovery] = useState(() => student ? readPolenoRecovery(recoveryKey, problem.code) : null);
+	const initialCode = initialRecovery?.kind === 'restored' ? initialRecovery.code : problem.code;
+	const [recovered, setRecovered] = useState(initialRecovery?.kind === 'restored');
+	const [staleRecovery, setStaleRecovery] = useState<string | null>(initialRecovery?.kind === 'stale' ? initialRecovery.code : null);
+	const [code, setCode] = useState(initialCode), [status, setStatus] = useState<'saved' | 'saving' | 'unsaved'>(initialRecovery?.kind === 'restored' ? 'unsaved' : 'saved');
 	const [saveError, setSaveError] = useState(''), [saveAuth, setSaveAuth] = useState(false), [error, setError] = useState(''), [submitAuth, setSubmitAuth] = useState(false), [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [verdict, setVerdict] = useState<ContestVerdict | null>(null);
 	const [submissions, setSubmissions] = useState<SubmissionItem[]>(problem.submissions);
 	const [own, setOwn] = useState<OwnTest[]>([]), [input, setInput] = useState('');
-	const latest = useRef(initialRecovery ?? problem.code), stored = useRef(problem.code), pending = useRef<Promise<boolean>>(Promise.resolve(true)), timer = useRef<ReturnType<typeof setTimeout>>(undefined), statement = useRef<HTMLElement>(null);
+	const latest = useRef(initialCode), stored = useRef(problem.code), inFlight = useRef<Promise<boolean> | null>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), statement = useRef<HTMLElement>(null);
 	const alive = useRef(true), leaving = useRef(false), unmount = useRef(new AbortController());
 	const solved = problem.solved || submissions.some(item => item.verdict === 'accepted'), editable = student;
 	const editableRef = useRef(editable);
@@ -86,14 +119,24 @@ function PolenoEditor({ path, problem, student, registerGuard }: { path: string;
 	const dirty = () => editableRef.current && latest.current !== stored.current;
 	function save(): Promise<boolean> {
 		clearTimeout(timer.current);
-		const next = pending.current.then(async () => {
+		const prev = inFlight.current ?? Promise.resolve(true);
+		const next: Promise<boolean> = prev.then(async () => {
 			const sent = latest.current;
 			if (!editableRef.current || sent === stored.current) return true;
+			clearTimeout(timer.current);
 			if (alive.current) setStatus('saving');
 			try {
 				await api(`${path}/code`, { method: 'PUT', body: JSON.stringify({ code: sent }) });
 				stored.current = sent;
-				if (latest.current === sent) clearRecovery(recoveryKey);
+				if (latest.current === sent) {
+					clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
+				} else if (alive.current) {
+					writePolenoRecovery(recoveryKey, latest.current, stored.current, editorToken.current);
+					if (inFlight.current === next) {
+						clearTimeout(timer.current);
+						timer.current = setTimeout(() => void save(), 1500);
+					}
+				}
 				if (alive.current) {
 					setSaveError('');
 					setSaveAuth(false);
@@ -107,21 +150,34 @@ function PolenoEditor({ path, problem, student, registerGuard }: { path: string;
 				}
 				return false;
 			} finally {
-				if (alive.current) setStatus(latest.current === stored.current ? 'saved' : 'unsaved');
+				if (inFlight.current === next) inFlight.current = null;
+				if (alive.current) setStatus(inFlight.current !== null ? 'saving' : latest.current === stored.current ? 'saved' : 'unsaved');
 			}
 		});
-		pending.current = next;
+		inFlight.current = next;
 		return next;
 	}
 	async function flush(): Promise<boolean> {
-		if (!(await pending.current)) return false;
+		if (inFlight.current) await inFlight.current;
 		while (dirty()) { if (!(await save())) return false; }
 		return true;
 	}
 	function discard() {
 		leaving.current = true;
 		clearTimeout(timer.current);
-		clearRecovery(recoveryKey);
+		clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
+	}
+	function restoreStale() {
+		if (staleRecovery === null) return;
+		const value = staleRecovery;
+		latest.current = value;
+		setCode(value);
+		writePolenoRecovery(recoveryKey, value, stored.current, editorToken.current);
+		setStaleRecovery(null);
+		setRecovered(true);
+		setStatus(inFlight.current !== null ? 'saving' : 'unsaved');
+		clearTimeout(timer.current);
+		timer.current = setTimeout(() => void save(), 1500);
 	}
 	function resetRecovery() {
 		clearTimeout(timer.current);
@@ -129,6 +185,7 @@ function PolenoEditor({ path, problem, student, registerGuard }: { path: string;
 		latest.current = stored.current;
 		setCode(stored.current);
 		setRecovered(false);
+		setStaleRecovery(null);
 		setStatus('saved');
 		setSaveError('');
 		setSaveAuth(false);
@@ -141,9 +198,12 @@ function PolenoEditor({ path, problem, student, registerGuard }: { path: string;
 	}, [registerGuard]);
 	useEffect(() => {
 		alive.current = true;
+		if (student && initialRecovery?.kind === 'restored' && latest.current === initialRecovery.code && latest.current !== stored.current) {
+			writePolenoRecovery(recoveryKey, initialRecovery.code, stored.current, editorToken.current);
+		}
 		const controller = new AbortController();
 		unmount.current = controller;
-		function beforeUnload(event: BeforeUnloadEvent) { if (!leaving.current && dirty()) event.preventDefault(); }
+		function beforeUnload(event: BeforeUnloadEvent) { if (!leaving.current && (dirty() || inFlight.current !== null)) event.preventDefault(); }
 		window.addEventListener('beforeunload', beforeUnload);
 		return () => {
 			alive.current = false;
@@ -153,9 +213,11 @@ function PolenoEditor({ path, problem, student, registerGuard }: { path: string;
 		};
 	}, []);
 	function change(value: string) {
-		latest.current = value; setCode(value); writeRecovery(recoveryKey, value, stored.current);
-		if (value === stored.current) setRecovered(false);
-		setStatus(value === stored.current ? 'saved' : 'unsaved');
+		latest.current = value; setCode(value); setStaleRecovery(null);
+		if (value !== stored.current || inFlight.current !== null) writePolenoRecovery(recoveryKey, value, stored.current, editorToken.current);
+		else clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
+		if (value === stored.current && inFlight.current === null) setRecovered(false);
+		setStatus(inFlight.current !== null ? 'saving' : value === stored.current ? 'saved' : 'unsaved');
 		clearTimeout(timer.current);
 		timer.current = setTimeout(() => void save(), 1500);
 	}
@@ -168,9 +230,9 @@ function PolenoEditor({ path, problem, student, registerGuard }: { path: string;
 			const sent = latest.current, { inputs } = await api<{ inputs: string[] }>(`${path}/check`, { method: 'POST', signal: controller.signal });
 			const outputs = await hiddenOutputs(sent, spec, inputs, (done, total) => setProgress(`Проверяем: ${done} из ${total}`), controller.signal);
 			const result = await api<SubmissionItem>(`${path}/submissions`, { method: 'POST', body: JSON.stringify({ code: sent, outputs }), signal: controller.signal });
-			stored.current = sent;
-			if (latest.current === sent) clearRecovery(recoveryKey);
 			if (controller.signal.aborted) return;
+			stored.current = sent;
+			if (latest.current === sent) clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
 			setVerdict(result);
 			setSubmissions(items => [...items, result]);
 			setSaveError(''); setSaveAuth(false); setStatus(latest.current === sent ? 'saved' : 'unsaved');
@@ -189,6 +251,7 @@ function PolenoEditor({ path, problem, student, registerGuard }: { path: string;
 	const right = <div className="stack">
 		{editable && <p role="status" aria-label="Состояние сохранения" aria-live="polite">{{ saved: 'Сохранено', saving: 'Сохраняем', unsaved: 'Не сохранено' }[status]}</p>}
 		{editable && recovered && <div className="row" role="status"><p>Восстановлена несохранённая копия кода.</p><button type="button" disabled={busy || status === 'saving'} onClick={resetRecovery} data-tip="Удалить восстановленную копию и вернуть код с сервера.">Сбросить копию</button></div>}
+		{editable && staleRecovery !== null && <div className="row" role="status"><p>Найдена устаревшая несохранённая копия кода. Код на сервере изменился.</p><button type="button" disabled={busy || status === 'saving'} onClick={restoreStale} data-tip="Заменить код в редакторе на сохранённую в браузере копию.">Восстановить копию</button><button type="button" disabled={busy || status === 'saving'} onClick={resetRecovery} data-tip="Удалить устаревшую копию и оставить код с сервера.">Сбросить копию</button></div>}
 		{(error || saveError) && <p className="error" role="alert">{error || saveError}{(error ? submitAuth : saveAuth) && <> <a href={loginHref()}>Войти снова</a></>}</p>}
 		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable} locked={busy} onChange={change} />
 			{student && <><Runner code={code} tests={tests} live={editable} check={problem.checker === 'ro26-1a' ? checkGardenerMars : undefined} before={null} after={after} />
