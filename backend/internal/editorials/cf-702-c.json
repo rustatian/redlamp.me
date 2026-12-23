@@ -1,0 +1,491 @@
+[
+  {
+    "id": "bs-towers",
+    "title": "Binary Search (bisect_left): пример 1, a = [-2, 2, 4], b = [-3, 0], ответ 4",
+    "frames": [
+      {
+        "caption": "Пример 1: города a = [-2, 2, 4], вышки b = [-3, 0]. Ищем ближайшую вышку для каждого города.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              -2,
+              2,
+              4
+            ]
+          },
+          {
+            "label": "b",
+            "cells": [
+              -3,
+              0
+            ]
+          },
+          {
+            "label": "dist",
+            "cells": [
+              "?",
+              "?",
+              "?"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = -2: idx = 1, справа b[1] = 0 (расст. 2), слева b[0] = -3 (расст. 1). dist = 1, ans = 1.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              -2,
+              2,
+              4
+            ],
+            "marked": [
+              0
+            ],
+            "dimmed": [],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              -3,
+              0
+            ],
+            "marked": [
+              1,
+              0
+            ],
+            "pointers": {
+              "idx": 1
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              1,
+              "?",
+              "?"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = 2: idx = 2, справа вышки нет, слева b[1] = 0 (расст. 2). dist = 2, ans = 2.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              -2,
+              2,
+              4
+            ],
+            "marked": [
+              1
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "i": 1
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              -3,
+              0
+            ],
+            "marked": [
+              1
+            ],
+            "pointers": {
+              "idx − 1": 1
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              1,
+              2,
+              "?"
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = 4: idx = 2, справа вышки нет, слева b[1] = 0 (расст. 4). dist = 4, ans = 4.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              -2,
+              2,
+              4
+            ],
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1
+            ],
+            "pointers": {
+              "i": 2
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              -3,
+              0
+            ],
+            "marked": [
+              1
+            ],
+            "pointers": {
+              "idx − 1": 1
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              1,
+              2,
+              4
+            ],
+            "marked": [
+              2
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "two-pointers-towers",
+    "title": "Two Pointers: пример 2, a = [1, 5, 10, 14, 17], b = [4, 11, 15], ответ 3",
+    "frames": [
+      {
+        "caption": "Пример 2: города a = [1, 5, 10, 14, 17], вышки b = [4, 11, 15]. Начинаем с j = 0, ans = 0.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              5,
+              10,
+              14,
+              17
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              4,
+              11,
+              15
+            ],
+            "pointers": {
+              "j": 0
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              "?",
+              "?",
+              "?",
+              "?",
+              "?"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = 1: j остался на j = 0 (b[0] = 4). dist = 3, ans = 3.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              5,
+              10,
+              14,
+              17
+            ],
+            "marked": [
+              0
+            ],
+            "dimmed": [],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              4,
+              11,
+              15
+            ],
+            "marked": [
+              0
+            ],
+            "dimmed": [],
+            "pointers": {
+              "j": 0
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              3,
+              "?",
+              "?",
+              "?",
+              "?"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = 5: j остался на j = 0 (b[0] = 4). dist = 1, ans = 3.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              5,
+              10,
+              14,
+              17
+            ],
+            "marked": [
+              1
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "i": 1
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              4,
+              11,
+              15
+            ],
+            "marked": [
+              0
+            ],
+            "dimmed": [],
+            "pointers": {
+              "j": 0
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              3,
+              1,
+              "?",
+              "?",
+              "?"
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = 10: j сдвинулся на j = 1 (b[1] = 11). dist = 1, ans = 3.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              5,
+              10,
+              14,
+              17
+            ],
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1
+            ],
+            "pointers": {
+              "i": 2
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              4,
+              11,
+              15
+            ],
+            "marked": [
+              1
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "j": 1
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              3,
+              1,
+              1,
+              "?",
+              "?"
+            ],
+            "marked": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = 14: j сдвинулся на j = 2 (b[2] = 15). dist = 1, ans = 3.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              5,
+              10,
+              14,
+              17
+            ],
+            "marked": [
+              3
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ],
+            "pointers": {
+              "i": 3
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              4,
+              11,
+              15
+            ],
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1
+            ],
+            "pointers": {
+              "j": 2
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              3,
+              1,
+              1,
+              1,
+              "?"
+            ],
+            "marked": [
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "city = 17: j остался на j = 2 (b[2] = 15). dist = 2, ans = 3.",
+        "rows": [
+          {
+            "label": "a",
+            "cells": [
+              1,
+              5,
+              10,
+              14,
+              17
+            ],
+            "marked": [
+              4
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "pointers": {
+              "i": 4
+            }
+          },
+          {
+            "label": "b",
+            "cells": [
+              4,
+              11,
+              15
+            ],
+            "marked": [
+              2
+            ],
+            "dimmed": [
+              0,
+              1
+            ],
+            "pointers": {
+              "j": 2
+            }
+          },
+          {
+            "label": "dist",
+            "cells": [
+              3,
+              1,
+              1,
+              1,
+              2
+            ],
+            "marked": [
+              4
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,51 @@
+<h3>Что происходит в игре и маленький пример</h3>
+<p>В игре у нас есть входная String <code>s</code>, буфер <code>t</code> и выходная String <code>u</code>. В <code>t</code> мы дописываем только в конец и снимаем только с конца, значит <code>t</code> работает ровно как <code>Stack</code>. Нужно выбрать порядок операций, чтобы String <code>u</code> получилась лексикографически самой маленькой.</p>
+<p>Посмотрим на пример 1 (<code>s = "cab"</code>). Если сразу выдать <code>c</code>, строка начнётся с <code>c</code>, хотя впереди лежит <code>a</code>. Поэтому держим <code>c</code> в Stack, кладём <code>a</code>. В оставшейся части <code>"b"</code> нет буквы меньше <code>a</code>, значит <code>a</code> нужно выдать сразу (<code>u = "a"</code>). На вершине снова <code>c</code>, а впереди <code>b</code> меньше <code>c</code>, поэтому ждём <code>b</code>. После добавления <code>b</code> остаток пуст: снимаем <code>b</code>, затем <code>c</code> и получаем <code>"abc"</code>.</p>
+<p>Посмотрим на пример 2 (<code>s = "acdb"</code>). Сначала кладём <code>a</code>; в остатке <code>"cdb"</code> минимум равен <code>b</code>, а <code>a</code> не больше <code>b</code>, поэтому сразу выдаём <code>a</code>. Дальше кладём <code>c</code> и <code>d</code>: оба больше оставшейся буквы <code>b</code>, поэтому оба ждут в Stack. Кладём <code>b</code>: остаток пуст, выгружаем Stack сверху вниз (<code>b</code>, <code>d</code>, <code>c</code>) и получаем <code>"abdc"</code>.</p>
+
+<h3>Жадное правило и почему оно точно верное</h3>
+<p>Пусть мы только что положили очередной символ из <code>s</code> в Stack <code>t</code>, а <code>bound</code> равен минимальному символу среди ещё не прочитанного остатка <code>s</code> (если остаток пуст, считаем <code>bound = '{'</code>, в таблице ASCII этот символ сразу больше <code>'z'</code>).</p>
+<div class="rule">Пока Stack <code>t</code> не пуст и его верхний символ <code>top ≤ bound</code>, снимаем <code>top</code> и дописываем в <code>u</code>.</div>
+<p>Почему это не ухудшает ответ? Рассмотрим два случая:</p>
+<ul>
+<li>если в остатке <code>s</code> есть символ строго меньше <code>top</code>, то выдать <code>top</code> сейчас нельзя: выгоднее дождаться меньшей буквы, чтобы поставить её раньше в <code>u</code>;</li>
+<li>если все символы в остатке <code>s</code> не меньше <code>top</code>, то никакой символ, который ещё придётся положить в Stack поверх <code>top</code>, не меньше <code>top</code>. А до более глубоких элементов Stack нельзя добраться, не сняв <code>top</code>. Значит, <code>top</code> это наименьший возможный следующий символ в <code>u</code>, и выдать его сейчас всегда оптимально (а если в остатке есть равная буква, выдача <code>top</code> сразу открывает элементы ниже без потери других вариантов).</li>
+</ul>
+
+<h3>От простого решения к O(n)</h3>
+<p>Перебор всех допустимых последовательностей операций имеет экспоненциальный рост (Catalan Numbers), поэтому для \(|s| = 10^5\) он не подходит.</p>
+<p>Более простой рабочий способ: хранить Array из 26 счётчиков для букв, ещё оставшихся в <code>s</code>, обновлять счётчик на каждом шаге и искать первую ненулевую ячейку. Такой поиск тратит O(26) на шаг, то есть общее время равно O(n · |Σ|), где \(|\Sigma| = 26\).</p>
+<p>Мы можем убрать множитель 26: заранее посчитаем Suffix Minimum <code>suf_min[i]</code> (наименьший символ на участке <code>s[i:]</code>) одним проходом справа налево, положив в конец ограничитель <code>suf_min[n] = '{'</code>. Тогда на шаге \(i\) граница равна просто <code>suf_min[i + 1]</code>, а на последнем шаге условие <code>stack[-1] ≤ '{'</code> автоматически опустошает весь Stack без отдельного цикла после прохода.</p>
+
+<figure data-figure="ed-cf797c-stack"></figure>
+
+<h3>Реализация на Python</h3>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    s = sys.stdin.read().strip()
+    n = len(s)
+    suf_min = ["{"] * (n + 1)
+    for i in range(n - 1, -1, -1):
+        c = s[i]
+        suf_min[i] = c if c &lt; suf_min[i + 1] else suf_min[i + 1]
+
+    stack: list[str] = []
+    out: list[str] = []
+    push = stack.append
+    pop = stack.pop
+    emit = out.append
+
+    for i, c in enumerate(s):
+        push(c)
+        bound = suf_min[i + 1]
+        while stack and stack[-1] &lt;= bound:
+            emit(pop())
+
+    sys.stdout.write("".join(out) + "\n")
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n), где \(n = |s|\): один проход назад для <code>suf_min</code> и один проход вперёд, в котором каждый символ один раз попадает в Stack и один раз выходит из него. <strong>Дополнительная память:</strong> O(n) для <code>suf_min</code>, Stack <code>t</code> и списка ответа <code>out</code>.</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

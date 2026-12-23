@@ -1,0 +1,117 @@
+<p>Каждому из <code>n</code> друзей нужно либо выдать уникальный подарок с номером не больше <code>k<sub>i</sub></code>, либо заплатить <code>c<sub>k<sub>i</sub></sub></code> долларов наличными. Цены <code>c</code> уже упорядочены по неубыванию.</p>
+
+<h3>Разбор примера и медленный способ</h3>
+<p>Возьмём первый набор первого примера: <code>n = 5</code>, <code>m = 4</code>, <code>k = [2, 3, 4, 3, 2]</code>, цены <code>c = [3, 5, 12, 20]</code>. В <code>0</code>-индексации другу с числом <code>k</code> подходят подарки с индексами от <code>0</code> до <code>k − 1</code>, а наличные стоят <code>c[k − 1]</code>.</p>
+<p>Если ни одного подарка не покупать, всем выдадут наличные:</p>
+<p><code>c[1] + c[2] + c[3] + c[2] + c[1] = 5 + 12 + 20 + 12 + 5 = 54</code>.</p>
+<p>Выгоднее всего заменить самый дорогой платёж <code>20</code> (у друга с <code>k = 4</code>) на самый дешёвый подарок <code>c[0] = 3</code>: экономия <code>17</code>. Затем для одного из друзей с <code>k = 3</code> меняем наличные <code>12</code> на следующий подарок <code>c[1] = 5</code>: экономия <code>7</code>. Оставшимся друзьям с <code>k = 3, 2, 2</code> дешевле или так же выгодно дать наличные (<code>12, 5, 5</code>), потому что следующий подарок стоит <code>c[2] = 12</code>. Итог: <code>54 − 17 − 7 = 30</code>.</p>
+<p>Brute Force перебирал бы для каждого друга выбор «наличные или какой подарок купить». Даже с проверками число вариантов растёт экспоненциально (или требует тяжёлого Dynamic Programming по состоянию купленных подарков), а при <code>n, m = 3 · 10<sup>5</sup></code> это невозможно.</p>
+
+<h3>Почему работает Greedy</h3>
+<p>Проверим два свойства оптимального ответа:</p>
+<ol>
+<li><strong>Всегда выгодно покупать самые дешёвые подарки.</strong> Если в решении куплен подарок <code>j'</code>, но пропущен более ранний подарок <code>j &lt; j'</code>, заменим <code>j'</code> на <code>j</code>. Ограничение <code>j &lt; j' ≤ k<sub>i</sub></code> не нарушится, а цена <code>c<sub>j</sub> ≤ c<sub>j'</sub></code> не вырастет. Значит, купленные подарки всегда образуют начало Array <code>c</code>: индексы <code>0, 1, ..., p − 1</code>.</li>
+<li><strong>Дешёвые подарки выгодно отдавать друзьям с большим <code>k<sub>i</sub></code>.</strong> Пусть у двух друзей <code>k<sub>A</sub> ≥ k<sub>B</sub></code>. Если друг <code>B</code> получил подарок по цене <code>b</code>, а друг <code>A</code> заплатил <code>a &gt; b</code> (подарком или наличными), поменяем их ролями: отдадим подарок <code>b</code> другу <code>A</code> (ему он разрешён, так как <code>k<sub>A</sub> ≥ k<sub>B</sub></code>), а другу <code>B</code> выдадим либо старый подарок друга <code>A</code> (если его номер <code>≤ k<sub>B</sub></code>), либо наличные <code>c<sub>k<sub>B</sub></sub></code>. Так как <code>c<sub>k<sub>B</sub></sub> ≤ c<sub>k<sub>A</sub></sub></code> (если <code>A</code> брал наличные) и <code>c<sub>k<sub>B</sub></sub> &lt; a</code> (если <code>A</code> брал подарок с номером <code>&gt; k<sub>B</sub></code>, иначе мы бы передали тот же подарок), общая сумма не вырастет.</li>
+</ol>
+
+<div class="rule">
+<p>Упорядочим <code>k</code> по убыванию. Подарки всегда берут по порядку с индекса <code>p = 0</code>. Для очередного друга <code>k<sub>i</sub></code>, пока <code>p &lt; k<sub>i</sub> − 1</code>, выгоднее купить подарок <code>c[p]</code> и увеличить <code>p</code> на <code>1</code>; как только <code>p ≥ k<sub>i</sub> − 1</code>, выгоднее выдать наличные <code>c[k<sub>i</sub> − 1]</code> (и всем следующим друзьям тоже, так как их <code>k</code> не больше).</p>
+</div>
+
+<p>Почему достаточно условия <code>p &lt; k<sub>i</sub> − 1</code> без сравнения цен <code>c[p]</code> и <code>c[k<sub>i</sub> − 1]</code>? Из-за неубывания <code>c</code> при <code>p &lt; k<sub>i</sub> − 1</code> всегда верно <code>c[p] ≤ c[k<sub>i</sub> − 1]</code>. А если <code>p = k<sub>i</sub> − 1</code>, то и подарок, и наличные стоят одинаково <code>c[k<sub>i</sub> − 1]</code>, причём наличные не расходуют подарок. Если же <code>c[p] = c[k<sub>i</sub> − 1]</code> при <code>p &lt; k<sub>i</sub> − 1</code>, то все цены между <code>p</code> и <code>k<sub>i</sub> − 1</code> равны, так что выбор подарка не ухудшит ответ для следующих друзей с меньшим <code>k</code>.</p>
+
+<figure data-figure="greedy-trace"></figure>
+
+<h3>Решение 1. Sorting и Greedy</h3>
+<p>Упорядочиваем <code>k</code> по убыванию и одним проходом ведём указатель <code>p</code> на первый ещё не купленный подарок.</p>
+
+<pre class="no-run"><code class="language-python">import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+t = data[0]
+idx = 1
+out = []
+
+for _ in range(t):
+    n = data[idx]
+    m = data[idx + 1]
+    idx += 2
+    k = sorted(data[idx:idx + n], reverse=True)
+    idx += n
+    c = data[idx:idx + m]
+    idx += m
+
+    p = 0
+    ans = 0
+    for ki in k:
+        # Берём самый дешёвый оставшийся подарок, пока он с меньшим индексом, чем ki - 1
+        if p &lt; ki - 1:
+            ans += c[p]
+            p += 1
+        else:
+            ans += c[ki - 1]
+    out.append(str(ans))
+
+sys.stdout.write("\n".join(out) + "\n")</code></pre>
+
+<p><strong>Время:</strong> O(n log n + m) на набор данных, где n это число друзей, m это число подарков. Sorting списка <code>k</code> занимает O(n log n), чтение <code>c</code> занимает O(m), а цикл проходит по <code>k</code> за O(n). (Так как <code>1 ≤ k<sub>i</sub> ≤ m</code>, с помощью Counting Sort можно ускорить до O(n + m), но на ограничениях задачи встроенный <code>sorted</code> работает быстро.)</p>
+<p><strong>Дополнительная память:</strong> O(n) в худшем случае для нового упорядоченного Array <code>k</code> и служебной памяти Timsort; остальные переменные занимают O(1).</p>
+
+<h3>Решение 2. Sorting и Prefix Sum</h3>
+<p>Из доказанного свойства следует, что все возможные оптимальные планы задаются одним числом <code>p</code> (сколько первых подарков <code>0..p − 1</code> мы покупаем). Их получают первые <code>p</code> друзей в упорядоченном по убыванию <code>k</code>, а остальные <code>n − p</code> друзей получают наличные.</p>
+<p>Заранее посчитаем два Prefix Sum: <code>pref_c[p]</code> (цена первых <code>p</code> подарков) и <code>pref_ck[p]</code> (сумма наличных для первых <code>p</code> друзей). Тогда стоимость плана для допустимого <code>p</code> вычисляется за O(1):</p>
+\[
+\text{cost}(p) = \text{pref\_c}[p] + (\text{pref\_ck}[n] - \text{pref\_ck}[p])
+\]
+<p>Число <code>p</code> допустимо, пока каждый друг с индексом <code>j &lt; p</code> может взять подарок <code>j</code>, то есть <code>k[j] − 1 ≥ j</code> (или <code>k[j] ≥ j + 1</code>). Так как <code>k</code> убывает, достаточно проверять только нового друга <code>j = p − 1</code>: <code>k[p − 1] ≥ p</code>.</p>
+
+<figure data-figure="prefix-choices"></figure>
+
+<pre class="no-run"><code class="language-python">import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+t = data[0]
+idx = 1
+out = []
+
+for _ in range(t):
+    n = data[idx]
+    m = data[idx + 1]
+    idx += 2
+    k = sorted(data[idx:idx + n], reverse=True)
+    idx += n
+    c = data[idx:idx + m]
+    idx += m
+
+    pref_c = [0] * (m + 1)
+    for j in range(m):
+        pref_c[j + 1] = pref_c[j] + c[j]
+
+    pref_ck = [0] * (n + 1)
+    for i in range(n):
+        pref_ck[i + 1] = pref_ck[i] + c[k[i] - 1]
+
+    ans = pref_ck[n]
+    limit = min(n, m)
+    for p in range(1, limit + 1):
+        # Другу с индексом p - 1 нужен допустимый подарок с индексом p - 1, значит k[p - 1] &gt;= p
+        if k[p - 1] &lt; p:
+            break
+        cost = pref_c[p] + (pref_ck[n] - pref_ck[p])
+        if cost &lt; ans:
+            ans = cost
+    out.append(str(ans))
+
+sys.stdout.write("\n".join(out) + "\n")</code></pre>
+
+<p><strong>Время:</strong> O(n log n + m) на набор данных, где n это число друзей, m это число подарков. Построение Prefix Sum занимает O(n + m), перебор <code>p</code> занимает O(min(n, m)), а Sorting стоит O(n log n).</p>
+<p><strong>Дополнительная память:</strong> O(n + m) для хранения упорядоченного Array <code>k</code>, а также <code>pref_c</code> длины <code>m + 1</code> и <code>pref_ck</code> длины <code>n + 1</code>.</p>
+
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Путаница между 1-индексацией и 0-индексацией.</strong> В условии <code>k<sub>i</sub></code> и цены нумеруются с <code>1</code>, поэтому в Python наличные для друга равны <code>c[k<sub>i</sub> − 1]</code>, а не <code>c[k<sub>i</sub>]</code>. Обращение к <code>c[k<sub>i</sub>]</code> даст <code>IndexError</code> при <code>k<sub>i</sub> = m</code>.</li>
+<li><strong>Покупка подарка с номером больше <code>k<sub>i</sub></code>.</strong> Если в решении 1 не проверять <code>p &lt; ki − 1</code> и брать подарок просто пока <code>p &lt; m</code>, то для <code>k = [1, 1]</code> и <code>c = [5, 100]</code> второй друг возьмёт недопустимый подарок <code>c[1] = 100</code>, и ответ станет <code>105</code> вместо <code>10</code>.</li>
+<li><strong>Раздача подарков в порядке ввода или по возрастанию <code>k</code>.</strong> Для <code>k = [1, 3]</code>, <code>c = [1, 5, 100]</code> если сначала обработать друга с <code>k = 1</code>, он заберёт подарок <code>1</code> (стоимость такая же, как наличные!), а второму другу придётся платить <code>100</code> (итого <code>101</code>). Правильный ответ <code>1 + 1 = 2</code>.</li>
+<li><strong>Переполнение 32-битного целого в других языках.</strong> При <code>n = 3 · 10<sup>5</sup></code> и <code>c<sub>j</sub> = 10<sup>9</sup></code> ответ достигает <code>3 · 10<sup>14</sup></code>. В Python это не проблема, но в C++ или Java нужен 64-битный тип.</li>
+</ul>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

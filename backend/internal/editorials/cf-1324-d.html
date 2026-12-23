@@ -1,0 +1,98 @@
+<p>Нужно посчитать число пар различных тем <code>(i, j)</code> с <code>i &lt; j</code>, для которых выполняется неравенство <code>a<sub>i</sub> + a<sub>j</sub> &gt; b<sub>i</sub> + b<sub>j</sub></code>.</p>
+
+<h3>Разбор примера и медленный способ</h3>
+<p>Возьмём первый пример: <code>n = 5</code>, <code>a = [4, 8, 2, 6, 2]</code>, <code>b = [4, 5, 4, 1, 3]</code>.</p>
+<p>Условие <code>a<sub>i</sub> + a<sub>j</sub> &gt; b<sub>i</sub> + b<sub>j</sub></code> неудобно проверять: в обеих частях участвуют оба индекса <code>i</code> и <code>j</code>. Перенесём <code>b<sub>i</sub></code> и <code>b<sub>j</sub></code> налево:</p>
+\[
+(a_i - b_i) + (a_j - b_j) \gt 0
+\]
+<p>Введём одну разность для каждой темы: <code>c[i] = a[i] − b[i]</code>. В первом примере получаем:</p>
+<ul>
+<li><code>c[0] = 4 − 4 = 0</code>,</li>
+<li><code>c[1] = 8 − 5 = 3</code>,</li>
+<li><code>c[2] = 2 − 4 = -2</code>,</li>
+<li><code>c[3] = 6 − 1 = 5</code>,</li>
+<li><code>c[4] = 2 − 3 = -1</code>.</li>
+</ul>
+<p>Теперь нужно посчитать число пар <code>(i, j)</code> с <code>i &lt; j</code> и <code>c[i] + c[j] &gt; 0</code>. Условие <code>i &lt; j</code> означает только то, что каждая пара двух разных тем считается один раз. Так как сумма не зависит от порядка слагаемых, порядок элементов в <code>c</code> не важен: можно применить Sorting и получить <code>c = [-2, -1, 0, 3, 5]</code>.</p>
+<p>Brute Force перебирает все <code>n(n − 1) / 2</code> пары за время O(n<sup>2</sup>). При <code>n = 2 · 10<sup>5</sup></code> это почти <code>2 · 10<sup>10</sup></code> проверок: слишком долго.</p>
+
+<h3>Решение 1. Sorting и Binary Search</h3>
+<p>Будем считать каждую хорошую пару ровно один раз: по её <strong>большему</strong> индексу <code>i</code> (второму элементу в упорядоченном <code>c</code>). Если <code>c[i] ≤ 0</code>, то все предыдущие элементы <code>c[j] ≤ c[i] ≤ 0</code>, поэтому сумма <code>c[j] + c[i] ≤ 0</code> и хороших пар с <code>i</code> нет.</p>
+
+<div class="rule">
+<p>Для каждого индекса <code>i</code> с <code>c[i] &gt; 0</code> подходят все <code>j &lt; i</code>, у которых <code>c[j] &gt; −c[i]</code>. Поскольку все числа целые, это равносильно <code>c[j] ≥ −c[i] + 1</code>. Найдём первый такой индекс <code>pos = bisect_left(c, −c[i] + 1, 0, i)</code>: тогда подходящие пары образуют <code>j = pos, pos + 1, ..., i − 1</code>, и их ровно <code>i − pos</code>.</p>
+</div>
+
+<p>Проверим пример <code>c = [-2, -1, 0, 3, 5]</code>:</p>
+<ul>
+<li><code>i = 0, 1, 2</code>: значения <code>-2, -1, 0 ≤ 0</code>, пропускаем.</li>
+<li><code>i = 3</code> (<code>c[3] = 3</code>): нужно <code>c[j] ≥ -2</code>. Подходят <code>j = 0, 1, 2</code> (пары с <code>-2, -1, 0</code>), всего <code>3 − 0 = 3</code> пары.</li>
+<li><code>i = 4</code> (<code>c[4] = 5</code>): нужно <code>c[j] ≥ -4</code>. Подходят <code>j = 0, 1, 2, 3</code>, всего <code>4 − 0 = 4</code> пары.</li>
+</ul>
+<p>В сумме <code>3 + 4 = 7</code>.</p>
+
+<figure data-figure="bs-pairs"></figure>
+
+<pre class="no-run"><code class="language-python">import bisect
+import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+n = data[0]
+a = data[1:1 + n]
+b = data[1 + n:1 + 2 * n]
+
+c = sorted(ai - bi for ai, bi in zip(a, b))
+ans = 0
+for i, val in enumerate(c):
+    if val &lt;= 0:
+        continue
+    # Ищем первый индекс pos &lt; i, где c[pos] &gt;= -val + 1 (то есть c[pos] + val &gt; 0)
+    pos = bisect.bisect_left(c, -val + 1, 0, i)
+    ans += i - pos
+
+print(ans)</code></pre>
+
+<p><strong>Время:</strong> O(n log n), где n это число тем. Sorting занимает O(n log n), а цикл выполняет не больше n вызовов <code>bisect_left</code> по O(log n) каждый.</p>
+<p><strong>Дополнительная память:</strong> O(n) для хранения Array <code>c</code> длины n и служебной памяти Timsort.</p>
+
+<h3>Решение 2. Sorting и Two Pointers</h3>
+<p>После Sorting можно обойтись без Binary Search, поставив <code>left = 0</code> в начало <code>c</code> и <code>right = n − 1</code> в конец <code>c</code>:</p>
+<ul>
+<li>Если <code>c[left] + c[right] &gt; 0</code>, то из-за упорядоченности для любого <code>k</code> от <code>left</code> до <code>right − 1</code> также верно <code>c[k] + c[right] ≥ c[left] + c[right] &gt; 0</code>. Значит, с правым элементом <code>c[right]</code> образуется ровно <code>right − left</code> хороших пар среди ещё не отброшенных элементов. Прибавим <code>right − left</code> к ответу и уменьшим <code>right</code> на <code>1</code>.</li>
+<li>Если <code>c[left] + c[right] ≤ 0</code>, то <code>c[left]</code> не образует хорошую пару ни с <code>c[right]</code>, ни с любым меньшим элементом до <code>right</code>. Выбросим <code>c[left]</code>, увеличив <code>left</code> на <code>1</code>.</li>
+</ul>
+
+<figure data-figure="two-pointers-pairs"></figure>
+
+<pre class="no-run"><code class="language-python">import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+n = data[0]
+a = data[1:1 + n]
+b = data[1 + n:1 + 2 * n]
+
+c = sorted(ai - bi for ai, bi in zip(a, b))
+left = 0
+right = n - 1
+ans = 0
+while left &lt; right:
+    if c[left] + c[right] &gt; 0:
+        # Все пары (k, right) для left &lt;= k &lt; right дают сумму &gt; 0
+        ans += right - left
+        right -= 1
+    else:
+        left += 1
+
+print(ans)</code></pre>
+
+<p><strong>Время:</strong> O(n log n), где n это число тем. Sorting занимает O(n log n), а цикл Two Pointers делает ровно <code>n − 1</code> шагов (O(n)), так как на каждом шаге <code>right − left</code> уменьшается на <code>1</code>.</p>
+<p><strong>Дополнительная память:</strong> O(n) для хранения Array <code>c</code> длины n и служебной памяти Timsort.</p>
+
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Пара темы с самой собой.</strong> Если искать <code>bisect_left(c, -val + 1)</code> по всему <code>c</code> без границы <code>hi = i</code> и прибавлять <code>n - pos</code>, то положительный элемент <code>c[i]</code> посчитается в паре с самим собой (ведь <code>c[i] + c[i] &gt; 0</code>), и каждая хорошая пара посчитается дважды.</li>
+<li><strong>Нестрогий знак в неравенстве.</strong> Для <code>c[i] = 2</code> и <code>c[j] = -2</code> сумма равна <code>0</code>, а условие требует строго <code>&gt; 0</code>. Поэтому искать нужно <code>-val + 1</code> (а не <code>-val</code>), а в Two Pointers проверять строго <code>&gt; 0</code>.</li>
+<li><strong>Переполнение 32-битного ответа в других языках.</strong> При <code>n = 2 · 10<sup>5</sup></code> и всех <code>a<sub>i</sub> &gt; b<sub>i</sub></code> ответ равен <code>n(n − 1) / 2 = 19 999 900 000</code>, что намного больше <code>2<sup>31</sup> − 1</code>. В Python <code>int</code> работает без переполнения, но в C++ или Java нужен 64-битный тип.</li>
+</ul>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

@@ -1,0 +1,98 @@
+<h3>Разбор на маленьких примерах</h3>
+<p>Возьмём пример 1: \(n = 2\), список <code>a = [1, 3, 2, 3]</code>. Нужно составить разложение на простые множители из \(n = 2\) различных простых оснований и \(n = 2\) положительных показателей степени.</p>
+<p>Среди чисел списка только <code>2</code> и <code>3</code> являются простыми (<code>1</code> не простое). Так как различных простых ровно <code>2</code>, основаниями обязаны быть <code>2</code> и <code>3</code>. Остаются числа <code>1</code> и <code>3</code>: их можно поставить в показатели <code>2</code> способами, получая \(2^3 \cdot 3^1 = 24\) и \(2^1 \cdot 3^3 = 54\).</p>
+<p>Теперь посмотрим на пример 2: \(n = 2\), <code>a = [2, 2, 3, 5]</code>. Частоты: <code>2</code> встречается <code>2</code> раза, <code>3</code> один раз, <code>5</code> один раз. Простых чисел <code>3</code>, а выбрать в основания нужно <code>2</code> из них:</p>
+<ul>
+<li>основания <code>2, 3</code>: в показатели идут <code>2, 5</code>. Число способов расставить их по разным основаниям равно \(2! / (1! \cdot 1!) = 2\) (числа <code>972</code> и <code>288</code>);</li>
+<li>основания <code>2, 5</code>: в показатели идут <code>2, 3</code>. Снова <code>2</code> способа (числа <code>500</code> и <code>200</code>);</li>
+<li>основания <code>3, 5</code>: в показатели идут <code>2, 2</code>. Из-за двух одинаковых двоек способ ровно \(2! / 2! = 1\) (число <code>225</code>).</li>
+</ul>
+<p>В сумме получаем \(2 + 2 + 1 = 5\).</p>
+<h3>Медленный способ</h3>
+<p><strong>Более медленный способ:</strong> перебрать все способы выбрать <code>n</code> различных простых оснований и расставить оставшиеся числа по показателям. Уже при \(n = 20\) число вариантов огромно (порядка C(2n, n) или больше), а при \(n = 2022\) перебор невозможен.</p>
+<h3>Вынос общего множителя и Dynamic Programming</h3>
+<p>Сначала найдём все простые числа до <code>max(a)</code> (не больше <code>10<sup>6</sup></code>) с помощью Sieve of Eratosthenes. В Python используем <code>bytearray</code> со срезом по шагу <code>p</code>, чтобы вычёркивать кратные быстро и с малой памятью. Затем подсчитаем частоту каждого различного числа через словарь <code>cnt</code>.</p>
+<p>Пусть составные числа (включая <code>1</code>) имеют частоты \(b_1, \ldots, b_s\), а различные простые числа имеют частоты \(c_1, \ldots, c_t\). Если \(t \lt n\), выбрать <code>n</code> различных простых невозможно, и ответ равен <code>0</code>.</p>
+<p>Когда мы выбрали некоторый Subset из <code>n</code> простых оснований, оставшиеся частоты простых равны \(c'_i = c_i - 1\) для выбранных простых и \(c'_i = c_i\) для невыбранных. Все показатели нужно раздать <code>n</code> различным основаниям, и число разных расстановок равно:</p>
+<p>\[\frac{n!}{b_1! \cdots b_s! \cdot c'_1! \cdots c'_t!}.\]</p>
+<p>Заметим красивый алгебраический приём: для выбранного простого выполнено равенство</p>
+<p>\[\frac{1}{(c_i - 1)!} = \frac{c_i}{c_i!}.\]</p>
+<p>Значит, знаменатель \(b_1! \cdots b_s! \cdot c_1! \cdots c_t!\) вообще не зависит от выбора оснований! Вынесем общий множитель</p>
+<p>\[\text{base} = \frac{n!}{b_1! \cdots b_s! \cdot c_1! \cdots c_t!}\]</p>
+<p>за скобку (деление на Factorial заменяем умножением на обратный элемент по модулю <code>998244353</code>). Остаётся просуммировать по всем Subset <code>S</code> из <code>n</code> простых произведение \(\prod_{i \in S} c_i\).</p>
+<p>Это удобно считать с помощью Dynamic Programming: обрабатывая очередное простое с частотой <code>c</code>, мы либо не берём его (множитель <code>1</code>), либо берём (множитель <code>c</code>), то есть <code>dp[k] = dp[k] + dp[k - 1] * c</code>. Ещё быстрее: все простые с частотой <code>c = 1</code> дают множитель <code>1</code> независимо от того, какие из них взять. Пусть таких простых <code>cnt1</code>, а остальных (с <code>c ≥ 2</code>) ровно <code>m</code>. Запустим Dynamic Programming только по <code>m</code> простым из <code>primes_ge2</code>, а недостающие \(n - k\) простых доберём из <code>cnt1</code> с помощью \(C(\text{cnt1}, n - k)\). Так как \(2m + \text{cnt1} \le 2n\), диапазон допустимых <code>k</code> на каждом шаге узок, и цикл выполняется быстро даже при \(n = 2022\).</p>
+<figure data-figure="ed-cf1794d-dp"></figure>
+<p>Проверим крайние границы: если <code>primes_ge2</code> пуст, <code>lo_final = 0</code>, <code>hi_final = 0</code>, <code>dp = [1]</code>, и цикл вычисляет \(C(\text{cnt1}, n)\). Если <code>cnt1 = 0</code>, тогда \(m = n\), <code>lo_final = hi_final = n</code>, и мы за один проход перемножаем все <code>c</code>.</p>
+<pre class="no-run"><code class="language-python">import math
+import sys
+
+
+def solve() -&gt; None:
+    mod = 998244353
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n = data[0]
+    arr = data[1:]
+
+    max_a = max(arr)
+    is_prime = bytearray(b"\x01") * (max_a + 1)
+    is_prime[0] = 0
+    if max_a &gt;= 1:
+        is_prime[1] = 0
+    for p in range(2, math.isqrt(max_a) + 1):
+        if is_prime[p]:
+            start = p * p
+            is_prime[start : max_a + 1 : p] = b"\x00" * ((max_a - start) // p + 1)
+
+    cnt = {}
+    for x in arr:
+        cnt[x] = cnt.get(x, 0) + 1
+
+    size = 2 * n
+    fact = [1] * (size + 1)
+    for i in range(1, size + 1):
+        fact[i] = fact[i - 1] * i % mod
+    inv_fact = [1] * (size + 1)
+    inv_fact[size] = pow(fact[size], mod - 2, mod)
+    for i in range(size - 1, -1, -1):
+        inv_fact[i] = inv_fact[i + 1] * (i + 1) % mod
+
+    # Common factor: n! / product of all freq!
+    base = fact[n]
+    primes_ge2 = []
+    cnt1 = 0
+    for x, c in cnt.items():
+        base = base * inv_fact[c] % mod
+        if is_prime[x]:
+            if c == 1:
+                cnt1 += 1
+            else:
+                primes_ge2.append(c)
+
+    m = len(primes_ge2)
+    if m + cnt1 &lt; n:
+        print(0)
+        return
+
+    # Only degrees in [lo_final, hi_final] can reach n with cnt1 single primes.
+    lo_final = max(0, n - cnt1)
+    hi_final = min(m, n)
+    dp = [0] * (hi_final + 1)
+    dp[0] = 1
+    for j, c in enumerate(primes_ge2, 1):
+        hi = min(j, hi_final)
+        lo = max(1, lo_final - (m - j))
+        for k in range(hi, lo - 1, -1):
+            dp[k] = (dp[k] + dp[k - 1] * c) % mod
+
+    comb_sum = 0
+    for k in range(lo_final, hi_final + 1):
+        need = n - k
+        comb = fact[cnt1] * inv_fact[need] % mod * inv_fact[cnt1 - need] % mod
+        comb_sum = (comb_sum + dp[k] * comb) % mod
+
+    print(base * comb_sum % mod)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(M log log M + n²), где \(M = \max(a) \le 10^6\) (время Sieve of Eratosthenes), а благодаря отделению <code>cnt1</code> и сужению окна <code>[lo, hi]</code> цикл Dynamic Programming делает не больше <code>7 · 10<sup>5</sup></code> итераций при \(n = 2022\). <strong>Дополнительная память:</strong> O(M + n) для <code>bytearray</code> в Sieve of Eratosthenes, <code>fact</code>, <code>inv_fact</code> и <code>dp</code>.</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

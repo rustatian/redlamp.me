@@ -1,0 +1,192 @@
+[
+  {
+    "id": "prefix-check",
+    "title": "Пример 3: проверка префиксов w после Sorting по убыванию",
+    "frames": [
+      {
+        "caption": "k=1, сумма префикса P=5. P*L=15 vs k*sum_v=11; P*T=25 vs k*sum_w=15. Подходит: да.",
+        "rows": [
+          {
+            "label": "w (desc)",
+            "cells": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ],
+            "window": [
+              0,
+              0
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "P",
+            "cells": [
+              5,
+              "-",
+              "-",
+              "-"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ok",
+            "cells": [
+              "YES",
+              "-",
+              "-",
+              "-"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "k=2, сумма префикса P=9. P*L=27 vs k*sum_v=22; P*T=45 vs k*sum_w=30. Подходит: да.",
+        "rows": [
+          {
+            "label": "w (desc)",
+            "cells": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ],
+            "window": [
+              0,
+              1
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "P",
+            "cells": [
+              5,
+              9,
+              "-",
+              "-"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "ok",
+            "cells": [
+              "YES",
+              "YES",
+              "-",
+              "-"
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "k=3, сумма префикса P=12. P*L=36 vs k*sum_v=33; P*T=60 vs k*sum_w=45. Подходит: да.",
+        "rows": [
+          {
+            "label": "w (desc)",
+            "cells": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ],
+            "window": [
+              0,
+              2
+            ],
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "P",
+            "cells": [
+              5,
+              9,
+              12,
+              "-"
+            ],
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "ok",
+            "cells": [
+              "YES",
+              "YES",
+              "YES",
+              "-"
+            ],
+            "marked": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "k=4, сумма префикса P=14. P*L=42 vs k*sum_v=44; P*T=70 vs k*sum_w=60. Подходит: нет.",
+        "rows": [
+          {
+            "label": "w (desc)",
+            "cells": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ],
+            "window": [
+              0,
+              3
+            ],
+            "marked": [
+              3
+            ]
+          },
+          {
+            "label": "P",
+            "cells": [
+              5,
+              9,
+              12,
+              14
+            ],
+            "marked": [
+              3
+            ]
+          },
+          {
+            "label": "ok",
+            "cells": [
+              "YES",
+              "YES",
+              "YES",
+              "NO"
+            ],
+            "marked": [
+              3
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

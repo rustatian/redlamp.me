@@ -10,6 +10,7 @@ import (
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
+	"github.com/rustatian/redlamp.me/backend/internal/poleno"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/content"
 )
 
@@ -18,12 +19,12 @@ import (
 // checkSolution is the start of each code block of an Editorial. A Sample runs with empty stdin, so a solution has no run button.
 const checkSolution = `<pre class="no-run"><code class="language-python">`
 
-// checkEditorial is the check of one Editorial. scope is the slugs of the learning set tasks and the bank problems.
+// checkEditorial is the check of one Editorial. scope is the slugs of the learning set tasks, the bank problems, and the Poleno problems.
 func checkEditorial(t *testing.T, slug string, editorial editorials.Editorial, scope map[string]bool) {
 	t.Helper()
 	html := editorial.HTML
 	if !scope[slug] {
-		t.Error("no learning set task and no bank problem has this slug")
+		t.Error("no learning set task, bank problem, or Poleno problem has this slug")
 	}
 	// The panel has the heading h2, so the sections of an Editorial are h3.
 	var tags []string
@@ -71,6 +72,10 @@ func TestEditorialContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tours, err := poleno.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	all, err := editorials.Load()
 	if err != nil {
 		t.Fatal(err)
@@ -83,6 +88,11 @@ func TestEditorialContent(t *testing.T) {
 	}
 	for _, problem := range problems {
 		scope[problem.Slug] = true
+	}
+	for _, tour := range tours {
+		for _, problem := range tour.Problems {
+			scope[problem.Slug] = true
+		}
 	}
 	var missing []string
 	for _, slug := range slices.Sorted(maps.Keys(scope)) {

@@ -1,0 +1,86 @@
+<h3>Разбор примера на малых числах</h3>
+<p>Возьмём пример 2: \(n = 4\), \(a = [0, 1, 2, 3]\). В двоичной записи (по два бита) это <code>00</code>, <code>01</code>, <code>10</code>, <code>11</code>.</p>
+<p>У группы чисел побитовое AND равно <code>0</code>, если ни один бит не остался равным <code>1</code> сразу у всех чисел этой группы. Посчитать такие группы напрямую трудно, но легко посчитать группы, у которых все единицы заданной Bitmask <code>mask</code> стоят в каждом числе группы. Обозначим число таких элементов через \(f[\text{mask}]\): это количество индексов \(i\), для которых \(a_i \mathbin{\&amp;} \text{mask} = \text{mask}\).</p>
+<p>Из \(f[\text{mask}]\) элементов можно собрать \(2^{f[\text{mask}]} - 1\) непустых групп, и у каждой из них в AND точно будут все единицы из <code>mask</code> (и, возможно, ещё какие-то другие):</p>
+<ul>
+<li><code>mask = 00</code>: подходят все 4 элемента \([0, 1, 2, 3]\), получаем \(2^4 - 1 = 15\) групп;</li>
+<li><code>mask = 01</code>: подходят \([1, 3]\), получаем \(2^2 - 1 = 3\) группы;</li>
+<li><code>mask = 10</code>: подходят \([2, 3]\), получаем \(2^2 - 1 = 3\) группы;</li>
+<li><code>mask = 11</code>: подходит только \([3]\), получаем \(2^1 - 1 = 1\) группу.</li>
+</ul>
+<p>Группа \(\{3\}\) имеет AND равный <code>11</code>, поэтому при вычитании групп для <code>01</code> и <code>10</code> мы вычли её дважды. Вернём её один раз: \(15 - 3 - 3 + 1 = 10\). Это ровно ответ примера 2.</p>
+
+<h3>Почему работает Inclusion-Exclusion</h3>
+<p>Пусть непустая группа имеет побитовое AND равный числу \(x\), у которого ровно \(k\) единичных битов. Эта группа попадает в подсчёт для каждой <code>mask</code>, которая является подмаской \(x\). Таких масок с ровно \(j\) единицами будет \(\binom{k}{j}\).</p>
+<p>Если брать вклад каждой <code>mask</code> со знаком \((-1)^{\text{popcount}(\text{mask})}\), где \(\text{popcount}(\text{mask})\) - число единиц в <code>mask</code>, то суммарный коэффициент при этой группе равен:</p>
+<p>\[\sum_{j=0}^{k} (-1)^j \binom{k}{j} = (1 - 1)^k.\]</p>
+<p>Эта величина равна \(1\) при \(k = 0\) и равна \(0\) при любом \(k \ge 1\). Значит, любая группа с ненулевым AND сокращается в ноль, а каждая группа с AND = 0 считается ровно один раз.</p>
+
+<h3>Медленные подходы и переход к SOS DP</h3>
+<p>Полный перебор всех непустых Subset стоит O(n · 2<sup>n</sup>), что безнадёжно уже при \(n = 30\). Прямой подсчёт \(f[\text{mask}]\) проверкой каждой пары <code>(mask, a[i])</code> работает за O(n · M), где \(M = 2^B\) и \(B = 20\) (так как \(10^6 \lt 2^{20} = 1\,048\,576\)), то есть до \(10^{12}\) действий.</p>
+<p>Нам нужна сумма значений по всем Superset Bitmasks <code>mask</code>. Для этого подходит <strong>SOS DP</strong> (Dynamic Programming по битам, или Sum over Subsets в обратном направлении). Изначально <code>f[x]</code> хранит число вхождений самого значения <code>x</code>. Затем проходим по номерам битов \(i = 0, 1, \dots, B - 1\). На шаге \(i\) для каждой <code>mask</code>, у которой бит \(i\) равен <code>0</code>, делаем переход:</p>
+<p>\[f[\text{mask}] \leftarrow f[\text{mask}] + f[\text{mask} \mid 2^i].\]</p>
+<p>Почему нет повторного счёта? После шага \(i\) ячейка <code>f[mask]</code> хранит сумму по всем числам, которые могут иметь <code>1</code> вместо <code>0</code> только среди первых \(i + 1\) битов (от \(0\) до \(i\)), а остальные биты совпадают с <code>mask</code>. Все такие Superset Bitmasks делятся на два непересекающихся класса: с битом \(i\) равным <code>0</code> (они уже в <code>f[mask]</code>) и с битом \(i\) равным <code>1</code> (они уже в <code>f[mask | 2^i]</code>). После шага \(B - 1\) каждая <code>f[mask]</code> содержит точное число надмасок.</p>
+
+<figure data-figure="ed-cf449d-sos"></figure>
+
+<h3>Детали реализации</h3>
+<p>Если побитовое AND всех чисел уже не равно <code>0</code>, ни одна группа не даст <code>0</code>, сразу выводим <code>0</code>. Если максимум равен <code>0</code>, подходят все \(2^n - 1\) групп. В остальных случаях берём <code>b = max_val.bit_length()</code>, чтобы не тратить лишнее время на неиспользуемые старшие биты. Степени двойки по модулю <code>10**9 + 7</code> предвычисляем в списке <code>pow2</code>, а пустые Superset Bitmasks с <code>cnt == 0</code> пропускаем.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+MOD = 10**9 + 7
+
+
+def solve() -&gt; None:
+    data = sys.stdin.buffer.read().split()
+    n = int(data[0])
+    a = [int(x) for x in data[1 : n + 1]]
+
+    all_and = a[0]
+    max_val = 0
+    for x in a:
+        all_and &amp;= x
+        if x &gt; max_val:
+            max_val = x
+
+    if all_and != 0:
+        print(0)
+        return
+    if max_val == 0:
+        print((pow(2, n, MOD) - 1) % MOD)
+        return
+
+    b = max_val.bit_length()
+    size = 1 &lt;&lt; b
+    f = [0] * size
+    for x in a:
+        f[x] += 1
+
+    # Superset SOS DP: after step i, f[mask] sums all x that contain mask on bits 0..i.
+    for i in range(b):
+        bit = 1 &lt;&lt; i
+        step = bit &lt;&lt; 1
+        for start in range(0, size, step):
+            mid = start + bit
+            for j in range(start, mid):
+                f[j] += f[j + bit]
+
+    pow2 = [1] * (n + 1)
+    for i in range(1, n + 1):
+        pow2[i] = (pow2[i - 1] * 2) % MOD
+
+    ans = 0
+    for mask in range(size):
+        cnt = f[mask]
+        if cnt:
+            ways = pow2[cnt] - 1
+            if mask.bit_count() &amp; 1:
+                ans = (ans - ways) % MOD
+            else:
+                ans = (ans + ways) % MOD
+
+    print(ans)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n + M · B), где M = 2<sup>B</sup> и B ≤ 20 - число битов максимального элемента (в худшем случае около 20 · 2<sup>20</sup> сложений). <strong>Дополнительная память:</strong> O(n + M) для входных чисел, списка <code>pow2</code> и таблицы <code>f</code>.</p>

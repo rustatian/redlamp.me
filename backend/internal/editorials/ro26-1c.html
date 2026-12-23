@@ -1,0 +1,68 @@
+<p>Разберём пример 1: строка <code>t = abacaba</code> и ключи <code>aba</code>, <code>aca</code>, <code>a</code>, <code>b</code>, <code>c</code>. Обозначим через \(dp[i]\) число способов собрать префикс \(t[0..i)\) из ключей. Пустой префикс собирается единственным способом (ничего не брать), поэтому \(dp[0] = 1\). Например, <code>aba</code> можно собрать как <code>(aba)</code> (\(dp[0] = 1\)) или как <code>(a)(b)(a)</code> (\(dp[2] = 1\)), итого \(dp[3] = 2\).</p><p>Важная деталь из примера 3: если ключ встречается два раза (как <code>kaz</code>), то он увеличивает число способов вдвое, потому что способы различаются последовательностью номеров ключей.</p><h3>Почему нельзя проверять все ключи или только Trie</h3><p>Если для каждой позиции \(i\) перебирать все \(n\) ключей, получится O(|t| · n). Если сложить ключи в Trie и идти по нему назад из каждой позиции \(i\), то на тесте <code>t = aaa...a</code> с ключами <code>a, aa, aaa, ...</code> в каждой позиции сработает слишком много суффиксов и сумма переходов станет квадратичной.</p><h3>Решение 1. Dynamic Programming по различным длинам ключей и двойной Rolling Hash</h3><div class="rule"><p><strong>Правило.</strong> Если сумма длин всех ключей равна \(S = \sum |s_i|\), то различных длин ключей не больше \(\sqrt{2S}\).</p></div><p>Проверим на числах: чтобы набрать \(d\) разных длин, нужно минимум \(1 + 2 + \dots + d = \frac{d(d+1)}{2} \le S\). При \(S = 5 \cdot 10^5\) различных длин не больше \(1000\).</p><p>Для каждой длины \(L\) сложим ключи этой длины в Hash Table, считая кратность каждого ключа. Чтобы сравнивать Substring \(t[i-L..i)\) с ключами длины \(L\) за O(1), используем полиномиальные Prefix Hash по двум простым модулям \(10^9 + 7\) и \(10^9 + 9\) (основания \(131\) и \(137\)). Hash для Substring длины \(L\), оканчивающейся в позиции \(i\), равен:</p>\[h(i - L, i) = (pref[i] - pref[i - L] \cdot base^L) \bmod M\]<p>Объединяем оба остатка в один ключ <code>h1 * mod2 + h2</code>, чтобы свести риск коллизий к минимуму. Для каждой позиции \(i\) перебираем только существующие длины \(L \le i\) и добавляем <code>dp[i - L] * cnt</code> по модулю \(10^9 + 7\).</p>
+<figure data-figure="dp-trace"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    tokens = sys.stdin.buffer.read().split()
+    t = tokens[0]
+    n = int(tokens[1])
+    nt = len(t)
+    mod1 = 1_000_000_007
+    mod2 = 1_000_000_009
+    base1 = 131
+    base2 = 137
+
+    by_len = {}
+    for s in tokens[2:2 + n]:
+        ls = len(s)
+        if ls &gt; nt:
+            continue
+        h1 = 0
+        h2 = 0
+        for ch in s:
+            v = ch - 96
+            h1 = (h1 * base1 + v) % mod1
+            h2 = (h2 * base2 + v) % mod2
+        key = h1 * mod2 + h2
+        bucket = by_len.get(ls)
+        if bucket is None:
+            by_len[ls] = {key: 1}
+        else:
+            bucket[key] = bucket.get(key, 0) + 1
+
+    pref1 = [0] * (nt + 1)
+    pref2 = [0] * (nt + 1)
+    pow1 = [1] * (nt + 1)
+    pow2 = [1] * (nt + 1)
+    for i, ch in enumerate(t):
+        v = ch - 96
+        pref1[i + 1] = (pref1[i] * base1 + v) % mod1
+        pref2[i + 1] = (pref2[i] * base2 + v) % mod2
+        pow1[i + 1] = (pow1[i] * base1) % mod1
+        pow2[i + 1] = (pow2[i] * base2) % mod2
+
+    lens = sorted(by_len)
+    dp = [0] * (nt + 1)
+    dp[0] = 1
+    for i in range(1, nt + 1):
+        total = 0
+        p1i = pref1[i]
+        p2i = pref2[i]
+        for ls in lens:
+            if ls &gt; i:
+                break
+            j = i - ls
+            if dp[j] == 0:
+                continue
+            h1 = (p1i - pref1[j] * pow1[ls]) % mod1
+            h2 = (p2i - pref2[j] * pow2[ls]) % mod2
+            cnt = by_len[ls].get(h1 * mod2 + h2)
+            if cnt:
+                total = (total + dp[j] * cnt) % mod1
+        dp[i] = total
+    print(dp[nt])
+
+
+solve()
+</code></pre><p><strong>Время:</strong> O(|t| · sqrt(S) + S) в худшем случае (ожидаемо при отсутствии коллизий в Hash Table), где S сумма длин ключей: различных длин не больше sqrt(2S), и для каждой пары (i, L) делаем O(1) операций. <strong>Дополнительная память:</strong> O(|t| + n) на Prefix Hash, степени основания, таблицу <code>dp</code> и словарь ключей по длинам.</p><h3>Типичные ошибки</h3><ul><li><strong>Схлопнуть одинаковые ключи в set.</strong> Повторяющиеся ключи дают разные последовательности номеров, нужно хранить счётчик кратности.</li><li><strong>Использовать один маленький модуль Hash.</strong> На больших строках возможны коллизии, двойной Rolling Hash надёжнее.</li></ul>

@@ -107,6 +107,11 @@ type contestProblemView struct {
 	Now         string                `json:"now"`
 }
 
+// checkInputsView holds the hidden test inputs returned when a check starts.
+type checkInputsView struct {
+	Inputs []string `json:"inputs"`
+}
+
 var contestsPath = regexp.MustCompile(`^/leetcode/api/contests(?:/([^/]+)(?:/problems/([1-4])(?:/(code|check|submissions))?)?)?$`)
 
 func (s *Server) handleContests(w http.ResponseWriter, r *http.Request, user *SessionUser) (bool, error) {
@@ -128,20 +133,8 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 	if _, err := uuid(id); err != nil {
 		return err
 	}
-	method := http.MethodPost
-	switch action {
-	case "":
-		method = http.MethodGet
-	case "code":
-		method = http.MethodPut
-	}
-	if err := methods(r, method); err != nil {
+	if err := guardProblemAction(r, user, action); err != nil {
 		return err
-	}
-	if action != "" {
-		if err := requireRole(user, "student"); err != nil {
-			return err
-		}
 	}
 	now := s.now().UTC().Truncate(time.Millisecond)
 	view := contestProblemView{Position: position, Examples: []bank.Test{}, Submissions: []contestSubmission{}, Now: formatTS(now)}
@@ -189,16 +182,7 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		if view.Solved {
 			return solved
 		}
-		// 100,000 UTF-16 units of code fit in 1 MiB of JSON, also with escapes.
-		body, err := readJSON(r, 1_048_576)
-		if err != nil {
-			return err
-		}
-		data, err := object(body, "code")
-		if err != nil {
-			return err
-		}
-		code, err := text(data["code"], 100_000, false)
+		code, err := readCodeBody(r)
 		if err != nil {
 			return err
 		}
@@ -231,11 +215,7 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		if view.Solved {
 			return solved
 		}
-		inputs := make([]string, len(problem.Tests))
-		for i, test := range problem.Tests {
-			inputs[i] = test.Input
-		}
-		return writeJSON(w, r, http.StatusOK, map[string][]string{"inputs": inputs})
+		return writeCheckInputs(w, r, problem.Tests)
 	case "submissions":
 		if !endsAt.After(now.Add(-contestGrace)) {
 			return over
@@ -246,44 +226,18 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 		if view.Solved {
 			return solved
 		}
-		// 16 outputs of 1,000,000 ASCII characters fit in 16 MiB, the code and the rest of the JSON in 1 MiB.
-		body, err := readJSON(r, 17_825_792)
+		code, outputs, err := readJudgeOutputs(r, len(problem.Tests))
 		if err != nil {
 			return err
 		}
-		data, err := object(body, "code", "outputs")
-		if err != nil {
-			return err
-		}
-		code, err := text(data["code"], 100_000, false)
-		if err != nil {
-			return err
-		}
-		raw, ok := data["outputs"].([]any)
-		if !ok || len(raw) != len(problem.Tests) {
-			return invalid("Проверьте поля запроса.")
-		}
-		outputs := make([]judgeOutput, len(raw))
-		for i, item := range raw {
-			if outputs[i], err = outputOf(item); err != nil {
-				return err
-			}
-		}
-		verdict, test, message := contestVerdict(*problem, outputs)
-		result := submissionVerdict{Verdict: verdict}
-		if test > 0 {
-			result.Test = &test
-		}
-		if verdict == "error" {
-			result.Error = &message
-		}
+		result := makeVerdict(contestVerdict(*problem, outputs))
 		err = s.tx(ctx, func(tx pgx.Tx) error {
 			// Updating the problem row serializes concurrent submissions on the same task; the waiter sees the accepted submission in its next snapshot.
 			if _, err := tx.Exec(ctx, "UPDATE contest_problems SET code=$1 WHERE contest_id=$2 AND position=$3", code, id, position); err != nil {
 				return err
 			}
 			tag, err := tx.Exec(ctx, "INSERT INTO contest_submissions (id,contest_id,position,verdict,failed_test,error,code,created_at) SELECT $1,$2,$3,$4,$5,$6,$7,$8 WHERE NOT EXISTS (SELECT 1 FROM contest_submissions WHERE contest_id=$2 AND position=$3 AND verdict='accepted')",
-				newID(), id, position, verdict, result.Test, result.Error, code, view.Now)
+				newID(), id, position, result.Verdict, result.Test, result.Error, code, view.Now)
 			if err != nil {
 				return err
 			}
@@ -314,13 +268,84 @@ func (s *Server) contestProblemRoute(w http.ResponseWriter, r *http.Request, use
 	return writeJSON(w, r, http.StatusOK, view)
 }
 
-// contestVerdict compares the outputs with the answers of the hidden tests, test by test. The first failed test gives the verdict and its 1-based number.
+// guardProblemAction validates the HTTP method and user role for a problem sub-route action.
+func guardProblemAction(r *http.Request, user *SessionUser, action string) error {
+	method := http.MethodPost
+	switch action {
+	case "":
+		method = http.MethodGet
+	case "code":
+		method = http.MethodPut
+	case "check", "submissions":
+	default:
+		return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такого запроса к тетради нет."}
+	}
+	if err := methods(r, method); err != nil {
+		return err
+	}
+	if action != "" {
+		return requireRole(user, "student")
+	}
+	return nil
+}
+
+// readCodeBody reads a JSON object containing only a code string up to 100,000 UTF-16 units.
+func readCodeBody(r *http.Request) (string, error) {
+	// 100,000 UTF-16 units of code fit in 1 MiB of JSON, also with escapes.
+	body, err := readJSON(r, 1_048_576)
+	if err != nil {
+		return "", err
+	}
+	data, err := object(body, "code")
+	if err != nil {
+		return "", err
+	}
+	return text(data["code"], 100_000, false)
+}
+
+// readJudgeOutputs reads a submission JSON body with code and exactly count judge outputs.
+func readJudgeOutputs(r *http.Request, count int) (string, []judgeOutput, error) {
+	// 16 outputs of 1,000,000 ASCII characters fit in 16 MiB, the code and the rest of the JSON in 1 MiB.
+	body, err := readJSON(r, 17_825_792)
+	if err != nil {
+		return "", nil, err
+	}
+	data, err := object(body, "code", "outputs")
+	if err != nil {
+		return "", nil, err
+	}
+	code, err := text(data["code"], 100_000, false)
+	if err != nil {
+		return "", nil, err
+	}
+	raw, ok := data["outputs"].([]any)
+	if !ok || len(raw) != count {
+		return "", nil, invalid("Проверьте поля запроса.")
+	}
+	outputs := make([]judgeOutput, len(raw))
+	for i, item := range raw {
+		if outputs[i], err = outputOf(item); err != nil {
+			return "", nil, err
+		}
+	}
+	return code, outputs, nil
+}
+
+// writeCheckInputs responds with the hidden test inputs for a client check run.
+func writeCheckInputs(w http.ResponseWriter, r *http.Request, tests []bank.Test) error {
+	inputs := make([]string, len(tests))
+	for i, test := range tests {
+		inputs[i] = test.Input
+	}
+	return writeJSON(w, r, http.StatusOK, checkInputsView{Inputs: inputs})
+}
+
+// judgeVerdict compares the outputs with the answers of the hidden tests, test by test. The first failed test gives the verdict and its 1-based number.
 // message is the cut error message of an error verdict.
-func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test int, message string) {
-	spec := answers.Spec{Mode: "stdio", IgnoreCase: p.IgnoreCase}
-	for i, t := range p.Tests {
+func judgeVerdict(tests []bank.Test, outputs []judgeOutput, match func(t bank.Test, got string) bool) (verdict string, test int, message string) {
+	for i, t := range tests {
 		output := outputs[i]
-		if output.Value != nil && answers.Same(spec, t.Output, *output.Value) {
+		if output.Value != nil && match(t, *output.Value) {
 			continue
 		}
 		switch {
@@ -332,6 +357,26 @@ func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test
 		return "timeout", i + 1, ""
 	}
 	return "accepted", 0, ""
+}
+
+// contestVerdict checks contest outputs using standard token matching.
+func contestVerdict(p bank.Problem, outputs []judgeOutput) (verdict string, test int, message string) {
+	spec := answers.Spec{Mode: "stdio", IgnoreCase: p.IgnoreCase}
+	return judgeVerdict(p.Tests, outputs, func(t bank.Test, got string) bool {
+		return answers.Same(spec, t.Output, got)
+	})
+}
+
+// makeVerdict builds a submissionVerdict from judgeVerdict output values.
+func makeVerdict(verdict string, test int, message string) submissionVerdict {
+	result := submissionVerdict{Verdict: verdict}
+	if test > 0 {
+		result.Test = &test
+	}
+	if message != "" {
+		result.Error = &message
+	}
+	return result
 }
 
 func (s *Server) contests(w http.ResponseWriter, r *http.Request, user *SessionUser, id string) error {

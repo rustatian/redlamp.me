@@ -16,6 +16,7 @@ import (
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
+	"github.com/rustatian/redlamp.me/backend/internal/poleno"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 )
 
@@ -36,6 +37,9 @@ type Server struct {
 	// bank is the bank of the contest problems. bankBySlug indexes elements of bank by slug.
 	bank       []bank.Problem
 	bankBySlug map[string]*bank.Problem
+	// poleno holds the untimed Olympiad tours. polenoBySlug indexes their problems by slug.
+	poleno       []poleno.Tour
+	polenoBySlug map[string]*poleno.Problem
 	// editorials holds injected Editorials for tests; editorialFn resolves Editorials on demand in production.
 	editorials  map[string]editorials.Editorial
 	editorialFn func(slug string) (editorials.Editorial, bool)
@@ -71,6 +75,8 @@ type Config struct {
 	Generators map[string]sets.Generator
 	// Bank is the bank of the Codeforces problems of the contests.
 	Bank []bank.Problem
+	// Poleno holds the untimed Olympiad tours of Полено.
+	Poleno []poleno.Tour
 	// Editorials are injected Editorials by problem slug (used by tests).
 	Editorials map[string]editorials.Editorial
 	// Editorial looks up an Editorial on demand by problem slug.
@@ -106,6 +112,8 @@ func New(cfg Config) (*Server, error) {
 		generators:    cfg.Generators,
 		bank:          cfg.Bank,
 		bankBySlug:    make(map[string]*bank.Problem, len(cfg.Bank)),
+		poleno:        cfg.Poleno,
+		polenoBySlug:  make(map[string]*poleno.Problem),
 		editorials:    cfg.Editorials,
 		editorialFn:   cfg.Editorial,
 		now:           time.Now,
@@ -119,9 +127,16 @@ func New(cfg Config) (*Server, error) {
 		s.handleProblems, s.handleAttempts, s.handleReviews, s.handleSets,
 		s.handleQuiz, s.handleJudge, s.handleTests, s.handleStatement,
 		s.handleRuns, s.handleTutor, s.handleDictation, s.handleContests,
+		s.handlePoleno,
 	}
 	for i := range s.bank {
 		s.bankBySlug[s.bank[i].Slug] = &s.bank[i]
+	}
+	for i := range s.poleno {
+		for j := range s.poleno[i].Problems {
+			problem := &s.poleno[i].Problems[j]
+			s.polenoBySlug[problem.Slug] = problem
+		}
 	}
 	if u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1") {
 		s.cookieName = localCookie
@@ -145,7 +160,7 @@ func isNotebookPath(path string) bool {
 }
 
 // notebookPage matches the paths of the web client pages. It equals NOTEBOOK_PAGE of shared/leetcode.ts.
-var notebookPage = regexp.MustCompile(`^/leetcode(?:/problems(?:/[a-f0-9-]{36}(?:/review)?)?|/sets(?:/[a-z0-9-]+(?:/(?:[1-9][0-9]?|problems/[a-z0-9-]+))?)?|/quiz(?:/[a-z0-9-]+)?|/contests(?:/[a-f0-9-]{36}(?:/[1-4])?)?)?$`)
+var notebookPage = regexp.MustCompile(`^/leetcode(?:/problems(?:/[a-f0-9-]{36}(?:/review)?)?|/sets(?:/[a-z0-9-]+(?:/(?:[1-9][0-9]?|problems/[a-z0-9-]+))?)?|/quiz(?:/[a-z0-9-]+)?|/contests(?:/[a-f0-9-]{36}(?:/[1-4])?)?|/poleno(?:/[a-z0-9-]+)?)?$`)
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path

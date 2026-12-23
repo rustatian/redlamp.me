@@ -1,0 +1,52 @@
+<p>Разберём пример 1: \(m = 5\), \(t = 2\), виды <code>[1, 2, 2, 1, 2]</code>, дорожки <code>1-2</code>, <code>2-3</code>, <code>4-5</code>, <code>3-4</code>. Считать напрямую пути, содержащие <em>все</em> виды, неудобно. Зато легко считать пути, содержащие <em>только</em> вершины из заданного Subset видов \(S\).</p><h3>Подсчёт путей в Connected Component</h3><p>Возьмём Connected Component из \(s\) вершин в Tree (примером служит пример 2, где \(t = 1\) и все вершины одного вида). Между любыми двумя вершинами Tree существует ровно один простой путь. Поскольку порядок посещения важен (\((u, v)\) и \((v, u)\) разные, а \((u, u)\) тоже считается), в Connected Component размера \(s\) ровно \(s^2\) упорядоченных путей.</p><p>При добавлении ребра между двумя разными Connected Components размеров \(a\) и \(b\) число путей увеличивается на:</p>\[(a + b)^2 - a^2 - b^2 = 2 \cdot a \cdot b\]<p>Так на примере 2 вначале 5 одиночных вершин дают 5 путей. После ребра <code>1-2</code> добавляем \(2 \cdot 1 \cdot 1 = 2\), получаем \(7\). После <code>3-4</code> снова \(+2 = 9\). После <code>1-5</code> объединяются размеры 2 и 1: \(+4 = 13\). После <code>4-5</code> размеры 3 и 2: \(+12 = 25\).</p><h3>Решение 1. Формула включений и исключений и Union Find</h3><div class="rule"><p><strong>Правило.</strong> Пусть \(f(S)\) равно числу упорядоченных простых путей, все вершины которых имеют вид из \(S\). Тогда число путей, содержащих все \(t\) видов, равно</p>\[\sum_{\emptyset \ne S \subseteq \{1,\dots,t\}} (-1)^{t - |S|} f(S)\]</div><p>Проверим на примере 1 при \(t = 2\): после всех четырёх дорожек Tree связно. Все 5 вершин дают \(f(\{1, 2\}) = 5^2 = 25\). Только вершины вида 1 (это 1 и 4, они не соединены) дают \(f(\{1\}) = 1^2 + 1^2 = 2\). Только вершины вида 2 (вершины 2, 3 и 5; после четвёртой дорожки ребро <code>2-3</code> связывает 2 и 3, а 5 отдельна) дают \(f(\{2\}) = 2^2 + 1^2 = 5\). По формуле получаем \(25 - 2 - 5 = 18\).</p><p>Для каждого непустого Subset <code>mask</code> (всего \(2^t - 1 \le 255\)) запускаем независимый Union Find по всем дорожкам в порядке добавления, объединяя только рёбра, оба конца которых входят в <code>mask</code>, и прибавляем <code>sign * cur</code> к ответу каждого шага.</p>
+<figure data-figure="ie-trace"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    m = data[0]
+    t = data[1]
+    bits = [1 &lt;&lt; (data[2 + i] - 1) for i in range(m)]
+    u_arr = [0] * (m - 1)
+    v_arr = [0] * (m - 1)
+    pos = 2 + m
+    for i in range(m - 1):
+        u_arr[i] = data[pos] - 1
+        v_arr[i] = data[pos + 1] - 1
+        pos += 2
+
+    ans = [0] * (m - 1)
+    full = (1 &lt;&lt; t) - 1
+    for mask in range(1, full + 1):
+        sign = 1 if (t - mask.bit_count()) % 2 == 0 else -1
+        parent = list(range(m))
+        size = [1] * m
+        cur = 0
+        for b in bits:
+            if b &amp; mask:
+                cur += 1
+        for i in range(m - 1):
+            u = u_arr[i]
+            v = v_arr[i]
+            if (bits[u] &amp; mask) and (bits[v] &amp; mask):
+                ru = u
+                while parent[ru] != ru:
+                    parent[ru] = parent[parent[ru]]
+                    ru = parent[ru]
+                rv = v
+                while parent[rv] != rv:
+                    parent[rv] = parent[parent[rv]]
+                    rv = parent[rv]
+                if ru != rv:
+                    if size[ru] &lt; size[rv]:
+                        ru, rv = rv, ru
+                    cur += 2 * size[ru] * size[rv]
+                    parent[rv] = ru
+                    size[ru] += size[rv]
+            ans[i] += sign * cur
+    sys.stdout.write("\n".join(map(str, ans)) + "\n")
+
+
+solve()
+</code></pre><p><strong>Время:</strong> O(2<sup>t</sup> · m · alpha(m)) в худшем случае, где alpha(m) Inverse Ackermann Function (не больше 5 для практических m): для каждого из 2<sup>t</sup> - 1 непустых Subset проходим по m - 1 рёбрам с Union Find (сжатие пути и объединение по размеру). <strong>Дополнительная память:</strong> O(m) на Array Union Find, битовые метки вершин и ответы шагов.</p><h3>Типичные ошибки</h3><ul><li><strong>Забыть пути длины 0.</strong> При \(t = 1\) каждая вершина сама по себе образует замечательную прогулку, поэтому начальное <code>cur</code> равно числу вершин в <code>mask</code>.</li><li><strong>Добавить только \(a \cdot b\) вместо \(2 \cdot a \cdot b\).</strong> Маршруты направлены: <code>(u, v)</code> и <code>(v, u)</code> считаются разными.</li></ul>

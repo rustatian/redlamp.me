@@ -1,0 +1,56 @@
+<p>Разберём первый тест примера (\(k = 5\)). Приметы ориентиров: 1: <code>{3, 5}</code>, 2: <code>{2, 3, 4}</code>, 3: <code>{1, 3, 4, 5}</code>, 4: <code>{2, 4}</code>, 5: <code>{5}</code>. Это Graph Theory задача о Minimum Spanning Tree (MST): вершины это ориентиры, а между каждыми двумя ориентирами с общими приметами есть ребро веса, равного их минимальной общей примете.</p><h3>Почему нельзя построить все рёбра</h3><p>Если все \(k\) ориентиров разделяют одну примету, то рёбер будет \(\frac{k(k-1)}{2}\). При \(k = 10^6\) это невозможно хранить и сортировать. Но алгоритм Крускала просматривает рёбра в порядке неубывания веса \(p = 1, 2, \dots, k\), и все веса лежат в маленьком диапазоне \(1..k\).</p><h3>Решение 1. Крускал по корзинам примет и Union Find</h3><div class="rule"><p><strong>Правило.</strong> На шаге веса \(p\) достаточно объединить в Union Find все ориентиры, имеющие примету \(p\), соединяя первый из них с остальными.</p></div><p>Почему это даёт ровно Minimum Spanning Tree? Если два ориентира из группы <code>buckets[p]</code> уже связаны между собой, значит между ними был путь из рёбер веса не больше \(p\), и новое ребро создало бы цикл. Если они в разных Connected Components, то у них точно нет общей приметы меньше \(p\) (иначе мы бы объединили их раньше), поэтому их истинная сложность связи равна ровно \(p\).</p><p>На первом тесте примера при \(p = 1\) только вершина 3; при \(p = 2\) объединяем <code>2-4</code> (цена \(+2\)); при \(p = 3\) группа <code>[1, 2, 3]</code> даёт <code>1-2</code> и <code>1-3</code> (цена \(+3 + 3\)); при \(p = 4\) все уже вместе; при \(p = 5\) присоединяем 5 к 1 (цена \(+5\)). Всего \(2 + 3 + 3 + 5 = 13\).</p>
+<figure data-figure="bucket-kruskal"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    q = data[0]
+    idx = 1
+    out = []
+    for _ in range(q):
+        k = data[idx]
+        idx += 1
+        buckets = [[] for _ in range(k + 1)]
+        for node in range(k):
+            xi = data[idx]
+            idx += 1
+            for _ in range(xi):
+                p = data[idx]
+                idx += 1
+                buckets[p].append(node)
+        parent = list(range(k))
+        size = [1] * k
+        merges = 0
+        cost = 0
+        for p in range(1, k + 1):
+            group = buckets[p]
+            if len(group) &lt; 2:
+                continue
+            r0 = group[0]
+            while parent[r0] != r0:
+                parent[r0] = parent[parent[r0]]
+                r0 = parent[r0]
+            for v in group[1:]:
+                rv = v
+                while parent[rv] != rv:
+                    parent[rv] = parent[parent[rv]]
+                    rv = parent[rv]
+                if r0 != rv:
+                    if size[r0] &lt; size[rv]:
+                        r0, rv = rv, r0
+                    parent[rv] = r0
+                    size[r0] += size[rv]
+                    merges += 1
+                    cost += p
+            if merges == k - 1:
+                break
+        if merges == k - 1:
+            out.append(str(cost))
+        else:
+            out.append("-1")
+    sys.stdout.write("\n".join(out) + "\n")
+
+
+solve()
+</code></pre><p><strong>Время:</strong> O((k + S<sub>x</sub>) · alpha(k)) в худшем случае, где S<sub>x</sub> сумма количеств примет: распределение по корзинам занимает O(k + S<sub>x</sub>), и каждое вхождение в корзину делает не больше одного объединения в Union Find. <strong>Дополнительная память:</strong> O(k + S<sub>x</sub>) на корзины примет и служебные списки Union Find.</p><h3>Типичные ошибки</h3><ul><li><strong>Забыть случай <code>k == 1</code>.</strong> Один ориентир уже образует связную сеть, нужно 0 объединений и ответ 0.</li><li><strong>Не проверять <code>merges == k - 1</code>.</strong> Если после всех примет объединений меньше <code>k - 1</code>, graph несвязен и ответ <code>-1</code>.</li></ul>

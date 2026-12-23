@@ -1,0 +1,50 @@
+<h3>Разбор примера 1 на доске 3 × 3</h3>
+<p>Поставим ладьи из примера 1 по одной на доску <code>3 × 3</code> (всего <code>9</code> клеток):</p>
+<ol>
+<li>Ладья в <code>(1, 1)</code> бьёт строку <code>1</code> (3 клетки) и столбец <code>1</code> (3 клетки). Клетка <code>(1, 1)</code> попала в оба счёта, поэтому под боем <code>3 + 3 − 1 = 5</code> клеток, а свободно <code>9 − 5 = 4</code>.</li>
+<li>Ладья в <code>(3, 1)</code> добавляет новую строку <code>3</code>, но столбец <code>1</code> уже был занят. Теперь заняты 2 строки (<code>1, 3</code>) и 1 столбец (<code>1</code>). Свободной остаётся только строка <code>2</code> в столбцах <code>2, 3</code>: <code>1 · 2 = 2</code> клетки.</li>
+<li>Ладья в <code>(2, 2)</code> занимает все 3 строки и 2 столбца. Свободных строк не осталось: <code>0 · 1 = 0</code> клеток.</li>
+</ol>
+<figure data-figure="ed-cf701b-board"></figure>
+<h3>Медленный способ и вывод формулы</h3>
+<p><strong>Более медленный способ:</strong> хранить всю доску размером <code>n × n</code> и после каждой ладьи проходить её строку и столбец, помечая битые клетки и пересчитывая оставшиеся. При \(n = 10^5\) в доске \(10^{10}\) клеток, что невозможно поместить в память, а время составит O(m · n).</p>
+<p>Вместо хранения клеток заметим, что состояние зависит только от того, какие строки и столбцы уже заняты. Обозначим через \(\text{sz}_x\) число различных занятых строк и через \(\text{sz}_y\) число различных занятых столбцов. По правилу включения и исключения:</p>
+<ul>
+<li>занятые строки покрывают \(\text{sz}_x \cdot n\) клеток;</li>
+<li>занятые столбцы покрывают \(\text{sz}_y \cdot n\) клеток;</li>
+<li>на их пересечениях ровно \(\text{sz}_x \cdot \text{sz}_y\) клеток, посчитанных дважды.</li>
+</ul>
+<p>Значит, под боем \(\text{cnt} = \text{sz}_x \cdot n + \text{sz}_y \cdot n - \text{sz}_x \cdot \text{sz}_y\) клеток, а свободно:</p>
+<p>\[n^2 - \text{cnt} = n^2 - \text{sz}_x \cdot n - \text{sz}_y \cdot n + \text{sz}_x \cdot \text{sz}_y = (n - \text{sz}_x) \cdot (n - \text{sz}_y).\]</p>
+<p>У этой записи прямой смысл: клетка безопасна тогда и только тогда, когда свободны и её строка (\(n - \text{sz}_x\) вариантов), и её столбец (\(n - \text{sz}_y\) вариантов).</p>
+<h3>Реализация без лишних затрат</h3>
+<p>Можно хранить занятые строки и столбцы в двух <code>set</code> (как в исходной идее разбора), что даёт ожидаемое O(1) на шаг. Ещё надёжнее использовать два флаговых <code>bytearray(n + 1)</code> и счётчики <code>free_rows</code> и <code>free_cols</code>: для \(n = 10^5\) это около 200 КБ памяти и строго O(1) в худшем случае без коллизий Hash Table. Не забывайте, что произведение может достигать \(10^{10}\), а в Python целые числа не переполняются.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n, m = data[0], data[1]
+    used_row = bytearray(n + 1)
+    used_col = bytearray(n + 1)
+    free_rows = n
+    free_cols = n
+    out = []
+    pos = 2
+    for _ in range(m):
+        x = data[pos]
+        y = data[pos + 1]
+        pos += 2
+        if not used_row[x]:
+            used_row[x] = 1
+            free_rows -= 1
+        if not used_col[y]:
+            used_col[y] = 1
+            free_cols -= 1
+        out.append(str(free_rows * free_cols))
+    print(&quot; &quot;.join(out))
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n + m): создание двух <code>bytearray</code> занимает O(n), а каждая из <code>m</code> ладей обрабатывается за O(1). <strong>Дополнительная память:</strong> O(n + m) для <code>used_row</code>, <code>used_col</code> и списка ответов <code>out</code>.</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

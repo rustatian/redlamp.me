@@ -1,0 +1,355 @@
+[
+  {
+    "id": "ed-cf1209d-forest",
+    "title": "Построение Spanning Forest (пример 1: n = 5, k = 4)",
+    "frames": [
+      {
+        "caption": "Пример 1 (n = 5, k = 4): каждый вкус в своём Connected Component. satisfied = 0, sad = 0.",
+        "rows": [
+          {
+            "label": "вкус",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "label": "ок/sad",
+            "cells": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Гость 1 (1, 2): объединяем Connected Components под корнем 1. Ребро входит в Spanning Forest: satisfied = 1.",
+        "rows": [
+          {
+            "label": "вкус",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "marked": [
+              0,
+              1
+            ],
+            "pointers": {
+              "x": 0,
+              "y": 1
+            }
+          },
+          {
+            "label": "parent",
+            "cells": [
+              1,
+              1,
+              3,
+              4,
+              5
+            ],
+            "marked": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              2,
+              1,
+              1,
+              1,
+              1
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ок/sad",
+            "cells": [
+              1,
+              0
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Гость 2 (4, 3): объединяем Connected Components под корнем 4. Ребро входит в Spanning Forest: satisfied = 2.",
+        "rows": [
+          {
+            "label": "вкус",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "marked": [
+              3,
+              2
+            ],
+            "pointers": {
+              "x": 3,
+              "y": 2
+            }
+          },
+          {
+            "label": "parent",
+            "cells": [
+              1,
+              1,
+              4,
+              4,
+              5
+            ],
+            "marked": [
+              3,
+              2
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              2,
+              1,
+              1,
+              2,
+              1
+            ],
+            "marked": [
+              3
+            ]
+          },
+          {
+            "label": "ок/sad",
+            "cells": [
+              2,
+              0
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Гость 3 (1, 4): объединяем Connected Components под корнем 1. Ребро входит в Spanning Forest: satisfied = 3.",
+        "rows": [
+          {
+            "label": "вкус",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "marked": [
+              0,
+              3
+            ],
+            "pointers": {
+              "x": 0,
+              "y": 3
+            }
+          },
+          {
+            "label": "parent",
+            "cells": [
+              1,
+              1,
+              4,
+              1,
+              5
+            ],
+            "marked": [
+              0,
+              3
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              4,
+              1,
+              1,
+              2,
+              1
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "ок/sad",
+            "cells": [
+              3,
+              0
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Гость 4 (3, 4): вкусы уже в одном Connected Component (корень 1). Увеличиваем sad до 1.",
+        "rows": [
+          {
+            "label": "вкус",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "dimmed": [
+              2,
+              3
+            ],
+            "pointers": {
+              "x": 2,
+              "y": 3
+            }
+          },
+          {
+            "label": "parent",
+            "cells": [
+              1,
+              1,
+              1,
+              1,
+              5
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              4,
+              1,
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "label": "ок/sad",
+            "cells": [
+              3,
+              1
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Итог: осталось C = 2 Connected Components (корни 1, 5). Довольных n − C = 5 − 2 = 3, грустных sad = 1.",
+        "rows": [
+          {
+            "label": "вкус",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "marked": [
+              0,
+              4
+            ],
+            "dimmed": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              1,
+              1,
+              1,
+              1,
+              5
+            ],
+            "marked": [
+              0,
+              4
+            ],
+            "dimmed": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              4,
+              1,
+              1,
+              2,
+              1
+            ],
+            "marked": [
+              0,
+              4
+            ],
+            "dimmed": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "ок/sad",
+            "cells": [
+              3,
+              1
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

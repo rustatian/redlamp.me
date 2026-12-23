@@ -1,0 +1,37 @@
+<h3>Разбор на маленьком примере</h3><p>Разберём пример 2: <code>sample please ease in out</code>. Начинаем со слова <code>"sample"</code>. На каждом шаге нужно найти самую длинную строку, которая стоит в конце текущего результата и одновременно в начале нового слова, и не дублировать её:</p><ul><li><code>"sample"</code> + <code>"please"</code>: общее перекрытие <code>"ple"</code> (длина 3) -&gt; <code>"samplease"</code>;</li><li><code>"samplease"</code> + <code>"ease"</code>: общее перекрытие <code>"ease"</code> (длина 4) -&gt; слово полностью вошло в конец, остаётся <code>"samplease"</code>;</li><li><code>"samplease"</code> + <code>"in"</code>: перекрытие 0 -&gt; <code>"sampleasein"</code>;</li><li><code>"sampleasein"</code> + <code>"out"</code>: перекрытие 0 -&gt; <code>"sampleaseinout"</code>.</li></ul><h3>Почему прямой поиск и наивная склейка не работают</h3><p>Два источника замедления: во-первых, если проверять все возможные длины перекрытия <code>L</code> прямым сравнением срезов (Brute Force), один шаг на словах вида <code>"aaaa...ab"</code> займёт O(|word|²). Во-вторых, если каждый раз запускать KMP на всей длинной строке результата <code>res</code>, суммарное время тоже вырастет до O(n · L), где \(L\) это сумма длин всех слов.</p><h3>Ключевое наблюдение: берём только короткий хвост</h3><p>При склейке текущего результата <code>res</code> и нового слова <code>word</code> длина перекрытия не может превышать ни <code>len(res)</code>, ни <code>len(word)</code>. Положим <code>take = min(len(res), len(word))</code> и возьмём только последние <code>take</code> символов строки <code>res</code>: назовём этот суффикс <code>tail</code>.</p><p>Чтобы найти самый длинный префикс <code>word</code>, совпадающий с суффиксом <code>tail</code>, построим строку с разделителем:</p>\[\text{pattern} = \text{word} + \text{'\#'} + \text{tail}.\]<p>В условии слова содержат только латинские буквы и цифры, поэтому символ <code>"#"</code> ни разу не встречается ни в <code>word</code>, ни в <code>tail</code>. Значит, ни один Border (совпадающий префикс и суффикс) строки <code>pattern</code> не может захватить разделитель <code>"#"</code>. Поэтому последнее значение Prefix Function <code>pi[-1]</code> (длина самого длинного собственного префикса всей строки, совпадающего с её суффиксом) строго не превышает <code>take</code> и равно в точности длине нужного перекрытия <code>overlap</code>.</p>
+<figure data-figure="ed-cf1200e-pi"></figure>
+<p>Поскольку длина <code>pattern</code> равна \(|\text{word}| + 1 + \text{take} \le 2|\text{word}| + 1\), время склейки очередного слова зависит только от длины самого нового слова, а не от длины всего накопленного ответа.</p>
+<figure data-figure="ed-cf1200e-merges"></figure>
+<p>Важная деталь в Python: тип <code>str</code> неизменяемый, поэтому <code>res = res + word[overlap:]</code> каждый раз копировал бы всю строку за O(|res|). Храним символы в списке <code>res: list[str]</code>, дописываем хвост через <code>res.extend(word[overlap:])</code> и соединяем в строку один раз в конце через <code>"".join(res)</code>.</p><h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def prefix_last(pattern: str) -&gt; int:
+    m = len(pattern)
+    pi = [0] * m
+    j = 0
+    for i in range(1, m):
+        while j &gt; 0 and pattern[i] != pattern[j]:
+            j = pi[j - 1]
+        if pattern[i] == pattern[j]:
+            j += 1
+        pi[i] = j
+    return pi[-1]
+
+
+def solve() -&gt; None:
+    data = sys.stdin.read().split()
+    n = int(data[0])
+    words = data[1 : n + 1]
+
+    res = list(words[0])
+    for i in range(1, n):
+        word = words[i]
+        take = min(len(res), len(word))
+        tail = "".join(res[len(res) - take :])
+        overlap = prefix_last(word + "#" + tail)
+        res.extend(word[overlap:])
+
+    sys.stdout.write("".join(res) + "\n")
+
+
+solve()</code></pre><p><strong>Время:</strong> O(L), где \(L = \sum |w_i|\) это суммарная длина всех слов. На шаге <code>i</code> срез <code>tail</code>, построение строки <code>pattern</code>, вычисление Prefix Function и <code>res.extend</code> выполняют O(|wᵢ|) действий; сумма по всем словам равна O(L). <strong>Дополнительная память:</strong> O(L) для списка символов <code>res</code> и временных буферов <code>pattern</code> и <code>pi</code> длины не больше \(2|w_i| + 1\).</p><p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

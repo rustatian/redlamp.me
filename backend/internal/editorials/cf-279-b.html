@@ -1,0 +1,25 @@
+<h3>Сначала проверим пример 1 вручную</h3><p>Нужно найти самый длинный непрерывный Subarray <code>a[l..r]</code>, сумма которого не превышает <code>t</code>. Разберём пример 1: <code>n = 4</code>, <code>t = 5</code>, <code>a = [3, 1, 2, 1]</code>.</p><ul><li>Если начать с книги <code>0</code> (3 минуты): прочитаем <code>3</code> и <code>1</code> (сумма 4), а книга <code>2</code> даст сумму \(4 + 2 = 6 \gt 5\). Итог: 2 книги.</li><li>Если начать с книги <code>1</code> (1 минута): прочитаем <code>1</code>, <code>2</code> и <code>1</code> (сумма \(1 + 2 + 1 = 4 \le 5\)). Итог: 3 книги.</li><li>Если начать с книги <code>2</code>: сумма <code>2 + 1 = 3</code> (2 книги).</li><li>Если начать с книги <code>3</code>: сумма <code>1</code> (1 книга).</li></ul><p>Лучший ответ равен <code>3</code>.</p><h3>Почему простой перебор не успевает</h3><p>Способ Brute Force пробует каждый старт <code>l</code> и складывает книги вправо, пока сумма не превысит <code>t</code>. На входе размера <code>n = 10<sup>5</sup></code> это даёт около \(n^2 / 2 \approx 5 \cdot 10^9\) шагов, время O(n<sup>2</sup>).</p><p>Так как все <code>a[i] ≥ 1</code>, Prefix Sum строго растёт. Значит, для каждого старта <code>l</code> правую границу можно искать с помощью Binary Search за время O(n log n). Но можно сделать ещё проще и быстрее, за один проход O(n).</p><h3>Идея: Sliding Window и Two Pointers</h3><p>Посмотрим, почему левую границу <code>l</code> никогда не нужно возвращать влево. Пусть сумма книг от <code>l</code> до <code>r</code> уже превысила <code>t</code>. Все числа <code>a[i]</code> положительные, поэтому при добавлении книги <code>r + 1</code> сумма станет только больше и снова превысит <code>t</code>. Значит, ни для какого правого конца \(r' \ge r\) нельзя начинать раньше текущей границы <code>l</code>.</p><div class="rule"><p><strong>Инвариант окна:</strong> после сдвига правой границы <code>r</code> мы увеличиваем <code>l</code>, пока сумма <code>s &gt; t</code>. Тогда отрезок <code>[l, r]</code> задаёт самую длинную допустимую группу книг, которая заканчивается на позиции <code>r</code>.</p></div><p>Крайний случай важен: если одна книга тяжелее <code>t</code> (например, <code>t = 3</code>, <code>a = [5]</code>), цикл <code>while s &gt; t</code> сдвинет <code>l</code> в позицию <code>r + 1</code>. Тогда окно станет пустым (<code>s = 0</code>), и его длина <code>r - l + 1</code> даст <code>0</code>.</p>
+<figure data-figure="cf-279-b-window"></figure>
+<h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n, t = data[0], data[1]
+    a = data[2 : 2 + n]
+
+    l = 0
+    s = 0
+    best = 0
+    for r in range(n):
+        s += a[r]
+        while s &gt; t:
+            s -= a[l]
+            l += 1
+        length = r - l + 1
+        if length &gt; best:
+            best = length
+    print(best)
+
+
+solve()</code></pre><p><strong>Время:</strong> O(n), где <code>n</code> равно числу книг. Обе границы <code>l</code> и <code>r</code> двигаются только вправо и проходят не более <code>n</code> шагов каждая. <strong>Дополнительная память:</strong> O(n) для хранения входного Array <code>a</code> и O(1) для рабочих переменных.</p>

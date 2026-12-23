@@ -1,0 +1,91 @@
+<p>Нужно выбрать минимальное число <code>r</code>, чтобы каждый город из Array <code>a</code> находился на расстоянии не больше <code>r</code> хотя бы от одной вышки из Array <code>b</code>. Оба списка уже упорядочены по неубыванию.</p>
+
+<h3>Разбор примера и медленный способ</h3>
+<p>Возьмём первый пример: города <code>a = [-2, 2, 4]</code>, вышки <code>b = [-3, 0]</code>.</p>
+<p>Посчитаем для каждого города расстояние до <strong>самой близкой</strong> вышки:</p>
+<ul>
+<li>Город <code>-2</code>: до вышки <code>-3</code> расстояние <code>1</code>, до вышки <code>0</code> расстояние <code>2</code>. Ближайшая на расстоянии <code>1</code>.</li>
+<li>Город <code>2</code>: до <code>-3</code> расстояние <code>5</code>, до <code>0</code> расстояние <code>2</code>. Ближайшая на расстоянии <code>2</code>.</li>
+<li>Город <code>4</code>: до <code>-3</code> расстояние <code>7</code>, до <code>0</code> расстояние <code>4</code>. Ближайшая на расстоянии <code>4</code>.</li>
+</ul>
+<p>Чтобы покрыть все города сразу, радиус <code>r</code> обязан быть не меньше каждого из этих расстояний, то есть не меньше <code>max(1, 2, 4) = 4</code>. При <code>r = 4</code> вышка <code>0</code> покрывает города <code>2</code> и <code>4</code>, а вышка <code>-3</code> покрывает город <code>-2</code>. Поэтому ответ равен максимуму по всем городам из расстояний до ближайшей вышки.</p>
+<p>Brute Force проверяет для каждого города все <code>m</code> вышек. Время работы O(n · m). При <code>n = m = 10<sup>5</sup></code> это <code>10<sup>10</sup></code> сравнений, что намного медленнее ограничения времени.</p>
+
+<h3>Решение 1. Binary Search по координатам вышек</h3>
+<p>Поскольку координаты вышек <code>b</code> уже идут по неубыванию, ближайшая к городу <code>x</code> вышка находится прямо рядом с местом, куда бы попал <code>x</code> при вставке в <code>b</code>. (В исходном разборе Codeforces координаты вышек кладут в упорядоченное множество и вызывают <code>lower_bound</code>; в Python на уже упорядоченном списке ту же роль выполняет <code>bisect_left</code>.)</p>
+
+<div class="rule">
+<p>Для города <code>x</code> найдём <code>idx = bisect_left(b, x)</code>: первый индекс с <code>b[idx] ≥ x</code> (или <code>m</code>, если все вышки левее <code>x</code>). Ближайшей может быть только вышка справа (<code>b[idx]</code>, если <code>idx &lt; m</code>) или вышка слева (<code>b[idx − 1]</code>, если <code>idx &gt; 0</code>). Ответ для этого города равен минимуму из этих одного или двух расстояний.</p>
+</div>
+
+<p>Почему нельзя пропустить одну из двух сторон? Например, для города <code>-2</code> вышка справа стоит в <code>0</code> (расстояние <code>2</code>), а слева в <code>-3</code> (расстояние <code>1</code>, ближе). А для города <code>4</code> вышки справа вообще нет (<code>idx = 2 = m</code>), подходит только вышка слева в <code>0</code>.</p>
+
+<figure data-figure="bs-towers"></figure>
+
+<pre class="no-run"><code class="language-python">import bisect
+import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+n = data[0]
+m = data[1]
+a = data[2:2 + n]
+b = data[2 + n:2 + n + m]
+
+ans = 0
+for city in a:
+    idx = bisect.bisect_left(b, city)
+    dist = 10**18
+    if idx &lt; m:
+        dist = min(dist, b[idx] - city)
+    if idx &gt; 0:
+        dist = min(dist, city - b[idx - 1])
+    if dist &gt; ans:
+        ans = dist
+
+print(ans)</code></pre>
+
+<p><strong>Время:</strong> O(n log m), где n это число городов, m это число вышек. Для каждого из n городов <code>bisect_left</code> делает O(log m) шагов.</p>
+<p><strong>Дополнительная память:</strong> O(1) дополнительной памяти кроме входных списков <code>a</code> и <code>b</code> (используются только числа <code>city</code>, <code>idx</code>, <code>dist</code> и <code>ans</code>).</p>
+
+<h3>Решение 2. Two Pointers</h3>
+<p>Заметим, что мы не использовали то, что <strong>города</strong> <code>a</code> тоже упорядочены по неубыванию! Пусть для города <code>x</code> мы нашли ближайшую вышку с индексом <code>j</code>. Если следующая вышка <code>b[j + 1]</code> не дальше от <code>x</code>, чем <code>b[j]</code>, то есть <code>|b[j + 1] − x| ≤ |b[j] − x|</code>, сдвинем <code>j</code> на <code>1</code> вправо.</p>
+<p>Почему после этого вышка <code>j</code> уже никогда не понадобится будущему городу <code>x' ≥ x</code>? Возможны два случая:</p>
+<ul>
+<li><code>b[j + 1] = b[j]</code>: координаты одинаковы, поэтому пропуск <code>j</code> ничего не меняет.</li>
+<li><code>b[j] &lt; b[j + 1]</code>: неравенство <code>|b[j + 1] − x| ≤ |b[j] − x|</code> означает, что <code>x</code> находится ближе к <code>b[j + 1]</code> (или ровно посередине между ними), то есть <code>b[j] + b[j + 1] ≤ 2x</code>. Для любого следующего города <code>x' ≥ x</code> тем более верно <code>b[j] + b[j + 1] ≤ 2x'</code>, а значит вышка <code>b[j + 1]</code> остаётся не дальше <code>b[j]</code>.</li>
+</ul>
+<p>Поэтому указатель <code>j</code> в методе Two Pointers движется только вправо и никогда не возвращается назад.</p>
+
+<figure data-figure="two-pointers-towers"></figure>
+
+<pre class="no-run"><code class="language-python">import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+n = data[0]
+m = data[1]
+a = data[2:2 + n]
+b = data[2 + n:2 + n + m]
+
+j = 0
+ans = 0
+for city in a:
+    # Используем &lt;=, чтобы не застрять на одинаковых координатах вышек
+    while j + 1 &lt; m and abs(b[j + 1] - city) &lt;= abs(b[j] - city):
+        j += 1
+    dist = abs(b[j] - city)
+    if dist &gt; ans:
+        ans = dist
+
+print(ans)</code></pre>
+
+<p><strong>Время:</strong> O(n + m), где n это число городов, m это число вышек. Внешний цикл делает n шагов, а указатель <code>j</code> увеличивается не больше <code>m − 1</code> раз за всю работу программы.</p>
+<p><strong>Дополнительная память:</strong> O(1) дополнительной памяти кроме входных списков <code>a</code> и <code>b</code>.</p>
+
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Строгое <code>&lt;</code> вместо <code>≤</code> в Two Pointers.</strong> Предположим, вышки стоят в <code>b = [0, 0, 10]</code>, а город в <code>10</code>. При <code>j = 0</code> расстояния до <code>b[0] = 0</code> и <code>b[1] = 0</code> равны <code>10</code>. Со строгим знаком <code>&lt;</code> цикл остановится на <code>j = 0</code> и никогда не дойдёт до вышки <code>b[2] = 10</code>, вернув <code>10</code> вместо правильного ответа <code>0</code>.</li>
+<li><strong>Слишком маленькое начальное значение <code>dist</code>.</strong> При <code>a = [-10<sup>9</sup>]</code> и <code>b = [10<sup>9</sup>]</code> расстояние равно <code>2 · 10<sup>9</sup></code>. Если написать <code>dist = 10**9</code> вместо <code>10**18</code>, программа ошибочно вернёт <code>10<sup>9</sup></code>.</li>
+<li><strong>Нет проверки <code>idx &lt; m</code> или <code>idx &gt; 0</code>.</strong> В примере 1 для города <code>4</code> индекс <code>bisect_left</code> равен <code>m</code>, и обращение к <code>b[idx]</code> вызовет <code>IndexError</code>. А если все вышки правее города, <code>idx = 0</code>, и обращение к <code>b[idx - 1]</code> в Python молча прочитает <code>b[-1]</code> (последнюю вышку).</li>
+<li><strong>Вычислять разность без модуля: <code>b[j] − city</code>.</strong> Когда ближайшая вышка левее города (как в примере 1 для <code>city = 4</code> и <code>b[1] = 0</code>), разность равна <code>-4</code> вместо правильного расстояния <code>4</code>. В решении 2 нужно обязательно использовать <code>abs(b[j] - city)</code>.</li>
+</ul>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

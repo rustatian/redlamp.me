@@ -1,0 +1,66 @@
+<h3>Наблюдение на маленьком примере</h3>
+<p>Посмотрим на пример 1: Matrix <code>[[1, 2, 3], [5, 6, 1], [4, 4, 1]]</code>. Нам нужно сделать хотя бы одну строку <em>или</em> хотя бы один столбец полностью из простых чисел. Уменьшать числа нельзя, только прибавлять 1.</p>
+<p>Если мы решили сделать простой конкретную строку, выгоднее всего довести каждую её клетку до ближайшего простого числа не меньше текущего: <code>dist[x] = next_prime(x) − x</code>. Построим таблицу таких стоимостей для примера 1:</p>
+<ul>
+<li>строка 0: <code>1 → 2</code> (1 ход), <code>2 → 2</code> (0), <code>3 → 3</code> (0), сумма <code>1</code>;</li>
+<li>строка 1: <code>5 → 5</code> (0), <code>6 → 7</code> (1), <code>1 → 2</code> (1), сумма <code>2</code>;</li>
+<li>строка 2: <code>4 → 5</code> (1), <code>4 → 5</code> (1), <code>1 → 2</code> (1), сумма <code>3</code>;</li>
+<li>столбцы имеют суммы <code>1 + 0 + 1 = 2</code>, <code>0 + 1 + 1 = 2</code> и <code>0 + 1 + 1 = 2</code>.</li>
+</ul>
+<p>Каждый ход меняет только одну клетку, и делать вторую строку или второй столбец простыми одновременно невыгодно (это только добавит лишние ходы). Поэтому ответ равен наименьшей сумме среди всех строк и всех столбцов. В примере 1 это <code>1</code> (строка 0).</p>
+<h3>Медленный способ и граница поиска простого</h3>
+<p><strong>Более медленный способ:</strong> для каждой клетки <code>x = a[i][j]</code> увеличивать <code>x</code> на 1, пока trial division до \(\sqrt{x}\) не подтвердит простоту. При \(n = m = 500\) клеток \(250\,000\). Для чисел около \(10^5\) расстояние до следующего простого бывает до нескольких десятков, а проверка одного числа требует до \(316\) делений. Это даёт миллионы операций деления и может не уложиться во время на Python.</p>
+<p>Также важно выбрать верхнюю границу таблицы простых чисел. Входное число может быть равно \(100\,000\). Проверим ближайшие числа: \(100\,000\) чётное, \(100\,001 = 11 \cdot 9091\), \(100\,002\) чётное, а \(100\,003\) простое. Значит, достаточно найти все простые до \(M = 100\,003\) включительно.</p>
+<h3>Быстрый способ: Sieve of Eratosthenes и обратный проход</h3>
+<p>Один раз построим флаги простоты <code>is_prime[0..M]</code> с помощью Sieve of Eratosthenes (числа <code>0</code> и <code>1</code> не простые). Затем вычислим <code>dist[x]</code> за один проход справа налево от <code>M − 1</code> до <code>1</code>:</p>
+<ul>
+<li>если <code>is_prime[x]</code> истинно, то <code>dist[x] = 0</code>;</li>
+<li>иначе <code>dist[x] = dist[x + 1] + 1</code>, потому что ближайшим простым справа для <code>x</code> будет то же самое число, что и для <code>x + 1</code>, только на 1 шаг дальше.</li>
+</ul>
+<p>Можно было бы собрать список простых и для каждой клетки запускать Binary Search через <code>bisect_left</code>, но обратный проход сразу даёт ответ за O(1) на клетку без лишнего поиска.</p>
+<figure data-figure="ed-cf271b-sieve"></figure>
+<figure data-figure="ed-cf271b-costs"></figure>
+<p>При чтении строк Matrix не нужно хранить всю таблицу в памяти: сразу копим сумму текущей строки <code>row_sum</code> и прибавляем <code>dist[x]</code> в <code>col_sum[j]</code>.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    limit = 100003
+    is_prime = bytearray(b&quot;\x01&quot;) * (limit + 1)
+    is_prime[0] = 0
+    is_prime[1] = 0
+    p = 2
+    while p * p &lt;= limit:
+        if is_prime[p]:
+            start = p * p
+            is_prime[start : limit + 1 : p] = bytearray((limit - start) // p + 1)
+        p += 1
+
+    dist = [0] * (limit + 1)
+    for x in range(limit - 1, 0, -1):
+        if not is_prime[x]:
+            dist[x] = dist[x + 1] + 1
+
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n, m = data[0], data[1]
+    col_sum = [0] * m
+    best = 10**18
+    pos = 2
+    for _ in range(n):
+        row_sum = 0
+        for j in range(m):
+            c = dist[data[pos]]
+            pos += 1
+            row_sum += c
+            col_sum[j] += c
+        if row_sum &lt; best:
+            best = row_sum
+
+    col_best = min(col_sum)
+    if col_best &lt; best:
+        best = col_best
+    print(best)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(M log log M + n · m), где \(M = 100\,003\): Sieve of Eratosthenes работает за O(M log log M), обратный проход за O(M), а обработка Matrix за O(n · m) с поиском <code>dist[x]</code> за O(1). <strong>Дополнительная память:</strong> O(M + m) для <code>is_prime</code>, <code>dist</code> и списка сумм столбцов <code>col_sum</code>.</p>

@@ -1,0 +1,200 @@
+package notebook
+
+import (
+	"errors"
+	"net/http"
+	"regexp"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/rustatian/redlamp.me/backend/internal/bank"
+	"github.com/rustatian/redlamp.me/backend/internal/editorials"
+	"github.com/rustatian/redlamp.me/backend/internal/poleno"
+)
+
+type polenoProblemRow struct {
+	Slug       string   `json:"slug"`
+	Letter     string   `json:"letter"`
+	Title      string   `json:"title"`
+	Difficulty string   `json:"difficulty"`
+	Topics     []string `json:"topics"`
+	Solved     bool     `json:"solved"`
+	Wrong      int      `json:"wrong"`
+}
+
+type polenoTourView struct {
+	Slug     string             `json:"slug"`
+	Title    string             `json:"title"`
+	Problems []polenoProblemRow `json:"problems"`
+}
+
+type polenoList struct {
+	Tours []polenoTourView `json:"tours"`
+}
+
+type polenoProblemView struct {
+	Slug        string                `json:"slug"`
+	Letter      string                `json:"letter"`
+	Title       string                `json:"title"`
+	Difficulty  string                `json:"difficulty"`
+	Topics      []string              `json:"topics"`
+	Source      string                `json:"source"`
+	Statement   string                `json:"statement"`
+	IgnoreCase  bool                  `json:"ignoreCase"`
+	Checker     string                `json:"checker,omitempty"`
+	Examples    []bank.Test           `json:"examples"`
+	Code        string                `json:"code"`
+	Solved      bool                  `json:"solved"`
+	Submissions []contestSubmission   `json:"submissions"`
+	Editorial   *editorials.Editorial `json:"editorial"`
+}
+
+var polenoPath = regexp.MustCompile(`^/leetcode/api/poleno(?:/([a-z0-9-]+)(?:/(code|check|submissions))?)?$`)
+
+func (s *Server) handlePoleno(w http.ResponseWriter, r *http.Request, user *SessionUser) (bool, error) {
+	match := polenoPath.FindStringSubmatch(r.URL.Path)
+	if match == nil {
+		return false, nil
+	}
+	if match[1] == "" {
+		if err := methods(r, http.MethodGet); err != nil {
+			return true, err
+		}
+		return true, s.listPoleno(w, r)
+	}
+	return true, s.polenoProblemRoute(w, r, user, match[1], match[2])
+}
+
+func (s *Server) listPoleno(w http.ResponseWriter, r *http.Request) error {
+	type stats struct {
+		solved bool
+		wrong  int
+	}
+	bySlug := map[string]stats{}
+	rows, err := s.db.Query(r.Context(), "SELECT slug, bool_or(verdict = 'accepted'), count(*) FILTER (WHERE verdict <> 'accepted') FROM poleno_submissions GROUP BY slug")
+	if err != nil {
+		return err
+	}
+	var slug string
+	var st stats
+	if _, err := pgx.ForEachRow(rows, []any{&slug, &st.solved, &st.wrong}, func() error {
+		bySlug[slug] = st
+		return nil
+	}); err != nil {
+		return err
+	}
+	out := polenoList{Tours: make([]polenoTourView, 0, len(s.poleno))}
+	for _, tour := range s.poleno {
+		view := polenoTourView{
+			Slug:     tour.Slug,
+			Title:    tour.Title,
+			Problems: make([]polenoProblemRow, 0, len(tour.Problems)),
+		}
+		for _, p := range tour.Problems {
+			st := bySlug[p.Slug]
+			view.Problems = append(view.Problems, polenoProblemRow{
+				Slug:       p.Slug,
+				Letter:     p.Letter,
+				Title:      p.Title,
+				Difficulty: bank.Difficulty(p.Rating),
+				Topics:     p.Topics,
+				Solved:     st.solved,
+				Wrong:      st.wrong,
+			})
+		}
+		out.Tours = append(out.Tours, view)
+	}
+	return writeJSON(w, r, http.StatusOK, out)
+}
+
+func (s *Server) polenoProblemRoute(w http.ResponseWriter, r *http.Request, user *SessionUser, slug, action string) error {
+	ctx := r.Context()
+	if err := guardProblemAction(r, user, action); err != nil {
+		return err
+	}
+	problem, ok := s.polenoBySlug[slug]
+	if !ok {
+		return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такой задачи нет."}
+	}
+	now := s.now().UTC().Truncate(time.Millisecond)
+	nowText := formatTS(now)
+	switch action {
+	case "code":
+		code, err := readCodeBody(r)
+		if err != nil {
+			return err
+		}
+		if _, err := s.db.Exec(ctx, "INSERT INTO poleno_code (slug,code,updated_at) VALUES ($1,$2,$3) ON CONFLICT (slug) DO UPDATE SET code=EXCLUDED.code, updated_at=EXCLUDED.updated_at", slug, code, now); err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	case "check":
+		return writeCheckInputs(w, r, problem.Tests)
+	case "submissions":
+		code, outputs, err := readJudgeOutputs(r, len(problem.Tests))
+		if err != nil {
+			return err
+		}
+		result := contestSubmission{
+			submissionVerdict: makeVerdict(polenoVerdict(*problem, outputs)),
+			CreatedAt:         nowText,
+		}
+		err = s.tx(ctx, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, "INSERT INTO poleno_code (slug,code,updated_at) VALUES ($1,$2,$3) ON CONFLICT (slug) DO UPDATE SET code=EXCLUDED.code, updated_at=EXCLUDED.updated_at", slug, code, now); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, "INSERT INTO poleno_submissions (id,slug,verdict,failed_test,error,code,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+				newID(), slug, result.Verdict, result.Test, result.Error, code, nowText)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, r, http.StatusCreated, result)
+	}
+
+	view := polenoProblemView{
+		Slug:        problem.Slug,
+		Letter:      problem.Letter,
+		Title:       problem.Title,
+		Difficulty:  bank.Difficulty(problem.Rating),
+		Topics:      problem.Topics,
+		Source:      problem.Source,
+		Statement:   problem.Statement,
+		IgnoreCase:  problem.IgnoreCase,
+		Checker:     problem.Checker,
+		Examples:    slices.Clone(problem.Examples),
+		Submissions: []contestSubmission{},
+	}
+	err := s.db.QueryRow(ctx, "SELECT code FROM poleno_code WHERE slug=$1", slug).Scan(&view.Code)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	rows, err := s.db.Query(ctx, "SELECT verdict,failed_test,error,created_at FROM poleno_submissions WHERE slug=$1 ORDER BY created_at,id", slug)
+	if err != nil {
+		return err
+	}
+	var item contestSubmission
+	var createdAt time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&item.Verdict, &item.Test, &item.Error, &createdAt}, func() error {
+		item.CreatedAt = formatTS(createdAt)
+		view.Solved = view.Solved || item.Verdict == "accepted"
+		view.Submissions = append(view.Submissions, item)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if editorial, ok := s.editorial(slug); ok {
+		view.Editorial = &editorial
+	}
+	return writeJSON(w, r, http.StatusOK, view)
+}
+
+func polenoVerdict(p poleno.Problem, outputs []judgeOutput) (verdict string, test int, message string) {
+	return judgeVerdict(p.Tests, outputs, func(t bank.Test, got string) bool {
+		return poleno.Check(p, t.Input, t.Output, got)
+	})
+}

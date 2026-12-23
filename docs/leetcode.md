@@ -260,12 +260,24 @@ The batch tooling is not in the repository. A new batch must meet these rules:
    - A test input that is longer than 4096 bytes or has no line break at the end.
    - A test answer that is empty or longer than 4096 bytes.
 
+## Полено
+
+**Полено** holds untimed Olympiad tours for calm practice, separate from the **Мясорубка** problem bank. Its problems do not appear in random contest draws, do not change the contest rating, and give no XP or badges.
+
+- The navigation entry **Полено** appears right after **Мясорубка** and opens `/leetcode/poleno`. The page lists each tour with its problems, difficulty tag, topics, solved state, and count of wrong submissions.
+- Each problem page (`/leetcode/poleno/<slug>`) reuses shared UI components (`Panes`, `CodeField`, `Runner`, `EditorialPanel`) with **Запустить тесты**, **Мои тесты**, **Отправить**, and **Отправки**, without a timer or rating.
+- The button **Показать разбор** is available immediately for both student and parent, including before solving. The code editor stays editable after an accepted submission so the student can refine a solution.
+- Code autosaves in PostgreSQL table `poleno_code`, and submissions persist in `poleno_submissions`. The parent role is read-only.
+- Tour content lives in `backend/internal/poleno/tours-NNN.json` (embedded by `backend/internal/poleno/poleno.go`). A problem with more than one valid output sets `checker` to a function registered in `backend/internal/poleno/checkers.go`, shared by server grading and `TestEditorialSolutions`. Each problem with a custom checker also registers a browser-side checker in `shared/answers.ts` (for example, `checkGardenerMars`). `web/Poleno.tsx` passes that checker to `Runner` for visible example runs, and `web/answers.test.ts` tests it.
+- Every **Полено** problem requires an Editorial in `backend/internal/editorials/<slug>.{html,json}`. Run `go test ./internal/notebook -run TestPoleno`, `go test ./internal/notebook -run TestEditorialContent`, `go test -count=1 -run TestEditorialSolutions ./internal/editorials`, `go test ./internal/poleno/...`, and `go test ./internal/db/...` in `backend/`. The database tests need `TEST_DATABASE_URL`.
+
 ## Editorials
 
-An Editorial is the solutions of one problem with their explanations and figures. A learning set task or a bank problem can have one Editorial. The Editorials are content in the repository. A deployment publishes them.
+An Editorial is the solutions of one problem with their explanations and figures. A learning set task, a bank problem, or a **Полено** problem can have one Editorial. The Editorials are content in the repository. A deployment publishes them.
 
 - The page of a learning set task shows **Показать разбор** under the statement when the task has an Editorial. The panel **Разбор** renders only after the press. Both roles see the button. A problem outside the learning sets shows no button, also when it is a bank problem in the library.
 - The page of a contest problem shows **Показать разбор** only after the end of the contest (next to **Задача на Codeforces ↗** for Codeforces problems). The server sends the Editorial of a contest problem only when the contest is not active. No route outside finished contests sends the Editorial of a bank problem, so the student cannot read it before finishing a contest with that problem.
+- The page of a **Полено** problem shows **Показать разбор** immediately for both roles, including before solving.
 - A submission in the 60 seconds after the end still counts, see [Мясорубка](#мясорубка). A student who has the hidden inputs from a check that started before the end can read the Editorial and send a hand-made submission in these 60 seconds. The web page cannot do this, because each submission starts a new check, and the server refuses a check after the end. The Codeforces link opens at the same time.
 - The repository is public, so the Editorials of the bank problems are readable on GitHub, as the hidden tests are.
 
@@ -279,8 +291,8 @@ An Editorial is two files in `backend/internal/editorials/` with the slug of the
 6. Add the missing hard words to `shared/glossary.ts` and `web/glossary.test.ts`, as in step 8 of [Learning sets](#learning-sets).
 7. Run the checks:
 
-   - `TestEditorialContent` in `backend/internal/notebook/editorial_checks_test.go` checks that each learning set task and each bank problem has an Editorial, that the slug is a learning set task or a bank problem, the elements and the attributes, the figure placeholders and the figures, the start of each code block, the cost lines, the text length, `$` and the dashes, and the English names.
-   - `TestEditorialSolutions` in `backend/internal/editorials/solutions_test.go` runs each solution with `python3` through `web/harness.py`, as the browser runs it. A learning set task gets its standard tests and the hidden tests of the seeds 1 and 4294967295, with the answers of its reference solution. A bank problem gets its examples and its tests, with the official answers. An error, a wrong answer or more than 3 seconds for one test fails the check.
+   - `TestEditorialContent` in `backend/internal/notebook/editorial_checks_test.go` checks that each learning set task, each bank problem, and each **Полено** problem has an Editorial, that the slug belongs to one of those sets, the elements and the attributes, the figure placeholders and the figures, the start of each code block, the cost lines, the text length, `$` and the dashes, and the English names.
+   - `TestEditorialSolutions` in `backend/internal/editorials/solutions_test.go` runs each solution with `python3` through `web/harness.py`, as the browser runs it. A learning set task gets its standard tests and the hidden tests of the seeds 1 and 4294967295, with the answers of its reference solution. A bank problem gets its examples and its tests, with the official answers. A **Полено** problem gets its examples and its tests, checked with its custom checker in `backend/internal/poleno/checkers.go` when set, or with the official answers otherwise. An error, a wrong answer or more than 3 seconds for one test fails the check.
    - `bun run test` checks that each hard word of an Editorial has a glossary tip, and that each formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text.
 
 ## AI tutor

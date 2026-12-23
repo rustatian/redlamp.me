@@ -1,0 +1,25 @@
+<h3>Сначала проверим условие на маленьких числах</h3><p>В компании никто не чувствует себя бедным, когда разность между самым богатым и самым бедным гостем строго меньше <code>d</code>:</p>\[m_{\max} - m_{\min} \lt d.\]<p>В примере 1 (<code>d = 5</code>) упорядочим друзей по деньгам: <code>(0, 100)</code>, <code>(75, 5)</code>, <code>(75, 1)</code>, <code>(150, 20)</code>. Между <code>0</code> и <code>75</code> разница <code>75 ≥ 5</code>, между <code>75</code> и <code>150</code> тоже <code>75 ≥ 5</code>. Можно взять либо <code>(0, 100)</code> (сумма <code>100</code>), либо пару при <code>m = 75</code> (сумма <code>5 + 1 = 6</code>), либо <code>(150, 20)</code> (сумма <code>20</code>). Лучший ответ равен <code>100</code>.</p><p>В примере 2 (<code>d = 100</code>) после упорядочивания получаем <code>(0, 7)</code>, <code>(11, 32)</code>, <code>(46, 8)</code>, <code>(87, 54)</code>, <code>(99, 10)</code>. Разность крайних значений равна \(99 - 0 = 99 \lt 100\), поэтому подходят все 5 друзей, и сумма равна <code>111</code>.</p><h3>Почему после Sorting ответ равен непрерывному Subarray</h3><p>Выполним Sorting всех друзей по возрастанию <code>m</code>. Допустим, мы выбрали компанию с минимальными деньгами <code>m[l]</code> и максимальными <code>m[r]</code>, где <code>m[r] - m[l] &lt; d</code>. Если между <code>l</code> и <code>r</code> есть ещё один друг <code>i</code>, то его деньги лежат между <code>m[l]</code> и <code>m[r]</code>. Он не нарушает неравенство, а его вклад <code>s[i] ≥ 0</code> не уменьшает сумму. Значит, оптимальная компания всегда образует непрерывный Subarray после Sorting.</p><h3>От медленного перебора к Two Pointers</h3><p>Способ Brute Force после Sorting проверяет все пары границ <code>(l, r)</code> за время O(n<sup>2</sup>), что слишком медленно для <code>n = 10<sup>5</sup></code>. Можно для каждого <code>l</code> искать правую границу с помощью Binary Search за O(n log n) и брать сумму через Prefix Sum. Но метод Two Pointers ещё короче и работает за один линейный проход после Sorting.</p><p>Когда правая граница <code>r</code> движется вправо, значение <code>m[r]</code> не убывает. Поэтому если пара <code>(l, r)</code> уже нарушает условие <code>m[r] - m[l] ≥ d</code>, то для любого большего правого конца \(r' \gt r\) эта разность будет не меньше. Левую границу <code>l</code> не нужно сдвигать назад.</p><div class="rule"><p><strong>Строгое неравенство:</strong> условие нарушается уже при равенстве <code>m[r] - m[l] == d</code>, поэтому в цикле стоит <code>&gt;= d</code>. Друзья с одинаковым количеством денег (как две записи с <code>m = 75</code>) всегда помещаются вместе, так как <code>d ≥ 1</code> и разность равна <code>0 &lt; d</code>.</p></div><p>Проследим работу окна на небольшом входе из 5 друзей с <code>d = 6</code>, где окно сначала растёт, потом сжимается на один шаг, снова растёт и сбрасывается на последнем элементе.</p>
+<figure data-figure="cf-580-b-window"></figure>
+<p>Заметим, что сумма <code>s[i]</code> может достигать \(10^5 \cdot 10^9 = 10^{14}\), что не помещается в 32-битное целое число. В Python целые числа не имеют такого переполнения, поэтому отдельная настройка типа не нужна.</p><h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n, d = data[0], data[1]
+    friends = [(data[2 + 2 * i], data[3 + 2 * i]) for i in range(n)]
+    friends.sort()
+
+    l = 0
+    cur = 0
+    best = 0
+    for r in range(n):
+        cur += friends[r][1]
+        while friends[r][0] - friends[l][0] &gt;= d:
+            cur -= friends[l][1]
+            l += 1
+        if cur &gt; best:
+            best = cur
+    print(best)
+
+
+solve()</code></pre><p><strong>Время:</strong> O(n log n), где <code>n</code> равно числу друзей. Основную работу занимает Sorting списка <code>friends</code>; проход Two Pointers занимает O(n). <strong>Дополнительная память:</strong> O(n) для хранения списка пар <code>friends</code> и вспомогательной памяти <code>timsort</code>.</p><p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

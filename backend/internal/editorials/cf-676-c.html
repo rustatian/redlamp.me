@@ -1,0 +1,30 @@
+<h3>Разделим задачу на две одинаковые цели</h3><p>В ответе итоговый отрезок состоит либо только из букв <code>'a'</code>, либо только из букв <code>'b'</code>. Если целевая буква равна <code>'a'</code>, то в выбранном отрезке нужно заменить каждую букву <code>'b'</code>. Значит, подходит любой отрезок, в котором букв <code>'b'</code> не больше <code>k</code>.</p><p>Проверим пример 2: <code>s = "aabaabaa"</code>, <code>k = 1</code>.</p><ul><li>Для цели <code>'a'</code> (меняем <code>'b'</code>): участок <code>"aabaa"</code> (индексы <code>0..4</code>) содержит одну букву <code>'b'</code>, длина <code>5</code>. Участок <code>"aabaa"</code> (индексы <code>3..7</code>) тоже даёт длину <code>5</code>.</li><li>Для цели <code>'b'</code> (меняем <code>'a'</code>): любой отрезок с не более чем одной буквой <code>'a'</code> имеет длину не больше <code>2</code> (например, <code>"ab"</code> или <code>"ba"</code>).</li></ul><p>Итоговый ответ равен \(\max(5, 2) = 5\).</p><h3>Почему простой перебор медленный</h3><p>Способ Brute Force перебирает все пары границ <code>(l, r)</code> и считает чужие буквы в отрезке. Даже с помощью Prefix Sum это требует времени O(n<sup>2</sup>), что при <code>n = 10<sup>5</sup></code> даёт порядка \(5 \cdot 10^9\) проверок. Binary Search по длине ответа <code>L</code> с проверкой окна длины <code>L</code> работает за O(n log n), но Sliding Window сразу даёт решение за O(n).</p><h3>Как двигается Sliding Window</h3><p>Зафиксируем целевую букву <code>target</code>. Счётчик <code>bad</code> хранит число символов в окне <code>[l, r]</code>, которые не равны <code>target</code>. Когда правая граница <code>r</code> добавляет новый символ, <code>bad</code> может только увеличиться на <code>1</code>. Если <code>bad</code> стало больше <code>k</code>, сдвигаем <code>l</code> вправо и уменьшаем <code>bad</code> всякий раз, когда из окна уходит символ, не равный <code>target</code>.</p><div class="rule"><p><strong>Почему не теряется ответ:</strong> если в окне <code>[l, r]</code> уже больше <code>k</code> чужих букв, то добавление новых символов справа никогда не уменьшит их число. Значит, левую границу <code>l</code> не придётся возвращать влево. При <code>k = 0</code> и чужом символе <code>s[r]</code> цикл сдвинет <code>l</code> в позицию <code>r + 1</code>, и длина окна <code>r - l + 1</code> станет равна <code>0</code>.</p></div>
+<figure data-figure="cf-676-c-window"></figure>
+<p>Для цели <code>'b'</code> на этой же String функция <code>max_equal_len</code> вернёт <code>2</code>, и итог будет <code>max(5, 2) = 5</code>.</p><h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def max_equal_len(s: str, k: int, target: str) -&gt; int:
+    l = 0
+    bad = 0
+    best = 0
+    for r, ch in enumerate(s):
+        if ch != target:
+            bad += 1
+        while bad &gt; k:
+            if s[l] != target:
+                bad -= 1
+            l += 1
+        length = r - l + 1
+        if length &gt; best:
+            best = length
+    return best
+
+
+def solve() -&gt; None:
+    tokens = sys.stdin.read().split()
+    k = int(tokens[1])
+    s = tokens[2]
+    print(max(max_equal_len(s, k, "a"), max_equal_len(s, k, "b")))
+
+
+solve()</code></pre><p><strong>Время:</strong> O(n), где <code>n</code> равно длине String <code>s</code>. Мы выполняем два линейных прохода (для <code>'a'</code> и для <code>'b'</code>), в каждом <code>l</code> и <code>r</code> проходят не больше <code>n</code> шагов. <strong>Дополнительная память:</strong> O(n) для хранения входной String <code>s</code> и O(1) для рабочих переменных.</p>

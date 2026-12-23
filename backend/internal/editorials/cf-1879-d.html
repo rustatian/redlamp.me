@@ -1,0 +1,63 @@
+<h3>Разбор примера 1 по битам</h3>
+<p>Возьмём пример 1: \(n = 3\), \(a = [1, 3, 2]\). В условии нужно посчитать сумму по всем Subarray <code>[l, r]</code>: \(f(l, r) \cdot (r - l + 1)\). Прямая проверка всех 6 отрезков даёт:</p>
+<p>\(1 \cdot 1 + 2 \cdot 2 + 0 \cdot 3 + 3 \cdot 1 + 1 \cdot 2 + 2 \cdot 1 = 12\).</p>
+<p>В операции XOR биты не влияют друг на друга (переносов нет), поэтому можно решить задачу отдельно для каждого бита \(b\) и умножить результат на \(2^b\). Запишем числа <code>1, 3, 2</code> в двоичной системе как <code>01, 11, 10</code>:</p>
+<ul>
+<li>бит \(b = 0\) (вес \(2^0 = 1\)): последовательность битов <code>[1, 1, 0]</code>. Нечётное число единиц на отрезках <code>[1,1]</code> (длина 1), <code>[2,2]</code> (длина 1) и <code>[2,3]</code> (длина 2). Сумма длин \(1 + 1 + 2 = 4\), вклад \(4 \cdot 1 = 4\);</li>
+<li>бит \(b = 1\) (вес \(2^1 = 2\)): последовательность битов <code>[0, 1, 1]</code>. Нечётное число единиц на отрезках <code>[1,2]</code> (длина 2), <code>[2,2]</code> (длина 1) и <code>[3,3]</code> (длина 1). Сумма длин \(2 + 1 + 1 = 4\), вклад \(4 \cdot 2 = 8\).</li>
+</ul>
+<p>Общая сумма равна \(4 + 8 = 12\).</p>
+
+<h3>Медленный подход и переход к Prefix Parity</h3>
+<p>Перебор всех пар <code>(l, r)</code> с накоплением XOR работает за O(n<sup>2</sup>), что при \(n = 3 \cdot 10^5\) требует около \(4{,}5 \cdot 10^{10}\) шагов.</p>
+<p>Для фиксированного бита \(b\) введём Prefix Parity <code>pref[x]</code>: остаток от деления числа единиц среди первых <code>x</code> элементов на 2 (<code>pref[0] = 0</code>). Удобно перейти к левой границе <code>i = l - 1</code> и правой <code>j = r</code> (тогда \(0 \le i \lt j \le n\)). Длина Subarray <code>[l, r]</code> тогда равна \(r - l + 1 = j - i\), а его бит \(b\) в XOR равен <code>1</code> тогда и только тогда, когда <code>pref[i] != pref[j]</code>, то есть <code>pref[i] = opp = 1 - pref[j]</code>.</p>
+<p>Зафиксируем правый конец <code>j</code>. Сумма длин всех подходящих Subarray, кончающихся в <code>j</code>, раскрывается в два простых слагаемых:</p>
+<p>\[\sum_{0 \le i \lt j,\; \text{pref}[i] = \text{opp}} (j - i) = j \cdot \text{cnt}[\text{opp}] - \text{sumIdx}[\text{opp}],\]</p>
+<p>где <code>cnt[p]</code> - сколько уже встретилось префиксов <code>i &lt; j</code> с чётностью <code>p</code>, а <code>sumIdx[p]</code> - сумма их индексов <code>i</code>.</p>
+<p>Перед шагом <code>j = 1</code> в статистике лежит пустой префикс <code>i = 0</code> с чётностью <code>0</code>: <code>c0 = 1, c1 = 0, s0 = 0, s1 = 0</code>. На каждом шаге <code>j</code> от <code>1</code> до <code>n</code> обновляем <code>pref</code>, прибавляем \(j \cdot c_{\text{opp}} - s_{\text{opp}}\) к <code>cur</code>, а затем добавляем текущий индекс <code>j</code> в счётчик и сумму его чётности. Так как в Python целые числа не переполняются, остаток по модулю <code>998244353</code> достаточно брать один раз на бит.</p>
+
+<figure data-figure="ed-cf1879d-bits"></figure>
+
+<pre class="no-run"><code class="language-python">import sys
+
+MOD = 998244353
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n = data[0]
+    a = data[1 : n + 1]
+
+    max_val = max(a)
+    if max_val == 0:
+        print(0)
+        return
+
+    max_b = max_val.bit_length()
+    ans = 0
+
+    for b in range(max_b):
+        bit = 1 &lt;&lt; b
+        c0, c1 = 1, 0
+        s0, s1 = 0, 0
+        pref = 0
+        cur = 0
+        for j, x in enumerate(a, 1):
+            if x &amp; bit:
+                pref ^= 1
+            if pref:
+                cur += j * c0 - s0
+                c1 += 1
+                s1 += j
+            else:
+                cur += j * c1 - s1
+                c0 += 1
+                s0 += j
+        ans = (ans + (cur % MOD) * (bit % MOD)) % MOD
+
+    print(ans)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n · B), где B ≤ 30 - число битов максимального элемента (по одному линейному проходу на каждый бит). <strong>Дополнительная память:</strong> O(n) для входных чисел <code>a</code> и O(1) дополнительной рабочей памяти.</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

@@ -1,0 +1,68 @@
+<h3>Свойство отрезков на маленьком примере</h3>
+<p>Посмотрим, что требует условие гармоничности от каждой <code>Connected Component</code>. Пусть в Connected Component самая маленькая вершина равна \(L\), а самая большая равна \(R\). Тогда для любого \(x\) с \(L \lt x \lt R\) из \(L\) есть путь в \(R\), значит, обязан быть и путь из \(L\) в \(x\). Иными словами, в гармоничном <code>Graph</code> каждый Connected Component занимает сплошной отрезок номеров <code>[L, R]</code>.</p>
+<p>Разберём пример 1 (<code>n = 14, m = 8</code>). Исходные рёбра образуют Connected Components <code>{1, 2, 5, 7}</code> с отрезком <code>[1, 7]</code>, <code>{3, 4, 6, 8}</code> с отрезком <code>[3, 8]</code>, <code>{11, 12}</code> и одиночные вершины <code>9, 10, 13, 14</code>. Отрезки <code>[1, 7]</code> и <code>[3, 8]</code> пересекаются, поэтому их обязательно объединить. Одного ребра (например, <code>(2, 4)</code>) хватает, чтобы слить их в сплошной отрезок <code>[1, 8]</code>.</p>
+<p>Важно не забывать про вершины и Connected Components внутри чужого отрезка. Пусть <code>n = 9</code>, а рёбра это <code>(1, 4)</code>, <code>(3, 6)</code>, <code>(7, 8)</code>. Отрезок Connected Component <code>{1, 4}</code> равен <code>[1, 4]</code>, но внутри него находятся одиночная вершина <code>2</code> и вершина <code>3</code> из Connected Component <code>{3, 6}</code>. Отрезок <code>{3, 6}</code> захватывает ещё и одиночную вершину <code>5</code>. Чтобы закрыть весь диапазон <code>[1, 6]</code>, нужно объединить <code>{1, 4}</code>, <code>{2}</code>, <code>{3, 6}</code> и <code>{5}</code>: это <code>3</code> новых ребра.</p>
+<h3>Более медленный способ</h3>
+<p>Найдём для каждого Connected Component отрезок <code>[L, R]</code> и построим второй <code>Graph</code>, где вершины это Connected Components, а ребро проводится между двумя пересекающимися отрезками. Тогда в каждой группе из \(t\) слившихся Connected Components нужно \(t - 1\) новых рёбер. Но проверять пересечение всех пар Connected Components слишком долго: при \(n = 200\,000\) это время O(n² + m).</p>
+<h3>Жадный проход слева направо с Union Find</h3>
+<p>Вместо попарной проверки будем хранить для каждого корня <code>Union Find</code> максимум номеров в Connected Component <code>mx[root]</code>. Затем пройдём <code>i</code> от <code>1</code> до <code>n</code> и поддержим <code>cur_max</code>, правую границу текущего активного отрезка:</p>
+<ul>
+<li>если <code>i &lt;= cur_max</code>, то текущий активный Connected Component уже содержит какую-то вершину слева от <code>i</code> и вершину <code>cur_max</code> справа от <code>i</code> (или равную <code>i</code>). Значит, в любом гармоничном <code>Graph</code> вершина <code>i</code> обязана принадлежать этому же Connected Component. Если <code>union(i, cur_max)</code> действительно объединяет два разных Connected Components, добавляем <code>1</code> к ответу;</li>
+<li>обновляем <code>cur_max = max(cur_max, mx[find(i)])</code>.</li>
+</ul>
+<p>Если <code>i &gt; cur_max</code>, все предыдущие Connected Components уже полностью закончились левее <code>i</code>, поэтому начинаем новый отрезок с <code>cur_max = mx[find(i)]</code>. Так как каждое добавленное ребро сливает ровно два Connected Components, которые обязаны стать единым целым, лишних рёбер алгоритм не добавляет, а в конце все Connected Components образуют непересекающиеся отрезки.</p>
+<figure data-figure="ed-cf1253d-sweep"></figure>
+<h3>Реализация с Union Find</h3>
+<p>При слиянии двух Connected Components обязательно обновляем <code>mx[ra] = max(mx[ra], mx[rb])</code> у нового корня. Итеративный <code>find</code> со сжатием путей через шаг гарантирует работу без рекурсии.</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n, m = data[0], data[1]
+
+    parent = list(range(n + 1))
+    size = [1] * (n + 1)
+    mx = list(range(n + 1))
+
+    def find(x: int) -&gt; int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: int, b: int) -&gt; bool:
+        ra = find(a)
+        rb = find(b)
+        if ra == rb:
+            return False
+        if size[ra] &lt; size[rb]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        size[ra] += size[rb]
+        if mx[rb] &gt; mx[ra]:
+            mx[ra] = mx[rb]
+        return True
+
+    pos = 2
+    for _ in range(m):
+        u, v = data[pos], data[pos + 1]
+        pos += 2
+        union(u, v)
+
+    added = 0
+    cur_max = 0
+    for i in range(1, n + 1):
+        if i &lt;= cur_max:
+            if union(i, cur_max):
+                added += 1
+        r = find(i)
+        if mx[r] &gt; cur_max:
+            cur_max = mx[r]
+
+    print(added)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O((n + m) α(n)), где \(n\) число вершин, \(m\) число рёбер, а \(\alpha(n)\) почти постоянная Inverse Ackermann Function. (Тот же результат можно получить за O(n + m) с помощью итеративного <code>DFS</code> от вершин по возрастанию номера.) <strong>Дополнительная память:</strong> O(n) для списков <code>parent</code>, <code>size</code> и <code>mx</code> (плюс O(m) на чтение ввода).</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

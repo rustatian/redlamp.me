@@ -1,0 +1,62 @@
+<p>Разберём пример 1: выписано \(m = 8\) чисел: \(50, 105, 7, 42, 1024, 1, 12, 73\). Посмотрим на отрезок \([3, 5]\): \(7 + 42 + 1024\). В разряде \(0\) сумма цифр равна \(7 + 2 + 4 = 13 \ge 10\), поэтому возникает перенос. А в отрезке \([4, 7]\) в разряде \(0\) сумма равна \(2 + 4 + 1 + 2 = 9 \le 9\), в разряде \(1\): \(4 + 2 + 0 + 1 = 7 \le 9\), в разряде \(3\): \(1 \le 9\), переносов нет нигде.</p><h3>Почему разряды независимы</h3><div class="rule"><p><strong>Правило.</strong> На отрезке \([i, j]\) при последовательном сложении не возникает ни одного переноса тогда и только тогда, когда в каждом разряде \(c\) сумма цифр на \([i, j]\) не превышает \(9\).</p></div><p>Доказательство: пока переноса не было, разряды складываются независимо. Первый перенос возникает на первом шаге, где сумма какого-то разряда достигает \(10\). Обратно, если все суммы на \([i, j]\) не больше \(9\), то и на каждом префиксе этого отрезка они не больше \(9\), так как все цифры неотрицательны.</p><p>В простой подзадаче с одним разрядом можно идти Sliding Window прямо по позициям \(1..m\) за O(m). При \(m \le 10^6\) и \(c_i \le 10^6\) разрядов слишком много, поэтому работаем только с ненулевыми цифрами.</p><h3>Решение 1. Two Pointers по каждому разряду и свип отрезков</h3><p>Сгруппируем записи с <code>val &gt; 0</code> по номеру разряда <code>c</code> и упорядочим каждую группу по <code>pos</code>. Внутри одного разряда запустим Sliding Window (Two Pointers) с суммой <code>s</code>. Когда после добавления записи <code>(pos_r, val_r)</code> сумма <code>s &gt; 9</code>, двигаем левый указатель <code>left</code> вправо, пока снова не станет <code>s &lt;= 9</code>. Последняя выброшенная позиция <code>bad_l = pos[left - 1]</code> задаёт ограничение: для любого правого конца \(j \ge pos_r\) левый конец \(i\) должен быть строго больше <code>bad_l</code>, иначе отрезок \([i, j]\) целиком содержит проблемный участок \([bad_l, pos_r]\).</p><p>Упорядочим все пары <code>(pos_r, bad_l)</code> по <code>pos_r</code> и пройдём по интервалам между соседними событиями. Пусть для всех правых концов \(x \in [a, b]\) максимум запрещённых левых концов постоянен и равен <code>cur_l</code>. Тогда для каждого \(x\) подходят левые концы \(cur\_l + 1, \dots, x\), их ровно \(x - cur\_l\). Сумму арифметической прогрессии считаем за O(1):</p>\[\sum_{x=a}^{b} (x - \text{cur\_l}) = \frac{(b - a + 1)(a + b - 2 \cdot \text{cur\_l})}{2}\]<p>Заметим, что если <code>cur_l</code> увеличивается, старые значения больше не ограничивают, и при <code>val == 0</code> запись просто пропускается.</p>
+<figure data-figure="digit0-window"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    m = data[0]
+    k = data[1]
+    groups = {}
+    for i in range(k):
+        pos = data[2 + 3 * i]
+        col = data[3 + 3 * i]
+        val = data[4 + 3 * i]
+        if val == 0:
+            continue
+        if col in groups:
+            groups[col].append((pos, val))
+        else:
+            groups[col] = [(pos, val)]
+
+    events = []
+    for items in groups.values():
+        if len(items) &lt; 2:
+            continue
+        items.sort()
+        left = 0
+        s = 0
+        for pos_r, val_r in items:
+            s += val_r
+            if s &gt; 9:
+                while s &gt; 9:
+                    s -= items[left][1]
+                    left += 1
+                events.append((pos_r, items[left - 1][0]))
+
+    events.sort()
+    ans = 0
+    cur_l = 0
+    prev_r = 1
+    i = 0
+    ne = len(events)
+    while i &lt; ne:
+        r = events[i][0]
+        if r &gt; prev_r:
+            a = prev_r
+            b = r - 1
+            ans += (b - a + 1) * (a + b - 2 * cur_l) // 2
+            prev_r = r
+        while i &lt; ne and events[i][0] == r:
+            if events[i][1] &gt; cur_l:
+                cur_l = events[i][1]
+            i += 1
+    if prev_r &lt;= m:
+        a = prev_r
+        b = m
+        ans += (b - a + 1) * (a + b - 2 * cur_l) // 2
+    print(ans)
+
+
+solve()
+</code></pre><p><strong>Время:</strong> O(k log k) в худшем случае: Sorting записей внутри разрядов и Sorting не более k событий дают O(k log k), а Two Pointers и проход по интервалам выполняются за O(k), не завися от m. <strong>Дополнительная память:</strong> O(k) на хранение групп ненулевых цифр и списка ограничений.</p><h3>Типичные ошибки</h3><ul><li><strong>Не игнорировать записи с <code>val == 0</code>.</strong> Условие допускает <code>0 ≤ val ≤ 9</code>, и ноль не влияет на сумму.</li><li><strong>Остановиться на <code>pos[left]</code> вместо <code>pos[left - 1]</code>.</strong> Позиция <code>pos[left]</code> уже входит в допустимое окно, запрещён именно последний удалённый элемент <code>pos[left - 1]</code>.</li></ul>

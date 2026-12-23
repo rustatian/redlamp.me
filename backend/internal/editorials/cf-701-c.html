@@ -1,0 +1,33 @@
+<h3>Сначала поймём условие на примере</h3><p>Нельзя посещать одну квартиру дважды, поэтому маршрут всегда образует непрерывный участок String <code>s[l..r]</code>. Буквы разного регистра различаются: в примере 1 (<code>"AaA"</code>) есть два типа <code>'A'</code> и <code>'a'</code>, поэтому ответ равен <code>2</code>.</p><p>В примере 2 (<code>s = "bcAAcbc"</code>) всего <code>need = 3</code> различных типа: <code>'A'</code>, <code>'b'</code> и <code>'c'</code>. Отрезок <code>"Acb"</code> на индексах <code>3..5</code> (квартиры <code>4..6</code>) имеет длину <code>3</code> и включает все три типа. Короче нельзя, ведь различных типов уже три.</p><h3>Более простой способ: по одному типу за проход</h3><p>Сначала найдём все различные буквы, которые встречаются в <code>s</code> (их число <code>|Σ| ≤ 52</code>, так как в английском алфавите 26 строчных и 26 заглавных букв). Создадим список <code>need_len</code> длины <code>n</code>, где <code>need_len[i]</code> хранит наименьшую длину участка, оканчивающегося в позиции <code>i</code> и содержащего все уже проверенные буквы.</p><p>Для каждой различной буквы <code>c</code> пройдём слева направо, храня <code>last</code>: последнюю позицию, где встретилась <code>c</code> (вначале <code>-1</code>). Если на шаге <code>i</code> равно <code>last == -1</code>, нужного участка до <code>i</code> нет, ставим <code>need_len[i] = n + 1</code>. Иначе обновляем \(\text{need\_len}[i] = \max(\text{need\_len}[i], i - \text{last} + 1)\). После обработки всех букв ответ равен минимуму в <code>need_len</code>. Такой способ работает за время O(|Σ| · n) и использует O(n) памяти, что намного быстрее полного Brute Force за O(n<sup>2</sup>).</p><h3>Оптимальный способ: Sliding Window за O(n)</h3><p>Можно не проходить по String для каждой буквы отдельно, а найти ответ за один проход, не зависящий от размера алфавита. Подсчитаем <code>need = len(set(s))</code>. Будем поддерживать словарь <code>cnt</code> (сколько раз каждый тип встретился в окне <code>[l, r]</code>) и переменную <code>have</code> (сколько типов сейчас имеют счётчик больше <code>0</code>).</p><p>Расширяем окно вправо: прибавляем <code>1</code> к <code>cnt[s[r]]</code>; если раньше было <code>0</code>, увеличиваем <code>have</code>. Пока <code>have == need</code>, окно допустимо: обновляем <code>best = min(best, r - l + 1)</code> и сдвигаем левую границу <code>l</code> вправо, уменьшая <code>cnt[s[l]]</code> (и <code>have</code>, если счётчик обнулился).</p><div class="rule"><p><strong>Почему не нужно возвращать <code>l</code> влево:</strong> как только окно <code>[l, r]</code> содержит все <code>need</code> типов, любой участок <code>[l, r']</code> с \(r' \gt r\) будет только длиннее, чем <code>r - l + 1</code>. Поэтому после проверки пары <code>(l, r)</code> индекс <code>l</code> больше не сможет улучшить ответ и его можно навсегда отбросить.</p></div>
+<figure data-figure="cf-701-c-window"></figure>
+<h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    tokens = sys.stdin.read().split()
+    n = int(tokens[0])
+    s = tokens[1]
+
+    need = len(set(s))
+    cnt: dict[str, int] = {}
+    have = 0
+    l = 0
+    best = n
+    for r, ch in enumerate(s):
+        prev = cnt.get(ch, 0)
+        if prev == 0:
+            have += 1
+        cnt[ch] = prev + 1
+        while have == need:
+            length = r - l + 1
+            if length &lt; best:
+                best = length
+            left_ch = s[l]
+            cnt[left_ch] -= 1
+            if cnt[left_ch] == 0:
+                have -= 1
+            l += 1
+    print(best)
+
+
+solve()</code></pre><p><strong>Время:</strong> O(n), где <code>n</code> равно длине String <code>s</code>. Границы <code>l</code> и <code>r</code> проходят по String не более одного раза, а операции со словарём <code>cnt</code> имеют ожидаемое время O(1). <strong>Дополнительная память:</strong> O(n) для хранения входной String <code>s</code> и O(|Σ|) для словаря <code>cnt</code>, где <code>|Σ| ≤ 52</code> равно числу различных символов.</p><p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

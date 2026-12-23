@@ -1,0 +1,47 @@
+<h3>Разбор на маленьком примере</h3><p>Рассмотрим пример 2: строки <code>["aa", "ba", "ac"]</code> с ценами разворота <code>[1, 3, 1]</code>. После возможного разворота каждая строка принимает один из двух видов:</p><ul><li>строка 0: <code>"aa"</code> (цена 0) или <code>"aa"</code> (цена 1);</li><li>строка 1: <code>"ba"</code> (цена 0) или <code>"ab"</code> (цена 3);</li><li>строка 2: <code>"ac"</code> (цена 0) или <code>"ca"</code> (цена 1).</li></ul><p>Нужно, чтобы каждая следующая строка была лексикографически не меньше предыдущей. Если оставить <code>"ba"</code> и <code>"ac"</code>, порядок нарушится (<code>"ba" &gt; "ac"</code>). Можно развернуть строку 1 (<code>"ab"</code>, цена 3), а можно развернуть строку 2 (<code>"ca"</code>, цена 1). Второй вариант дешевле, поэтому ответ равен 1.</p><h3>Почему перебор и локальный выбор не работают</h3><p>У каждой из \(n\) строк есть 2 варианта: оставить или развернуть. Полный перебор (Brute Force) проверяет \(2^n\) комбинаций и стоит O(2ⁿ · L), где \(L\) это суммарная длина строк. При \(n = 10^5\) это невозможно.</p><p>Идея просто всегда брать самую дешёвую строку локально тоже ошибается: в примере 2 выгоднее не разворачивать строку 1 (цена 0), хотя на следующем шаге придётся заплатить 1 за разворот строки 2, а на другом входе дешёвый выбор на шаге <code>i</code> может полностью заблокировать шаг <code>i + 1</code>.</p><h3>Dynamic Programming с двумя состояниями</h3><p>Для проверки порядка на шаге <code>i</code> важен только итоговый вид строки <code>i - 1</code>: развернули её или нет. Более ранние строки на сравнение <code>i - 1</code> и <code>i</code> не влияют. Поэтому храним два значения Dynamic Programming:</p><ul><li><code>dp_keep</code>: минимальная энергия для строк <code>0..i</code>, если строку <code>i</code> оставили как есть;</li><li><code>dp_flip</code>: минимальная энергия для строк <code>0..i</code>, если строку <code>i</code> развернули.</li></ul><p>На шаге <code>i = 0</code> имеем <code>dp_keep = 0</code> и <code>dp_flip = costs[0]</code>. Переходя к строке <code>cur</code> (и её развороту <code>cur_rev = cur[::-1]</code>), проверяем четыре допустимые пары с предыдущей строкой <code>prev</code> и <code>prev_rev</code>. Обозначим <code>inf = 10**18</code> (это строго больше максимально возможной цены \(10^5 \cdot 10^9 = 10^{14}\)). Сначала считаем <code>new_keep</code> как минимум по допустимым переходам:</p><ul><li>из <code>dp_keep</code>, если \(\text{prev} \le \text{cur}\);</li><li>из <code>dp_flip</code>, если \(\text{prev\_rev} \le \text{cur}\).</li></ul><p>Затем аналогично считаем <code>new_flip</code> (с добавлением <code>costs[i]</code>):</p><ul><li>из <code>dp_keep + costs[i]</code>, если \(\text{prev} \le \text{cur\_rev}\);</li><li>из <code>dp_flip + costs[i]</code>, если \(\text{prev\_rev} \le \text{cur\_rev}\).</li></ul><p>Если оба новых значения равны <code>inf</code>, ни один вариант невозможен и можно сразу вывести <code>-1</code>. В конце ответом служит <code>min(dp_keep, dp_flip)</code>.</p>
+<figure data-figure="ed-cf706c-dp"></figure>
+<h3>Решение на Python</h3><pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    n_line = sys.stdin.readline()
+    if not n_line:
+        return
+    n = int(n_line)
+    costs = list(map(int, sys.stdin.readline().split()))
+
+    inf = 10**18
+    prev = sys.stdin.readline().strip()
+    prev_rev = prev[::-1]
+    dp_keep = 0
+    dp_flip = costs[0]
+
+    for i in range(1, n):
+        cur = sys.stdin.readline().strip()
+        cur_rev = cur[::-1]
+        new_keep = inf
+        new_flip = inf
+
+        if dp_keep &lt; inf:
+            if prev &lt;= cur and dp_keep &lt; new_keep:
+                new_keep = dp_keep
+            if prev &lt;= cur_rev and dp_keep + costs[i] &lt; new_flip:
+                new_flip = dp_keep + costs[i]
+
+        if dp_flip &lt; inf:
+            if prev_rev &lt;= cur and dp_flip &lt; new_keep:
+                new_keep = dp_flip
+            if prev_rev &lt;= cur_rev and dp_flip + costs[i] &lt; new_flip:
+                new_flip = dp_flip + costs[i]
+
+        if new_keep == inf and new_flip == inf:
+            print(-1)
+            return
+
+        prev, prev_rev = cur, cur_rev
+        dp_keep, dp_flip = new_keep, new_flip
+
+    print(min(dp_keep, dp_flip))
+
+
+solve()</code></pre><p><strong>Время:</strong> O(L), где \(L = \sum |s_i|\) это суммарная длина всех строк. Каждая строка один раз переворачивается за O(|sᵢ|) и не больше четырёх раз сравнивается с соседней строкой (сравнение двух строк работает за длину более короткой из них, поэтому каждая строка участвует не более чем в четырёх сравнениях длины не больше <code>|sᵢ|</code>). При \(L \le 10^5\) это около нескольких сотен тысяч действий. <strong>Дополнительная память:</strong> O(n + M), где \(M = \max |s_i|\): храним список цен <code>costs</code> длины \(n\) и только две соседние строки с их разворотами.</p>

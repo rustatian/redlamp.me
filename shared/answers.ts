@@ -73,3 +73,80 @@ function canonical(spec: TestSpec, answer: string): string {
 export function same(spec: TestSpec, expected: string, output: string): boolean {
 	try { return canonical(spec, expected) === canonical(spec, output); } catch { return false; }
 }
+
+const INT_TOKEN = /^[+-]?\d+$/;
+const MIN_INT64 = -(1n << 63n);
+const MAX_INT64 = (1n << 63n) - 1n;
+
+function tokenReader(text: string) {
+	const tokens = text.split(/\s+/).filter(Boolean);
+	let pos = 0;
+	const next = (): string | null => pos < tokens.length ? tokens[pos++] : null;
+	const nextInt = (): bigint | null => {
+		const token = next();
+		if (token === null || !INT_TOKEN.test(token)) return null;
+		const value = BigInt(token);
+		return value >= MIN_INT64 && value <= MAX_INT64 ? value : null;
+	};
+	return { next, nextInt, done: () => pos === tokens.length, remaining: () => tokens.length - pos };
+}
+
+function isStableGrid(grid: bigint[][]): boolean {
+	const h = grid.length, w = grid[0].length;
+	let target = 0n;
+	for (let c = 0; c < w; c++) target += grid[0][c];
+	for (let r = 1; r < h; r++) {
+		let sum = 0n;
+		for (let c = 0; c < w; c++) sum += grid[r][c];
+		if (sum !== target) return false;
+	}
+	for (let c = 0; c < w; c++) {
+		let sum = 0n;
+		for (let r = 0; r < h; r++) sum += grid[r][c];
+		if (sum !== target) return false;
+	}
+	return true;
+}
+
+// Validates "Садовник с Марса" (ro26-1a): each YES table accepts any 1-based cell swap (including a self-swap) that equalizes all row and column sums.
+export function checkGardenerMars(input: string, want: string, got: string): boolean {
+	const inReader = tokenReader(input), wantReader = tokenReader(want), gotReader = tokenReader(got);
+	const q = inReader.nextInt();
+	if (q === null || q <= 0n) return false;
+	for (let t = 0n; t < q; t++) {
+		const h = inReader.nextInt(), w = inReader.nextInt();
+		if (h === null || h <= 0n || w === null || w <= 0n) return false;
+		if (h * w > BigInt(inReader.remaining())) return false;
+		const rows = Number(h), cols = Number(w), grid: bigint[][] = [];
+		for (let r = 0; r < rows; r++) {
+			const row: bigint[] = [];
+			for (let c = 0; c < cols; c++) {
+				const value = inReader.nextInt();
+				if (value === null) return false;
+				row.push(value);
+			}
+			grid.push(row);
+		}
+		const wantVerdict = wantReader.next(), gotVerdict = gotReader.next();
+		if (wantVerdict === null || gotVerdict === null) return false;
+		if (wantVerdict === 'NO') {
+			if (gotVerdict !== 'NO') return false;
+		} else if (wantVerdict === 'YES') {
+			for (let i = 0; i < 4; i++) {
+				if (wantReader.nextInt() === null) return false;
+			}
+			if (gotVerdict !== 'YES') return false;
+			const x1 = gotReader.nextInt(), y1 = gotReader.nextInt(), x2 = gotReader.nextInt(), y2 = gotReader.nextInt();
+			if (x1 === null || y1 === null || x2 === null || y2 === null) return false;
+			if (x1 < 1n || x1 > h || x2 < 1n || x2 > h || y1 < 1n || y1 > w || y2 < 1n || y2 > w) return false;
+			const r1 = Number(x1 - 1n), c1 = Number(y1 - 1n), r2 = Number(x2 - 1n), c2 = Number(y2 - 1n);
+			const tmp = grid[r1][c1];
+			grid[r1][c1] = grid[r2][c2];
+			grid[r2][c2] = tmp;
+			if (!isStableGrid(grid)) return false;
+		} else {
+			return false;
+		}
+	}
+	return inReader.done() && wantReader.done() && gotReader.done();
+}

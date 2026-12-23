@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { claimPolenoEditor, clearPolenoRecoveryIfOwned, isPolenoEditorSuperseded, polenoRecoveryKey, readPolenoRecovery, releasePolenoEditor, writePolenoRecovery } from './Poleno';
+
+function createStorage() {
+	const store = new Map<string, string>();
+	return {
+		getItem: (key: string) => store.get(key) ?? null,
+		setItem: (key: string, value: string) => { store.set(key, value); },
+		removeItem: (key: string) => { store.delete(key); },
+	};
+}
+
+let storage: ReturnType<typeof createStorage>;
+
+beforeEach(() => {
+	storage = createStorage();
+	vi.stubGlobal('sessionStorage', storage);
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+it('builds user-scoped recovery keys under leetcode:draft:<username>:', () => {
+	const key = polenoRecoveryKey('student-1', 'ro26-1a');
+	expect(key).toBe('leetcode:draft:student-1:poleno:ro26-1a');
+	expect(key.startsWith('leetcode:draft:student-1:')).toBe(true);
+	expect(polenoRecoveryKey('student-2', 'ro26-1a')).not.toBe(key);
+	expect(polenoRecoveryKey('student-1', 'ro26-1b')).not.toBe(key);
+});
+
+it.each([
+	{ name: 'missing entry', raw: null, serverCode: 'server', want: null, keep: false },
+	{ name: 'corrupt JSON', raw: '{not-json', serverCode: 'server', want: null, keep: true },
+	{ name: 'missing base field', raw: JSON.stringify({ code: 'draft', token: 't1' }), serverCode: 'server', want: null, keep: true },
+	{ name: 'missing token field', raw: JSON.stringify({ code: 'draft', base: 'server' }), serverCode: 'server', want: null, keep: true },
+	{ name: 'non-string code field', raw: JSON.stringify({ code: 123, base: 'server', token: 't1' }), serverCode: 'server', want: null, keep: true },
+	{ name: 'array payload', raw: JSON.stringify(['draft', 'server', 't1']), serverCode: 'server', want: null, keep: true },
+	{ name: 'equal code clears storage', raw: JSON.stringify({ code: 'server', base: 'old', token: 't1' }), serverCode: 'server', want: null, keep: false },
+	{ name: 'matching base restores draft', raw: JSON.stringify({ code: 'draft', base: 'server', token: 't1' }), serverCode: 'server', want: { kind: 'restored', code: 'draft' }, keep: true },
+	{ name: 'mismatched base marks draft stale', raw: JSON.stringify({ code: 'draft', base: 'old', token: 't1' }), serverCode: 'server', want: { kind: 'stale', code: 'draft' }, keep: true },
+])('readPolenoRecovery: $name', ({ raw, serverCode, want, keep }) => {
+	const key = polenoRecoveryKey('alice', 'ro26-1a');
+	if (raw !== null) storage.setItem(key, raw);
+	expect(readPolenoRecovery(key, serverCode)).toEqual(want);
+	expect(storage.getItem(key) !== null).toBe(keep);
+});
+
+it('readPolenoRecovery returns null when storage throws', () => {
+	vi.stubGlobal('sessionStorage', {
+		getItem: () => { throw new Error('denied'); },
+		setItem: () => {},
+		removeItem: () => {},
+	});
+	expect(readPolenoRecovery(polenoRecoveryKey('alice', 'ro26-1a'), 'server')).toBeNull();
+});
+
+it('writePolenoRecovery stores code, base, and token as JSON', () => {
+	const key = polenoRecoveryKey('alice', 'ro26-1a');
+	writePolenoRecovery(key, 'draft', 'server', 'tok-1');
+	expect(JSON.parse(storage.getItem(key)!)).toEqual({ code: 'draft', base: 'server', token: 'tok-1' });
+});
+
+it('writePolenoRecovery ignores storage write errors', () => {
+	vi.stubGlobal('sessionStorage', {
+		getItem: () => null,
+		setItem: () => { throw new Error('quota'); },
+		removeItem: () => {},
+	});
+	expect(() => writePolenoRecovery(polenoRecoveryKey('alice', 'ro26-1a'), 'draft', 'server', 'tok-1')).not.toThrow();
+});
+
+it.each([
+	{ name: 'matching token clears entry', raw: JSON.stringify({ code: 'draft', base: 'server', token: 'tok-1' }), token: 'tok-1', keep: false },
+	{ name: 'foreign token preserves entry', raw: JSON.stringify({ code: 'draft', base: 'server', token: 'tok-2' }), token: 'tok-1', keep: true },
+	{ name: 'corrupt entry is preserved', raw: '{bad', token: 'tok-1', keep: true },
+	{ name: 'missing entry is a no-op', raw: null, token: 'tok-1', keep: false },
+])('clearPolenoRecoveryIfOwned: $name', ({ raw, token, keep }) => {
+	const key = polenoRecoveryKey('alice', 'ro26-1a');
+	if (raw !== null) storage.setItem(key, raw);
+	clearPolenoRecoveryIfOwned(key, token);
+	expect(storage.getItem(key) !== null).toBe(keep);
+	if (keep) expect(storage.getItem(key)).toBe(raw);
+});
+
+it.each([
+	{
+		name: 'active owner is not superseded',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal) };
+		},
+		want: { firstAborted: false, firstSuperseded: false },
+	},
+	{
+		name: 'newer editor aborts and supersedes previous editor',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			const c2 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			claimPolenoEditor(key, 'tok-2', () => c2.abort());
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal) };
+		},
+		want: { firstAborted: true, firstSuperseded: true, secondSuperseded: false },
+	},
+	{
+		name: 'superseded persists after newer editor releases cleanly',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			const c2 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			claimPolenoEditor(key, 'tok-2', () => c2.abort());
+			releasePolenoEditor(key, 'tok-2');
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal) };
+		},
+		want: { firstAborted: true, firstSuperseded: true, secondSuperseded: false },
+	},
+	{
+		name: 'own release unregisters editor so later claim does not abort it',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			const c3 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			releasePolenoEditor(key, 'tok-1');
+			claimPolenoEditor(key, 'tok-3', () => c3.abort());
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), thirdAborted: c3.signal.aborted, thirdSuperseded: isPolenoEditorSuperseded(key, 'tok-3', c3.signal) };
+		},
+		want: { firstAborted: false, firstSuperseded: true, thirdAborted: false, thirdSuperseded: false },
+	},
+	{
+		name: 'foreign release keeps active owner registered for later abort',
+		run: (key: string) => {
+			const c1 = new AbortController();
+			const c2 = new AbortController();
+			const c3 = new AbortController();
+			claimPolenoEditor(key, 'tok-1', () => c1.abort());
+			claimPolenoEditor(key, 'tok-2', () => c2.abort());
+			releasePolenoEditor(key, 'tok-1');
+			claimPolenoEditor(key, 'tok-3', () => c3.abort());
+			return { firstAborted: c1.signal.aborted, secondAborted: c2.signal.aborted, secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal), thirdAborted: c3.signal.aborted, thirdSuperseded: isPolenoEditorSuperseded(key, 'tok-3', c3.signal) };
+		},
+		want: { firstAborted: true, secondAborted: true, secondSuperseded: true, thirdAborted: false, thirdSuperseded: false },
+	},
+])('editor ownership: $name', ({ name, run, want }) => {
+	const key = polenoRecoveryKey('alice', `ownership-${name}`);
+	try {
+		expect(run(key)).toEqual(want);
+	} finally {
+		releasePolenoEditor(key, 'tok-1');
+		releasePolenoEditor(key, 'tok-2');
+		releasePolenoEditor(key, 'tok-3');
+	}
+});

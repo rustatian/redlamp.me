@@ -62,6 +62,7 @@ func TestRoutesWithoutSession(t *testing.T) {
 		{name: "private page slash alias", method: "GET", path: "/leetcode/problems/", wantStatus: 302, wantLocation: "/leetcode/login?return=%2Fleetcode%2Fproblems"},
 		{name: "private unknown page", method: "GET", path: "/leetcode/missing", wantStatus: 302, wantLocation: "/leetcode/login?return=%2Fleetcode%2Fmissing"},
 		{name: "private catalog problem page", method: "GET", path: "/leetcode/sets/two-pointers/problems/merge-sorted-array", wantStatus: 302, wantLocation: "/leetcode/login?return=%2Fleetcode%2Fsets%2Ftwo-pointers%2Fproblems%2Fmerge-sorted-array"},
+		{name: "private poleno page", method: "GET", path: "/leetcode/poleno", wantStatus: 302, wantLocation: "/leetcode/login?return=%2Fleetcode%2Fpoleno"},
 		{name: "anonymous tutor page", method: "GET", path: "/leetcode/tutor", wantStatus: 302, wantLocation: "/leetcode/login?return=%2Fleetcode%2Ftutor"},
 		{name: "private root with HEAD", method: "HEAD", path: "/leetcode", wantStatus: 302, wantLocation: "/leetcode/login?return=%2Fleetcode"},
 		{name: "anonymous API", method: "GET", path: "/leetcode/api/problems", wantStatus: 401, wantType: "application/json", wantBody: unauthorized},
@@ -165,6 +166,9 @@ func TestRoutesWithSession(t *testing.T) {
 		{name: "signed-in contest problem page", path: "/leetcode/contests/11111111-1111-4111-8111-111111111111/4", wantStatus: 200},
 		{name: "contest problem five", path: "/leetcode/contests/11111111-1111-4111-8111-111111111111/5", wantStatus: 404, wantBody: noPage},
 		{name: "contest problem zero", path: "/leetcode/contests/11111111-1111-4111-8111-111111111111/0", wantStatus: 404, wantBody: noPage},
+		{name: "signed-in poleno page", path: "/leetcode/poleno", wantStatus: 200},
+		{name: "signed-in poleno problem page", path: "/leetcode/poleno/ro26-1a", wantStatus: 200},
+		{name: "poleno problem extra segment", path: "/leetcode/poleno/ro26-1a/extra", wantStatus: 404, wantBody: noPage},
 		{name: "signed-in unknown API", path: "/leetcode/api/missing", wantStatus: 404, wantBody: noRequest},
 		{name: "signed-in lessons API", path: "/leetcode/api/lessons", wantStatus: 404, wantBody: noRequest},
 	}

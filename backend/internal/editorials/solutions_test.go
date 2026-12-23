@@ -18,6 +18,7 @@ import (
 
 	"github.com/rustatian/redlamp.me/backend/internal/answers"
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
+	"github.com/rustatian/redlamp.me/backend/internal/poleno"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/content"
 )
@@ -47,8 +48,8 @@ type solutionTest struct {
 	name, input, want string
 }
 
-// buildSolutionLookup indexes learning set tasks and bank problems by slug for O(1) lookup across parallel subtests.
-func buildSolutionLookup(problems []bank.Problem) (map[string]sets.Task, map[string]bank.Problem) {
+// buildSolutionLookup indexes learning set tasks, bank problems, and poleno problems by slug for O(1) lookup across parallel subtests.
+func buildSolutionLookup(problems []bank.Problem, tours []poleno.Tour) (map[string]sets.Task, map[string]bank.Problem, map[string]poleno.Problem) {
 	setTasks := make(map[string]sets.Task)
 	for _, set := range content.Sets {
 		for _, task := range set.Tasks() {
@@ -61,12 +62,29 @@ func buildSolutionLookup(problems []bank.Problem) (map[string]sets.Task, map[str
 	for _, problem := range problems {
 		bankProblems[problem.Slug] = problem
 	}
-	return setTasks, bankProblems
+	polenoProblems := make(map[string]poleno.Problem)
+	for _, tour := range tours {
+		for _, problem := range tour.Problems {
+			polenoProblems[problem.Slug] = problem
+		}
+	}
+	return setTasks, bankProblems, polenoProblems
 }
 
-// solutionTests returns the spec and the tests of a problem. A set task has its standard cases and the hidden tests of the seeds 1 and 2^32 - 1
-// with the answers of the reference, as the judge does. A bank problem has its examples and tests with the official answers, as a contest does.
-func solutionTests(slug string, setTasks map[string]sets.Task, bankProblems map[string]bank.Problem) (sets.TestSpec, []solutionTest, bool) {
+// stdioTests builds solution test cases from example and hidden stdio tests.
+func stdioTests(examples, hidden []bank.Test) []solutionTest {
+	tests := make([]solutionTest, 0, len(examples)+len(hidden))
+	for i, example := range examples {
+		tests = append(tests, solutionTest{name: fmt.Sprintf("example %d", i+1), input: example.Input, want: example.Output})
+	}
+	for i, test := range hidden {
+		tests = append(tests, solutionTest{name: fmt.Sprintf("test %d", i+1), input: test.Input, want: test.Output})
+	}
+	return tests
+}
+
+// solutionTests returns the spec, tests, and optional custom checker of a problem.
+func solutionTests(slug string, setTasks map[string]sets.Task, bankProblems map[string]bank.Problem, polenoProblems map[string]poleno.Problem) (sets.TestSpec, []solutionTest, poleno.Checker, bool) {
 	var tests []solutionTest
 	if task, ok := setTasks[slug]; ok {
 		reference := content.References[slug]
@@ -82,18 +100,19 @@ func solutionTests(slug string, setTasks map[string]sets.Task, bankProblems map[
 		add("standard test", standard)
 		add("seed 1 test", content.Generators[slug](sets.Mulberry32(1)))
 		add("seed 4294967295 test", content.Generators[slug](sets.Mulberry32(math.MaxUint32)))
-		return task.Tests.TestSpec, tests, true
+		return task.Tests.TestSpec, tests, nil, true
 	}
 	if problem, ok := bankProblems[slug]; ok {
-		for i, example := range problem.Examples {
-			tests = append(tests, solutionTest{name: fmt.Sprintf("example %d", i+1), input: example.Input, want: example.Output})
-		}
-		for i, test := range problem.Tests {
-			tests = append(tests, solutionTest{name: fmt.Sprintf("test %d", i+1), input: test.Input, want: test.Output})
-		}
-		return sets.TestSpec{Mode: "stdio", IgnoreCase: problem.IgnoreCase}, tests, true
+		return sets.TestSpec{Mode: "stdio", IgnoreCase: problem.IgnoreCase}, stdioTests(problem.Examples, problem.Tests), nil, true
 	}
-	return sets.TestSpec{}, nil, false
+	if problem, ok := polenoProblems[slug]; ok {
+		var check poleno.Checker
+		if problem.Checker != "" {
+			check = func(input, want, got string) bool { return poleno.Check(problem, input, want, got) }
+		}
+		return sets.TestSpec{Mode: "stdio", IgnoreCase: problem.IgnoreCase}, stdioTests(problem.Examples, problem.Tests), check, true
+	}
+	return sets.TestSpec{}, nil, nil, false
 }
 
 // solutionHead is the start of a long text for a failure message.
@@ -105,7 +124,7 @@ func solutionHead(text string) string {
 }
 
 // solutionRun runs the code on all tests in one python3 process and returns the problem of each failed test.
-func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, tests []solutionTest) []string {
+func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, tests []solutionTest, check poleno.Checker) []string {
 	inputs := make([]string, len(tests))
 	for i, test := range tests {
 		inputs[i] = test.input
@@ -124,6 +143,9 @@ func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, t
 	out, err := cmd.Output()
 	lines := slices.Collect(strings.Lines(string(out)))
 	compare := answers.Spec{Mode: spec.Mode, Order: spec.Order, IgnoreCase: spec.IgnoreCase}
+	if check == nil {
+		check = func(_, want, got string) bool { return answers.Same(compare, want, got) }
+	}
 	var problems []string
 	for i, test := range tests {
 		where := fmt.Sprintf("%s, input %q", test.name, solutionHead(test.input))
@@ -148,7 +170,7 @@ func solutionRun(ctx context.Context, python, code string, spec sets.TestSpec, t
 				line = fmt.Sprintf("line %d", *result.Error.Line)
 			}
 			problems = append(problems, fmt.Sprintf("%s: error at %s: %s", where, line, result.Error.Message))
-		case !answers.Same(compare, test.want, result.Output):
+		case !check(test.input, test.want, result.Output):
 			problems = append(problems, fmt.Sprintf("%s: output %q, want %q", where, solutionHead(result.Output), solutionHead(test.want)))
 		case result.Seconds > solutionLimit.Seconds():
 			problems = append(problems, fmt.Sprintf("%s: %.2f s, want at most %v", where, result.Seconds, solutionLimit))
@@ -169,25 +191,29 @@ func TestEditorialSolutions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tours, err := poleno.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	all, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	setTasks, bankProblems := buildSolutionLookup(problems)
+	setTasks, bankProblems, polenoProblems := buildSolutionLookup(problems, tours)
 	for _, slug := range slices.Sorted(maps.Keys(all)) {
 		editorial := all[slug]
 		t.Run(slug, func(t *testing.T) {
 			t.Parallel()
-			spec, tests, ok := solutionTests(slug, setTasks, bankProblems)
+			spec, tests, check, ok := solutionTests(slug, setTasks, bankProblems, polenoProblems)
 			if !ok {
-				t.Fatal("no learning set task and no bank problem has this slug")
+				t.Fatal("no learning set task, bank problem, or poleno problem has this slug")
 			}
 			blocks := solutionCode.FindAllStringSubmatch(editorial.HTML, -1)
 			if n := strings.Count(editorial.HTML, "<pre"); len(blocks) != n {
 				t.Fatalf("%d of %d code blocks end with </code></pre>", len(blocks), n)
 			}
 			for i, m := range blocks {
-				for _, problem := range solutionRun(t.Context(), python, html.UnescapeString(m[1]), spec, tests) {
+				for _, problem := range solutionRun(t.Context(), python, html.UnescapeString(m[1]), spec, tests, check) {
 					t.Errorf("solution %d, %s", i+1, problem)
 				}
 			}
