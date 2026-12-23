@@ -61,21 +61,6 @@ func polenoTestServer(t *testing.T) *Server {
 	return s
 }
 
-func assertSubmissions(t *testing.T, label string, got, want []contestSubmission) {
-	t.Helper()
-	gotJSON, err := json.Marshal(got)
-	if err != nil {
-		t.Fatalf("%s marshal got submissions: %v", label, err)
-	}
-	wantJSON, err := json.Marshal(want)
-	if err != nil {
-		t.Fatalf("%s marshal want submissions: %v", label, err)
-	}
-	if string(gotJSON) != string(wantJSON) {
-		t.Errorf("%s submissions = %s, want %s", label, gotJSON, wantJSON)
-	}
-}
-
 func TestPolenoListAndEditorialVisibility(t *testing.T) {
 	s := polenoTestServer(t)
 	student := loginAs(t, s, "student")
@@ -229,7 +214,7 @@ func TestPolenoCodeCheckAndSubmissions(t *testing.T) {
 	if wWrong.Code != http.StatusCreated {
 		t.Fatalf("wrong submission status = %d, body %s", wWrong.Code, wWrong.Body.String())
 	}
-	assertSubmissions(t, "wrong POST", []contestSubmission{decode[contestSubmission](t, wWrong)}, []contestSubmission{wantWrong})
+	equalJSON(t, decode[contestSubmission](t, wWrong), wantWrong)
 
 	// Alternate valid swap on stable grid passes the custom checker.
 	pass1At := contestNow.Add(time.Minute)
@@ -242,7 +227,7 @@ func TestPolenoCodeCheckAndSubmissions(t *testing.T) {
 	if wPass1.Code != http.StatusCreated {
 		t.Fatalf("pass1 status = %d, body %s", wPass1.Code, wPass1.Body.String())
 	}
-	assertSubmissions(t, "pass1 POST", []contestSubmission{decode[contestSubmission](t, wPass1)}, []contestSubmission{wantPass1})
+	equalJSON(t, decode[contestSubmission](t, wPass1), wantPass1)
 
 	// Second accepted submission is allowed for refining after reading the editorial.
 	pass2At := contestNow.Add(2 * time.Minute)
@@ -255,7 +240,7 @@ func TestPolenoCodeCheckAndSubmissions(t *testing.T) {
 	if wPass2.Code != http.StatusCreated {
 		t.Fatalf("pass2 status = %d, body %s", wPass2.Code, wPass2.Body.String())
 	}
-	assertSubmissions(t, "pass2 POST", []contestSubmission{decode[contestSubmission](t, wPass2)}, []contestSubmission{wantPass2})
+	equalJSON(t, decode[contestSubmission](t, wPass2), wantPass2)
 
 	// List reflects solved = true and wrong = 1; detail has all 3 persisted submissions and latest code.
 	wList := request(t, s, "/poleno", http.MethodGet, nil, student)
@@ -275,7 +260,7 @@ func TestPolenoCodeCheckAndSubmissions(t *testing.T) {
 	if !viewAfter.Solved || viewAfter.Code != "good2" {
 		t.Errorf("viewAfter = (solved=%v, code=%q), want (true, good2)", viewAfter.Solved, viewAfter.Code)
 	}
-	assertSubmissions(t, "GET /poleno/ro26-1a", viewAfter.Submissions, []contestSubmission{wantWrong, wantPass1, wantPass2})
+	equalJSON(t, viewAfter.Submissions, []contestSubmission{wantWrong, wantPass1, wantPass2})
 
 	// Exact stdio problem rejects wrong token and accepts right token.
 	stdioBadAt := contestNow.Add(3 * time.Minute)
@@ -288,7 +273,7 @@ func TestPolenoCodeCheckAndSubmissions(t *testing.T) {
 	if wStdioBad.Code != http.StatusCreated {
 		t.Fatalf("stdio bad status = %d, body %s", wStdioBad.Code, wStdioBad.Body.String())
 	}
-	assertSubmissions(t, "stdio bad POST", []contestSubmission{decode[contestSubmission](t, wStdioBad)}, []contestSubmission{wantStdioBad})
+	equalJSON(t, decode[contestSubmission](t, wStdioBad), wantStdioBad)
 
 	stdioOkAt := contestNow.Add(4 * time.Minute)
 	s.now = func() time.Time { return stdioOkAt }
@@ -300,7 +285,7 @@ func TestPolenoCodeCheckAndSubmissions(t *testing.T) {
 	if wStdioOk.Code != http.StatusCreated {
 		t.Fatalf("stdio ok status = %d, body %s", wStdioOk.Code, wStdioOk.Body.String())
 	}
-	assertSubmissions(t, "stdio ok POST", []contestSubmission{decode[contestSubmission](t, wStdioOk)}, []contestSubmission{wantStdioOk})
+	equalJSON(t, decode[contestSubmission](t, wStdioOk), wantStdioOk)
 
 	wListAfter := request(t, s, "/poleno", http.MethodGet, nil, student)
 	if wListAfter.Code != http.StatusOK {
@@ -318,13 +303,10 @@ func TestPolenoCodeCheckAndSubmissions(t *testing.T) {
 	if !stdioViewAfter.Solved || stdioViewAfter.Code != "sok" {
 		t.Errorf("ro26-2a viewAfter = (solved=%v, code=%q), want (true, sok)", stdioViewAfter.Solved, stdioViewAfter.Code)
 	}
-	assertSubmissions(t, "GET /poleno/ro26-2a", stdioViewAfter.Submissions, []contestSubmission{wantStdioBad, wantStdioOk})
+	equalJSON(t, stdioViewAfter.Submissions, []contestSubmission{wantStdioBad, wantStdioOk})
 }
 
 func TestPolenoTimeoutAndErrorVerdicts(t *testing.T) {
-	s := polenoTestServer(t)
-	student := loginAs(t, s, "student")
-
 	tests := []struct {
 		name      string
 		outputs   []any
@@ -346,20 +328,18 @@ func TestPolenoTimeoutAndErrorVerdicts(t *testing.T) {
 			wantError: "boom",
 		},
 	}
-	wantSubs := make([]contestSubmission, 0, len(tests))
-	for i, tt := range tests {
-		at := contestNow.Add(time.Duration(i) * time.Minute)
-		want := contestSubmission{
-			Verdict:   tt.verdict,
-			Test:      new(tt.wantTest),
-			CreatedAt: formatTS(at),
-		}
-		if tt.wantError != "" {
-			want.Error = new(tt.wantError)
-		}
-		wantSubs = append(wantSubs, want)
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s.now = func() time.Time { return at }
+			s := polenoTestServer(t)
+			student := loginAs(t, s, "student")
+			want := contestSubmission{
+				Verdict:   tt.verdict,
+				Test:      new(tt.wantTest),
+				CreatedAt: formatTS(contestNow),
+			}
+			if tt.wantError != "" {
+				want.Error = new(tt.wantError)
+			}
 			w := request(t, s, "/poleno/ro26-1a/submissions", http.MethodPost, map[string]any{
 				"code":    "x",
 				"outputs": tt.outputs,
@@ -367,27 +347,27 @@ func TestPolenoTimeoutAndErrorVerdicts(t *testing.T) {
 			if w.Code != http.StatusCreated {
 				t.Fatalf("status = %d, body %s", w.Code, w.Body.String())
 			}
-			assertSubmissions(t, tt.name, []contestSubmission{decode[contestSubmission](t, w)}, []contestSubmission{want})
+			equalJSON(t, decode[contestSubmission](t, w), want)
+
+			wList := request(t, s, "/poleno", http.MethodGet, nil, student)
+			if wList.Code != http.StatusOK {
+				t.Fatalf("GET /poleno status = %d, body %s", wList.Code, wList.Body.String())
+			}
+			row := decode[polenoList](t, wList).Tours[0].Problems[0]
+			if row.Solved || row.Wrong != 1 {
+				t.Errorf("row = %+v, want solved=false wrong=1", row)
+			}
+			wView := request(t, s, "/poleno/ro26-1a", http.MethodGet, nil, student)
+			if wView.Code != http.StatusOK {
+				t.Fatalf("GET /poleno/ro26-1a status = %d, body %s", wView.Code, wView.Body.String())
+			}
+			view := decode[polenoProblemView](t, wView)
+			if view.Solved {
+				t.Errorf("view.Solved = true, want false")
+			}
+			equalJSON(t, view.Submissions, []contestSubmission{want})
 		})
 	}
-
-	wList := request(t, s, "/poleno", http.MethodGet, nil, student)
-	if wList.Code != http.StatusOK {
-		t.Fatalf("GET /poleno status = %d, body %s", wList.Code, wList.Body.String())
-	}
-	row := decode[polenoList](t, wList).Tours[0].Problems[0]
-	if row.Solved || row.Wrong != len(tests) {
-		t.Errorf("row = %+v, want solved=false wrong=%d", row, len(tests))
-	}
-	wView := request(t, s, "/poleno/ro26-1a", http.MethodGet, nil, student)
-	if wView.Code != http.StatusOK {
-		t.Fatalf("GET /poleno/ro26-1a status = %d, body %s", wView.Code, wView.Body.String())
-	}
-	view := decode[polenoProblemView](t, wView)
-	if view.Solved {
-		t.Errorf("view.Solved = true, want false")
-	}
-	assertSubmissions(t, "GET /poleno/ro26-1a", view.Submissions, wantSubs)
 }
 
 func TestPolenoRouteErrors(t *testing.T) {

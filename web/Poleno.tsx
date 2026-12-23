@@ -67,6 +67,8 @@ function clearRecovery(key: string) {
 	try { sessionStorage.removeItem(key); } catch { /* No recovery storage is available. */ }
 }
 
+const activeEditors = new Map<string, { token: string; abort: () => void }>();
+
 export function Poleno() {
 	const { data, error, unauthorized } = useResource<PolenoList>('/poleno');
 	if (!data) return <div className="stack"><h1>Полено</h1><p role="status">{error || 'Открываем задачи...'}{unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p></div>;
@@ -117,25 +119,31 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	editableRef.current = editable;
 	const spec: TestSpec = { mode: 'stdio', ignoreCase: problem.ignoreCase }, tests: ProblemTests = { spec, source: 'set', standard: problem.examples.map(e => ({ input: e.input, expected: e.output })), own, skeleton: '' };
 	const dirty = () => editableRef.current && latest.current !== stored.current;
+	const superseded = () => {
+		const active = activeEditors.get(recoveryKey);
+		return active !== undefined && active.token !== editorToken.current;
+	};
+	function scheduleSave() {
+		clearTimeout(timer.current);
+		timer.current = setTimeout(() => void save(), 1500);
+	}
 	function save(): Promise<boolean> {
 		clearTimeout(timer.current);
 		const prev = inFlight.current ?? Promise.resolve(true);
 		const next: Promise<boolean> = prev.then(async () => {
-			const sent = latest.current;
-			if (!editableRef.current || sent === stored.current) return true;
-			clearTimeout(timer.current);
-			if (alive.current) setStatus('saving');
 			try {
-				await api(`${path}/code`, { method: 'PUT', body: JSON.stringify({ code: sent }) });
+				const sent = latest.current;
+				if (!editableRef.current || sent === stored.current || superseded()) return true;
+				clearTimeout(timer.current);
+				if (alive.current) setStatus('saving');
+				await api(`${path}/code`, { method: 'PUT', body: JSON.stringify({ code: sent }), signal: unmount.current.signal });
+				if (superseded()) return true;
 				stored.current = sent;
 				if (latest.current === sent) {
 					clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
 				} else if (alive.current) {
 					writePolenoRecovery(recoveryKey, latest.current, stored.current, editorToken.current);
-					if (inFlight.current === next) {
-						clearTimeout(timer.current);
-						timer.current = setTimeout(() => void save(), 1500);
-					}
+					if (inFlight.current === next) scheduleSave();
 				}
 				if (alive.current) {
 					setSaveError('');
@@ -144,6 +152,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 				}
 				return true;
 			} catch (error) {
+				if (unmount.current.signal.aborted || superseded()) return true;
 				if (alive.current) {
 					setSaveError(message(error));
 					setSaveAuth(error instanceof ApiError && error.status === 401);
@@ -151,6 +160,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 				return false;
 			} finally {
 				if (inFlight.current === next) inFlight.current = null;
+				if (!alive.current && inFlight.current === null && activeEditors.get(recoveryKey)?.token === editorToken.current) activeEditors.delete(recoveryKey);
 				if (alive.current) setStatus(inFlight.current !== null ? 'saving' : latest.current === stored.current ? 'saved' : 'unsaved');
 			}
 		});
@@ -159,7 +169,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	}
 	async function flush(): Promise<boolean> {
 		if (inFlight.current) await inFlight.current;
-		while (dirty()) { if (!(await save())) return false; }
+		while (dirty() && !superseded()) { if (!(await save())) return false; }
 		return true;
 	}
 	function discard() {
@@ -167,17 +177,20 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 		clearTimeout(timer.current);
 		clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
 	}
+	function applyChange(value: string) {
+		latest.current = value; setCode(value);
+		if (value !== stored.current || inFlight.current !== null) writePolenoRecovery(recoveryKey, value, stored.current, editorToken.current);
+		else clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
+		if (value === stored.current && inFlight.current === null) setRecovered(false);
+		setStatus(inFlight.current !== null ? 'saving' : value === stored.current ? 'saved' : 'unsaved');
+		scheduleSave();
+	}
 	function restoreStale() {
 		if (staleRecovery === null) return;
 		const value = staleRecovery;
-		latest.current = value;
-		setCode(value);
-		writePolenoRecovery(recoveryKey, value, stored.current, editorToken.current);
 		setStaleRecovery(null);
-		setRecovered(true);
-		setStatus(inFlight.current !== null ? 'saving' : 'unsaved');
-		clearTimeout(timer.current);
-		timer.current = setTimeout(() => void save(), 1500);
+		applyChange(value);
+		if (value !== stored.current) setRecovered(true);
 	}
 	function resetRecovery() {
 		clearTimeout(timer.current);
@@ -198,28 +211,26 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	}, [registerGuard]);
 	useEffect(() => {
 		alive.current = true;
+		const controller = new AbortController();
+		unmount.current = controller;
+		const previous = activeEditors.get(recoveryKey);
+		if (previous && previous.token !== editorToken.current) previous.abort();
+		activeEditors.set(recoveryKey, { token: editorToken.current, abort: () => controller.abort() });
 		if (student && initialRecovery?.kind === 'restored' && latest.current === initialRecovery.code && latest.current !== stored.current) {
 			writePolenoRecovery(recoveryKey, initialRecovery.code, stored.current, editorToken.current);
 		}
-		const controller = new AbortController();
-		unmount.current = controller;
 		function beforeUnload(event: BeforeUnloadEvent) { if (!leaving.current && (dirty() || inFlight.current !== null)) event.preventDefault(); }
 		window.addEventListener('beforeunload', beforeUnload);
 		return () => {
 			alive.current = false;
 			clearTimeout(timer.current);
-			controller.abort();
+			if (inFlight.current === null && activeEditors.get(recoveryKey)?.token === editorToken.current) activeEditors.delete(recoveryKey);
 			window.removeEventListener('beforeunload', beforeUnload);
 		};
 	}, []);
 	function change(value: string) {
-		latest.current = value; setCode(value); setStaleRecovery(null);
-		if (value !== stored.current || inFlight.current !== null) writePolenoRecovery(recoveryKey, value, stored.current, editorToken.current);
-		else clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
-		if (value === stored.current && inFlight.current === null) setRecovered(false);
-		setStatus(inFlight.current !== null ? 'saving' : value === stored.current ? 'saved' : 'unsaved');
-		clearTimeout(timer.current);
-		timer.current = setTimeout(() => void save(), 1500);
+		if (staleRecovery !== null) return;
+		applyChange(value);
 	}
 	async function submit() {
 		setBusy(true); setError(''); setSubmitAuth(false); setVerdict(null);
@@ -253,7 +264,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 		{editable && recovered && <div className="row" role="status"><p>Восстановлена несохранённая копия кода.</p><button type="button" disabled={busy || status === 'saving'} onClick={resetRecovery} data-tip="Удалить восстановленную копию и вернуть код с сервера.">Сбросить копию</button></div>}
 		{editable && staleRecovery !== null && <div className="row" role="status"><p>Найдена устаревшая несохранённая копия кода. Код на сервере изменился.</p><button type="button" disabled={busy || status === 'saving'} onClick={restoreStale} data-tip="Заменить код в редакторе на сохранённую в браузере копию.">Восстановить копию</button><button type="button" disabled={busy || status === 'saving'} onClick={resetRecovery} data-tip="Удалить устаревшую копию и оставить код с сервера.">Сбросить копию</button></div>}
 		{(error || saveError) && <p className="error" role="alert">{error || saveError}{(error ? submitAuth : saveAuth) && <> <a href={loginHref()}>Войти снова</a></>}</p>}
-		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable} locked={busy} onChange={change} />
+		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable || staleRecovery !== null} locked={busy} onChange={change} />
 			{student && <><Runner code={code} tests={tests} live={editable} check={problem.checker === 'ro26-1a' ? checkGardenerMars : undefined} before={null} after={after} />
 				<section className="card card-pad stack"><h2>Мои тесты</h2><p>Тесты остаются только на этой странице.</p>
 					{own.length > 0 ? <ol className="messages" aria-label="Мои тесты">{own.map((test, index) => <li key={test.id}><strong>Тест {tests.standard.length + index + 1}</strong><span className="prose">Ввод: <code>{test.input}</code></span><button type="button" aria-label={`Удалить тест ${tests.standard.length + index + 1}`} onClick={() => setOwn(own.filter(item => item !== test))} data-tip="Удалить этот тест.">Удалить</button></li>)}</ol> : <p>Своих тестов пока нет.</p>}
