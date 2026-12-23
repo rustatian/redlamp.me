@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ContestVerdict, OwnTest, PolenoList, PolenoProblem, ProblemTests, SessionUser, TestSpec } from '../shared/leetcode';
+import { api, ApiError, message } from './api';
+import { hiddenOutputs } from './acceptance';
+import { CodeField } from './Code';
+import { difficultyLabels } from './Problems';
+import { failures, Runner } from './Runner';
+import { EditorialPanel, Lesson } from './Sets';
+import { loginHref, useResource } from './useResource';
+import type { LeaveGuard, RegisterGuard } from './useDraft';
+import { Panes } from './Workspace';
+
+const verdictText = (item: ContestVerdict) => item.verdict === 'accepted' ? 'Принято' : `${failures[item.verdict]} ${item.test}${item.error ? `: ${item.error}` : ''}`;
+
+export function Poleno() {
+	const { data, error, unauthorized } = useResource<PolenoList>('/poleno');
+	if (!data) return <div className="stack"><h1>Полено</h1><p role="status">{error || 'Открываем задачи...'}{unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p></div>;
+	return <div className="stack">
+		<div className="heading"><div><h1>Полено</h1><p>Задачи олимпиад для спокойной практики. Разбор можно открыть в любой момент.</p></div></div>
+		{data.tours.map(tour => {
+			const headingId = `poleno-tour-${tour.slug}`;
+			return <section className="card" key={tour.slug}>
+				<header className="card-head"><h2 id={headingId}>{tour.title}</h2></header>
+				<div className="results" tabIndex={0} role="region" aria-labelledby={headingId}>
+					<table>
+						<thead><tr><th scope="col">Задача</th><th scope="col">Сложность</th><th scope="col">Темы</th><th scope="col">Состояние</th><th scope="col">Неверные отправки</th></tr></thead>
+						<tbody>{tour.problems.map(p => <tr key={p.slug}>
+							<td>{p.letter}. <a href={`/leetcode/poleno/${p.slug}`}>{p.title}</a></td>
+							<td><span className={`tag ${p.difficulty}`}>{difficultyLabels[p.difficulty]}</span></td>
+							<td><div className="tags">{p.topics.map(topic => <span className="tag" key={topic}>{topic}</span>)}</div></td>
+							<td>{p.solved ? <span className="tag good">Решена</span> : 'Не решена'}</td>
+							<td>{p.wrong}</td>
+						</tr>)}</tbody>
+					</table>
+				</div>
+			</section>;
+		})}
+	</div>;
+}
+
+export function PolenoProblemPage({ slug, user, registerGuard }: { slug: string; user: SessionUser; registerGuard: RegisterGuard }) {
+	const view = useResource<PolenoProblem>(`/poleno/${slug}`);
+	if (!view.data) return <p role="status">{view.error || 'Открываем задачу...'}{view.unauthorized && <> <a href={loginHref()}>Войти снова</a></>}</p>;
+	return <PolenoEditor path={`/poleno/${slug}`} problem={view.data} student={user.role === 'student'} reload={view.reload} registerGuard={registerGuard} />;
+}
+
+function PolenoEditor({ path, problem, student, reload, registerGuard }: { path: string; problem: PolenoProblem; student: boolean; reload: () => void; registerGuard: RegisterGuard }) {
+	const [code, setCode] = useState(problem.code), [status, setStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+	const [saveError, setSaveError] = useState(''), [saveAuth, setSaveAuth] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [verdict, setVerdict] = useState<ContestVerdict | null>(null);
+	const [own, setOwn] = useState<OwnTest[]>([]), [input, setInput] = useState('');
+	const latest = useRef(problem.code), stored = useRef(problem.code), pending = useRef<Promise<boolean>>(Promise.resolve(true)), timer = useRef<ReturnType<typeof setTimeout>>(undefined), statement = useRef<HTMLElement>(null);
+	const alive = useRef(true), leaving = useRef(false), unmount = useRef(new AbortController());
+	const solved = problem.solved || verdict?.verdict === 'accepted', editable = student;
+	const editableRef = useRef(editable);
+	editableRef.current = editable;
+	const spec: TestSpec = { mode: 'stdio', ignoreCase: problem.ignoreCase }, tests: ProblemTests = { spec, source: 'set', standard: problem.examples.map(e => ({ input: e.input, expected: e.output })), own, skeleton: '' };
+	const dirty = () => editableRef.current && latest.current !== stored.current;
+	function save(): Promise<boolean> {
+		clearTimeout(timer.current);
+		const next = pending.current.then(async () => {
+			const sent = latest.current;
+			if (!editableRef.current || sent === stored.current) return true;
+			if (alive.current) setStatus('saving');
+			try {
+				await api(`${path}/code`, { method: 'PUT', body: JSON.stringify({ code: sent }) });
+				stored.current = sent;
+				if (alive.current) { setSaveError(''); setSaveAuth(false); }
+				return true;
+			} catch (error) {
+				if (alive.current) {
+					setSaveError(message(error));
+					setSaveAuth(error instanceof ApiError && error.status === 401);
+				}
+				return false;
+			} finally {
+				if (alive.current) setStatus(latest.current === stored.current ? 'saved' : 'unsaved');
+			}
+		});
+		pending.current = next;
+		return next;
+	}
+	async function flush(): Promise<boolean> {
+		while (dirty()) { if (!(await save())) return false; }
+		return true;
+	}
+	function discard() {
+		leaving.current = true;
+		clearTimeout(timer.current);
+	}
+	const guardActions = useRef<LeaveGuard>({ flush, discard });
+	guardActions.current = { flush, discard };
+	useEffect(() => {
+		registerGuard({ flush: () => guardActions.current.flush(), discard: () => guardActions.current.discard() });
+		return () => registerGuard(null);
+	}, [registerGuard]);
+	useEffect(() => {
+		alive.current = true;
+		const controller = new AbortController();
+		unmount.current = controller;
+		function beforeUnload(event: BeforeUnloadEvent) { if (!leaving.current && dirty()) event.preventDefault(); }
+		window.addEventListener('beforeunload', beforeUnload);
+		return () => {
+			alive.current = false;
+			clearTimeout(timer.current);
+			controller.abort();
+			window.removeEventListener('beforeunload', beforeUnload);
+		};
+	}, []);
+	function change(value: string) {
+		latest.current = value; setCode(value); setStatus(value === stored.current ? 'saved' : 'unsaved');
+		clearTimeout(timer.current);
+		timer.current = setTimeout(() => void save(), 1500);
+	}
+	async function submit() {
+		setBusy(true); setError(''); setVerdict(null);
+		const controller = unmount.current;
+		try {
+			await save();
+			if (controller.signal.aborted) return;
+			const sent = latest.current, { inputs } = await api<{ inputs: string[] }>(`${path}/check`, { method: 'POST', signal: controller.signal });
+			const outputs = await hiddenOutputs(sent, spec, inputs, (done, total) => setProgress(`Проверяем: ${done} из ${total}`), controller.signal);
+			const result = await api<ContestVerdict>(`${path}/submissions`, { method: 'POST', body: JSON.stringify({ code: sent, outputs }), signal: controller.signal });
+			if (controller.signal.aborted) return;
+			setVerdict(result);
+			stored.current = sent; setSaveError(''); setSaveAuth(false); setStatus(latest.current === sent ? 'saved' : 'unsaved');
+		} catch (error) {
+			if (controller.signal.aborted) return;
+			setError(message(error));
+		} finally {
+			if (!controller.signal.aborted) { setBusy(false); setProgress(''); reload(); }
+		}
+	}
+	const example = problem.examples[0]?.input.trimEnd(), placeholder = `Входные данные, как в условии${example ? `, например:\n${example}` : ''}`;
+	const left = <section className="stack"><h2>Условие</h2><Lesson html={problem.statement} ref={statement} /><p className="small">Источник: {problem.source}</p>{problem.editorial && <EditorialPanel editorial={problem.editorial} />}</section>;
+	const after = <>{editable && <button type="button" className="primary" disabled={busy || !code.trim()} onClick={() => void submit()} data-tip="Проверить решение на скрытых тестах. Тесты сайт не показывает.">Отправить</button>}{progress && <p role="status">{progress}</p>}{verdict && (verdict.verdict === 'accepted' ? <p role="status"><span className="tag good">Принято</span></p> : <p className="error" role="alert" aria-label="Результат проверки">{verdictText(verdict)}</p>)}</>;
+	const right = <div className="stack">
+		{editable && <p role="status" aria-label="Состояние сохранения" aria-live="polite">{{ saved: 'Сохранено', saving: 'Сохраняем', unsaved: 'Не сохранено' }[status]}</p>}
+		{(error || saveError) && <p className="error" role="alert">{error || saveError}{saveAuth && <> <a href={loginHref()}>Войти снова</a></>}</p>}
+		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable} locked={busy} onChange={change} />
+			{student && <><Runner code={code} tests={tests} live={editable} before={null} after={after} />
+				<section className="card card-pad stack"><h2>Мои тесты</h2><p>Тесты остаются только на этой странице.</p>
+					{own.length > 0 ? <ol className="messages" aria-label="Мои тесты">{own.map((test, index) => <li key={test.id}><strong>Тест {tests.standard.length + index + 1}</strong><span className="prose">Ввод: <code>{test.input}</code></span><button type="button" aria-label={`Удалить тест ${tests.standard.length + index + 1}`} onClick={() => setOwn(own.filter(item => item !== test))} data-tip="Удалить этот тест.">Удалить</button></li>)}</ol> : <p>Своих тестов пока нет.</p>}
+					<form className="stack" onSubmit={event => { event.preventDefault(); setOwn([...own, { id: crypto.randomUUID(), input, createdAt: new Date().toISOString() }]); setInput(''); }}>
+						<label>Ввод<textarea value={input} required maxLength={10_000} rows={placeholder.split('\n').length} placeholder={placeholder} onChange={event => setInput(event.target.value)} /></label>
+						<button data-tip="Добавить ваш тест на этой странице.">Добавить тест</button>
+					</form>
+				</section></>}
+		</fieldset>
+		<section className="card card-pad stack"><h2>Отправки</h2>{problem.submissions.length ? <ol className="messages" aria-label="Отправки">{problem.submissions.map((item, index) => <li key={index} className={item.verdict === 'accepted' ? 'pass' : 'fail'}>{new Date(item.createdAt).toLocaleTimeString('ru-RU')} {verdictText(item)}</li>)}</ol> : <p>Отправок пока нет.</p>}</section>
+	</div>;
+	return <div className="stack">
+		<div className="heading"><div><p className="small"><a href="/leetcode/poleno">Полено</a></p><h1>{problem.letter}. {problem.title}</h1><div className="tags"><span className={`tag ${problem.difficulty}`}>{difficultyLabels[problem.difficulty]}</span>{problem.topics.map(topic => <span className="tag" key={topic}>{topic}</span>)}{solved && <span className="tag good">Решена</span>}</div></div></div>
+		<Panes left={left} right={right} />
+	</div>;
+}

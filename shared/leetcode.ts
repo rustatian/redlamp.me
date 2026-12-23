@@ -1,7 +1,7 @@
 export type Role = 'parent' | 'student';
 export interface SessionUser { role: Role; username: string }
 export interface Page<T> { items: T[]; nextOffset: number | null }
-export const NOTEBOOK_PAGE = /^\/leetcode(?:\/problems(?:\/[a-f0-9-]{36}(?:\/review)?)?|\/sets(?:\/[a-z0-9-]+(?:\/(?:[1-9][0-9]?|problems\/[a-z0-9-]+))?)?|\/quiz(?:\/[a-z0-9-]+)?|\/contests(?:\/[a-f0-9-]{36}(?:\/[1-4])?)?)?$/;
+export const NOTEBOOK_PAGE = /^\/leetcode(?:\/problems(?:\/[a-f0-9-]{36}(?:\/review)?)?|\/sets(?:\/[a-z0-9-]+(?:\/(?:[1-9][0-9]?|problems\/[a-z0-9-]+))?)?|\/quiz(?:\/[a-z0-9-]+)?|\/contests(?:\/[a-f0-9-]{36}(?:\/[1-4])?)?|\/poleno(?:\/[a-z0-9-]+)?)?$/;
 export type Acceptance = 'not_submitted' | 'not_accepted' | 'accepted';
 export type Understanding = 'needs_practice' | 'with_help' | 'independent';
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -122,6 +122,10 @@ export interface ContestVerdict { verdict: 'accepted' | 'wrong' | 'timeout' | 'e
 export interface ContestProblem { position: number; title: string; difficulty: Difficulty; points: number; topic: string; source?: string; statement: string | null; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: (ContestVerdict & { createdAt: string })[]; url: string | null; editorial: Editorial | null; endsAt: string; now: string }
 // used is true when an earlier contest included the problem. /contests/bank omits library problems.
 export interface BankEntry { slug: string; rating: number; topics: string[]; difficulty: Difficulty; points: number; used: boolean }
+export interface PolenoProblemRow { slug: string; letter: string; title: string; rating: number; difficulty: Difficulty; topics: string[]; solved: boolean; wrong: number }
+export interface PolenoTour { slug: string; title: string; source: string; problems: PolenoProblemRow[] }
+export interface PolenoList { tours: PolenoTour[] }
+export interface PolenoProblem { slug: string; tourSlug: string; tourTitle: string; letter: string; title: string; rating: number; difficulty: Difficulty; topics: string[]; source: string; statement: string; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: (ContestVerdict & { createdAt: string })[]; editorial: Editorial | null }
 export function newApproach(): Approach {
 	return { id: crypto.randomUUID(), label: '', idea: '', correctness: '', timeComplexity: '', spaceComplexity: '', edgeCases: '', mistakes: '', language: '', code: '' };
 }

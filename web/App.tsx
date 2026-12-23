@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Brain, CalendarCheck, CodeXml, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
+import { Brain, CalendarCheck, CodeXml, FlameKindling, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
 import { NOTEBOOK_PAGE, type ContestClock, type Game, type SessionUser } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { clock, remaining } from './contestTime';
@@ -16,6 +16,8 @@ const Workspace = lazy(() => import('./Workspace').then(m => ({ default: m.Works
 const Contests = lazy(() => import('./Contests').then(m => ({ default: m.Contests })));
 const ContestPage = lazy(() => import('./Contest').then(m => ({ default: m.ContestPage })));
 const ContestProblemPage = lazy(() => import('./Contest').then(m => ({ default: m.ContestProblemPage })));
+const Poleno = lazy(() => import('./Poleno').then(m => ({ default: m.Poleno })));
+const PolenoProblemPage = lazy(() => import('./Poleno').then(m => ({ default: m.PolenoProblemPage })));
 const Sets = lazy(() => import('./Sets').then(m => ({ default: m.Sets })));
 const SetProblem = lazy(() => import('./Sets').then(m => ({ default: m.SetProblem })));
 const Quiz = lazy(() => import('./Quiz').then(m => ({ default: m.Quiz })));
@@ -43,7 +45,7 @@ export function Layout({ user, visit, children, logout }: { user: SessionUser; v
 		return () => clearInterval(timer);
 	}, [contest]);
 	useHolidaySync();
-	const navigation = [{ path: '', label: 'Сегодня', Icon: CalendarCheck }, { path: '/problems', label: 'Задачи', Icon: CodeXml }, { path: '/sets', label: 'Лекции', Icon: GraduationCap }, { path: '/contests', label: 'Мясорубка', Icon: Skull }, { path: '/quiz', label: 'Квиз', Icon: Brain }];
+	const navigation = [{ path: '', label: 'Сегодня', Icon: CalendarCheck }, { path: '/problems', label: 'Задачи', Icon: CodeXml }, { path: '/sets', label: 'Лекции', Icon: GraduationCap }, { path: '/contests', label: 'Мясорубка', Icon: Skull }, { path: '/poleno', label: 'Полено', Icon: FlameKindling }, { path: '/quiz', label: 'Квиз', Icon: Brain }];
 	return <div className="app">
 		<a className="skip-link" href="#main">К содержимому</a>
 		<aside className="sidebar">
@@ -118,6 +120,7 @@ export function App() {
 	const quiz = /^\/leetcode\/quiz(?:\/([a-z0-9-]+))?$/.exec(path);
 	const review = /^\/leetcode\/problems\/([a-f0-9-]{36})\/review$/.exec(path);
 	const contest = /^\/leetcode\/contests\/([a-f0-9-]{36})(?:\/([1-4]))?$/.exec(path);
-	const screen = path === '/leetcode/problems' ? <Problems user={user} /> : path === '/leetcode/contests' ? <Contests user={user} /> : contest ? contest[2] ? <ContestProblemPage id={contest[1]} position={Number(contest[2])} user={user} registerGuard={registerGuard} /> : <ContestPage id={contest[1]} /> : match ? <Workspace problemId={match[1]} user={user} registerGuard={registerGuard} /> : sets ? <Sets slug={sets[1]} chapter={sets[2] ? Number(sets[2]) : undefined} user={user} /> : setProblem ? <SetProblem slug={setProblem[1]} taskSlug={setProblem[2]} /> : quiz ? <Quiz slug={quiz[1]} user={user} /> : review ? <Review id={review[1]} user={user} /> : <Today user={user} />;
+	const poleno = /^\/leetcode\/poleno\/([a-z0-9-]+)$/.exec(path);
+	const screen = path === '/leetcode/problems' ? <Problems user={user} /> : path === '/leetcode/contests' ? <Contests user={user} /> : contest ? contest[2] ? <ContestProblemPage id={contest[1]} position={Number(contest[2])} user={user} registerGuard={registerGuard} /> : <ContestPage id={contest[1]} /> : path === '/leetcode/poleno' ? <Poleno /> : poleno ? <PolenoProblemPage slug={poleno[1]} user={user} registerGuard={registerGuard} /> : match ? <Workspace problemId={match[1]} user={user} registerGuard={registerGuard} /> : sets ? <Sets slug={sets[1]} chapter={sets[2] ? Number(sets[2]) : undefined} user={user} /> : setProblem ? <SetProblem slug={setProblem[1]} taskSlug={setProblem[2]} /> : quiz ? <Quiz slug={quiz[1]} user={user} /> : review ? <Review id={review[1]} user={user} /> : <Today user={user} />;
 	return <Layout user={user} visit={visit} logout={logout}>{error && <p className="error" role="alert">{error}</p>}<Suspense fallback={<p role="status">Открываем...</p>}><Fragment key={visit}>{screen}</Fragment></Suspense></Layout>;
 }
