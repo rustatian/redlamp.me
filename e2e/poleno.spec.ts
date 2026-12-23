@@ -460,7 +460,7 @@ test('ro26-1a handles undo during save, unmounted flush, remount supersede, and 
 			await checkStarted.promise;
 			await page.goBack();
 			await expect(page).toHaveURL(/\/leetcode\/poleno$/);
-			await expect(page.getByRole('heading', { name: 'Полено', exact: true })).toBeVisible();
+			await expect(page.getByRole('link', { name: /Садовник с Марса/ })).toBeVisible();
 			checkGate.open();
 			expect(await checkSettled).toContain('ERR_ABORTED');
 			expect(checkResponded).toBe(false);
