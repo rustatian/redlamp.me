@@ -1,4 +1,10 @@
+import type { Page } from '@playwright/test';
 import { test, expect, signIn } from './fixtures';
+
+const waitForCodePut = (page: Page, status?: number) => page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && (status === undefined ? response.ok() : response.status() === status));
+const seedRecovery = (page: Page, key: string, code: string, base: string, token: string) => page.evaluate(({ key, code, base, token }) => {
+	sessionStorage.setItem(key, JSON.stringify({ code, base, token }));
+}, { key, code, base, token });
 
 const sol1a = `import sys
 def solve():
@@ -78,7 +84,7 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	// Autosave persists across reload.
 	const code = page.getByLabel('Код решения', { exact: true });
 	const status = page.getByRole('status', { name: 'Состояние сохранения' });
-	const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	const saved = waitForCodePut(page);
 	await code.fill('print("NO")\n');
 	await saved;
 	await expect(status).toHaveText('Сохранено');
@@ -114,7 +120,7 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	await expect(submissions).toHaveCount(2);
 
 	// Edit after Принято, confirm autosave, and re-submit.
-	const savedV2 = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	const savedV2 = waitForCodePut(page);
 	await code.fill(`${sol1a}\n# v2`);
 	await savedV2;
 	await expect(status).toHaveText('Сохранено');
@@ -145,15 +151,13 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 	const status = page.getByRole('status', { name: 'Состояние сохранения' });
 	const recoveryKey = 'leetcode:draft:student-test:poleno:ro26-1a';
 
-	const savedServer = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	const savedServer = waitForCodePut(page);
 	await code.fill('print("SERVER")\n');
 	await savedServer;
 	await expect(status).toHaveText('Сохранено');
 
 	// Matching-base recovery restores on reload and Сбросить копию returns server code.
-	await page.evaluate(({ key }) => {
-		sessionStorage.setItem(key, JSON.stringify({ code: 'print("DRAFT")\n', base: 'print("SERVER")\n', token: 'old-session-1' }));
-	}, { key: recoveryKey });
+	await seedRecovery(page, recoveryKey, 'print("DRAFT")\n', 'print("SERVER")\n', 'old-session-1');
 	await page.reload();
 	await expect(page.getByText('Восстановлена несохранённая копия кода.')).toBeVisible();
 	await expect(code.locator('.cm-line')).toHaveText(['print("DRAFT")', '']);
@@ -163,9 +167,7 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 	expect(await page.evaluate(key => sessionStorage.getItem(key), recoveryKey)).toBeNull();
 
 	// Stale recovery protects the copy until reset or restore.
-	await page.evaluate(({ key }) => {
-		sessionStorage.setItem(key, JSON.stringify({ code: 'print("STALE")\n', base: 'print("OLD_BASE")\n', token: 'old-session-2' }));
-	}, { key: recoveryKey });
+	await seedRecovery(page, recoveryKey, 'print("STALE")\n', 'print("OLD_BASE")\n', 'old-session-2');
 	await page.reload();
 	await expect(page.getByText(/устаревшая несохранённая копия/i)).toBeVisible();
 	await expect(code.locator('.cm-line')).toHaveText(['print("SERVER")', '']);
@@ -176,12 +178,10 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 	await expect(code).toBeEditable();
 	expect(await page.evaluate(key => sessionStorage.getItem(key), recoveryKey)).toBeNull();
 
-	await page.evaluate(({ key }) => {
-		sessionStorage.setItem(key, JSON.stringify({ code: 'print("STALE")\n', base: 'print("OLD_BASE")\n', token: 'old-session-3' }));
-	}, { key: recoveryKey });
+	await seedRecovery(page, recoveryKey, 'print("STALE")\n', 'print("OLD_BASE")\n', 'old-session-3');
 	await page.reload();
 	await expect(page.getByText(/устаревшая несохранённая копия/i)).toBeVisible();
-	const savedStale = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	const savedStale = waitForCodePut(page);
 	await page.getByRole('button', { name: 'Восстановить копию', exact: true }).click();
 	await expect(code.locator('.cm-line')).toHaveText(['print("STALE")', '']);
 	await savedStale;
@@ -200,16 +200,41 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 		}
 		return route.continue();
 	});
-	const failedPut = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.status() === 500);
+	const failedPut = waitForCodePut(page, 500);
 	await code.fill('print("RETRY")\n');
 	await failedPut;
 	await expect(page.getByRole('alert')).toContainText('Ошибка записи.');
-	const retryPut = page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && response.ok());
+	const retryPut = waitForCodePut(page);
 	await page.getByRole('link', { name: 'Полено', exact: true }).first().click();
 	await retryPut;
 	await expect(page).toHaveURL(/\/leetcode\/poleno$/);
 	await page.goto('/leetcode/poleno/ro26-1a');
 	await expect(code.locator('.cm-line')).toHaveText(['print("RETRY")', '']);
+
+	// Navigation waits while a PUT is actively in flight.
+	await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+	let releasePut!: () => void;
+	let markStarted!: () => void;
+	const putStarted = new Promise<void>(resolve => { markStarted = resolve; });
+	const putGate = new Promise<void>(resolve => { releasePut = resolve; });
+	await page.route('**/leetcode/api/poleno/ro26-1a/code', async route => {
+		if (route.request().method() === 'PUT') {
+			markStarted();
+			await putGate;
+		}
+		await route.continue();
+	});
+	await code.fill('print("INFLIGHT")\n');
+	await putStarted;
+	await page.getByRole('link', { name: 'Полено', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
+	const inFlightDone = waitForCodePut(page);
+	releasePut();
+	await inFlightDone;
+	await expect(page).toHaveURL(/\/leetcode\/poleno$/);
+	await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+	await page.goto('/leetcode/poleno/ro26-1a');
+	await expect(code.locator('.cm-line')).toHaveText(['print("INFLIGHT")', '']);
 
 	// HTTP 401 from POST /check displays the Войти снова link inside the submit error alert.
 	await page.route('**/leetcode/api/poleno/ro26-1a/check', route => route.fulfill({
@@ -223,9 +248,7 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 	await expect(alert.getByRole('link', { name: 'Войти снова' })).toBeVisible();
 
 	// Logout clears Poleno recovery keys under leetcode:draft:<username>:.
-	await page.evaluate(({ key }) => {
-		sessionStorage.setItem(key, JSON.stringify({ code: 'print("LOGOUT")\n', base: 'print("RETRY")\n', token: 'old-session-4' }));
-	}, { key: recoveryKey });
+	await seedRecovery(page, recoveryKey, 'print("LOGOUT")\n', 'print("INFLIGHT")\n', 'old-session-4');
 	await page.getByRole('button', { name: 'Выйти', exact: true }).click();
 	await expect(page).toHaveURL(/\/leetcode\/login$/);
 	expect(await page.evaluate(key => sessionStorage.getItem(key), recoveryKey)).toBeNull();

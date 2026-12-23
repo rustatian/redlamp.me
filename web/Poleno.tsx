@@ -113,7 +113,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	const [submissions, setSubmissions] = useState<SubmissionItem[]>(problem.submissions);
 	const [own, setOwn] = useState<OwnTest[]>([]), [input, setInput] = useState('');
 	const latest = useRef(initialCode), stored = useRef(problem.code), inFlight = useRef<Promise<boolean> | null>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), statement = useRef<HTMLElement>(null);
-	const alive = useRef(true), leaving = useRef(false), unmount = useRef(new AbortController());
+	const alive = useRef(true), leaving = useRef(false), unmount = useRef(new AbortController()), submitController = useRef(new AbortController()), flushing = useRef(0);
 	const solved = problem.solved || submissions.some(item => item.verdict === 'accepted'), editable = student;
 	const editableRef = useRef(editable);
 	editableRef.current = editable;
@@ -122,6 +122,11 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	const superseded = () => {
 		const active = activeEditors.get(recoveryKey);
 		return active !== undefined && active.token !== editorToken.current;
+	};
+	const releaseEditor = () => {
+		if (!alive.current && inFlight.current === null && flushing.current === 0 && activeEditors.get(recoveryKey)?.token === editorToken.current) {
+			activeEditors.delete(recoveryKey);
+		}
 	};
 	function scheduleSave() {
 		clearTimeout(timer.current);
@@ -160,7 +165,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 				return false;
 			} finally {
 				if (inFlight.current === next) inFlight.current = null;
-				if (!alive.current && inFlight.current === null && activeEditors.get(recoveryKey)?.token === editorToken.current) activeEditors.delete(recoveryKey);
+				releaseEditor();
 				if (alive.current) setStatus(inFlight.current !== null ? 'saving' : latest.current === stored.current ? 'saved' : 'unsaved');
 			}
 		});
@@ -168,9 +173,15 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 		return next;
 	}
 	async function flush(): Promise<boolean> {
-		if (inFlight.current) await inFlight.current;
-		while (dirty() && !superseded()) { if (!(await save())) return false; }
-		return true;
+		flushing.current++;
+		try {
+			if (inFlight.current) await inFlight.current;
+			while (dirty() && !superseded()) { if (!(await save())) return false; }
+			return true;
+		} finally {
+			flushing.current--;
+			releaseEditor();
+		}
 	}
 	function discard() {
 		leaving.current = true;
@@ -212,7 +223,9 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	useEffect(() => {
 		alive.current = true;
 		const controller = new AbortController();
+		const submitCtrl = new AbortController();
 		unmount.current = controller;
+		submitController.current = submitCtrl;
 		const previous = activeEditors.get(recoveryKey);
 		if (previous && previous.token !== editorToken.current) previous.abort();
 		activeEditors.set(recoveryKey, { token: editorToken.current, abort: () => controller.abort() });
@@ -224,7 +237,8 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 		return () => {
 			alive.current = false;
 			clearTimeout(timer.current);
-			if (inFlight.current === null && activeEditors.get(recoveryKey)?.token === editorToken.current) activeEditors.delete(recoveryKey);
+			submitCtrl.abort();
+			releaseEditor();
 			window.removeEventListener('beforeunload', beforeUnload);
 		};
 	}, []);
@@ -234,7 +248,7 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 	}
 	async function submit() {
 		setBusy(true); setError(''); setSubmitAuth(false); setVerdict(null);
-		const controller = unmount.current;
+		const controller = submitController.current;
 		try {
 			await save();
 			if (controller.signal.aborted) return;
