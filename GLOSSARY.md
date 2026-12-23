@@ -108,7 +108,12 @@ A round of 1 to 4 problems from the problem bank in **Мясорубка**. A co
 One bank problem in a contest, with its position, the topic of its pick, its difficulty, its points and the last code of the student. A contest problem does not go into the library. A bank problem can appear in more than one contest, at most once in the same contest.
 
 **Problem bank**:
-The contest problems rated 800 to 2000 with Russian statements, visible examples and 5 to 16 hidden tests, from which a contest takes its problems. The bank is repository content.
+The contest problems rated 800 to 2500 with Russian statements, visible examples and 5 to 16 hidden tests, from which a contest takes its problems. The bank is repository content.
+
+### Полено
+
+**Полено**:
+The untimed practice section of Olympiad tours located after **Мясорубка**. A student opens any problem directly, saves code, submits against hidden tests, and opens its **Editorial** at any time. Problems in **Полено** do not affect contest rating, XP, or the library.
 
 **Contest submission**:
 A check of the code of a contest problem on its hidden tests, with the verdict and the number of the failed test. The first accepted contest submission solves the contest problem.

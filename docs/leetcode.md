@@ -260,6 +260,17 @@ The batch tooling is not in the repository. A new batch must meet these rules:
    - A test input that is longer than 4096 bytes or has no line break at the end.
    - A test answer that is empty or longer than 4096 bytes.
 
+## Полено
+
+**Полено** holds untimed Olympiad tours for calm practice, separate from the **Мясорубка** problem bank. Its problems do not appear in random contest draws, do not change the contest rating, and give no XP or badges.
+
+- The navigation entry **Полено** appears right after **Мясорубка** and opens `/leetcode/poleno`. The page lists each tour with its problems, difficulty tag, topics, solved state, and count of wrong submissions.
+- Each problem page (`/leetcode/poleno/<slug>`) reuses the two-pane editor, **Запустить тесты**, **Мои тесты**, **Отправить**, and **Отправки** from **Мясорубка**, without a timer or rating.
+- The button **Показать разбор** is available immediately for both student and parent, including before solving. The code editor stays editable after an accepted submission so the student can refine a solution.
+- Code autosaves in PostgreSQL table `poleno_code`, and submissions persist in `poleno_submissions`. The parent role is read-only.
+- Tour content lives in `backend/internal/poleno/tours-NNN.json` (embedded by `backend/internal/poleno/poleno.go`). A problem with more than one valid output sets `checker` to a function registered in `backend/internal/poleno/checkers.go`, shared by server grading and `TestEditorialSolutions`.
+- Every **Полено** problem requires an Editorial in `backend/internal/editorials/<slug>.{html,json}`. Run `go test ./internal/notebook -run TestPoleno` and `go test -count=1 -run TestEditorialSolutions ./internal/editorials` in `backend/`.
+
 ## Editorials
 
 An Editorial is the solutions of one problem with their explanations and figures. A learning set task or a bank problem can have one Editorial. The Editorials are content in the repository. A deployment publishes them.
