@@ -94,5 +94,5 @@ def solve() -&gt; None:
 
 
 solve()</code></pre>
-<p><strong>Время:</strong> O(M log log M + n²), где \(M = \max(a) \le 10^6\) (время Sieve of Eratosthenes), а благодаря отделению <code>cnt1</code> и сужению окна <code>[lo, hi]</code> цикл Dynamic Programming делает не больше <code>7 · 10<sup>5</sup></code> итераций при \(n = 2022\). <strong>Дополнительная память:</strong> O(M + n) для <code>bytearray</code> решета, <code>fact</code>, <code>inv_fact</code> и <code>dp</code>.</p>
+<p><strong>Время:</strong> O(M log log M + n²), где \(M = \max(a) \le 10^6\) (время Sieve of Eratosthenes), а благодаря отделению <code>cnt1</code> и сужению окна <code>[lo, hi]</code> цикл Dynamic Programming делает не больше <code>7 · 10<sup>5</sup></code> итераций при \(n = 2022\). <strong>Дополнительная память:</strong> O(M + n) для <code>bytearray</code> в Sieve of Eratosthenes, <code>fact</code>, <code>inv_fact</code> и <code>dp</code>.</p>
 <p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>
