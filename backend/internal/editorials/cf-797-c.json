@@ -1,0 +1,413 @@
+[
+  {
+    "id": "ed-cf797c-stack",
+    "title": "Жадный проход со Stack и suf_min (пример 2: acdb)",
+    "frames": [
+      {
+        "caption": "Шаг 1: переносим 'a' из s на вершину Stack t. Минимум в остатке s (начиная с 1): b.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 1
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "a"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "(пусто)"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Снимаем со Stack и дописываем в u: 'a' (вершина ≤ 'b').",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0
+            ],
+            "pointers": {
+              "i": 0
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 1
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "(пусто)"
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "a"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 2: переносим 'c' из s на вершину Stack t. Минимум в остатке s (начиная с 2): b.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0,
+              1
+            ],
+            "pointers": {
+              "i": 1
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 2
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "c"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "a"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Оставляем 'c' в Stack, потому что 'c' > 'b'.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0,
+              1
+            ],
+            "pointers": {
+              "i": 1
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 2
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "c"
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "a"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 3: переносим 'd' из s на вершину Stack t. Минимум в остатке s (начиная с 3): b.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ],
+            "pointers": {
+              "i": 2
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 3
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "c",
+              "d"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "a"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Оставляем 'd' в Stack, потому что 'd' > 'b'.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2
+            ],
+            "pointers": {
+              "i": 2
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 3
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "c",
+              "d"
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "a"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Шаг 4: переносим 'b' из s на вершину Stack t. Минимум в остатке s (начиная с 4): конец.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "pointers": {
+              "i": 3
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 4
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "c",
+              "d",
+              "b"
+            ],
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "a"
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Снимаем со Stack и дописываем в u: 'b', 'd', 'c' (остаток s пуст).",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "c",
+              "d",
+              "b"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "pointers": {
+              "i": 3
+            }
+          },
+          {
+            "label": "suf_min",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "{"
+            ],
+            "pointers": {
+              "min": 4
+            }
+          },
+          {
+            "label": "t (Stack)",
+            "cells": [
+              "(пусто)"
+            ]
+          },
+          {
+            "label": "u (ответ)",
+            "cells": [
+              "a",
+              "b",
+              "d",
+              "c"
+            ],
+            "marked": [
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

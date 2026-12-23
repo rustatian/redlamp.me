@@ -1,0 +1,122 @@
+<p>Нужно посчитать общее число пачек сахара, которые можно купить за все дни, пока ежедневный бюджет <code>x</code> позволяет купить хотя бы одну пачку.</p>
+
+<h3>Разбор примера и медленный способ</h3>
+<p>Возьмём первый набор из примера: <code>n = 3</code>, <code>x = 7</code>, цены <code>a = [2, 1, 2]</code>. Упорядочим цены по возрастанию: <code>[1, 2, 2]</code>.</p>
+<p>Чтобы купить в один день как можно больше пачек, всегда выгоднее брать самые дешёвые. Если заменить дорогую пачку на более дешёвую из ещё не купленных, число пачек останется прежним, а сумма не вырастет. Поэтому в любой день мы покупаем начало упорядоченного Array <code>a</code>: первые <code>1</code>, <code>2</code>, ..., <code>i</code> пачек.</p>
+<p>Если каждый день добавлять по <code>1</code> к цене каждой пачки и считать покупки вручную:</p>
+<ul>
+<li>День 1: цены <code>[1, 2, 2]</code>, сумма первых <code>3</code> равна <code>5 ≤ 7</code>, покупаем <code>3</code> пачки.</li>
+<li>День 2: цены <code>[2, 3, 3]</code>, сумма первых <code>2</code> равна <code>5 ≤ 7</code>, всех <code>3</code> уже <code>8 &gt; 7</code>, покупаем <code>2</code> пачки.</li>
+<li>День 3: цены <code>[3, 4, 4]</code>, сумма первых <code>2</code> равна <code>7 ≤ 7</code>, покупаем <code>2</code> пачки.</li>
+<li>Дни 4, 5, 6, 7: самая дешёвая пачка стоит <code>4, 5, 6, 7</code>, покупаем по <code>1</code> пачке. В день 8 она стоит <code>8 &gt; 7</code>, покупки заканчиваются.</li>
+</ul>
+<p>Всего <code>3 + 2 + 2 + 1 + 1 + 1 + 1 = 11</code> пачек. Такой Brute Force по дням работает за O(n · x) в худшем случае: при <code>n = 1</code>, <code>a = [1]</code> и <code>x = 10<sup>9</sup></code> потребуется <code>10<sup>9</sup></code> шагов, что намного медленнее ограничения времени.</p>
+
+<figure data-figure="days-grid"></figure>
+
+<h3>Переход от дней к числу пачек</h3>
+<p>В таблице выше ответ можно считать не только по столбцам (по дням), но и по строкам (по магазинам). Первая строка отмечена <code>7</code> раз (дни 1..7), вторая <code>3</code> раза (дни 1..3), третья <code>1</code> раз (день 1). В сумме снова получаем <code>7 + 3 + 1 = 11</code>.</p>
+<p>Иными словами, вместо обхода дней спросим для каждого <code>i</code> от <code>1</code> до <code>n</code>: сколько дней мы сможем купить <strong>не меньше <code>i</code></strong> пачек? Если в день <code>d</code> куплено ровно <code>c</code> пачек, то этот день подходит для <code>i = 1, 2, ..., c</code> и добавляет по <code>1</code> к каждому из них, то есть ровно <code>c</code> в общую сумму. (Эквивалентный способ из разбора Codeforces считает, сколько дней куплено ровно <code>i</code> пачек: <code>days<sub>i</sub> − days<sub>i+1</sub></code> при <code>days<sub>n+1</sub> = 0</code>; после раскрытия скобок суммы совпадают.)</p>
+<p>Обозначим сдвиг дня через \(k = d - 1\). В день \(k + 1\) (при \(k \ge 0\)) цена каждой пачки выросла на \(k\), поэтому стоимость первых \(i\) самых дешёвых пачек равна:</p>
+\[
+(a_0 + k) + (a_1 + k) + \dots + (a_{i-1} + k) = \text{pref}_i + i \cdot k
+\]
+<p>где \(\text{pref}_i = a_0 + \dots + a_{i-1}\) это Prefix Sum первых \(i\) цен.</p>
+
+<div class="rule">
+<p>Первые \(i\) пачек можно купить в день \(k + 1\) (при \(k \ge 0\)) тогда и только тогда, когда \(\text{pref}_i + i \cdot k \le x\). Если \(\text{pref}_i \gt x\), то эти \(i\) пачек нельзя купить даже в первый день (и больше пачек тоже нельзя). Иначе наибольший допустимый сдвиг равен \(k_i = \lfloor (x - \text{pref}_i) / i \rfloor\), а число дней равно \(k_i + 1\).</p>
+</div>
+
+<p>Проверим формулу на <code>a = [1, 2, 2]</code>, <code>x = 7</code>:</p>
+<ul>
+<li><code>i = 1</code>: \(\text{pref}_1 = 1 \le 7\), \(k_1 = \lfloor (7 - 1) / 1 \rfloor = 6\), дней \(6 + 1 = 7\).</li>
+<li><code>i = 2</code>: \(\text{pref}_2 = 3 \le 7\), \(k_2 = \lfloor (7 - 3) / 2 \rfloor = 2\), дней \(2 + 1 = 3\).</li>
+<li><code>i = 3</code>: \(\text{pref}_3 = 5 \le 7\), \(k_3 = \lfloor (7 - 5) / 3 \rfloor = 0\), дней \(0 + 1 = 1\).</li>
+</ul>
+<p>Сумма <code>7 + 3 + 1 = 11</code>.</p>
+
+<figure data-figure="prefix-days"></figure>
+
+<h3>Решение 1. Sorting, Prefix Sum и формула</h3>
+<p>Упорядочиваем <code>a</code> по возрастанию (Greedy: сначала самые дешёвые пачки), накапливаем <code>pref</code> в одном цикле и для каждого <code>i</code> сразу прибавляем <code>(x - pref) // i + 1</code>. Как только <code>pref &gt; x</code>, останавливаем цикл.</p>
+
+<pre class="no-run"><code class="language-python">import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+t = data[0]
+idx = 1
+out = []
+
+for _ in range(t):
+    n = data[idx]
+    x = data[idx + 1]
+    idx += 2
+    a = sorted(data[idx:idx + n])
+    idx += n
+
+    pref = 0
+    ans = 0
+    for i, price in enumerate(a, 1):
+        pref += price
+        if pref &gt; x:
+            break
+        # Сколько дней (считая день 1) хватает бюджета на первые i пачек
+        ans += (x - pref) // i + 1
+    out.append(str(ans))
+
+sys.stdout.write("\n".join(out) + "\n")</code></pre>
+
+<p><strong>Время:</strong> O(n log n) на один набор данных, где n это число магазинов. Цикл подсчёта делает не больше n шагов (O(n)), а Sorting занимает O(n log n). Суммарно по всем наборам O(N log N), где N это сумма n.</p>
+<p><strong>Дополнительная память:</strong> O(n) в худшем случае для служебной памяти Timsort при <code>sorted</code> и хранения нового упорядоченного Array <code>a</code>; переменные <code>pref</code> и <code>ans</code> занимают O(1).</p>
+
+<h3>Решение 2. Sorting и Binary Search по числу дней</h3>
+<p>Если не хочется выводить формулу с делением, наибольшее <code>k</code> с условием \(\text{pref}_i + i \cdot k \le x\) можно найти методом Binary Search. Левая часть растёт вместе с <code>k</code>, поэтому все подходящие <code>k</code> идут подряд в начале отрезка.</p>
+<p>Кроме того, если в день <code>k + 1</code> нельзя купить <code>i</code> пачек, то в этот день тем более нельзя купить <code>i + 1</code> пачек. Значит, верхняя граница <code>hi_limit</code> только убывает от шага к шагу.</p>
+
+<pre class="no-run"><code class="language-python">import sys
+
+data = list(map(int, sys.stdin.buffer.read().split()))
+t = data[0]
+idx = 1
+out = []
+
+for _ in range(t):
+    n = data[idx]
+    x = data[idx + 1]
+    idx += 2
+    a = sorted(data[idx:idx + n])
+    idx += n
+
+    pref = 0
+    ans = 0
+    hi_limit = x
+    for i, price in enumerate(a, 1):
+        pref += price
+        if pref &gt; x:
+            break
+        # Находим наибольшее k &gt;= 0, при котором pref + i * k &lt;= x
+        lo = 0
+        hi = min(hi_limit, x - pref)
+        while lo &lt; hi:
+            mid = (lo + hi + 1) // 2
+            if pref + i * mid &lt;= x:
+                lo = mid
+            else:
+                hi = mid - 1
+        hi_limit = lo
+        ans += lo + 1
+    out.append(str(ans))
+
+sys.stdout.write("\n".join(out) + "\n")</code></pre>
+
+<p><strong>Время:</strong> O(n log n + n log x) в худшем случае на набор, где n это число магазинов, x это бюджет. Sorting даёт O(n log n), а Binary Search для каждого i делает не больше O(log(x / i)) шагов. (При больших n и x решение 1 быстрее за счёт одного деления вместо цикла поиска.)</p>
+<p><strong>Дополнительная память:</strong> O(n) на хранение упорядоченного Array <code>a</code> и работу Timsort; остальные переменные занимают O(1).</p>
+
+<h3>Типичные ошибки</h3>
+<ul>
+<li><strong>Забыли прибавить 1 к <code>k_i</code>.</strong> Значение <code>k_i = (x - pref) // i</code> это сдвиг последнего дня (в день 1 сдвиг равен <code>0</code>). Для <code>a = [1]</code>, <code>x = 1</code> получаем <code>k_1 = 0</code>, но купить пачку можно в день 1, поэтому нужно прибавить <code>1</code>.</li>
+<li><strong>Нет проверки <code>pref &gt; x</code> до деления.</strong> В Python целочисленное деление отрицательного числа округляет вниз: при <code>x = 7</code> и <code>pref = 9</code> выражение <code>(7 - 9) // 1 + 1</code> даст <code>-1</code> и вычтет лишний день из ответа.</li>
+<li><strong>Попытка использовать формулу без Sorting.</strong> Для <code>a = [10, 1]</code> и <code>x = 5</code> без упорядочивания <code>pref</code> сразу станет <code>10 &gt; 5</code>, цикл оборвётся и выведет <code>0</code> вместо правильного ответа <code>5</code>.</li>
+<li><strong>Переполнение 32-битного целого в других языках.</strong> При <code>n = 2 · 10<sup>5</sup></code> и <code>x = 10<sup>9</sup></code>, <code>a = [1, 1, ...]</code> ответ превышает <code>10<sup>10</sup></code>. В Python тип <code>int</code> не переполняется, но в C++ или Java для <code>pref</code> и <code>ans</code> нужен 64-битный тип.</li>
+</ul>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

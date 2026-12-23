@@ -1,0 +1,61 @@
+<h3>Наблюдение на маленьком примере</h3>
+<p>Разберём пример 1: пароли <code>"a"</code>, <code>"b"</code>, <code>"ab"</code>, <code>"d"</code>. Пароли <code>"a"</code> и <code>"ab"</code> имеют общую букву <code>a</code>, поэтому они эквивалентны. Пароли <code>"b"</code> и <code>"ab"</code> имеют общую букву <code>b</code>, поэтому они тоже эквивалентны. По второму правилу пароли <code>"a"</code> и <code>"b"</code> оказываются эквивалентны друг другу через общий пароль <code>"ab"</code>.</p>
+<p>Получается две несвязанные группы: <code>{"a", "b", "ab"}</code> и <code>{"d"}</code>. Если взять по одному паролю из каждой группы (например, <code>"a"</code> и <code>"d"</code>), доступ гарантирован для любого секретного пароля. Одним паролем обе группы не покрыть, поэтому ответ равен <code>2</code>.</p>
+<p>Во втором примере (<code>"ab"</code>, <code>"bc"</code>, <code>"abc"</code>) все три пароля связаны цепочкой общих букв и образуют одну группу, поэтому достаточно одного любого пароля.</p>
+<h3>Переход к двудольному Graph и Union Find</h3>
+<p><strong>Более медленный способ:</strong> сравнить каждую пару паролей и проверить, есть ли у них общая буква, а потом посчитать группы. При \(n = 2 \cdot 10^5\) пар около \(2 \cdot 10^{10}\), что слишком медленно для Python.</p>
+<p>Ускорим модель с помощью двудольного <code>Graph</code>: слева поставим <code>26</code> вершин для латинских букв, справа <code>n</code> вершин для паролей, и соединим каждый пароль с буквами, которые в него входят. Два пароля эквивалентны тогда и только тогда, когда лежат в одной <code>Connected Component</code>. Значит, ответ равен числу компонент в этом <code>Graph</code>. (Неиспользуемые буквы остаются отдельными вершинами и не считаются.)</p>
+<p>Но хранить списки смежности для <code>n</code> паролей не нужно. Каждый пароль непустой, поэтому все его различные буквы обязаны оказаться в одной компоненте. Если напрямую объединять буквы внутри каждого пароля с помощью <code>Union Find</code>, получатся ровно те же самые компоненты среди встретившихся букв.</p>
+<figure data-figure="ed-cf1263d-letters"></figure>
+<h3>Детали реализации без рекурсии</h3>
+<ul>
+<li>Заведём три списка длины <code>26</code>: <code>parent</code>, <code>size</code> и <code>seen</code>. Букву <code>ch</code> переводим в индекс <code>code - 97</code>.</li>
+<li>Множество <code>set(tokens[i])</code> в Python быстро отбирает уникальные байты слова и пропускает повторы вроде <code>"aaaa"</code>.</li>
+<li>Функция <code>find</code> работает циклом со сжатием путей через шаг (<code>parent[x] = parent[parent[x]]</code>), а объединение присоединяет меньшую компоненту к большей.</li>
+<li>В конце считаем только те корни <code>c</code>, у которых <code>seen[c]</code> истинно. Без этой проверки к ответу прибавились бы все буквы, которых вообще не было во вводе.</li>
+</ul>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    tokens = sys.stdin.buffer.read().split()
+    n = int(tokens[0])
+
+    parent = list(range(26))
+    size = [1] * 26
+    seen = [False] * 26
+
+    def find(x: int) -&gt; int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(1, n + 1):
+        letters = set(tokens[i])
+        first = -1
+        for code in letters:
+            c = code - 97
+            seen[c] = True
+            if first == -1:
+                first = c
+            else:
+                ra = find(first)
+                rb = find(c)
+                if ra != rb:
+                    if size[ra] &lt; size[rb]:
+                        ra, rb = rb, ra
+                    parent[rb] = ra
+                    size[ra] += size[rb]
+                    first = ra
+
+    components = 0
+    for c in range(26):
+        if seen[c] and find(c) == c:
+            components += 1
+    print(components)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(S), где \(S\) это суммарная длина всех паролей (не больше \(10^6\)). У <code>Union Find</code> всего <code>26</code> вершин, поэтому все вызовы <code>find</code> и объединения работают за O(1) на букву. <strong>Дополнительная память:</strong> O(1) для структур <code>Union Find</code> (три списка по <code>26</code> элементов); чтение ввода занимает O(S) памяти.</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

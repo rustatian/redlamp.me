@@ -1,0 +1,61 @@
+<h3>Разбор на маленьком примере</h3>
+<p>Возьмём короткую String <code>"a?c"</code>. Здесь один знак <code>'?'</code>, поэтому получаются <code>3</code> строки: <code>"aac"</code> (0 раз <code>"abc"</code>), <code>"abc"</code> (1 раз) и <code>"acc"</code> (0 раз). Итого ответ равен <code>1</code>.</p>
+<p>А теперь рассмотрим <code>"???"</code>. Можно получить <code>27</code> строк, и только одна из них (<code>"abc"</code>) содержит Subsequence <code>"abc"</code>. Попробуем считать этот же ответ слева направо, не выписывая сами строки, а храня всего 4 числа для обработанного префикса:</p>
+<ul>
+<li><code>ways</code>: сколько всего строк можно получить из текущего префикса (это \(3^q\), где <code>q</code> число уже встреченных знаков <code>'?'</code>);</li>
+<li><code>a</code>: суммарное количество одиночных Subsequence <code>"a"</code> во всех строках префикса;</li>
+<li><code>ab</code>: суммарное количество Subsequence <code>"ab"</code> во всех строках префикса;</li>
+<li><code>abc</code>: суммарное количество Subsequence <code>"abc"</code> во всех строках префикса.</li>
+</ul>
+<p>Проследим на <code>"???"</code>. В начале (пустой префикс): <code>ways = 1, a = 0, ab = 0, abc = 0</code>.</p>
+<ul>
+<li>1-й <code>'?'</code>: дописываем <code>'a'</code>, <code>'b'</code> или <code>'c'</code> к единственной строке. Становится <code>ways = 3, a = 1, ab = 0, abc = 0</code>;</li>
+<li>2-й <code>'?'</code>: каждая из 3 старых строк размножается в 3 копии (итого <code>ways = 9</code>). Старая буква <code>'a'</code> даёт <code>3 · 1 = 3</code> копии, плюс новая <code>'a'</code> к каждой из 3 старых строк: <code>a = 3 + 3 = 6</code>. А новая <code>'b'</code> дописывается к старой <code>'a'</code>: <code>ab = 3 · 0 + 1 = 1</code>;</li>
+<li>3-й <code>'?'</code>: получаем <code>ways = 27, a = 27, ab = 9, abc = 3 · 0 + 1 = 1</code>.</li>
+</ul>
+<h3>Медленный способ</h3>
+<p><strong>Более медленный способ:</strong> перебрать все \(3^k\) замен знаков <code>'?'</code> и в каждой строке посчитать число Subsequence <code>"abc"</code> (уже при \(k = 30\) это невыполнимо). Чуть быстрее фиксировать тройку позиций \((p_a, p_b, p_c)\) и умножать на \(3^{k - q}\), где <code>q</code> число знаков <code>'?'</code> в выбранной тройке, но это занимает O(n³), что слишком медленно при \(n = 2 \cdot 10^5\).</p>
+<h3>Переходы Dynamic Programming за O(n)</h3>
+<p>Пусть мы уже обработали префикс и знаем четвёрку <code>(ways, a, ab, abc)</code>. Приходит очередной символ <code>ch</code>:</p>
+<ul>
+<li><code>ch == 'a'</code>: число строк не меняется. К каждой из <code>ways</code> строк добавляется новая буква <code>'a'</code>, поэтому <code>a = a + ways</code>;</li>
+<li><code>ch == 'b'</code>: каждую уже существующую <code>'a'</code> можно продолжить до <code>"ab"</code> новой буквой <code>'b'</code>, поэтому <code>ab = ab + a</code>;</li>
+<li><code>ch == 'c'</code>: каждую уже существующую <code>"ab"</code> можно завершить до <code>"abc"</code> новой буквой <code>'c'</code>, поэтому <code>abc = abc + ab</code>;</li>
+<li><code>ch == '?'</code>: каждая старая строка превращается в <code>3</code> новые строки (одна получает <code>'a'</code>, вторая <code>'b'</code>, третья <code>'c'</code>). Поэтому все четыре старых счётчика сначала умножаются на <code>3</code>, а затем к <code>abc</code> прибавляется старое <code>ab</code> (от ветки <code>'c'</code>), к <code>ab</code> прибавляется старое <code>a</code> (от ветки <code>'b'</code>) и к <code>a</code> прибавляется старое <code>ways</code> (от ветки <code>'a'</code>):
+\[\text{abc}' = 3 \cdot \text{abc} + \text{ab}, \quad \text{ab}' = 3 \cdot \text{ab} + a, \quad a' = 3a + \text{ways}, \quad \text{ways}' = 3 \cdot \text{ways}.\]</li>
+</ul>
+<p>Чтобы не заводить временные переменные для старых значений при обработке <code>'?'</code>, обновляем четвёрку строго в обратном порядке: сначала <code>abc</code>, потом <code>ab</code>, потом <code>a</code>, и последним <code>ways</code>. Все значения берём по модулю <code>10<sup>9</sup> + 7</code>.</p>
+<p>Проследим полный проход для примера 1 (<code>"ac?b?c"</code>): ответ <code>24</code>.</p>
+<figure data-figure="ed-cf1426f-dp"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    mod = 10**9 + 7
+    parts = sys.stdin.buffer.read().split()
+    s = parts[1].decode()
+
+    ways = 1
+    a = 0
+    ab = 0
+    abc = 0
+    for ch in s:
+        if ch == "a":
+            a = (a + ways) % mod
+        elif ch == "b":
+            ab = (ab + a) % mod
+        elif ch == "c":
+            abc = (abc + ab) % mod
+        else:
+            # Update in reverse order to reuse the previous values.
+            abc = (3 * abc + ab) % mod
+            ab = (3 * ab + a) % mod
+            a = (3 * a + ways) % mod
+            ways = 3 * ways % mod
+
+    print(abc)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n), где <code>n</code> длина String <code>s</code>: один линейный проход с константным числом действий на символ. <strong>Дополнительная память:</strong> O(1) сверх хранения входной String <code>s</code> (четыре переменные).</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>

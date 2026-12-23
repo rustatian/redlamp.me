@@ -1,0 +1,320 @@
+[
+  {
+    "id": "ed-cf1263d-letters",
+    "title": "Union Find по буквам (пример 1: a, b, ab, d)",
+    "frames": [
+      {
+        "caption": "Начало: отслеживаем буквы a, b, c, d. У каждой буквы parent равен ей самой, size = 1, seen = 0.",
+        "rows": [
+          {
+            "label": "буква",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          {
+            "label": "seen",
+            "cells": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Пароль \"a\": одна буква a, ставим seen[a] = 1.",
+        "rows": [
+          {
+            "label": "буква",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            "marked": [
+              0
+            ],
+            "pointers": {
+              "first": 0
+            }
+          },
+          {
+            "label": "seen",
+            "cells": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "marked": [
+              0
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Пароль \"b\": одна буква b, ставим seen[b] = 1.",
+        "rows": [
+          {
+            "label": "буква",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            "marked": [
+              1
+            ],
+            "pointers": {
+              "first": 1
+            }
+          },
+          {
+            "label": "seen",
+            "cells": [
+              1,
+              1,
+              0,
+              0
+            ],
+            "marked": [
+              1
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Пароль \"ab\": отмечаем буквы a, b и объединяем a и b под корнем a.",
+        "rows": [
+          {
+            "label": "буква",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            "marked": [
+              0,
+              1
+            ],
+            "pointers": {
+              "first": 0,
+              "ch": 1
+            }
+          },
+          {
+            "label": "seen",
+            "cells": [
+              1,
+              1,
+              0,
+              0
+            ],
+            "marked": [
+              0,
+              1
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              "a",
+              "a",
+              "c",
+              "d"
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              2,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Пароль \"d\": одна буква d, ставим seen[d] = 1.",
+        "rows": [
+          {
+            "label": "буква",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            "marked": [
+              3
+            ],
+            "pointers": {
+              "first": 3
+            }
+          },
+          {
+            "label": "seen",
+            "cells": [
+              1,
+              1,
+              0,
+              1
+            ],
+            "marked": [
+              3
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              "a",
+              "a",
+              "c",
+              "d"
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              2,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "Итог: корни среди букв с seen = 1 это a, d. Буква c не встречалась, поэтому не считается. Ответ: 2.",
+        "rows": [
+          {
+            "label": "буква",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            "marked": [
+              0,
+              3
+            ],
+            "dimmed": [
+              1,
+              2
+            ]
+          },
+          {
+            "label": "seen",
+            "cells": [
+              1,
+              1,
+              0,
+              1
+            ],
+            "dimmed": [
+              2
+            ]
+          },
+          {
+            "label": "parent",
+            "cells": [
+              "a",
+              "a",
+              "c",
+              "d"
+            ],
+            "marked": [
+              0,
+              3
+            ],
+            "dimmed": [
+              1,
+              2
+            ]
+          },
+          {
+            "label": "size",
+            "cells": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "marked": [
+              0,
+              3
+            ],
+            "dimmed": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

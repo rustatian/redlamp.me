@@ -1,0 +1,94 @@
+<h3>Разбор на маленьком примере</h3>
+<p>Сначала разберёмся со значением одного фиксированного набора цветов с общим числом шаров <code>s</code> и самым большим цветом <code>x</code>.</p>
+<p>В каждой группе не больше <code>2</code> шаров, поэтому нужно не меньше \(\lceil s / 2 \rceil\) групп. Кроме того, в одной группе не больше <code>1</code> шара каждого цвета, поэтому нужно не меньше <code>x</code> групп. Оказывается, этого всегда достаточно:</p>
+<ul>
+<li><strong>Если <code>x</code> больше половины всех шаров</strong> (\(x \gt s - x\)), то каждый шар остальных цветов можно положить в отдельную группу к шару цвета <code>x</code>, а оставшиеся шары цвета <code>x</code> положить по одному. Всего ровно <code>x</code> групп.</li>
+<li><strong>Если <code>x</code> не больше половины всех шаров</strong> (\(2x \le s\)), можно составить \(\lceil s / 2 \rceil\) групп без конфликтов. Действительно, выпишем шары одинаковых цветов подряд и разделим ряд пополам: первую половину (<code>⌊s/2⌋</code> шаров) сопоставим со второй половиной (сдвигая на <code>⌈s/2⌉</code>). Так как ни один цвет не длиннее <code>⌈s/2⌉</code>, ни одна пара не получит два шара одного цвета.</li>
+</ul>
+<p>Значит, ценность набора равна \(\max(x, \lceil s / 2 \rceil)\). Проверим на примере 1 (<code>[1, 1, 2]</code>): для набора <code>{1, 3}</code> (шаров <code>1</code> и <code>2</code>, <code>s = 3, x = 2</code>) получаем \(\max(2, 2) = 2\); для набора <code>{1, 2, 3}</code> (<code>s = 4, x = 2</code>) получаем \(\max(2, 2) = 2\); для набора <code>{3}</code> (<code>s = 2, x = 2</code>) получаем \(\max(2, 1) = 2\), и это единственный случай, где <code>x</code> строго больше \(\lceil s / 2 \rceil\).</p>
+<h3>Медленный способ</h3>
+<p><strong>Более медленный способ:</strong> перебрать все \(2^n\) Subset цветов и для каждого посчитать сумму и максимум за O(n). Уже при \(n = 30\) это слишком долго, а при \(n = 5000\) невозможно. Если же считать Dynamic Programming по суммам до <code>S = sum(a)</code> для каждого из <code>n</code> элементов, на худшем входе (5000 единиц) цикл сделает около \(n \cdot S / 2 \approx 1,25 \cdot 10^7\) шагов, что в Python занимает больше секунды.</p>
+<h3>Базовая сумма и поправка на доминирующий цвет</h3>
+<p>Запишем ответ как сумму по всем \(2^n\) Subset <code>T</code>:</p>
+<p>\[\sum_T \lceil s(T) / 2 \rceil + \sum_T \max\bigl(0,\ \max(T) - \lceil s(T) / 2 \rceil\bigr).\]</p>
+<p><strong>Первое слагаемое считается за O(n)!</strong> Заметим, что для любого целого <code>s</code> верно \(\lceil s / 2 \rceil = (s + [s \text{ нечётно}]) / 2\). Каждый элемент \(a_i\) входит ровно в половину всех Subset (\(2^{n - 1}\) раз), поэтому сумма всех \(s(T)\) равна \(\text{total} \cdot 2^{n - 1}\). А если среди <code>a</code> есть хотя бы одно нечётное число, то ровно половина всех Subset (\(2^{n - 1}\) штук) имеет нечётную сумму (и <code>0</code> штук, если все числа чётные). Значит, базовое слагаемое равно:</p>
+<p>\[(\text{total} + \text{has\_odd}) \cdot 2^{n - 1} \cdot 2^{-1} \pmod{998244353}.\]</p>
+<p><strong>Второе слагаемое (поправка)</strong> не равно нулю, только когда в Subset есть цвет <code>i</code> с \(a_i \gt j\), где <code>j</code> сумма всех <em>остальных</em> шаров в Subset. Таких цветов в одном Subset не может быть два (если оба входят, сумма остальных для каждого не меньше другого, то есть не меньше \(a_i\)). Значит, поправку можно суммировать независимо по каждому цвету <code>i</code> и каждой сумме \(j \lt a_i\) более ранних цветов! Если заранее сделать Sorting по возрастанию, то при обработке \(x = a_i\) в таблице <code>dp[j]</code> хранится точное число Subset из предыдущих цветов с суммой <code>j</code>, и поправка от <code>x</code> равна:</p>
+<p>\[\sum_{j = 0}^{x - 1} \text{dp}[j] \cdot \bigl(x - \lceil (x + j) / 2 \rceil\bigr).\]</p>
+<p>Так как сумма \(j \lt a_i\) автоматически запрещает брать второй элемент, равный или больший <code>x</code>, даже одинаковые числа <code>a_i</code> не мешают друг другу! Проверим на примере 3 (<code>[1, 3, 3, 7]</code>, <code>total = 14</code>, <code>has_odd = 1</code>): база равна \((14 + 1) \cdot 8 / 2 = 60\), а поправки дают <code>0 + 2 + 2 + 12 = 16</code>, итого <code>76</code>.</p>
+<figure data-figure="ed-cf1954d-dp"></figure>
+<h3>Ускорение для Python при n = 5000</h3>
+<p>Два простых наблюдения делают решение мгновенным даже на худших тестах вроде 5000 единиц:</p>
+<ol>
+<li>Нам нужны только суммы <code>j</code> строго меньше <code>a[-1]</code> (и не больше суммы всех остальных элементов), поэтому ограничиваем <code>dp</code> величиной <code>limit = min(a[-1] - 1, total - a[-1])</code>. Если все числа равны <code>1</code>, то <code>limit = 0</code> и цикл вообще не запускается!</li>
+<li>Все копии самого маленького значения <code>v0</code> (пусть их <code>c0</code>) обрабатываем сразу: их поправка равна <code>c0 * (v0 - ceil(v0 / 2))</code>, а таблица <code>dp</code> заполняется значениями \(C(c_0, m)\) на индексах \(m \cdot v_0 \le \text{limit}\) за O(c<sub>0</sub>).</li>
+</ol>
+<p>Для остальных элементов обновляем срез <code>dp[x : new_cur + 1]</code> через <code>zip</code> (список <code>dp</code> слева и справа в выражении не конфликтует, так как правая часть целиком строится до записи).</p>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    mod = 998244353
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    n = data[0]
+    a = sorted(data[1:])
+    if n == 1:
+        print(a[0] % mod)
+        return
+
+    total = sum(a)
+    has_odd = 1 if any(x &amp; 1 for x in a) else 0
+    inv2 = (mod + 1) // 2
+    # Sum of ceil(sum(S) / 2) over all 2^n subsets.
+    ans = (total + has_odd) * pow(2, n - 1, mod) % mod * inv2 % mod
+
+    limit = min(a[-1] - 1, total - a[-1])
+    if limit &lt;= 0:
+        print(ans)
+        return
+
+    # Initialize dp with all copies of the smallest value v0.
+    v0 = a[0]
+    idx = 0
+    while idx &lt; n and a[idx] == v0:
+        idx += 1
+    c0 = idx
+    comp0 = v0 - ((v0 + 1) &gt;&gt; 1)
+    if comp0:
+        ans = (ans + c0 * comp0) % mod
+
+    dp = [0] * (limit + 1)
+    dp[0] = 1
+    comb = 1
+    max_m = min(c0, limit // v0)
+    for m in range(1, max_m + 1):
+        comb = comb * (c0 - m + 1) % mod * pow(m, mod - 2, mod) % mod
+        dp[m * v0] = comb
+    cur = max_m * v0
+
+    while idx &lt; n:
+        x = a[idx]
+        idx += 1
+        upper = x - 1 if x - 1 &lt; cur else cur
+        add = 0
+        for j in range(upper + 1):
+            w = dp[j]
+            if w:
+                add += w * (x - ((x + j + 1) &gt;&gt; 1))
+        ans = (ans + add) % mod
+
+        if idx &lt; n and x &lt;= limit:
+            new_cur = cur + x
+            if new_cur &gt; limit:
+                new_cur = limit
+            dp[x : new_cur + 1] = [
+                (u + v) % mod for u, v in zip(dp[x : new_cur + 1], dp)
+            ]
+            cur = new_cur
+
+    print(ans)
+
+
+solve()</code></pre>
+<p><strong>Время:</strong> O(n log n + n · L), где <code>L = limit ≤ S / 2</code> (а без учёта первой группы чисел даже на худших тестах суммой <code>5000</code> код выполняется быстрее <code>0,1</code> с в Python). <strong>Дополнительная память:</strong> O(n + L) для отсортированного списка <code>a</code> и <code>dp</code>.</p>
+<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>
