@@ -1,0 +1,612 @@
+[
+  {
+    "slug": "ro26-day1",
+    "title": "Третий этап республиканской олимпиады, 2025/2026 - 1 тур",
+    "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, вариант 2, 2025/2026 учебный год",
+    "problems": [
+      {
+        "slug": "ro26-1a",
+        "letter": "A",
+        "title": "Садовник с Марса",
+        "rating": 1500,
+        "topics": [
+          "Matrix",
+          "Math",
+          "Implementation",
+          "Constructive Algorithms"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, вариант 2, 2025/2026 учебный год",
+        "checker": "ro26-1a",
+        "statement": "<p>На экране машины времени последовательно появляются <code>q</code> таблиц с целыми неотрицательными числами в ячейках. Цель Казимира: привести каждую таблицу в <em>стабильное</em> состояние. Таблица называется стабильной, если суммы значений во всех строках и во всех столбцах таблицы одинаковы.</p><p>Для каждой таблицы разрешается выполнить ровно одну операцию: поменять местами два числа в ячейках (можно поменять число само с собой). Определите, можно ли сделать таблицу стабильной, и если да, выведите координаты двух ячеек для обмена.</p><h3>Входные данные</h3><p>В первой строке записано одно целое число <code>q</code> (<code>1 ≤ q ≤ 1000</code>): количество таблиц. Далее следуют описания таблиц.</p><p>В первой строке описания таблицы записаны два целых положительных числа <code>h</code> и <code>w</code> (<code>1 ≤ h, w ≤ 1000</code>): высота и ширина таблицы.</p><p>В следующих <code>h</code> строках записаны по <code>w</code> целых неотрицательных чисел <code>s<sub>i,j</sub></code> (<code>0 ≤ s<sub>i,j</sub> ≤ 1000</code>).</p><p>Сумма <code>h</code> по всем таблицам не превосходит <code>3000</code>, и сумма <code>w</code> по всем таблицам не превосходит <code>3000</code>.</p><h3>Выходные данные</h3><p>Для каждой таблицы выведите ответ:</p><ul><li>Если таблицу можно сделать стабильной, в первой строке выведите <code>YES</code>, во второй строке выведите <code>x<sub>1</sub> y<sub>1</sub></code>, а в третьей строке выведите <code>x<sub>2</sub> y<sub>2</sub></code>: 1-индексированные координаты ячеек для обмена. Если ответов несколько, выведите любой.</li><li>Если таблицу нельзя сделать стабильной, выведите одну строку <code>NO</code>.</li></ul><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>2\n2 2\n1 2\n2 1\n2 2\n1 2\n2 2</pre><p><strong>Выходные данные:</strong></p><pre>YES\n1 1\n1 1\nNO</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>1\n3 3\n2 7 6\n8 5 1\n4 3 9</pre><p><strong>Выходные данные:</strong></p><pre>YES\n2 1\n3 3</pre><h3>Примечание</h3><p>В первом примере первая таблица уже стабильна (все суммы строк и столбцов равны <code>3</code>), поэтому можно поменять любую ячейку с самой собой. Вторую таблицу нельзя сделать стабильной за один обмен.</p><p>Во втором примере после обмена ячеек <code>(2, 1)</code> и <code>(3, 3)</code> сумма элементов в каждой строке и в каждом столбце становится равна <code>15</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ q ≤ 1000</code></li><li><code>1 ≤ h, w ≤ 1000</code></li><li><code>0 ≤ s<sub>i,j</sub> ≤ 1000</code></li><li>Сумма <code>h</code> ≤ <code>3000</code>, сумма <code>w</code> ≤ <code>3000</code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "2\n2 2\n1 2\n2 1\n2 2\n1 2\n2 2\n",
+            "output": "YES\n1 1\n1 1\nNO"
+          },
+          {
+            "input": "1\n3 3\n2 7 6\n8 5 1\n4 3 9\n",
+            "output": "YES\n2 1\n3 3"
+          }
+        ],
+        "tests": [
+          {
+            "input": "2\n2 2\n1 2\n2 1\n2 2\n1 2\n2 2\n",
+            "output": "YES\n1 1\n1 1\nNO\n"
+          },
+          {
+            "input": "1\n3 3\n2 7 6\n8 5 1\n4 3 9\n",
+            "output": "YES\n2 1\n3 3\n"
+          },
+          {
+            "input": "1\n1 1\n42\n",
+            "output": "YES\n1 1\n1 1\n"
+          },
+          {
+            "input": "2\n2 3\n0 0 0\n0 0 0\n2 3\n0 0 0\n0 1 0\n",
+            "output": "YES\n1 1\n1 1\nNO\n"
+          },
+          {
+            "input": "1\n4 4\n16 14 3 13\n5 11 10 8\n9 7 6 12\n4 2 15 1\n",
+            "output": "YES\n1 1\n4 1\n"
+          },
+          {
+            "input": "1\n4 4\n16 2 3 13\n5 11 10 8\n12 7 6 9\n4 14 15 1\n",
+            "output": "YES\n1 1\n1 4\n"
+          },
+          {
+            "input": "1\n4 4\n16 2 3 7\n5 11 10 8\n9 13 6 12\n4 14 15 1\n",
+            "output": "YES\n1 4\n3 2\n"
+          },
+          {
+            "input": "1\n3 3\n1 2 3\n4 5 6\n7 8 10\n",
+            "output": "NO\n"
+          },
+          {
+            "input": "1\n3 3\n1 2 3\n4 5 6\n7 8 9\n",
+            "output": "NO\n"
+          },
+          {
+            "input": "1\n3 3\n5 5 5\n5 5 5\n4 6 5\n",
+            "output": "NO\n"
+          },
+          {
+            "input": "5\n3 3\n8 7 6\n9 5 1\n4 3 2\n2 2\n1 2\n3 4\n2 2\n1000 0\n0 1000\n2 2\n500 500\n500 500\n3 3\n1 0 0\n0 0 0\n0 0 0\n",
+            "output": "YES\n1 1\n3 3\nNO\nYES\n1 1\n1 1\nYES\n1 1\n1 1\nNO\n"
+          },
+          {
+            "input": "1\n10 10\n0 1 2 3 4 5 6 7 8 9\n1 2 3 4 5 6 7 0 9 0\n2 3 4 5 6 7 8 9 0 1\n3 4 5 6 7 8 9 0 1 2\n4 5 6 7 8 9 0 1 2 3\n5 6 7 8 9 0 1 2 3 4\n6 7 8 9 0 1 2 3 4 5\n7 8 9 0 1 2 3 4 5 6\n8 9 8 1 2 3 4 5 6 7\n9 0 1 2 3 4 5 6 7 8\n",
+            "output": "YES\n2 8\n9 3\n"
+          }
+        ]
+      },
+      {
+        "slug": "ro26-1b",
+        "letter": "B",
+        "title": "Школьные годы",
+        "rating": 1600,
+        "topics": [
+          "Two Pointers",
+          "Sliding Window",
+          "Implementation",
+          "Math"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, вариант 2, 2025/2026 учебный год",
+        "statement": "<p>Учительница выписала на доску <code>m</code> неотрицательных целых чисел. Среди всех цифр этих чисел не более <code>k</code> отличаются от нуля.</p><p>Казимир выбирает отрезок номеров <code>[i, j]</code> (<code>1 ≤ i ≤ j ≤ m</code>) и складывает числа с номерами от <code>i</code> до <code>j</code> в столбик последовательно: сначала первое со вторым, затем полученную сумму с третьим и так далее.</p><p>Казимир справляется без ошибок только тогда, когда за всё время сложения ни в одном разряде не возникает перенос единицы. Посчитайте количество подходящих пар <code>(i, j)</code>.</p><h3>Входные данные</h3><p>В первой строке записаны два целых числа <code>m</code> и <code>k</code> (<code>1 ≤ m, k ≤ 10<sup>6</sup></code>).</p><p>В следующих <code>k</code> строках описываются цифры чисел. В <code>i</code>-й строке записаны три целых числа <code>pos<sub>i</sub></code>, <code>c<sub>i</sub></code> и <code>val<sub>i</sub></code> (<code>1 ≤ pos<sub>i</sub> ≤ m</code>, <code>0 ≤ c<sub>i</sub> ≤ 10<sup>6</sup></code>, <code>0 ≤ val<sub>i</sub> ≤ 9</code>): в числе с номером <code>pos<sub>i</sub></code> в разряде <code>c<sub>i</sub></code> стоит цифра <code>val<sub>i</sub></code>. Разряды нумеруются с нуля справа налево.</p><p>Все пары <code>(pos<sub>i</sub>, c<sub>i</sub>)</code> различны. Остальные цифры равны нулю.</p><h3>Выходные данные</h3><p>Выведите одно целое число: количество пар <code>(i, j)</code> (<code>1 ≤ i ≤ j ≤ m</code>), для которых при последовательном сложении чисел на отрезке <code>[i, j]</code> не возникает ни одного переноса.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>8 14\n1 1 5\n2 0 5\n2 2 1\n3 0 7\n4 0 2\n4 1 4\n5 0 4\n5 1 2\n5 3 1\n6 0 1\n8 1 7\n8 0 3\n7 0 2\n7 1 1</pre><p><strong>Выходные данные:</strong></p><pre>18</pre><h3>Примечание</h3><p>В первом примере подходят <code>18</code> отрезков: <code>[1, 1]</code>, <code>[2, 2]</code>, <code>[1, 2]</code>, <code>[3, 3]</code>, <code>[2, 3]</code>, <code>[4, 4]</code>, <code>[3, 4]</code>, <code>[5, 5]</code>, <code>[4, 5]</code>, <code>[6, 6]</code>, <code>[5, 6]</code>, <code>[4, 6]</code>, <code>[7, 7]</code>, <code>[6, 7]</code>, <code>[5, 7]</code>, <code>[4, 7]</code>, <code>[8, 8]</code>, <code>[7, 8]</code>.</p><p>Отрезок <code>[3, 5]</code> не подходит, потому что в разряде <code>0</code> сумма цифр равна <code>7 + 2 + 4 = 13</code> и возникает перенос.</p><h3>Ограничения</h3><ul><li><code>1 ≤ m, k ≤ 10<sup>6</sup></code></li><li><code>1 ≤ pos<sub>i</sub> ≤ m</code></li><li><code>0 ≤ c<sub>i</sub> ≤ 10<sup>6</sup></code></li><li><code>0 ≤ val<sub>i</sub> ≤ 9</code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "8 14\n1 1 5\n2 0 5\n2 2 1\n3 0 7\n4 0 2\n4 1 4\n5 0 4\n5 1 2\n5 3 1\n6 0 1\n8 1 7\n8 0 3\n7 0 2\n7 1 1\n",
+            "output": "18"
+          }
+        ],
+        "tests": [
+          {
+            "input": "8 14\n1 1 5\n2 0 5\n2 2 1\n3 0 7\n4 0 2\n4 1 4\n5 0 4\n5 1 2\n5 3 1\n6 0 1\n8 1 7\n8 0 3\n7 0 2\n7 1 1\n",
+            "output": "18\n"
+          },
+          {
+            "input": "1 0\n",
+            "output": "1\n"
+          },
+          {
+            "input": "1 1\n1 1000000 9\n",
+            "output": "1\n"
+          },
+          {
+            "input": "1000000 0\n",
+            "output": "500000500000\n"
+          },
+          {
+            "input": "5 4\n1 0 9\n2 0 0\n3 0 0\n4 0 1\n",
+            "output": "13\n"
+          },
+          {
+            "input": "1000000 5\n100000 999999 5\n500000 999999 5\n900000 999999 6\n250000 500000 8\n600000 500000 2\n",
+            "output": "365000000000\n"
+          },
+          {
+            "input": "20 20\n1 0 9\n2 0 9\n3 0 9\n4 0 9\n5 0 9\n6 0 9\n7 0 9\n8 0 9\n9 0 9\n10 0 9\n11 0 9\n12 0 9\n13 0 9\n14 0 9\n15 0 9\n16 0 9\n17 0 9\n18 0 9\n19 0 9\n20 0 9\n",
+            "output": "20\n"
+          },
+          {
+            "input": "30 30\n1 0 1\n2 0 1\n3 0 1\n4 0 1\n5 0 1\n6 0 1\n7 0 1\n8 0 1\n9 0 1\n10 0 1\n11 0 1\n12 0 1\n13 0 1\n14 0 1\n15 0 1\n16 0 1\n17 0 1\n18 0 1\n19 0 1\n20 0 1\n21 0 1\n22 0 1\n23 0 1\n24 0 1\n25 0 1\n26 0 1\n27 0 1\n28 0 1\n29 0 1\n30 0 1\n",
+            "output": "234\n"
+          },
+          {
+            "input": "12 7\n1 0 6\n6 0 5\n12 0 5\n3 1 7\n4 1 4\n9 2 8\n11 2 3\n",
+            "output": "39\n"
+          },
+          {
+            "input": "50 80\n41 3 8\n49 2 6\n32 2 0\n48 0 7\n4 2 0\n2 2 0\n46 5 3\n39 3 3\n28 5 6\n13 5 7\n23 1 0\n11 3 1\n44 3 5\n3 3 1\n49 5 0\n35 4 9\n20 2 0\n19 5 5\n15 1 1\n2 0 2\n8 3 9\n50 2 6\n26 2 0\n39 4 6\n18 0 4\n45 2 1\n46 3 4\n29 1 3\n24 4 4\n46 2 7\n50 4 8\n38 2 5\n10 2 4\n45 4 6\n10 1 4\n21 5 3\n26 5 4\n14 5 8\n10 3 5\n24 0 1\n50 0 7\n2 3 9\n5 4 6\n48 2 6\n2 1 8\n31 2 2\n17 3 0\n26 3 1\n12 0 9\n7 5 8\n14 3 1\n43 5 2\n32 0 2\n47 0 3\n31 4 7\n43 3 3\n47 3 9\n38 5 2\n5 3 2\n26 0 8\n6 2 8\n4 0 1\n29 5 4\n25 4 6\n49 1 5\n24 3 5\n26 4 9\n20 3 4\n41 5 6\n12 2 7\n19 0 9\n23 2 5\n5 0 1\n32 5 1\n29 0 8\n37 1 0\n38 4 9\n4 1 1\n48 4 4\n4 4 7\n",
+            "output": "130\n"
+          },
+          {
+            "input": "500 150\n245 3 8\n208 20 4\n60 4 3\n224 6 0\n328 4 6\n345 18 1\n331 18 9\n212 13 7\n78 14 9\n191 3 4\n19 12 4\n6 4 8\n325 20 5\n194 0 0\n154 12 3\n22 15 4\n33 11 6\n259 4 9\n346 8 0\n243 3 3\n32 15 3\n355 14 3\n456 16 9\n256 9 4\n145 0 2\n427 17 0\n213 2 6\n69 14 7\n150 0 5\n25 1 8\n113 5 8\n262 9 4\n36 17 3\n238 17 0\n286 20 4\n427 13 1\n206 1 2\n222 13 6\n271 7 1\n432 14 0\n27 7 0\n381 4 9\n485 3 6\n447 6 4\n182 10 6\n6 10 7\n5 16 8\n72 7 9\n453 20 7\n146 5 0\n216 9 8\n98 8 6\n463 7 0\n289 19 4\n236 6 1\n207 6 1\n269 17 6\n430 8 8\n40 16 1\n240 7 6\n134 15 1\n482 15 0\n169 16 1\n389 11 7\n425 6 6\n439 11 3\n157 2 7\n337 10 7\n84 10 3\n181 14 1\n213 10 5\n223 3 0\n327 1 0\n321 9 8\n229 15 7\n87 9 8\n131 4 6\n203 15 5\n475 11 9\n343 12 5\n285 19 7\n134 9 1\n390 0 6\n116 10 7\n36 5 2\n151 14 9\n480 11 9\n232 12 1\n162 11 1\n24 4 6\n69 13 7\n217 9 9\n66 7 5\n97 4 8\n349 6 2\n457 16 6\n461 18 9\n233 0 8\n39 3 5\n233 19 3\n357 8 9\n358 5 7\n160 10 9\n370 8 7\n478 8 4\n135 5 8\n43 5 8\n391 0 5\n85 6 5\n122 11 1\n4 0 5\n471 4 3\n86 8 1\n317 10 2\n312 20 0\n424 14 7\n455 8 5\n336 7 0\n266 12 1\n467 5 5\n259 17 9\n59 17 8\n362 5 8\n247 4 7\n190 10 5\n265 2 6\n190 20 4\n317 13 4\n274 6 3\n495 7 9\n141 1 9\n490 13 3\n86 1 3\n495 2 0\n268 18 6\n361 18 3\n112 10 8\n224 11 0\n342 0 6\n463 2 4\n303 20 9\n382 12 2\n339 12 4\n16 2 9\n349 16 3\n284 15 4\n383 13 6\n466 0 7\n242 18 7\n370 2 8\n",
+            "output": "11234\n"
+          },
+          {
+            "input": "1000000 180\n47373 344505 1\n861412 47125 9\n777885 6716 7\n428771 487560 4\n141776 917416 0\n965625 94251 9\n866819 505792 4\n211706 656256 4\n890587 949777 2\n999919 274998 7\n393478 632635 8\n18441 621695 6\n295609 566504 9\n220660 9842 6\n240164 732679 8\n444141 102345 4\n455932 563969 1\n284046 472518 6\n513845 305977 2\n25108 303630 9\n408174 166505 8\n999554 456797 5\n873380 557131 9\n976315 99403 9\n859966 49481 6\n191906 295878 3\n212987 985914 2\n647503 433998 0\n536592 69248 8\n852055 819259 1\n901117 195282 4\n980579 349746 3\n341020 306744 3\n276110 913392 2\n366480 75222 4\n230448 226432 3\n281573 26393 0\n723150 392826 9\n776129 645436 0\n6885 302060 3\n314409 633715 6\n718365 337048 7\n262881 759199 1\n684449 911698 2\n41322 505611 9\n45135 22975 1\n208331 365958 0\n855782 395872 8\n513011 182920 2\n905549 440757 7\n400772 361136 5\n932998 815249 1\n897310 23813 3\n754209 951824 9\n69859 295580 0\n858029 950343 2\n682006 18668 5\n391156 727455 9\n634772 957137 8\n864574 349480 5\n483851 857430 4\n260539 76438 5\n513189 214915 6\n348377 534255 7\n70443 169662 0\n6365 148610 0\n3079 852478 3\n276798 544712 3\n123326 384763 8\n717886 244593 8\n109772 178622 8\n87641 218467 4\n685578 881469 3\n243761 598164 2\n487705 420499 1\n292871 409465 9\n166493 754959 9\n35418 652784 1\n443657 29335 3\n545631 326697 5\n987786 487088 7\n6651 754534 2\n586559 579833 4\n446344 916199 6\n46709 87063 0\n933669 129340 9\n691880 690093 1\n773453 159367 6\n373662 241475 8\n400949 529324 3\n181054 847474 6\n88652 548824 0\n590851 224789 0\n362492 445683 6\n157822 654790 2\n909023 855010 8\n371374 176294 6\n173978 486529 0\n156214 28030 5\n466668 314601 9\n551757 215744 6\n705975 914288 5\n324774 1082 0\n716291 522386 1\n990496 283816 1\n561951 399263 8\n535880 952825 9\n575237 997552 2\n321859 647030 9\n518630 79169 1\n210907 17343 9\n252321 399910 1\n627663 861676 5\n457919 40549 8\n596177 807908 2\n430379 710156 3\n163564 372069 3\n428048 433147 7\n821757 625992 5\n456134 96493 1\n526438 205210 8\n347924 767241 3\n814393 731185 7\n440080 340236 2\n726550 828715 6\n875659 302551 7\n100684 84886 9\n89773 408945 7\n11819 728747 2\n481039 125723 4\n664072 315467 1\n872061 850931 1\n745907 138496 8\n536031 800155 0\n534336 894547 5\n614465 615320 8\n368474 405228 5\n992484 409906 7\n476889 463926 0\n852787 443119 9\n344016 937370 2\n835031 344046 6\n36291 860857 9\n189590 820770 6\n154839 542747 9\n71136 948861 6\n736640 945226 0\n771965 819766 7\n307724 635878 1\n476636 725070 0\n357871 599704 8\n744483 135522 4\n669053 919688 6\n671517 735255 7\n538550 265706 7\n859846 72054 6\n311459 456000 9\n622362 146403 2\n284473 946069 2\n599817 55715 6\n88587 60331 5\n228384 698236 1\n105688 511015 0\n459443 549042 4\n953668 482137 3\n328376 900774 0\n669734 542925 3\n423761 718801 0\n727598 477818 9\n313743 439690 3\n877233 98210 9\n523343 652485 7\n513614 856409 5\n101414 170816 0\n981423 281098 1\n245726 734425 9\n937456 145582 6\n3305 720743 0\n957062 989098 0\n816819 409601 6\n",
+            "output": "500000500000\n"
+          }
+        ]
+      },
+      {
+        "slug": "ro26-1c",
+        "letter": "C",
+        "title": "Номера автобусов",
+        "rating": 2000,
+        "topics": [
+          "Dynamic Programming",
+          "String",
+          "Trie",
+          "Hash Function"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, вариант 2, 2025/2026 учебный год",
+        "statement": "<p>Дан номер автобуса <code>t</code> (строка из строчных латинских букв) и список из <code>n</code> ключей <code>s<sub>1</sub>, s<sub>2</sub>, ..., s<sub>n</sub></code>, также состоящих из строчных латинских букв.</p><p>Нужно посчитать количество различных способов выбрать последовательность номеров ключей <code>p<sub>1</sub>, p<sub>2</sub>, ..., p<sub>m</sub></code> (номера могут повторяться) такую, что конкатенация <code>s<sub>p<sub>1</sub></sub> + s<sub>p<sub>2</sub></sub> + ... + s<sub>p<sub>m</sub></sub></code> равна строке <code>t</code>. Два способа различны, если различаются последовательности индексов <code>p</code>.</p><h3>Входные данные</h3><p>В первой строке записана строка <code>t</code> (<code>1 ≤ |t| ≤ 5 · 10<sup>5</sup></code>).</p><p>Во второй строке записано одно целое число <code>n</code> (<code>1 ≤ n ≤ 5 · 10<sup>5</sup></code>): количество ключей.</p><p>В следующих <code>n</code> строках записаны ключи <code>s<sub>i</sub></code> из строчных латинских букв. Сумма длин всех ключей не превосходит <code>5 · 10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Выведите одно целое число: количество способов составить строку <code>t</code> по модулю <code>10<sup>9</sup> + 7</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>abacaba\n5\naba\naca\na\nb\nc</pre><p><strong>Выходные данные:</strong></p><pre>5</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>aaaaaaaa\n4\naaaa\naaa\naa\na</pre><p><strong>Выходные данные:</strong></p><pre>108</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>kazimir\n3\nkaz\nimir\nkaz</pre><p><strong>Выходные данные:</strong></p><pre>2</pre><h3>Примечание</h3><p>В первом примере есть <code>5</code> способов: <code>(aba)(c)(aba)</code>, <code>(a)(b)(aca)(b)(a)</code>, <code>(aba)(c)(a)(b)(a)</code>, <code>(a)(b)(a)(c)(aba)</code>, <code>(a)(b)(a)(c)(a)(b)(a)</code>.</p><p>В третьем примере ключи <code>1</code> и <code>3</code> совпадают, поэтому можно выбрать либо <code>(1, 2)</code>, либо <code>(3, 2)</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ |t| ≤ 5 · 10<sup>5</sup></code></li><li><code>1 ≤ n ≤ 5 · 10<sup>5</sup></code></li><li>Сумма <code>|s<sub>i</sub>| ≤ 5 · 10<sup>5</sup></code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "abacaba\n5\naba\naca\na\nb\nc\n",
+            "output": "5"
+          },
+          {
+            "input": "aaaaaaaa\n4\naaaa\naaa\naa\na\n",
+            "output": "108"
+          },
+          {
+            "input": "kazimir\n3\nkaz\nimir\nkaz\n",
+            "output": "2"
+          }
+        ],
+        "tests": [
+          {
+            "input": "abacaba\n5\naba\naca\na\nb\nc\n",
+            "output": "5\n"
+          },
+          {
+            "input": "aaaaaaaa\n4\naaaa\naaa\naa\na\n",
+            "output": "108\n"
+          },
+          {
+            "input": "kazimir\n3\nkaz\nimir\nkaz\n",
+            "output": "2\n"
+          },
+          {
+            "input": "abcde\n3\nab\ncd\nbc\n",
+            "output": "0\n"
+          },
+          {
+            "input": "aaaaaa\n3\na\na\na\n",
+            "output": "729\n"
+          },
+          {
+            "input": "ab\n4\nabc\na\nb\nab\n",
+            "output": "2\n"
+          },
+          {
+            "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n5\na\naa\naaa\naaaa\naaaaaaaaaa\n",
+            "output": "467499096\n"
+          },
+          {
+            "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n2\na\naa\n",
+            "output": "836311896\n"
+          },
+          {
+            "input": "abababababab\n6\nab\nab\naba\nb\na\nabab\n",
+            "output": "1763\n"
+          },
+          {
+            "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n34\na\naa\naaa\naaaa\naaaaa\naaaaaa\naaaaaaa\naaaaaaaa\naaaaaaaaa\naaaaaaaaaa\naaaaaaaaaaa\naaaaaaaaaaaa\naaaaaaaaaaaaa\naaaaaaaaaaaaaa\naaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+            "output": "589592676\n"
+          },
+          {
+            "input": "baabbbbbaaaaababbbbbaababaabaaabbaabbbbbbbaaaaabbbaaaaabbaabababbbbabababbbaaabbaaaabaabaaaababbbabaaababaabbabbbabbabbbbaabbababaaabbaaaaabbbaaaabbaaababababaabbabbaabbbaabbbabbabbaaaabaaabbaaabaabbaabbaabbabbbabbababaaabaaaaaabbbaaabaabbbaaabaababbbbabbbaaababaabbaabaabababbbbaaaaababbbbaabaabbabbbbbaaaabbbbabaaaaaababbababbbbaabababbabaaabaabaaaabbaaaaaabbaaabbaabaabaaaaababaaaabbbaaabbbbbbaabbaaaabbbbabaaaaaaababaaaabbbbbaabaabababbabaabbbaaaaabbaaaababbaabbbabaabbabbabbabaaaabbbbaaabbbaabbaabbbbaababaabbaabbaabbaaabbbbbabaabaaabaabbabbaaabaabbbabaaabaaaababaaabbababababbbababbbabbbaabbbaabbabaaaabababaabbbaaabbbaabbbaababaaabbbababababbaaaaaabaabaaaabbaaaaaabbbaaabbabbabbbaabaaababaaabbabaabaaaaabbbbabababbaaaaaababbabbbbaabbaaabaabbaaabbbaaaaababbabbaaaaababaabbbabbbbbbababbaabaabaaa\n10\na\nb\nab\nba\naba\nbab\nabba\nbaab\naabb\nbbaa\n",
+            "output": "121261011\n"
+          },
+          {
+            "input": "xyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyz\n8\nxyz\nxyzxyz\nx\nyz\nxy\nz\nyzx\nzxy\n",
+            "output": "802203903\n"
+          }
+        ]
+      },
+      {
+        "slug": "ro26-1d",
+        "letter": "D",
+        "title": "Совместное планирование",
+        "rating": 2100,
+        "topics": [
+          "Union Find",
+          "Tree",
+          "Bit Manipulation",
+          "Combinatorics",
+          "Graph Theory"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, вариант 2, 2025/2026 учебный год",
+        "statement": "<p>В саду есть <code>m</code> плантаций. Каждая плантация содержит яблони одного из <code>t</code> видов: плантация <code>i</code> имеет вид <code>c<sub>i</sub></code> (<code>1 ≤ c<sub>i</sub> ≤ t</code>).</p><p>Плантации по очереди соединяют <code>m − 1</code> двусторонними дорожками так, что после добавления всех дорожек получается связное дерево.</p><p>Прогулка называется <em>замечательной</em>, если она:</p><ol><li>начинается на любой плантации, заканчивается на любой плантации (возможно, той же самой) и проходит только по проложенным дорожкам;</li><li>посещает хотя бы по одной плантации каждого из <code>t</code> видов;</li><li>не посещает ни одну плантацию больше одного раза.</li></ol><p>Два маршрута считаются различными, если отличается порядок посещения плантаций. После добавления каждой дорожки найдите количество замечательных прогулок.</p><h3>Входные данные</h3><p>В первой строке записаны два целых числа <code>m</code> и <code>t</code> (<code>2 ≤ m ≤ 10<sup>5</sup></code>, <code>1 ≤ t ≤ 8</code>).</p><p>Во второй строке записаны <code>m</code> целых чисел <code>c<sub>1</sub>, c<sub>2</sub>, ..., c<sub>m</sub></code> (<code>1 ≤ c<sub>i</sub> ≤ t</code>).</p><p>В следующих <code>m − 1</code> строках записаны по два целых числа <code>a<sub>i</sub></code> и <code>b<sub>i</sub></code> (<code>1 ≤ a<sub>i</sub>, b<sub>i</sub> ≤ m</code>): очередная добавляемая дорожка. Гарантируется, что в итоге получается дерево.</p><h3>Выходные данные</h3><p>Выведите <code>m − 1</code> целых чисел, по одному в строке: количество замечательных прогулок после добавления первых <code>i</code> дорожек.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>5 2\n1 2 2 1 2\n1 2\n2 3\n4 5\n3 4</pre><p><strong>Выходные данные:</strong></p><pre>2\n4\n6\n18</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>5 1\n1 1 1 1 1\n1 2\n3 4\n1 5\n4 5</pre><p><strong>Выходные данные:</strong></p><pre>7\n9\n13\n25</pre><h3>Примечание</h3><p>В первом примере после первой дорожки замечательными являются прогулки <code>(1, 2)</code> и <code>(2, 1)</code>. После второй дорожки добавляются прогулки <code>(1, 3)</code> и <code>(3, 1)</code>.</p><h3>Ограничения</h3><ul><li><code>2 ≤ m ≤ 10<sup>5</sup></code></li><li><code>1 ≤ t ≤ 8</code></li><li><code>1 ≤ c<sub>i</sub> ≤ t</code></li><li><code>1 ≤ a<sub>i</sub>, b<sub>i</sub> ≤ m</code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "5 2\n1 2 2 1 2\n1 2\n2 3\n4 5\n3 4\n",
+            "output": "2\n4\n6\n18"
+          },
+          {
+            "input": "5 1\n1 1 1 1 1\n1 2\n3 4\n1 5\n4 5\n",
+            "output": "7\n9\n13\n25"
+          }
+        ],
+        "tests": [
+          {
+            "input": "5 2\n1 2 2 1 2\n1 2\n2 3\n4 5\n3 4\n",
+            "output": "2\n4\n6\n18\n"
+          },
+          {
+            "input": "5 1\n1 1 1 1 1\n1 2\n3 4\n1 5\n4 5\n",
+            "output": "7\n9\n13\n25\n"
+          },
+          {
+            "input": "4 3\n1 2 1 2\n1 2\n2 3\n3 4\n",
+            "output": "0\n0\n0\n"
+          },
+          {
+            "input": "2 1\n1 1\n1 2\n",
+            "output": "4\n"
+          },
+          {
+            "input": "2 2\n2 1\n1 2\n",
+            "output": "2\n"
+          },
+          {
+            "input": "7 3\n1 2 3 1 2 3 1\n1 2\n1 3\n1 4\n1 5\n1 6\n1 7\n",
+            "output": "0\n2\n2\n4\n8\n8\n"
+          },
+          {
+            "input": "8 4\n1 2 3 4 1 2 3 4\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n7 8\n",
+            "output": "0\n0\n2\n6\n12\n20\n30\n"
+          },
+          {
+            "input": "8 8\n1 2 3 4 5 6 7 8\n1 2\n3 4\n5 6\n7 8\n2 3\n4 5\n6 7\n",
+            "output": "0\n0\n0\n0\n0\n0\n2\n"
+          },
+          {
+            "input": "30 8\n5 3 5 7 5 7 8 5 7 3 8 3 4 1 4 2 3 3 1 1 3 2 2 6 4 8 8 4 1 2\n23 29\n4 9\n4 17\n8 18\n1 4\n18 27\n13 23\n5 28\n1 5\n7 21\n3 14\n14 15\n5 8\n1 22\n5 26\n13 19\n2 6\n21 25\n12 13\n2 24\n4 11\n5 12\n7 16\n17 30\n9 10\n5 7\n2 3\n16 20\n1 2\n",
+            "output": "0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n"
+          },
+          {
+            "input": "60 8\n6 6 8 7 6 5 3 6 7 3 6 2 1 7 8 6 8 7 1 8 6 5 5 3 7 6 1 5 3 8 6 7 7 8 8 4 1 5 6 3 7 7 7 4 1 6 7 4 3 7 7 2 6 3 3 8 8 5 6 5\n14 15\n29 34\n4 8\n15 18\n29 45\n20 48\n58 60\n31 57\n52 53\n24 27\n25 50\n6 20\n13 35\n2 5\n12 29\n28 54\n27 36\n26 28\n15 39\n10 14\n4 23\n32 49\n2 4\n5 38\n24 26\n17 19\n18 24\n2 3\n2 25\n4 12\n33 51\n30 42\n28 31\n15 21\n3 7\n11 32\n6 13\n7 10\n13 16\n42 58\n45 47\n9 43\n4 11\n2 6\n7 9\n2 52\n21 44\n1 2\n5 30\n30 56\n50 59\n23 33\n51 55\n24 46\n20 41\n2 40\n5 22\n19 37\n11 17\n",
+            "output": "0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n"
+          },
+          {
+            "input": "120 5\n2 5 4 3 5 3 5 5 5 5 3 3 3 2 5 3 1 5 1 1 3 2 5 3 2 2 2 4 3 1 4 5 4 2 3 5 5 5 1 3 5 2 1 3 2 5 5 5 5 2 5 3 1 5 4 5 3 2 3 2 5 4 2 4 1 1 1 3 3 4 1 4 1 4 4 4 2 4 5 5 4 5 5 1 5 1 1 2 1 2 5 4 5 1 2 5 5 4 1 5 5 1 1 5 4 3 3 1 4 1 3 2 2 1 1 2 3 2 4 4\n73 81\n3 4\n5 11\n12 13\n110 111\n39 53\n52 90\n47 103\n38 120\n59 66\n60 65\n1 2\n78 108\n4 87\n8 14\n11 78\n3 118\n1 40\n40 44\n21 27\n108 114\n19 24\n15 41\n28 91\n46 80\n11 37\n55 68\n101 107\n17 48\n8 17\n35 52\n52 58\n6 61\n12 39\n3 8\n86 99\n11 12\n28 115\n7 71\n78 84\n2 69\n11 77\n12 18\n95 119\n66 101\n43 104\n3 9\n2 20\n62 98\n34 74\n4 7\n6 43\n16 31\n11 16\n110 117\n61 75\n11 32\n10 93\n3 6\n13 76\n2 3\n28 94\n39 51\n14 88\n12 23\n15 110\n8 19\n4 10\n16 82\n42 55\n22 96\n2 59\n42 102\n18 30\n45 109\n19 92\n59 70\n12 62\n6 97\n13 49\n47 56\n17 83\n15 67\n17 29\n38 50\n10 34\n24 54\n113 116\n24 26\n85 106\n12 45\n33 46\n17 73\n11 38\n84 85\n12 64\n38 63\n18 79\n1 5\n1 28\n28 36\n2 112\n18 25\n56 100\n23 33\n30 57\n23 35\n11 22\n42 86\n1 21\n91 113\n50 72\n61 95\n39 47\n19 42\n27 60\n11 105\n14 15\n47 89\n",
+            "output": "0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n6\n6\n6\n6\n6\n6\n6\n6\n12\n12\n44\n44\n44\n52\n52\n52\n64\n64\n64\n64\n64\n82\n82\n82\n82\n86\n86\n86\n86\n86\n86\n90\n90\n98\n98\n154\n166\n166\n222\n222\n226\n226\n244\n250\n266\n266\n276\n276\n1752\n2060\n2100\n2126\n2170\n2170\n2296\n2372\n2528\n2610\n2610\n2690\n2774\n2836\n2956\n3300\n4254\n4428\n4484\n5280\n5390\n"
+          },
+          {
+            "input": "200 1\n1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n1 2\n1 3\n1 4\n1 5\n1 6\n1 7\n1 8\n1 9\n1 10\n1 11\n1 12\n1 13\n1 14\n1 15\n1 16\n1 17\n1 18\n1 19\n1 20\n1 21\n1 22\n1 23\n1 24\n1 25\n1 26\n1 27\n1 28\n1 29\n1 30\n1 31\n1 32\n1 33\n1 34\n1 35\n1 36\n1 37\n1 38\n1 39\n1 40\n1 41\n1 42\n1 43\n1 44\n1 45\n1 46\n1 47\n1 48\n1 49\n1 50\n1 51\n1 52\n1 53\n1 54\n1 55\n1 56\n1 57\n1 58\n1 59\n1 60\n1 61\n1 62\n1 63\n1 64\n1 65\n1 66\n1 67\n1 68\n1 69\n1 70\n1 71\n1 72\n1 73\n1 74\n1 75\n1 76\n1 77\n1 78\n1 79\n1 80\n1 81\n1 82\n1 83\n1 84\n1 85\n1 86\n1 87\n1 88\n1 89\n1 90\n1 91\n1 92\n1 93\n1 94\n1 95\n1 96\n1 97\n1 98\n1 99\n1 100\n1 101\n1 102\n1 103\n1 104\n1 105\n1 106\n1 107\n1 108\n1 109\n1 110\n1 111\n1 112\n1 113\n1 114\n1 115\n1 116\n1 117\n1 118\n1 119\n1 120\n1 121\n1 122\n1 123\n1 124\n1 125\n1 126\n1 127\n1 128\n1 129\n1 130\n1 131\n1 132\n1 133\n1 134\n1 135\n1 136\n1 137\n1 138\n1 139\n1 140\n1 141\n1 142\n1 143\n1 144\n1 145\n1 146\n1 147\n1 148\n1 149\n1 150\n1 151\n1 152\n1 153\n1 154\n1 155\n1 156\n1 157\n1 158\n1 159\n1 160\n1 161\n1 162\n1 163\n1 164\n1 165\n1 166\n1 167\n1 168\n1 169\n1 170\n1 171\n1 172\n1 173\n1 174\n1 175\n1 176\n1 177\n1 178\n1 179\n1 180\n1 181\n1 182\n1 183\n1 184\n1 185\n1 186\n1 187\n1 188\n1 189\n1 190\n1 191\n1 192\n1 193\n1 194\n1 195\n1 196\n1 197\n1 198\n1 199\n1 200\n",
+            "output": "202\n206\n212\n220\n230\n242\n256\n272\n290\n310\n332\n356\n382\n410\n440\n472\n506\n542\n580\n620\n662\n706\n752\n800\n850\n902\n956\n1012\n1070\n1130\n1192\n1256\n1322\n1390\n1460\n1532\n1606\n1682\n1760\n1840\n1922\n2006\n2092\n2180\n2270\n2362\n2456\n2552\n2650\n2750\n2852\n2956\n3062\n3170\n3280\n3392\n3506\n3622\n3740\n3860\n3982\n4106\n4232\n4360\n4490\n4622\n4756\n4892\n5030\n5170\n5312\n5456\n5602\n5750\n5900\n6052\n6206\n6362\n6520\n6680\n6842\n7006\n7172\n7340\n7510\n7682\n7856\n8032\n8210\n8390\n8572\n8756\n8942\n9130\n9320\n9512\n9706\n9902\n10100\n10300\n10502\n10706\n10912\n11120\n11330\n11542\n11756\n11972\n12190\n12410\n12632\n12856\n13082\n13310\n13540\n13772\n14006\n14242\n14480\n14720\n14962\n15206\n15452\n15700\n15950\n16202\n16456\n16712\n16970\n17230\n17492\n17756\n18022\n18290\n18560\n18832\n19106\n19382\n19660\n19940\n20222\n20506\n20792\n21080\n21370\n21662\n21956\n22252\n22550\n22850\n23152\n23456\n23762\n24070\n24380\n24692\n25006\n25322\n25640\n25960\n26282\n26606\n26932\n27260\n27590\n27922\n28256\n28592\n28930\n29270\n29612\n29956\n30302\n30650\n31000\n31352\n31706\n32062\n32420\n32780\n33142\n33506\n33872\n34240\n34610\n34982\n35356\n35732\n36110\n36490\n36872\n37256\n37642\n38030\n38420\n38812\n39206\n39602\n40000\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "ro26-day2",
+    "title": "Третий этап республиканской олимпиады, 2025/2026 - 2 тур",
+    "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 2 тур, вариант 2, 2025/2026 учебный год",
+    "problems": [
+      {
+        "slug": "ro26-2a",
+        "letter": "A",
+        "title": "Начало конца",
+        "rating": 1200,
+        "topics": [
+          "Greedy",
+          "Sorting",
+          "Math",
+          "Prefix Sum",
+          "Binary Search"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 2 тур, вариант 2, 2025/2026 учебный год",
+        "statement": "<p>В первом улье живёт <code>L</code> пчёл с мощностями <code>v<sub>1</sub>, v<sub>2</sub>, ..., v<sub>L</sub></code>, во втором улье живёт <code>T</code> пчёл с мощностями <code>w<sub>1</sub>, w<sub>2</sub>, ..., w<sub>T</sub></code>.</p><p>Несколько пчёл перелетели из второго улья в первый. После перелёта среднее значение мощности в первом улье стало <strong>строго больше</strong>, чем было до перелёта, а во втором улье стало <strong>строго меньше</strong>, чем было до перелёта. При этом ни один улей не остался пустым.</p><p>Найдите максимально возможное количество перелетевших пчёл.</p><h3>Входные данные</h3><p>В первой строке записаны два целых положительных числа <code>L</code> и <code>T</code> (<code>1 ≤ L, T ≤ 2 · 10<sup>5</sup></code>).</p><p>Во второй строке записаны <code>L</code> целых чисел <code>v<sub>i</sub></code> (<code>1 ≤ v<sub>i</sub> ≤ 10<sup>9</sup></code>).</p><p>В третьей строке записаны <code>T</code> целых чисел <code>w<sub>j</sub></code> (<code>1 ≤ w<sub>j</sub> ≤ 10<sup>9</sup></code>).</p><h3>Выходные данные</h3><p>Выведите одно целое число: максимально возможное количество перелетевших пчёл.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3 3\n4 4 4\n5 5 4</pre><p><strong>Выходные данные:</strong></p><pre>2</pre><h3>Пример 2</h3><p><strong>Входные данные:</strong></p><pre>3 3\n1 2 3\n5 5 5</pre><p><strong>Выходные данные:</strong></p><pre>0</pre><h3>Пример 3</h3><p><strong>Входные данные:</strong></p><pre>3 5\n4 4 3\n3 2 4 1 5</pre><p><strong>Выходные данные:</strong></p><pre>3</pre><h3>Примечание</h3><p>В первом примере можно перевести пчёл с мощностями <code>5</code> и <code>5</code>: новое среднее в первом улье равно <code>22 / 5 &gt; 4</code>, во втором равно <code>4 / 1 &lt; 14 / 3</code>.</p><p>Во втором примере среднее во втором улье всегда остаётся равным <code>5</code>, поэтому перелететь не может ни одна пчела.</p><p>В третьем примере можно перевести пчёл с номерами <code>1</code>, <code>3</code> и <code>5</code> (мощности <code>3</code>, <code>4</code> и <code>5</code>).</p><h3>Ограничения</h3><ul><li><code>1 ≤ L, T ≤ 2 · 10<sup>5</sup></code></li><li><code>1 ≤ v<sub>i</sub>, w<sub>j</sub> ≤ 10<sup>9</sup></code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "3 3\n4 4 4\n5 5 4\n",
+            "output": "2"
+          },
+          {
+            "input": "3 3\n1 2 3\n5 5 5\n",
+            "output": "0"
+          },
+          {
+            "input": "3 5\n4 4 3\n3 2 4 1 5\n",
+            "output": "3"
+          }
+        ],
+        "tests": [
+          {
+            "input": "3 3\n4 4 4\n5 5 4\n",
+            "output": "2\n"
+          },
+          {
+            "input": "3 3\n1 2 3\n5 5 5\n",
+            "output": "0\n"
+          },
+          {
+            "input": "3 5\n4 4 3\n3 2 4 1 5\n",
+            "output": "3\n"
+          },
+          {
+            "input": "1 1\n1\n100\n",
+            "output": "0\n"
+          },
+          {
+            "input": "2 3\n10 10\n10 10 10\n",
+            "output": "0\n"
+          },
+          {
+            "input": "3 4\n999999999 1000000000 999999998\n1000000000 1000000000 999999999 1\n",
+            "output": "3\n"
+          },
+          {
+            "input": "4 11\n1 1 1 1\n100 100 100 100 100 100 100 100 100 100 1\n",
+            "output": "10\n"
+          },
+          {
+            "input": "3 3\n100 100 100\n50 50 1\n",
+            "output": "0\n"
+          },
+          {
+            "input": "25 30\n1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2\n2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n",
+            "output": "29\n"
+          },
+          {
+            "input": "2 3\n2 2\n4 2 0\n",
+            "output": "2\n"
+          },
+          {
+            "input": "100 100\n947950086 698349962 82429771 43723317 300697909 514915763 854435232 641587334 115124525 960960348 200103860 656633125 594587927 157104502 863285655 405228260 438699416 104984635 919825913 972784878 942126065 497432038 562234786 64356239 601444333 222734386 634317204 398904547 13731134 141742853 251440196 646507884 525377994 314782922 126358252 832026510 695034657 546716168 407325044 462168622 219543068 622852833 897217575 860135827 226760165 310622883 680931928 456666653 388775545 771540192 882772600 808918364 767482010 845406124 252255311 534214503 305385978 965242523 971665692 620911107 199050236 349155579 781627786 954786829 35221065 734856248 577064538 519004922 1985803 332678664 537203897 174309958 380636597 254142387 454257972 342737407 720206325 678242178 934597084 121554035 232810195 875848963 693352094 777622717 756842795 557309390 811919739 917315183 41072509 453823696 759975140 287379562 823096631 879816354 699510319 882165070 631501417 906476875 593839400 816778386\n374344422 237509512 160889821 185802890 293426324 404341474 749749597 757619517 250356470 38037508 1691549 535353706 361360627 77618343 154647517 488200674 170650011 225323616 431301283 71746728 956165163 121208885 353186658 629341078 966717448 377313621 254587497 562602141 393666352 268316489 505446164 923671605 568972838 222846695 703487876 491579152 897231460 366537065 849902678 755199373 451649819 718407380 810461462 521919435 158090549 216134465 636397627 647708872 431227439 311489486 274377473 689610238 510998758 307625981 418289525 559296598 962296547 165226240 58172615 359311500 286290641 877435398 773275717 821213024 343998306 30497506 636215446 675141504 318448260 713753492 968207841 119847374 715211255 194244592 412497717 459006971 623905686 747602265 586796565 125532151 811056798 976246565 269906714 188247533 875738093 14283959 318469808 510013768 757810918 790149 907562710 912815830 513787008 785071996 685386062 226111346 141856665 851656492 559548604 590171182\n",
+            "output": "85\n"
+          },
+          {
+            "input": "150 150\n120 411 144 252 85 189 24 343 4 370 335 478 369 41 19 3 401 286 491 478 463 252 358 263 153 345 419 319 271 478 134 415 79 499 389 209 442 270 275 349 253 348 280 274 247 324 102 185 24 1 158 447 123 206 347 106 129 102 300 98 358 256 442 466 323 482 318 9 103 308 300 131 330 281 197 250 160 158 402 360 444 374 103 232 336 369 95 26 10 315 138 61 234 468 230 422 199 11 212 447 450 465 356 95 303 240 229 468 162 235 255 60 434 117 152 71 53 187 39 117 180 106 459 88 306 252 285 265 247 234 326 391 372 367 265 154 450 395 266 417 311 419 242 453 224 145 58 485 10 93\n232 75 953 278 877 370 60 287 775 761 147 109 364 257 989 986 781 857 988 169 989 744 851 588 470 546 632 323 593 803 698 94 792 524 667 85 688 689 309 914 692 45 817 847 479 251 585 206 62 395 911 353 214 67 667 716 855 934 784 60 761 460 33 104 442 195 402 572 895 754 649 956 178 523 507 452 928 329 226 930 617 461 746 758 398 121 980 617 743 947 283 397 806 718 463 645 874 977 997 976 60 58 954 605 868 999 269 40 82 189 510 274 167 458 371 698 951 233 793 948 906 770 38 935 340 589 134 333 325 687 957 740 761 133 381 860 279 215 529 425 871 685 741 222 595 2 179 666 179 547\n",
+            "output": "149\n"
+          }
+        ]
+      },
+      {
+        "slug": "ro26-2b",
+        "letter": "B",
+        "title": "Ассоциации",
+        "rating": 1600,
+        "topics": [
+          "Union Find",
+          "Graph Theory",
+          "Greedy",
+          "Tree"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 2 тур, вариант 2, 2025/2026 учебный год",
+        "statement": "<p>Есть <code>k</code> различных ориентиров. У каждого ориентира <code>i</code> есть множество особых примет: натуральные числа от <code>1</code> до <code>k</code>.</p><p>Два различных ориентира можно связать ассоциацией, если у них есть хотя бы одна общая примета. Сложность такой ассоциации равна <strong>минимальной</strong> общей примете этих двух ориентиров.</p><p>Объедините все <code>k</code> ориентиров в одну связную сеть ассоциаций с минимальной суммарной сложностью, или определите, что это невозможно.</p><h3>Входные данные</h3><p>В первой строке записано одно целое число <code>q</code> (<code>1 ≤ q ≤ 1000</code>): количество тестовых примеров. Далее следуют описания тестов.</p><p>В первой строке теста записано одно целое число <code>k</code> (<code>1 ≤ k ≤ 10<sup>6</sup></code>): количество ориентиров.</p><p>В следующих <code>k</code> строках записано число <code>x<sub>i</sub></code> (количество примет <code>i</code>-го ориентира), а затем <code>x<sub>i</sub></code> целых чисел <code>p<sub>j</sub></code> (<code>1 ≤ p<sub>j</sub> ≤ k</code>): приметы ориентира.</p><p>Сумма <code>k</code> и сумма <code>x<sub>i</sub></code> по всем тестам не превосходят <code>10<sup>6</sup></code>.</p><h3>Выходные данные</h3><p>Для каждого теста выведите в отдельной строке минимальную суммарную сложность ассоциаций, либо <code>-1</code>, если связать все ориентиры невозможно.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3\n5\n2 3 5\n3 2 3 4\n4 1 3 4 5\n2 2 4\n1 5\n8\n4 4 5 7 8\n3 1 3 6\n3 3 6 8\n1 8\n4 2 3 7 8\n2 6 7\n5 4 5 6 7 8\n3 2 3 7\n3\n1 2\n2 1 2\n1 3</pre><p><strong>Выходные данные:</strong></p><pre>13\n32\n-1</pre><h3>Примечание</h3><p>В первом тесте оптимальны ассоциации <code>1-2</code> (сложность <code>3</code>), <code>1-3</code> (<code>3</code>), <code>3-5</code> (<code>5</code>) и <code>2-4</code> (<code>2</code>). Сумма равна <code>3 + 3 + 5 + 2 = 13</code>.</p><p>В третьем тесте третий ориентир не имеет общих примет ни с первым, ни со вторым, поэтому ответ равен <code>-1</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ q ≤ 1000</code></li><li><code>1 ≤ k ≤ 10<sup>6</sup></code></li><li><code>1 ≤ p<sub>j</sub> ≤ k</code></li><li>Сумма <code>k</code> ≤ <code>10<sup>6</sup></code>, сумма <code>x<sub>i</sub></code> ≤ <code>10<sup>6</sup></code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "3\n5\n2 3 5\n3 2 3 4\n4 1 3 4 5\n2 2 4\n1 5\n8\n4 4 5 7 8\n3 1 3 6\n3 3 6 8\n1 8\n4 2 3 7 8\n2 6 7\n5 4 5 6 7 8\n3 2 3 7\n3\n1 2\n2 1 2\n1 3\n",
+            "output": "13\n32\n-1"
+          }
+        ],
+        "tests": [
+          {
+            "input": "3\n5\n2 3 5\n3 2 3 4\n4 1 3 4 5\n2 2 4\n1 5\n8\n4 4 5 7 8\n3 1 3 6\n3 3 6 8\n1 8\n4 2 3 7 8\n2 6 7\n5 4 5 6 7 8\n3 2 3 7\n3\n1 2\n2 1 2\n1 3\n",
+            "output": "13\n32\n-1\n"
+          },
+          {
+            "input": "2\n1\n0\n1\n1 1\n",
+            "output": "0\n0\n"
+          },
+          {
+            "input": "1\n4\n2 1 2\n2 1 2\n0\n1 2\n",
+            "output": "-1\n"
+          },
+          {
+            "input": "1\n6\n1 3\n1 3\n1 3\n1 3\n1 3\n1 3\n",
+            "output": "15\n"
+          },
+          {
+            "input": "1\n4\n3 2 2 2\n2 2 1\n2 1 4\n2 4 4\n",
+            "output": "7\n"
+          },
+          {
+            "input": "1\n10\n\n10 1 2 3 4 5 6 7 8 9 10\n1 2\n1 3\n1 4\n1 5\n1 6\n1 7\n1 8\n1 9\n1 10\n",
+            "output": "54\n"
+          },
+          {
+            "input": "1\n6\n2 1 2\n2 1 2\n1 2\n2 4 5\n2 5 6\n1 6\n",
+            "output": "-1\n"
+          },
+          {
+            "input": "1\n12\n\n1 1\n2 1 2\n2 2 3\n2 3 4\n2 4 5\n2 5 6\n2 6 7\n2 7 8\n2 8 9\n2 9 10\n2 10 11\n1 11\n",
+            "output": "66\n"
+          },
+          {
+            "input": "5\n5\n3 5 2 3\n2 5 4\n2 4 3\n4 1 3 2 4\n4 3 1 5 4\n13\n4 13 2 11 5\n3 4 11 2\n2 4 9\n1 4\n1 11\n2 2 9\n4 9 4 12 5\n1 1\n2 8 3\n2 10 6\n2 4 6\n4 1 2 3 7\n1 5\n14\n3 5 12 6\n1 6\n3 8 1 7\n1 1\n2 9 5\n3 9 10 1\n4 5 7 2 6\n4 6 8 11 5\n3 4 10 7\n2 5 9\n4 5 3 11 8\n1 13\n3 10 14 3\n4 12 5 7 4\n7\n3 6 2 3\n2 4 6\n3 7 4 1\n4 7 5 6 3\n2 1 4\n1 2\n3 3 2 1\n14\n3 10 6 7\n3 14 4 6\n4 7 14 13 8\n2 10 3\n2 12 8\n3 4 8 11\n1 6\n1 9\n2 8 10\n2 12 6\n2 3 4\n3 13 1 2\n2 4 11\n2 1 3\n",
+            "output": "10\n48\n-1\n13\n-1\n"
+          },
+          {
+            "input": "1\n15\n\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n1 15\n",
+            "output": "210\n"
+          },
+          {
+            "input": "1\n60\n5 21 39 49 23 48\n2 36 45\n4 52 42 54 48\n2 30 55\n3 40 25 41\n5 48 34 32 56 42\n5 18 24 35 19 14\n5 48 30 17 24 23\n2 45 16\n4 28 43 55 51\n2 24 4\n3 9 27 44\n5 14 55 53 8 40\n4 58 35 34 36\n5 20 8 60 32 1\n2 26 10\n4 33 15 16 10\n5 2 4 43 7 34\n4 5 34 4 8\n4 46 59 39 52\n4 9 53 48 2\n2 3 57\n5 49 38 16 36 19\n2 57 44\n2 48 21\n2 24 46\n4 46 30 16 10\n2 27 19\n3 31 46 50\n3 13 14 57\n2 47 43\n5 58 4 59 46 37\n3 57 11 3\n5 26 13 37 50 38\n4 9 29 37 55\n3 22 42 16\n2 51 50\n2 35 51\n3 46 28 23\n3 19 20 6\n2 6 58\n4 40 5 55 10\n2 9 34\n2 23 25\n2 52 1\n3 5 58 40\n5 23 34 37 51 26\n3 4 8 59\n4 13 15 56 17\n2 21 32\n4 45 59 4 16\n4 12 30 19 38\n4 41 51 3 39\n3 7 27 15\n5 33 34 25 58 59\n5 42 18 49 47 36\n4 35 46 58 19\n3 36 39 54\n3 8 10 48\n5 46 8 54 27 14\n",
+            "output": "1096\n"
+          },
+          {
+            "input": "3\n25\n3 8 14 25\n5 1 3 15 11 17\n6 10 9 17 3 2 13\n5 22 10 25 19 15\n3 6 16 18\n2 10 12\n1 25\n2 23 19\n4 13 4 23 3\n5 6 23 18 21 20\n6 6 13 8 24 14 22\n6 18 11 15 17 23 19\n6 22 4 16 3 10 2\n1 19\n5 3 7 4 12 22\n6 19 18 14 1 21 17\n1 18\n5 12 11 18 3 1\n3 11 20 6\n5 18 5 14 9 1\n3 25 10 14\n3 17 24 8\n4 9 19 24 21\n4 14 9 19 17\n1 25\n25\n6 7 8 19 14 25 16\n5 19 3 9 4 25\n5 11 4 1 23 2\n2 12 3\n5 5 2 1 20 3\n6 21 20 9 16 23 13\n4 1 23 24 22\n2 16 8\n5 8 18 12 7 23\n6 24 8 13 3 11 1\n1 20\n3 13 16 25\n5 5 3 17 13 7\n5 16 13 19 9 18\n4 1 5 13 12\n3 21 17 3\n1 19\n6 5 7 13 18 8 17\n1 3\n6 2 8 12 14 17 6\n5 25 7 2 14 15\n3 13 9 18\n1 18\n4 14 11 23 3\n1 17\n25\n6 2 24 12 9 6 5\n3 19 15 11\n4 10 16 7 3\n5 10 15 5 11 20\n4 6 24 9 10\n2 25 23\n6 4 9 1 2 22 19\n1 24\n3 25 11 22\n1 14\n5 6 15 20 4 24\n2 21 5\n6 14 9 20 4 17 2\n2 3 20\n4 4 13 19 1\n2 1 15\n4 23 25 2 11\n3 19 17 16\n3 11 9 5\n5 18 20 14 3 15\n3 15 1 2\n4 21 2 20 1\n2 17 1\n6 15 1 8 16 3 4\n1 3\n",
+            "output": "224\n167\n148\n"
+          }
+        ]
+      },
+      {
+        "slug": "ro26-2c",
+        "letter": "C",
+        "title": "Короткое зажужжание",
+        "rating": 2000,
+        "topics": [
+          "Stack",
+          "Prefix Sum",
+          "Matrix",
+          "String",
+          "Data Structures"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 2 тур, вариант 2, 2025/2026 учебный год",
+        "statement": "<p>Дана прямоугольная решётка из <code>h</code> строк и <code>w</code> столбцов. Каждая ячейка содержит символ <code>(</code> (положительный заряд <code>+1</code>) или <code>)</code> (отрицательный заряд <code>-1</code>).</p><p>Из решётки вырезают прямоугольный участок со сторонами, параллельными сторонам решётки. Содержимое ячеек этого участка читается построчно сверху вниз, а внутри каждой строки слева направо.</p><p>Участок подходит, если полученная строка является правильной скобочной последовательностью: ни на одном префиксе число <code>)</code> не превышает число <code>(</code>, а в конце количества <code>(</code> и <code>)</code> равны. Посчитайте число подходящих прямоугольных участков.</p><h3>Входные данные</h3><p>В первой строке записано одно целое число <code>q</code> (<code>1 ≤ q ≤ 1000</code>): количество тестовых примеров.</p><p>В первой строке теста записаны два целых числа <code>h</code> и <code>w</code> (<code>1 ≤ h · w ≤ 10<sup>5</sup></code>, <code>1 ≤ w ≤ 250</code>).</p><p>В следующих <code>h</code> строках записаны строки длины <code>w</code> из символов <code>(</code> и <code>)</code>.</p><p>Сумма <code>h · w</code> по всем тестам не превосходит <code>10<sup>5</sup></code>.</p><h3>Выходные данные</h3><p>Для каждого теста выведите одно целое число в отдельной строке: количество подходящих прямоугольных участков.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>3\n1 11\n)((()())()(\n2 4\n(())\n()()\n4 4\n((((\n((((\n))))\n))))</pre><p><strong>Выходные данные:</strong></p><pre>6\n7\n20</pre><h3>Примечание</h3><p>В первом тесте таблица состоит из одной строки, поэтому считаются все подстроки, являющиеся правильными скобочными последовательностями. Их ровно <code>6</code>.</p><h3>Ограничения</h3><ul><li><code>1 ≤ q ≤ 1000</code></li><li><code>1 ≤ h · w ≤ 10<sup>5</sup></code></li><li><code>1 ≤ w ≤ 250</code></li><li>Сумма <code>h · w</code> ≤ <code>10<sup>5</sup></code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "3\n1 11\n)((()())()(\n2 4\n(())\n()()\n4 4\n((((\n((((\n))))\n))))\n",
+            "output": "6\n7\n20"
+          }
+        ],
+        "tests": [
+          {
+            "input": "3\n1 11\n)((()())()(\n2 4\n(())\n()()\n4 4\n((((\n((((\n))))\n))))\n",
+            "output": "6\n7\n20\n"
+          },
+          {
+            "input": "2\n1 1\n(\n1 1\n)\n",
+            "output": "0\n0\n"
+          },
+          {
+            "input": "1\n12 1\n(\n)\n(\n(\n(\n)\n)\n(\n)\n)\n(\n)\n",
+            "output": "10\n"
+          },
+          {
+            "input": "1\n10 10\n((((((((((\n))))))))))\n((((((((((\n))))))))))\n((((((((((\n))))))))))\n((((((((((\n))))))))))\n((((((((((\n))))))))))\n",
+            "output": "825\n"
+          },
+          {
+            "input": "1\n8 16\n()()()()()()()()\n()()()()()()()()\n()()()()()()()()\n()()()()()()()()\n()()()()()()()()\n()()()()()()()()\n()()()()()()()()\n()()()()()()()()\n",
+            "output": "1296\n"
+          },
+          {
+            "input": "2\n6 6\n((((((\n((((((\n((((((\n((((((\n((((((\n((((((\n6 6\n))))))\n))))))\n))))))\n))))))\n))))))\n))))))\n",
+            "output": "0\n0\n"
+          },
+          {
+            "input": "1\n10 10\n((((((((((\n((((((((((\n((((((((((\n((((((((((\n((((((((((\n))))))))))\n))))))))))\n))))))))))\n))))))))))\n))))))))))\n",
+            "output": "275\n"
+          },
+          {
+            "input": "1\n4 12\n((()))((()))\n()()()()()()\n(())()(())()\n((()()))(())\n",
+            "output": "86\n"
+          },
+          {
+            "input": "1\n20 20\n((((()(((((((()(((((\n((()()(((((((()(((((\n()(()())((((()(()(((\n((()((((()((((()()((\n)()(()((((((((()((((\n))(((((()(((((((((((\n())(((()()(())((((()\n)((()()(((((((()((()\n)())((((()((((()((()\n())))(((()((((((((((\n()())(()(((((()()(((\n)((((((((((()(()((((\n(()))(((()((()(()()(\n))(((()))((((())((((\n()((()((((()((()((((\n))(((()((()(()))()))\n()((()()())(()((((()\n()()(((((((((((())((\n((((((((()))))(()(((\n(())((((()((((((((()\n",
+            "output": "335\n"
+          },
+          {
+            "input": "1\n30 25\n()(())))(())()(()()))))()\n)()())()())()()))((()((()\n)((()))())))()(((())((())\n)))))(())((()(())))(()(((\n())()((())((())))())())))\n)(((((()))))()()(()()())(\n())(()))))))(()((()))(())\n))()()(())(()(((())((())(\n)))((()))(()(())((()(()()\n)))(()))(()((()()(())()()\n))((())()()))))())())))()\n()())((()((()()()((()))()\n))))()()(())()((())(()))(\n)()((())))))()))(((()()))\n))(()())(())())()(()(((((\n))()()(())())())))(((()()\n))())))()()(())((()()()))\n())()(()()))())(((()))())\n()((())()())()))(())((()(\n)))()()))()(())()()((()((\n()()(())(()((()(((((())((\n()())())(((())(())(((((((\n)))()()()))(()(((()(()(()\n(((((((((())((((((((()))(\n))(())())))((()()()())())\n(()())()(()()()))))((())(\n)()))))))((())))())((()()\n)))())))(()(()(())()((()(\n)(())()))((()))))(())(()(\n))))((()())())()()()))))(\n",
+            "output": "1517\n"
+          },
+          {
+            "input": "1\n50 40\n((()))((()())(()))()(()(()())()()())))))\n(()())(()()))()())()))()((()(()))()))()(\n(((()((()(()()))(((((())((()((()((()))))\n)(((((()))()((((()((()(()(()))()(((((()(\n)((()))()(())((()))))()))))((((())()))()\n()(()))(())()())))())((((()())(((())((()\n((()))(((())((())()))))())()))))(()()(((\n())())()))(()())()())(())(()())(()))))))\n))))(()))())())((()()()(()()))()((()))((\n)()(((())()((()()))))())))())(((()(()()(\n((())((()())))((()))((((((()))(()()))(()\n())()()()))()())(((()((())((())(())))(((\n)((()())())()))))))))()))))))()((()))()(\n)))()()))()(()()())(((()()()())))))())))\n((((()(((())())((())))((()))))()))))())(\n)()()()))()(()(()))(((()))((()(()(())(((\n())(()(()((((((()((()((())(()((()()))(()\n()(((())))()()))))))(((()())))())())((((\n))((()))()))())(()()()(()()((()(())(())(\n)(())))))((((())))())))))))()()(())()()(\n(((()(((()()(())(((((())))())(())))(()((\n((((()(())(()((()))()))()(()))()()(((()(\n)(()((()((()))))()(())(((())))))()))())(\n((((())(())))((((()()())())()))))))((()(\n((((()((((()))(())(()(((()(()()())))())(\n()))()(((()(()()(())(()()()())))((()()))\n)((())))()()))()()((())))((()(())((()()(\n)))())(()))))(((())()())()))())(((())()(\n())))())(())(((()))()((()))(()()()))))()\n)(((((()()()((())()(()()))())))()())(())\n)))))())(()()())())()()(()((()))((()((()\n()()))()))())()()))()((((())(())(()()))(\n(((()))))((((()((()())(((()(((())((())))\n())))(())())))()(((((())((()))(()())()))\n))()((()(()()())(()))))())))(((()(()()()\n(((()))(()()())((()()((()))()())))()))))\n))()(()())(())(((()(()()()))((((((((()))\n(((()()))(()))()(()())))()()))()()))()))\n)(()()()))))))))()()))(()())(())()))))((\n((((()())))))(()))))()()))(()()()))(((()\n(((()((()))()))))(()(())(()(()))))((((()\n()((())((())(((()((()((()))())(()))(()))\n))()()()))((((())((()))))))))())(())((()\n()))))(())))()(()()()())(()(()()(())((((\n)())())((()()())((()))()()((()))))))())(\n(())))())))(())()))(()())()((()()()))()(\n)()())(((()))(()(((()()((())(()())))(())\n))))()(((()((())())(((())))()))()()()()(\n()))()(((((()((()()()())))())))()((()(()\n(()()((())(()())()()())))))()()(()()))))\n",
+            "output": "5312\n"
+          },
+          {
+            "input": "1\n200 10\n))))((((((\n)(((()(()(\n(()(()))((\n)())())))(\n)()()))(((\n)()()(())(\n(()()())))\n()()))((((\n)()(((())(\n(()(()))()\n()((((()()\n((()))))))\n())(())(()\n)()))()())\n(()()))()(\n))(())()()\n(()))())((\n)))))))(()\n()(())()()\n)))()(())(\n))))(()))(\n()((())(()\n)((()((())\n)))()))))(\n((()(()))(\n()())))()(\n()())())((\n)()()()()(\n)()))())((\n))(())()((\n)()(((())(\n(()(()))))\n))())())))\n)(((((()))\n())(((((()\n()))()()()\n())()))))(\n()(())(())\n())((()())\n))((()((((\n(())((((()\n)()(((()()\n(()(()()((\n(()()))()(\n)))(()))))\n(()))))()(\n)))()((()(\n))()((()()\n((()())))(\n()((()()))\n(()))()())\n))(()((()(\n()))(()())\n())(()))((\n)))(((((()\n((())))()(\n)()(()())(\n()(()((())\n)))((())()\n)))((())((\n()())))))(\n())((()())\n)(()()())(\n(())((((()\n)(()))()))\n))()()())(\n)(())))(((\n))(())))((\n)(())(((()\n(((())))()\n(())()()((\n)(((()))((\n()(()))()(\n()())))))(\n)())()()))\n))(())(()(\n()((()()()\n()())))))(\n)()((())()\n((()))((()\n)(()))))()\n(((((()(()\n()))(((())\n)))(()))()\n)((((())()\n)()()()())\n()((()()((\n))()()((((\n()()()))((\n)))()))()(\n)())(())((\n)))))())()\n))))()))()\n))((((()()\n(())()()))\n)(()()((()\n))))()))))\n)()(()))((\n)))()(((((\n)(()((()((\n)()(())()(\n)(((()((()\n(()(((()()\n)((())(()(\n())()(((((\n())((()))(\n)(()(())()\n))))))))()\n(())()()()\n(())()(())\n))))))()((\n)(()()()))\n((())()(((\n)())))()))\n))())()))(\n)((((()())\n)()(((((()\n))(((())((\n()()))())(\n))))((()))\n(()(()()((\n(())(())()\n)()))(()()\n()())((())\n(())((()()\n))(()))(((\n(((())()((\n)))()())((\n)()()))))(\n())(()()()\n((()(()())\n(((()((()(\n(()((()(()\n((((()((()\n))))())())\n((()))()))\n)())))))((\n()((()))))\n))(())))((\n((()))())(\n()()))((((\n)))()))())\n)()()(((((\n()(()()(()\n((()()(())\n)))()()())\n))(()(())(\n)(())(()((\n()())())((\n())((())))\n)()())()()\n))))))(())\n)(()(()()(\n)()))(()))\n(())()((((\n())()))(()\n)())())(()\n())()(()))\n()())(((()\n)()))()(()\n)()((())()\n)(((()()((\n((()))()((\n(())))()))\n()()((()()\n(())())())\n))())())((\n(((((((()(\n)()()))(((\n()()(()()(\n(()(()())(\n)()())))()\n(())(()(((\n())())))()\n())())))((\n))())(((()\n(()((())))\n((((()(())\n))(())()()\n((())(()))\n))((())(()\n)(())())))\n(())))()))\n())))))))(\n)()())))()\n()))((()((\n(((()())))\n))(((()()(\n))((())())\n)())()()()\n)))()((())\n((()((())(\n)())))(())\n)()))())()\n)()((())((\n)(((()(())\n)))()((())\n(()))))()(\n))()(()(((\n())(()(()(\n",
+            "output": "4484\n"
+          }
+        ]
+      },
+      {
+        "slug": "ro26-2d",
+        "letter": "D",
+        "title": "Безвремение",
+        "rating": 2400,
+        "topics": [
+          "Combinatorics",
+          "Dynamic Programming",
+          "String",
+          "Math"
+        ],
+        "source": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 2 тур, вариант 2, 2025/2026 учебный год",
+        "statement": "<p>Даны две строки одинаковой длины <code>n</code>: строка <code>a</code> из строчных латинских букв и бинарная строка <code>b</code> из символов <code>0</code> и <code>1</code>, а также целое число <code>k</code>.</p><p>За одну операцию можно выбрать любой индекс <code>i</code> (<code>1 ≤ i &lt; n</code>) и <strong>одновременно</strong> поменять местами <code>a<sub>i</sub></code> с <code>a<sub>i+1</sub></code> и <code>b<sub>i</sub></code> с <code>b<sub>i+1</sub></code>.</p><p>Пара строк <code>(a', b')</code> называется <em>нестабильной</em>, если одновременно выполняются два условия:</p><ul><li>строка <code>a'</code> является палиндромом (одинаково читается слева направо и справа налево);</li><li>строка <code>b'</code> содержит ровно <code>k</code> максимальных отрезков из единиц (например, в <code>011110101101011</code> их <code>5</code>).</li></ul><p>Посчитайте количество различных нестабильных пар <code>(a', b')</code>, достижимых из исходной пары <code>(a, b)</code> за произвольное (возможно, нулевое) число операций. Выведите ответ по модулю <code>10<sup>9</sup> + 7</code>.</p><h3>Входные данные</h3><p>В первой строке записано одно целое число <code>g</code> (<code>0 ≤ g ≤ 13</code>): номер группы тестов.</p><p>Во второй строке записано одно целое число <code>u</code> (<code>1 ≤ u ≤ 10<sup>4</sup></code>): количество тестовых примеров.</p><p>Каждый тест состоит из трёх строк: числа <code>n</code> и <code>k</code> (<code>1 ≤ n ≤ 200</code>, <code>0 ≤ k ≤ n</code>), строка <code>a</code> длины <code>n</code> и строка <code>b</code> длины <code>n</code>.</p><p>Сумма <code>n</code> по всем тестам не превосходит <code>10<sup>6</sup></code>.</p><h3>Выходные данные</h3><p>Для каждого теста выведите одно целое число в отдельной строке: количество различных нестабильных пар по модулю <code>10<sup>9</sup> + 7</code>.</p><h3>Пример 1</h3><p><strong>Входные данные:</strong></p><pre>0\n8\n7 2\nabacaba\n0110010\n2 0\naa\n00\n14 5\nabsolutecinema\n10011000100101\n8 0\nababccbb\n00000000\n8 3\naaaaaaaa\n01110010\n8 3\nabbaabab\n01100101\n10 4\naaecxceffx\n1101010111\n13 4\nhlcoaddclohaa\n1011010011010</pre><p><strong>Выходные данные:</strong></p><pre>8\n1\n0\n12\n30\n2\n48\n13440</pre><h3>Примечание</h3><p>В первом тесте пара <code>(abacaba, 0110010)</code> уже нестабильна. Ещё одна достижимая нестабильная пара: <code>(baacaab, 1100001)</code>.</p><h3>Ограничения</h3><ul><li><code>0 ≤ g ≤ 13</code></li><li><code>1 ≤ u ≤ 10<sup>4</sup></code></li><li><code>1 ≤ n ≤ 200</code></li><li><code>0 ≤ k ≤ n</code></li></ul>",
+        "ignoreCase": false,
+        "examples": [
+          {
+            "input": "0\n8\n7 2\nabacaba\n0110010\n2 0\naa\n00\n14 5\nabsolutecinema\n10011000100101\n8 0\nababccbb\n00000000\n8 3\naaaaaaaa\n01110010\n8 3\nabbaabab\n01100101\n10 4\naaecxceffx\n1101010111\n13 4\nhlcoaddclohaa\n1011010011010\n",
+            "output": "8\n1\n0\n12\n30\n2\n48\n13440"
+          }
+        ],
+        "tests": [
+          {
+            "input": "0\n8\n7 2\nabacaba\n0110010\n2 0\naa\n00\n14 5\nabsolutecinema\n10011000100101\n8 0\nababccbb\n00000000\n8 3\naaaaaaaa\n01110010\n8 3\nabbaabab\n01100101\n10 4\naaecxceffx\n1101010111\n13 4\nhlcoaddclohaa\n1011010011010\n",
+            "output": "8\n1\n0\n12\n30\n2\n48\n13440\n"
+          },
+          {
+            "input": "13\n4\n1 0\na\n0\n1 1\na\n0\n1 0\nz\n1\n1 1\nz\n1\n",
+            "output": "1\n0\n0\n1\n"
+          },
+          {
+            "input": "13\n3\n2 1\nab\n01\n5 2\nabcde\n10101\n4 1\naaab\n1010\n",
+            "output": "0\n0\n0\n"
+          },
+          {
+            "input": "13\n4\n6 1\naabbcc\n111111\n6 2\naabbcc\n111111\n6 0\naabbcc\n111111\n6 0\naabbcc\n000000\n",
+            "output": "6\n0\n0\n6\n"
+          },
+          {
+            "input": "13\n4\n8 1\naabbccdd\n00001111\n8 2\naabbccdd\n00001111\n8 3\naabbccdd\n00001111\n8 4\naabbccdd\n00001111\n",
+            "output": "4\n8\n8\n4\n"
+          },
+          {
+            "input": "13\n3\n7 3\naabbccd\n0001111\n7 4\naabbbcc\n0001111\n7 2\naaaaaaa\n0001111\n",
+            "output": "6\n2\n18\n"
+          },
+          {
+            "input": "13\n2\n12 4\naabbccddeeff\n001100110011\n12 5\naabbccddeeff\n001100110011\n",
+            "output": "216\n108\n"
+          },
+          {
+            "input": "13\n2\n40 10\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n0000000000000000000011111111111111111111\n40 15\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n0000000000000000001111111111111111111111\n",
+            "output": "583198424\n450701280\n"
+          },
+          {
+            "input": "13\n1\n200 50\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\n",
+            "output": "95651153\n"
+          },
+          {
+            "input": "13\n1\n200 40\naaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbccccccccccccccccccccddddddddddddddddddddeeeeeeeeeeeeeeeeeeeeffffffffffffffffffffgggggggggggggggggggghhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiiiiiiijjjjjjjjjjjjjjjjjjjj\n01010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101\n",
+            "output": "889569665\n"
+          },
+          {
+            "input": "13\n1\n199 50\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\n",
+            "output": "691863458\n"
+          },
+          {
+            "input": "13\n8\n8 3\nacababac\n00001110\n9 5\nacaaaacac\n011010100\n12 2\nbbcaaccacabb\n001110010111\n15 4\naadddabbaadbabb\n111101011100011\n20 8\nbacdbcdccaddbcbdbdcb\n01110001101110000100\n24 7\nbcbccbdbddbdacdabaacaadc\n011010101111000011001100\n30 8\nbdccbbabdacdcbcdbccbddabcacddc\n101100010000111010110100100101\n31 4\ndadcadcddbadcdccadcdddddccabdac\n0011010111001110100011101010010\n",
+            "output": "52\n0\n246\n31680\n1310016\n711645761\n903318051\n43845556\n"
+          }
+        ]
+      }
+    ]
+  }
+]

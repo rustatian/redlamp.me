@@ -36,6 +36,8 @@ func TestBaselineTables(t *testing.T) {
 		{name: "contests", columns: "id,started_at,ends_at"},
 		{name: "earned_badges", columns: "id"},
 		{name: "judge_runs", columns: "problem_id,seed,created_at"},
+		{name: "poleno_code", columns: "slug,code,updated_at"},
+		{name: "poleno_submissions", columns: "id,slug,verdict,failed_test,error,code,created_at"},
 		{name: "problem_sets", columns: "problem_id,set_slug"},
 		{name: "problem_tests", columns: "id,problem_id,input,created_at"},
 		{name: "problems", columns: "id,slug,number,title,difficulty,topics,summary,search_text,understanding,next_review_date,archived_at,version,created_at,updated_at,progress_version"},
@@ -92,6 +94,7 @@ func TestBaselineIndexes(t *testing.T) {
 		{name: "contest_problems_contest_slug", table: "contest_problems", columns: "contest_id,slug", unique: true},
 		{name: "contest_submissions_problem", table: "contest_submissions", columns: "contest_id,position,created_at,id"},
 		{name: "contest_submissions_accepted", table: "contest_submissions", columns: "contest_id,position", unique: true},
+		{name: "poleno_submissions_slug", table: "poleno_submissions", columns: "slug,created_at,id"},
 	}
 	ctx := t.Context()
 	pool := baseline(t)
@@ -159,6 +162,11 @@ func TestBaselineRules(t *testing.T) {
 		cs4 = "00000000-0000-4000-8000-000000000084"
 		cs5 = "00000000-0000-4000-8000-000000000085"
 		cs6 = "00000000-0000-4000-8000-000000000086"
+		ps1 = "00000000-0000-4000-8000-000000000091"
+		ps2 = "00000000-0000-4000-8000-000000000092"
+		ps3 = "00000000-0000-4000-8000-000000000093"
+		ps4 = "00000000-0000-4000-8000-000000000094"
+		ps5 = "00000000-0000-4000-8000-000000000095"
 	)
 	for _, sql := range []string{
 		"INSERT INTO problems (id, slug, title, difficulty, topics, summary, search_text, created_at, updated_at) VALUES ('" + p1 + "', 'two-sum', 'Two Sum', 'easy', '{\"Array\"}', '', 'two sum', '" + ts + "', '" + ts + "')",
@@ -199,6 +207,12 @@ func TestBaselineRules(t *testing.T) {
 		{name: "contest_submissions_accepted allows multiple non-accepted rows for the same problem", sql: "INSERT INTO contest_submissions VALUES ('" + cs5 + "', '" + k1 + "', 1, 'wrong', 1, NULL, 'fail1', '" + ts + "'), ('" + cs6 + "', '" + k1 + "', 1, 'wrong', 2, NULL, 'fail2', '" + ts + "')"},
 		{name: "contest submission rejects nonexistent problem position", sql: "INSERT INTO contest_submissions VALUES ('" + cs2 + "', '" + k1 + "', 2, 'wrong', 1, NULL, 'pass', '" + ts + "')", wantCode: "23503"},
 		{name: "contest submission rejects position outside 1..4", sql: "INSERT INTO contest_submissions VALUES ('" + cs3 + "', '" + k1 + "', 5, 'wrong', 1, NULL, 'pass', '" + ts + "')", wantCode: "23514"},
+		{name: "poleno_code stores a draft", sql: "INSERT INTO poleno_code VALUES ('ro26-1a', 'print(1)', '" + ts + "')"},
+		{name: "poleno_submissions accepts a first accepted submission", sql: "INSERT INTO poleno_submissions VALUES ('" + ps1 + "', 'ro26-1a', 'accepted', NULL, NULL, 'pass1', '" + ts + "')"},
+		{name: "poleno_submissions allows a second accepted submission for the same slug", sql: "INSERT INTO poleno_submissions VALUES ('" + ps2 + "', 'ro26-1a', 'accepted', NULL, NULL, 'pass2', '" + ts + "')"},
+		{name: "poleno_submissions accepts wrong verdict with failed_test 1", sql: "INSERT INTO poleno_submissions VALUES ('" + ps3 + "', 'ro26-1a', 'wrong', 1, NULL, 'fail', '" + ts + "')"},
+		{name: "poleno_submissions rejects invalid verdict", sql: "INSERT INTO poleno_submissions VALUES ('" + ps4 + "', 'ro26-1a', 'skipped', NULL, NULL, 'bad', '" + ts + "')", wantCode: "23514"},
+		{name: "poleno_submissions rejects failed_test below 1", sql: "INSERT INTO poleno_submissions VALUES ('" + ps5 + "', 'ro26-1a', 'wrong', 0, NULL, 'bad', '" + ts + "')", wantCode: "23514"},
 		{name: "the ChatGPT connection has no table", sql: "SELECT 1 FROM tutor_account", wantCode: "42P01"},
 		{name: "quiz_decks guard table is absent", sql: "SELECT 1 FROM quiz_decks", wantCode: "42P01"},
 		{name: "contest_starts guard table is absent", sql: "SELECT 1 FROM contest_starts", wantCode: "42P01"},
@@ -263,10 +277,10 @@ func TestRemoveHomeworkMigration(t *testing.T) {
 
 	applied, err := Migrate(ctx, pool, migrations.FS)
 	if err != nil {
-		t.Fatalf("Migrate(0003..0005): %v", err)
+		t.Fatalf("Migrate(0003..0006): %v", err)
 	}
-	if !slices.Equal(applied, []string{"0003_remove_homework", "0004_indexes", "0005_contest_problem_reuse"}) {
-		t.Errorf("applied = %v, want [0003_remove_homework 0004_indexes 0005_contest_problem_reuse]", applied)
+	if !slices.Equal(applied, []string{"0003_remove_homework", "0004_indexes", "0005_contest_problem_reuse", "0006_poleno"}) {
+		t.Errorf("applied = %v, want [0003_remove_homework 0004_indexes 0005_contest_problem_reuse 0006_poleno]", applied)
 	}
 
 	var badges []string

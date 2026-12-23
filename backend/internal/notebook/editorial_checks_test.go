@@ -10,6 +10,7 @@ import (
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
+	"github.com/rustatian/redlamp.me/backend/internal/poleno"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/content"
 )
 
@@ -71,6 +72,10 @@ func TestEditorialContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tours, err := poleno.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	all, err := editorials.Load()
 	if err != nil {
 		t.Fatal(err)
@@ -83,6 +88,11 @@ func TestEditorialContent(t *testing.T) {
 	}
 	for _, problem := range problems {
 		scope[problem.Slug] = true
+	}
+	for _, tour := range tours {
+		for _, problem := range tour.Problems {
+			scope[problem.Slug] = true
+		}
 	}
 	var missing []string
 	for _, slug := range slices.Sorted(maps.Keys(scope)) {

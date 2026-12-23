@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/rustatian/redlamp.me/backend/internal/bank"
+	"github.com/rustatian/redlamp.me/backend/internal/poleno"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/settest"
 )
@@ -130,6 +131,16 @@ func newServerWithSets(t *testing.T, pool *pgxpool.Pool, content []sets.Learning
 func newServerWithBank(t *testing.T, pool *pgxpool.Pool, problems []bank.Problem) *Server {
 	t.Helper()
 	s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: &fakeLeetCode{}, Bank: problems})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// newServerWithPoleno returns a Server with the test accounts and untimed Olympiad tours.
+func newServerWithPoleno(t *testing.T, pool *pgxpool.Pool, tours []poleno.Tour) *Server {
+	t.Helper()
+	s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: &fakeLeetCode{}, Poleno: tours})
 	if err != nil {
 		t.Fatal(err)
 	}

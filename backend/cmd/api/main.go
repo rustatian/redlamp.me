@@ -21,6 +21,7 @@ import (
 	"github.com/rustatian/redlamp.me/backend/internal/db"
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
 	"github.com/rustatian/redlamp.me/backend/internal/notebook"
+	"github.com/rustatian/redlamp.me/backend/internal/poleno"
 	"github.com/rustatian/redlamp.me/backend/internal/sets/content"
 	"github.com/rustatian/redlamp.me/backend/internal/site"
 )
@@ -85,6 +86,11 @@ func run(opts options) error {
 		return err
 	}
 
+	tours, err := poleno.Load()
+	if err != nil {
+		return err
+	}
+
 	publicOrigin := os.Getenv("PUBLIC_ORIGIN")
 	srv, err := notebook.New(notebook.Config{
 		DB:           pool.Pool,
@@ -96,6 +102,7 @@ func run(opts options) error {
 		References:   content.References,
 		Generators:   content.Generators,
 		Bank:         problems,
+		Poleno:       tours,
 		Editorial:    editorials.Lookup,
 		Tutor:        ai,
 		Transcriber:  speech,

@@ -1,0 +1,26 @@
+<p>Разберём пример 3: в первом улье \(v = [4, 4, 3]\) (\(L = 3\), сумма \(11\), среднее \(11/3 \approx 3.67\)), во втором улье \(w = [3, 2, 4, 1, 5]\) (\(T = 5\), сумма \(15\), среднее \(3\)). Если перевести \(k = 3\) самых сильных пчёл (\(5, 4, 3\), сумма \(P = 12\)), то среднее перелетевших равно \(12/3 = 4\). Это строго больше \(11/3\) (значит, первый улей стал сильнее) и строго больше \(3\) (значит, оставшиеся во втором улье слабее среднего, и оно уменьшилось).</p><h3>Условие в целых числах</h3><div class="rule"><p><strong>Правило.</strong> Перелёт группы из \(k\) пчёл (\(1 \le k \le T - 1\)) с суммой мощностей \(P\) подходит тогда и только тогда, когда</p>\[P \cdot L \gt k \cdot \text{sum}(v) \quad \text{и} \quad P \cdot T \gt k \cdot \text{sum}(w)\]</div><p>Выведем первое неравенство: \(\frac{\text{sum}(v) + P}{L + k} \gt \frac{\text{sum}(v)}{L}\). Умножим на положительное \(L(L + k)\): \(L \cdot \text{sum}(v) + L \cdot P \gt L \cdot \text{sum}(v) + k \cdot \text{sum}(v)\), откуда \(P \cdot L \gt k \cdot \text{sum}(v)\). Аналогично второе неравенство следует из \(\frac{\text{sum}(w) - P}{T - k} \lt \frac{\text{sum}(w)}{T}\). Умножение в целых числах полностью исключает ошибки типа float.</p><h3>Решение 1. Greedy и Sorting по убыванию</h3><p>Для фиксированного размера \(k\) выгоднее всего взять \(k\) самых больших элементов \(w\): это максимизирует сумму \(P\) при тех же правых частях неравенств. После Sorting списка <code>w</code> по убыванию идём по \(k = 1, 2, \dots, T - 1\), поддерживая Prefix Sum <code>pref</code>. Среднее \(pref / k\) не возрастает при росте \(k\), поэтому как только условие перестаёт выполняться, большие \(k\) тоже не подойдут (при желании ответ можно искать и Binary Search).</p>
+<figure data-figure="prefix-check"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    data = list(map(int, sys.stdin.buffer.read().split()))
+    l_cnt = data[0]
+    t_cnt = data[1]
+    sum_v = sum(data[2:2 + l_cnt])
+    w = data[2 + l_cnt:2 + l_cnt + t_cnt]
+    sum_w = sum(w)
+    w.sort(reverse=True)
+    pref = 0
+    best = 0
+    for k in range(1, t_cnt):
+        pref += w[k - 1]
+        if pref * l_cnt &gt; k * sum_v and pref * t_cnt &gt; k * sum_w:
+            best = k
+        else:
+            break
+    print(best)
+
+
+solve()
+</code></pre><p><strong>Время:</strong> O(L + T log T) в худшем случае: вычисление суммы v за O(L) и Sorting списка w за O(T log T), линейный проход по префиксам за O(T). <strong>Дополнительная память:</strong> O(1) сверх входных данных (если использовать встроенную Sorting Timsort на месте, в худшем случае Timsort требует O(T) служебной памяти).</p><h3>Типичные ошибки</h3><ul><li><strong>Забыть ограничение \(k \le T - 1\).</strong> Второй улей не может остаться пустым.</li><li><strong>Использовать нестрогое сравнение или float.</strong> По условию оба средних должны измениться строго, а при \(v_i, w_j \le 10^9\) float может потерять точность.</li></ul>

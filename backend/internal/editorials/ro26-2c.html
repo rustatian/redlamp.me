@@ -1,0 +1,48 @@
+<p>Сначала разберём одномерный случай из первого теста примера: строка <code>)((()())()(</code> длины \(11\). Заменим <code>(</code> на \(+1\), а <code>)</code> на \(-1\), и посчитаем Prefix Sum \(P[0] = 0, P[i+1] = P[i] + a_i\). Подстрока \([l, r]\) является правильной скобочной последовательностью тогда и только тогда, когда \(P[r+1] = P[l]\) и для всех промежуточных \(t \in [l, r]\) выполнено \(P[t] \ge P[l]\).</p><h3>Переход к прямоугольнику</h3><p>Зафиксируем левый и правый столбцы \(c_1 \le c_2\). Теперь каждая строка \(r\) даёт маленький отрезок скобок длины \(c_2 - c_1 + 1\). Охарактеризуем этот отрезок двумя числами:</p><ul><li><code>row_sum[r]</code>: полная сумма зарядов в строке \(r\) на столбцах \([c_1, c_2]\);</li><li><code>row_min[r]</code>: минимальная Prefix Sum внутри строки \(r\) на \([c_1, c_2]\) (всегда \(\le 0\), включая пустой префикс).</li></ul><div class="rule"><p><strong>Правило.</strong> Прямоугольник \([r_1..r_2] \times [c_1..c_2]\) подходит тогда и только тогда, когда \(P[r_2 + 1] = P[r_1]\) и для каждой строки \(r \in [r_1, r_2]\) выполнено \(P[r] + \text{row\_min}[r] \ge P[r_1]\), где \(P[0] = 0\) и \(P[r+1] = P[r] + \text{row\_sum}[r]\).</p></div><h3>Решение 1. Фиксация столбцов и монотонный Stack</h3><p>При расширении \(c_2\) от \(c_1\) до \(w - 1\) обновляем <code>row_sum[r]</code> и <code>row_min[r]</code> за \(O(1)\) на строку. Далее идём по строкам \(r = 0..h-1\) и храним в Stack пары <code>(баланс, количество)</code> со строго возрастающими балансами: это все ещё действительные стартовые значения \(P[r_1]\) для \(r_1 \le r\).</p><p>На шаге \(r\) сначала добавляем текущий <code>pref</code> (либо увеличиваем счётчик вершины Stack, если она равна <code>pref</code>). Инвариант сохраняется, потому что на предыдущем шаге все значения выше <code>P[r-1] + row_min[r-1] &lt;= P[r]</code> уже были удалены. Затем удаляем с вершины Stack все записи со значением больше <code>pref + row_min[r]</code>, прибавляем <code>row_sum[r]</code> к <code>pref</code> и, если вершина Stack равна новому <code>pref</code>, прибавляем её счётчик к ответу.</p>
+<figure data-figure="stack-trace"></figure>
+<pre class="no-run"><code class="language-python">import sys
+
+
+def solve() -&gt; None:
+    tokens = sys.stdin.buffer.read().split()
+    q = int(tokens[0])
+    idx = 1
+    out = []
+    for _ in range(q):
+        h = int(tokens[idx])
+        w = int(tokens[idx + 1])
+        idx += 2
+        grid = [[1 if ch == 40 else -1 for ch in tokens[idx + r]] for r in range(h)]
+        idx += h
+        ans = 0
+        for c1 in range(w):
+            row_sum = [0] * h
+            row_min = [0] * h
+            for c2 in range(c1, w):
+                for r in range(h):
+                    s = row_sum[r] + grid[r][c2]
+                    row_sum[r] = s
+                    if s &lt; row_min[r]:
+                        row_min[r] = s
+                stack_val = []
+                stack_cnt = []
+                pref = 0
+                for r in range(h):
+                    if stack_val and stack_val[-1] == pref:
+                        stack_cnt[-1] += 1
+                    else:
+                        stack_val.append(pref)
+                        stack_cnt.append(1)
+                    limit = pref + row_min[r]
+                    while stack_val and stack_val[-1] &gt; limit:
+                        stack_val.pop()
+                        stack_cnt.pop()
+                    pref += row_sum[r]
+                    if stack_val and stack_val[-1] == pref:
+                        ans += stack_cnt[-1]
+        out.append(str(ans))
+    sys.stdout.write("\n".join(out) + "\n")
+
+
+solve()
+</code></pre><p><strong>Время:</strong> O(h · w<sup>2</sup>) в худшем случае (при w ≤ 250 и h · w ≤ 10<sup>5</sup> это не больше 2.5 · 10<sup>7</sup> простых операций): каждая строка входит в Stack и выходит из него не больше одного раза для каждой пары столбцов (c<sub>1</sub>, c<sub>2</sub>). <strong>Дополнительная память:</strong> O(h · w) на хранение таблицы знаков и O(h) на Stack и суммы строк.</p><h3>Типичные ошибки</h3><ul><li><strong>Вставлять <code>pref</code> после удаления по <code>limit</code>.</strong> Если вставить <code>pref</code> после цикла <code>while</code>, можно ошибочно засчитать строку, в которой баланс проваливается в минус внутри самой строки (<code>row_min[r] &lt; 0</code>).</li><li><strong>Не обнулять <code>row_sum</code> и <code>row_min</code> при новом <code>c1</code>.</strong> Каждый выбор левого столбца начинает подсчёт заново.</li></ul>
