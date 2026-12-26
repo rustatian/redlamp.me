@@ -123,14 +123,10 @@ func TestRoutesWithoutSession(t *testing.T) {
 				t.Errorf("Allow = %q, want %q", got, tt.wantAllow)
 			}
 			if tt.outside {
-				for _, name := range []string{
-					"X-Robots-Tag",
-					"Strict-Transport-Security",
-					"X-Frame-Options",
-					"Permissions-Policy",
-					"Cross-Origin-Opener-Policy",
-					"Cross-Origin-Resource-Policy",
-				} {
+				for name := range wantNotebookHeaders {
+					if name == "X-Content-Type-Options" {
+						continue
+					}
 					if got := h.Get(name); got != "" {
 						t.Errorf("%s = %q, want no notebook header", name, got)
 					}

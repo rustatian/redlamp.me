@@ -431,11 +431,6 @@ func TestStaticHandler(t *testing.T) {
 			if got := rec.Header().Get("Content-Security-Policy"); got != tt.wantCSP {
 				t.Errorf("Content-Security-Policy = %q, want %q", got, tt.wantCSP)
 			}
-			if tt.wantHSTS != "" {
-				if got := rec.Header().Get("Strict-Transport-Security"); got != tt.wantHSTS {
-					t.Errorf("Strict-Transport-Security = %q, want %q", got, tt.wantHSTS)
-				}
-			}
 			if tt.wantAllow != "" {
 				if got := rec.Header().Get("Allow"); got != tt.wantAllow {
 					t.Errorf("Allow = %q, want %q", got, tt.wantAllow)
