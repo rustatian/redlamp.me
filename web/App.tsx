@@ -65,13 +65,13 @@ export function App() {
 	const registerGuard = useCallback((value: LeaveGuard | null) => { guard.current = value; }, []);
 	const [visit, setVisit] = useState(0);
 	const activeNotebook = Boolean(user) && location.pathname !== '/leetcode/login';
-	const { data: game, reload: reloadGame } = useResource<Game>(activeNotebook ? '/game' : null, visit);
+	const { data: game, setData: setGame } = useResource<Game>(activeNotebook ? '/game' : null, visit);
 	useEffect(() => {
 		if (!activeNotebook || user?.role !== 'student') return;
 		let active = true;
-		void recordVisit(user.username).then(recorded => { if (active && recorded) reloadGame(); });
+		void recordVisit(user.username).then(updated => { if (active && updated) setGame(updated); });
 		return () => { active = false; };
-	}, [activeNotebook, user?.role, user?.username, visit, reloadGame]);
+	}, [activeNotebook, user?.role, user?.username, visit, setGame]);
 	useEffect(() => {
 		let navSeq = 0;
 		async function navigate(event: MouseEvent) {

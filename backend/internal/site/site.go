@@ -11,15 +11,19 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
 //go:embed templates/*.html assets/* assets/games/*
 var embedded embed.FS
 
+//go:embed assets/theme-init.js
+var rawInlineThemeScript string
+
 // InlineThemeScript resolves light/dark and seasonal holiday state before first paint.
 // ContentSecurityPolicy hashes this script at startup so responses stay aligned.
-const InlineThemeScript = `try{var d=document.documentElement.dataset,t='';try{t=localStorage.getItem('leetcode:appearance')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.theme=t;var h='';try{h=localStorage.getItem('redlamp:holiday')}catch(e){}if(h!=='on'&&h!=='off'){var n=new Date(),m=n.getMonth(),k=n.getDate();h=(m===11&&k>=15)||(m===0&&k<=15)?'on':'off'}d.holiday=h}catch(e){}`
+var InlineThemeScript = strings.TrimSpace(rawInlineThemeScript)
 
 // Options configures a static desktop build.
 type Options struct {

@@ -341,6 +341,9 @@ test('New Year decorations default to off outside December 15 through January 15
 
 	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
 	const frame = page.frameLocator('#win-leetcode iframe');
+	await expect(frame.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
+	await expect(frame.locator('html')).toHaveAttribute('data-holiday', 'off');
+	await expect(frame.locator('.login-garland')).toHaveCount(1);
 	await expect(frame.locator('.login-garland')).toBeHidden();
 
 	await page.locator('#tray-holiday-btn').click();

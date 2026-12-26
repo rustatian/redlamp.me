@@ -6,10 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
@@ -742,58 +746,15 @@ func TestLeetCodeCache(t *testing.T) {
 			t.Errorf("tutor context = %q, want cached statement with uncorrupted '<'", block)
 		}
 
-		if len(fake.calls) != 1 {
-			t.Errorf("total GraphQL calls = %d, want 1 (cache hit for tests, statement, tutor)", len(fake.calls))
-		}
-	})
-
-	t.Run("refresh=1 forces GraphQL fetch and updates cache, while failures preserve existing cache", func(t *testing.T) {
-		pool := database(t)
-		version := 1
-		fake := &fakeLeetCode{reply: func(string, string) (json.RawMessage, error) {
-			switch version {
-			case 1:
-				return testsQuestion(testsTwoSum, []string{"[2,7,11,15]\n9"}, "<p>Version 1</p>"+testsPre("[0,1]"), testsSnippets)("two-sum", "")
-			case 2:
-				return testsQuestion(testsTwoSum, []string{"[3,3]\n6"}, "<p>Version 2</p>"+testsPre("[0,1]"), []testsCodeSnippet{{LangSlug: "python3", Code: "class Solution:\n    def v2(self):\n        pass"}})("two-sum", "")
-			default:
-				return nil, errors.New("upstream down")
+		// Query parameter refresh=1 is ignored on GET endpoints and does not bypass the cache.
+		for _, path := range []string{"/problems/" + id + "/tests?refresh=1", "/problems/" + id + "/statement?refresh=1"} {
+			if wq := request(t, s, path, http.MethodGet, nil, student); wq.Code != http.StatusOK {
+				t.Fatalf("GET %s: status = %d, body %s", path, wq.Code, wq.Body.String())
 			}
-		}}
-		s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: fake, Sets: learningSets})
-		if err != nil {
-			t.Fatal(err)
-		}
-		student := loginAs(t, s, "student")
-		id := newID()
-		exec(t, pool, testsInsertProblem, id, "two-sum")
-
-		if w := request(t, s, "/problems/"+id+"/tests", http.MethodGet, nil, student); w.Code != http.StatusOK {
-			t.Fatalf("initial GET /tests: status = %d", w.Code)
-		}
-		version = 2
-		wRefreshed := request(t, s, "/problems/"+id+"/tests?refresh=1", http.MethodGet, nil, student)
-		if wRefreshed.Code != http.StatusOK {
-			t.Fatalf("refresh GET /tests: status = %d", wRefreshed.Code)
-		}
-		if got := decode[map[string]any](t, wRefreshed); got["skeleton"] != "class Solution:\n    def v2(self):\n        pass" {
-			t.Errorf("refreshed skeleton = %v, want v2 skeleton", got["skeleton"])
-		}
-		if len(fake.calls) != 2 {
-			t.Fatalf("GraphQL calls = %d, want 2", len(fake.calls))
 		}
 
-		// Failed refresh keeps the v2 cached statement intact.
-		version = 3
-		wFallback := request(t, s, "/problems/"+id+"/statement?refresh=1", http.MethodGet, nil, student)
-		if wFallback.Code != http.StatusOK {
-			t.Fatalf("failed refresh GET /statement: status = %d", wFallback.Code)
-		}
-		if got := decode[map[string]any](t, wFallback); !strings.Contains(fmt.Sprint(got["text"]), "Version 2") {
-			t.Errorf("statement after failed refresh = %v, want cached Version 2", got)
-		}
-		if len(fake.calls) != 3 {
-			t.Errorf("GraphQL calls = %d, want 3", len(fake.calls))
+		if len(fake.calls) != 1 {
+			t.Errorf("total GraphQL calls = %d, want 1 (cache hit for tests, statement, tutor, and ignored refresh=1)", len(fake.calls))
 		}
 	})
 
@@ -822,20 +783,20 @@ func TestLeetCodeCache(t *testing.T) {
 		}
 	})
 
-	t.Run("POST /problems populates cache on creation and tolerates GraphQL outage", func(t *testing.T) {
+	t.Run("POST /problems returns immediately without calling LeetCode GraphQL", func(t *testing.T) {
 		pool := database(t)
-		fake := &fakeLeetCode{reply: testsQuestion(testsTwoSum, []string{"[2,7,11,15]\n9"}, "<p>Cached on create</p>"+testsPre("[0,1]"), testsSnippets)}
+		fake := &fakeLeetCode{reply: testsQuestion(testsTwoSum, []string{"[2,7,11,15]\n9"}, "<p>Lazy cached</p>"+testsPre("[0,1]"), testsSnippets)}
 		s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: fake, Sets: learningSets})
 		if err != nil {
 			t.Fatal(err)
 		}
 		student := loginAs(t, s, "student")
 		id := addProblem(t, s, student, `{"url":"https://leetcode.com/problems/two-sum/","number":1,"title":"Two Sum","difficulty":"easy","topics":[],"summary":""}`)
-		if len(fake.calls) != 1 {
-			t.Fatalf("GraphQL calls after POST /problems = %d, want 1", len(fake.calls))
+		if len(fake.calls) != 0 {
+			t.Fatalf("GraphQL calls after POST /problems = %d, want 0", len(fake.calls))
 		}
 
-		// Subsequent /tests and /statement make zero live GraphQL calls.
+		// First /tests populates the cache lazily and /statement reuses it.
 		wTests := request(t, s, "/problems/"+id+"/tests", http.MethodGet, nil, student)
 		wStmt := request(t, s, "/problems/"+id+"/statement", http.MethodGet, nil, student)
 		if wTests.Code != http.StatusOK || wStmt.Code != http.StatusOK {
@@ -844,15 +805,182 @@ func TestLeetCodeCache(t *testing.T) {
 		if len(fake.calls) != 1 {
 			t.Errorf("GraphQL calls after opening problem = %d, want 1", len(fake.calls))
 		}
+	})
 
-		// Outage during POST /problems still creates the problem cleanly.
-		fake.reply = testsUnreachable
-		id2 := addProblem(t, s, student, `{"url":"https://leetcode.com/problems/three-sum/","number":15,"title":"3Sum","difficulty":"medium","topics":[],"summary":""}`)
-		if id2 == "" {
-			t.Fatal("expected problem creation to succeed during LeetCode outage")
+	t.Run("corrupt cached tests_json returns decode error and falls back or repairs safely", func(t *testing.T) {
+		cases := []struct {
+			name      string
+			testsJSON string
+		}{
+			{name: "wrong spec field type", testsJSON: `{"spec":123}`},
+			{name: "empty JSON object missing spec", testsJSON: `{}`},
 		}
-		if count := queryValue[int64](t, pool, "SELECT count(*) FROM problem_leetcode_cache WHERE slug='three-sum'"); count != 0 {
-			t.Errorf("failed GraphQL lookup should not cache row, got %d", count)
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				pool := database(t)
+				fake := &fakeLeetCode{reply: testsUnreachable}
+				s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: fake, Sets: learningSets})
+				if err != nil {
+					t.Fatal(err)
+				}
+				student := loginAs(t, s, "student")
+				id := newID()
+				exec(t, pool, testsInsertProblem, id, "two-sum")
+				exec(t, pool, "INSERT INTO problem_leetcode_cache (slug, statement_text, starter_code, tests_json, fetched_at) VALUES ($1, 'Cached.', 'class Solution:\n    pass', $2::jsonb, now())", "two-sum", tc.testsJSON)
+
+				if got, err := s.readLeetCodeCache(t.Context(), "two-sum"); err == nil || got != nil {
+					t.Fatalf("readLeetCodeCache = (%v, %v), want (nil, error)", got, err)
+				}
+
+				// With GraphQL down, GET /tests must not serve source="leetcode" with an empty spec.
+				wDown := request(t, s, "/problems/"+id+"/tests", http.MethodGet, nil, student)
+				if wDown.Code != http.StatusOK {
+					t.Fatalf("GET /tests (outage): status = %d, body %s", wDown.Code, wDown.Body.String())
+				}
+				downBody := decode[map[string]any](t, wDown)
+				if downBody["source"] != "none" || downBody["spec"] != nil {
+					t.Errorf("corrupt cache fallback = %v, want source=none and spec=nil", downBody)
+				}
+
+				// When GraphQL recovers, GET /tests repairs the corrupt cache row.
+				fake.reply = testsQuestion(testsTwoSum, []string{"[2,7,11,15]\n9"}, "<p>Repaired</p>"+testsPre("[0,1]"), testsSnippets)
+				wRepaired := request(t, s, "/problems/"+id+"/tests", http.MethodGet, nil, student)
+				if wRepaired.Code != http.StatusOK {
+					t.Fatalf("GET /tests (repair): status = %d, body %s", wRepaired.Code, wRepaired.Body.String())
+				}
+				repairedBody := decode[map[string]any](t, wRepaired)
+				if repairedBody["source"] != "leetcode" || repairedBody["spec"] == nil {
+					t.Errorf("repaired cache response = %v, want source=leetcode with valid spec", repairedBody)
+				}
+				if got, err := s.readLeetCodeCache(t.Context(), "two-sum"); err != nil || got == nil || got.Tests == nil {
+					t.Errorf("repaired readLeetCodeCache = (%v, %v), want valid cached entry", got, err)
+				}
+			})
 		}
 	})
+
+	t.Run("canceled context stops leetcodeMeta before calling GraphQL", func(t *testing.T) {
+		pool := database(t)
+		fake := &fakeLeetCode{reply: nil}
+		s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: fake, Sets: learningSets})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		if got := s.leetcodeMeta(ctx, "two-sum"); got != nil {
+			t.Errorf("leetcodeMeta(canceled) = %v, want nil", got)
+		}
+		if len(fake.calls) != 0 {
+			t.Errorf("GraphQL calls on canceled context = %d, want 0", len(fake.calls))
+		}
+	})
+
+	t.Run("malformed metaData and all-empty GraphQL replies are not cached", func(t *testing.T) {
+		cases := []struct {
+			name  string
+			reply func(string, string) (json.RawMessage, error)
+		}{
+			{name: "malformed non-empty metaData", reply: testsQuestion("{not-json", nil, "<p>Body</p>", testsSnippets)},
+			{name: "all-empty GraphQL object", reply: testsReply(map[string]any{})},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				pool := database(t)
+				fake := &fakeLeetCode{reply: tc.reply}
+				s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: fake, Sets: learningSets})
+				if err != nil {
+					t.Fatal(err)
+				}
+				student := loginAs(t, s, "student")
+				id := newID()
+				exec(t, pool, testsInsertProblem, id, "two-sum")
+
+				w := request(t, s, "/problems/"+id+"/tests", http.MethodGet, nil, student)
+				if w.Code != http.StatusOK {
+					t.Fatalf("GET /tests: status = %d, body %s", w.Code, w.Body.String())
+				}
+				if got := decode[map[string]any](t, w); got["source"] != "none" || got["spec"] != nil {
+					t.Errorf("response = %v, want source=none and spec=nil", got)
+				}
+				if count := queryValue[int64](t, pool, "SELECT count(*) FROM problem_leetcode_cache WHERE slug='two-sum'"); count != 0 {
+					t.Errorf("cached rows = %d, want 0", count)
+				}
+			})
+		}
+	})
+
+	t.Run("coalesces concurrent cache misses and preserves shared fetch when leader cancels", func(t *testing.T) {
+		pool := database(t)
+		payload, err := testsQuestion(testsTwoSum, []string{"[2,7,11,15]\n9"}, "<p>Find <code>a &lt; b</code>.</p>"+testsPre("[0,1]"), testsSnippets)("two-sum", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		started := make(chan struct{})
+		release := make(chan struct{})
+		var calls atomic.Int64
+		markStarted := sync.OnceFunc(func() { close(started) })
+		lc := ctxAwareLeetCode{fn: func(ctx context.Context, _, _ string) (json.RawMessage, error) {
+			calls.Add(1)
+			markStarted()
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-release:
+				return payload, nil
+			}
+		}}
+		s, err := New(Config{DB: pool, PublicOrigin: publicOrigin, Accounts: testAccounts, LeetCode: lc, Sets: learningSets})
+		if err != nil {
+			t.Fatal(err)
+		}
+		student := loginAs(t, s, "student")
+		id := newID()
+		exec(t, pool, testsInsertProblem, id, "two-sum")
+
+		leaderCtx, cancelLeader := context.WithCancel(t.Context())
+		leaderDone := make(chan struct{})
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			defer close(leaderDone)
+			r := httptest.NewRequestWithContext(leaderCtx, http.MethodGet, serviceURL+"/leetcode/api/problems/"+id+"/tests", nil)
+			r.Header.Set("Cookie", student)
+			s.ServeHTTP(httptest.NewRecorder(), r)
+		})
+
+		<-started
+		// Cancel the leader while the shared fetch is still blocked in GraphQL; it must return immediately without canceling the shared fetch.
+		cancelLeader()
+		<-leaderDone
+
+		var wStmt, wTests *httptest.ResponseRecorder
+		wg.Go(func() { wStmt = request(t, s, "/problems/"+id+"/statement", http.MethodGet, nil, student) })
+		wg.Go(func() { wTests = request(t, s, "/problems/"+id+"/tests", http.MethodGet, nil, student) })
+
+		// Allow both followers to enter singleflight before releasing GraphQL.
+		time.Sleep(25 * time.Millisecond)
+		close(release)
+		wg.Wait()
+
+		if calls.Load() != 1 {
+			t.Fatalf("GraphQL calls = %d, want 1", calls.Load())
+		}
+		if wStmt.Code != http.StatusOK || !strings.Contains(fmt.Sprint(decode[map[string]any](t, wStmt)["text"]), "Find a < b.") {
+			t.Errorf("follower GET /statement = %d %s, want 200 with cached statement", wStmt.Code, wStmt.Body.String())
+		}
+		if wTests.Code != http.StatusOK || decode[map[string]any](t, wTests)["source"] != "leetcode" {
+			t.Errorf("follower GET /tests = %d %s, want 200 with source=leetcode", wTests.Code, wTests.Body.String())
+		}
+		if count := queryValue[int64](t, pool, "SELECT count(*) FROM problem_leetcode_cache WHERE slug='two-sum'"); count != 1 {
+			t.Errorf("cached rows = %d, want 1", count)
+		}
+	})
+}
+
+type ctxAwareLeetCode struct {
+	fn func(ctx context.Context, titleSlug, fields string) (json.RawMessage, error)
+}
+
+func (c ctxAwareLeetCode) Question(ctx context.Context, titleSlug, fields string) (json.RawMessage, error) {
+	return c.fn(ctx, titleSlug, fields)
 }

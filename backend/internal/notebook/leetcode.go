@@ -60,12 +60,18 @@ func (g GraphQL) Question(ctx context.Context, titleSlug, fields string) (json.R
 		Data *struct {
 			Question json.RawMessage `json:"question"`
 		} `json:"data"`
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
 	}
 	// A question with its statement and code snippets is below 1 MiB.
 	if err := json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&answer); err != nil {
 		return nil, err
 	}
-	if answer.Data == nil {
+	if len(answer.Errors) > 0 {
+		return nil, fmt.Errorf("LeetCode returned GraphQL error: %s", answer.Errors[0].Message)
+	}
+	if answer.Data == nil || len(answer.Data.Question) == 0 {
 		return nil, errors.New("LeetCode returned no data")
 	}
 	if string(answer.Data.Question) == "null" {

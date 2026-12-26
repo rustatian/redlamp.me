@@ -5,6 +5,7 @@ go 1.27.4
 require (
 	cloud.google.com/go/cloudsqlconn v1.27.3
 	github.com/jackc/pgx/v5 v5.13.1-0.20261201022349-91e614867db0
+	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0
 	google.golang.org/genai v1.84.0
 )
@@ -45,7 +46,6 @@ require (
 	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
-	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/api v0.319.0 // indirect

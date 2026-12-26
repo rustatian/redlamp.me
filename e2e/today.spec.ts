@@ -88,23 +88,19 @@ test('missed visit days incur zero XP penalty', async ({ page, db, notebook }) =
 });
 
 test('updates Today badges when POST /visit completes after initial GET /game', async ({ page, db }) => {
-	await signIn(page);
-	await db.query('DELETE FROM visits');
-	await db.query('DELETE FROM earned_badges');
 	for (let offset = 1; offset <= 6; offset++) {
 		await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - $1::int)", [offset]);
 	}
-	await page.evaluate(() => sessionStorage.clear());
 
 	let releaseVisit!: () => void;
 	const visitReleased = new Promise<void>(resolve => { releaseVisit = resolve; });
-	let initialGames = 0;
+	let gameRequests = 0;
 	let visitArrived!: () => void;
 	const visitSeen = new Promise<void>(resolve => { visitArrived = resolve; });
 
 	await page.route('**/leetcode/api/game', async route => {
 		const response = await route.fetch();
-		initialGames += 1;
+		gameRequests += 1;
 		await route.fulfill({ response });
 	});
 	await page.route('**/leetcode/api/visit', async route => {
@@ -113,15 +109,16 @@ test('updates Today badges when POST /visit completes after initial GET /game', 
 		await route.continue();
 	});
 
-	await page.goto('/leetcode');
+	await signIn(page);
 	await visitSeen;
 	const weekBadge = page.getByRole('list', { name: 'Значки' }).getByRole('listitem').filter({ hasText: 'Неделя без пропусков' });
 	await expect(weekBadge).toHaveAttribute('data-earned', 'false');
-	expect(initialGames).toBe(1);
+	expect(gameRequests).toBe(1);
 
 	releaseVisit();
 	await expect(weekBadge).toHaveAttribute('data-earned', 'true');
 	await expect(weekBadge.getByRole('img', { name: 'Не получен' })).toHaveCount(0);
+	expect(gameRequests).toBe(1);
 });
 
 test('shows the lecture progress card and links to lectures', async ({ page, db }) => {

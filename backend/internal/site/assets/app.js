@@ -13,36 +13,6 @@
     steady: 'Гирлянда ёлки: ровный свет',
   };
 
-  const isHolidaySeason = (now = new Date()) => {
-    const month = now.getMonth();
-    const day = now.getDate();
-    return (month === 11 && day >= 15) || (month === 0 && day <= 15);
-  };
-
-  const defaultHolidayMode = (now = new Date()) => (isHolidaySeason(now) ? 'on' : 'off');
-
-  const readStoredHoliday = (storage = null, now = new Date()) => {
-    try {
-      const store = storage ?? localStorage;
-      const v = store.getItem(HOLIDAY_KEY);
-      if (v === 'on' || v === 'off') return v;
-    } catch {
-      /* Fall back to seasonal default. */
-    }
-    return defaultHolidayMode(now);
-  };
-
-  globalThis.RedlampHoliday = {
-    HOLIDAY_KEY,
-    isHolidaySeason,
-    defaultHolidayMode,
-    readStoredHoliday,
-  };
-
-  if (typeof document === 'undefined' || typeof window === 'undefined') {
-    return;
-  }
-
   const liveStatus = document.getElementById('live-status');
   const announce = msg => {
     if (liveStatus) liveStatus.textContent = msg;
@@ -118,7 +88,7 @@
   };
 
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-  applyHoliday(readStoredHoliday());
+  applyHoliday(document.documentElement.dataset.holiday === 'off' ? 'off' : 'on');
 
   window.addEventListener('storage', event => {
     if (event.key === THEME_KEY && (event.newValue === 'light' || event.newValue === 'dark')) {

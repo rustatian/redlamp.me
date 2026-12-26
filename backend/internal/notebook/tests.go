@@ -85,24 +85,31 @@ type leetcodeCacheEntry struct {
 
 const leetcodeCacheFields = "metaData exampleTestcaseList content codeSnippets { langSlug code }"
 
-func (s *Server) readLeetCodeCache(ctx context.Context, slug string) (*leetcodeCacheEntry, bool, error) {
+func (s *Server) readLeetCodeCache(ctx context.Context, slug string) (*leetcodeCacheEntry, error) {
 	var entry leetcodeCacheEntry
 	var testsRaw []byte
 	err := s.db.QueryRow(ctx, "SELECT statement_text, starter_code, tests_json, fetched_at FROM problem_leetcode_cache WHERE slug=$1", slug).
 		Scan(&entry.StatementText, &entry.StarterCode, &testsRaw, &entry.FetchedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	if len(testsRaw) > 0 {
-		var parsed cachedLeetCodeTests
-		if err := json.Unmarshal(testsRaw, &parsed); err == nil {
-			entry.Tests = &parsed
+		if strings.TrimSpace(string(testsRaw)) == "null" {
+			return nil, errors.New("invalid cached tests_json: JSON null")
 		}
+		var parsed cachedLeetCodeTests
+		if err := json.Unmarshal(testsRaw, &parsed); err != nil {
+			return nil, err
+		}
+		if parsed.Spec.Mode == "" || parsed.Spec.Method == "" {
+			return nil, errors.New("invalid cached tests_json: missing spec")
+		}
+		entry.Tests = &parsed
 	}
-	return &entry, true, nil
+	return &entry, nil
 }
 
 func (s *Server) writeLeetCodeCache(ctx context.Context, slug string, entry *leetcodeCacheEntry) error {
@@ -177,7 +184,7 @@ func (s *Server) fetchLeetCodeMeta(ctx context.Context, titleSlug string) (*leet
 		} `json:"output"`
 	}
 	if err := json.Unmarshal([]byte(question.MetaData), &meta); err != nil {
-		return entry, nil
+		return nil, err
 	}
 	// The harness gives plain Python values, so a design problem (no name) or an interactive problem (manual) gets no runner.
 	if meta.Name == "" || meta.Manual || meta.Params == nil || meta.Return == nil {
@@ -210,26 +217,47 @@ func (s *Server) fetchLeetCodeMeta(ctx context.Context, titleSlug string) (*leet
 	return entry, nil
 }
 
-// leetcodeMeta returns cached LeetCode metadata from Postgres and populates the cache on miss or when refresh is true.
-func (s *Server) leetcodeMeta(ctx context.Context, slug string, refresh bool) (*leetcodeCacheEntry, error) {
-	if !refresh {
-		if cached, ok, err := s.readLeetCodeCache(ctx, slug); err == nil && ok {
+// leetcodeMeta returns cached LeetCode metadata from Postgres and populates the cache on miss using per-slug singleflight deduplication.
+func (s *Server) leetcodeMeta(ctx context.Context, slug string) *leetcodeCacheEntry {
+	cached, err := s.readLeetCodeCache(ctx, slug)
+	if err != nil {
+		slog.Warn("failed to read LeetCode metadata cache", "slug", slug, "err", err)
+	} else if cached != nil {
+		return cached
+	}
+	if ctx.Err() != nil || s.leetcode == nil {
+		return nil
+	}
+	ch := s.leetcodeFlight.DoChan(slug, func() (any, error) {
+		fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 6*time.Second)
+		defer cancel()
+		if cached, err := s.readLeetCodeCache(fetchCtx, slug); err == nil && cached != nil {
 			return cached, nil
 		}
-	}
-	entry, err := s.fetchLeetCodeMeta(ctx, slug)
-	if err != nil || entry == nil {
-		if refresh {
-			if cached, ok, cacheErr := s.readLeetCodeCache(ctx, slug); cacheErr == nil && ok {
-				return cached, nil
+		entry, err := s.fetchLeetCodeMeta(fetchCtx, slug)
+		if err != nil {
+			slog.Warn("failed to fetch LeetCode metadata", "slug", slug, "err", err)
+			return nil, err
+		}
+		if entry == nil {
+			return nil, nil
+		}
+		if entry.StatementText != "" || entry.StarterCode != "" || entry.Tests != nil {
+			if err := s.writeLeetCodeCache(fetchCtx, slug, entry); err != nil {
+				slog.Warn("failed to write LeetCode metadata cache", "slug", slug, "err", err)
 			}
 		}
-		return nil, err
+		return entry, nil
+	})
+	select {
+	case <-ctx.Done():
+		return nil
+	case res := <-ch:
+		if res.Err != nil || res.Val == nil {
+			return nil
+		}
+		return res.Val.(*leetcodeCacheEntry)
 	}
-	if err := s.writeLeetCodeCache(ctx, slug, entry); err != nil {
-		slog.Warn("failed to write LeetCode metadata cache", "slug", slug, "err", err)
-	}
-	return entry, nil
 }
 
 func (s *Server) handleTests(w http.ResponseWriter, r *http.Request, _ *SessionUser) (bool, error) {
@@ -301,11 +329,10 @@ func (s *Server) tests(w http.ResponseWriter, r *http.Request, problemID, testID
 		return writeJSON(w, r, http.StatusCreated, value)
 	}
 	codeforces := strings.HasPrefix(problem.Slug, "cf-")
-	refresh := r.URL.Query().Get("refresh") == "1"
 	var cached *leetcodeCacheEntry
 	if !codeforces {
 		// A failed lookup gives the page without examples.
-		cached, _ = s.leetcodeMeta(ctx, problem.Slug, refresh)
+		cached = s.leetcodeMeta(ctx, problem.Slug)
 	}
 	result := problemTests{Source: "none", Standard: []sets.TestCase{}, Own: []ownTest{}}
 	// The tests of a learning set task come first, then the examples of LeetCode.
@@ -374,8 +401,7 @@ func (s *Server) handleStatement(w http.ResponseWriter, r *http.Request, _ *Sess
 			statement.Editorial = &editorial
 		}
 	} else if !strings.HasPrefix(problem.Slug, "cf-") {
-		refresh := r.URL.Query().Get("refresh") == "1"
-		if cached, _ := s.leetcodeMeta(r.Context(), problem.Slug, refresh); cached != nil && cached.StatementText != "" {
+		if cached := s.leetcodeMeta(r.Context(), problem.Slug); cached != nil && cached.StatementText != "" {
 			statement.Text = &cached.StatementText
 		}
 	}

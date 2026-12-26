@@ -304,12 +304,14 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 	var target string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		status, target = http.StatusOK, id
+		var existing Problem
 		if id != "" {
 			// Lock the problem row before reading or updating state so concurrent mutations serialize cleanly.
 			if err := lockProblem(ctx, tx, id); err != nil {
 				return err
 			}
-			if _, err := getProblem(ctx, tx, id); err != nil {
+			existing, err = getProblem(ctx, tx, id)
+			if err != nil {
 				return err
 			}
 		}
@@ -371,10 +373,6 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 		if err != nil {
 			return err
 		}
-		// Persist earned badges before the edit so difficulty changes keep previously earned awards.
-		if err := s.refreshBadges(ctx, tx); err != nil {
-			return err
-		}
 		tag, err := tx.Exec(ctx, "UPDATE problems SET slug=$1,number=$2,title=$3,difficulty=$4,topics=$5,summary=$6,search_text=$7,version=version+1,updated_at=$8 WHERE id=$9 AND version=$10",
 			value.slug, value.number, value.title, value.difficulty, value.topics, value.summary, search, now, id, version)
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
@@ -387,7 +385,12 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 		if err := changed(tag); err != nil {
 			return err
 		}
-		return s.refreshBadges(ctx, tx)
+		if existing.Solved && (existing.Difficulty == "hard" || value.difficulty == "hard") {
+			if _, err := tx.Exec(ctx, "INSERT INTO earned_badges (id) VALUES ('first-hard') ON CONFLICT DO NOTHING"); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return true, err
@@ -395,10 +398,6 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 	problem, err := getProblem(ctx, s.db, target)
 	if err != nil {
 		return true, err
-	}
-	if status == http.StatusCreated && !strings.HasPrefix(problem.Slug, "cf-") {
-		// Warm the LeetCode metadata cache outside the transaction so problem opens avoid live GraphQL calls.
-		_, _ = s.leetcodeMeta(ctx, problem.Slug, false)
 	}
 	return true, writeJSON(w, r, status, problem)
 }

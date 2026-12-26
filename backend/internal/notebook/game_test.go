@@ -350,25 +350,38 @@ func TestVisitRecordsDayAndRefreshesBadges(t *testing.T) {
 		}
 	})
 
-	t.Run("student POST /visit is idempotent and persists newly earned badges", func(t *testing.T) {
+	t.Run("student POST /visit returns updated game on new day and 204 without work on repeat", func(t *testing.T) {
 		pool := database(t)
 		s := newServerWithSets(t, pool, goldenSets(t))
 		student := loginAs(t, s, "student")
 		for _, offset := range gameDays(-6, -1) {
 			exec(t, pool, gameInsertVisit, gameDay(offset))
 		}
-		for range 2 {
-			w := request(t, s, "/visit", http.MethodPost, nil, student)
-			if w.Code != http.StatusNoContent {
-				t.Fatalf("POST /visit: status = %d, want 204; body %s", w.Code, w.Body.String())
-			}
+		first := request(t, s, "/visit", http.MethodPost, nil, student)
+		if first.Code != http.StatusOK {
+			t.Fatalf("first POST /visit: status = %d, want 200; body %s", first.Code, first.Body.String())
+		}
+		firstGame := decode[gameView](t, first)
+		if !slices.Contains(firstGame.Badges, gameBadge{ID: "week-no-miss", Earned: true}) {
+			t.Errorf("first POST /visit badges = %v, want week-no-miss earned", firstGame.Badges)
 		}
 		if got := queryValue[int64](t, pool, "SELECT count(*) FROM visits WHERE day=$1", today); got != 1 {
 			t.Errorf("visits for today = %d, want 1", got)
 		}
 		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
 		if !slices.Equal(stored, []string{"week-no-miss"}) {
-			t.Errorf("earned_badges = %v, want [week-no-miss]", stored)
+			t.Errorf("earned_badges after first visit = %v, want [week-no-miss]", stored)
+		}
+
+		// Seed a newly satisfiable badge directly and confirm a no-op repeat POST /visit skips refreshBadges.
+		gameSeed(t, pool, gameSpec{difficulty: "easy", attempts: gameAccepted("with_help")})
+		second := request(t, s, "/visit", http.MethodPost, nil, student)
+		if second.Code != http.StatusNoContent {
+			t.Fatalf("second POST /visit: status = %d, want 204; body %s", second.Code, second.Body.String())
+		}
+		storedAfter := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(storedAfter, []string{"week-no-miss"}) {
+			t.Errorf("earned_badges after no-op visit = %v, want [week-no-miss] unchanged", storedAfter)
 		}
 	})
 }
@@ -561,4 +574,38 @@ func TestGameKeepsBadgesAfterAProblemEdit(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("persists first-hard when editing a solved problem to hard and skips unrelated or stale edits", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		student := loginAs(t, s, "student")
+		solvedID, unsolvedID := newID(), newID()
+		exec(t, pool, gameInsertProblem, solvedID, "easy-solved", "easy", nil)
+		exec(t, pool, gameInsertAttempt, newID(), solvedID, "saved", "accepted", "with_help", gameDay(0))
+		exec(t, pool, gameInsertProblem, unsolvedID, "hard-unsolved", "hard", nil)
+
+		// Unsolved hard edit writes no earned_badges.
+		wUnsolved := request(t, s, "/problems/"+unsolvedID, http.MethodPatch, map[string]any{"version": 1, "url": "https://leetcode.com/problems/hard-unsolved/", "number": nil, "title": "Renamed", "difficulty": "easy", "topics": []string{}, "summary": ""}, student)
+		if wUnsolved.Code != http.StatusOK {
+			t.Fatalf("unsolved edit: status = %d, body %s", wUnsolved.Code, wUnsolved.Body.String())
+		}
+		// Stale version on solved problem returns 409 and writes no earned_badges.
+		wStale := request(t, s, "/problems/"+solvedID, http.MethodPatch, map[string]any{"version": 99, "url": "https://leetcode.com/problems/easy-solved/", "number": nil, "title": "Problem", "difficulty": "hard", "topics": []string{}, "summary": ""}, student)
+		if wStale.Code != http.StatusConflict {
+			t.Fatalf("stale edit: status = %d, want 409; body %s", wStale.Code, wStale.Body.String())
+		}
+		if stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`); len(stored) != 0 {
+			t.Fatalf("earned_badges after unsolved and stale edits = %v, want empty", stored)
+		}
+
+		// Changing solved easy problem to hard persists only first-hard.
+		wHard := request(t, s, "/problems/"+solvedID, http.MethodPatch, map[string]any{"version": 1, "url": "https://leetcode.com/problems/easy-solved/", "number": nil, "title": "Problem", "difficulty": "hard", "topics": []string{}, "summary": ""}, student)
+		if wHard.Code != http.StatusOK {
+			t.Fatalf("promote to hard: status = %d, body %s", wHard.Code, wHard.Body.String())
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(stored, []string{"first-hard"}) {
+			t.Errorf("earned_badges after easy->hard edit = %v, want [first-hard]", stored)
+		}
+	})
 }

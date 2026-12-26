@@ -196,7 +196,7 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 		statementText = htmlText(task.Statement)
 	} else if !codeforces {
 		// A problem for paid accounts has empty cached statement_text.
-		if cached, _ := s.leetcodeMeta(ctx, problem.Slug, false); cached != nil {
+		if cached := s.leetcodeMeta(ctx, problem.Slug); cached != nil {
 			statementText = cached.StatementText
 		}
 	}

@@ -88,7 +88,7 @@ func TestConcurrentRequestsOfProblemsAndAttempts(t *testing.T) {
 						return call(s, http.MethodPost, "/leetcode/api/visit", "", cookie)
 					}
 			},
-			wantStatuses: []int{204, 204},
+			wantStatuses: []int{200, 204},
 			count:        "SELECT count(*) FROM visits",
 			wantCount:    1,
 		},

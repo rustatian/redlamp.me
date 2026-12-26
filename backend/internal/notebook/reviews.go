@@ -598,7 +598,7 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request) error {
 	return writeJSON(w, r, http.StatusOK, result)
 }
 
-// visit records the current UTC visit day of the student and persists newly earned badges.
+// visit records the current UTC visit day of the student and returns updated game state when a new day is stored.
 func (s *Server) visit(w http.ResponseWriter, r *http.Request, user *SessionUser) error {
 	ctx := r.Context()
 	if err := methods(r, http.MethodPost); err != nil {
@@ -608,17 +608,38 @@ func (s *Server) visit(w http.ResponseWriter, r *http.Request, user *SessionUser
 		return err
 	}
 	today := s.now().UTC().Format(time.DateOnly)
+	var recorded bool
+	var result game
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "INSERT INTO visits (day) VALUES ($1) ON CONFLICT DO NOTHING", today); err != nil {
+		recorded = false
+		tag, err := tx.Exec(ctx, "INSERT INTO visits (day) VALUES ($1) ON CONFLICT DO NOTHING", today)
+		if err != nil {
 			return err
 		}
-		return s.refreshBadges(ctx, tx)
+		if tag.RowsAffected() == 0 {
+			return nil
+		}
+		recorded = true
+		var missing []string
+		result, missing, err = s.computeGame(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if len(missing) > 0 {
+			if _, err := tx.Exec(ctx, "INSERT INTO earned_badges (id) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING", missing); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return err
 	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
+	if !recorded {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+	return writeJSON(w, r, http.StatusOK, result)
 }
 
 func (s *Server) reviews(w http.ResponseWriter, r *http.Request, user *SessionUser, problemID string, practice bool) error {

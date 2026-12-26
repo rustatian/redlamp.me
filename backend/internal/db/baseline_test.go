@@ -216,6 +216,8 @@ func TestBaselineRules(t *testing.T) {
 		{name: "poleno_submissions rejects failed_test below 1", sql: "INSERT INTO poleno_submissions VALUES ('" + ps5 + "', 'ro26-1a', 'wrong', 0, NULL, 'bad', '" + ts + "')", wantCode: "23514"},
 		{name: "problem_leetcode_cache stores cached LeetCode metadata", sql: "INSERT INTO problem_leetcode_cache VALUES ('two-sum', 'Find two numbers.', 'class Solution:\n    pass', '{\"spec\":{\"mode\":\"call\",\"method\":\"twoSum\"},\"cases\":[]}'::jsonb, '" + ts + "')"},
 		{name: "problem_leetcode_cache allows null tests_json for non-runnable problems", sql: "INSERT INTO problem_leetcode_cache VALUES ('lru-cache', 'Design LRU.', 'class LRUCache:\n    pass', NULL, '" + ts + "')"},
+		{name: "problem_leetcode_cache rejects JSON array tests_json", sql: "INSERT INTO problem_leetcode_cache VALUES ('bad-array', 'Statement.', 'class Solution:\n    pass', '[]'::jsonb, '" + ts + "')", wantCode: "23514"},
+		{name: "problem_leetcode_cache rejects JSON null tests_json", sql: "INSERT INTO problem_leetcode_cache VALUES ('bad-null', 'Statement.', 'class Solution:\n    pass', 'null'::jsonb, '" + ts + "')", wantCode: "23514"},
 		{name: "the ChatGPT connection has no table", sql: "SELECT 1 FROM tutor_account", wantCode: "42P01"},
 		{name: "quiz_decks guard table is absent", sql: "SELECT 1 FROM quiz_decks", wantCode: "42P01"},
 		{name: "contest_starts guard table is absent", sql: "SELECT 1 FROM contest_starts", wantCode: "42P01"},

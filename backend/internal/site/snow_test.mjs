@@ -95,58 +95,27 @@ describe('Snow engine', () => {
   });
 });
 
-await import('./assets/app.js');
-
-const holiday = globalThis.RedlampHoliday;
-
 describe('Holiday seasonal default', () => {
-  const seasonCases = [
-    { name: 'December 14 is off', date: new Date(2026, 11, 14, 23, 59), want: 'off' },
-    { name: 'December 15 is on', date: new Date(2026, 11, 15, 0, 0), want: 'on' },
-    { name: 'December 26 is on', date: new Date(2026, 11, 26, 12, 0), want: 'on' },
-    { name: 'December 31 is on', date: new Date(2026, 11, 31, 23, 59), want: 'on' },
-    { name: 'January 1 is on', date: new Date(2027, 0, 1, 0, 0), want: 'on' },
-    { name: 'January 15 is on', date: new Date(2027, 0, 15, 23, 59), want: 'on' },
-    { name: 'January 16 is off', date: new Date(2027, 0, 16, 0, 0), want: 'off' },
-    { name: 'July 1 is off', date: new Date(2026, 6, 1, 12, 0), want: 'off' },
-  ];
+  const inlineScript = readFileSync(new URL('./assets/theme-init.js', import.meta.url), 'utf8').trim();
+  assert.ok(inlineScript.length > 0, 'assets/theme-init.js must be non-empty');
 
-  for (const tc of seasonCases) {
-    it(`defaultHolidayMode: ${tc.name}`, () => {
-      assert.equal(holiday.defaultHolidayMode(tc.date), tc.want);
-    });
-  }
-
-  const storedCases = [
-    { name: 'unset in season defaults to on', value: null, date: new Date(2026, 11, 26), want: 'on' },
-    { name: 'unset out of season defaults to off', value: null, date: new Date(2026, 6, 1), want: 'off' },
-    { name: 'explicit on out of season stays on', value: 'on', date: new Date(2026, 6, 1), want: 'on' },
-    { name: 'explicit off in season stays off', value: 'off', date: new Date(2026, 11, 26), want: 'off' },
-    { name: 'invalid stored value falls back to seasonal default', value: 'maybe', date: new Date(2026, 6, 1), want: 'off' },
-  ];
-
-  for (const tc of storedCases) {
-    it(`readStoredHoliday: ${tc.name}`, () => {
-      const storage = { getItem: () => tc.value };
-      assert.equal(holiday.readStoredHoliday(storage, tc.date), tc.want);
-    });
-  }
-
-  const siteGo = readFileSync(new URL('./site.go', import.meta.url), 'utf8');
-  const scriptMatch = /const InlineThemeScript = `([^`]+)`/.exec(siteGo);
-  assert.ok(scriptMatch, 'InlineThemeScript must exist in site.go');
-  const inlineScript = scriptMatch[1];
-
-  const inlineCases = [
-    { name: 'sets holiday off before first paint outside season', storedHoliday: null, date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'off' },
-    { name: 'sets holiday on before first paint inside season', storedHoliday: null, date: new Date(2026, 11, 26, 12, 0), wantHoliday: 'on' },
-    { name: 'honors explicit on before first paint outside season', storedHoliday: 'on', date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'on' },
-    { name: 'honors explicit off before first paint inside season', storedHoliday: 'off', date: new Date(2026, 11, 26, 12, 0), wantHoliday: 'off' },
+  const cases = [
+    { name: 'December 14 defaults to off', storedHoliday: null, date: new Date(2026, 11, 14, 23, 59), wantHoliday: 'off' },
+    { name: 'December 15 defaults to on', storedHoliday: null, date: new Date(2026, 11, 15, 0, 0), wantHoliday: 'on' },
+    { name: 'December 26 defaults to on', storedHoliday: null, date: new Date(2026, 11, 26, 12, 0), wantHoliday: 'on' },
+    { name: 'December 31 defaults to on', storedHoliday: null, date: new Date(2026, 11, 31, 23, 59), wantHoliday: 'on' },
+    { name: 'January 1 defaults to on', storedHoliday: null, date: new Date(2027, 0, 1, 0, 0), wantHoliday: 'on' },
+    { name: 'January 15 defaults to on', storedHoliday: null, date: new Date(2027, 0, 15, 23, 59), wantHoliday: 'on' },
+    { name: 'January 16 defaults to off', storedHoliday: null, date: new Date(2027, 0, 16, 0, 0), wantHoliday: 'off' },
+    { name: 'July 1 defaults to off', storedHoliday: null, date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'off' },
+    { name: 'honors explicit on outside season', storedHoliday: 'on', date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'on' },
+    { name: 'honors explicit off inside season', storedHoliday: 'off', date: new Date(2026, 11, 26, 12, 0), wantHoliday: 'off' },
+    { name: 'invalid stored value falls back to seasonal default', storedHoliday: 'maybe', date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'off' },
     { name: 'falls back to seasonal default when localStorage throws', throws: true, date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'off' },
   ];
 
-  for (const tc of inlineCases) {
-    it(`InlineThemeScript: ${tc.name}`, () => {
+  for (const tc of cases) {
+    it(`theme-init.js: ${tc.name}`, () => {
       const dataset = {};
       class FixedDate extends Date {
         constructor(...args) {

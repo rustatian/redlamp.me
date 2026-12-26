@@ -1,3 +1,5 @@
+import type { Game } from '../shared/leetcode';
+
 export class ApiError extends Error {
 	constructor(public status: number, public code: string, message: string, public fields?: Record<string, string>) { super(message); }
 }
@@ -26,26 +28,28 @@ export async function apiError(response: Response): Promise<ApiError> {
 export function message(error: unknown): string { return error instanceof Error ? error.message : 'Запрос не выполнен. Попробуйте снова.'; }
 
 const VISIT_PREFIX = 'leetcode:visit:';
-const pendingVisits = new Map<string, Promise<boolean>>();
+const pendingVisits = new Map<string, Promise<Game | null>>();
 const recordedVisitsFallback = new Set<string>();
 
 // Records the student's daily UTC visit at most once per day per browser session.
-export function recordVisit(username: string, day = new Date().toISOString().slice(0, 10)): Promise<boolean> {
+// Returns the updated Game payload when the server records a new day, or null otherwise.
+export function recordVisit(username: string, day = new Date().toISOString().slice(0, 10)): Promise<Game | null> {
 	const key = `${VISIT_PREFIX}${username}`;
 	const dedupe = `${key}:${day}`;
+	if (recordedVisitsFallback.has(dedupe)) return Promise.resolve(null);
 	try {
-		if (sessionStorage.getItem(key) === day) return Promise.resolve(false);
+		if (sessionStorage.getItem(key) === day) return Promise.resolve(null);
 	} catch {
-		if (recordedVisitsFallback.has(dedupe)) return Promise.resolve(false);
+		/* Fall back to in-memory deduplication. */
 	}
 	const active = pendingVisits.get(dedupe);
 	if (active) return active;
-	const request = api<void>('/visit', { method: 'POST' })
-		.then(() => {
+	const request = api<Game | undefined>('/visit', { method: 'POST' })
+		.then(game => {
 			try { sessionStorage.setItem(key, day); } catch { recordedVisitsFallback.add(dedupe); }
-			return true;
+			return game ?? null;
 		})
-		.catch(() => false)
+		.catch(() => null)
 		.finally(() => { pendingVisits.delete(dedupe); });
 	pendingVisits.set(dedupe, request);
 	return request;
