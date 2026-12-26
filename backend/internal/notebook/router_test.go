@@ -12,6 +12,28 @@ const publicOrigin = "https://redlamp.me"
 // serviceURL is the direct Cloud Run service origin tested against publicOrigin.
 const serviceURL = "https://redlamp-api.europe-west4.run.app"
 
+// wantNotebookHeaders lists the security headers sent on every /leetcode response.
+var wantNotebookHeaders = map[string]string{
+	"Cache-Control":                "private, no-store",
+	"Strict-Transport-Security":    "max-age=31536000; includeSubDomains; preload",
+	"X-Content-Type-Options":       "nosniff",
+	"X-Frame-Options":              "SAMEORIGIN",
+	"X-Robots-Tag":                 "noindex, nofollow",
+	"Referrer-Policy":              "no-referrer",
+	"Permissions-Policy":           "geolocation=(), microphone=(self), camera=()",
+	"Cross-Origin-Opener-Policy":   "same-origin",
+	"Cross-Origin-Resource-Policy": "same-origin",
+}
+
+func assertNotebookHeaders(t *testing.T, h http.Header) {
+	t.Helper()
+	for name, want := range wantNotebookHeaders {
+		if got := h.Get(name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestNew(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -101,19 +123,24 @@ func TestRoutesWithoutSession(t *testing.T) {
 				t.Errorf("Allow = %q, want %q", got, tt.wantAllow)
 			}
 			if tt.outside {
-				if got := h.Get("X-Robots-Tag"); got != "" {
-					t.Errorf("X-Robots-Tag = %q, want no notebook header", got)
+				for _, name := range []string{
+					"X-Robots-Tag",
+					"Strict-Transport-Security",
+					"X-Frame-Options",
+					"Permissions-Policy",
+					"Cross-Origin-Opener-Policy",
+					"Cross-Origin-Resource-Policy",
+				} {
+					if got := h.Get(name); got != "" {
+						t.Errorf("%s = %q, want no notebook header", name, got)
+					}
 				}
 				return
 			}
 			if got := h.Get("Content-Type"); got != tt.wantType {
 				t.Errorf("Content-Type = %q, want %q", got, tt.wantType)
 			}
-			for name, want := range map[string]string{"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"} {
-				if got := h.Get(name); got != want {
-					t.Errorf("%s = %q, want %q", name, got, want)
-				}
-			}
+			assertNotebookHeaders(t, h)
 			body := w.Body.String()
 			if tt.method == "HEAD" && body != "" {
 				t.Errorf("HEAD body = %q, want none", body)
@@ -169,6 +196,7 @@ func TestRoutesWithSession(t *testing.T) {
 		{name: "signed-in poleno page", path: "/leetcode/poleno", wantStatus: 200},
 		{name: "signed-in poleno problem page", path: "/leetcode/poleno/ro26-1a", wantStatus: 200},
 		{name: "poleno problem extra segment", path: "/leetcode/poleno/ro26-1a/extra", wantStatus: 404, wantBody: noPage},
+		{name: "signed-in session API", path: "/leetcode/api/session", wantStatus: 200, wantBody: `{"role":"student","username":"student-test"}`},
 		{name: "signed-in unknown API", path: "/leetcode/api/missing", wantStatus: 404, wantBody: noRequest},
 		{name: "signed-in lessons API", path: "/leetcode/api/lessons", wantStatus: 404, wantBody: noRequest},
 	}
@@ -183,14 +211,13 @@ func TestRoutesWithSession(t *testing.T) {
 			if got := w.Header().Get("Location"); got != tt.wantLocation {
 				t.Errorf("Location = %q, want %q", got, tt.wantLocation)
 			}
-			if got := w.Header().Get("Cache-Control"); got != "private, no-store" {
-				t.Errorf("Cache-Control = %q, want private, no-store", got)
-			}
+			assertNotebookHeaders(t, w.Header())
 			body := w.Body.String()
-			if tt.wantBody != "" && body != tt.wantBody {
-				t.Errorf("body = %s, want %s", body, tt.wantBody)
-			}
-			if tt.wantStatus == 200 && !strings.Contains(body, session) {
+			if tt.wantBody != "" {
+				if body != tt.wantBody {
+					t.Errorf("body = %s, want %s", body, tt.wantBody)
+				}
+			} else if tt.wantStatus == 200 && !strings.Contains(body, session) {
 				t.Errorf("body = %s, want the session %s", body, session)
 			}
 		})

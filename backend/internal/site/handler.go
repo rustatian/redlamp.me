@@ -111,18 +111,21 @@ func (s *StaticFiles) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = f.Close() }()
 
+	var assetCache string
 	switch {
 	case strings.HasPrefix(cleaned, "/assets/"):
-		setAssetHeaders(w.Header(), "public, max-age=31536000, immutable")
-		if strings.EqualFold(path.Ext(rel), ".svg") {
-			setSVGSecurityHeaders(w.Header())
-		}
+		assetCache = "public, max-age=31536000, immutable"
 	case strings.HasPrefix(cleaned, "/leetcode/assets/"):
-		setAssetHeaders(w.Header(), "public, max-age=0, must-revalidate")
+		assetCache = "public, max-age=0, must-revalidate"
+	case strings.HasPrefix(cleaned, "/music/"):
+		assetCache = "public, max-age=86400"
+	}
+	if assetCache != "" {
+		setAssetHeaders(w.Header(), assetCache)
 		if strings.EqualFold(path.Ext(rel), ".svg") {
 			setSVGSecurityHeaders(w.Header())
 		}
-	default:
+	} else {
 		setSiteSecurityHeaders(w.Header())
 	}
 	http.ServeContent(w, r, rel, info.ModTime(), f)

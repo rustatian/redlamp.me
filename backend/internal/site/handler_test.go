@@ -160,6 +160,8 @@ func TestStaticHandler(t *testing.T) {
 		"assets/win95.deadbeef.css":         "body{}",
 		"leetcode/assets/main.js":           "console.log(1);",
 		"leetcode/assets/pyodide/lock.json": "{}",
+		"music/melody.mp3":                  "ID3audio",
+		"music/melody-cover.svg":            `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
 	} {
 		full := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
@@ -192,6 +194,7 @@ func TestStaticHandler(t *testing.T) {
 		wantContentLength string
 		wantContentRange  string
 		wantSiteHeaders   bool
+		wantAssetHeaders  bool
 	}{
 		{
 			name:            "serves index page on root",
@@ -234,22 +237,24 @@ func TestStaticHandler(t *testing.T) {
 			wantSiteHeaders: true,
 		},
 		{
-			name:       "serves hashed site asset with immutable cache",
-			method:     http.MethodGet,
-			path:       "/assets/win95.deadbeef.css",
-			wantStatus: http.StatusOK,
-			wantBody:   "body{}",
-			wantCache:  "public, max-age=31536000, immutable",
+			name:             "serves hashed site asset with immutable cache",
+			method:           http.MethodGet,
+			path:             "/assets/win95.deadbeef.css",
+			wantStatus:       http.StatusOK,
+			wantBody:         "body{}",
+			wantCache:        "public, max-age=31536000, immutable",
+			wantAssetHeaders: true,
 		},
 		{
-			name:       "serves hashed SVG asset with immutable cache and SVG security headers",
-			method:     http.MethodGet,
-			path:       "/assets/favicon-abc123.svg",
-			wantStatus: http.StatusOK,
-			wantBody:   `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
-			wantCache:  "public, max-age=31536000, immutable",
-			wantCSP:    wantCSP,
-			wantHSTS:   "max-age=31536000; includeSubDomains; preload",
+			name:             "serves hashed SVG asset with immutable cache and SVG security headers",
+			method:           http.MethodGet,
+			path:             "/assets/favicon-abc123.svg",
+			wantStatus:       http.StatusOK,
+			wantBody:         `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+			wantCache:        "public, max-age=31536000, immutable",
+			wantCSP:          wantCSP,
+			wantHSTS:         "max-age=31536000; includeSubDomains; preload",
+			wantAssetHeaders: true,
 		},
 		{
 			name:        "supports partial Range requests",
@@ -271,20 +276,72 @@ func TestStaticHandler(t *testing.T) {
 			wantContentRange: "bytes */6",
 		},
 		{
-			name:       "serves unhashed leetcode asset with revalidation",
-			method:     http.MethodGet,
-			path:       "/leetcode/assets/main.js",
-			wantStatus: http.StatusOK,
-			wantBody:   "console.log(1);",
-			wantCache:  "public, max-age=0, must-revalidate",
+			name:             "serves unhashed leetcode asset with revalidation",
+			method:           http.MethodGet,
+			path:             "/leetcode/assets/main.js",
+			wantStatus:       http.StatusOK,
+			wantBody:         "console.log(1);",
+			wantCache:        "public, max-age=0, must-revalidate",
+			wantAssetHeaders: true,
 		},
 		{
-			name:       "serves nested asset with dot directory",
-			method:     http.MethodGet,
-			path:       "/leetcode/assets/pyodide/lock.json",
-			wantStatus: http.StatusOK,
-			wantBody:   "{}",
-			wantCache:  "public, max-age=0, must-revalidate",
+			name:             "serves nested asset with dot directory",
+			method:           http.MethodGet,
+			path:             "/leetcode/assets/pyodide/lock.json",
+			wantStatus:       http.StatusOK,
+			wantBody:         "{}",
+			wantCache:        "public, max-age=0, must-revalidate",
+			wantAssetHeaders: true,
+		},
+		{
+			name:             "serves music mp3 with asset headers and no HTML headers",
+			method:           http.MethodGet,
+			path:             "/music/melody.mp3",
+			wantStatus:       http.StatusOK,
+			wantBody:         "ID3audio",
+			wantCache:        "public, max-age=86400",
+			wantAssetHeaders: true,
+		},
+		{
+			name:             "serves music SVG with asset headers and SVG security headers",
+			method:           http.MethodGet,
+			path:             "/music/melody-cover.svg",
+			wantStatus:       http.StatusOK,
+			wantBody:         `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+			wantCache:        "public, max-age=86400",
+			wantCSP:          wantCSP,
+			wantHSTS:         "max-age=31536000; includeSubDomains; preload",
+			wantAssetHeaders: true,
+		},
+		{
+			name:             "supports partial Range requests on music mp3",
+			method:           http.MethodGet,
+			path:             "/music/melody.mp3",
+			rangeHeader:      "bytes=0-2",
+			wantStatus:       http.StatusPartialContent,
+			wantBody:         "ID3",
+			wantCache:        "public, max-age=86400",
+			wantAssetHeaders: true,
+		},
+		{
+			name:             "strips music cache on invalid Range",
+			method:           http.MethodGet,
+			path:             "/music/melody.mp3",
+			rangeHeader:      "bytes=9999-",
+			wantStatus:       http.StatusRequestedRangeNotSatisfiable,
+			wantCache:        "",
+			wantContentRange: "bytes */8",
+		},
+		{
+			name:              "does not mark missing music asset cacheable",
+			method:            http.MethodGet,
+			path:              "/music/missing.mp3",
+			wantStatus:        http.StatusNotFound,
+			wantBody:          "<html>custom-404</html>",
+			wantCache:         "public, max-age=0, must-revalidate",
+			wantCSP:           wantCSP,
+			wantContentLength: "23",
+			wantSiteHeaders:   true,
 		},
 		{
 			name:              "serves custom 404 page on missing path",
@@ -392,6 +449,21 @@ func TestStaticHandler(t *testing.T) {
 			if tt.wantContentLength != "" {
 				if got := rec.Header().Get("Content-Length"); got != tt.wantContentLength {
 					t.Errorf("Content-Length = %q, want %q", got, tt.wantContentLength)
+				}
+			}
+			if tt.wantAssetHeaders {
+				for header, want := range map[string]string{
+					"X-Content-Type-Options":       "nosniff",
+					"Cross-Origin-Resource-Policy": "same-origin",
+					"Strict-Transport-Security":    tt.wantHSTS,
+					"X-Frame-Options":              "",
+					"Referrer-Policy":              "",
+					"Permissions-Policy":           "",
+					"Cross-Origin-Opener-Policy":   "",
+				} {
+					if got := rec.Header().Get(header); got != want {
+						t.Errorf("%s = %q, want %q", header, got, want)
+					}
 				}
 			}
 			if tt.wantSiteHeaders {
