@@ -9,8 +9,8 @@
 		"test": "pnpm run build && node --test backend/internal/site/games_test.mjs backend/internal/site/breadrun_test.mjs backend/internal/site/winamp_test.mjs backend/internal/site/snow_test.mjs && vitest run",
 		"test:browser": "pnpm run build && playwright test",
 		"typecheck": "tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
-		"lint": "eslint web shared scripts e2e --no-error-on-unmatched-pattern",
-		"lint:fix": "pnpm run lint --fix"
+		"lint": "oxlint web shared scripts e2e",
+		"lint:fix": "oxlint --fix web shared scripts e2e"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
@@ -18,12 +18,10 @@
 		"@types/pg": "^8.23.1",
 		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"@typescript-eslint/eslint-plugin": "^8.76.0",
-		"@typescript-eslint/parser": "^8.76.0",
 		"esbuild": "^0.28.2",
-		"eslint": "^10.17.0",
+		"oxlint": "^1.99.0",
 		"pg": "^8.23.1",
-		"typescript": "^6.0.3",
+		"typescript": "^7.1.2",
 		"vite": "^8.4.6",
 		"vitest": "^5.1.2"
 	},
