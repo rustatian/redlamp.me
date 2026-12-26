@@ -28,6 +28,9 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: true
@@ -56,6 +59,29 @@ jobs:
           python-version: '3.14'
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check:content
+
+  runner:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build runner image
+        run: docker build --file runner/Dockerfile --tag redlamp-runner:test .
+      - name: Run runner sandbox test suite
+        run: >-
+          docker run --rm --init --network none
+          -e RUNNER_REQUIRE_PY314=1
+          -e RUNNER_REQUIRE_SANDBOX=1
+          -v "${PWD}/runner/test_runner.py:/tests/test_runner.py:ro"
+          -v "${PWD}/shared/answers.cases.json:/tests/answers.cases.json:ro"
+          -v "${PWD}/content/problems:/tests/problems:ro"
+          --entrypoint python3.14
+          redlamp-runner:test
+          -B /tests/test_runner.py -v
 
   browser:
     runs-on: ubuntu-24.04

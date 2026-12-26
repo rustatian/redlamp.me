@@ -133,6 +133,90 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   member   = "allUsers"
 }
 
+resource "google_cloud_run_v2_service" "runner" {
+  name                = "redlamp-runner"
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = false
+  labels              = local.labels
+
+  template {
+    service_account                  = google_service_account.runner.email
+    execution_environment            = "EXECUTION_ENVIRONMENT_GEN2"
+    max_instance_request_concurrency = 1
+    timeout                          = "120s"
+
+    scaling {
+      min_instance_count = 1
+      max_instance_count = 3
+    }
+
+    vpc_access {
+      egress = "ALL_TRAFFIC"
+
+      network_interfaces {
+        network    = google_compute_network.main.id
+        subnetwork = google_compute_subnetwork.runner.id
+        tags       = ["redlamp-runner"]
+      }
+    }
+
+    containers {
+      image = var.runner_container_image
+
+      ports {
+        container_port = 8080
+      }
+
+      resources {
+        limits = {
+          cpu    = "1"
+          memory = "512Mi"
+        }
+        cpu_idle          = true
+        startup_cpu_boost = true
+      }
+
+      startup_probe {
+        initial_delay_seconds = 0
+        timeout_seconds       = 5
+        period_seconds        = 5
+        failure_threshold     = 6
+
+        http_get {
+          path = "/live"
+          port = 8080
+        }
+      }
+
+      liveness_probe {
+        initial_delay_seconds = 10
+        timeout_seconds       = 5
+        period_seconds        = 30
+        failure_threshold     = 3
+
+        http_get {
+          path = "/live"
+          port = 8080
+        }
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [
+      template[0].containers[0].image,
+      client,
+      client_version,
+    ]
+  }
+
+  depends_on = [
+    google_project_service.api["run.googleapis.com"],
+    google_compute_firewall.runner_deny_egress,
+  ]
+}
+
 resource "google_cloud_run_v2_job" "migrate" {
   name                = "redlamp-migrate"
   location            = var.region

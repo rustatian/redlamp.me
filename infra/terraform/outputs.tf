@@ -23,6 +23,11 @@ output "dns_name_servers" {
   value       = google_dns_managed_zone.main.name_servers
 }
 
+output "runner_service_url" {
+  description = "Default run.app URL of the Cloud Run Python runner service."
+  value       = google_cloud_run_v2_service.runner.uri
+}
+
 output "workload_identity_provider" {
   description = "Workload Identity Provider resource name for GitHub Actions OIDC."
   value       = google_iam_workload_identity_pool_provider.github.name
