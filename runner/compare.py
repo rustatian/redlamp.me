@@ -35,7 +35,6 @@ _ESCAPES: dict[str, str] = {
     "t": "\t",
 }
 _SHOWN: dict[str, str] = {"\n": "\\n", "\r": "\\r", "\t": "\\t"}
-_MARKS = frozenset("[](){},:")
 
 
 @dataclass(frozen=True, slots=True)
@@ -270,8 +269,6 @@ class _LiteralParser:
         if ch == "{":
             self._at += 1
             return self._read_dict()
-        if ch in _MARKS:
-            raise self._fail()
         raise self._fail()
 
     def parse(self) -> Any:

@@ -380,7 +380,7 @@ The production infrastructure runs in Google Cloud project `redlamp-me` in `euro
 | IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, `redlamp-runner` (zero project IAM roles), and `redlamp-deploy`, scoped IAM bindings including `roles/run.invoker` on `redlamp-runner` strictly for `redlamp-api`, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
 | Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run service `redlamp-runner` (`EXECUTION_ENVIRONMENT_GEN2`, `1` to `3` instances, `max_instance_request_concurrency = 1`, `120s` timeout, `1` vCPU, `1Gi`, `/live` probes, `ALL_TRAFFIC` VPC egress via `redlamp-runner`), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
 | DNS and DNSSEC | `infra/terraform/dns.tf` | Cloud DNS zone `redlamp-me` with DNSSEC (`ecdsap256sha256`, `nsec3`), `TXT` SPF (`v=spf1 -all`), `_dmarc` reject policy, conditional apex `A`/`AAAA` and `www` `CNAME` records |
-| Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
+| Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and `redlamp-api` and `redlamp-runner` Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
 
 The Go container serves both the HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging via `slog`.
 
@@ -426,7 +426,7 @@ After [First deploy](#first-deploy), a push to `main` (excluding docs-only and T
 2. The `deploy` job authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
 3. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`), and builds the Fedora 45 runner image from [runner/Dockerfile](../runner/Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:<sha>` and `:latest`).
 4. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
-5. It updates Cloud Run service `redlamp-api` to the exact same digest, verifies HTTP 200 responses from `/live` and `/ready`, and updates Cloud Run service `redlamp-runner` to the pushed runner digest when the service is provisioned.
+5. It updates Cloud Run service `redlamp-api` to the exact same digest, updates Cloud Run service `redlamp-runner` to the pushed runner digest when the service is provisioned, and verifies HTTP 200 responses from `redlamp-api` `/live` and `/ready`.
 
 After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. Server logs appear as structured JSON in Cloud Logging for service `redlamp-api`.
 
@@ -470,7 +470,7 @@ pnpm run typecheck
 pnpm run test
 ```
 
-`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, and `scripts/`.
+`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, and `scripts/` (the `scripts/` runner helper test requires Python 3.12+ on `PATH` or `RUNNER_PYTHON`).
 
 Run the unified content checks (requires Python 3.14 on `PATH`) from the repository root:
 

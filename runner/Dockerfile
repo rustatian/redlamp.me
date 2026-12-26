@@ -23,7 +23,7 @@ COPY runner/_common.py runner/server.py runner/harness.py runner/compare.py runn
 
 RUN mkdir -p /run/runner \
     && chmod 0711 /run/runner \
-    && chmod 0755 /tmp \
+    && chmod 0755 /tmp /var/tmp \
     && chmod 0555 /app /usr/local/bin/ruff \
     && chmod 0500 /app/server.py \
     && chmod 0555 /app/_common.py /app/harness.py /app/compare.py /app/complete.py /app/constraints.py /app/gen.py

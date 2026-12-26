@@ -40,6 +40,7 @@ def _load_common() -> Any:
 _COMMON = _load_common()
 PRELUDE: str = _COMMON.PRELUDE
 MAX_OUTPUT_UTF16_UNITS: int = _COMMON.MAX_OUTPUT_UTF16_UNITS
+OUTPUT_LIMIT_ERROR: str = _COMMON.OUTPUT_LIMIT_ERROR
 utf16_len = _COMMON.utf16_len
 
 MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -62,8 +63,9 @@ MAX_SEED = 0xFFFFFFFF
 
 NOBODY_UID = 65534
 NOBODY_GID = 65534
+NOBODY_SWEEP_TIMEOUT_SEC = 0.5
 RUNNER_TMP_ROOT = pathlib.Path("/run/runner")
-OUTPUT_LIMIT_ERROR = f"Превышен лимит вывода ({MAX_OUTPUT_UTF16_UNITS} символов)"
+SHARED_TMP_DIRS = ("/tmp", "/var/tmp", "/dev/shm")
 VALID_VALIDATION_ERRORS = frozenset({"constraints", "input", "size", "error"})
 
 
@@ -119,7 +121,56 @@ class SubprocessOutputExceeded:
     elapsed_ms: int
 
 
-type SubprocessOutcome = SubprocessCompleted | SubprocessTimedOut | SubprocessOutputExceeded
+@dataclass(frozen=True, slots=True)
+class SubprocessShuttingDown:
+    pass
+
+
+type SubprocessOutcome = (
+    SubprocessCompleted | SubprocessTimedOut | SubprocessOutputExceeded | SubprocessShuttingDown
+)
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerJsonOk:
+    data: dict[str, Any]
+    elapsed_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerTimedOut:
+    elapsed_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerOutputExceeded:
+    elapsed_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerShuttingDown:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerInvalidJson:
+    elapsed_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerCrashed:
+    message: str
+    elapsed_ms: int
+
+
+type WorkerJsonOutcome = (
+    WorkerJsonOk
+    | WorkerTimedOut
+    | WorkerOutputExceeded
+    | WorkerShuttingDown
+    | WorkerInvalidJson
+    | WorkerCrashed
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -444,29 +495,53 @@ def _kill_process_group(pid: int) -> None:
         os.killpg(pid, signal.SIGKILL)
 
 
-def _sweep_nobody_processes() -> None:
-    """Terminate any lingering Linux processes owned by UID 65534 after a serialized run."""
+def _harden_shared_tmp_dirs() -> None:
+    """Restrict shared writable directories so UID 65534 cannot persist files outside its work dir."""
+    for raw_path in SHARED_TMP_DIRS:
+        target = pathlib.Path(raw_path)
+        if target.exists() and not target.is_symlink() and target.is_dir():
+            with suppress(OSError):
+                os.chmod(target, 0o755)
+
+
+def _sweep_nobody_processes(timeout_sec: float = NOBODY_SWEEP_TIMEOUT_SEC) -> None:
+    """Terminate lingering UID 65534 processes and wait briefly for exit and init reaping."""
     if sys.platform != "linux":
         return
     proc_root = pathlib.Path("/proc")
     if not proc_root.is_dir():
         return
-    for entry in proc_root.iterdir():
-        name = entry.name
-        if not name.isdigit():
-            continue
-        status_path = entry / "status"
-        try:
-            text = status_path.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            continue
-        for line in text.splitlines():
-            if line.startswith("Uid:"):
-                parts = line.split()
-                if len(parts) >= 2 and parts[1] == str(NOBODY_UID):
+    nobody_str = str(NOBODY_UID)
+    deadline = time.monotonic() + timeout_sec
+    while True:
+        remaining = False
+        for entry in proc_root.iterdir():
+            name = entry.name
+            if not name.isdigit():
+                continue
+            try:
+                text = (entry / "status").read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            matches_uid = False
+            is_zombie = False
+            for line in text.splitlines():
+                if line.startswith("State:"):
+                    parts = line.split()
+                    if len(parts) >= 2 and parts[1] == "Z":
+                        is_zombie = True
+                elif line.startswith("Uid:"):
+                    parts = line.split()
+                    if any(uid == nobody_str for uid in parts[1:5]):
+                        matches_uid = True
+            if matches_uid:
+                remaining = True
+                if not is_zombie:
                     with suppress(ProcessLookupError, PermissionError):
                         os.kill(int(name), signal.SIGKILL)
-                break
+        if not remaining or time.monotonic() >= deadline:
+            return
+        time.sleep(0.005)
 
 
 def _wait_for_exit_nowait(pid: int, deadline: float) -> bool:
@@ -502,8 +577,8 @@ class RunnerService:
 
     def begin_shutdown(self) -> None:
         """Stop in-flight subprocesses so handler threads exit cleanly on SIGTERM."""
-        self._shutdown_event.set()
         with self._active_lock:
+            self._shutdown_event.set()
             pids = list(self._active_pids)
         for pid in pids:
             _kill_process_group(pid)
@@ -554,6 +629,8 @@ class RunnerService:
         max_stdout_bytes: int,
         extra_env: dict[str, str] | None,
     ) -> SubprocessOutcome:
+        if self._shutdown_event.is_set():
+            return SubprocessShuttingDown()
         tmpdir = self._make_temp_dir()
         env: dict[str, str] = {
             "PATH": "/usr/local/bin:/usr/bin:/bin",
@@ -580,21 +657,24 @@ class RunnerService:
             popen_kwargs["extra_groups"] = []
 
         start = time.monotonic()
-        deadline = start + timeout_sec
         proc: subprocess.Popen[bytes] | None = None
         try:
             proc = subprocess.Popen(cmd, **popen_kwargs)
+            shutting_down = False
             with self._active_lock:
-                self._active_pids.add(proc.pid)
-            assert proc.stdin is not None
-            assert proc.stdout is not None
-            assert proc.stderr is not None
+                if self._shutdown_event.is_set():
+                    shutting_down = True
+                else:
+                    self._active_pids.add(proc.pid)
+            if shutting_down:
+                _kill_process_group(proc.pid)
+                proc.wait()
+                return SubprocessShuttingDown()
 
             return self._communicate_bounded(
                 proc,
                 stdin_bytes,
                 start,
-                deadline,
                 timeout_sec,
                 max_stdout_bytes,
             )
@@ -603,6 +683,10 @@ class RunnerService:
                 if proc.poll() is None:
                     _kill_process_group(proc.pid)
                     proc.wait()
+                for pipe in (proc.stdin, proc.stdout, proc.stderr):
+                    if pipe is not None:
+                        with suppress(OSError):
+                            pipe.close()
                 with self._active_lock:
                     self._active_pids.discard(proc.pid)
             if self._config.drop_privs:
@@ -616,10 +700,10 @@ class RunnerService:
         proc: subprocess.Popen[bytes],
         stdin_bytes: bytes,
         start: float,
-        deadline: float,
         timeout_sec: float,
         max_stdout_bytes: int,
     ) -> SubprocessOutcome:
+        deadline = start + timeout_sec
         assert proc.stdin is not None
         assert proc.stdout is not None
         assert proc.stderr is not None
@@ -653,8 +737,12 @@ class RunnerService:
         parent_reaped_pg = False
         try:
             while stdout_open or stderr_open:
+                if self._shutdown_event.is_set():
+                    _kill_process_group(proc.pid)
+                    proc.wait()
+                    return SubprocessShuttingDown()
                 remaining = deadline - time.monotonic()
-                if remaining <= 0 or self._shutdown_event.is_set():
+                if remaining <= 0:
                     _kill_process_group(proc.pid)
                     proc.wait()
                     return SubprocessTimedOut(elapsed_ms=round(timeout_sec * 1000))
@@ -739,6 +827,8 @@ class RunnerService:
         exited_in_time = _wait_for_exit_nowait(proc.pid, deadline)
         _kill_process_group(proc.pid)
         returncode = proc.wait()
+        if self._shutdown_event.is_set():
+            return SubprocessShuttingDown()
         elapsed_ms = round((time.monotonic() - start) * 1000)
         if not exited_in_time:
             return SubprocessTimedOut(elapsed_ms=round(timeout_sec * 1000))
@@ -781,6 +871,32 @@ class RunnerService:
             extra_env=self._python_extra_env(),
         )
 
+    def _decode_worker_json(
+        self,
+        outcome: SubprocessOutcome,
+        timeout_sec: float,
+    ) -> WorkerJsonOutcome:
+        if isinstance(outcome, SubprocessShuttingDown):
+            return WorkerShuttingDown()
+        if isinstance(outcome, SubprocessTimedOut):
+            return WorkerTimedOut(elapsed_ms=outcome.elapsed_ms)
+        if isinstance(outcome, SubprocessOutputExceeded):
+            return WorkerOutputExceeded(elapsed_ms=outcome.elapsed_ms)
+        if outcome.returncode == 0 and outcome.stdout:
+            try:
+                decoded = json.loads(outcome.stdout.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return WorkerInvalidJson(elapsed_ms=outcome.elapsed_ms)
+            if isinstance(decoded, dict):
+                return WorkerJsonOk(data=decoded, elapsed_ms=outcome.elapsed_ms)
+            return WorkerInvalidJson(elapsed_ms=outcome.elapsed_ms)
+        if outcome.returncode == -signal.SIGXCPU:
+            return WorkerTimedOut(elapsed_ms=round(timeout_sec * 1000))
+        return WorkerCrashed(
+            message=self._process_crash_message(outcome),
+            elapsed_ms=outcome.elapsed_ms,
+        )
+
     def _run_python_worker_json(
         self,
         script_name: str,
@@ -797,34 +913,33 @@ class RunnerService:
             timeout_sec,
             max_stdout_bytes,
         )
-        if isinstance(outcome, SubprocessTimedOut):
+        decoded = self._decode_worker_json(outcome, timeout_sec)
+        if isinstance(decoded, WorkerJsonOk):
+            return ParseOk(decoded.data)
+        if isinstance(decoded, WorkerShuttingDown):
+            return HttpJsonResponse(
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
+                payload={"error": "server shutting down"},
+            )
+        if isinstance(decoded, WorkerTimedOut):
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
                 payload={"error": f"{op_name} timed out"},
             )
-        if isinstance(outcome, SubprocessOutputExceeded):
+        if isinstance(decoded, WorkerOutputExceeded):
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
                 payload={"error": f"{op_name} output exceeded size limit"},
             )
-        if outcome.returncode != 0 or not outcome.stdout:
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": self._process_crash_message(outcome)},
-            )
-        try:
-            decoded = json.loads(outcome.stdout.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        if isinstance(decoded, WorkerInvalidJson):
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
                 payload={"error": f"invalid {op_name} response"},
             )
-        if not isinstance(decoded, dict):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": f"invalid {op_name} response"},
-            )
-        return ParseOk(decoded)
+        return HttpJsonResponse(
+            status=HTTPStatus.INTERNAL_SERVER_ERROR,
+            payload={"error": decoded.message},
+        )
 
     def _run_ruff(
         self,
@@ -855,6 +970,11 @@ class RunnerService:
             max_stdout_bytes=MAX_TOOL_STDOUT_BYTES,
             extra_env={"RAYON_NUM_THREADS": "1"},
         )
+        if isinstance(outcome, SubprocessShuttingDown):
+            return HttpJsonResponse(
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
+                payload={"error": "server shutting down"},
+            )
         if isinstance(outcome, SubprocessTimedOut):
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -918,6 +1038,11 @@ class RunnerService:
         request_deadline = time.monotonic() + MAX_REQUEST_BUDGET_SEC
         results: list[dict[str, Any]] = []
         for raw_input in req.inputs:
+            if self._shutdown_event.is_set():
+                return HttpJsonResponse(
+                    status=HTTPStatus.SERVICE_UNAVAILABLE,
+                    payload={"error": "server shutting down"},
+                )
             remaining = request_deadline - time.monotonic()
             if remaining <= 0:
                 results.append(
@@ -938,89 +1063,83 @@ class RunnerService:
                 timeout_sec=case_timeout,
                 max_stdout_bytes=MAX_IPC_STDOUT_BYTES,
             )
-            if isinstance(outcome, SubprocessTimedOut):
-                entry: dict[str, Any] = {
-                    "output": "",
-                    "stdout": "",
-                    "error": _timeout_error(case_timeout),
-                    "ms": outcome.elapsed_ms,
-                    "timedOut": True,
-                }
-            elif isinstance(outcome, SubprocessOutputExceeded):
-                entry = {
-                    "output": "",
-                    "stdout": "",
-                    "error": {"message": OUTPUT_LIMIT_ERROR, "line": None},
-                    "ms": outcome.elapsed_ms,
-                }
-            else:
-                entry = self._decode_run_outcome(outcome, case_timeout)
-
+            decoded = self._decode_worker_json(outcome, case_timeout)
+            if isinstance(decoded, WorkerShuttingDown):
+                return HttpJsonResponse(
+                    status=HTTPStatus.SERVICE_UNAVAILABLE,
+                    payload={"error": "server shutting down"},
+                )
+            entry = self._build_run_entry(decoded, case_timeout)
             results.append(entry)
             if req.stop_on_error and (entry["error"] is not None or entry.get("timedOut")):
                 break
         return HttpJsonResponse(status=HTTPStatus.OK, payload={"results": results})
 
-    def _decode_run_outcome(
+    def _build_run_entry(
         self,
-        outcome: SubprocessCompleted,
+        decoded: WorkerJsonOutcome,
         timeout_sec: float,
     ) -> dict[str, Any]:
-        if outcome.returncode == 0 and outcome.stdout:
-            try:
-                parsed = json.loads(outcome.stdout.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                parsed = None
-            if isinstance(parsed, dict):
-                output = parsed.get("output")
-                stdout = parsed.get("stdout")
-                err_res = _validate_child_error(parsed.get("error"))
-                if (
-                    isinstance(output, str)
-                    and isinstance(stdout, str)
-                    and isinstance(err_res, ParseOk)
-                ):
-                    if (
-                        utf16_len(output) > MAX_OUTPUT_UTF16_UNITS
-                        or utf16_len(stdout) > MAX_OUTPUT_UTF16_UNITS
-                    ):
-                        return {
-                            "output": "",
-                            "stdout": "",
-                            "error": {"message": OUTPUT_LIMIT_ERROR, "line": None},
-                            "ms": outcome.elapsed_ms,
-                        }
-                    raw_ms = parsed.get("ms")
-                    ms = (
-                        raw_ms
-                        if _is_strict_int(raw_ms) and 0 <= raw_ms <= outcome.elapsed_ms + 50
-                        else outcome.elapsed_ms
-                    )
-                    return {
-                        "output": output,
-                        "stdout": stdout,
-                        "error": err_res.value,
-                        "ms": ms,
-                    }
-            return {
-                "output": "",
-                "stdout": "",
-                "error": {"message": "Некорректный ответ процесса", "line": None},
-                "ms": outcome.elapsed_ms,
-            }
-        if outcome.returncode == -signal.SIGXCPU:
+        if isinstance(decoded, WorkerTimedOut):
             return {
                 "output": "",
                 "stdout": "",
                 "error": _timeout_error(timeout_sec),
-                "ms": round(timeout_sec * 1000),
+                "ms": decoded.elapsed_ms,
                 "timedOut": True,
             }
+        if isinstance(decoded, WorkerOutputExceeded):
+            return {
+                "output": "",
+                "stdout": "",
+                "error": {"message": OUTPUT_LIMIT_ERROR, "line": None},
+                "ms": decoded.elapsed_ms,
+            }
+        if isinstance(decoded, WorkerCrashed):
+            return {
+                "output": "",
+                "stdout": "",
+                "error": {"message": decoded.message, "line": None},
+                "ms": decoded.elapsed_ms,
+            }
+        if isinstance(decoded, WorkerJsonOk):
+            parsed = decoded.data
+            output = parsed.get("output")
+            stdout = parsed.get("stdout")
+            err_res = _validate_child_error(parsed.get("error"))
+            if (
+                isinstance(output, str)
+                and isinstance(stdout, str)
+                and isinstance(err_res, ParseOk)
+            ):
+                if (
+                    utf16_len(output) > MAX_OUTPUT_UTF16_UNITS
+                    or utf16_len(stdout) > MAX_OUTPUT_UTF16_UNITS
+                ):
+                    return {
+                        "output": "",
+                        "stdout": "",
+                        "error": {"message": OUTPUT_LIMIT_ERROR, "line": None},
+                        "ms": decoded.elapsed_ms,
+                    }
+                raw_ms = parsed.get("ms")
+                ms = (
+                    raw_ms
+                    if _is_strict_int(raw_ms) and 0 <= raw_ms <= decoded.elapsed_ms + 50
+                    else decoded.elapsed_ms
+                )
+                return {
+                    "output": output,
+                    "stdout": stdout,
+                    "error": err_res.value,
+                    "ms": ms,
+                }
+        elapsed_ms = decoded.elapsed_ms if isinstance(decoded, (WorkerJsonOk, WorkerInvalidJson)) else 0
         return {
             "output": "",
             "stdout": "",
-            "error": {"message": self._process_crash_message(outcome), "line": None},
-            "ms": outcome.elapsed_ms,
+            "error": {"message": "Некорректный ответ процесса", "line": None},
+            "ms": elapsed_ms,
         }
 
     def _eval_reference_input(
@@ -1030,7 +1149,7 @@ class RunnerService:
         raw_input: str,
         validate: bool,
         timeout_sec: float,
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | HttpJsonResponse:
         extra_args = ["--mode", "reference", "--action", "eval", "--timeout", str(timeout_sec)]
         if self._config.lib_dir is not None:
             extra_args.extend(["--lib-dir", str(self._config.lib_dir)])
@@ -1046,60 +1165,56 @@ class RunnerService:
             timeout_sec=timeout_sec,
             max_stdout_bytes=MAX_IPC_STDOUT_BYTES,
         )
-        if isinstance(outcome, SubprocessTimedOut):
+        decoded = self._decode_worker_json(outcome, timeout_sec)
+        if isinstance(decoded, WorkerShuttingDown):
+            return HttpJsonResponse(
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
+                payload={"error": "server shutting down"},
+            )
+        if isinstance(decoded, WorkerTimedOut):
             return {
                 "expected": None,
                 "validationError": None,
                 "error": _timeout_error(timeout_sec),
                 "timedOut": True,
             }
-        if isinstance(outcome, SubprocessOutputExceeded):
+        if isinstance(decoded, WorkerOutputExceeded):
             return {
                 "expected": None,
                 "validationError": "size",
                 "error": {"message": OUTPUT_LIMIT_ERROR, "line": None},
             }
-        if outcome.returncode == 0 and outcome.stdout:
-            try:
-                parsed = json.loads(outcome.stdout.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                parsed = None
-            if isinstance(parsed, dict):
-                expected = parsed.get("expected")
-                val_err = parsed.get("validationError")
-                err_res = _validate_child_error(parsed.get("error"))
-                valid_expected = expected is None or isinstance(expected, str)
-                valid_val_err = val_err is None or (
-                    isinstance(val_err, str) and val_err in VALID_VALIDATION_ERRORS
-                )
-                if valid_expected and valid_val_err and isinstance(err_res, ParseOk):
-                    if isinstance(expected, str) and utf16_len(expected) > MAX_OUTPUT_UTF16_UNITS:
-                        return {
-                            "expected": None,
-                            "validationError": "size",
-                            "error": {"message": OUTPUT_LIMIT_ERROR, "line": None},
-                        }
+        if isinstance(decoded, WorkerCrashed):
+            return {
+                "expected": None,
+                "validationError": None,
+                "error": {"message": decoded.message, "line": None},
+            }
+        if isinstance(decoded, WorkerJsonOk):
+            parsed = decoded.data
+            expected = parsed.get("expected")
+            val_err = parsed.get("validationError")
+            err_res = _validate_child_error(parsed.get("error"))
+            valid_expected = expected is None or isinstance(expected, str)
+            valid_val_err = val_err is None or (
+                isinstance(val_err, str) and val_err in VALID_VALIDATION_ERRORS
+            )
+            if valid_expected and valid_val_err and isinstance(err_res, ParseOk):
+                if isinstance(expected, str) and utf16_len(expected) > MAX_OUTPUT_UTF16_UNITS:
                     return {
-                        "expected": expected,
-                        "validationError": val_err,
-                        "error": err_res.value,
+                        "expected": None,
+                        "validationError": "size",
+                        "error": {"message": OUTPUT_LIMIT_ERROR, "line": None},
                     }
-            return {
-                "expected": None,
-                "validationError": None,
-                "error": {"message": "Некорректный ответ процесса", "line": None},
-            }
-        if outcome.returncode == -signal.SIGXCPU:
-            return {
-                "expected": None,
-                "validationError": None,
-                "error": _timeout_error(timeout_sec),
-                "timedOut": True,
-            }
+                return {
+                    "expected": expected,
+                    "validationError": val_err,
+                    "error": err_res.value,
+                }
         return {
             "expected": None,
             "validationError": None,
-            "error": {"message": self._process_crash_message(outcome), "line": None},
+            "error": {"message": "Некорректный ответ процесса", "line": None},
         }
 
     def handle_reference(self, req: ReferenceRequest) -> HttpJsonResponse:
@@ -1107,6 +1222,11 @@ class RunnerService:
         if isinstance(req, ReferenceInputsRequest):
             results: list[dict[str, Any]] = []
             for raw_input in req.inputs:
+                if self._shutdown_event.is_set():
+                    return HttpJsonResponse(
+                        status=HTTPStatus.SERVICE_UNAVAILABLE,
+                        payload={"error": "server shutting down"},
+                    )
                 remaining = request_deadline - time.monotonic()
                 if remaining <= 0:
                     results.append(
@@ -1118,17 +1238,23 @@ class RunnerService:
                         }
                     )
                     break
-                results.append(
-                    self._eval_reference_input(
-                        req.reference_code,
-                        req.spec,
-                        raw_input,
-                        req.validate,
-                        min(req.timeout_sec, remaining),
-                    )
+                eval_entry = self._eval_reference_input(
+                    req.reference_code,
+                    req.spec,
+                    raw_input,
+                    req.validate,
+                    min(req.timeout_sec, remaining),
                 )
+                if isinstance(eval_entry, HttpJsonResponse):
+                    return eval_entry
+                results.append(eval_entry)
             return HttpJsonResponse(status=HTTPStatus.OK, payload={"results": results})
 
+        if self._shutdown_event.is_set():
+            return HttpJsonResponse(
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
+                payload={"error": "server shutting down"},
+            )
         gen_timeout = min(max(req.timeout_sec, DEFAULT_GEN_TIMEOUT_SEC), MAX_REQUEST_BUDGET_SEC)
         extra_args = ["--mode", "reference", "--action", "generate", "--timeout", str(gen_timeout)]
         if self._config.lib_dir is not None:
@@ -1173,6 +1299,11 @@ class RunnerService:
 
         cases: list[dict[str, str]] = []
         for idx, raw_input in enumerate(generated_inputs):
+            if self._shutdown_event.is_set():
+                return HttpJsonResponse(
+                    status=HTTPStatus.SERVICE_UNAVAILABLE,
+                    payload={"error": "server shutting down"},
+                )
             remaining = request_deadline - time.monotonic()
             if remaining <= 0:
                 return HttpJsonResponse(
@@ -1186,6 +1317,8 @@ class RunnerService:
                 validate=False,
                 timeout_sec=min(req.timeout_sec, remaining),
             )
+            if isinstance(eval_res, HttpJsonResponse):
+                return eval_res
             if eval_res.get("error") is not None or eval_res.get("expected") is None:
                 err_obj = eval_res.get("error")
                 detail = (
@@ -1600,6 +1733,8 @@ def build_config(argv: list[str] | None = None) -> RunnerConfig:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     config = build_config(argv)
+    if config.drop_privs:
+        _harden_shared_tmp_dirs()
     service = RunnerService(config)
     server = RunnerHTTPServer((config.host, config.port), service)
     stopping = threading.Event()
@@ -1608,8 +1743,12 @@ def main(argv: list[str] | None = None) -> int:
         if stopping.is_set():
             return
         stopping.set()
-        service.begin_shutdown()
-        threading.Thread(target=server.shutdown, daemon=True).start()
+
+        def _stop() -> None:
+            service.begin_shutdown()
+            server.shutdown()
+
+        threading.Thread(target=_stop, daemon=True).start()
 
     signal.signal(signal.SIGTERM, _request_shutdown)
     signal.signal(signal.SIGINT, _request_shutdown)

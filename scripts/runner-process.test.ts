@@ -47,9 +47,15 @@ describe('e2e runner-process helper', () => {
 		const url = runner.url;
 		const active = runner;
 		runner = null;
-		await Promise.all([active.stop(), active.stop()]);
-
+		let firstSettled = false;
+		const firstStop = active.stop().finally(() => {
+			firstSettled = true;
+		});
+		const secondStop = active.stop();
+		await secondStop;
+		expect(firstSettled).toBe(true);
 		await expect(fetch(`${url}/live`)).rejects.toThrow();
+		await firstStop;
 	});
 
 	it('rejects cleanly when pythonBin does not exist', async () => {

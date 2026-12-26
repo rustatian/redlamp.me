@@ -15,7 +15,6 @@ import sys
 import tempfile
 import time
 import unittest
-from contextlib import suppress
 from typing import Any
 
 REQUIRE_PY314 = os.environ.get("RUNNER_REQUIRE_PY314") == "1"
@@ -72,7 +71,9 @@ def _extract_bound_port(log_text: str) -> int | None:
     if idx < 0:
         return None
     rest = log_text[idx + len(marker) :]
-    port_part = rest.split(" ", 1)[0].strip()
+    if " " not in rest and "\n" not in rest:
+        return None
+    port_part = rest.split(" ", 1)[0].split("\n", 1)[0].strip()
     if port_part.isdigit():
         return int(port_part)
     return None
@@ -107,12 +108,10 @@ class RunnerServerTest(unittest.TestCase):
         deadline = time.monotonic() + 10.0
         while time.monotonic() < deadline:
             if cls.proc.poll() is not None:
-                cls.stderr_file.seek(0)
-                err = cls.stderr_file.read().decode(errors="replace")
+                err = os.pread(cls.stderr_file.fileno(), 65536, 0).decode(errors="replace")
                 raise RuntimeError(f"runner exited early ({cls.proc.returncode}): {err}")
             if cls.port == 0:
-                cls.stderr_file.seek(0)
-                log_text = cls.stderr_file.read().decode(errors="replace")
+                log_text = os.pread(cls.stderr_file.fileno(), 65536, 0).decode(errors="replace")
                 bound = _extract_bound_port(log_text)
                 if bound is not None and bound > 0:
                     cls.port = bound
@@ -594,19 +593,19 @@ class RunnerServerTest(unittest.TestCase):
         )
 
     def test_temp_dir_cleanup_handles_0000_dir_and_symlinks(self) -> None:
-        # User code creating a 0o000 subdirectory and external symlink must clean up safely.
-        outside_fd, outside_path = tempfile.mkstemp(prefix="runner-symlink-target-")
-        os.close(outside_fd)
-        os.chmod(outside_path, 0o644)
+        # User code creating a 0o000 subdir, external dir symlink, and 0o000 cwd must clean up safely.
+        outside_dir = pathlib.Path(tempfile.mkdtemp(prefix="runner-symlink-dir-"))
+        os.chmod(outside_dir, 0o755)
         try:
             code = (
                 "import os\n"
+                "print(os.getcwd())\n"
                 "os.mkdir('locked')\n"
                 "with open('locked/f', 'w') as fh:\n"
                 "    fh.write('x')\n"
-                f"os.symlink({outside_path!r}, 'locked/ext')\n"
+                f"os.symlink({str(outside_dir)!r}, 'locked/ext_dir')\n"
                 "os.chmod('locked', 0o000)\n"
-                "print('done')\n"
+                "os.chmod('.', 0o000)\n"
             )
             status, data = self._post_json(
                 "/run",
@@ -614,11 +613,12 @@ class RunnerServerTest(unittest.TestCase):
             )
             self.assertEqual(status, 200)
             self.assertIsNone(data["results"][0]["error"])
-            self.assertEqual(data["results"][0]["output"], "done\n")
-            self.assertEqual(os.stat(outside_path).st_mode & 0o777, 0o644)
+            run_cwd = data["results"][0]["output"].strip()
+            self.assertTrue(run_cwd)
+            self.assertFalse(pathlib.Path(run_cwd).exists(), f"temp dir leaked: {run_cwd}")
+            self.assertEqual(os.stat(outside_dir).st_mode & 0o777, 0o755)
         finally:
-            with suppress(OSError):
-                os.unlink(outside_path)
+            shutil.rmtree(outside_dir, ignore_errors=True)
 
     @unittest.skipUnless(IS_LINUX_ROOT or REQUIRE_SANDBOX, "Linux root container sandbox check")
     def test_linux_root_sandbox_controls(self) -> None:
@@ -649,35 +649,45 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNotNone(err)
         self.assertIn("PermissionError", err["message"])
 
-        # 3. /tmp is non-world-writable (0755) so nobody cannot persist files in /tmp.
-        status, data = self._post_json(
-            "/run",
-            {
-                "code": "open('/tmp/runner_escape_test.txt', 'w').write('x')\n",
-                "spec": {"mode": "stdio"},
-                "inputs": [""],
-            },
-        )
-        self.assertEqual(status, 200)
-        err = data["results"][0]["error"]
-        self.assertIsNotNone(err)
-        self.assertIn("PermissionError", err["message"])
+        # 3. /tmp, /var/tmp, and /dev/shm are non-world-writable (0755) so nobody cannot persist files.
+        for shared_path in ("/tmp/runner_escape.txt", "/var/tmp/runner_escape.txt", "/dev/shm/runner_escape.txt"):
+            if pathlib.Path(shared_path).parent.is_dir():
+                with self.subTest(f"non-writable {shared_path}"):
+                    status, data = self._post_json(
+                        "/run",
+                        {
+                            "code": f"open({shared_path!r}, 'w').write('x')\n",
+                            "spec": {"mode": "stdio"},
+                            "inputs": [""],
+                        },
+                    )
+                    self.assertEqual(status, 200)
+                    err = data["results"][0]["error"]
+                    self.assertIsNotNone(err)
+                    self.assertIn("PermissionError", err["message"])
 
-        # 4. Seccomp blocks os.setsid() and os.setpgid() in forked children.
+        # 4. Seccomp blocks both os.setsid() and os.setpgid(0, 0) in forked children.
         setsid_code = (
             "import os\n"
             "r, w = os.pipe()\n"
             "pid = os.fork()\n"
             "if pid == 0:\n"
+            "    res = []\n"
             "    try:\n"
             "        os.setsid()\n"
-            "        os.write(w, b'ALLOWED')\n"
+            "        res.append('ALLOWED')\n"
             "    except PermissionError:\n"
-            "        os.write(w, b'BLOCKED')\n"
+            "        res.append('BLOCKED')\n"
+            "    try:\n"
+            "        os.setpgid(0, 0)\n"
+            "        res.append('ALLOWED')\n"
+            "    except PermissionError:\n"
+            "        res.append('BLOCKED')\n"
+            "    os.write(w, ' '.join(res).encode())\n"
             "    os._exit(0)\n"
             "os.close(w)\n"
             "os.waitpid(pid, 0)\n"
-            "print(os.read(r, 32).decode())\n"
+            "print(os.read(r, 64).decode())\n"
         )
         status, data = self._post_json(
             "/run",
@@ -685,19 +695,27 @@ class RunnerServerTest(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertIsNone(data["results"][0]["error"])
-        self.assertEqual(data["results"][0]["output"].strip(), "BLOCKED")
+        self.assertEqual(data["results"][0]["output"].strip(), "BLOCKED BLOCKED")
 
-        # 5. Seccomp blocks AF_INET (including Cloud Run metadata IP 169.254.169.254) and AF_INET6.
+        # 5. Seccomp blocks non-AF_UNIX sockets (including Cloud Run metadata IP 169.254.169.254)
+        # and blocks x32 ABI syscalls on x86_64.
         net_code = (
-            "import socket\n"
+            "import ctypes, errno, platform, socket\n"
             "results = []\n"
-            "for fam in (socket.AF_INET, socket.AF_INET6):\n"
+            "for fam in (socket.AF_INET, socket.AF_INET6, 16, 17):\n"
             "    try:\n"
             "        s = socket.socket(fam, socket.SOCK_STREAM)\n"
             "        s.close()\n"
             "        results.append('ALLOWED')\n"
             "    except PermissionError:\n"
             "        results.append('BLOCKED')\n"
+            "if platform.machine().lower() in ('x86_64', 'amd64'):\n"
+            "    libc = ctypes.CDLL(None, use_errno=True)\n"
+            "    for args in ((0x40000000 | 41, socket.AF_INET, socket.SOCK_STREAM, 0), (0x40000000 | 112,)):\n"
+            "        ctypes.set_errno(0)\n"
+            "        rc = libc.syscall(*args)\n"
+            "        err = ctypes.get_errno()\n"
+            "        results.append('BLOCKED' if rc == -1 and err in (errno.EPERM, errno.ENOSYS) else f'ALLOWED({rc},{err})')\n"
             "print(' '.join(results))\n"
         )
         status, data = self._post_json(
@@ -706,7 +724,8 @@ class RunnerServerTest(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertIsNone(data["results"][0]["error"])
-        self.assertEqual(data["results"][0]["output"].strip(), "BLOCKED BLOCKED")
+        tokens = data["results"][0]["output"].strip().split()
+        self.assertTrue(len(tokens) >= 4 and all(tok == "BLOCKED" for tok in tokens), f"unexpected seccomp output: {tokens}")
 
         # 6. Memory bomb (500 MiB) is rejected by RLIMIT_AS=384MiB.
         status, data = self._post_json(
@@ -1126,16 +1145,27 @@ class RunnerServerTest(unittest.TestCase):
             python_ld_library_path=server_mod._resolve_python_ld_library_path(sys.executable),
         )
         crashing_svc = server_mod.RunnerService(crashing_ruff_cfg)
-        self.assertEqual(
-            crashing_svc.handle_format(server_mod.FormatRequest(code="x = 1\n")).status,
-            500,
+        fmt_resp = crashing_svc.handle_format(server_mod.FormatRequest(code="x = 1\n"))
+        self.assertEqual(fmt_resp.status, 500)
+        self.assertIn("error", fmt_resp.payload)
+
+        # Crashing completion worker must return HTTP 500 even if jedi is in site-packages.
+        crashing_py_cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=false_bin,
+            ruff_bin=None,
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=None,
+            drop_privs=IS_LINUX_ROOT,
         )
-        self.assertEqual(
-            crashing_svc.handle_complete(
-                server_mod.CompleteRequest(code="x.", line=1, column=2, mode="stdio")
-            ).status,
-            500,
+        crashing_py_svc = server_mod.RunnerService(crashing_py_cfg)
+        complete_resp = crashing_py_svc.handle_complete(
+            server_mod.CompleteRequest(code="x.", line=1, column=2, mode="stdio")
         )
+        self.assertEqual(complete_resp.status, 500)
+        self.assertIn("error", complete_resp.payload)
 
     @unittest.skipUnless(_jedi_available() or REQUIRE_SANDBOX, "jedi not installed in local Python")
     def test_complete_jedi(self) -> None:
