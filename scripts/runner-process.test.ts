@@ -20,7 +20,7 @@ describe('e2e runner-process helper', () => {
 		}
 	});
 
-	it('starts local runner, passes /live and /run, and shuts down cleanly', async () => {
+	it('starts local runner, passes /live and /run, and shuts down cleanly on concurrent stop', async () => {
 		runner = await startRunnerProcess();
 		expect(runner.port).toBeGreaterThan(0);
 
@@ -35,19 +35,26 @@ describe('e2e runner-process helper', () => {
 				code: 'a, b = map(int, input().split())\nprint(a + b)\n',
 				spec: { mode: 'stdio' },
 				inputs: ['2 3\n'],
+				timeoutSec: 5,
 			}),
 		});
 		expect(runResp.status).toBe(200);
 		const data = (await runResp.json()) as RunResponse;
 		expect(data.results).toHaveLength(1);
-		expect(data.results[0].output).toBe('5\n');
 		expect(data.results[0].error).toBeNull();
+		expect(data.results[0].output).toBe('5\n');
 
 		const url = runner.url;
-		await runner.stop();
-		await runner.stop();
+		const active = runner;
 		runner = null;
+		await Promise.all([active.stop(), active.stop()]);
 
 		await expect(fetch(`${url}/live`)).rejects.toThrow();
+	});
+
+	it('rejects cleanly when pythonBin does not exist', async () => {
+		await expect(
+			startRunnerProcess({ pythonBin: '/nonexistent/python3.14-missing', startupTimeoutMs: 2_000 }),
+		).rejects.toThrow('Failed to spawn redlamp-runner');
 	});
 });

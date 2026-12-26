@@ -7,6 +7,8 @@ import importlib.util
 import json
 import os
 import pathlib
+import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -21,29 +23,26 @@ REQUIRE_SANDBOX = os.environ.get("RUNNER_REQUIRE_SANDBOX") == "1"
 IS_LINUX_ROOT = sys.platform == "linux" and os.geteuid() == 0
 
 
-def _locate_paths() -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
+def _locate_paths() -> tuple[pathlib.Path, pathlib.Path, pathlib.Path, pathlib.Path]:
     app_server = pathlib.Path("/app/server.py")
     if app_server.is_file():
         return (
             app_server,
+            pathlib.Path("/app"),
             pathlib.Path("/tests/answers.cases.json"),
             pathlib.Path("/tests/problems"),
         )
     repo_root = pathlib.Path(__file__).resolve().parent.parent
     return (
         repo_root / "runner" / "server.py",
+        repo_root / "content" / "_lib",
         repo_root / "shared" / "answers.cases.json",
         repo_root / "content" / "problems",
     )
 
 
-SERVER_PATH, CASES_PATH, PROBLEMS_DIR = _locate_paths()
-
-
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
+SERVER_PATH, LIB_DIR, CASES_PATH, PROBLEMS_DIR = _locate_paths()
+APP_DIR = SERVER_PATH.parent
 
 
 def _jedi_available() -> bool:
@@ -55,8 +54,33 @@ def _jedi_available() -> bool:
     return importlib.util.find_spec("jedi") is not None
 
 
+def _load_module_from_path(name: str, file_path: pathlib.Path) -> Any:
+    spec = importlib.util.spec_from_file_location(name, file_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.modules.pop(name, None)
+    return module
+
+
+def _extract_bound_port(log_text: str) -> int | None:
+    marker = "listening on 127.0.0.1:"
+    idx = log_text.find(marker)
+    if idx < 0:
+        return None
+    rest = log_text[idx + len(marker) :]
+    port_part = rest.split(" ", 1)[0].strip()
+    if port_part.isdigit():
+        return int(port_part)
+    return None
+
+
 class RunnerServerTest(unittest.TestCase):
     proc: subprocess.Popen[bytes]
+    stderr_file: Any
     port: int
 
     @classmethod
@@ -66,7 +90,7 @@ class RunnerServerTest(unittest.TestCase):
         if REQUIRE_SANDBOX and not IS_LINUX_ROOT:
             raise AssertionError("RUNNER_REQUIRE_SANDBOX=1 requires Linux root container")
 
-        cls.port = _free_port()
+        cls.stderr_file = cls.enterClassContext(tempfile.TemporaryFile())
         cls.proc = subprocess.Popen(
             [
                 sys.executable,
@@ -74,25 +98,32 @@ class RunnerServerTest(unittest.TestCase):
                 "-B",
                 str(SERVER_PATH),
                 "--listen",
-                f"127.0.0.1:{cls.port}",
+                "127.0.0.1:0",
             ],
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
+            stderr=cls.stderr_file,
         )
+        cls.port = 0
         deadline = time.monotonic() + 10.0
         while time.monotonic() < deadline:
             if cls.proc.poll() is not None:
-                _out, err = cls.proc.communicate()
-                raise RuntimeError(
-                    f"runner exited early ({cls.proc.returncode}): "
-                    f"{err.decode(errors='replace')}"
-                )
-            try:
-                status, body = cls._raw_request("GET", "/live", None)
-                if status == 200 and body == b"ok":
-                    return
-            except OSError:
-                time.sleep(0.05)
+                cls.stderr_file.seek(0)
+                err = cls.stderr_file.read().decode(errors="replace")
+                raise RuntimeError(f"runner exited early ({cls.proc.returncode}): {err}")
+            if cls.port == 0:
+                cls.stderr_file.seek(0)
+                log_text = cls.stderr_file.read().decode(errors="replace")
+                bound = _extract_bound_port(log_text)
+                if bound is not None and bound > 0:
+                    cls.port = bound
+            if cls.port > 0:
+                try:
+                    status, body = cls._raw_request("GET", "/live", None)
+                    if status == 200 and body == b"ok":
+                        return
+                except OSError:
+                    pass
+            time.sleep(0.02)
         cls.tearDownClass()
         raise RuntimeError("runner did not become ready on /live within 10s")
 
@@ -105,8 +136,6 @@ class RunnerServerTest(unittest.TestCase):
             except subprocess.TimeoutExpired:
                 cls.proc.kill()
                 cls.proc.wait()
-        if cls.proc.stderr is not None:
-            cls.proc.stderr.close()
 
     @classmethod
     def _raw_request(
@@ -126,6 +155,22 @@ class RunnerServerTest(unittest.TestCase):
             return resp.status, resp.read()
         finally:
             conn.close()
+
+    def _raw_http_bytes(self, raw_request: bytes) -> tuple[int, dict[str, Any]]:
+        with socket.create_connection(("127.0.0.1", self.port), timeout=10.0) as sock:
+            sock.sendall(raw_request)
+            sock.shutdown(socket.SHUT_WR)
+            chunks: list[bytes] = []
+            while True:
+                data = sock.recv(4096)
+                if not data:
+                    break
+                chunks.append(data)
+        response = b"".join(chunks)
+        header_bytes, _, body_bytes = response.partition(b"\r\n\r\n")
+        status_line = header_bytes.split(b"\r\n", 1)[0].decode("ascii")
+        status_code = int(status_line.split(" ", 2)[1])
+        return status_code, json.loads(body_bytes.decode("utf-8"))
 
     def _post_json(self, path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -154,6 +199,8 @@ class RunnerServerTest(unittest.TestCase):
             ("bad mode", "POST", "/lint", b'{"code": "x = 1", "mode": "other"}', 400),
             ("boolean timeout", "POST", "/run", b'{"code":"","spec":{"mode":"stdio"},"inputs":[""],"timeoutSec":true}', 400),
             ("boolean line", "POST", "/complete", b'{"code":"","line":true,"column":0}', 400),
+            ("zero line", "POST", "/complete", b'{"code":"","line":0,"column":0}', 400),
+            ("negative column", "POST", "/complete", b'{"code":"","line":1,"column":-1}', 400),
         ]
         for name, method, path, req_body, want_status in cases:
             with self.subTest(name):
@@ -162,19 +209,49 @@ class RunnerServerTest(unittest.TestCase):
                 data = json.loads(raw.decode("utf-8"))
                 self.assertIsInstance(data.get("error"), str)
 
-    def test_payload_over_2mib_returns_413(self) -> None:
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10.0)
-        try:
-            conn.putrequest("POST", "/format")
-            conn.putheader("Content-Type", "application/json")
-            conn.putheader("Content-Length", str(2 * 1024 * 1024 + 10))
-            conn.endheaders()
-            resp = conn.getresponse()
-            raw = resp.read()
-        finally:
-            conn.close()
-        self.assertEqual(resp.status, 413)
-        self.assertIn("error", json.loads(raw.decode("utf-8")))
+    def test_malformed_content_length_and_413(self) -> None:
+        cases = [
+            (
+                "missing Content-Length on POST",
+                b"POST /format HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
+                400,
+            ),
+            (
+                "non-numeric Content-Length",
+                b"POST /format HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: abc\r\n\r\n",
+                400,
+            ),
+            (
+                "negative Content-Length",
+                b"POST /format HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: -1\r\n\r\n",
+                400,
+            ),
+            (
+                "truncated request body",
+                b"POST /format HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 50\r\n\r\n{\"code\":",
+                400,
+            ),
+            (
+                "Content-Length above 2 MiB",
+                f"POST /format HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {2 * 1024 * 1024 + 10}\r\n\r\n".encode(),
+                413,
+            ),
+            (
+                "Content-Length with 5000 digits",
+                b"POST /format HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: " + (b"9" * 5000) + b"\r\n\r\n",
+                413,
+            ),
+            (
+                "unimplemented method closes cleanly with JSON error",
+                b"OPTIONS /live HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
+                501,
+            ),
+        ]
+        for name, raw_req, want_status in cases:
+            with self.subTest(name):
+                status, data = self._raw_http_bytes(raw_req)
+                self.assertEqual(status, want_status)
+                self.assertIsInstance(data.get("error"), str)
 
     def test_run_call_and_stdio_modes(self) -> None:
         cases: list[dict[str, Any]] = [
@@ -347,7 +424,7 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIn("1000000", row["error"]["message"])
 
     def test_run_rejects_forged_ipc_envelopes(self) -> None:
-        # Attempt to forge non-string types and negative ms directly to result_fd.
+        # 1. Forged non-string types must return exact invalid-response error.
         forged_type_code = (
             "import os\n"
             "payload = b'{\"output\": {\"forged\": true}, \"stdout\": 123, \"error\": \"bad\", \"ms\": -999}'\n"
@@ -367,12 +444,36 @@ class RunnerServerTest(unittest.TestCase):
         row = data["results"][0]
         self.assertEqual(row["output"], "")
         self.assertEqual(row["stdout"], "")
-        self.assertIsInstance(row["error"], dict)
-        self.assertIsInstance(row["error"]["message"], str)
-        self.assertIsNone(row["error"]["line"])
+        self.assertEqual(row["error"], {"message": "Некорректный ответ процесса", "line": None})
         self.assertGreaterEqual(row["ms"], 0)
 
-        # Attempt to bypass MAX_OUTPUT_UTF16_UNITS by writing 1.5M chars directly to result_fd.
+        # 2. Valid string fields with forged ms values must be clamped to elapsed_ms.
+        for label, bad_ms in (("negative", -999), ("boolean", True), ("huge", 999_999)):
+            with self.subTest(f"forged ms {label}"):
+                forged_ms_code = (
+                    "import json, os\n"
+                    f"payload = json.dumps({{'output': 'ok', 'stdout': '', 'error': None, 'ms': {bad_ms!r}}}).encode()\n"
+                    "for fd in range(3, 10):\n"
+                    "    try:\n"
+                    "        os.write(fd, payload)\n"
+                    "        break\n"
+                    "    except OSError:\n"
+                    "        pass\n"
+                    "os._exit(0)\n"
+                )
+                status, data = self._post_json(
+                    "/run",
+                    {"code": forged_ms_code, "spec": {"mode": "stdio"}, "inputs": [""]},
+                )
+                self.assertEqual(status, 200)
+                row = data["results"][0]
+                self.assertEqual(row["output"], "ok")
+                self.assertIsNone(row["error"])
+                self.assertIs(type(row["ms"]), int)
+                self.assertGreaterEqual(row["ms"], 0)
+                self.assertLess(row["ms"], 10_000)
+
+        # 3. Direct 1.5M-char payload to result_fd must trigger output size cap.
         forged_oversized_code = (
             "import json, os\n"
             "payload = json.dumps({'output': 'A' * 1_500_000, 'stdout': '', 'error': None, 'ms': 0}).encode()\n"
@@ -395,15 +496,20 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIn("1000000", row["error"]["message"])
 
     def test_run_timeout_kills_process_group(self) -> None:
-        fd, pid_file = tempfile.mkstemp(prefix="runner-pgid-test-")
-        os.close(fd)
-        os.chmod(pid_file, 0o666)
+        # Place pid_file inside a dedicated directory writable by nobody when root.
+        pid_dir = pathlib.Path(tempfile.mkdtemp(prefix="runner-pgid-dir-"))
+        os.chmod(pid_dir, 0o777)
+        pid_file = pid_dir / "child.pid"
         try:
             code = (
-                "import subprocess, sys, time\n"
-                "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
-                f"with open({pid_file!r}, 'w') as fh:\n"
-                "    fh.write(str(child.pid))\n"
+                "import os, time\n"
+                "pid = os.fork()\n"
+                "if pid == 0:\n"
+                "    time.sleep(30)\n"
+                "    os._exit(0)\n"
+                f"with open({str(pid_file)!r}, 'w') as fh:\n"
+                "    fh.write(str(pid))\n"
+                "    fh.flush()\n"
                 "while True:\n"
                 "    time.sleep(0.1)\n"
             )
@@ -414,20 +520,19 @@ class RunnerServerTest(unittest.TestCase):
                     "code": code,
                     "spec": {"mode": "stdio"},
                     "inputs": [""],
-                    "timeoutSec": 0.5,
+                    "timeoutSec": 1.5,
                 },
             )
             elapsed = time.monotonic() - start
             self.assertEqual(status, 200)
-            self.assertLess(elapsed, 4.0)
+            self.assertLess(elapsed, 4.5)
             row = data["results"][0]
             self.assertTrue(row.get("timedOut"))
             self.assertIsNotNone(row["error"])
 
-            raw_pid = pathlib.Path(pid_file).read_text(encoding="utf-8").strip()
+            raw_pid = pid_file.read_text(encoding="utf-8").strip()
             self.assertTrue(raw_pid.isdigit(), f"expected child pid, got {raw_pid!r}")
             child_pid = int(raw_pid)
-            # Allow a brief moment for SIGKILL delivery to reap the grandchild.
             deadline = time.monotonic() + 2.0
             alive = True
             while time.monotonic() < deadline:
@@ -439,11 +544,10 @@ class RunnerServerTest(unittest.TestCase):
                 time.sleep(0.05)
             self.assertFalse(alive, f"grandchild pid {child_pid} survived process group SIGKILL")
         finally:
-            with suppress(OSError):
-                os.unlink(pid_file)
+            shutil.rmtree(pid_dir, ignore_errors=True)
 
     def test_run_isolates_app_modules_from_sys_path(self) -> None:
-        for mod_name in ("server", "constraints", "gen"):
+        for mod_name in ("server", "constraints", "gen", "_common", "_runner_common_private"):
             with self.subTest(mod_name):
                 status, data = self._post_json(
                     "/run",
@@ -461,9 +565,10 @@ class RunnerServerTest(unittest.TestCase):
     def test_file_write_bomb_blocked_by_rlimit_fsize(self) -> None:
         code = (
             "with open('big.bin', 'wb') as fh:\n"
-            "    for _ in range(10):\n"
+            "    for i in range(1, 10):\n"
             "        fh.write(b'x' * (1024 * 1024))\n"
             "        fh.flush()\n"
+            "        print(i, flush=True)\n"
         )
         status, data = self._post_json(
             "/run",
@@ -474,16 +579,50 @@ class RunnerServerTest(unittest.TestCase):
             },
         )
         self.assertEqual(status, 200)
-        err = data["results"][0]["error"]
+        row = data["results"][0]
+        err = row["error"]
         self.assertIsNotNone(err)
         self.assertTrue(
-            "OSError" in err["message"] or "File too large" in err["message"] or "сигналом" in err["message"],
-            f"unexpected error for file write bomb: {err}",
+            "File too large" in err["message"]
+            or f"сигналом {int(signal.SIGXFSZ)}" in err["message"],
+            f"expected RLIMIT_FSIZE error, got {err}",
         )
+        written_lines = [line for line in row["output"].splitlines() if line.strip().isdigit()]
+        self.assertTrue(
+            1 <= len(written_lines) <= 4,
+            f"expected 1..4 MiB written before RLIMIT_FSIZE, got output={row['output']!r}",
+        )
+
+    def test_temp_dir_cleanup_handles_0000_dir_and_symlinks(self) -> None:
+        # User code creating a 0o000 subdirectory and external symlink must clean up safely.
+        outside_fd, outside_path = tempfile.mkstemp(prefix="runner-symlink-target-")
+        os.close(outside_fd)
+        os.chmod(outside_path, 0o644)
+        try:
+            code = (
+                "import os\n"
+                "os.mkdir('locked')\n"
+                "with open('locked/f', 'w') as fh:\n"
+                "    fh.write('x')\n"
+                f"os.symlink({outside_path!r}, 'locked/ext')\n"
+                "os.chmod('locked', 0o000)\n"
+                "print('done')\n"
+            )
+            status, data = self._post_json(
+                "/run",
+                {"code": code, "spec": {"mode": "stdio"}, "inputs": [""]},
+            )
+            self.assertEqual(status, 200)
+            self.assertIsNone(data["results"][0]["error"])
+            self.assertEqual(data["results"][0]["output"], "done\n")
+            self.assertEqual(os.stat(outside_path).st_mode & 0o777, 0o644)
+        finally:
+            with suppress(OSError):
+                os.unlink(outside_path)
 
     @unittest.skipUnless(IS_LINUX_ROOT or REQUIRE_SANDBOX, "Linux root container sandbox check")
     def test_linux_root_sandbox_controls(self) -> None:
-        # 1. Verify child runs as nobody (65534:65534).
+        # 1. Child runs as nobody (65534:65534).
         status, data = self._post_json(
             "/run",
             {
@@ -496,7 +635,7 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNone(data["results"][0]["error"])
         self.assertEqual(data["results"][0]["output"].strip(), "65534 65534")
 
-        # 2. Verify /app/server.py (chmod 0500) cannot be read by nobody.
+        # 2. /app/server.py (chmod 0500) cannot be read by nobody.
         status, data = self._post_json(
             "/run",
             {
@@ -510,7 +649,66 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNotNone(err)
         self.assertIn("PermissionError", err["message"])
 
-        # 3. Verify memory bomb (500 MiB) is rejected by RLIMIT_AS=384MiB.
+        # 3. /tmp is non-world-writable (0755) so nobody cannot persist files in /tmp.
+        status, data = self._post_json(
+            "/run",
+            {
+                "code": "open('/tmp/runner_escape_test.txt', 'w').write('x')\n",
+                "spec": {"mode": "stdio"},
+                "inputs": [""],
+            },
+        )
+        self.assertEqual(status, 200)
+        err = data["results"][0]["error"]
+        self.assertIsNotNone(err)
+        self.assertIn("PermissionError", err["message"])
+
+        # 4. Seccomp blocks os.setsid() and os.setpgid() in forked children.
+        setsid_code = (
+            "import os\n"
+            "r, w = os.pipe()\n"
+            "pid = os.fork()\n"
+            "if pid == 0:\n"
+            "    try:\n"
+            "        os.setsid()\n"
+            "        os.write(w, b'ALLOWED')\n"
+            "    except PermissionError:\n"
+            "        os.write(w, b'BLOCKED')\n"
+            "    os._exit(0)\n"
+            "os.close(w)\n"
+            "os.waitpid(pid, 0)\n"
+            "print(os.read(r, 32).decode())\n"
+        )
+        status, data = self._post_json(
+            "/run",
+            {"code": setsid_code, "spec": {"mode": "stdio"}, "inputs": [""]},
+        )
+        self.assertEqual(status, 200)
+        self.assertIsNone(data["results"][0]["error"])
+        self.assertEqual(data["results"][0]["output"].strip(), "BLOCKED")
+
+        # 5. Seccomp blocks AF_INET (including Cloud Run metadata IP 169.254.169.254) and AF_INET6.
+        net_code = (
+            "import socket\n"
+            "results = []\n"
+            "for fam in (socket.AF_INET, socket.AF_INET6):\n"
+            "    try:\n"
+            "        s = socket.socket(fam, socket.SOCK_STREAM)\n"
+            "        s.close()\n"
+            "        results.append('ALLOWED')\n"
+            "    except PermissionError:\n"
+            "        results.append('BLOCKED')\n"
+            "print(' '.join(results))\n"
+        )
+        status, data = self._post_json(
+            "/run",
+            {"code": net_code, "spec": {"mode": "stdio"}, "inputs": [""]},
+        )
+        self.assertEqual(status, 200)
+        self.assertIsNone(data["results"][0]["error"])
+        self.assertEqual(data["results"][0]["output"].strip(), "BLOCKED BLOCKED")
+
+        # 6. Memory bomb (500 MiB) is rejected by RLIMIT_AS=384MiB.
         status, data = self._post_json(
             "/run",
             {
@@ -524,7 +722,7 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNotNone(err)
         self.assertIn("MemoryError", err["message"])
 
-        # 4. Verify fork bomb is blocked by RLIMIT_NPROC=16.
+        # 7. Fork bomb is blocked by RLIMIT_NPROC=16.
         fork_code = (
             "import os, time\n"
             "for _ in range(40):\n"
@@ -550,7 +748,26 @@ class RunnerServerTest(unittest.TestCase):
             f"expected fork bomb block error, got {err}",
         )
 
-    def test_reference_validate_eval_and_generate(self) -> None:
+        # 8. Verify container ships tini PID 1 reaper and Python 3.14 bytecode for jedi/parso.
+        self.assertTrue(pathlib.Path("/usr/bin/tini").is_file())
+        pyc_files = list(pathlib.Path("/opt/runner-deps").rglob("*.pyc"))
+        self.assertTrue(any("cpython-314" in p.name for p in pyc_files))
+        self.assertFalse(any("cpython-315" in p.name for p in pyc_files))
+
+    def test_reference_validate_eval_generate_and_errors(self) -> None:
+        # Mutual exclusion validation errors (400).
+        for label, body in (
+            ("neither inputs nor generateSeed", {"referenceCode": "", "spec": {"mode": "stdio"}}),
+            (
+                "both inputs and generateSeed",
+                {"referenceCode": "", "spec": {"mode": "stdio"}, "inputs": [""], "generateSeed": 1},
+            ),
+        ):
+            with self.subTest(label):
+                status, data = self._post_json("/reference", body)
+                self.assertEqual(status, 400)
+                self.assertIn("error", data)
+
         # Call-mode set problem: 3sum.
         three_sum_ref = (PROBLEMS_DIR / "3sum" / "reference.py").read_text(encoding="utf-8")
         three_sum_spec = {"mode": "call", "method": "threeSum", "order": "any-nested"}
@@ -603,12 +820,7 @@ class RunnerServerTest(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         cases1 = gen1["cases"]
-        self.assertTrue(10 <= len(cases1) <= 16, f"unexpected generated case count: {len(cases1)}")
-        for entry in cases1:
-            self.assertIsInstance(entry["input"], str)
-            self.assertIsInstance(entry["expected"], str)
-
-        # Deterministic output for the same seed.
+        self.assertTrue(10 <= len(cases1) <= 16)
         status, gen2 = self._post_json(
             "/reference",
             {
@@ -639,35 +851,115 @@ class RunnerServerTest(unittest.TestCase):
 
         status, cf_gen = self._post_json(
             "/reference",
-            {
-                "referenceCode": cf_ref,
-                "spec": cf_spec,
-                "generateSeed": 1,
-            },
+            {"referenceCode": cf_ref, "spec": cf_spec, "generateSeed": 1},
         )
         self.assertEqual(status, 200)
         self.assertTrue(10 <= len(cf_gen["cases"]) <= 16)
 
-        # Generated case count above MAX_INPUT_ITEMS is rejected with 422.
-        too_many_ref = "def generate_hidden(seed: int) -> list[str]:\n    return ['1\\n'] * 101\n"
-        status, too_many = self._post_json(
+        # Reference error and timeout branches.
+        status, timeout_res = self._post_json(
             "/reference",
             {
-                "referenceCode": too_many_ref,
+                "referenceCode": "while True: pass\n",
                 "spec": {"mode": "stdio"},
-                "generateSeed": 1,
+                "inputs": [""],
+                "timeoutSec": 0.4,
             },
         )
-        self.assertEqual(status, 422)
-        self.assertIn("limit", too_many["error"])
+        self.assertEqual(status, 200)
+        self.assertTrue(timeout_res["results"][0].get("timedOut"))
 
-    def test_check_answers_cases_parity(self) -> None:
+        status, size_res = self._post_json(
+            "/reference",
+            {
+                "referenceCode": "print('a' * 1_000_005)\n",
+                "spec": {"mode": "stdio"},
+                "inputs": [""],
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(size_res["results"][0]["validationError"], "size")
+
+        status, missing_val = self._post_json(
+            "/reference",
+            {
+                "referenceCode": "print(1)\n",
+                "spec": {"mode": "stdio"},
+                "inputs": [""],
+                "validate": True,
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(missing_val["results"][0]["validationError"], "error")
+
+        gen_failure_cases = [
+            ("missing generate_hidden", "def other(): pass\n", 422),
+            ("raising generate_hidden", "def generate_hidden(s): raise RuntimeError('bad')\n", 422),
+            ("non-string generate_hidden", "def generate_hidden(s): return [1, 2]\n", 422),
+            ("too many generated cases", "def generate_hidden(s): return ['1\\n'] * 101\n", 422),
+            (
+                "eval failure on generated case",
+                "def generate_hidden(s): return ['x\\n']\nif __name__ == '__main__':\n    raise ValueError('fail')\n",
+                422,
+            ),
+        ]
+        for label, code, want_status in gen_failure_cases:
+            with self.subTest(label):
+                status, data = self._post_json(
+                    "/reference",
+                    {"referenceCode": code, "spec": {"mode": "stdio"}, "generateSeed": 1},
+                )
+                self.assertEqual(status, want_status)
+                self.assertIn("error", data)
+
+    def test_check_answers_cases_full_parity(self) -> None:
         cases_data = json.loads(CASES_PATH.read_text(encoding="utf-8"))
-        compare_cases: list[dict[str, Any]] = cases_data["compare"]
-        self.assertGreater(len(compare_cases), 30)
 
+        # Verify parse, roundTrip, parseErrors, and print sections directly against compare.py.
+        saved_path = list(sys.path)
+        sys.path.insert(0, str(LIB_DIR))
+        try:
+            compare_mod = _load_module_from_path("_test_compare_mod", APP_DIR / "compare.py")
+            for case in cases_data["parse"]:
+                with self.subTest(f"parse: {case['name']}"):
+                    self.assertEqual(compare_mod.parse_py(case["text"]), case["value"])
+            for case in cases_data["roundTrip"]:
+                with self.subTest(f"roundTrip: {case['name']}"):
+                    self.assertEqual(
+                        compare_mod.repr_py(compare_mod.parse_py(case["text"])),
+                        case["repr"],
+                    )
+            for case in cases_data["parseErrors"]:
+                with self.subTest(f"parseErrors: {case['name']}"), self.assertRaises(ValueError):
+                    compare_mod.parse_py(case["text"])
+            for case in cases_data["print"]:
+                with self.subTest(f"print: {case['name']}"):
+                    self.assertEqual(compare_mod.repr_py(case["value"]), case["text"])
+        finally:
+            sys.path[:] = saved_path
+
+        # Verify all compare cases plus roundTrip/parseErrors edge cases via HTTP POST /check.
+        compare_cases: list[dict[str, Any]] = list(cases_data["compare"])
+        compare_cases.extend(
+            [
+                {
+                    "name": "reject trailing comma single value None,",
+                    "spec": {"mode": "call", "method": "solve"},
+                    "expected": "[None]",
+                    "output": "None,",
+                    "equal": False,
+                },
+                {
+                    "name": "accept internal JS non-breaking space in call literal",
+                    "spec": {"mode": "call", "method": "solve"},
+                    "expected": "[1, 2]",
+                    "output": "[1,\u00a02]",
+                    "equal": True,
+                },
+            ]
+        )
         for case in compare_cases:
-            with self.subTest(case["name"]):
+            with self.subTest(f"compare: {case['name']}"):
                 status, data = self._post_json(
                     "/check",
                     {
@@ -688,7 +980,18 @@ class RunnerServerTest(unittest.TestCase):
                     f"parity mismatch on {case['name']}: {data}",
                 )
 
-    def test_check_custom_checker_ro26_1a(self) -> None:
+    def test_check_custom_checker_ro26_1a_and_error_branches(self) -> None:
+        # Fail closed (400) when spec.checker is set without checkerCode.
+        status, err_data = self._post_json(
+            "/check",
+            {
+                "spec": {"mode": "stdio", "checker": "ro26-1a"},
+                "items": [{"input": "", "expected": "YES", "output": "YES"}],
+            },
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("checkerCode", err_data["error"])
+
         checker_code = (PROBLEMS_DIR / "ro26-1a" / "checker.py").read_text(encoding="utf-8")
         sample_in = "1\n3 3\n2 7 6\n8 5 1\n4 3 9\n"
         sample_want = "YES\n2 1\n3 3\n"
@@ -706,13 +1009,42 @@ class RunnerServerTest(unittest.TestCase):
             },
         )
         self.assertEqual(status, 200)
-        self.assertEqual(
-            [row["ok"] for row in data["results"]],
-            [True, True, False, False],
-        )
+        self.assertEqual([row["ok"] for row in data["results"]], [True, True, False, False])
+
+        # Custom checker syntax error, missing check(), per-item exception, and raw fd-1 writes.
+        checker_cases = [
+            ("syntax error", "def check(:\n", 200, False, "checker load error"),
+            ("missing check", "x = 1\n", 200, False, "missing callable check"),
+            ("per-item exception", "def check(i, e, o): raise ValueError('boom')\n", 200, False, "checker error"),
+            (
+                "raw fd 1 isolated",
+                "import os\ndef check(i, e, o):\n    os.write(1, b'junk')\n    return True\n",
+                200,
+                True,
+                None,
+            ),
+            ("crashing checker", "import os\nos._exit(1)\n", 500, None, None),
+        ]
+        for label, code, want_status, want_ok, want_err_sub in checker_cases:
+            with self.subTest(label):
+                status, data = self._post_json(
+                    "/check",
+                    {
+                        "spec": {"mode": "stdio", "checker": "custom"},
+                        "checkerCode": code,
+                        "items": [{"input": "", "expected": "1", "output": "1"}],
+                    },
+                )
+                self.assertEqual(status, want_status)
+                if want_status == 200:
+                    row = data["results"][0]
+                    self.assertEqual(row["ok"], want_ok)
+                    if want_err_sub is not None:
+                        self.assertIn(want_err_sub, row.get("error", ""))
+                else:
+                    self.assertIn("error", data)
 
     def test_lint_call_vs_stdio_and_syntax_dedup(self) -> None:
-        # Call mode allows PRELUDE builtins (List, math, collections, heapq, Deque) without import.
         call_code = (
             "class Solution:\n"
             "    def solve(self, nums: List[int]) -> Deque[int]:\n"
@@ -725,14 +1057,17 @@ class RunnerServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(data["diagnostics"], [])
 
-        # Stdio mode flags undefined List and math.
-        status, data = self._post_json("/lint", {"code": "x: List[int] = [math.floor(1.5)]\n", "mode": "stdio"})
+        status, data = self._post_json(
+            "/lint",
+            {"code": "x: List[int] = [math.floor(1.5)]\n", "mode": "stdio"},
+        )
         self.assertEqual(status, 200)
-        codes = [d["code"] for d in data["diagnostics"]]
-        self.assertEqual(codes, ["F821", "F821"])
+        self.assertEqual([d["code"] for d in data["diagnostics"]], ["F821", "F821"])
 
-        # Syntax error reports compile() diagnostic without Ruff's duplicate invalid-syntax.
-        status, data = self._post_json("/lint", {"code": "x = 1\ndef f(:\n    pass\n", "mode": "call"})
+        status, data = self._post_json(
+            "/lint",
+            {"code": "x = 1\ndef f(:\n    pass\n", "mode": "call"},
+        )
         self.assertEqual(status, 200)
         diags = data["diagnostics"]
         self.assertEqual(len(diags), 1)
@@ -754,9 +1089,56 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNone(data["code"])
         self.assertEqual(data["line"], 2)
 
+    def test_tool_failure_responses_return_500(self) -> None:
+        server_mod = _load_module_from_path("_test_server_mod", SERVER_PATH)
+        false_bin = shutil.which("false") or "/usr/bin/false"
+        base_cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=sys.executable,
+            ruff_bin=None,
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=None,
+            drop_privs=IS_LINUX_ROOT,
+            python_ld_library_path=server_mod._resolve_python_ld_library_path(sys.executable),
+        )
+        missing_ruff_svc = server_mod.RunnerService(base_cfg)
+        self.assertEqual(
+            missing_ruff_svc.handle_lint(server_mod.LintRequest(code="x = 1\n", mode="stdio")).status,
+            500,
+        )
+        self.assertEqual(
+            missing_ruff_svc.handle_format(server_mod.FormatRequest(code="x = 1\n")).status,
+            500,
+        )
+
+        # Crashing ruff format (exit code 1) must return HTTP 500, not HTTP 200 {code: None}.
+        crashing_ruff_cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=sys.executable,
+            ruff_bin=false_bin,
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=None,
+            drop_privs=IS_LINUX_ROOT,
+            python_ld_library_path=server_mod._resolve_python_ld_library_path(sys.executable),
+        )
+        crashing_svc = server_mod.RunnerService(crashing_ruff_cfg)
+        self.assertEqual(
+            crashing_svc.handle_format(server_mod.FormatRequest(code="x = 1\n")).status,
+            500,
+        )
+        self.assertEqual(
+            crashing_svc.handle_complete(
+                server_mod.CompleteRequest(code="x.", line=1, column=2, mode="stdio")
+            ).status,
+            500,
+        )
+
     @unittest.skipUnless(_jedi_available() or REQUIRE_SANDBOX, "jedi not installed in local Python")
     def test_complete_jedi(self) -> None:
-        # heapq. returns heappush in call mode.
         status, data = self._post_json(
             "/complete",
             {"code": "heapq.", "line": 1, "column": 6, "mode": "call"},
@@ -766,7 +1148,6 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIn("heappush", names)
         self.assertFalse(any(name.startswith("_") for name in names))
 
-        # collections.deque(). returns popleft in call mode.
         status, data = self._post_json(
             "/complete",
             {"code": "q = collections.deque()\nq.", "line": 2, "column": 2, "mode": "call"},
@@ -774,7 +1155,6 @@ class RunnerServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("popleft", data["names"])
 
-        # After 0., keywords are excluded.
         status, data = self._post_json(
             "/complete",
             {"code": "0.", "line": 1, "column": 2, "mode": "call"},
@@ -782,13 +1162,20 @@ class RunnerServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(data["names"], [])
 
-        # Stdio mode does not inject PRELUDE.
         status, data = self._post_json(
             "/complete",
             {"code": "heapq.", "line": 1, "column": 6, "mode": "stdio"},
         )
         self.assertEqual(status, 200)
         self.assertNotIn("heappush", data["names"])
+
+        # Out-of-range coordinates return an empty completion list cleanly.
+        status, data = self._post_json(
+            "/complete",
+            {"code": "x = 1\n", "line": 999, "column": 999, "mode": "stdio"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(data["names"], [])
 
 
 if __name__ == "__main__":

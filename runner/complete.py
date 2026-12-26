@@ -3,40 +3,26 @@
 from __future__ import annotations
 
 import argparse
-import json
-import math
+import importlib.util
 import os
-import resource
+import pathlib
 import sys
-from contextlib import suppress
 from typing import Any
 
-PRELUDE = (
-    "from typing import *\n"
-    "import collections, heapq, math, itertools, functools, bisect, string\n"
-)
+
+def _load_common() -> Any:
+    common_path = pathlib.Path(__file__).resolve().parent / "_common.py"
+    spec = importlib.util.spec_from_file_location("_runner_common_private", common_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_COMMON = _load_common()
+PRELUDE: str = _COMMON.PRELUDE
 PRELUDE_LINES = PRELUDE.count("\n")
-RLIMIT_AS_BYTES = 384 << 20
-RLIMIT_FSIZE_BYTES = 4 << 20
 RLIMIT_NOFILE_COUNT = 64
-RLIMIT_NPROC_COUNT = 16
-
-
-def _set_rlimit(limit_kind: int, limit_value: int) -> None:
-    _soft, hard = resource.getrlimit(limit_kind)
-    target = limit_value if hard == resource.RLIM_INFINITY else min(limit_value, hard)
-    resource.setrlimit(limit_kind, (target, target))
-
-
-def apply_rlimits(timeout_sec: float) -> None:
-    """Apply POSIX resource limits before running Jedi."""
-    cpu_sec = max(1, math.ceil(timeout_sec) + 1)
-    _set_rlimit(resource.RLIMIT_CPU, cpu_sec)
-    _set_rlimit(resource.RLIMIT_FSIZE, RLIMIT_FSIZE_BYTES)
-    _set_rlimit(resource.RLIMIT_NOFILE, RLIMIT_NOFILE_COUNT)
-    if sys.platform == "linux":
-        _set_rlimit(resource.RLIMIT_AS, RLIMIT_AS_BYTES)
-        _set_rlimit(resource.RLIMIT_NPROC, RLIMIT_NPROC_COUNT)
 
 
 def complete_names(code: str, line: int, column: int, mode: str) -> list[str]:
@@ -76,33 +62,21 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
-    raw_payload = sys.stdin.buffer.read()
-    payload: dict[str, Any] = json.loads(raw_payload.decode("utf-8"))
 
-    result_fd = os.dup(1)
-    devnull_fd = os.open(os.devnull, os.O_WRONLY)
-    os.dup2(devnull_fd, 1)
-    os.close(devnull_fd)
-
-    try:
+    def _dispatch(payload: dict[str, Any]) -> dict[str, Any]:
         if args.deps_dir:
             sys.path.append(args.deps_dir)
-        apply_rlimits(args.timeout)
+        _COMMON.apply_rlimits(args.timeout, nofile=RLIMIT_NOFILE_COUNT)
+        _COMMON.install_seccomp_sandbox()
         names = complete_names(
             payload["code"],
             payload["line"],
             payload["column"],
             payload["mode"],
         )
-        encoded = json.dumps({"names": names}, ensure_ascii=False).encode("utf-8")
-        with os.fdopen(result_fd, "wb") as out_stream:
-            out_stream.write(encoded)
-            out_stream.flush()
-    except BaseException:
-        with suppress(OSError):
-            os.close(result_fd)
-        raise
-    return 0
+        return {"names": names}
+
+    return int(_COMMON.run_isolated_json(_dispatch))
 
 
 if __name__ == "__main__":

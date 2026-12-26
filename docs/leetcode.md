@@ -375,10 +375,10 @@ The production infrastructure runs in Google Cloud project `redlamp-me` in `euro
 | Area | File | Main resources |
 |---|---|---|
 | Core APIs and artifacts | `infra/terraform/main.tf` | Google APIs, Artifact Registry repository `redlamp` (keeps 3 recent image versions and deletes older images after 24 hours), Secret Manager secret `leetcode-accounts` |
-| Network | `infra/terraform/network.tf` | Custom VPC `redlamp-vpc`, Direct VPC Egress subnet `redlamp-run` (`10.10.0.0/26`), Private Service Access `/24` peering for Cloud SQL |
+| Network | `infra/terraform/network.tf` | Custom VPC `redlamp-vpc`, Direct VPC Egress subnet `redlamp-run` (`10.10.0.0/26`), runner subnet `redlamp-runner` (`10.10.0.64/26`, `private_ip_google_access = false`), egress deny firewall `redlamp-runner-deny-egress`, Private Service Access `/24` peering for Cloud SQL |
 | Database | `infra/terraform/database.tf` | Cloud SQL instance `redlamp-pg18` (`POSTGRES_18`, `db-f1-micro`, `ENTERPRISE`, Private IP only, `ENCRYPTED_ONLY` TLS, `cloudsql.iam_authentication = on`, deletion protection, 35 daily backups, 7-day PITR), IAM DB users `redlamp-migrate@redlamp-me.iam` and `redlamp-api@redlamp-me.iam` |
-| IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, and `redlamp-deploy`, scoped IAM bindings, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
-| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
+| IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, `redlamp-runner` (zero project IAM roles), and `redlamp-deploy`, scoped IAM bindings including `roles/run.invoker` on `redlamp-runner` strictly for `redlamp-api`, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
+| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run service `redlamp-runner` (`EXECUTION_ENVIRONMENT_GEN2`, `1` to `3` instances, `max_instance_request_concurrency = 1`, `120s` timeout, `1` vCPU, `1Gi`, `/live` probes, `ALL_TRAFFIC` VPC egress via `redlamp-runner`), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
 | DNS and DNSSEC | `infra/terraform/dns.tf` | Cloud DNS zone `redlamp-me` with DNSSEC (`ecdsap256sha256`, `nsec3`), `TXT` SPF (`v=spf1 -all`), `_dmarc` reject policy, conditional apex `A`/`AAAA` and `www` `CNAME` records |
 | Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
 
@@ -403,7 +403,7 @@ The repository is public, so `alert_email` stays empty and `billing_account` has
 1. Create the Terraform state bucket `redlamp-me-tfstate` in `europe-west4` with uniform bucket-level access and object versioning enabled.
 2. Initialize Terraform with `terraform -chdir=infra/terraform init`. Apply Artifact Registry, Secret Manager, network, IAM, DNS, and Cloud SQL first (or bootstrap the `leetcode-accounts` secret version and initial container image before creating `redlamp-api` and `redlamp-migrate`).
 3. Populate Secret Manager secret `leetcode-accounts` as shown in [Secrets](#secrets).
-4. Build and push the first container image from the repository root using [Dockerfile](../Dockerfile) to `europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:latest` (or pass `-var container_image=...` by digest).
+4. Build and push the first container images from the repository root using [Dockerfile](../Dockerfile) to `europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:latest` and [runner/Dockerfile](../runner/Dockerfile) to `europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:latest` (or pass `-var container_image=...` and `-var runner_container_image=...` by digest).
 5. Connect to Cloud SQL instance `redlamp-pg18` as administrator through the Cloud SQL Auth Proxy and create the database with the PostgreSQL builtin `C.UTF-8` locale owned by `redlamp-migrate@redlamp-me.iam`:
 
    ```sql
@@ -424,9 +424,9 @@ After [First deploy](#first-deploy), a push to `main` (excluding docs-only and T
 
 1. The workflow calls `.github/workflows/backend.yml` and `.github/workflows/checks.yml`, and runs the `deploy` job only when both pass.
 2. The `deploy` job authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
-3. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`).
+3. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`), and builds the Fedora 45 runner image from [runner/Dockerfile](../runner/Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:<sha>` and `:latest`).
 4. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
-5. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `/live` and `/ready`.
+5. It updates Cloud Run service `redlamp-api` to the exact same digest, verifies HTTP 200 responses from `/live` and `/ready`, and updates Cloud Run service `redlamp-runner` to the pushed runner digest when the service is provisioned.
 
 After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. Server logs appear as structured JSON in Cloud Logging for service `redlamp-api`.
 
@@ -470,7 +470,7 @@ pnpm run typecheck
 pnpm run test
 ```
 
-`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/` and `shared/`.
+`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, and `scripts/`.
 
 Run the unified content checks (requires Python 3.14 on `PATH`) from the repository root:
 
@@ -526,6 +526,6 @@ pnpm run test:browser
 
 `pnpm run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
-The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
+The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, the Fedora 45 runner sandbox tests in the job `runner`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 
 The notebook assets in `/leetcode/assets/` are public. The server checks the session before it serves notebook data, lessons, or the application shell.

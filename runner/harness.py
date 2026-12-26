@@ -1,32 +1,35 @@
-"""Isolated execution harness for student code and reference solutions."""
+"""Isolated execution harness for student code, reference solutions, and syntax checks."""
 
 from __future__ import annotations
 
 import argparse
 import ast
+import importlib.util
 import io
-import json
-import math
-import os
-import resource
+import pathlib
 import sys
 import time
 import traceback
-from contextlib import redirect_stdout, suppress
+from contextlib import redirect_stdout
 from dataclasses import dataclass
 from typing import Any
 
-FILE = "<решение>"
-PRELUDE = (
-    "from typing import *\n"
-    "import collections, heapq, math, itertools, functools, bisect, string\n"
-)
-MAX_OUTPUT_UTF16_UNITS = 1_000_000
-MAX_OUTPUT_BYTES = 4 * MAX_OUTPUT_UTF16_UNITS
-RLIMIT_AS_BYTES = 384 << 20
-RLIMIT_FSIZE_BYTES = 4 << 20
-RLIMIT_NOFILE_COUNT = 32
-RLIMIT_NPROC_COUNT = 16
+
+def _load_common() -> Any:
+    common_path = pathlib.Path(__file__).resolve().parent / "_common.py"
+    spec = importlib.util.spec_from_file_location("_runner_common_private", common_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_COMMON = _load_common()
+FILE: str = _COMMON.FILE
+PRELUDE: str = _COMMON.PRELUDE
+MAX_OUTPUT_UTF16_UNITS: int = _COMMON.MAX_OUTPUT_UTF16_UNITS
+MAX_OUTPUT_BYTES: int = _COMMON.MAX_OUTPUT_BYTES
+OUTPUT_LIMIT_ERROR = f"Превышен лимит вывода ({MAX_OUTPUT_UTF16_UNITS} символов)"
 
 
 class _OutputLimitError(Exception):
@@ -66,33 +69,27 @@ class ErrorDetail:
 
 
 @dataclass(frozen=True, slots=True)
-class ExecOutcome:
+class ExecOk:
     output: str
     stdout: str
-    error: ErrorDetail | None
     ms: int
-    output_exceeded: bool = False
 
 
-def _utf16_len(text: str) -> int:
-    return len(text.encode("utf-16-le")) // 2
+@dataclass(frozen=True, slots=True)
+class ExecError:
+    output: str
+    stdout: str
+    error: ErrorDetail
+    ms: int
 
 
-def _set_rlimit(limit_kind: int, limit_value: int) -> None:
-    _soft, hard = resource.getrlimit(limit_kind)
-    target = limit_value if hard == resource.RLIM_INFINITY else min(limit_value, hard)
-    resource.setrlimit(limit_kind, (target, target))
+@dataclass(frozen=True, slots=True)
+class ExecOutputExceeded:
+    error: ErrorDetail
+    ms: int
 
 
-def apply_rlimits(timeout_sec: float) -> None:
-    """Apply POSIX resource limits before user code runs."""
-    cpu_sec = max(1, math.ceil(timeout_sec) + 1)
-    _set_rlimit(resource.RLIMIT_CPU, cpu_sec)
-    _set_rlimit(resource.RLIMIT_FSIZE, RLIMIT_FSIZE_BYTES)
-    _set_rlimit(resource.RLIMIT_NOFILE, RLIMIT_NOFILE_COUNT)
-    if sys.platform == "linux":
-        _set_rlimit(resource.RLIMIT_AS, RLIMIT_AS_BYTES)
-        _set_rlimit(resource.RLIMIT_NPROC, RLIMIT_NPROC_COUNT)
+type ExecOutcome = ExecOk | ExecError | ExecOutputExceeded
 
 
 def _failure(exc: BaseException) -> ErrorDetail:
@@ -175,41 +172,38 @@ def _execute_code(code: str, spec: dict[str, Any], raw_input: str) -> ExecOutcom
     except _OutputLimitError:
         output_exceeded = True
 
-    printed_text = "" if output_exceeded else raw_out.getvalue().decode("utf-8", errors="replace")
-    if not output_exceeded and _utf16_len(printed_text) > MAX_OUTPUT_UTF16_UNITS:
-        output_exceeded = True
-        printed_text = ""
-
-    if stdio:
-        output = "" if output_exceeded else printed_text
-        stdout_out = ""
-    else:
-        if error is None and not output_exceeded:
-            try:
-                output = repr(value)
-                if _utf16_len(output) > MAX_OUTPUT_UTF16_UNITS:
-                    output_exceeded = True
-                    output = ""
-            except BaseException as exc:
-                output = ""
-                error = _failure(exc)
-        else:
-            output = ""
-        stdout_out = "" if output_exceeded else printed_text
-
     if output_exceeded:
-        error = ErrorDetail(
-            message=f"Превышен лимит вывода ({MAX_OUTPUT_UTF16_UNITS} символов)",
-            line=None,
+        return ExecOutputExceeded(
+            error=ErrorDetail(message=OUTPUT_LIMIT_ERROR, line=None),
+            ms=elapsed_ms,
         )
 
-    return ExecOutcome(
-        output=output,
-        stdout=stdout_out,
-        error=error,
-        ms=elapsed_ms,
-        output_exceeded=output_exceeded,
-    )
+    printed_text = raw_out.getvalue().decode("utf-8", errors="replace")
+    if _COMMON.utf16_len(printed_text) > MAX_OUTPUT_UTF16_UNITS:
+        return ExecOutputExceeded(
+            error=ErrorDetail(message=OUTPUT_LIMIT_ERROR, line=None),
+            ms=elapsed_ms,
+        )
+
+    if stdio:
+        if error is not None:
+            return ExecError(output=printed_text, stdout="", error=error, ms=elapsed_ms)
+        return ExecOk(output=printed_text, stdout="", ms=elapsed_ms)
+
+    if error is not None:
+        return ExecError(output="", stdout=printed_text, error=error, ms=elapsed_ms)
+
+    try:
+        output = repr(value)
+    except BaseException as exc:
+        return ExecError(output="", stdout=printed_text, error=_failure(exc), ms=elapsed_ms)
+
+    if _COMMON.utf16_len(output) > MAX_OUTPUT_UTF16_UNITS:
+        return ExecOutputExceeded(
+            error=ErrorDetail(message=OUTPUT_LIMIT_ERROR, line=None),
+            ms=elapsed_ms,
+        )
+    return ExecOk(output=output, stdout=printed_text, ms=elapsed_ms)
 
 
 def _load_reference_hooks(reference_code: str, spec_mode: str | None) -> dict[str, Any]:
@@ -223,20 +217,62 @@ def _load_reference_hooks(reference_code: str, spec_mode: str | None) -> dict[st
 
 
 def _run_mode(payload: dict[str, Any], timeout_sec: float) -> dict[str, Any]:
-    apply_rlimits(timeout_sec)
+    _COMMON.apply_rlimits(timeout_sec)
+    _COMMON.install_seccomp_sandbox()
     outcome = _execute_code(payload["code"], payload["spec"], payload["input"])
+    if isinstance(outcome, ExecOk):
+        return {
+            "output": outcome.output,
+            "stdout": outcome.stdout,
+            "error": None,
+            "ms": outcome.ms,
+        }
+    if isinstance(outcome, ExecOutputExceeded):
+        return {
+            "output": "",
+            "stdout": "",
+            "error": outcome.error.to_dict(),
+            "ms": outcome.ms,
+        }
     return {
         "output": outcome.output,
         "stdout": outcome.stdout,
-        "error": outcome.error.to_dict() if outcome.error is not None else None,
+        "error": outcome.error.to_dict(),
         "ms": outcome.ms,
     }
+
+
+def _syntax_mode(payload: dict[str, Any], timeout_sec: float) -> dict[str, Any]:
+    _COMMON.apply_rlimits(timeout_sec)
+    _COMMON.install_seccomp_sandbox()
+    code: str = payload["code"]
+    try:
+        compile(code, FILE, "exec")
+    except SyntaxError as exc:
+        return {
+            "diagnostics": [
+                {
+                    "line": exc.lineno or 1,
+                    "column": exc.offset or 1,
+                    "code": None,
+                    "message": exc.msg,
+                }
+            ]
+        }
+    except (ValueError, RecursionError, MemoryError) as exc:
+        return {
+            "diagnostics": [
+                {"line": 1, "column": 1, "code": None, "message": str(exc)}
+            ]
+        }
+    return {"diagnostics": []}
 
 
 def _reference_eval_mode(payload: dict[str, Any], timeout_sec: float) -> dict[str, Any]:
     from constraints import ConstraintError, InputError
 
-    apply_rlimits(timeout_sec)
+    _COMMON.apply_rlimits(timeout_sec)
+    _COMMON.install_seccomp_sandbox()
     reference_code: str = payload["referenceCode"]
     spec: dict[str, Any] = payload["spec"]
     raw_input: str = payload["input"]
@@ -284,13 +320,13 @@ def _reference_eval_mode(payload: dict[str, Any], timeout_sec: float) -> dict[st
             }
 
     outcome = _execute_code(reference_code, spec, raw_input)
-    if outcome.output_exceeded:
+    if isinstance(outcome, ExecOutputExceeded):
         return {
             "expected": None,
             "validationError": "size",
-            "error": outcome.error.to_dict() if outcome.error is not None else None,
+            "error": outcome.error.to_dict(),
         }
-    if outcome.error is not None:
+    if isinstance(outcome, ExecError):
         return {
             "expected": None,
             "validationError": None,
@@ -304,7 +340,8 @@ def _reference_eval_mode(payload: dict[str, Any], timeout_sec: float) -> dict[st
 
 
 def _reference_generate_mode(payload: dict[str, Any], timeout_sec: float) -> dict[str, Any]:
-    apply_rlimits(timeout_sec)
+    _COMMON.apply_rlimits(timeout_sec)
+    _COMMON.install_seccomp_sandbox()
     reference_code: str = payload["referenceCode"]
     seed: int = payload["seed"]
     spec_mode: str | None = payload.get("specMode")
@@ -342,7 +379,7 @@ def _reference_generate_mode(payload: dict[str, Any], timeout_sec: float) -> dic
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Isolated Python runner harness.")
-    parser.add_argument("--mode", choices=("run", "reference"), required=True)
+    parser.add_argument("--mode", choices=("run", "reference", "syntax"), required=True)
     parser.add_argument("--action", choices=("eval", "generate"), default="eval")
     parser.add_argument("--timeout", type=float, default=2.0)
     parser.add_argument("--lib-dir", default=None)
@@ -351,34 +388,19 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
-    raw_payload = sys.stdin.buffer.read()
-    payload = json.loads(raw_payload.decode("utf-8"))
 
-    # Reserve a dedicated descriptor for the JSON envelope so user writes to fd 1 stay isolated.
-    result_fd = os.dup(1)
-    devnull_fd = os.open(os.devnull, os.O_WRONLY)
-    os.dup2(devnull_fd, 1)
-    os.close(devnull_fd)
-
-    try:
+    def _dispatch(payload: dict[str, Any]) -> dict[str, Any]:
         if args.mode == "run":
-            response = _run_mode(payload, args.timeout)
-        else:
-            if args.lib_dir:
-                sys.path.append(args.lib_dir)
-            if args.action == "generate":
-                response = _reference_generate_mode(payload, args.timeout)
-            else:
-                response = _reference_eval_mode(payload, args.timeout)
-        encoded = json.dumps(response, ensure_ascii=False).encode("utf-8")
-        with os.fdopen(result_fd, "wb") as out_stream:
-            out_stream.write(encoded)
-            out_stream.flush()
-    except BaseException:
-        with suppress(OSError):
-            os.close(result_fd)
-        raise
-    return 0
+            return _run_mode(payload, args.timeout)
+        if args.mode == "syntax":
+            return _syntax_mode(payload, args.timeout)
+        if args.lib_dir:
+            sys.path.append(args.lib_dir)
+        if args.action == "generate":
+            return _reference_generate_mode(payload, args.timeout)
+        return _reference_eval_mode(payload, args.timeout)
+
+    return int(_COMMON.run_isolated_json(_dispatch))
 
 
 if __name__ == "__main__":

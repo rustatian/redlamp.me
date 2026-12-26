@@ -12,7 +12,6 @@ export interface RunnerProcessOptions {
 export interface RunnerProcess {
 	readonly url: string;
 	readonly port: number;
-	readonly pid: number;
 	stop(): Promise<void>;
 }
 
@@ -32,8 +31,7 @@ function parsePythonVersion(output: string): { major: number; minor: number } | 
 	return { major, minor };
 }
 
-/** Resolve a Python 3.12+ binary, preferring Python 3.14 when installed. */
-export function resolvePythonBin(explicit?: string): string {
+function resolvePythonBin(explicit?: string): string {
 	if (explicit) return explicit;
 	const envPython = process.env.RUNNER_PYTHON;
 	if (envPython) return envPython;
@@ -82,25 +80,27 @@ function sleep(ms: number): Promise<void> {
 	});
 }
 
-async function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
-	if (child.exitCode !== null || child.signalCode !== null) return true;
+async function waitForExit(
+	child: ChildProcess,
+	timeoutMs: number,
+	getSpawnError: () => Error | null,
+): Promise<boolean> {
+	if (getSpawnError() !== null || child.exitCode !== null || child.signalCode !== null) return true;
 	return new Promise(resolve => {
 		let settled = false;
-		const timer = setTimeout(() => {
-			if (!settled) {
-				settled = true;
-				child.off('exit', onExit);
-				resolve(false);
-			}
-		}, timeoutMs);
-		const onExit = () => {
-			if (!settled) {
-				settled = true;
-				clearTimeout(timer);
-				resolve(true);
-			}
+		const finish = (exited: boolean) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			child.off('exit', onExit);
+			child.off('error', onError);
+			resolve(exited);
 		};
+		const timer = setTimeout(() => finish(false), timeoutMs);
+		const onExit = () => finish(true);
+		const onError = () => finish(true);
 		child.once('exit', onExit);
+		child.once('error', onError);
 	});
 }
 
@@ -117,6 +117,11 @@ export async function startRunnerProcess(options: RunnerProcessOptions = {}): Pr
 		stdio: ['ignore', 'ignore', 'pipe'],
 	});
 
+	const state: { spawnError: Error | null } = { spawnError: null };
+	child.once('error', err => {
+		state.spawnError = err;
+	});
+
 	let stderrLog = '';
 	child.stderr?.setEncoding('utf8');
 	child.stderr?.on('data', (chunk: string) => {
@@ -125,37 +130,45 @@ export async function startRunnerProcess(options: RunnerProcessOptions = {}): Pr
 		}
 	});
 
-	let stopped = false;
-	const stop = async (): Promise<void> => {
-		if (stopped) return;
-		stopped = true;
-		if (child.exitCode !== null || child.signalCode !== null) return;
-		child.kill('SIGTERM');
-		const exited = await waitForExit(child, stopTimeoutMs);
-		if (!exited && child.exitCode === null && child.signalCode === null) {
-			child.kill('SIGKILL');
-			await waitForExit(child, 2_000);
-		}
+	let stopPromise: Promise<void> | null = null;
+	const stop = (): Promise<void> => {
+		if (stopPromise) return stopPromise;
+		stopPromise = (async () => {
+			if (state.spawnError !== null || child.exitCode !== null || child.signalCode !== null) return;
+			child.kill('SIGTERM');
+			const exited = await waitForExit(child, stopTimeoutMs, () => state.spawnError);
+			if (!exited && state.spawnError === null && child.exitCode === null && child.signalCode === null) {
+				child.kill('SIGKILL');
+				await waitForExit(child, 2_000, () => state.spawnError);
+			}
+		})();
+		return stopPromise;
 	};
 
-	const deadline = Date.now() + startupTimeoutMs;
-	while (Date.now() < deadline) {
+	const checkChildAlive = (): void => {
+		if (state.spawnError !== null) {
+			throw new Error(`Failed to spawn redlamp-runner (${pythonBin}): ${state.spawnError.message}`);
+		}
 		if (child.exitCode !== null || child.signalCode !== null) {
 			throw new Error(
 				`redlamp-runner exited during startup (code=${String(child.exitCode)}, signal=${String(child.signalCode)}): ${stderrLog.trim()}`,
 			);
 		}
+	};
+
+	const deadline = Date.now() + startupTimeoutMs;
+	while (Date.now() < deadline) {
+		checkChildAlive();
 		try {
-			const resp = await fetch(`${url}/live`);
+			const remainingMs = Math.max(100, deadline - Date.now());
+			const resp = await fetch(`${url}/live`, { signal: AbortSignal.timeout(remainingMs) });
 			if (resp.status === 200 && (await resp.text()) === 'ok') {
-				if (child.pid === undefined) {
-					await stop();
-					throw new Error('redlamp-runner process has no PID');
-				}
-				return { url, port, pid: child.pid, stop };
+				checkChildAlive();
+				return { url, port, stop };
 			}
-		} catch {
-			// Wait for the HTTP listener to accept connections.
+		} catch (err) {
+			checkChildAlive();
+			void err;
 		}
 		await sleep(POLL_INTERVAL_MS);
 	}
