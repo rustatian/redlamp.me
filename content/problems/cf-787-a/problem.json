@@ -1,0 +1,30 @@
+{
+  "slug": "cf-787-a",
+  "title": "The Monster",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/787/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "На другой планете за Риком и Морти гонится монстр.",
+  "hints": [],
+  "complexity": {
+    "time": "O(c / g + log m), где \\(g = \\gcd(a, c)\\) и \\(m = \\min(a, c)\\). Алгоритм Евклида в math.gcd работает за O(log m), прыжок к \\(d\\) занимает O(1), а цикл делает не более \\(c / g\\) итераций независимо от величин \\(b\\) и \\(d\\)",
+    "memory": "O(1) - используется постоянное число переменных"
+  },
+  "complexityNote": "Время: O(c / g + log m), где \\(g = \\gcd(a, c)\\) и \\(m = \\min(a, c)\\). Алгоритм Евклида в math.gcd работает за O(log m), прыжок к \\(d\\) занимает O(1), а цикл делает не более \\(c / g\\) итераций независимо от величин \\(b\\) и \\(d\\). Дополнительная память: O(1) - используется постоянное число переменных.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -16,7 +16,7 @@
 
 В конце дня \(n\) секрет помнят все, кто узнал его в дни от \(n - \text{forget} + 1\) до \(n\) включительно.
 
-:::figure ed-secret-dp
+::figure{id="ed-secret-dp"}
 
 ```python no-run
 class Solution:

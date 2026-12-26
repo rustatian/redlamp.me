@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1807-d",
+  "title": "Odd Queries",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1807/D"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Prefix Sum",
+    "Math"
+  ],
+  "teaser": "Prefix Sum с номерами с 1: сумма a[l..r] = p[r] − p[l − 1].",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + q) на набор: n сложений для p и одна формула на запрос. Все наборы вместе дают не больше 2 · 10^5 сложений для p и 2 · 10^5 формул",
+    "memory": "O(n) на набор: список p хранит n + 1 чисел. Вход (список data со всеми числами входа, 1 + 2t + ∑n + 3∑q элементов, где ∑n и ∑q - суммы n и q по всем наборам) и ответ (out из ∑q строк) считаем отдельно"
+  },
+  "complexityNote": "Codeforces, рейтинг 900. Prefix Sum с номерами с 1: сумма a[l..r] = p[r] − p[l − 1]. Новая сумма: total − (p[r] − p[l − 1]) + k · (r − l + 1): на отрезке r − l + 1 чисел, каждое равно k. n и q - размеры одного набора. Время: O(n + q) на набор, по всем наборам O(Σn + Σq). Память: O(n) для p, ответ q строк. Повторный подсчёт суммы отрезка для каждого запроса стоит O(n · q) в худшем случае.",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

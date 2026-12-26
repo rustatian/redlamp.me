@@ -5,8 +5,8 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> n = 1
-<strong>Выход:</strong> True
+Вход: n = 1
+Выход: True
 ```
 
 2<sup>0</sup> = 1.
@@ -14,8 +14,8 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> n = 16
-<strong>Выход:</strong> True
+Вход: n = 16
+Выход: True
 ```
 
 2<sup>4</sup> = 16.
@@ -23,8 +23,8 @@
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> n = 3
-<strong>Выход:</strong> False
+Вход: n = 3
+Выход: False
 ```
 
 ### Ограничения

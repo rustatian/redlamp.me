@@ -1,0 +1,29 @@
+{
+  "slug": "cf-368-b",
+  "title": "Sereja and Suffixes",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/368/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Data Structures",
+    "Dynamic Programming"
+  ],
+  "teaser": "У Серёжи есть Array a из n целых чисел a_1, a_2, ..., a_n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + m + M), где \\(n\\) - длина Array a, \\(m\\) - количество запросов, \\(M = \\max(a) \\le 10^5\\). Создание used требует O(M) шагов, проход справа налево - O(n), обработка всех запросов - O(m)",
+    "memory": "O(n + m + M), где used занимает O(M) памяти, dp - O(n), а списки ввода и вывода - O(n + m) (без них память равна O(n + M))"
+  },
+  "complexityNote": "Время: O(n + m + M), где \\(n\\) - длина Array a, \\(m\\) - количество запросов, \\(M = \\max(a) \\le 10^5\\). Создание used требует O(M) шагов, проход справа налево - O(n), обработка всех запросов - O(m). Дополнительная память: O(n + m + M), где used занимает O(M) памяти, dp - O(n), а списки ввода и вывода - O(n + m) (без них память равна O(n + M)).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -9,15 +9,15 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> digits = "23"
-<strong>Выход:</strong> ["ad","ae","af","bd","be","bf","cd","ce","cf"]
+Вход: digits = "23"
+Выход: ["ad","ae","af","bd","be","bf","cd","ce","cf"]
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> digits = "2"
-<strong>Выход:</strong> ["a","b","c"]
+Вход: digits = "2"
+Выход: ["a","b","c"]
 ```
 
 ### Ограничения

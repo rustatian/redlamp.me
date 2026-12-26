@@ -1,18 +1,19 @@
-"""Shared Python 3.14 constraint helpers ported from backend/internal/sets/constraints.go."""
+"""Shared zero-regex Python 3.14 constraint helpers ported from backend/internal/sets/constraints.go."""
 
 from __future__ import annotations
 
 import ast
 import functools
 import math
-import re
 from collections import deque
 from typing import Any
 
-# Matches the exact JavaScript whitespace set used by backend/internal/answers.IsSpace.
-_JS_SPACE_RE = re.compile(
-    r"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
-)
+LOWER = "abcdefghijklmnopqrstuvwxyz"
+UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+LETTERS = LOWER + UPPER
+DIGITS = "0123456789"
+ALNUM = LETTERS + DIGITS
+ASCII_PRINTABLE = "".join(chr(code) for code in range(0x20, 0x7F))
 
 
 class ConstraintError(Exception):
@@ -29,9 +30,51 @@ def Need(ok: bool) -> None:
         raise ConstraintError("constraints")
 
 
-@functools.lru_cache(maxsize=256)
-def _compile_pattern(pattern: str) -> re.Pattern[str]:
-    return re.compile(pattern)
+# Exact 25-character JavaScript whitespace set matching backend/internal/answers.IsSpace.
+_JS_SPACES: frozenset[str] = frozenset(
+    "\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff"
+    + "".join(chr(code) for code in range(0x2000, 0x200B))
+)
+
+
+def split_tokens(text: str) -> list[str]:
+    """Split text on the exact JavaScript whitespace set matching answers.IsSpace."""
+    if (
+        text.isascii()
+        and "\x1c" not in text
+        and "\x1d" not in text
+        and "\x1e" not in text
+        and "\x1f" not in text
+    ):
+        return text.split()
+    tokens: list[str] = []
+    start = -1
+    for i, ch in enumerate(text):
+        if ch in _JS_SPACES:
+            if start >= 0:
+                tokens.append(text[start:i])
+                start = -1
+        elif start < 0:
+            start = i
+    if start >= 0:
+        tokens.append(text[start:])
+    return tokens
+
+
+def parse_int_token(tok: str, *, signed: bool = True) -> int | None:
+    """Parse an ASCII integer token, returning None when malformed."""
+    digits = tok[1:] if signed and tok.startswith("-") else tok
+    if not digits or not all("0" <= ch <= "9" for ch in digits):
+        return None
+    try:
+        return int(tok)
+    except ValueError:
+        return None
+
+
+@functools.lru_cache(maxsize=64)
+def _charset(allowed: str) -> frozenset[str]:
+    return frozenset(allowed)
 
 
 def parse_call_args(raw_input: str, arity: int) -> list[Any]:
@@ -66,11 +109,18 @@ def Ints(value: Any, min_len: int, max_len: int, lo: int, hi: int) -> list[int]:
     return [Int(item, lo, hi) for item in value]
 
 
-def Str(value: Any, pattern: str | re.Pattern[str]) -> str:
-    """Check that value is a string that fully matches pattern."""
+def Str(
+    value: Any,
+    allowed: str,
+    min_len: int = 1,
+    max_len: int | None = None,
+) -> str:
+    """Check that value is a string of length min_len..max_len using only characters in allowed."""
     Need(isinstance(value, str))
-    compiled = _compile_pattern(pattern) if isinstance(pattern, str) else pattern
-    Need(compiled.fullmatch(value) is not None)
+    length = len(value)
+    Need(length >= min_len and (max_len is None or length <= max_len))
+    valid_chars = _charset(allowed)
+    Need(all(ch in valid_chars for ch in value))
     return value
 
 
@@ -160,28 +210,28 @@ class Reader:
     """Reads stdin text as tokens separated by JavaScript whitespace."""
 
     def __init__(self, stdin: str) -> None:
-        parts = _JS_SPACE_RE.split(stdin)
-        self._tokens: list[str] = [part for part in parts if part]
+        self._tokens: list[str] = split_tokens(stdin)
         self._at: int = 0
 
-    def Word(self, pattern: str | re.Pattern[str]) -> str:
-        """Read the next token and verify it matches pattern."""
+    def Word(
+        self,
+        allowed: str,
+        min_len: int = 1,
+        max_len: int | None = None,
+    ) -> str:
+        """Read the next token and verify its length and allowed characters."""
         Need(self._at < len(self._tokens))
         tok = self._tokens[self._at]
         self._at += 1
-        return Str(tok, pattern)
+        return Str(tok, allowed, min_len, max_len)
 
     def _number(self, lo: int, hi: int, signed: bool) -> int:
         Need(self._at < len(self._tokens))
         tok = self._tokens[self._at]
         self._at += 1
-        digits = tok[1:] if signed and tok.startswith("-") else tok
-        Need(digits != "" and all("0" <= ch <= "9" for ch in digits))
-        try:
-            value = int(tok)
-        except ValueError as exc:
-            raise ConstraintError("constraints") from exc
-        Need(lo <= value <= hi)
+        value = parse_int_token(tok, signed=signed)
+        Need(value is not None and lo <= value <= hi)
+        assert value is not None
         return value
 
     def Int(self, lo: int, hi: int) -> int:

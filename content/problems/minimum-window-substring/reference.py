@@ -22,12 +22,11 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import LETTERS, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    s = Str(args[0], r"^[A-Za-z]+$")
-    t = Str(args[1], r"^[A-Za-z]+$")
-    Need(len(s) <= 100_000 and len(t) <= 100_000)
+    s = Str(args[0], LETTERS, 1, 100_000)
+    t = Str(args[1], LETTERS, 1, 100_000)
     # Verify that the shortest valid window text is unique.
     need = [0] * 128
     for ch in t:

@@ -7,7 +7,7 @@ def validate(raw_input: str) -> None:
     for _ in range(t):
         n = r.Int(1, 200_000)
         r.Int(1, n)
-        s = r.Word(r"^[WB]+$")
+        s = r.Word("WB", 1)
         total += n
         Need(len(s) == n and total <= 200_000)
     r.End()

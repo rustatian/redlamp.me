@@ -4,7 +4,7 @@ def validate(raw_input: str) -> None:
 
     r = Reader(raw_input)
     for _ in range(r.Int(1, 20_000)):
-        r.Word(r"^[0-9?]{1,5}$")
+        r.Word("0123456789?", 1, 5)
     r.End()
 
 
@@ -29,7 +29,7 @@ def validate(raw_input: str) -> None:
     r = Reader(raw_input)
     n = r.Int(1, 100)
     for _ in range(n):
-        line = r.Word(r"^[.C]+$")
+        line = r.Word(".C", 1)
         Need(len(line) == n)
     r.End()
 
@@ -40,7 +40,7 @@ def validate(raw_input: str) -> None:
 
     r = Reader(raw_input)
     for _ in range(r.Int(1, 650)):
-        s = r.Word(r"^[a-z]{2}$")
+        s = r.Word("abcdefghijklmnopqrstuvwxyz", 2, 2)
         Need(s[0] != s[1])
     r.End()
 
@@ -55,10 +55,10 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: letter-case-permutation ===
 def validate(raw_input: str) -> None:
-    from constraints import Str, parse_call_args
+    from constraints import ALNUM, Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
-    Str(args[0], r"^[a-zA-Z0-9]{1,12}$")
+    Str(args[0], ALNUM, 1, 12)
 
 
 # === SLUG: subsets ===
@@ -93,7 +93,7 @@ def validate(raw_input: str) -> None:
     from constraints import Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
-    Str(args[0], r"^[2-9]{1,4}$")
+    Str(args[0], "23456789", 1, 4)
 
 
 # === SLUG: subsets-ii ===

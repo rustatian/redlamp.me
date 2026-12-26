@@ -23,29 +23,43 @@ from constraints import (  # noqa: E402
     InputError,
     Int,
     Ints,
+    LOWER,
     Need,
     Pairs,
     Reader,
     Str,
     parse_call_args,
+    parse_int_token,
+    split_tokens,
 )
 from gen import (  # noqa: E402
     Between,
     Call,
     Calls,
+    ChainWithLeaves,
     Distinct,
     From,
+    HeapShape,
     Join,
+    Labels,
     Lines,
     List,
     Mulberry32,
+    ParentsOf,
+    PathShape,
     Permutation,
+    RandomBinaryShape,
+    RandomShape,
     RandomText,
     Repeat,
     Sample,
     Shuffle,
+    ShuffleEdges,
     Span,
+    StarEdges,
+    StarShape,
     Tests,
+    TreeEdges,
 )
 
 
@@ -59,7 +73,6 @@ def _load_module(path: pathlib.Path, name: str):
 
 class TestConstraintsPrimitives(unittest.TestCase):
     def test_constraint_checks(self) -> None:
-        lower = r"^[a-z]+$"
         cases = [
             ("whole number at low bound", lambda: Int(-3, -3, 5), False),
             ("whole number at high bound", lambda: Int(5, -3, 5), False),
@@ -75,10 +88,10 @@ class TestConstraintsPrimitives(unittest.TestCase):
             ("list with value outside range", lambda: Ints([1, 10], 1, 2, 0, 9), True),
             ("list with string", lambda: Ints(["1"], 1, 2, 0, 9), True),
             ("number instead of list", lambda: Ints(1, 1, 2, 0, 9), True),
-            ("matching string", lambda: Str("abc", lower), False),
-            ("non-matching string", lambda: Str("aBc", lower), True),
-            ("trailing newline rejected", lambda: Str("abc\n", lower), True),
-            ("number instead of string", lambda: Str(1, lower), True),
+            ("matching string", lambda: Str("abc", LOWER, 1), False),
+            ("non-matching string", lambda: Str("aBc", LOWER, 1), True),
+            ("trailing newline rejected", lambda: Str("abc\n", LOWER, 1), True),
+            ("number instead of string", lambda: Str(1, LOWER, 1), True),
             ("need true", lambda: Need(True), False),
             ("need false", lambda: Need(False), True),
             ("pairs valid", lambda: Pairs([[1, 2], [3, 4]], 1, 2, 1, 4), False),
@@ -95,6 +108,24 @@ class TestConstraintsPrimitives(unittest.TestCase):
                         fn()
                 else:
                     fn()
+
+    def test_split_tokens_and_parse_int_token(self) -> None:
+        self.assertEqual(split_tokens("\ufeff 10\u00a0\t-20\u300030 \r\n"), ["10", "-20", "30"])
+        # Non-JS Python whitespace (0x1c..0x1f, 0x85) must not split tokens.
+        for non_js in ("\x1c", "\x1d", "\x1e", "\x1f", "\x85"):
+            with self.subTest(char=hex(ord(non_js))):
+                self.assertEqual(split_tokens(f"a{non_js}b"), [f"a{non_js}b"])
+        # All 25 JS whitespace characters must split tokens.
+        js_spaces = "\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff" + "".join(
+            chr(c) for c in range(0x2000, 0x200B)
+        )
+        for ws in js_spaces:
+            with self.subTest(ws=hex(ord(ws))):
+                self.assertEqual(split_tokens(f"x{ws}y"), ["x", "y"])
+        self.assertEqual(parse_int_token("-42"), -42)
+        self.assertIsNone(parse_int_token("-42", signed=False))
+        self.assertIsNone(parse_int_token("+42"))
+        self.assertIsNone(parse_int_token("-"))
 
     def test_parse_call_args(self) -> None:
         self.assertEqual(parse_call_args("[1, [2, 3]]", 2), [1, [2, 3]])
@@ -382,6 +413,19 @@ class TestGenHelpers(unittest.TestCase):
         self.assertEqual(sorted(shuffled), [1, 2, 3, 4])
         self.assertEqual(len(RandomText(rng, 5, "abc")), 5)
         self.assertEqual(len(Repeat(3, lambda: Between(rng, 0, 9))), 3)
+        self.assertEqual(PathShape(4), [-1, 0, 1, 2])
+        self.assertEqual(StarShape(4), [-1, 0, 0, 0])
+        self.assertEqual(ChainWithLeaves(5), [-1, 0, 1, 0, 1])
+        self.assertEqual(HeapShape(5), [-1, 0, 0, 1, 1])
+        self.assertEqual(len(RandomShape(rng, 6)), 6)
+        self.assertEqual(len(RandomBinaryShape(rng, 6)), 6)
+        lbl = Labels(rng, 4, 0, True)
+        self.assertEqual(lbl[0], 0)
+        self.assertEqual(sorted(lbl), [0, 1, 2, 3])
+        self.assertEqual(len(ParentsOf(PathShape(4), lbl)), 4)
+        self.assertEqual(len(TreeEdges(rng, PathShape(5), 1, False)), 4)
+        self.assertEqual(len(StarEdges(rng, 5, 1)), 4)
+        self.assertEqual(len(ShuffleEdges(rng, [[1, 2], [2, 3]], True)), 2)
 
 
 if __name__ == "__main__":

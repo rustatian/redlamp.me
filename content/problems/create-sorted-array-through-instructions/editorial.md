@@ -10,7 +10,7 @@
 2. Прибавляем `min(less, greater)` к ответу по модулю \(10^9 + 7\).
 3. Увеличиваем `tree[x + size] += 1` и обновляем предков до корня за O(log M).
 
-:::figure ed-sorted-seg
+::figure{id="ed-sorted-seg"}
 
 ```python no-run
 class Solution:

@@ -1,0 +1,31 @@
+{
+  "slug": "cf-797-c",
+  "title": "Minimal string",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/797/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1700,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Data Structures",
+    "Greedy",
+    "String"
+  ],
+  "teaser": "Пете подарили String s из строчных латинских букв длиной до 10^5.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n = |s|\\): один проход назад для suf_min и один проход вперёд, в котором каждый символ один раз попадает в Stack и один раз выходит из него",
+    "memory": "O(n) для suf_min, Stack t и списка ответа out"
+  },
+  "complexityNote": "Время: O(n), где \\(n = |s|\\): один проход назад для suf_min и один проход вперёд, в котором каждый символ один раз попадает в Stack и один раз выходит из него. Дополнительная память: O(n) для suf_min, Stack t и списка ответа out.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

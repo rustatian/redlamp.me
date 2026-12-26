@@ -1,0 +1,34 @@
+{
+  "slug": "top-k-frequent-words",
+  "title": "Top K Frequent Words",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/top-k-frequent-words/",
+    "number": 692
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Hash Table",
+    "String",
+    "Trie",
+    "Sorting",
+    "Heap (Priority Queue)",
+    "Bucket Sort",
+    "Counting"
+  ],
+  "teaser": "Counter (dict частот), затем Heapify пар (−частота, слово) и k удалений.",
+  "hints": [],
+  "complexity": {
+    "time": "Counter стоит ожидаемое O(n), как в решении 1. В h не больше k пар, поэтому каждый вызов heappush_max и heapreplace_max стоит O(log(k + 1)). Таких вызовов не больше u. h.sort() сортирует k пар за O(k log(k + 1)). Всего ожидаемое O(n + u log(k + 1)), так как k ≤ u. Это не больше O(n log(k + 1)): n ≤ n log_2(k + 1), а u log_2(k + 1) ≤ n log_2(k + 1), так как u ≤ n",
+    "memory": "cnt хранит u записей, h не больше k пар: O(u). При u ≤ n это O(n), как просит дополнительный вопрос"
+  },
+  "complexityNote": "Counter (dict частот), затем Heapify пар (−частота, слово) и k удалений. n - число слов, u ≤ n - разных слов; длина слова ≤ 10 букв, поэтому сравнение и обращение к dict стоят O(1). Время: ожидаемое O(n + k log(u + 1)), для k ≤ u это не больше O(n + k log(n + 1)). Память: O(u) дополнительно для Counter и h, ответ отдельно O(k) ссылок. Для [b, a, b, c, a], k = 2 ответ [a, b]. Sorting u разных слов после подсчёта частот даёт ожидаемое O(n + u log(u + 1)) времени и O(u) рабочей памяти.",
+  "spec": {
+    "mode": "call",
+    "method": "topKFrequent"
+  }
+}

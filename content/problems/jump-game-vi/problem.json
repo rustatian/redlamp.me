@@ -1,0 +1,29 @@
+{
+  "slug": "jump-game-vi",
+  "title": "Jump Game VI",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/jump-game-vi/",
+    "number": 1696
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Dynamic Programming",
+    "Monotonic Queue"
+  ],
+  "teaser": "dp[i] = nums[i] + max(dp[i − k..i − 1]); максимум окна даёт Monotonic Deque.",
+  "hints": [],
+  "complexity": {
+    "time": "код делает n − 1 вызовов heappush: пара места 0 лежит в h с начала. Каждая пара удаляется не больше одного раза. Пара места n − 1 входит в h последней и остаётся в h, поэтому вызовов heappop не больше n − 1. В примере 1 n = 6: 5 вызовов heappush и 1 вызов heappop. В h не больше n пар, и каждый вызов стоит O(log(n + 1)). Всего O(n log(n + 1)) в худшем случае",
+    "memory": "O(n) в худшем случае. Для [1, 1, 1, 1, 1] при k = 2 dp равны 1, 2, 3, 4, 5. Каждая новая пара встаёт в h[0], старые пары не удаляются, и в конце в h все 5 пар"
+  },
+  "complexityNote": "dp[i] = nums[i] + max(dp[i − k..i − 1]); максимум окна даёт Monotonic Deque. n = len(nums). Время: O(n). Память: O(n) для dp и O(min(n, k + 1)) для Deque. Для [1, −1, −2, 4, −7, 3] и k = 2 dp = [1, 0, −1, 4, −3, 7], ответ 7. Перебор k прошлых dp: O(nk).",
+  "spec": {
+    "mode": "call",
+    "method": "maxResult"
+  }
+}

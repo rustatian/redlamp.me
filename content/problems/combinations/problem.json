@@ -1,0 +1,28 @@
+{
+  "slug": "combinations",
+  "title": "Combinations",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/combinations/",
+    "number": 77
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Backtracking"
+  ],
+  "teaser": "n задаёт диапазон 1..n, k длину ответа.",
+  "hints": [],
+  "complexity": {
+    "time": "один шаг проверяет в цикле while не больше k мест и меняет в цикле for не больше k − 1 мест. Копия c[:] переписывает k чисел. На каждый из C(n, k) наборов приходится O(k) работы: время O(k · C(n, k)) для любого входа. При n = 5 и k = 3 копии дают 10 · 3 = 30 чисел",
+    "memory": "c хранит k чисел, кроме него код держит только i и j: O(k). Ответ считаем отдельно"
+  },
+  "complexityNote": "LeetCode. n задаёт диапазон 1..n, k длину ответа. Код главы сохраняет пути длины k. Время: O(V + k · C(n, k)), где V = C(n, 0) + ... + C(n, k) вызовов; копируется k · C(n, k) чисел. С Pruning по числу оставшихся мест каждый вызов хранит префикс ответа: вызовов не больше (k + 1) · C(n, k), время O(k · C(n, k)). При n = k = 4 код без Pruning делает 16 вызовов, с Pruning 5; оба копируют 4 числа одного ответа. Память: O(k) дополнительной для пути и Call Stack; O(k · C(n, k)) для ответа.",
+  "spec": {
+    "mode": "call",
+    "method": "combine",
+    "order": "any-nested"
+  }
+}

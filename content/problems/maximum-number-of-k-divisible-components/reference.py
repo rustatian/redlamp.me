@@ -39,39 +39,8 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Calls, Mulberry32
+    from gen import Between, Calls, ChainWithLeaves, Mulberry32, PathShape, RandomShape, TreeEdges
     random = Mulberry32(seed)
-
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
-    def tree(parent: list[int], base: int, keep_root: bool) -> list[list[int]]:
-        label = labels(len(parent), base, keep_root)
-        edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
-        return shuffle_edges(edges, True)
 
     def divisible(values: list[int], k: int) -> list[int]:
         r = sum(values) % k
@@ -87,19 +56,19 @@ def generate_hidden(seed: int) -> list[str]:
     def make_input(parent: list[int], most: int, k: int) -> list[object]:
         n = len(parent)
         values = [Between(random, 0, most) for _ in range(n)]
-        return [n, tree(parent, 0, False), divisible(values, k), k]
+        return [n, TreeEdges(random, parent, 0, False), divisible(values, k), k]
 
     return Calls([
         [1, [], [Between(random, 0, 1_000_000_000)], 1],
-        make_input(random_shape(8), 1_000_000_000, 1),
-        make_input(random_shape(10), 0, Between(random, 1, 1_000_000_000)),
-        make_input(random_shape(10), 20, Between(random, 2, 10)),
+        make_input(RandomShape(random, 8), 1_000_000_000, 1),
+        make_input(RandomShape(random, 10), 0, Between(random, 1, 1_000_000_000)),
+        make_input(RandomShape(random, 10), 20, Between(random, 2, 10)),
         *(
-            make_input(random_shape(Between(random, 100, 5000)), 1_000_000_000, Between(random, 2, 100))
+            make_input(RandomShape(random, Between(random, 100, 5000)), 1_000_000_000, Between(random, 2, 100))
             for _ in range(4)
         ),
-        make_input(path_shape(30000), 5, 3),
-        make_input(random_shape(30000), 1_000_000_000, 1_000_000_000),
-        make_input(chain_with_leaves(30000), 13, 7),
-        make_input(random_shape(30000), 0, 1_000_000_000),
+        make_input(PathShape(30000), 5, 3),
+        make_input(RandomShape(random, 30000), 1_000_000_000, 1_000_000_000),
+        make_input(ChainWithLeaves(30000), 13, 7),
+        make_input(RandomShape(random, 30000), 0, 1_000_000_000),
     ])

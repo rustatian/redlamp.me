@@ -7,8 +7,8 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> coins = [1,2,5], amount = 11
-<strong>Выход:</strong> 3
+Вход: coins = [1,2,5], amount = 11
+Выход: 3
 ```
 
 11 = 5 + 5 + 1.
@@ -16,15 +16,15 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> coins = [2], amount = 3
-<strong>Выход:</strong> -1
+Вход: coins = [2], amount = 3
+Выход: -1
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> coins = [1], amount = 0
-<strong>Выход:</strong> 0
+Вход: coins = [1], amount = 0
+Выход: 0
 ```
 
 ### Ограничения

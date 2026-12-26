@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1843-d",
+  "title": "Apple Tree",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1843/D"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Depth-First Search",
+    "Dynamic Programming",
+    "Combinatorics"
+  ],
+  "teaser": "Корень 1 не лист при n ≥ 2: у него есть ребёнок.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + q) в худшем случае на набор. DFS просматривает соседей каждой вершины один раз и обрабатывает один выход из неё. Каждый запрос требует одного умножения",
+    "memory": "O(n + q) в худшем случае на набор. Списки соседей, Stack и счётчики занимают O(n). Пока join собирает строку для печати, список answers занимает ещё O(q) памяти"
+  },
+  "complexityNote": "Codeforces, рейтинг 1200. Корень 1 не лист при n ≥ 2: у него есть ребёнок. leaves[v] = 1 у вершины без детей, иначе сумма leaves по детям; по Product Rule ответ запроса равен leaves[x] · leaves[y]. Время: O(n + q) на набор. Память: O(n) для соседей, порядка и счётчиков. Ответ меньше (2 · 10⁵)² = 4 · 10¹⁰. В первом наборе первого примера leaves[3] = 2 (листья 4 и 5) и leaves[4] = 1, поэтому ответ на запрос 3 4 равен 2. Новый обход для каждого запроса даёт O(nq).",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

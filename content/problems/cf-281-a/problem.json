@@ -1,0 +1,29 @@
+{
+  "slug": "cf-281-a",
+  "title": "Word Capitalization",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/281/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Implementation",
+    "String"
+  ],
+  "teaser": "Капитализация: запись слова, в которой первая буква слова заглавная.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае, где n - длина слова. Программа копирует n − 1 букв в срез, затем собирает и печатает ответ длины n",
+    "memory": "O(n) в худшем случае для среза tail"
+  },
+  "complexityNote": "Время: O(n) в худшем случае, где n - длина слова. Программа копирует n − 1 букв в срез, затем собирает и печатает ответ длины n. Дополнительная память: O(n) в худшем случае для среза tail.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

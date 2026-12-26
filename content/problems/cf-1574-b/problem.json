@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1574-b",
+  "title": "Combinatorics Homework",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1574/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Combinatorics",
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "Даны четыре целых числа a, b, c и m.",
+  "hints": [],
+  "complexity": {
+    "time": "O(t), где t - число наборов входных данных (каждый набор обрабатывается за O(1): поиск максимума из трех чисел и несколько сложений и вычитаний)",
+    "memory": "O(1) (хранятся только числовые переменные для текущего набора входных данных)"
+  },
+  "complexityNote": "Время: O(t), где t - число наборов входных данных (каждый набор обрабатывается за O(1): поиск максимума из трех чисел и несколько сложений и вычитаний). Дополнительная память: O(1) (хранятся только числовые переменные для текущего набора входных данных).",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  }
+}

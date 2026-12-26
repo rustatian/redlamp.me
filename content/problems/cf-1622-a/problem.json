@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1622-a",
+  "title": "Construct a Rectangle",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1622/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Geometry",
+    "Math"
+  ],
+  "teaser": "Есть три палочки с целыми длинами l_1, l_2 и l_3.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) на набор и O(t) на все наборы в худшем случае",
+    "memory": "O(1) для проверки одного набора и O(t) для всей программы в худшем случае. Список answers хранит по одной строке на набор, а join собирает из них общую строку для печати"
+  },
+  "complexityNote": "Время: O(1) на набор и O(t) на все наборы в худшем случае. Дополнительная память: O(1) для проверки одного набора и O(t) для всей программы в худшем случае. Список answers хранит по одной строке на набор, а join собирает из них общую строку для печати.",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

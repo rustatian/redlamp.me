@@ -32,7 +32,7 @@
 **Правило.** Разбейте \(a\) на \(k \le 50\) упорядоченных групп с Prefix Sum. Ищите оптимальную разность \(d \in [-2 \cdot 10^9, 2 \cdot 10^9]\) через Binary Search по условию \(g(d) \le g(d + 1)\), а внутри \(g(d)\) находите медиану \(s\) через Binary Search и `bisect_right` по \(k\) группам.
 :::
 
-:::figure convex-d
+::figure{id="convex-d"}
 
 ```python no-run
 import bisect

@@ -1,0 +1,30 @@
+{
+  "slug": "maximum-subsequence-score",
+  "title": "Maximum Subsequence Score",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/maximum-subsequence-score/",
+    "number": 2542
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Greedy",
+    "Sorting",
+    "Heap (Priority Queue)"
+  ],
+  "teaser": "Sorting пар по nums2 от большего к меньшему, Min-Heap из k наибольших nums1 и сохранённая сумма.",
+  "hints": [],
+  "complexity": {
+    "time": "n - длина Array, k - размер выбора. sorted стоит O(n log(n + 1)). Цикл делает n вызовов heappush и n − k вызовов heappop. В h не больше k + 1 чисел, поэтому каждый вызов стоит O(log(k + 1)). Всего O(n log(n + 1)) в худшем случае, потому что k ≤ n и log(k + 1) ≤ log(n + 1). В примере 1 код делает 4 heappush, 1 heappop и считает 2 кандидата",
+    "memory": "pairs хранит n пар, h не больше k + 1 чисел: O(n + k) = O(n), потому что k ≤ n"
+  },
+  "complexityNote": "Sorting пар по nums2 от большего к меньшему, Min-Heap из k наибольших nums1 и сохранённая сумма. n - число пар, k - размер выбора. Время: O(n log(n + 1)) в худшем случае, включая Sorting и O(n log(k + 1)) для Heap. Память: O(n + k) = O(n) дополнительно; ответ отдельно O(1). Новый sum(h) при каждом полном Heap добавляет (n − k + 1)k посещений: общая оценка O(n log(n + 1) + nk).",
+  "spec": {
+    "mode": "call",
+    "method": "maxScore"
+  }
+}

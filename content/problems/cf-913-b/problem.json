@@ -1,0 +1,29 @@
+{
+  "slug": "cf-913-b",
+  "title": "Christmas Spruce",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/913/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Implementation",
+    "Tree"
+  ],
+  "teaser": "Рассмотрим Tree с корнем.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n\\) - количество вершин в Tree. Программа выполняет три последовательных прохода по \\(n\\) элементам без вложенных циклов",
+    "memory": "O(n), где \\(n\\) - количество вершин в Tree: используются три плоских Array длины \\(n + 1\\) (parent, child_count и leaf_children)"
+  },
+  "complexityNote": "Время: O(n), где \\(n\\) - количество вершин в Tree. Программа выполняет три последовательных прохода по \\(n\\) элементам без вложенных циклов. Дополнительная память: O(n), где \\(n\\) - количество вершин в Tree: используются три плоских Array длины \\(n + 1\\) (parent, child_count и leaf_children).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

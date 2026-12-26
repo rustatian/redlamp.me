@@ -1,0 +1,28 @@
+{
+  "slug": "cf-22-a",
+  "title": "Second Order Statistics",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/22/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Brute Force"
+  ],
+  "teaser": "Однажды Бобу понадобилось найти вторую порядковую статистику последовательности целых чисел.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае. Программа ставит отметку n раз и проверяет не более 201 ячейки",
+    "memory": "O(n) в худшем случае. В words лежат n частей входной строки, а в seen всегда 201 ячейка"
+  },
+  "complexityNote": "Время: O(n) в худшем случае. Программа ставит отметку n раз и проверяет не более 201 ячейки. Дополнительная память: O(n) в худшем случае. В words лежат n частей входной строки, а в seen всегда 201 ячейка.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

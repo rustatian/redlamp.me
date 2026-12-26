@@ -1,20 +1,22 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
-	"html"
-	"regexp"
 	"strconv"
 	"strings"
+
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 // inlineExercise holds one interactive lesson exercise migrated from complexity chapter HTML.
 type inlineExercise struct {
-	ID          string
-	Question    string
-	Answer      string
-	Hint        string
-	Explanation string
+	ID          string `json:"id"`
+	Question    string `json:"question"`
+	Answer      string `json:"answer"`
+	Hint        string `json:"hint"`
+	Explanation string `json:"explanation"`
 }
 
 // convertedDoc holds the lossless Markdown output plus extracted metadata.
@@ -24,18 +26,119 @@ type convertedDoc struct {
 	Exercises       []inlineExercise
 }
 
-var (
-	reAttr       = regexp.MustCompile(`([a-zA-Z0-9-]+)="([^"]*)"`)
-	reSmallP     = regexp.MustCompile(`(?s)^<p class="small">(.*?)</p>$`)
-	reCodeInner  = regexp.MustCompile(`<([a-zA-Z][a-zA-Z0-9]*)`)
-	reHTMLTag    = regexp.MustCompile(`<[^>]+>`)
-	reMathInline = regexp.MustCompile(`(?s)\\\(.*?\\\)|\\\[.*?\\\]`)
-)
+// parseHTMLFragment parses an HTML fragment in a synthetic <div> context using golang.org/x/net/html.
+func parseHTMLFragment(src string) ([]*html.Node, error) {
+	ctx := &html.Node{
+		Type:     html.ElementNode,
+		DataAtom: atom.Div,
+		Data:     "div",
+	}
+	return html.ParseFragment(strings.NewReader(src), ctx)
+}
 
-// htmlToMarkdown converts a validated redlamp.me HTML fragment into lossless Markdown.
+func nodeAttr(n *html.Node, name string) string {
+	for _, a := range n.Attr {
+		if a.Key == name {
+			return a.Val
+		}
+	}
+	return ""
+}
+
+func hasElementChild(n *html.Node) bool {
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.ElementNode {
+			return true
+		}
+	}
+	return false
+}
+
+func nodeRawText(n *html.Node) string {
+	var out strings.Builder
+	var walk func(*html.Node)
+	walk = func(cur *html.Node) {
+		if cur.Type == html.TextNode {
+			out.WriteString(cur.Data)
+			return
+		}
+		for c := cur.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(n)
+	return out.String()
+}
+
+func needsScriptParens(s string) bool {
+	return strings.ContainsAny(s, " \t\n+-−*·/^_,=")
+}
+
+// nodePlainText renders DOM text while preserving <sup> as ^ and <sub> as _ so exponents
+// and subscripts never collapse into wrong digits (for example 10<sup>9</sup> -> 10^9).
+func nodePlainText(n *html.Node) string {
+	var out strings.Builder
+	var walk func(*html.Node)
+	walk = func(cur *html.Node) {
+		switch cur.Type {
+		case html.TextNode:
+			out.WriteString(cur.Data)
+		case html.ElementNode:
+			switch cur.Data {
+			case "sup":
+				var inner strings.Builder
+				for c := cur.FirstChild; c != nil; c = c.NextSibling {
+					inner.WriteString(nodePlainText(c))
+				}
+				val := strings.TrimSpace(inner.String())
+				if val != "" {
+					if needsScriptParens(val) {
+						out.WriteString("^(" + val + ")")
+					} else {
+						out.WriteString("^" + val)
+					}
+				}
+				return
+			case "sub":
+				var inner strings.Builder
+				for c := cur.FirstChild; c != nil; c = c.NextSibling {
+					inner.WriteString(nodePlainText(c))
+				}
+				val := strings.TrimSpace(inner.String())
+				if val != "" {
+					if needsScriptParens(val) {
+						out.WriteString("_(" + val + ")")
+					} else {
+						out.WriteString("_" + val)
+					}
+				}
+				return
+			}
+			for c := cur.FirstChild; c != nil; c = c.NextSibling {
+				walk(c)
+			}
+		}
+	}
+	walk(n)
+	return out.String()
+}
+
+func renderHTMLNode(n *html.Node) (string, error) {
+	var buf bytes.Buffer
+	if err := html.Render(&buf, n); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
+}
+
+// htmlToMarkdown converts a validated redlamp.me HTML fragment into lossless Markdown using HTML DOM nodes.
 func htmlToMarkdown(src string, extractCredit bool) (convertedDoc, error) {
+	nodes, err := parseHTMLFragment(strings.TrimSpace(src))
+	if err != nil {
+		return convertedDoc{}, err
+	}
 	var result convertedDoc
-	blocks, err := parseHTMLBlocks(strings.TrimSpace(src), extractCredit, &result)
+	blocks, err := renderBlockNodes(nodes, extractCredit, &result)
 	if err != nil {
 		return convertedDoc{}, err
 	}
@@ -43,235 +146,246 @@ func htmlToMarkdown(src string, extractCredit bool) (convertedDoc, error) {
 	return result, nil
 }
 
-func isBlockTag(name string) bool {
-	switch name {
+func isBlockElement(tag string) bool {
+	switch tag {
 	case "h2", "h3", "p", "figure", "div", "pre", "ul", "ol", "table", "details":
 		return true
 	}
 	return false
 }
 
-func findNextBlockTag(src string, start int) int {
-	pos := start
-	for pos < len(src) {
-		lt := strings.IndexByte(src[pos:], '<')
-		if lt < 0 {
-			return len(src)
-		}
-		pos += lt
-		tagName, _, _, err := readOpenTag(src, pos)
-		if err == nil && isBlockTag(tagName) {
-			return pos
-		}
-		pos++
-	}
-	return len(src)
-}
-
-func parseHTMLBlocks(src string, extractCredit bool, doc *convertedDoc) ([]string, error) {
+func renderBlockNodes(nodes []*html.Node, extractCredit bool, doc *convertedDoc) ([]string, error) {
 	var out []string
-	pos := 0
-	for pos < len(src) {
-		for pos < len(src) && isASCIIWhitespace(src[pos]) {
-			pos++
-		}
-		if pos >= len(src) {
-			break
-		}
-		isBlockStart := false
-		if src[pos] == '<' {
-			if tagName, _, _, err := readOpenTag(src, pos); err == nil && isBlockTag(tagName) {
-				isBlockStart = true
-			}
-		}
-		if !isBlockStart {
-			next := findNextBlockTag(src, pos)
-			raw := src[pos:next]
-			pos = next
-			text := strings.TrimSpace(convertInlineHTML(raw))
-			if text != "" {
-				out = append(out, text)
-			}
-			continue
-		}
+	var inlineBuf strings.Builder
 
-		tagName, attrs, tagEnd, err := readOpenTag(src, pos)
-		if err != nil {
-			return nil, err
+	flushInline := func() {
+		text := strings.TrimSpace(inlineBuf.String())
+		inlineBuf.Reset()
+		if text != "" {
+			out = append(out, text)
 		}
-		closeIdx, afterClose, err := findMatchingClose(src, tagName, tagEnd)
-		if err != nil {
-			return nil, fmt.Errorf("block <%s> at offset %d: %w", tagName, pos, err)
-		}
-		inner := src[tagEnd:closeIdx]
-		full := src[pos:afterClose]
-		pos = afterClose
+	}
 
-		switch tagName {
-		case "h2":
-			text := strings.TrimSpace(convertInlineHTML(inner))
-			if id := attrs["id"]; id != "" {
-				out = append(out, fmt.Sprintf("## %s {#%s}", text, id))
-			} else {
-				out = append(out, "## "+text)
+	for _, n := range nodes {
+		switch n.Type {
+		case html.TextNode:
+			if strings.TrimSpace(n.Data) == "" && inlineBuf.Len() == 0 {
+				continue
 			}
-		case "h3":
-			out = append(out, "### "+strings.TrimSpace(convertInlineHTML(inner)))
-		case "p":
-			if extractCredit && attrs["class"] == "small" {
-				if m := reSmallP.FindStringSubmatch(strings.TrimSpace(full)); m != nil {
-					doc.EditorialCredit = strings.TrimSpace(html.UnescapeString(m[1]))
+			inlineBuf.WriteString(escapeMathAnglesInText(n.Data))
+		case html.CommentNode:
+			flushInline()
+			out = append(out, "<!--"+n.Data+"-->")
+		case html.ElementNode:
+			if !isBlockElement(n.Data) {
+				if isInlineElement(n.Data) {
+					rendered, err := renderInlineNode(n)
+					if err != nil {
+						return nil, err
+					}
+					inlineBuf.WriteString(rendered)
 					continue
 				}
+				return nil, fmt.Errorf("unexpected top-level tag <%s>", n.Data)
 			}
-			body := strings.TrimSpace(convertInlineHTML(inner))
-			if attrs["class"] == "lead" {
-				out = append(out, ":::lead\n"+body+"\n:::")
-			} else {
-				out = append(out, body)
-			}
-		case "figure":
-			id := attrs["data-figure"]
-			if id == "" {
-				return nil, fmt.Errorf("figure without data-figure attribute: %q", full)
-			}
-			out = append(out, ":::figure "+id)
-		case "div":
-			if exID := attrs["data-exercise"]; exID != "" {
-				doc.Exercises = append(doc.Exercises, inlineExercise{
-					ID:          exID,
-					Question:    html.UnescapeString(attrs["data-question"]),
-					Answer:      html.UnescapeString(attrs["data-answer"]),
-					Hint:        html.UnescapeString(attrs["data-hint"]),
-					Explanation: html.UnescapeString(attrs["data-explanation"]),
-				})
-				out = append(out, ":::exercise "+exID)
-				continue
-			}
-			if attrs["class"] == "rule" {
-				sub, err := parseHTMLBlocks(strings.TrimSpace(inner), false, doc)
-				if err != nil {
-					return nil, err
-				}
-				out = append(out, ":::rule\n"+strings.Join(sub, "\n\n")+"\n:::")
-				continue
-			}
-			return nil, fmt.Errorf("unexpected div: %q", full)
-		case "pre":
-			fence, err := convertPreBlock(attrs, inner)
+			flushInline()
+			block, skip, err := renderOneBlock(n, extractCredit, doc)
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, fence)
-		case "ul":
-			listMD, err := convertListBlock(inner, false, 1, 0)
-			if err != nil {
-				return nil, err
+			if !skip {
+				out = append(out, block)
 			}
-			out = append(out, listMD)
-		case "ol":
-			start := 1
-			if rawStart := attrs["start"]; rawStart != "" {
-				n, err := strconv.Atoi(rawStart)
-				if err != nil {
-					return nil, fmt.Errorf("invalid ol start %q: %w", rawStart, err)
-				}
-				start = n
-			}
-			listMD, err := convertListBlock(inner, true, start, 0)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, listMD)
-		case "table":
-			// Preserve HTML table verbatim to keep caption, th scope, and inline math lossless.
-			out = append(out, strings.TrimSpace(full))
-		case "details":
-			detMD, err := convertDetailsBlock(inner, doc)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, detMD)
-		default:
-			return nil, fmt.Errorf("unexpected top-level tag <%s>", tagName)
 		}
 	}
+	flushInline()
 	return out, nil
 }
 
-func convertPreBlock(attrs map[string]string, inner string) (string, error) {
-	trimmed := strings.TrimSpace(inner)
-	if strings.HasPrefix(trimmed, "<code") && strings.HasSuffix(trimmed, "</code>") {
-		_, codeAttrs, tagEnd, err := readOpenTag(trimmed, 0)
+func childSlice(parent *html.Node) []*html.Node {
+	var items []*html.Node
+	for c := parent.FirstChild; c != nil; c = c.NextSibling {
+		items = append(items, c)
+	}
+	return items
+}
+
+func renderOneBlock(n *html.Node, extractCredit bool, doc *convertedDoc) (string, bool, error) {
+	switch n.Data {
+	case "h2":
+		text, err := renderInlineChildren(n)
 		if err != nil {
-			return "", err
+			return "", false, err
 		}
-		codeBody := strings.TrimSuffix(trimmed[tagEnd:], "</code>")
-		lang := strings.TrimPrefix(codeAttrs["class"], "language-")
+		text = strings.TrimSpace(text)
+		if id := nodeAttr(n, "id"); id != "" {
+			return fmt.Sprintf("## %s {#%s}", text, id), false, nil
+		}
+		return "## " + text, false, nil
+
+	case "h3":
+		text, err := renderInlineChildren(n)
+		if err != nil {
+			return "", false, err
+		}
+		return "### " + strings.TrimSpace(text), false, nil
+
+	case "p":
+		cls := nodeAttr(n, "class")
+		if extractCredit && cls == "small" {
+			doc.EditorialCredit = strings.TrimSpace(nodeRawText(n))
+			return "", true, nil
+		}
+		body, err := renderInlineChildren(n)
+		if err != nil {
+			return "", false, err
+		}
+		body = strings.TrimSpace(body)
+		if cls == "lead" {
+			return ":::lead\n" + body + "\n:::", false, nil
+		}
+		return body, false, nil
+
+	case "figure":
+		id := nodeAttr(n, "data-figure")
+		if id == "" {
+			return "", false, fmt.Errorf("figure without data-figure attribute")
+		}
+		return fmt.Sprintf("::figure{id=%q}", id), false, nil
+
+	case "div":
+		if exID := nodeAttr(n, "data-exercise"); exID != "" {
+			doc.Exercises = append(doc.Exercises, inlineExercise{
+				ID:          exID,
+				Question:    nodeAttr(n, "data-question"),
+				Answer:      nodeAttr(n, "data-answer"),
+				Hint:        nodeAttr(n, "data-hint"),
+				Explanation: nodeAttr(n, "data-explanation"),
+			})
+			return fmt.Sprintf("::exercise{id=%q}", exID), false, nil
+		}
+		if nodeAttr(n, "class") == "rule" {
+			sub, err := renderBlockNodes(childSlice(n), false, doc)
+			if err != nil {
+				return "", false, err
+			}
+			return ":::rule\n" + strings.Join(sub, "\n\n") + "\n:::", false, nil
+		}
+		return "", false, fmt.Errorf("unexpected div with class %q", nodeAttr(n, "class"))
+
+	case "pre":
+		return renderPreNode(n), false, nil
+
+	case "ul":
+		listMD, err := renderListNode(n, false, 1, 0)
+		return listMD, false, err
+
+	case "ol":
+		start := 1
+		if rawStart := nodeAttr(n, "start"); rawStart != "" {
+			num, err := strconv.Atoi(rawStart)
+			if err != nil {
+				return "", false, fmt.Errorf("invalid ol start %q: %w", rawStart, err)
+			}
+			start = num
+		}
+		listMD, err := renderListNode(n, true, start, 0)
+		return listMD, false, err
+
+	case "table":
+		raw, err := renderHTMLNode(n)
+		if err != nil {
+			return "", false, err
+		}
+		return strings.TrimSpace(raw), false, nil
+
+	case "details":
+		detMD, err := renderDetailsNode(n, doc)
+		return detMD, false, err
+
+	default:
+		return "", false, fmt.Errorf("unexpected top-level tag <%s>", n.Data)
+	}
+}
+
+func renderPreNode(n *html.Node) string {
+	var codeNode *html.Node
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.ElementNode && c.Data == "code" {
+			codeNode = c
+			break
+		}
+	}
+	if codeNode != nil {
+		lang := strings.TrimPrefix(nodeAttr(codeNode, "class"), "language-")
 		info := lang
-		if attrs["class"] == "no-run" {
+		if nodeAttr(n, "class") == "no-run" {
 			if info != "" {
 				info += " no-run"
 			} else {
 				info = "no-run"
 			}
 		}
-		text := html.UnescapeString(codeBody)
-		text = strings.TrimSuffix(text, "\n")
-		return "```" + info + "\n" + text + "\n```", nil
+		text := strings.TrimSuffix(nodeRawText(codeNode), "\n")
+		return "```" + info + "\n" + text + "\n```"
 	}
-	text := html.UnescapeString(inner)
-	text = strings.TrimSuffix(text, "\n")
-	return "```text\n" + text + "\n```", nil
+	text := strings.TrimSuffix(nodePlainText(n), "\n")
+	return "```text\n" + text + "\n```"
 }
 
-func convertDetailsBlock(inner string, doc *convertedDoc) (string, error) {
-	s := strings.TrimSpace(inner)
-	tagName, _, tagEnd, err := readOpenTag(s, 0)
-	if err != nil || tagName != "summary" {
-		return "", fmt.Errorf("details missing summary: %q", s)
-	}
-	closeIdx, afterClose, err := findMatchingClose(s, "summary", tagEnd)
-	if err != nil {
-		return "", err
-	}
-	summary := strings.TrimSpace(s[tagEnd:closeIdx])
-	rest, err := parseHTMLBlocks(strings.TrimSpace(s[afterClose:]), false, doc)
-	if err != nil {
-		return "", err
-	}
-	return "<details>\n<summary>" + summary + "</summary>\n\n" + strings.Join(rest, "\n\n") + "\n\n</details>", nil
-}
-
-func convertListBlock(inner string, ordered bool, start int, depth int) (string, error) {
-	var lines []string
-	pos := 0
-	index := start
-	pad := strings.Repeat("  ", depth)
-	for pos < len(inner) {
-		for pos < len(inner) && isASCIIWhitespace(inner[pos]) {
-			pos++
+func renderDetailsNode(n *html.Node, doc *convertedDoc) (string, error) {
+	children := childSlice(n)
+	var summaryNode *html.Node
+	var rest []*html.Node
+	for _, c := range children {
+		if summaryNode == nil {
+			if c.Type == html.TextNode && strings.TrimSpace(c.Data) == "" {
+				continue
+			}
+			if c.Type == html.ElementNode && c.Data == "summary" {
+				summaryNode = c
+				continue
+			}
+			return "", fmt.Errorf("details missing leading <summary>")
 		}
-		if pos >= len(inner) {
-			break
-		}
-		tagName, _, tagEnd, err := readOpenTag(inner, pos)
-		if err != nil || tagName != "li" {
-			return "", fmt.Errorf("expected <li> inside list at offset %d, got <%s>", pos, tagName)
-		}
-		closeIdx, afterClose, err := findMatchingClose(inner, "li", tagEnd)
+		rest = append(rest, c)
+	}
+	if summaryNode == nil {
+		return "", fmt.Errorf("details missing <summary>")
+	}
+	var summaryBuf strings.Builder
+	for c := summaryNode.FirstChild; c != nil; c = c.NextSibling {
+		raw, err := renderHTMLNode(c)
 		if err != nil {
 			return "", err
 		}
-		liBody := strings.TrimSpace(inner[tagEnd:closeIdx])
-		pos = afterClose
+		summaryBuf.WriteString(raw)
+	}
+	summary := strings.TrimSpace(summaryBuf.String())
+	bodyBlocks, err := renderBlockNodes(rest, false, doc)
+	if err != nil {
+		return "", err
+	}
+	return "<details>\n<summary>" + summary + "</summary>\n\n" + strings.Join(bodyBlocks, "\n\n") + "\n\n</details>", nil
+}
 
+func renderListNode(n *html.Node, ordered bool, start int, depth int) (string, error) {
+	var lines []string
+	index := start
+	pad := strings.Repeat("  ", depth)
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.TextNode && strings.TrimSpace(c.Data) == "" {
+			continue
+		}
+		if c.Type != html.ElementNode || c.Data != "li" {
+			return "", fmt.Errorf("expected <li> inside <%s>, got %q", n.Data, c.Data)
+		}
 		bullet := "- "
 		if ordered {
 			bullet = strconv.Itoa(index) + ". "
 			index++
 		}
-		rendered, err := convertListItemBody(liBody, depth)
+		rendered, err := renderListItemNode(c, depth)
 		if err != nil {
 			return "", err
 		}
@@ -280,45 +394,118 @@ func convertListBlock(inner string, ordered bool, start int, depth int) (string,
 	return strings.Join(lines, "\n"), nil
 }
 
-func convertListItemBody(body string, depth int) (string, error) {
-	// Check if list item contains a nested <ul> or <ol>.
-	ulIdx := strings.Index(body, "<ul")
-	olIdx := strings.Index(body, "<ol")
-	splitAt := -1
-	if ulIdx >= 0 {
-		splitAt = ulIdx
-	}
-	if olIdx >= 0 && (splitAt < 0 || olIdx < splitAt) {
-		splitAt = olIdx
-	}
-	if splitAt < 0 {
-		return normalizeSingleLine(convertInlineHTML(body)), nil
-	}
-	head := normalizeSingleLine(convertInlineHTML(strings.TrimSpace(body[:splitAt])))
-	tail := strings.TrimSpace(body[splitAt:])
-	tagName, attrs, tagEnd, err := readOpenTag(tail, 0)
-	if err != nil {
-		return "", err
-	}
-	closeIdx, afterClose, err := findMatchingClose(tail, tagName, tagEnd)
-	if err != nil {
-		return "", err
-	}
-	start := 1
-	if raw := attrs["start"]; raw != "" {
-		if n, convErr := strconv.Atoi(raw); convErr == nil {
-			start = n
+func renderListItemNode(li *html.Node, depth int) (string, error) {
+	var headParts strings.Builder
+	var tailParts strings.Builder
+	var nestedLines []string
+	sawNested := false
+
+	for c := li.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.ElementNode && (c.Data == "ul" || c.Data == "ol") {
+			sawNested = true
+			start := 1
+			if raw := nodeAttr(c, "start"); raw != "" {
+				num, err := strconv.Atoi(raw)
+				if err != nil {
+					return "", fmt.Errorf("invalid nested ol start %q: %w", raw, err)
+				}
+				start = num
+			}
+			nested, err := renderListNode(c, c.Data == "ol", start, depth+1)
+			if err != nil {
+				return "", err
+			}
+			nestedLines = append(nestedLines, nested)
+			continue
+		}
+		rendered, err := renderInlineNode(c)
+		if err != nil {
+			return "", err
+		}
+		if sawNested {
+			tailParts.WriteString(rendered)
+		} else {
+			headParts.WriteString(rendered)
 		}
 	}
-	nested, err := convertListBlock(tail[tagEnd:closeIdx], tagName == "ol", start, depth+1)
-	if err != nil {
-		return "", err
+
+	head := normalizeSingleLine(headParts.String())
+	if len(nestedLines) == 0 {
+		return head, nil
 	}
-	after := strings.TrimSpace(tail[afterClose:])
-	if after != "" {
-		return head + "\n" + nested + "\n" + strings.Repeat("  ", depth+1) + normalizeSingleLine(convertInlineHTML(after)), nil
+	out := head + "\n" + strings.Join(nestedLines, "\n")
+	if after := normalizeSingleLine(tailParts.String()); after != "" {
+		out += "\n" + strings.Repeat("  ", depth+1) + after
 	}
-	return head + "\n" + nested, nil
+	return out, nil
+}
+
+func isInlineElement(tag string) bool {
+	switch tag {
+	case "code", "strong", "em", "sup", "sub", "br", "a", "span", "var", "kbd", "b", "i", "s", "del":
+		return true
+	}
+	return false
+}
+
+func renderInlineChildren(parent *html.Node) (string, error) {
+	var out strings.Builder
+	for c := parent.FirstChild; c != nil; c = c.NextSibling {
+		part, err := renderInlineNode(c)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString(part)
+	}
+	return out.String(), nil
+}
+
+func renderInlineNode(n *html.Node) (string, error) {
+	switch n.Type {
+	case html.TextNode:
+		return escapeMathAnglesInText(n.Data), nil
+	case html.CommentNode:
+		return "<!--" + n.Data + "-->", nil
+	case html.ElementNode:
+		switch n.Data {
+		case "br":
+			return "<br>", nil
+		case "code":
+			text := nodeRawText(n)
+			if hasElementChild(n) || strings.ContainsRune(text, '`') {
+				return renderHTMLNode(n)
+			}
+			return "`" + text + "`", nil
+		case "strong":
+			rendered, err := renderInlineChildren(n)
+			if err != nil {
+				return "", err
+			}
+			if rendered == "" || rendered != strings.TrimSpace(rendered) || strings.ContainsRune(rendered, '*') {
+				return "<strong>" + rendered + "</strong>", nil
+			}
+			return "**" + rendered + "**", nil
+		case "em":
+			rendered, err := renderInlineChildren(n)
+			if err != nil {
+				return "", err
+			}
+			if rendered == "" || rendered != strings.TrimSpace(rendered) || strings.ContainsRune(rendered, '*') {
+				return "<em>" + rendered + "</em>", nil
+			}
+			return "*" + rendered + "*", nil
+		case "sup", "sub":
+			rendered, err := renderInlineChildren(n)
+			if err != nil {
+				return "", err
+			}
+			return "<" + n.Data + ">" + rendered + "</" + n.Data + ">", nil
+		default:
+			return renderHTMLNode(n)
+		}
+	default:
+		return "", nil
+	}
 }
 
 func normalizeSingleLine(s string) string {
@@ -327,183 +514,307 @@ func normalizeSingleLine(s string) string {
 	return strings.TrimSpace(s)
 }
 
-func convertInlineHTML(src string) string {
+// escapeMathAnglesInText converts raw `<` and `>` inside KaTeX `\(...\)` and `\[...\]`
+// spans into `\lt` and `\gt` without regular expressions so HTML/Markdown parsers never
+// confuse math inequalities with tags.
+func escapeMathAnglesInText(s string) string {
+	if !strings.Contains(s, `\(`) && !strings.Contains(s, `\[`) {
+		return s
+	}
 	var out strings.Builder
-	pos := 0
-	for pos < len(src) {
-		lt := strings.IndexByte(src[pos:], '<')
-		if lt < 0 {
-			out.WriteString(unescapeProse(src[pos:]))
-			break
-		}
-		if lt > 0 {
-			out.WriteString(unescapeProse(src[pos : pos+lt]))
-			pos += lt
-		}
-		tagName, _, tagEnd, err := readOpenTag(src, pos)
-		if err != nil {
-			out.WriteByte(src[pos])
-			pos++
+	i := 0
+	for i < len(s) {
+		if s[i] == '\\' && i+1 < len(s) && (s[i+1] == '(' || s[i+1] == '[') {
+			closeChar := byte(')')
+			if s[i+1] == '[' {
+				closeChar = ']'
+			}
+			j := i + 2
+			closed := false
+			for j < len(s) {
+				if s[j] == '\\' && j+1 < len(s) {
+					if s[j+1] == closeChar {
+						out.WriteString(s[i : i+2])
+						writeEscapedMathBody(&out, s[i+2:j])
+						out.WriteString(s[j : j+2])
+						i = j + 2
+						closed = true
+						break
+					}
+					j += 2
+					continue
+				}
+				j++
+			}
+			if !closed {
+				out.WriteString(s[i:])
+				break
+			}
 			continue
 		}
-		if tagName == "br" {
-			out.WriteString("<br>")
-			pos = tagEnd
-			continue
-		}
-		closeIdx, afterClose, err := findMatchingClose(src, tagName, tagEnd)
-		if err != nil {
-			out.WriteString(src[pos:tagEnd])
-			pos = tagEnd
-			continue
-		}
-		inner := src[tagEnd:closeIdx]
-		full := src[pos:afterClose]
-		pos = afterClose
-
-		switch tagName {
-		case "code":
-			if reCodeInner.MatchString(inner) || strings.ContainsRune(inner, '`') {
-				// Keep inline HTML code verbatim when nested sup/sub/strong is present.
-				out.WriteString(full)
-			} else {
-				out.WriteByte('`')
-				out.WriteString(html.UnescapeString(inner))
-				out.WriteByte('`')
-			}
-		case "strong":
-			rendered := convertInlineHTML(inner)
-			if rendered == "" || rendered != strings.TrimSpace(rendered) || strings.ContainsRune(rendered, '*') {
-				out.WriteString("<strong>")
-				out.WriteString(rendered)
-				out.WriteString("</strong>")
-			} else {
-				out.WriteString("**")
-				out.WriteString(rendered)
-				out.WriteString("**")
-			}
-		case "em":
-			rendered := convertInlineHTML(inner)
-			if rendered == "" || rendered != strings.TrimSpace(rendered) || strings.ContainsRune(rendered, '*') {
-				out.WriteString("<em>")
-				out.WriteString(rendered)
-				out.WriteString("</em>")
-			} else {
-				out.WriteByte('*')
-				out.WriteString(rendered)
-				out.WriteByte('*')
-			}
-		case "sup", "sub":
-			out.WriteByte('<')
-			out.WriteString(tagName)
-			out.WriteByte('>')
-			out.WriteString(convertInlineHTML(inner))
-			out.WriteString("</")
-			out.WriteString(tagName)
-			out.WriteByte('>')
-		default:
-			out.WriteString(full)
-		}
+		out.WriteByte(s[i])
+		i++
 	}
 	return out.String()
 }
 
-func unescapeProse(s string) string {
-	// Convert HTML &lt;/&gt; inside KaTeX math to \lt/\gt so Markdown/HTML parsers
-	// never confuse math inequalities like h_i < H with HTML tags.
-	if strings.Contains(s, `\(`) || strings.Contains(s, `\[`) {
-		s = reMathInline.ReplaceAllStringFunc(s, func(mathSeg string) string {
-			mathSeg = replaceMathAngleEntity(mathSeg, "&lt;", `\lt`)
-			mathSeg = replaceMathAngleEntity(mathSeg, "&gt;", `\gt`)
-			return mathSeg
-		})
+func writeEscapedMathBody(out *strings.Builder, body string) {
+	for i := 0; i < len(body); i++ {
+		ch := body[i]
+		escaped := i > 0 && body[i-1] == '\\'
+		if !escaped && (ch == '<' || ch == '>') {
+			if ch == '<' {
+				out.WriteString(`\lt`)
+			} else {
+				out.WriteString(`\gt`)
+			}
+			if i+1 < len(body) && isASCIILetterByte(body[i+1]) {
+				out.WriteByte(' ')
+			}
+			continue
+		}
+		out.WriteByte(ch)
 	}
-	return html.UnescapeString(s)
 }
 
-func replaceMathAngleEntity(s, entity, cmd string) string {
+func isASCIILetterByte(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+}
+
+// stripMathSpans replaces `\(...\)` and `\[...\]` spans with a space without regexes.
+func stripMathSpans(s string) string {
+	if !strings.Contains(s, `\(`) && !strings.Contains(s, `\[`) {
+		return s
+	}
 	var out strings.Builder
-	pos := 0
-	for pos < len(s) {
-		idx := strings.Index(s[pos:], entity)
-		if idx < 0 {
-			out.WriteString(s[pos:])
-			break
+	i := 0
+	for i < len(s) {
+		if s[i] == '\\' && i+1 < len(s) && (s[i+1] == '(' || s[i+1] == '[') {
+			closeChar := byte(')')
+			if s[i+1] == '[' {
+				closeChar = ']'
+			}
+			j := i + 2
+			closed := false
+			for j < len(s) {
+				if s[j] == '\\' && j+1 < len(s) {
+					if s[j+1] == closeChar {
+						out.WriteByte(' ')
+						i = j + 2
+						closed = true
+						break
+					}
+					j += 2
+					continue
+				}
+				j++
+			}
+			if !closed {
+				out.WriteString(s[i:])
+				break
+			}
+			continue
 		}
-		out.WriteString(s[pos : pos+idx])
-		out.WriteString(cmd)
-		after := pos + idx + len(entity)
-		if after < len(s) && (s[after] >= 'a' && s[after] <= 'z' || s[after] >= 'A' && s[after] <= 'Z') {
-			out.WriteByte(' ')
-		}
-		pos = after
+		out.WriteByte(s[i])
+		i++
 	}
 	return out.String()
 }
 
-func readOpenTag(src string, pos int) (string, map[string]string, int, error) {
-	if pos >= len(src) || src[pos] != '<' {
-		return "", nil, pos, fmt.Errorf("expected '<' at %d", pos)
+// plainTextFromHTML parses HTML via golang.org/x/net/html, preserves sup/sub notation,
+// removes KaTeX math spans, and collapses spaces.
+func plainTextFromHTML(src string) string {
+	nodes, err := parseHTMLFragment(src)
+	if err != nil {
+		return strings.Join(strings.Fields(src), " ")
 	}
-	end := strings.IndexByte(src[pos:], '>')
-	if end < 0 {
-		return "", nil, pos, fmt.Errorf("unterminated tag at %d", pos)
+	var raw strings.Builder
+	for _, n := range nodes {
+		raw.WriteString(nodePlainText(n))
+		raw.WriteByte(' ')
 	}
-	tagContent := strings.TrimSpace(src[pos+1 : pos+end])
-	tagContent = strings.TrimSuffix(tagContent, "/")
-	tagContent = strings.TrimSpace(tagContent)
-	if tagContent == "" || strings.HasPrefix(tagContent, "/") {
-		return "", nil, pos, fmt.Errorf("unexpected tag <%s> at %d", tagContent, pos)
-	}
-	name, attrPart, _ := strings.Cut(tagContent, " ")
-	name = strings.ToLower(strings.TrimSpace(name))
-	attrs := map[string]string{}
-	for _, m := range reAttr.FindAllStringSubmatch(attrPart, -1) {
-		attrs[strings.ToLower(m[1])] = m[2]
-	}
-	return name, attrs, pos + end + 1, nil
+	return strings.Join(strings.Fields(stripMathSpans(raw.String())), " ")
 }
 
-func findMatchingClose(src, tagName string, start int) (int, int, error) {
-	depth := 1
-	pos := start
-	for pos < len(src) {
-		lt := strings.IndexByte(src[pos:], '<')
-		if lt < 0 {
-			return 0, 0, fmt.Errorf("missing closing </%s>", tagName)
-		}
-		pos += lt
-		gt := strings.IndexByte(src[pos:], '>')
-		if gt < 0 {
-			return 0, 0, fmt.Errorf("unterminated tag while scanning </%s>", tagName)
-		}
-		raw := strings.TrimSpace(src[pos+1 : pos+gt])
-		if rest, isClose := strings.CutPrefix(raw, "/"); isClose {
-			name := strings.ToLower(strings.TrimSpace(rest))
-			if name == tagName {
-				depth--
-				if depth == 0 {
-					return pos, pos + gt + 1, nil
+// extractFinalEditorialPython walks HTML DOM nodes to find the last `<pre class="no-run"><code class="language-python">`.
+func extractFinalEditorialPython(slug, editorialHTML string) (string, error) {
+	nodes, err := parseHTMLFragment(editorialHTML)
+	if err != nil {
+		return "", fmt.Errorf("parse editorial %q: %w", slug, err)
+	}
+	var lastCode string
+	found := false
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && n.Data == "pre" && nodeAttr(n, "class") == "no-run" {
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				if c.Type == html.ElementNode && c.Data == "code" && nodeAttr(c, "class") == "language-python" {
+					lastCode = nodeRawText(c)
+					found = true
 				}
 			}
-		} else if !strings.HasSuffix(raw, "/") {
-			name, _, _ := strings.Cut(raw, " ")
-			if strings.ToLower(strings.TrimSpace(name)) == tagName {
-				depth++
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	for _, n := range nodes {
+		walk(n)
+	}
+	if !found {
+		return "", fmt.Errorf("editorial %q has no Python solution block", slug)
+	}
+	return lastCode, nil
+}
+
+// countExampleHeadings counts `<h3>Пример N</h3>` headings via HTML DOM traversal.
+func countExampleHeadings(statementHTML string) int {
+	nodes, err := parseHTMLFragment(statementHTML)
+	if err != nil {
+		return 0
+	}
+	count := 0
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && n.Data == "h3" {
+			text := strings.TrimSpace(nodeRawText(n))
+			if rest, ok := strings.CutPrefix(text, "Пример "); ok && isAllASCIIDigits(rest) {
+				count++
 			}
 		}
-		pos += gt + 1
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
 	}
-	return 0, 0, fmt.Errorf("missing closing </%s>", tagName)
+	for _, n := range nodes {
+		walk(n)
+	}
+	return count
 }
 
-func isASCIIWhitespace(b byte) bool {
-	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
+func isAllASCIIDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := range len(s) {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
-// plainTextFromHTML strips tags and collapses spaces for teaser extraction.
-func plainTextFromHTML(s string) string {
-	noMath := reMathInline.ReplaceAllString(s, " ")
-	noTags := reHTMLTag.ReplaceAllString(noMath, " ")
-	return strings.Join(strings.Fields(html.UnescapeString(noTags)), " ")
+// firstParagraphPlainText returns the math-stripped plain text of the first `<p>` element in HTML.
+func firstParagraphPlainText(statementHTML string) string {
+	nodes, err := parseHTMLFragment(statementHTML)
+	if err != nil {
+		return plainTextFromHTML(statementHTML)
+	}
+	var found string
+	var walk func(*html.Node) bool
+	walk = func(n *html.Node) bool {
+		if n.Type == html.ElementNode && n.Data == "p" {
+			found = strings.Join(strings.Fields(stripMathSpans(nodePlainText(n))), " ")
+			return true
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if walk(c) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, n := range nodes {
+		if walk(n) {
+			return found
+		}
+	}
+	return plainTextFromHTML(statementHTML)
+}
+
+func hasStrongLabel(block *html.Node, label string) bool {
+	found := false
+	var walk func(*html.Node)
+	walk = func(cur *html.Node) {
+		if found {
+			return
+		}
+		if cur.Type == html.ElementNode && cur.Data == "strong" {
+			if strings.HasPrefix(strings.TrimSpace(nodeRawText(cur)), label) {
+				found = true
+				return
+			}
+		}
+		for c := cur.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(block)
+	return found
+}
+
+func cleanComplexityClause(raw string) string {
+	s := strings.Join(strings.Fields(raw), " ")
+	return strings.TrimSpace(strings.TrimSuffix(s, "."))
+}
+
+// complexityFromEditorial locates the last <strong>Время:</strong> and
+// <strong>Дополнительная память:</strong> across <p> and <li> DOM nodes, preserving KaTeX math
+// and sup/sub notation consistently in both complexityNote and structured complexity.
+func complexityFromEditorial(editorialHTML string) (note string, structured *exportComplexity) {
+	nodes, err := parseHTMLFragment(editorialHTML)
+	if err != nil {
+		return "", nil
+	}
+	var lastTime string
+	var lastMemory string
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && (n.Data == "p" || n.Data == "li") {
+			hasTime := hasStrongLabel(n, "Время:")
+			hasMem := hasStrongLabel(n, "Дополнительная память:")
+			if hasTime || hasMem {
+				text := strings.Join(strings.Fields(nodePlainText(n)), " ")
+				if hasTime {
+					if idx := strings.LastIndex(text, "Время:"); idx >= 0 {
+						afterTime := text[idx+len("Время:"):]
+						if timePart, memPart, okMem := strings.Cut(afterTime, "Дополнительная память:"); okMem {
+							if cleaned := cleanComplexityClause(timePart); cleaned != "" {
+								lastTime = cleaned
+							}
+							if cleaned := cleanComplexityClause(memPart); cleaned != "" {
+								lastMemory = cleaned
+							}
+						} else if cleaned := cleanComplexityClause(afterTime); cleaned != "" {
+							lastTime = cleaned
+						}
+					}
+				} else if hasMem {
+					if idx := strings.LastIndex(text, "Дополнительная память:"); idx >= 0 {
+						if cleaned := cleanComplexityClause(text[idx+len("Дополнительная память:"):]); cleaned != "" {
+							lastMemory = cleaned
+						}
+					}
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	for _, n := range nodes {
+		walk(n)
+	}
+	if lastTime != "" && lastMemory != "" {
+		structured = &exportComplexity{Time: lastTime, Memory: lastMemory}
+		note = fmt.Sprintf("Время: %s. Дополнительная память: %s.", lastTime, lastMemory)
+		return note, structured
+	}
+	if lastTime != "" {
+		return fmt.Sprintf("Время: %s.", lastTime), nil
+	}
+	if lastMemory != "" {
+		return fmt.Sprintf("Дополнительная память: %s.", lastMemory), nil
+	}
+	return "", nil
 }

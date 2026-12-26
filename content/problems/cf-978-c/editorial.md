@@ -35,7 +35,7 @@
 - **Условие \(\text{passed} \lt b\) сохраняется всегда:** в начале \(\text{passed} = 0 \lt 1 \le b\), а внутри цикла `while` мы заменяем \(\text{passed}\) на \(\text{passed} + a[\text{idx}]\) только при \(b \gt \text{passed} + a[\text{idx}]\), то есть новое значение \(\text{passed}\) снова строго меньше \(b\).
 - **Ответ корректен:** после выхода из цикла `while` верно \(\text{passed} \lt b \le \text{passed} + a[\text{idx}]\), откуда \(1 \le b - \text{passed} \le a[\text{idx}]\).
 
-:::figure two-pointers-trace
+::figure{id="two-pointers-trace"}
 
 ```python no-run
 import sys
@@ -90,7 +90,7 @@ k = b - \text{pref}[f - 1]
 - Если \(\text{pref}[\text{mid}] \ge b\), то первый подходящий индекс не правее \(\text{mid}\), и мы сдвигаем правую границу: \(\text{right} = \text{mid}\). Иначе \(\text{pref}[\text{mid}] \lt b\), и все индексы до \(\text{mid}\) включительно не подходят, поэтому ставим \(\text{left} = \text{mid} + 1\).
 - Отрезок \([\text{left}, \text{right}]\) каждый раз строго уменьшается, пока не сойдется в точке \(\text{left} = \text{right} = f\). Так как \(\text{pref}[0] = 0 \lt b\) и \(f\) минимально, верно \(\text{pref}[f - 1] \lt b \le \text{pref}[f]\), откуда \(1 \le b - \text{pref}[f - 1] \le a_f\).
 
-:::figure prefix-binary-search
+::figure{id="prefix-binary-search"}
 
 ```python no-run
 import sys

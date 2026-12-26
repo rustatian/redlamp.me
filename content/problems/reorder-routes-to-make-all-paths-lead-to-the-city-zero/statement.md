@@ -13,22 +13,22 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> n = 6, connections = [[0,1],[1,3],[2,3],[4,0],[4,5]]
-<strong>Выход:</strong> 3
+Вход: n = 6, connections = [[0,1],[1,3],[2,3],[4,0],[4,5]]
+Выход: 3
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> n = 5, connections = [[1,0],[1,2],[3,2],[3,4]]
-<strong>Выход:</strong> 2
+Вход: n = 5, connections = [[1,0],[1,2],[3,2],[3,4]]
+Выход: 2
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> n = 3, connections = [[1,0],[2,0]]
-<strong>Выход:</strong> 0
+Вход: n = 3, connections = [[1,0],[2,0]]
+Выход: 0
 ```
 
 ### Ограничения

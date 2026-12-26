@@ -7,8 +7,8 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> s = "ababcbacadefegdehijhklij"
-<strong>Выход:</strong> [9,7,8]
+Вход: s = "ababcbacadefegdehijhklij"
+Выход: [9,7,8]
 ```
 
 Разбиение: `"ababcbaca"`, `"defegde"`, `"hijhklij"`. Каждая буква лежит только в одной части.
@@ -16,8 +16,8 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> s = "eccbbbbdec"
-<strong>Выход:</strong> [10]
+Вход: s = "eccbbbbdec"
+Выход: [10]
 ```
 
 Буква `e` встречается в начале и почти в конце, а буква `c` тянет границу до последнего символа.

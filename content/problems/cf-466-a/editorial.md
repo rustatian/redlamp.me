@@ -25,7 +25,7 @@
 **Правило выбора билетов.** Если \(m \cdot a \le b\), покупаем только разовые билеты за \(n \cdot a\) рублей. Если \(b \lt m \cdot a\), берём \(q = \lfloor n / m \rfloor\) полных абонементов и для остатка \(r = n \bmod m\) выбираем меньшее из \(r \cdot a\) и \(b\): итог равен \(q \cdot b + \min(r \cdot a, b)\).
 :::
 
-:::figure cf-466-a-example2
+::figure{id="cf-466-a-example2"}
 
 ```python no-run
 import sys
@@ -66,7 +66,7 @@ print(ans)
 
 \[\lceil n / m \rceil = \lfloor (n + m - 1) / m \rfloor\]
 
-:::figure cf-466-a-three-plans
+::figure{id="cf-466-a-three-plans"}
 
 ```python no-run
 import sys

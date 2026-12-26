@@ -18,7 +18,7 @@
 
 В примере 1 код считает 8 площадей: 8, 49, 18, 40, 16, 15, 4 и 6. Наибольшая из них 49.
 
-:::figure scan
+::figure{id="scan"}
 
 ```python no-run
 class Solution:

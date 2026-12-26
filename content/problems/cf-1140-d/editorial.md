@@ -66,7 +66,7 @@ W(k) = \sum_{i=2}^{k-1} v_1 v_i v_{i+1} + v_1 v_k v_m + \sum_{i=k+1}^{m-1} v_k v
 
 Например, при \(n = 6\) цикл последовательно прибавит \(2 \cdot 3 = 6\), \(3 \cdot 4 = 12\), \(4 \cdot 5 = 20\) и \(5 \cdot 6 = 30\), получив ответ \(68\).
 
-:::figure fan-triangulation
+::figure{id="fan-triangulation"}
 
 ```python no-run
 import sys
@@ -117,7 +117,7 @@ k(k + 1)(k + 2) - (k - 1)k(k + 1) = k(k + 1)\bigl((k + 2) - (k - 1)\bigr) = 3k(k
 
 Проверим на примерах: при \(n = 3\) получаем \((3 \cdot 8 - 6) / 3 = 6\); при \(n = 4\) получаем \((4 \cdot 15 - 6) / 3 = 18\); при \(n = 5\) получаем \((5 \cdot 24 - 6) / 3 = 38\).
 
-:::figure telescoping-sum
+::figure{id="telescoping-sum"}
 
 ```python no-run
 import sys

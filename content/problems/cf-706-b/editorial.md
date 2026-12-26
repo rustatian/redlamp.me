@@ -16,7 +16,7 @@ Sorting не меняет ответ: нужно число магазинов, 
 **Правило.** В упорядоченном Array x число цен не больше m равно `bisect_right(x, m)`. Это Upper Bound: индекс первой цены больше m. Если такой цены нет, ответ n.
 :::
 
-:::figure days
+::figure{id="days"}
 
 ```python no-run
 import sys
@@ -44,7 +44,7 @@ Prefix Sum `c = list(accumulate(cnt))` даёт c[v] = cnt[0] + cnt[1] + ... + c
 
 Число m может быть до 10<sup>9</sup>, а в c индексы идут только от 0 до top. Все цены не больше top, поэтому при m ≥ top подходят все n магазинов: c[top] = 5 = n. Значит, берём `c[min(m, top)]`: для m = 10<sup>9</sup> это c[11] = 5.
 
-:::figure values
+::figure{id="values"}
 
 ```python no-run
 import sys

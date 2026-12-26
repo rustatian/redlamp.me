@@ -4,7 +4,7 @@ def validate(raw_input: str) -> None:
     r = Reader(raw_input)
     n = r.Int(1, 100)
     for _ in range(n):
-        line = r.Word(r"^[.C]+$")
+        line = r.Word(".C", 1)
         Need(len(line) == n)
     r.End()
 

@@ -32,7 +32,7 @@
 
 В общем случае \(n\) человек за \(d\) дней съедают \(n \cdot d\) пакетов, значит \(n \cdot d \le m\) и \(d \le D = \lfloor m / n \rfloor\). Если \(m \lt n\), то \(D = 0\) и ответ всегда \(0\). Если же \(m \ge n\), то \(d = 1\) обязательно подходит, ведь \(\sum_t \lfloor \text{cnt}[t] / 1 \rfloor = m \ge n\), поэтому ответ лежит в диапазоне от \(1\) до \(D\).
 
-:::figure freq-counting
+::figure{id="freq-counting"}
 
 ### Что не подходит
 
@@ -96,7 +96,7 @@ if __name__ == "__main__":
 
 Почему важно брать именно \(\lfloor (\text{lo} + \text{hi} + 1) / 2 \rfloor\), а не \(\lfloor (\text{lo} + \text{hi}) / 2 \rfloor\)? Когда \(\text{hi} = \text{lo} + 1\), обычная середина равна \(\text{lo}\), и при ветке \(\text{lo} = \text{mid}\) границы не изменятся (произойдет зацикливание). С округлением вверх при \(\text{lo} \lt \text{hi}\) всегда \(\text{mid} \gt \text{lo} \ge 0\), поэтому интервал строго сжимается, а \(\text{mid} \ge 1\), что исключает деление на ноль.
 
-:::figure binary-search-days
+::figure{id="binary-search-days"}
 
 ```python no-run
 import sys

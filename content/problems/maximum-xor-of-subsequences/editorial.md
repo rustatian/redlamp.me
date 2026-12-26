@@ -17,7 +17,7 @@
 
 Проверим на маленьком примере `nums = [5, 2, 3]` (в двоичной записи \(101, 010, 011\)): вставляем \(5 \to \text{basis}[2] = 5\), \(2 \to \text{basis}[1] = 2\), для \(3\) получаем \(3 \oplus 2 = 1 \to \text{basis}[0] = 1\). Жадный проход с `ans = 0`: \(0 \oplus 5 = 5\) (берём), \(5 \oplus 2 = 7\) (берём), \(7 \oplus 1 = 6 \lt 7\) (пропускаем). Ответ: \(7\).
 
-:::figure ed-max-xor-basis
+::figure{id="ed-max-xor-basis"}
 
 ```python no-run
 class Solution:

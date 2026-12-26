@@ -32,7 +32,7 @@
 
 Проследим полный проход для примера 1 (`"ac?b?c"`): ответ `24`.
 
-:::figure ed-cf1426f-dp
+::figure{id="ed-cf1426f-dp"}
 
 ```python no-run
 import sys

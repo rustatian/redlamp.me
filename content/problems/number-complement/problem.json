@@ -1,0 +1,27 @@
+{
+  "slug": "number-complement",
+  "title": "Number Complement",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/number-complement/",
+    "number": 476
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Bit Manipulation"
+  ],
+  "teaser": "Для 5 меняем три бита: 101 ^ 111 даёт 010.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) при ширине до 31 бита: находим ширину, делаем сдвиг, вычитание и XOR",
+    "memory": "O(1), храним ширину и одну маску"
+  },
+  "complexityNote": "Для 5 меняем три бита: 101 ^ 111 даёт 010. Ширину w даёт num.bit_length(), маску из единиц даёт (1 << w) − 1. Время: O(1) при ширине до 31 бита. Память: O(1) для ширины и маски.",
+  "spec": {
+    "mode": "call",
+    "method": "findComplement"
+  }
+}

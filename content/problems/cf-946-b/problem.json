@@ -1,0 +1,29 @@
+{
+  "slug": "cf-946-b",
+  "title": "Weird Subtraction Process",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/946/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "У вас есть две переменные a и b.",
+  "hints": [],
+  "complexity": {
+    "time": "O(log M), где \\(M = \\max(n, m)\\) - максимум из начальных значений переменных \\(a\\) и \\(b\\). Каждый шаг цикла с взятием остатка уменьшает \\(\\max(a, b)\\) минимум вдвое, поэтому при \\(n, m \\le 10^{18}\\) выполняется не более примерно \\(61\\) шага",
+    "memory": "O(1), так как храним только две целочисленные переменные a и b"
+  },
+  "complexityNote": "Время: O(log M), где \\(M = \\max(n, m)\\) - максимум из начальных значений переменных \\(a\\) и \\(b\\). Каждый шаг цикла с взятием остатка уменьшает \\(\\max(a, b)\\) минимум вдвое, поэтому при \\(n, m \\le 10^{18}\\) выполняется не более примерно \\(61\\) шага. Дополнительная память: O(1), так как храним только две целочисленные переменные a и b.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

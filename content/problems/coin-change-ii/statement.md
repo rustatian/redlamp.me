@@ -7,8 +7,8 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> amount = 5, coins = [1,2,5]
-<strong>Выход:</strong> 4
+Вход: amount = 5, coins = [1,2,5]
+Выход: 4
 ```
 
 Четыре набора: `5`, `2+2+1`, `2+1+1+1` и `1+1+1+1+1`.
@@ -16,15 +16,15 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> amount = 3, coins = [2]
-<strong>Выход:</strong> 0
+Вход: amount = 3, coins = [2]
+Выход: 0
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> amount = 10, coins = [10]
-<strong>Выход:</strong> 1
+Вход: amount = 10, coins = [10]
+Выход: 1
 ```
 
 ### Ограничения

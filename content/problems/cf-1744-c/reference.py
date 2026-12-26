@@ -6,8 +6,8 @@ def validate(raw_input: str) -> None:
     total = 0
     for _ in range(t):
         n = r.Int(1, 200_000)
-        c = r.Word(r"^[ryg]$")
-        s = r.Word(r"^[ryg]+$")
+        c = r.Word("ryg", 1, 1)
+        s = r.Word("ryg", 1)
         total += n
         Need(len(s) == n and total <= 200_000 and "g" in s and c in s)
     r.End()

@@ -30,7 +30,7 @@
 
 Для \(n = 5000\) величина \(n(n - 1) / 2 \approx 1{,}25 \cdot 10^7\). Пропуская невозможные состояния `-INF` и освобождая `dp[v] = None` сразу после слияния, получаем быстрый и экономный по памяти код.
 
-:::figure tree-knapsack
+::figure{id="tree-knapsack"}
 
 ```python no-run
 import sys

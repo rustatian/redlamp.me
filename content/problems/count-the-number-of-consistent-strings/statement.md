@@ -7,8 +7,8 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> allowed = "ab", words = ["ad","bd","aaab","baa","badab"]
-<strong>Выход:</strong> 2
+Вход: allowed = "ab", words = ["ad","bd","aaab","baa","badab"]
+Выход: 2
 ```
 
 Подходят `aaab` и `baa`. Во всех остальных словах есть буква `d`.
@@ -16,8 +16,8 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> allowed = "abc", words = ["a","b","c","ab","ac","bc","abc"]
-<strong>Выход:</strong> 7
+Вход: allowed = "abc", words = ["a","b","c","ab","ac","bc","abc"]
+Выход: 7
 ```
 
 Подходят все слова.
@@ -25,8 +25,8 @@
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> allowed = "cad", words = ["cc","acd","b","ba","bac","bad","ac","d"]
-<strong>Выход:</strong> 4
+Вход: allowed = "cad", words = ["cc","acd","b","ba","bac","bad","ac","d"]
+Выход: 4
 ```
 
 Подходят `cc`, `acd`, `ac` и `d`.

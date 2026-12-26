@@ -11,9 +11,9 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> n = 4, k = 5
-<strong>Выход:</strong> 56
-<strong>Пояснение:</strong> состояние Array после каждой секунды:
+Вход: n = 4, k = 5
+Выход: 56
+Пояснение: состояние Array после каждой секунды:
 ```
 
 <table><thead><tr><th>Секунда</th><th>Состояние после</th></tr></thead><tbody><tr><td>0</td><td>[1,1,1,1]</td></tr><tr><td>1</td><td>[1,2,3,4]</td></tr><tr><td>2</td><td>[1,3,6,10]</td></tr><tr><td>3</td><td>[1,4,10,20]</td></tr><tr><td>4</td><td>[1,5,15,35]</td></tr><tr><td>5</td><td>[1,6,21,56]</td></tr></tbody></table>
@@ -21,9 +21,9 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> n = 5, k = 3
-<strong>Выход:</strong> 35
-<strong>Пояснение:</strong> состояние Array после каждой секунды:
+Вход: n = 5, k = 3
+Выход: 35
+Пояснение: состояние Array после каждой секунды:
 ```
 
 <table><thead><tr><th>Секунда</th><th>Состояние после</th></tr></thead><tbody><tr><td>0</td><td>[1,1,1,1,1]</td></tr><tr><td>1</td><td>[1,2,3,4,5]</td></tr><tr><td>2</td><td>[1,3,6,10,15]</td></tr><tr><td>3</td><td>[1,4,10,20,35]</td></tr></tbody></table>

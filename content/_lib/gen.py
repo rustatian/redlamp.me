@@ -129,3 +129,92 @@ def Repeat(times: int, next_fn: Callable[[], T]) -> list[T]:
 def Lines(rows: Sequence[str]) -> str:
     """Join lines with newlines and a trailing newline."""
     return "\n".join(rows) + "\n"
+
+
+def RandomShape(random: Callable[[], float], n: int) -> list[int]:
+    """Return a random rooted parent array on n vertices."""
+    return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
+
+
+def PathShape(n: int) -> list[int]:
+    """Return a path parent array [-1, 0, 1, ..., n - 2]."""
+    return [v - 1 for v in range(n)]
+
+
+def StarShape(n: int) -> list[int]:
+    """Return a star parent array rooted at 0."""
+    return [min(v, 1) - 1 for v in range(n)]
+
+
+def ChainWithLeaves(n: int) -> list[int]:
+    """Return a caterpillar parent array with a spine and attached leaves."""
+    m = (n + 1) // 2
+    return [v - 1 if v < m else v - m for v in range(n)]
+
+
+def HeapShape(n: int) -> list[int]:
+    """Return a complete binary heap parent array on n vertices."""
+    return [(v + 1) // 2 - 1 for v in range(n)]
+
+
+def RandomBinaryShape(random: Callable[[], float], n: int) -> list[int]:
+    """Return a random rooted binary tree parent array on n vertices."""
+    parent = [0] * n
+    parent[0] = -1
+    children = [0] * n
+    free = [0]
+    for v in range(1, n):
+        i = Between(random, 0, len(free) - 1)
+        p = free[i]
+        parent[v] = p
+        children[p] += 1
+        if children[p] == 2:
+            free[i] = free[-1]
+            free.pop()
+        free.append(v)
+    return parent
+
+
+def Labels(random: Callable[[], float], n: int, base: int, keep_root: bool) -> list[int]:
+    """Return a random permutation of base..base+n-1, optionally keeping vertex 0 fixed."""
+    label = [v + base for v in range(n)]
+    first = 1 if keep_root else 0
+    for i in range(n - 1, first, -1):
+        j = Between(random, first, i)
+        label[i], label[j] = label[j], label[i]
+    return label
+
+
+def ParentsOf(parent: Sequence[int], label: Sequence[int]) -> list[int]:
+    """Relabel a parent array according to label."""
+    parents = [0] * len(parent)
+    for v, p in enumerate(parent):
+        parents[label[v]] = -1 if p == -1 else label[p]
+    return parents
+
+
+def ShuffleEdges(
+    random: Callable[[], float], edges: list[list[int]], flip: bool
+) -> list[list[int]]:
+    """Shuffle edge order and optionally flip edge directions."""
+    for i in range(len(edges) - 1, -1, -1):
+        j = Between(random, 0, i)
+        edges[i], edges[j] = edges[j], edges[i]
+        if flip and random() < 0.5:
+            edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
+    return edges
+
+
+def TreeEdges(
+    random: Callable[[], float], parent: Sequence[int], base: int, keep_root: bool
+) -> list[list[int]]:
+    """Convert a parent array into relabeled shuffled undirected tree edges."""
+    label = Labels(random, len(parent), base, keep_root)
+    edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
+    return ShuffleEdges(random, edges, True)
+
+
+def StarEdges(random: Callable[[], float], n: int, center: int) -> list[list[int]]:
+    """Return shuffled undirected edges of a 1-indexed star tree centered at center."""
+    edges = [[center, v] for v in range(1, n + 1) if v != center]
+    return ShuffleEdges(random, edges, True)

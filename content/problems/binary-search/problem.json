@@ -1,0 +1,28 @@
+{
+  "slug": "binary-search",
+  "title": "Binary Search",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/binary-search/",
+    "number": 704
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Binary Search"
+  ],
+  "teaser": "Binary Search держит индекс target, если он есть, в отрезке [lo, hi].",
+  "hints": [],
+  "complexity": {
+    "time": "O(log n) в худшем случае: не больше ⌊log₂ n⌋ + 1 проверок середины. Для n = 10^4 самый длинный путь даёт длины отрезка 10 000, 5 000, 2 500, 1 250, 625, 312, 156, 78, 39, 19, 9, 4, 2, 1. Это 14 проверок. Формула даёт то же: 2^13 = 8 192 ≤ 10 000 < 16 384 = 2^14, поэтому ⌊log₂ 10 000⌋ = 13 и 13 + 1 = 14",
+    "memory": "O(1) в худшем случае: числа lo, hi и mid. Вход nums и ответ не считаем"
+  },
+  "complexityNote": "Binary Search держит индекс target, если он есть, в отрезке [lo, hi]. n = len(nums). Время: O(log n), не больше ⌊log₂ n⌋ + 1 проверок середины, для n = 10⁴ это 14. Память: O(1) дополнительно: lo, hi, mid; ответ O(1). Linear Scan даёт O(n), до 10⁴ сравнений. Для [−1, 0, 3, 5, 9, 12] и 9: nums[mid] = 3 и 9, ответ 4.",
+  "spec": {
+    "mode": "call",
+    "method": "search"
+  }
+}

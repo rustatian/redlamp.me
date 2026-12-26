@@ -1,0 +1,107 @@
+{
+  "slug": "greedy",
+  "order": 10,
+  "group": "Жадные алгоритмы",
+  "title": "Greedy",
+  "summary": "Когда локально лучший шаг даёт лучший итоговый ответ? Научимся проверять жадные правила контрпримерами, доказывать их заменой и выбирать отрезки и границы за один проход.",
+  "topics": [
+    "Greedy",
+    "Sorting",
+    "Array",
+    "Two Pointers"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "greedy-choice-and-exchange",
+      "title": "Greedy выбор и доказательство заменой",
+      "summary": "Проверим на монетах, когда жадный шаг ошибается. Затем докажем жадный выбор заменой для пар, коробок с ценностью и распределения по двум городам.",
+      "file": "chapters/01-greedy-choice-and-exchange.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "two-pointers",
+          "chapter": 3
+        }
+      ],
+      "tasks": [
+        "assign-cookies",
+        "maximum-units-on-a-truck",
+        "best-time-to-buy-and-sell-stock-ii",
+        "two-city-scheduling"
+      ],
+      "links": [
+        {
+          "title": "Введение в Greedy",
+          "url": "https://usaco.guide/bronze/intro-greedy",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Упорядочивание списков по ключу: sort и sorted",
+          "url": "https://docs.python.org/3.14/howto/sorting.html",
+          "source": "Python docs (англ.)"
+        },
+        {
+          "title": "Greedy: примеры и границы применимости",
+          "url": "https://ru.wikipedia.org/wiki/%D0%96%D0%B0%D0%B4%D0%BD%D1%8B%D0%B9_%D0%B0%D0%BB%D0%B3%D0%BE%D1%80%D0%B8%D1%82%D0%BC",
+          "source": "Википедия"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "intervals-bounds-and-no-worse-proof",
+      "title": "Отрезки, границы и доказательство «не хуже»",
+      "summary": "Выберем максимум непересекающихся отрезков и разберём, почему другие порядки ошибаются. Освоим приём «жадный не отстаёт» для прыжков, разбиения строки и кругового маршрута.",
+      "file": "chapters/02-intervals-bounds-and-no-worse-proof.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "prefix-sums",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "non-overlapping-intervals",
+        "jump-game",
+        "partition-labels",
+        "gas-station"
+      ],
+      "links": [
+        {
+          "title": "Greedy с упорядочиванием",
+          "url": "https://usaco.guide/silver/greedy-sorting",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Задача о выборе заявок (Activity Selection)",
+          "url": "https://en.wikipedia.org/wiki/Activity_selection_problem",
+          "source": "Википедия (англ.)"
+        },
+        {
+          "title": "Выбор непересекающихся отрезков",
+          "url": "https://en.wikipedia.org/wiki/Interval_scheduling",
+          "source": "Википедия (англ.)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1931-d",
+  "title": "Divisible Pairs",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1931/D"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Hash Table",
+    "Math",
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "teaser": "Эта задача сложнее других задач главы.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n) в худшем случае на набор",
+    "memory": "O(n) в худшем случае. В keys лежат n пар остатков, и поиск работает по границам без копии списка"
+  },
+  "complexityNote": "Codeforces, рейтинг 1300. Эта задача сложнее других задач главы. Пара подходит, если a_i % x = (−a_j) % x и a_i % y = a_j % y. Идите слева направо и храните в Hash Table число встреч ключа (a % x, a % y). n - длина набора. Время: O(n) в среднем при O(1) операциях Hash Table. Память: O(n) ключей. Проверка всех пар: n(n − 1)/2, при n = 200 000 это 19 999 900 000.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

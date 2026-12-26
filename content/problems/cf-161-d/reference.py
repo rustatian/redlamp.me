@@ -9,45 +9,19 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Mulberry32
+    from gen import (
+        Between,
+        ChainWithLeaves,
+        Mulberry32,
+        PathShape,
+        RandomShape,
+        StarShape,
+        TreeEdges,
+    )
     random = Mulberry32(seed)
 
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def star_shape(n: int) -> list[int]:
-        return [min(v, 1) - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
-    def tree(parent: list[int], base: int, keep_root: bool) -> list[list[int]]:
-        label = labels(len(parent), base, keep_root)
-        edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
-        return shuffle_edges(edges, True)
-
     def make_case(parent: list[int], k: int) -> str:
-        edges = tree(parent, 1, False)
+        edges = TreeEdges(random, parent, 1, False)
         return f"{len(parent)} {k}\n" + "".join(f"{e[0]} {e[1]}\n" for e in edges)
 
     return [
@@ -56,13 +30,13 @@ def generate_hidden(seed: int) -> list[str]:
         "2 2\n1 2\n",
         "5 2\n1 2\n2 3\n3 4\n2 5\n",
         "5 3\n1 2\n2 3\n3 4\n4 5\n",
-        make_case(star_shape(10), 2),
-        make_case(path_shape(20), 5),
-        make_case(random_shape(50), 6),
-        make_case(random_shape(250), 15),
-        make_case(chain_with_leaves(500), 25),
-        make_case(random_shape(1500), 60),
-        make_case(path_shape(2000), 150),
+        make_case(StarShape(10), 2),
+        make_case(PathShape(20), 5),
+        make_case(RandomShape(random, 50), 6),
+        make_case(RandomShape(random, 250), 15),
+        make_case(ChainWithLeaves(500), 25),
+        make_case(RandomShape(random, 1500), 60),
+        make_case(PathShape(2000), 150),
     ]
 
 

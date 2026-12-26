@@ -1,0 +1,30 @@
+{
+  "slug": "remove-element",
+  "title": "Remove Element",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/remove-element/",
+    "number": 27
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Two Pointers"
+  ],
+  "teaser": "n - длина Array, k - число элементов, не равных val; сравнение чисел стоит O(1).",
+  "hints": [],
+  "complexity": {
+    "time": "n проверок nums[i] == val и n − k записей, по одной на каждое число val: O(n). Решение 2 пишет меньше, когда чисел val меньше половины. Для 100 чисел, где только одно равно val, решение 1 делает 99 записей, а решение 2 одну",
+    "memory": "i и end, O(1)"
+  },
+  "complexityNote": "n - длина Array, k - число элементов, не равных val; сравнение чисел стоит O(1). Время: n проверок и k записей, O(n). Память: O(1) дополнительной, ответ в первых k входных ячейках. Повторные удаления из середины list делают до n(n − 1)/2 сдвигов, O(n²) времени.",
+  "spec": {
+    "mode": "call",
+    "method": "removeElement",
+    "check": "prefix",
+    "order": "any"
+  }
+}

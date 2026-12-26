@@ -27,7 +27,7 @@ def validate(raw_input: str) -> None:
     chars = args[0]
     Need(isinstance(chars, (list, tuple)) and 1 <= len(chars) <= 2000)
     for char in chars:
-        Str(char, r"^[\x20-\x7e]$")
+        Str(char, "".join(chr(c) for c in range(0x20, 0x7F)), 1, 1)
 
 
 def generate_hidden(seed: int) -> list[str]:

@@ -1,7 +1,7 @@
 def validate(raw_input: str) -> None:
     from constraints import Need, Reader
     r = Reader(raw_input)
-    s = r.Word(r"[()]+")
+    s = r.Word("()", 1)
     n = len(s)
     Need(1 <= n <= 1_000_000)
     m = r.Int(1, 100_000)

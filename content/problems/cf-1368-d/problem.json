@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1368-d",
+  "title": "AND, OR and square sum",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1368/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1700,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Bit Manipulation",
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "Дан набор из n неотрицательных целых чисел a_1, ..., a_n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n · B), где \\(B = 20\\) - число битов (O(n log A) при \\(A = \\max a_i \\lt 2^{20}\\)): один проход считает cnt[b], второй собирает ответ",
+    "memory": "O(B) для cnt сверх хранения входного списка nums (O(n))"
+  },
+  "complexityNote": "Время: O(n · B), где \\(B = 20\\) - число битов (O(n log A) при \\(A = \\max a_i \\lt 2^{20}\\)): один проход считает cnt[b], второй собирает ответ. Дополнительная память: O(B) для cnt сверх хранения входного списка nums (O(n)).",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

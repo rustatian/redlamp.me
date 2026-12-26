@@ -6,7 +6,9 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"os/exec"
-	"regexp"
+	"strings"
+
+	"golang.org/x/net/html"
 )
 
 const callStarterExtractor = `import ast, json, sys
@@ -65,18 +67,52 @@ const (
 	multiTestStdioStarter  = "def solve() -> None:\n    # Прочитай один набор входных данных и выведи ответ.\n    pass\n\n\nif __name__ == \"__main__\":\n    t = int(input())\n    for _ in range(t):\n        solve()\n"
 )
 
-var (
-	reInputSection = regexp.MustCompile(`(?s)<h3>Входные данные</h3>(.*?)<h3>`)
-	reMultiTest    = regexp.MustCompile(`(?i)набор(?:а|ов)?\s+входных\s+данных|количество\s+(?:тестов|наборов|таблиц|запросов\s+в\s+тестах)|несколько\s+наборов`)
-)
+var multiTestPhrases = []string{
+	"набор входных данных",
+	"набора входных данных",
+	"наборов входных данных",
+	"количество тестов",
+	"количество наборов",
+	"количество таблиц",
+	"количество запросов в тестах",
+	"несколько наборов",
+}
+
+func inputSectionPlainText(statementHTML string) string {
+	nodes, err := parseHTMLFragment(statementHTML)
+	if err != nil {
+		return statementHTML
+	}
+	var section strings.Builder
+	collecting := false
+	for _, n := range nodes {
+		if n.Type == html.ElementNode && n.Data == "h3" {
+			heading := strings.TrimSpace(nodeRawText(n))
+			if heading == "Входные данные" {
+				collecting = true
+				continue
+			}
+			if collecting {
+				break
+			}
+		}
+		if collecting {
+			section.WriteString(nodeRawText(n))
+			section.WriteByte(' ')
+		}
+	}
+	if section.Len() == 0 {
+		return plainTextFromHTML(statementHTML)
+	}
+	return strings.Join(strings.Fields(section.String()), " ")
+}
 
 func stdioStarterForStatement(statementHTML string) string {
-	section := statementHTML
-	if m := reInputSection.FindStringSubmatch(statementHTML); m != nil {
-		section = m[1]
-	}
-	if reMultiTest.MatchString(section) {
-		return multiTestStdioStarter
+	lower := strings.ToLower(inputSectionPlainText(statementHTML))
+	for _, phrase := range multiTestPhrases {
+		if strings.Contains(lower, phrase) {
+			return multiTestStdioStarter
+		}
 	}
 	return singleTestStdioStarter
 }

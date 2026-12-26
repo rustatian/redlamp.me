@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1165-b",
+  "title": "Polycarp Training",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1165/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Data Structures",
+    "Greedy",
+    "Sorting"
+  ],
+  "teaser": "Поликарп хочет потренироваться перед очередным соревнованием по программированию.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество контестов. Заполнение Array cnt, проход по \\(x\\) от \\(1\\) до \\(n\\) и суммарные шаги цикла while (не более \\(n\\)) выполняются за линейное время",
+    "memory": "O(n) для хранения Array cnt длины \\(n + 1\\) и входных токенов"
+  },
+  "complexityNote": "Время: O(n), где n - количество контестов. Заполнение Array cnt, проход по \\(x\\) от \\(1\\) до \\(n\\) и суммарные шаги цикла while (не более \\(n\\)) выполняются за линейное время. Дополнительная память: O(n) для хранения Array cnt длины \\(n + 1\\) и входных токенов.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -7,8 +7,8 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> s = "011010", minJump = 2, maxJump = 3
-<strong>Выход:</strong> True
+Вход: s = "011010", minJump = 2, maxJump = 3
+Выход: True
 ```
 
 Путь: 0 → 3 → 5.
@@ -16,8 +16,8 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> s = "01101110", minJump = 2, maxJump = 3
-<strong>Выход:</strong> False
+Вход: s = "01101110", minJump = 2, maxJump = 3
+Выход: False
 ```
 
 ### Ограничения

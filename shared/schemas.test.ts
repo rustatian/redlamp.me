@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import {
+	FigureSchema,
+	ProblemSchema,
+	QuizCardSchema,
+	isAsciiPrintable,
+	isHttpsUrl,
+	isIntegerString,
+	isMethodName,
+	isSlug,
+} from './schemas.ts';
+
+describe('schema string predicates', () => {
+	it('validates slugs without regexes', () => {
+		expect(isSlug('two-sum')).toBe(true);
+		expect(isSlug('cf-1843-c')).toBe(true);
+		expect(isSlug('ro26-1a')).toBe(true);
+		expect(isSlug('')).toBe(false);
+		expect(isSlug('-leading')).toBe(false);
+		expect(isSlug('trailing-')).toBe(false);
+		expect(isSlug('double--dash')).toBe(false);
+		expect(isSlug('UpperCase')).toBe(false);
+		expect(isSlug('under_score')).toBe(false);
+	});
+
+	it('validates method names, integers, ASCII printable, and https URLs', () => {
+		expect(isMethodName('twoSum')).toBe(true);
+		expect(isMethodName('findKthLargest2')).toBe(true);
+		expect(isMethodName('TwoSum')).toBe(false);
+		expect(isMethodName('two_sum')).toBe(false);
+
+		expect(isIntegerString('0')).toBe(true);
+		expect(isIntegerString('-42')).toBe(true);
+		expect(isIntegerString('-')).toBe(false);
+		expect(isIntegerString('+5')).toBe(false);
+		expect(isIntegerString('1.5')).toBe(false);
+
+		expect(isAsciiPrintable('Binary Search')).toBe(true);
+		expect(isAsciiPrintable('   ')).toBe(false);
+		expect(isAsciiPrintable('Дерево')).toBe(false);
+
+		expect(isHttpsUrl('https://leetcode.com/problems/two-sum/')).toBe(true);
+		expect(isHttpsUrl('http://leetcode.com/problems/two-sum/')).toBe(false);
+		expect(isHttpsUrl('not a url')).toBe(false);
+	});
+});
+
+describe('ProblemSchema', () => {
+	const baseProblem = {
+		slug: 'two-sum',
+		title: 'Two Sum',
+		source: { kind: 'leetcode' as const, url: 'https://leetcode.com/problems/two-sum/', number: 1 },
+		pools: ['set' as const],
+		difficulty: 'easy' as const,
+		topics: ['Hash Table', 'Array'],
+		teaser: 'Find two indices with target sum.',
+		hints: [],
+		spec: { mode: 'call' as const, method: 'twoSum' },
+	};
+
+	it('accepts valid call and stdio problems', () => {
+		expect(ProblemSchema.safeParse(baseProblem).success).toBe(true);
+		expect(
+			ProblemSchema.safeParse({
+				slug: 'cf-862-b',
+				title: 'Mahmoud and Ehab',
+				source: { kind: 'codeforces', url: 'https://codeforces.com/problemset/problem/862/B' },
+				pools: ['contest'],
+				difficulty: 'medium',
+				rating: 1100,
+				ratingBand: 'medium',
+				topics: ['Tree'],
+				teaser: 'Count edges that keep the graph bipartite.',
+				hints: [],
+				spec: { mode: 'stdio', ignoreCase: false },
+			}).success,
+		).toBe(true);
+	});
+
+	it('rejects cross-mode spec fields, disjoint pool violations, and mismatched ratingBand', () => {
+		expect(
+			ProblemSchema.safeParse({
+				...baseProblem,
+				spec: { mode: 'call', method: 'twoSum', ignoreCase: true },
+			}).success,
+		).toBe(false);
+		expect(
+			ProblemSchema.safeParse({
+				...baseProblem,
+				pools: ['set', 'contest'],
+				rating: 800,
+				ratingBand: 'easy',
+			}).success,
+		).toBe(false);
+		expect(
+			ProblemSchema.safeParse({
+				...baseProblem,
+				pools: ['contest'],
+				rating: 1200,
+				ratingBand: 'easy',
+			}).success,
+		).toBe(false);
+	});
+});
+
+describe('FigureSchema and QuizCardSchema', () => {
+	it('enforces figure row bounds and tree exclusivity', () => {
+		expect(
+			FigureSchema.safeParse({
+				id: 'fig-1',
+				title: 'Array trace',
+				frames: [{ caption: 'Step 1', rows: [{ cells: [1, 2, 3], pointers: [['l', 0], ['r', 2]], window: [0, 2] }] }],
+			}).success,
+		).toBe(true);
+		expect(
+			FigureSchema.safeParse({
+				id: 'fig-1',
+				title: 'Bad pointer',
+				frames: [{ caption: 'Step 1', rows: [{ cells: [1, 2], pointers: [['r', 2]] }] }],
+			}).success,
+		).toBe(false);
+		expect(
+			FigureSchema.safeParse({
+				id: 'fig-1',
+				title: 'Tree with window',
+				frames: [{ caption: 'Step 1', rows: [{ cells: [1, 2], tree: true, window: [0, 1] }] }],
+			}).success,
+		).toBe(false);
+	});
+
+	it('validates quiz card discriminated union invariants', () => {
+		expect(
+			QuizCardSchema.safeParse({
+				type: 'choice',
+				id: 'c1',
+				prompt: 'Pick one',
+				options: ['A', 'B'],
+				answer: 0,
+				explain: 'A is right.',
+				optionExplains: ['', 'B is wrong.'],
+			}).success,
+		).toBe(true);
+		expect(
+			QuizCardSchema.safeParse({
+				type: 'code',
+				id: 'c2',
+				prompt: 'Fill blank',
+				language: 'python',
+				code: 'x = ___ + ___',
+				options: ['1', '2'],
+				answer: 0,
+				explain: 'Too many blanks.',
+				optionExplains: ['', 'Wrong'],
+			}).success,
+		).toBe(false);
+		expect(
+			QuizCardSchema.safeParse({
+				type: 'short',
+				id: 'c3',
+				prompt: 'Count?',
+				answer: '4',
+				explain: 'Four items.',
+				wrongHint: 'Recount.',
+				commonMistakes: { '4': 'Cannot equal answer' },
+			}).success,
+		).toBe(false);
+	});
+});

@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1915-e",
+  "title": "Romantic Glasses",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1915/E"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Hash Table",
+    "Prefix Sum"
+  ],
+  "teaser": "Задача сложнее других задач главы, кроме Codeforces 1398C.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n) на набор в худшем случае. p.sort() делает O(n log n) сравнений, первый цикл делает n сложений, второй не больше n сравнений",
+    "memory": "O(n) на набор: список p хранит n + 1 префиксов, а p.sort() берёт до O(n) рабочей памяти. Вход и ответ отдельно, как в решении 1"
+  },
+  "complexityNote": "Codeforces, рейтинг 1300. Задача сложнее других задач главы, кроме Codeforces 1398C. Нечётные стаканы со знаком +, чётные со знаком −. Равный сок на [l, r] значит повтор префикса со знаками. set хранит встреченные префиксы, начиная с 0. n - число стаканов набора. Время: ожидаемое O(n) на набор, по всем наборам O(Σn). Память: O(n) для set, ответ одна строка на набор. Для [1, 3, 2]: префиксы 0, 1, −2, 0, повтор 0 даёт YES. Brute Force по всем парам l, r стоит O(n²).",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "cf-151-a",
+  "title": "Soft Drinking",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/151/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Implementation",
+    "Math"
+  ],
+  "teaser": "Этой зимой в Нводске очень холодно!",
+  "hints": [],
+  "complexity": {
+    "time": "O(1 + p // (n · np)) в худшем случае",
+    "memory": "O(1) в худшем случае"
+  },
+  "complexityNote": "Время: O(1 + p // (n · np)) в худшем случае. Дополнительная память: O(1) в худшем случае.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

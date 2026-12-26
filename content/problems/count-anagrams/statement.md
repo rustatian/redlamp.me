@@ -11,17 +11,17 @@ String `t` называется **анаграммой** String `s`, если `i
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> s = "too hot"
-<strong>Выход:</strong> 18
-<strong>Пояснение:</strong> вот некоторые анаграммы данной String: "too hot", "oot hot", "oto toh", "too toh" и "too oht".
+Вход: s = "too hot"
+Выход: 18
+Пояснение: вот некоторые анаграммы данной String: "too hot", "oot hot", "oto toh", "too toh" и "too oht".
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> s = "aa"
-<strong>Выход:</strong> 1
-<strong>Пояснение:</strong> у данной String только одна анаграмма.
+Вход: s = "aa"
+Выход: 1
+Пояснение: у данной String только одна анаграмма.
 ```
 
 ### Ограничения

@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1772-a",
+  "title": "A+B?",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1772/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "Дано выражение вида a+b, где a и b это целые числа от 0 до 9.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) на выражение, O(t) на весь ввод в худшем случае",
+    "memory": "O(1) в худшем случае и для одного выражения, и для всей программы. Временный список содержит две строки по одному символу, а ответ программа выводит сразу"
+  },
+  "complexityNote": "Время: O(1) на выражение, O(t) на весь ввод в худшем случае. Дополнительная память: O(1) в худшем случае и для одного выражения, и для всей программы. Временный список содержит две строки по одному символу, а ответ программа выводит сразу.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

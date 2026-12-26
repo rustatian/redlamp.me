@@ -1,7 +1,7 @@
 def validate(raw_input: str) -> None:
-    from constraints import Need, Reader
+    from constraints import LOWER, Need, Reader
     r = Reader(raw_input)
-    s = r.Word(r"[a-z]+")
+    s = r.Word(LOWER, 1)
     n = len(s)
     Need(1 <= n <= 100_000)
     q = r.Int(1, 100_000)
@@ -10,7 +10,7 @@ def validate(raw_input: str) -> None:
         tp = r.Int(1, 2)
         if tp == 1:
             r.Int(1, n)
-            r.Word(r"[a-z]")
+            r.Word(LOWER, 1, 1)
         else:
             lo = r.Int(1, n)
             r.Int(lo, n)

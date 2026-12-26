@@ -1,0 +1,28 @@
+{
+  "slug": "search-in-rotated-sorted-array",
+  "title": "Search in Rotated Sorted Array",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+    "number": 33
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Binary Search"
+  ],
+  "teaser": "Найдите индекс минимума p, как в LeetCode 153.",
+  "hints": [],
+  "complexity": {
+    "time": "каждая проверка исключает mid и оставляет не больше половины чисел, как во втором поиске решения 1. Для n = 5000 это не больше 13 проверок середины: O(log n) в худшем случае",
+    "memory": "lo, hi и mid, O(1) в худшем случае"
+  },
+  "complexityNote": "Найдите индекс минимума p, как в LeetCode 153. Если target ≤ nums[−1], ищите в [p, n − 1], иначе в [0, p − 1]: обе части упорядочены. Время: O(log n), не больше 13 + 13 = 26 проверок для n = 5000. Память: O(1) дополнительно. Linear Scan даёт O(n). Для [4, 5, 6, 7, 0, 1, 2] и 0: p = 4, 0 ≤ 2, поиск в [4, 6], ответ 4.",
+  "spec": {
+    "mode": "call",
+    "method": "search"
+  }
+}

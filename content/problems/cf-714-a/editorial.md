@@ -56,9 +56,9 @@ R - (L - 1) = R - L + 1
 
 Ниже показана пошаговая трассировка этого правила для двух случаев: когда \(k\) попадает в пересечение и когда отрезки не пересекаются.
 
-:::figure cf-714-a-trace-inside
+::figure{id="cf-714-a-trace-inside"}
 
-:::figure cf-714-a-trace-disjoint
+::figure{id="cf-714-a-trace-disjoint"}
 
 ### Решение
 

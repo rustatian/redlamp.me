@@ -1,0 +1,27 @@
+{
+  "slug": "cf-961-b",
+  "title": "Lecture Sleep",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/961/B"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Sliding Window"
+  ],
+  "teaser": "Основа - теоремы минут с t = 1, Sliding Window длины k ищет наибольший выигрыш минут сна.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае: n шагов для p и n − k + 1 разностей",
+    "memory": "O(n) в худшем случае: список p хранит n + 1 число, при n = 10^5 это 100 001 число. Решение 1 не хранит p. Зато p даёт gain любого отрезка минут, а не только окна длины k: для минут l..r − 1 это p[r] − p[l]"
+  },
+  "complexityNote": "Codeforces, рейтинг 1200. Основа - теоремы минут с t = 1, Sliding Window длины k ищет наибольший выигрыш минут сна. Время: O(n). Память: O(1) дополнительно, вход O(n). Для примера основа 6, выигрыши окон 5, 5, 10, 9, ответ 16. Brute Force пересчитывает каждое окно: O(nk).",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

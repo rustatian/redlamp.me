@@ -1,0 +1,28 @@
+{
+  "slug": "coin-change-ii",
+  "title": "Coin Change II",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/coin-change-ii/",
+    "number": 518
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Dynamic Programming"
+  ],
+  "teaser": "Нужны неупорядоченные Combinations с повторами: внешний цикл по монетам c, внутренний по сумме s вперёд от c до amount, dp[s] += dp[s − c].",
+  "hints": [],
+  "complexity": {
+    "time": "O(k · amount), где \\(k = \\text{len}(\\text{coins})\\)",
+    "memory": "O(amount) для таблицы dp"
+  },
+  "complexityNote": "Нужны неупорядоченные Combinations с повторами: внешний цикл по монетам c, внутренний по сумме s вперёд от c до amount, dp[s] += dp[s − c]. Время: O(k · amount) для k монет. Память: O(amount).",
+  "spec": {
+    "mode": "call",
+    "method": "change"
+  }
+}

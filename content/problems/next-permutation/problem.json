@@ -1,0 +1,29 @@
+{
+  "slug": "next-permutation",
+  "title": "Next Permutation",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/next-permutation/",
+    "number": 31
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Permutations",
+    "Lexicographic Order"
+  ],
+  "teaser": "n - длина Array.",
+  "hints": [],
+  "complexity": {
+    "time": "цикл i сравнивает до n − 1 пар, цикл j сравнивает до n − 1 чисел, разворот делает до ⌊n/2⌋ обменов: O(n) в худшем случае. Для [1, 2, 5, 4, 3] это 4 сравнения чисел (3 в цикле i и 1 в цикле j) и 2 обмена. Для n = 100 чисел по убыванию это 99 сравнений пар и 50 обменов",
+    "memory": "пять целых чисел n, i, j, left и right: O(1). Ответ записан в сам nums"
+  },
+  "complexityNote": "n - длина Array. Время: O(n): поиск i проверяет не больше n − 1 пар, поиск j не больше n − 1 чисел, разворот хвоста делает не больше ⌊n/2⌋ обменов. Память: O(1) дополнительной при развороте обменами двумя индексами, как требует задача; срезы из примера главы требуют O(n). Ответ остаётся во входном Array.",
+  "spec": {
+    "mode": "call",
+    "method": "nextPermutation",
+    "check": "arg0"
+  }
+}

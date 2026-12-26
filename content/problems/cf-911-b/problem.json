@@ -1,0 +1,30 @@
+{
+  "slug": "cf-911-b",
+  "title": "Two Cakes",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/911/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Brute Force",
+    "Implementation"
+  ],
+  "teaser": "Скоро Новый год, и Иван решил, что пора накрывать на стол.",
+  "hints": [],
+  "complexity": {
+    "time": "O(log M), где \\(M = \\min(a, b)\\). На каждом шаге длина отрезка поиска уменьшается вдвое, поэтому при \\(M \\le 100\\) цикл выполняется не более \\(7\\) раз",
+    "memory": "O(1) - хранятся лишь границы отрезка и текущее значение ответа"
+  },
+  "complexityNote": "Время: O(log M), где \\(M = \\min(a, b)\\). На каждом шаге длина отрезка поиска уменьшается вдвое, поэтому при \\(M \\le 100\\) цикл выполняется не более \\(7\\) раз. Дополнительная память: O(1) - хранятся лишь границы отрезка и текущее значение ответа.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

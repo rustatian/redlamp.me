@@ -1,0 +1,31 @@
+{
+  "slug": "cf-743-b",
+  "title": "Chloe and the sequence",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/743/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Bit Manipulation",
+    "Constructive Algorithms",
+    "Implementation"
+  ],
+  "teaser": "Хлоя, как и Владик, занимается спортивным программированием.",
+  "hints": [],
+  "complexity": {
+    "time": "O(log k), где \\(k\\) - заданная позиция элемента (\\(1 \\le k \\le 2^n - 1\\)). За каждый шаг k уменьшается вдвое, поэтому цикл выполнится не более \\(n - 1\\) раз (для \\(n \\le 50\\) это максимум \\(49\\) делений)",
+    "memory": "O(1), используются только целочисленные переменные n, k и ans"
+  },
+  "complexityNote": "Время: O(log k), где \\(k\\) - заданная позиция элемента (\\(1 \\le k \\le 2^n - 1\\)). За каждый шаг k уменьшается вдвое, поэтому цикл выполнится не более \\(n - 1\\) раз (для \\(n \\le 50\\) это максимум \\(49\\) делений). Дополнительная память: O(1), используются только целочисленные переменные n, k и ans.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

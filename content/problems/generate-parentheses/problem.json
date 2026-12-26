@@ -1,0 +1,29 @@
+{
+  "slug": "generate-parentheses",
+  "title": "Generate Parentheses",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/generate-parentheses/",
+    "number": 22
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "String",
+    "Backtracking"
+  ],
+  "teaser": "n - число пар скобок, R - число правильных String.",
+  "hints": [],
+  "complexity": {
+    "time": "числа String в dp[1], ..., dp[8] равны 1, 2, 5, 14, 42, 132, 429 и 1430. Каждое следующее число хотя бы вдвое больше. Из String s в dp[k] при k ≥ 1 получаются две разные String в dp[k + 1]: '()' + s при i = 0 и '(' + s + ')' при i = k. Для разных s эти String тоже разные, потому что у них разные i, a или b. Значит, в dp[n - 1] не больше R/2 String, в dp[n - 2] не больше R/4, и так далее. Списки от dp[1] до dp[n - 1] вместе содержат не больше R/2 + R/4 + ... String, а эта сумма меньше R. При n = 8 это 1 + 2 + 5 + 14 + 42 + 132 + 429 = 625 String. Всего код собирает меньше 2R String, при n = 8 это 2055. Каждая сборка копирует O(n) символов, всего O(nR)",
+    "memory": "dp хранит все списки до dp[n - 1]: не больше R String длины меньше 2n, O(nR). При n = 8 это 626 String и 8162 символа. Ответ dp[n] занимает 2n · R символов. Решение 1 при n = 8 хранит в path не больше 16 символов"
+  },
+  "complexityNote": "n - число пар скобок, R - число правильных String. Вызовов не больше (2n + 1) · R. Время: O(n² · R) у кода с s + символ: каждый вызов строит String длины до 2n; это верхняя оценка. Память: O(n²) дополнительной у кода с s + символ, потому что Call Stack держит все префиксы пути; ответ 2n · R символов. При n = 3: 22 вызова, до первого сохранения в Call Stack 21 символ, ответ 30 символов в 5 String. Общий list с append/pop и join в конце пути даёт O(nR) времени и O(n) дополнительной памяти.",
+  "spec": {
+    "mode": "call",
+    "method": "generateParenthesis",
+    "order": "any"
+  }
+}

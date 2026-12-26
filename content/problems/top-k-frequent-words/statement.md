@@ -7,18 +7,18 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> words = ["i","love","leetcode","i","love","coding"], k = 2
-<strong>Выход:</strong> ["i","love"]
-<strong>Пояснение:</strong> "i" и "love" это два самых частых слова.
+Вход: words = ["i","love","leetcode","i","love","coding"], k = 2
+Выход: ["i","love"]
+Пояснение: "i" и "love" это два самых частых слова.
 "i" стоит раньше "love", потому что идёт раньше по алфавиту.
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> words = ["the","day","is","sunny","the","the","the","sunny","is","is"], k = 4
-<strong>Выход:</strong> ["the","is","sunny","day"]
-<strong>Пояснение:</strong> "the", "is", "sunny" и "day" это четыре самых частых слова.
+Вход: words = ["the","day","is","sunny","the","the","the","sunny","is","is"], k = 4
+Выход: ["the","is","sunny","day"]
+Пояснение: "the", "is", "sunny" и "day" это четыре самых частых слова.
 Они встречаются 4, 3, 2 и 1 раз.
 ```
 

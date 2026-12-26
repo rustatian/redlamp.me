@@ -1,0 +1,29 @@
+{
+  "slug": "dus4-i",
+  "title": "Лучшая перестановка",
+  "source": {
+    "kind": "olympiad",
+    "attribution": "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1600,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Data Structures",
+    "Range Minimum/Maximum Query",
+    "Math"
+  ],
+  "teaser": "Subarray назовём набор элементов исходного Array, полученный путём удаления некоторого (возможно, нулевого) количества элементов с концов исходного Array.",
+  "hints": [],
+  "complexity": {
+    "time": "O((n + q) log n) в худшем случае: построение Segment Tree занимает O(n), а каждый запрос делает не более \\(2 \\lceil \\log_2 n \\rceil \\le 36\\) шагов; при \\(n = q = 2 \\cdot 10^5\\) это несколько миллионов простых действий",
+    "memory": "O(n) в худшем случае для трёх списков mn, mx, add длины \\(2 \\cdot \\text{size} \\lt 4n\\)"
+  },
+  "complexityNote": "Время: O((n + q) log n) в худшем случае: построение Segment Tree занимает O(n), а каждый запрос делает не более \\(2 \\lceil \\log_2 n \\rceil \\le 36\\) шагов; при \\(n = q = 2 \\cdot 10^5\\) это несколько миллионов простых действий. Дополнительная память: O(n) в худшем случае для трёх списков mn, mx, add длины \\(2 \\cdot \\text{size} \\lt 4n\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

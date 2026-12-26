@@ -14,9 +14,9 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import Str, parse_call_args
+    from constraints import LOWER, Str, parse_call_args
     args = parse_call_args(raw_input, 1)
-    Str(args[0], r"[a-z]{1,500}")
+    Str(args[0], LOWER, 1, 500)
 
 
 def generate_hidden(seed: int) -> list[str]:

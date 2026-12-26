@@ -54,9 +54,9 @@ S = \text{extra} - \text{need}
 
 В конце выведем `Yes`, если `extra >= need`, и `No` в противном случае. Ниже показана пошаговая работа алгоритма на первом примере и на тесте с непарными остатками.
 
-:::figure cf-606-a-trace-ex1
+::figure{id="cf-606-a-trace-ex1"}
 
-:::figure cf-606-a-trace-trap
+::figure{id="cf-606-a-trace-trap"}
 
 ```python no-run
 import sys

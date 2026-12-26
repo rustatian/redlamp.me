@@ -20,7 +20,7 @@ D_i = (x_u - x_i)^2 + y_u^2, \qquad T(i) = \frac{x_i}{v_b} + \frac{\sqrt{D_i}}{v
 
 Нужно найти \(i \in \{2, \dots, n\}\) с минимальным \(T(i)\), а при равном времени выбрать остановку с меньшим расстоянием \(\sqrt{D_i}\), то есть с меньшим квадратом \(D_i\).
 
-:::figure example-1-scan
+::figure{id="example-1-scan"}
 
 ### Одинаковое время и точность вычислений
 
@@ -100,7 +100,7 @@ if __name__ == "__main__":
 1. Если \(D_i \ge D_{\text{best}}\), то остановка \(i\) дальше и по автобусу, и по бегу, значит \(T(i) \gt T(\text{best})\) и её можно сразу пропустить.
 2. Иначе \(D_i \lt D_{\text{best}}\): условие по расстоянию уже выполнено, и нам нужно проверить лишь \(S(i) \le S(\text{best})\): \[ x_i v_s + v_b \sqrt{D_i} \le x_{\text{best}} v_s + v_b \sqrt{D_{\text{best}}}. \] Обозначив \(\Delta A = (x_i - x_{\text{best}}) v_s \gt 0\), получаем \(\Delta A + v_b \sqrt{D_i} \le v_b \sqrt{D_{\text{best}}}\). Обе части положительны, поэтому после возведения в квадрат имеем: \[ 2 \Delta A \cdot v_b \sqrt{D_i} \le v_b^2 (D_{\text{best}} - D_i) - \Delta A^2. \] Пусть \(R = v_b^2 (D_{\text{best}} - D_i) - \Delta A^2\). Так как левая часть неотрицательна, при \(R \lt 0\) остановка \(i\) медленнее. При \(R \ge 0\) возводим обе части в квадрат повторно: \[ 4 \Delta A^2 v_b^2 D_i \le R^2. \]
 
-:::figure tie-and-int-cmp
+::figure{id="tie-and-int-cmp"}
 
 ```python no-run
 import sys

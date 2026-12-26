@@ -4,7 +4,7 @@
 
 До точек 9 и 10 хватает двух шагов, а до точки 11 нужны три.
 
-:::figure route
+::figure{id="route"}
 
 ```python no-run
 x = int(input())

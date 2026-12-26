@@ -45,7 +45,7 @@ print(dp, dp[-1])
 - Из окна слева выходит индекс `i - maxJump - 1`: если он \(\ge 0\) и `dp[i - maxJump - 1]` истинно, делаем `window -= 1`.
 - Тогда `dp[i] = (s[i] == '0' and window > 0)` считается за O(1)!
 
-:::figure dp2-jump-window
+::figure{id="dp2-jump-window"}
 
 ```python
 s = "011010"
@@ -94,7 +94,7 @@ print(dp, dp[-1])
 
 Вместо вложенного цикла по \(j\) от \(L\) до \(i - 1\) мы получили один проход O(n) с Two Pointers и Prefix Sum (по модулю \(10^9 + 7\) формула принимает вид `(pref[R + 1] - pref[L]) % MOD`).
 
-:::figure dp2-secret-share
+::figure{id="dp2-secret-share"}
 
 ```python
 MOD = 10**9 + 7

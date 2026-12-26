@@ -24,7 +24,7 @@
 
 Посмотрим пошагово, как этот Brute Force находит ответ для \(n = 5\), \(a = 7\), \(b = 10\):
 
-:::figure split-trace
+::figure{id="split-trace"}
 
 ```python no-run
 n, a, b = map(int, input().split())
@@ -59,7 +59,7 @@ print(ans)
 
 Наконец, если ответ \(x\) достижим, то и любой меньший минимум \(x' \lt x\) тем более достижим (та же раскладка подойдет). Значит, на \([1, \min(a, b)]\) сначала идут только подходящие значения \(x\), а затем только невозможные - для поиска наибольшего подходящего \(x\) подходит Binary Search.
 
-:::figure bsearch-trace
+::figure{id="bsearch-trace"}
 
 ```python no-run
 n, a, b = map(int, input().split())

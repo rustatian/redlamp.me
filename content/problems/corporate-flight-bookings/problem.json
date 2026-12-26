@@ -1,0 +1,28 @@
+{
+  "slug": "corporate-flight-bookings",
+  "title": "Corporate Flight Bookings",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/corporate-flight-bookings/",
+    "number": 1109
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Prefix Sum"
+  ],
+  "teaser": "Difference Array длины n + 1: d[first - 1] += seats, d[last] -= seats.",
+  "hints": [],
+  "complexity": {
+    "time": "2 изменения d на бронирование при любой длине отрезка и n сложений Prefix Sum: O(n + m) в худшем случае. При n = m = 2 · 10^4 это 4 · 10^4 изменений и 2 · 10^4 сложений вместо 4 · 10^8 прибавлений",
+    "memory": "список d из n + 1 чисел, O(n). Ответ из n чисел считается отдельно"
+  },
+  "complexityNote": "Difference Array длины n + 1: d[first - 1] += seats, d[last] -= seats. n - число рейсов, m - число бронирований. Время: O(n + m): 2 изменения на бронирование и n сложений Prefix Sum. Память: O(n) для d, ответ O(n). Для первого примера d = [10, 45, −10, −20, 0, −25]. Цикл по всем рейсам каждого бронирования стоит O(n · m), до 4 · 10⁸ прибавлений.",
+  "spec": {
+    "mode": "call",
+    "method": "corpFlightBookings"
+  }
+}

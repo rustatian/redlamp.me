@@ -1,0 +1,29 @@
+{
+  "slug": "cf-145-a",
+  "title": "Lucky Conversion",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/145/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Greedy",
+    "Implementation"
+  ],
+  "teaser": "Петя очень любит счастливые числа.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина строк a и b (один проход по всем позициям)",
+    "memory": "O(1) - кроме входных строк a и b используются только два целочисленных счётчика c47 и c74"
+  },
+  "complexityNote": "Время: O(n), где n - длина строк a и b (один проход по всем позициям). Дополнительная память: O(1) - кроме входных строк a и b используются только два целочисленных счётчика c47 и c74.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

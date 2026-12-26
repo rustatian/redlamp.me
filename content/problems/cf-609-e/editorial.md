@@ -17,7 +17,7 @@
 
 Для рёбер самого MST выполняется \(M(u, v) = w\), так что формула даёт \(W_{\text{MST}}\).
 
-:::figure ed-cf609e-mst
+::figure{id="ed-cf609e-mst"}
 
 ### Медленные подходы и переход к Binary Lifting
 

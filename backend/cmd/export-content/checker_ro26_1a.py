@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import re
+from constraints import parse_int_token, split_tokens
 
-_JS_SPACE_RE = re.compile(
-    r"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
-)
+_INT64_MIN = -(1 << 63)
+_INT64_MAX = (1 << 63) - 1
 
 
 class _TokenReader:
     def __init__(self, text: str) -> None:
-        self._tokens = [tok for tok in _JS_SPACE_RE.split(text) if tok]
+        self._tokens = split_tokens(text)
         self._pos = 0
 
     def next(self) -> str | None:
@@ -25,14 +24,8 @@ class _TokenReader:
         tok = self.next()
         if tok is None:
             return None
-        digits = tok[1:] if tok.startswith("-") else tok
-        if not digits or not all("0" <= ch <= "9" for ch in digits):
-            return None
-        try:
-            val = int(tok)
-        except ValueError:
-            return None
-        if val < -(1 << 63) or val > (1 << 63) - 1:
+        val = parse_int_token(tok, signed=True)
+        if val is None or val < _INT64_MIN or val > _INT64_MAX:
             return None
         return val
 

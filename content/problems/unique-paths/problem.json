@@ -1,0 +1,28 @@
+{
+  "slug": "unique-paths",
+  "title": "Unique Paths",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/unique-paths/",
+    "number": 62
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Combinations",
+    "Dynamic Programming"
+  ],
+  "teaser": "m - число строк сетки, n - число столбцов.",
+  "hints": [],
+  "complexity": {
+    "time": "O(min(m, n)) для любого входа. Цикл делает k = min(m, n) − 1 шагов, в каждом одно умножение и одно деление. В примере 1 это 2 шага. Шаг умножает res на дробь (total − k + i) / i, а она не меньше 1. Поэтому res не больше ответа, а ответ не больше 2 · 10^9: каждое действие с числами занимает O(1)",
+    "memory": "O(1): код хранит только total, k, res и i"
+  },
+  "complexityNote": "m - число строк сетки, n - число столбцов. Время: O(mn): (m − 1)(n − 1) сложений. Память: O(n) для одной строки Dynamic Programming; ответ - одно число.",
+  "spec": {
+    "mode": "call",
+    "method": "uniquePaths"
+  }
+}

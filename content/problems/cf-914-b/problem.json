@@ -1,0 +1,30 @@
+{
+  "slug": "cf-914-b",
+  "title": "Conan and Agasa play a Card Game",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/914/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Game Theory",
+    "Greedy",
+    "Implementation"
+  ],
+  "teaser": "Эдогаве Конану надоело расследовать дела, и он пригласил в гости своего друга, профессора Агасу.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n), где n - количество карт: время работы алгоритма Sorting на списке из n элементов и один линейный проход за O(n)",
+    "memory": "O(n), где n - количество карт: для хранения списка a и работы встроенного алгоритма Sorting"
+  },
+  "complexityNote": "Время: O(n log n), где n - количество карт: время работы алгоритма Sorting на списке из n элементов и один линейный проход за O(n). Дополнительная память: O(n), где n - количество карт: для хранения списка a и работы встроенного алгоритма Sorting.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

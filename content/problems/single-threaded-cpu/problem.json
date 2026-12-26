@@ -1,0 +1,29 @@
+{
+  "slug": "single-threaded-cpu",
+  "title": "Single-Threaded CPU",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/single-threaded-cpu/",
+    "number": 1834
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Sorting",
+    "Heap (Priority Queue)"
+  ],
+  "teaser": "Sorting по приходу, Min-Heap из (длительность, номер) доступных задач.",
+  "hints": [],
+  "complexity": {
+    "time": "n - число задач. Sorting стоит O(n log(n + 1)). Код делает n heappush и n heappop, каждый за O(log(n + 1)). Внешний цикл делает n шагов, поэтому строка с max выполняется не больше n раз. Итого O(n log(n + 1)) в худшем случае. В примере 1 код делает 4 heappush и 4 heappop",
+    "memory": "arr хранит n троек, h не больше n пар: O(n). В примере 2 все задачи приходят в 7, и в h сразу 5 пар. Ответ order отдельно: O(n), n номеров"
+  },
+  "complexityNote": "Sorting по приходу, Min-Heap из (длительность, номер) доступных задач. Если Heap пуст, перенесите время на следующий приход. n - число задач. Время: O(n log(n + 1)) в худшем случае: Sorting, n добавлений и n удалений. Память: O(n) дополнительно для порядка прихода, Sorting и Heap; ответ отдельно O(n) номеров. Ожидание по одному такту добавляет H шагов для H единиц простоя.",
+  "spec": {
+    "mode": "call",
+    "method": "getOrder"
+  }
+}

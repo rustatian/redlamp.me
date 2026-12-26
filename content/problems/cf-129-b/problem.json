@@ -1,0 +1,31 @@
+{
+  "slug": "cf-129-b",
+  "title": "Students and Shoelaces",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/129/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Depth-First Search",
+    "Graph Theory",
+    "Implementation"
+  ],
+  "teaser": "Анна и Мария руководят математическим кружком для младших школьников.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + m), где \\(n\\) - число учеников, \\(m\\) - число шнурков: каждая вершина входит в layer не более раза, а сумма длин всех списков adj[u] равна \\(2m\\)",
+    "memory": "O(n + m), где \\(n\\) - число учеников, \\(m\\) - число шнурков, на Array списков adj размера \\(2m\\), Array значений deg и списки волны"
+  },
+  "complexityNote": "Время: O(n + m), где \\(n\\) - число учеников, \\(m\\) - число шнурков: каждая вершина входит в layer не более раза, а сумма длин всех списков adj[u] равна \\(2m\\). Дополнительная память: O(n + m), где \\(n\\) - число учеников, \\(m\\) - число шнурков, на Array списков adj размера \\(2m\\), Array значений deg и списки волны.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

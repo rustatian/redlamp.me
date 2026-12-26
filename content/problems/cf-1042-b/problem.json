@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1042-b",
+  "title": "Vitamins",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1042/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Bit Manipulation",
+    "Brute Force",
+    "Dynamic Programming",
+    "Implementation"
+  ],
+  "teaser": "В магазине Берляндии продают n видов соков.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество соков. Для каждого сока внутренний цикл делает ровно 8 итераций, что даёт константную работу на один сок",
+    "memory": "O(1), используется только таблица dp размера 8"
+  },
+  "complexityNote": "Время: O(n), где n - количество соков. Для каждого сока внутренний цикл делает ровно 8 итераций, что даёт константную работу на один сок. Дополнительная память: O(1), используется только таблица dp размера 8.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "slug": "cf-1581-b",
+  "title": "Diameter of Graph",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1581/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Constructive Algorithms",
+    "Graph Theory",
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "CQXYM хочет построить связный неориентированный Graph с n вершинами и m рёбрами, и диаметр этого Graph должен быть строго меньше k - 1.",
+  "hints": [],
+  "complexity": {
+    "time": "O(t), где t - количество наборов входных данных (на каждый набор тратится O(1) операций)",
+    "memory": "O(t) для чтения всех входных чисел и накопления списка ответов out, где t - число наборов (для вычислений на один набор требуется O(1) памяти)"
+  },
+  "complexityNote": "Время: O(t), где t - количество наборов входных данных (на каждый набор тратится O(1) операций). Дополнительная память: O(t) для чтения всех входных чисел и накопления списка ответов out, где t - число наборов (для вычислений на один набор требуется O(1) памяти).",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  }
+}

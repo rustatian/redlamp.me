@@ -55,7 +55,7 @@
 1. Считываем \(n\) и все элементы последовательности в `Array` `a`. Поскольку \(n\) достигает \(3 \cdot 10^5\), используем быстрый ввод через `sys.stdin.buffer.read().split()`.
 2. Применяем `Sorting` к `Array` `a` по неубыванию, после чего в `Greedy`-проходе суммируем `abs(a[i] - (i + 1))` для всех \(i\) от \(0\) до \(n - 1\).
 
-:::figure cf-285-c-greedy
+::figure{id="cf-285-c-greedy"}
 
 ```python no-run
 import sys

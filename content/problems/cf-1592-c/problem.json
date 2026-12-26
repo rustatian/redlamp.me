@@ -1,0 +1,35 @@
+{
+  "slug": "cf-1592-c",
+  "title": "Bakry and Partitioning",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1592/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1700,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Bit Manipulation",
+    "Constructive Algorithms",
+    "Depth-First Search",
+    "Dynamic Programming",
+    "Graph Theory",
+    "Tree"
+  ],
+  "teaser": "Дано Tree из n вершин; в вершине i записано число a_i (1 ≤ i ≤ n).",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) на один набор и O(∑n) суммарно по всем наборам входных данных",
+    "memory": "O(n) для списка соседей, parent, order и sub"
+  },
+  "complexityNote": "Время: O(n) на один набор и O(∑n) суммарно по всем наборам входных данных. Дополнительная память: O(n) для списка соседей, parent, order и sub.",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

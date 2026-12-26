@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1695-a",
+  "title": "Subrectangle Guess",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1695/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Game Theory"
+  ],
+  "teaser": "Michael и Joe играют в игру.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n · m) в худшем случае для одной сетки",
+    "memory": "O(m) в худшем случае на обработку одной сетки: при чтении строки код хранит её части и список чисел"
+  },
+  "complexityNote": "Время: O(n · m) в худшем случае для одной сетки. Дополнительная память: O(m) в худшем случае на обработку одной сетки: при чтении строки код хранит её части и список чисел.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

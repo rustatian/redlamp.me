@@ -13,7 +13,7 @@
 
 Когда меняется один элемент `a[p] = b`, изменяются только его \(n\) предков на пути от листа `p - 1 + size` до корня `tree[1]`! Поднимаемся по `idx >>= 1`, переключая флаг `or_step = not or_step` на каждом шаге, и выводим `tree[1]`.
 
-:::figure ed-cf339d-tree
+::figure{id="ed-cf339d-tree"}
 
 ```python no-run
 import sys

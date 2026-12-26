@@ -5,8 +5,8 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> s = "leetcode", wordDict = ["leet","code"]
-<strong>Выход:</strong> True
+Вход: s = "leetcode", wordDict = ["leet","code"]
+Выход: True
 ```
 
 Разбиение: `"leet" + "code"`.
@@ -14,8 +14,8 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> s = "applepenapple", wordDict = ["apple","pen"]
-<strong>Выход:</strong> True
+Вход: s = "applepenapple", wordDict = ["apple","pen"]
+Выход: True
 ```
 
 Слово `"apple"` можно использовать дважды.
@@ -23,8 +23,8 @@
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> s = "catsandog", wordDict = ["cats","dog","sand","and","cat"]
-<strong>Выход:</strong> False
+Вход: s = "catsandog", wordDict = ["cats","dog","sand","and","cat"]
+Выход: False
 ```
 
 ### Ограничения

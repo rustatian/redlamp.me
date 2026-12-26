@@ -1,0 +1,29 @@
+{
+  "slug": "cf-109-a",
+  "title": "Lucky Sum of Digits",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/109/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Implementation"
+  ],
+  "teaser": "Петя любит счастливые числа.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае: вычисление fours и rem занимает O(1), а сборка и вывод строки длиной до \\(\\lfloor (n + 18) / 7 \\rfloor\\) (до \\(142\\,859\\) символов при \\(n \\le 10^6\\)) занимает O(n)",
+    "memory": "O(n) в худшем случае для промежуточной строки \"7\" * (rem // 7) (до \\(\\lfloor n / 7 \\rfloor\\) символов); числовые переменные n, fours и rem занимают O(1), а сам вывод считаем отдельно"
+  },
+  "complexityNote": "Время: O(n) в худшем случае: вычисление fours и rem занимает O(1), а сборка и вывод строки длиной до \\(\\lfloor (n + 18) / 7 \\rfloor\\) (до \\(142\\,859\\) символов при \\(n \\le 10^6\\)) занимает O(n). Дополнительная память: O(n) в худшем случае для промежуточной строки \"7\" * (rem // 7) (до \\(\\lfloor n / 7 \\rfloor\\) символов); числовые переменные n, fours и rem занимают O(1), а сам вывод считаем отдельно.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

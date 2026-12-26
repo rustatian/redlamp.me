@@ -1,0 +1,29 @@
+{
+  "slug": "count-nodes-with-the-highest-score",
+  "title": "Count Nodes With the Highest Score",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/count-nodes-with-the-highest-score/",
+    "number": 2049
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Tree",
+    "Depth-First Search"
+  ],
+  "teaser": "Сначала посчитайте размеры поддеревьев с конца порядка «родитель раньше детей».",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае",
+    "memory": "O(n) в худшем случае, так как в ready не больше n вершин и на оценку хватает 50 двоичных цифр"
+  },
+  "complexityNote": "Сначала посчитайте размеры поддеревьев с конца порядка «родитель раньше детей». Без вершины v остаются части size[c] для детей c и n − size[v] сверху, если эта часть не пуста. n - число вершин. Время: O(n). Память: O(n) для детей, порядка и размеров. Частей не больше трёх, в каждой меньше n вершин. При n ≤ 10^5 произведение их размеров меньше 10^15. В Python достаточно int. Для [-1, 2, 0, 2, 0] оценки 3, 4, 2, 4, 4, ответ 3. Удаление каждой вершины с новым обходом даёт O(n²).",
+  "spec": {
+    "mode": "call",
+    "method": "countHighestScoreNodes"
+  }
+}

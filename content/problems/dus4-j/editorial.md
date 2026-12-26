@@ -32,7 +32,7 @@
 **Правило.** Поддерживайте Two Pointers `left` и `right` для границ окна \(P[i] - r \le P[j] \le P[i] - l\) и храните Prefix Sum таблицы `dp` по модулю \(10^9 + 7\). Тогда переход `dp[i]` выполняется за O(1) амортизированного времени.
 :::
 
-:::figure dp-window
+::figure{id="dp-window"}
 
 ```python no-run
 import sys

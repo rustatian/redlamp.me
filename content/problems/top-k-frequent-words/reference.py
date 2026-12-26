@@ -24,7 +24,7 @@ def validate(raw_input: str) -> None:
     Need(isinstance(words, (list, tuple)) and 1 <= len(words) <= 500)
     unique: set[str] = set()
     for w in words:
-        unique.add(Str(w, r"^[a-z]{1,10}$"))
+        unique.add(Str(w, "abcdefghijklmnopqrstuvwxyz", 1, 10))
     Int(args[1], 1, len(unique))
 
 

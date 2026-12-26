@@ -1,0 +1,28 @@
+{
+  "slug": "number-of-1-bits",
+  "title": "Number of 1 Bits",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/number-of-1-bits/",
+    "number": 191
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Bit Manipulation",
+    "Divide and Conquer"
+  ],
+  "teaser": "При каждом n &= n − 1 исчезает самая правая единица.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) при заданном ограничении в 31 бит",
+    "memory": "O(1), запись числа в строку не нужна"
+  },
+  "complexityNote": "При каждом n &= n − 1 исчезает самая правая единица. Для 11 получаем 11 → 10 → 8 → 0, ответ 3. Сравните с n.bit_count(). Время: O(k) для k единиц, до 31 шага. Память: O(1), один счётчик.",
+  "spec": {
+    "mode": "call",
+    "method": "hammingWeight"
+  }
+}

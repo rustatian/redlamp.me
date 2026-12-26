@@ -52,7 +52,7 @@
 
 Выполним один проход по очереди через `Simulation`, обновляя `c25` и `c50` по правилу `Greedy`. При первой нехватке сдачи сразу печатаем `NO` и выходим; если все обслужены, печатаем `YES`.
 
-:::figure cinema-line-trace
+::figure{id="cinema-line-trace"}
 
 ```python no-run
 import sys

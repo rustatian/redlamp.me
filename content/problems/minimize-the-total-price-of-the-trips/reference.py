@@ -65,46 +65,21 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Calls, Mulberry32
+    from gen import (
+        Between,
+        Calls,
+        ChainWithLeaves,
+        Mulberry32,
+        PathShape,
+        RandomShape,
+        StarShape,
+        TreeEdges,
+    )
     random = Mulberry32(seed)
-
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def star_shape(n: int) -> list[int]:
-        return [min(v, 1) - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
-    def tree(parent: list[int], base: int, keep_root: bool) -> list[list[int]]:
-        label = labels(len(parent), base, keep_root)
-        edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
-        return shuffle_edges(edges, True)
 
     def make_case(parent: list[int], m: int) -> list[object]:
         n = len(parent)
-        edges = tree(parent, 0, False)
+        edges = TreeEdges(random, parent, 0, False)
         price = [2 * Between(random, 1, 500) for _ in range(n)]
         trips = [[Between(random, 0, n - 1), Between(random, 0, n - 1)] for _ in range(m)]
         return [n, edges, price, trips]
@@ -113,12 +88,12 @@ def generate_hidden(seed: int) -> list[str]:
         [1, [], [2], [[0, 0]]],
         [2, [[0, 1]], [2, 2], [[0, 0]]],
         [4, [[0, 1], [1, 2], [1, 3]], [2, 2, 10, 6], [[0, 3], [2, 1], [2, 3]]],
-        make_case(path_shape(6), 10),
-        make_case(star_shape(8), 15),
-        make_case(random_shape(12), 20),
-        make_case(random_shape(20), 40),
-        make_case(path_shape(35), 60),
-        make_case(star_shape(50), 100),
-        make_case(random_shape(50), 100),
-        make_case(chain_with_leaves(50), 100),
+        make_case(PathShape(6), 10),
+        make_case(StarShape(8), 15),
+        make_case(RandomShape(random, 12), 20),
+        make_case(RandomShape(random, 20), 40),
+        make_case(PathShape(35), 60),
+        make_case(StarShape(50), 100),
+        make_case(RandomShape(random, 50), 100),
+        make_case(ChainWithLeaves(50), 100),
     ])

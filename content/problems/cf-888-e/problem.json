@@ -1,0 +1,31 @@
+{
+  "slug": "cf-888-e",
+  "title": "Maximum Subsequence",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/888/E",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1800,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Bit Manipulation",
+    "Divide and Conquer",
+    "Meet-in-the-Middle"
+  ],
+  "teaser": "Дан Array a из n целых чисел и целое число m.",
+  "hints": [],
+  "complexity": {
+    "time": "ожидаемое O(2^(n/2) · n) (из-за операций с Hash Table set): в левой половине не больше \\(2^{17}\\) сумм, их Sorting стоит O(2^(n/2) · n), а каждый из \\(2^{18}\\) поисков bisect_left работает за O(n) (так как \\(\\log_2 2^{n/2} = n / 2\\))",
+    "memory": "O(2^(n/2)) для списков и множеств сумм половин"
+  },
+  "complexityNote": "Время: ожидаемое O(2^(n/2) · n) (из-за операций с Hash Table set): в левой половине не больше \\(2^{17}\\) сумм, их Sorting стоит O(2^(n/2) · n), а каждый из \\(2^{18}\\) поисков bisect_left работает за O(n) (так как \\(\\log_2 2^{n/2} = n / 2\\)). Дополнительная память: O(2^(n/2)) для списков и множеств сумм половин.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

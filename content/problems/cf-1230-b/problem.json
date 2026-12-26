@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1230-b",
+  "title": "Ania and Minimizing",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1230/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Greedy",
+    "Implementation"
+  ],
+  "teaser": "У Ани есть большое целое число S.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n\\) - количество цифр в числе \\(S\\): цикл просматривает каждую позицию не более одного раза, перевод в список и сборка ответа тоже выполняются за O(n)",
+    "memory": "O(n) для хранения изменяемого списка из \\(n\\) символов числа \\(S\\)"
+  },
+  "complexityNote": "Время: O(n), где \\(n\\) - количество цифр в числе \\(S\\): цикл просматривает каждую позицию не более одного раза, перевод в список и сборка ответа тоже выполняются за O(n). Дополнительная память: O(n) для хранения изменяемого списка из \\(n\\) символов числа \\(S\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

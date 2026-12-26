@@ -1,0 +1,32 @@
+{
+  "slug": "longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit",
+  "title": "Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/",
+    "number": 1438
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Queue",
+    "Sliding Window",
+    "Heap (Priority Queue)",
+    "Ordered Set",
+    "Monotonic Queue"
+  ],
+  "teaser": "Два Monotonic Deque дают максимум и минимум.",
+  "hints": [],
+  "complexity": {
+    "time": "n это длина nums. Каждый номер входит в mx и в mn по одному разу: ровно 2n вызовов append. Каждый номер выходит из каждого Deque не больше одного раза: не больше 2n вызовов pop и popleft вместе. Каждое сравнение в цикле удаления сзади либо удаляет номер, либо заканчивает этот цикл: таких сравнений тоже O(n). Указатель l не обгоняет r: окно из одного числа даёт разность 0 ≤ limit. Поэтому сдвигов l не больше n − 1. Каждая проверка разности либо даёт сдвиг l, либо заканчивает сжатие для своего r: проверок не больше (n − 1) + n. Всё вместе O(n) в худшем случае. В примере 2 код делает 12 вызовов append, 7 вызовов pop, 2 вызова popleft, 2 сдвига l и 8 проверок разности",
+    "memory": "Deque хранят только номера от l до r, каждый номер не больше одного раза. Пусть w это наибольшая длина окна до сжатия. Тогда в каждом Deque не больше w номеров: O(w), в худшем случае O(n). Например, при nums = [1, 2, ..., n] и limit = 10^9 окно не сжимается, и mn в конце хранит все n номеров. В примере 2 наибольшее число номеров в двух Deque вместе равно 5: при r = 4 до сжатия mx = [4] и mn = [1, 2, 3, 4]. Ответ это одно число"
+  },
+  "complexityNote": "Два Monotonic Deque дают максимум и минимум. Пока max − min > limit, сдвигайте l. n - длина nums, w - наибольшая проверяемая ширина до сжатия. Время: O(n) в худшем случае: 2n добавлений, не больше 2n удалений и n сдвигов l. Память: O(w) дополнительно, в худшем случае O(n); ответ отдельно O(1). Повторные max/min дают до O(n²) работы. При limit = 0 в окне остаются равные числа.",
+  "spec": {
+    "mode": "call",
+    "method": "longestSubarray"
+  }
+}

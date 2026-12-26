@@ -26,7 +26,7 @@
 
 **Доказательство:** если \(0 \le l \le \text{last}\), то из \(\text{last} + 3 \le r\) вся четверка \(s[\text{last} \ldots \text{last} + 3]\) лежит внутри от \(l\) до \(r\). Обратно, если внутри есть `"bear"` с началом в \(k\), то \(k \le \text{last}\) (по определению максимума), откуда \(l \le k \le \text{last}\). Так как мы суммируем отдельно по каждому \(r\) от \(3\) до \(n - 1\), каждая пара \((l, r)\) учитывается ровно один раз.
 
-:::figure bear-right-end
+::figure{id="bear-right-end"}
 
 ```python no-run
 import sys
@@ -70,7 +70,7 @@ print(ans)
 
 Здесь \(l\) меняется от \(\text{prev} + 1\) до \(\text{pos}\) (\(\text{pos} - \text{prev}\) значений), а \(r\) - от \(\text{pos} + 3\) до \(n - 1\) (\(n - \text{pos} - 3\) значений). Любая подходящая пара однозначно определяет свое самое левое `"bear"`, и никакое более раннее вхождение \(p \le \text{prev} \lt l\) в нее не входит, так что двойного учета нет.
 
-:::figure bear-contribution
+::figure{id="bear-contribution"}
 
 ```python no-run
 import sys

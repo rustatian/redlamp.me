@@ -35,30 +35,12 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Calls, Mulberry32
+    from gen import Between, Calls, ChainWithLeaves, Labels, Mulberry32, PathShape, RandomShape
     random = Mulberry32(seed)
-
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
 
     def company(parent: list[int], least: int, most: int) -> list[object]:
         n = len(parent)
-        label = labels(n, 0, False)
+        label = Labels(random, n, 0, False)
         manager = [0] * n
         boss = [False] * n
         for v, p in enumerate(parent):
@@ -79,10 +61,10 @@ def generate_hidden(seed: int) -> list[str]:
         [8, 0, [-1, 0, 0, 0, 0, 0, 0, 0], [1000, 0, 0, 0, 0, 0, 0, 0]],
         [8, 7, [7, 7, 7, 7, 7, 7, 7, -1], [0, 0, 0, 0, 0, 0, 0, 5]],
         [10, 9, chain, [min(i, 1) * Between(random, 1, 1000) for i in range(10)]],
-        company(random_shape(10), 1, 9),
-        *(company(random_shape(Between(random, 100, 5000)), 0, 1000) for _ in range(4)),
-        [100000, 0, path_shape(100000), [min(99999 - i, 1) * 1000 for i in range(100000)]],
-        company(chain_with_leaves(100000), 0, 1000),
-        company(random_shape(100000), 0, 1000),
-        company(random_shape(100000), 1000, 1000),
+        company(RandomShape(random, 10), 1, 9),
+        *(company(RandomShape(random, Between(random, 100, 5000)), 0, 1000) for _ in range(4)),
+        [100000, 0, PathShape(100000), [min(99999 - i, 1) * 1000 for i in range(100000)]],
+        company(ChainWithLeaves(100000), 0, 1000),
+        company(RandomShape(random, 100000), 0, 1000),
+        company(RandomShape(random, 100000), 1000, 1000),
     ])

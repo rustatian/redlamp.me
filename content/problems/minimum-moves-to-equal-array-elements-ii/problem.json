@@ -1,0 +1,29 @@
+{
+  "slug": "minimum-moves-to-equal-array-elements-ii",
+  "title": "Minimum Moves to Equal Array Elements II",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/minimum-moves-to-equal-array-elements-ii/",
+    "number": 462
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Math",
+    "Sorting"
+  ],
+  "teaser": "Сумму Σ|x − nums[i]| минимизирует медиана отсортированного списка (nums[n // 2]).",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n) из-за Sorting списка nums",
+    "memory": "O(1) поверх входного списка (или O(n) на внутренний буфер Timsort в Python)"
+  },
+  "complexityNote": "Сумму Σ|x − nums[i]| минимизирует медиана отсортированного списка (nums[n // 2]). Эквивалентно, после Sorting сложите разности симметричных пар nums[n − 1 − i] − nums[i]. Время: O(n log n). Память: O(1) поверх входного списка.",
+  "spec": {
+    "mode": "call",
+    "method": "minMoves2"
+  }
+}

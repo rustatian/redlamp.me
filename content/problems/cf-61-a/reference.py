@@ -2,8 +2,8 @@ def validate(raw_input: str) -> None:
     from constraints import Need, Reader
 
     r = Reader(raw_input)
-    a = r.Word(r"^[01]{1,100}$")
-    b = r.Word(r"^[01]{1,100}$")
+    a = r.Word("01", 1, 100)
+    b = r.Word("01", 1, 100)
     r.End()
     Need(len(a) == len(b))
 

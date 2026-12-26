@@ -35,9 +35,9 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: cf-1234-d ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Reader
+    from constraints import LOWER, Need, Reader
     r = Reader(raw_input)
-    s = r.Word(r"[a-z]+")
+    s = r.Word(LOWER, 1)
     n = len(s)
     Need(1 <= n <= 100_000)
     q = r.Int(1, 100_000)
@@ -46,7 +46,7 @@ def validate(raw_input: str) -> None:
         tp = r.Int(1, 2)
         if tp == 1:
             r.Int(1, n)
-            r.Word(r"[a-z]")
+            r.Word(LOWER, 1, 1)
         else:
             lo = r.Int(1, n)
             r.Int(lo, n)
@@ -90,7 +90,7 @@ def validate(raw_input: str) -> None:
 def validate(raw_input: str) -> None:
     from constraints import Need, Reader
     r = Reader(raw_input)
-    s = r.Word(r"[()]+")
+    s = r.Word("()", 1)
     n = len(s)
     Need(1 <= n <= 1_000_000)
     m = r.Int(1, 100_000)
@@ -163,15 +163,17 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: cf-52-c ===
 def validate(raw_input: str) -> None:
-    import re
-    from constraints import Need
-    signed_int = re.compile(r"(?:0|-?[1-9][0-9]*)")
+    from constraints import Need, parse_int_token
 
     def parse_ints(line: str) -> list[int]:
         res = []
         for tok in line.split():
-            Need(len(tok) <= 20 and signed_int.fullmatch(tok) is not None)
-            res.append(int(tok))
+            Need(len(tok) <= 20)
+            Need(tok == "0" or (not tok.startswith("0") and not tok.startswith("-0")))
+            val = parse_int_token(tok, signed=True)
+            Need(val is not None)
+            assert val is not None
+            res.append(val)
         return res
 
     raw_lines = raw_input.strip().split("\n")

@@ -1,0 +1,30 @@
+{
+  "slug": "cf-742-a",
+  "title": "Arpa’s hard exam and Mehrdad’s naive cheat",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/742/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation",
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "Есть остров под названием Земля Арпы.",
+  "hints": [],
+  "complexity": {
+    "time": "O(log n) - на каждом шаге показатель \\(n\\) уменьшается как минимум вдвое, поэтому при \\(n \\le 10^9\\) цикл выполнит не более \\(30\\) шагов, где \\(n\\) - заданный показатель степени",
+    "memory": "O(1) - помимо входного числа \\(n\\) используются только две вспомогательные переменные (res и base)"
+  },
+  "complexityNote": "Время: O(log n) - на каждом шаге показатель \\(n\\) уменьшается как минимум вдвое, поэтому при \\(n \\le 10^9\\) цикл выполнит не более \\(30\\) шагов, где \\(n\\) - заданный показатель степени. Дополнительная память: O(1) - помимо входного числа \\(n\\) используются только две вспомогательные переменные (res и base).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

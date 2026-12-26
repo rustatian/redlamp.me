@@ -1,0 +1,33 @@
+{
+  "slug": "cf-1794-d",
+  "title": "Counting Factorizations",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1794/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1900,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Combinatorics",
+    "Divide and Conquer",
+    "Dynamic Programming",
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "Разложением положительного целого числа m на простые множители называется единственная запись m = p_1^(e_1) · p_2^(e_2) · ...",
+  "hints": [],
+  "complexity": {
+    "time": "O(M log log M + n²), где \\(M = \\max(a) \\le 10^6\\) (время Sieve of Eratosthenes), а благодаря отделению cnt1 и сужению окна [lo, hi] цикл Dynamic Programming делает не больше 7 · 10^5 итераций при \\(n = 2022\\)",
+    "memory": "O(M + n) для bytearray в Sieve of Eratosthenes, fact, inv_fact и dp"
+  },
+  "complexityNote": "Время: O(M log log M + n²), где \\(M = \\max(a) \\le 10^6\\) (время Sieve of Eratosthenes), а благодаря отделению cnt1 и сужению окна [lo, hi] цикл Dynamic Programming делает не больше 7 · 10^5 итераций при \\(n = 2022\\). Дополнительная память: O(M + n) для bytearray в Sieve of Eratosthenes, fact, inv_fact и dp.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

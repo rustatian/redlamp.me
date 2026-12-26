@@ -1,0 +1,28 @@
+{
+  "slug": "subarray-product-less-than-k",
+  "title": "Subarray Product Less Than K",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/subarray-product-less-than-k/",
+    "number": 713
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Sliding Window"
+  ],
+  "teaser": "Окно хранит произведение; при конце r прибавляем r − l + 1.",
+  "hints": [],
+  "complexity": {
+    "time": "r делает n шагов и n умножений. Левая граница l только растёт и не бывает больше n, поэтому делений не больше n. Всего не больше 2n умножений и делений: O(n) в худшем случае. В примере 1 это 4 умножения и 1 деление. При n = 3 · 10^4 это не больше 6 · 10^4 умножений и делений вместо 450 015 000 у Brute Force",
+    "memory": "O(1) в худшем случае: четыре числа l, r, prod и res. При k ≥ 2 число prod всегда меньше k · 1000 ≤ 10^9: перед умножением prod < k, а nums[r] ≤ 1000"
+  },
+  "complexityNote": "Окно хранит произведение; при конце r прибавляем r − l + 1. n = len(nums). Время: O(n): n умножений, не больше n делений. Память: O(1) дополнительно. При k ≤ 1 ответ 0. Для [10, 5, 2, 6] и k = 100 вклады 1, 2, 2, 3, ответ 8. Перебор начал: O(n²).",
+  "spec": {
+    "mode": "call",
+    "method": "numSubarrayProductLessThanK"
+  }
+}

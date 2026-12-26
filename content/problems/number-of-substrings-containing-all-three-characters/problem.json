@@ -1,0 +1,29 @@
+{
+  "slug": "number-of-substrings-containing-all-three-characters",
+  "title": "Number of Substrings Containing All Three Characters",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/number-of-substrings-containing-all-three-characters/",
+    "number": 1358
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Hash Table",
+    "String",
+    "Sliding Window"
+  ],
+  "teaser": "Сжимаем окно, пока в нём есть a, b и c; после while прибавляем l.",
+  "hints": [],
+  "complexity": {
+    "time": "r делает n шагов. Каждый шаг l убирает букву, которую раньше добавил r, поэтому l делает не больше n шагов за весь проход. Всего не больше 2n шагов. Каждая операция с Hash Table занимает ожидаемое O(1), поэтому время ожидаемое O(n). В примере r делает 6 шагов, а l - 4 шага. При n = 5 · 10^4 это не больше 10^5 шагов вместо 1 250 025 000 у Brute Force",
+    "memory": "cnt всегда хранит 3 ключа, и есть числа l и res: O(1) в худшем случае"
+  },
+  "complexityNote": "Сжимаем окно, пока в нём есть a, b и c; после while прибавляем l. n = len(s). Время: O(n). Память: O(1): три счётчика. Для abcabc вклады 0, 0, 1, 2, 3, 4, ответ 10. Перебор начал: O(n²).",
+  "spec": {
+    "mode": "call",
+    "method": "numberOfSubstrings"
+  }
+}

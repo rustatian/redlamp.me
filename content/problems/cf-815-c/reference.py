@@ -12,21 +12,8 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Mulberry32
+    from gen import Between, ChainWithLeaves, Mulberry32, PathShape, RandomShape, StarShape
     random = Mulberry32(seed)
-
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def star_shape(n: int) -> list[int]:
-        return [min(v, 1) - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
 
     def make_case(parent: list[int], b: int, max_c: int) -> str:
         n = len(parent)
@@ -45,13 +32,13 @@ def generate_hidden(seed: int) -> list[str]:
         "1 1\n5 2\n",
         "6 16\n10 9\n10 5 1\n12 2 1\n20 18 3\n10 2 3\n2 1 5\n",
         "5 10\n3 1\n3 1 1\n3 1 2\n3 1 3\n3 1 4\n",
-        make_case(star_shape(6), 25, 20),
-        make_case(path_shape(8), 30, 15),
-        make_case(random_shape(15), 100, 30),
-        make_case(random_shape(40), 500, 50),
-        make_case(star_shape(80), 2000, 100),
-        make_case(chain_with_leaves(150), 5000, 200),
-        make_case(random_shape(350), 1_000_000_000, 1_000_000_000),
+        make_case(StarShape(6), 25, 20),
+        make_case(PathShape(8), 30, 15),
+        make_case(RandomShape(random, 15), 100, 30),
+        make_case(RandomShape(random, 40), 500, 50),
+        make_case(StarShape(80), 2000, 100),
+        make_case(ChainWithLeaves(150), 5000, 200),
+        make_case(RandomShape(random, 350), 1_000_000_000, 1_000_000_000),
     ]
 
 

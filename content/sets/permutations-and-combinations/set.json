@@ -1,0 +1,218 @@
+{
+  "slug": "permutations-and-combinations",
+  "order": 2,
+  "group": "Комбинаторика",
+  "title": "Permutations и Combinations",
+  "summary": "Вы учитесь считать варианты: Permutations, Combinations и Subsets. Затем Backtracking строит ответы, убирает повторы и применяет Pruning. Считаем операции, дополнительную память и размер ответа.",
+  "topics": [
+    "Combinatorics",
+    "Recursion",
+    "Backtracking"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "counting-options",
+      "title": "Считаем варианты",
+      "summary": "Считаем операции и память: Linear Scan, Product Rule, Sum Rule, Factorial, Permutations, Combinations и Subsets. Отличаем число вариантов от размера ответа.",
+      "file": "chapters/01-counting-options.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "cf-1821-a",
+        "cf-1743-a",
+        "cf-629-a",
+        "cf-1674-b",
+        "number-of-good-pairs"
+      ],
+      "links": [
+        {
+          "title": "Permutations и Combinations: введение в Combinatorics",
+          "url": "https://skillbox.ru/media/code/perestanovki-sochetaniya-i-razmeshcheniya-starterpak-po-kombinatorike-dlya-it/",
+          "source": "Skillbox Медиа"
+        },
+        {
+          "title": "Product Rule",
+          "url": "https://ru.wikipedia.org/wiki/Правило_умножения_(комбинаторика)",
+          "source": "Википедия"
+        },
+        {
+          "title": "Combinations",
+          "url": "https://ru.wikipedia.org/wiki/Сочетание",
+          "source": "Википедия"
+        },
+        {
+          "title": "Combinatorics в Python",
+          "url": "https://habr.com/ru/articles/479816/",
+          "source": "Хабр"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "backtracking-subsets-permutations-combinations",
+      "title": "Backtracking: Subsets, Permutations, Combinations",
+      "summary": "Backtracking: выбрать, пойти глубже, отменить. start задаёт возрастающие индексы, used отмечает занятые. Считаем вызовы, проверки, копии и память Call Stack.",
+      "file": "chapters/02-backtracking-subsets-permutations-combinations.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        }
+      ],
+      "tasks": [
+        "letter-case-permutation",
+        "subsets",
+        "permutations",
+        "combinations",
+        "letter-combinations-of-a-phone-number"
+      ],
+      "links": [
+        {
+          "title": "Backtracking: первые примеры",
+          "url": "https://notes.algoprog.ru/ru/backtrack/01_1_elementary.html",
+          "source": "Заметки П. Калинина (algoprog)"
+        },
+        {
+          "title": "Subsets: построение всех вариантов",
+          "url": "https://habr.com/ru/companies/vk/articles/420605/",
+          "source": "Хабр"
+        },
+        {
+          "title": "Backtracking",
+          "url": "https://ru.wikipedia.org/wiki/Поиск_с_возвратом",
+          "source": "Википедия"
+        },
+        {
+          "title": "Recursion: Subsets, Permutations и N-Queens",
+          "url": "https://usaco.guide/bronze/complete-rec",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Стоимость append и pop у list",
+          "url": "https://docs.python.org/3/builtins/time-complexity.html#list",
+          "source": "Python docs (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "duplicates-and-pruning",
+      "title": "Повторы и Pruning",
+      "summary": "Sorting и пропуск убирают повторные ответы Backtracking. Pruning останавливает бесполезные ветки. Считаем вызовы, проверки, копии и память префиксов.",
+      "file": "chapters/03-duplicates-and-pruning.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "subsets-ii",
+        "permutations-ii",
+        "combination-sum",
+        "generate-parentheses",
+        "cf-1097-b"
+      ],
+      "links": [
+        {
+          "title": "Backtracking: Pruning",
+          "url": "https://notes.algoprog.ru/ru/backtrack/01_2_cuts.html",
+          "source": "Заметки П. Калинина (algoprog)"
+        },
+        {
+          "title": "Balanced Parentheses: определение",
+          "url": "https://ru.wikipedia.org/wiki/Правильная_скобочная_последовательность",
+          "source": "Википедия"
+        },
+        {
+          "title": "Как работает Backtracking",
+          "url": "https://thecode.media/backtracking/",
+          "source": "Журнал «Код»"
+        },
+        {
+          "title": "Balanced Parentheses: построение и Counting",
+          "url": "https://cp-algorithms.com/combinatorics/bracket_sequences.html",
+          "source": "cp-algorithms (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "slug": "order-and-rank",
+      "title": "Порядок и номер",
+      "summary": "Next Permutation, Dynamic Programming для путей в сетке, Permutation Sequence и N-Queens. Каждый шаг проверяем на малых числах.",
+      "file": "chapters/04-order-and-rank.md",
+      "figures": "chapters/04-figures.json",
+      "quiz": "chapters/04-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 1
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 2
+        }
+      ],
+      "tasks": [
+        "next-permutation",
+        "unique-paths",
+        "permutation-sequence",
+        "n-queens"
+      ],
+      "links": [
+        {
+          "title": "Next Permutation: алгоритм",
+          "url": "https://ru.wikipedia.org/wiki/Алгоритм_Нарайаны",
+          "source": "Википедия"
+        },
+        {
+          "title": "Permutations и Factorial Number System",
+          "url": "https://habr.com/ru/articles/319696/",
+          "source": "Хабр"
+        },
+        {
+          "title": "Pascal's Triangle",
+          "url": "https://ru.wikipedia.org/wiki/Треугольник_Паскаля",
+          "source": "Википедия"
+        },
+        {
+          "title": "N-Queens: задача о восьми ферзях",
+          "url": "https://ru.wikipedia.org/wiki/Задача_о_восьми_ферзях",
+          "source": "Википедия"
+        }
+      ]
+    }
+  ]
+}

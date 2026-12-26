@@ -5,22 +5,22 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> nums = [1,2,3,1], k = 3
-<strong>Выход:</strong> True
+Вход: nums = [1,2,3,1], k = 3
+Выход: True
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> nums = [1,0,1,1], k = 1
-<strong>Выход:</strong> True
+Вход: nums = [1,0,1,1], k = 1
+Выход: True
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> nums = [1,2,3,1,2,3], k = 2
-<strong>Выход:</strong> False
+Вход: nums = [1,2,3,1,2,3], k = 2
+Выход: False
 ```
 
 ### Ограничения

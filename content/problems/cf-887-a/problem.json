@@ -1,0 +1,28 @@
+{
+  "slug": "cf-887-a",
+  "title": "Div. 64",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/887/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "Топ-модель Изабелла участвует в конкурсе.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина строки s (по условию \\(n \\le 100\\)): цикл проходит по каждому символу ровно один раз и на каждом шаге выполняет O(1) операций",
+    "memory": "O(1), так как помимо самой входной строки s хранятся только две простые переменные (seen_one и zeros_after)"
+  },
+  "complexityNote": "Время: O(n), где n - длина строки s (по условию \\(n \\le 100\\)): цикл проходит по каждому символу ровно один раз и на каждом шаге выполняет O(1) операций. Дополнительная память: O(1), так как помимо самой входной строки s хранятся только две простые переменные (seen_one и zeros_after).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

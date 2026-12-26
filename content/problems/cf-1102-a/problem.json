@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1102-a",
+  "title": "Integer Sequence Dividing",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1102/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Math"
+  ],
+  "teaser": "Дана последовательность целых чисел 1, 2, …, n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) в худшем случае. Код вычисляет сумму по формуле и берёт остаток от деления на 2",
+    "memory": "O(1) в худшем случае. Кроме n, код сохраняет одно число total"
+  },
+  "complexityNote": "Время: O(1) в худшем случае. Код вычисляет сумму по формуле и берёт остаток от деления на 2. Дополнительная память: O(1) в худшем случае. Кроме n, код сохраняет одно число total.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

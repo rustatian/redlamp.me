@@ -1,0 +1,31 @@
+{
+  "slug": "kth-smallest-element-in-a-sorted-matrix",
+  "title": "Kth Smallest Element in a Sorted Matrix",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/",
+    "number": 378
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Binary Search",
+    "Sorting",
+    "Heap (Priority Queue)",
+    "Matrix"
+  ],
+  "teaser": "K-Way Merge строк Matrix: Heap хранит (число, строка, столбец).",
+  "hints": [],
+  "complexity": {
+    "time": "значений от lo до hi всего D = matrix[n − 1][n − 1] − matrix[0][0] + 1. При lo < hi середина mid = (lo + hi) // 2 < hi, поэтому места (значения, которые цикл ещё может взять как mid) - это числа от lo до hi − 1: их L = hi − lo = D − 1. Каждая проверка оставляет не больше ⌊L/2⌋ мест (с округлением вниз), поэтому при L ≥ 1 кругов не больше ⌊log₂ L⌋ + 1 (при L = 0 кругов 0). В примере 1 (D = 15) для L = 14 в худшем случае остаётся 14, 7, 3, 1, 0 мест - не больше ⌊log₂ 14⌋ + 1 = 4 кругов (разбор выше делает 4 круга: L = 14, 6, 2, 1, 0). По ограничениям L ≤ 2 · 10^9 < 2^31, значит, кругов не больше 30 + 1 = 31, то есть O(log(D + 1)). Один круг - это один подсчёт за O(n) шагов. Итого O(n log(D + 1)) в худшем случае. При n = 300 это не больше 31 · 599 = 18 569 шагов пути",
+    "memory": "семь чисел n, lo, hi, mid, cnt, i и j: O(1). Это ответ на первый дополнительный вопрос условия"
+  },
+  "complexityNote": "K-Way Merge строк Matrix: Heap хранит (число, строка, столбец). r - число строк, k - нужный порядковый номер. Время: O(r + k log(r + 1)) в худшем случае после Heapify и k удалений; чтение всех r² чисел отдельно O(r²). Память: O(r) дополнительно; ответ отдельно O(1). Sorting всех r² чисел требует O(r² log(r + 1)) времени и O(r²) рабочих записей. Повторы считаются.",
+  "spec": {
+    "mode": "call",
+    "method": "kthSmallest"
+  }
+}

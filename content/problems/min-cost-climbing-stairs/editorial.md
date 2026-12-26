@@ -10,7 +10,7 @@
 
 \[\text{dp}[i] = \min(\text{dp}[i - 1] + \text{cost}[i - 1],\ \text{dp}[i - 2] + \text{cost}[i - 2]).\]
 
-:::figure ed-mincost-dp
+::figure{id="ed-mincost-dp"}
 
 Как и в Climbing Stairs, для вычисления следующего значения нужны только два предыдущих числа `prev2` и `prev1`.
 

@@ -45,54 +45,27 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Calls, Mulberry32
+    from gen import Between, Calls, Mulberry32, PathShape, RandomShape, StarShape, TreeEdges
     random = Mulberry32(seed)
 
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def star_shape(n: int) -> list[int]:
-        return [min(v, 1) - 1 for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
     def edges_for(parent: list[int]) -> list[list[int]]:
-        label = labels(len(parent), 0, False)
-        edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
-        return shuffle_edges(edges, True)
+        return TreeEdges(random, parent, 0, False)
 
     def random_edges(n: int) -> list[list[int]]:
-        return edges_for(random_shape(n))
+        return edges_for(RandomShape(random, n))
 
     return Calls([
         [[], []],
-        [[], edges_for(path_shape(10))],
-        [edges_for(star_shape(Between(random, 2, 10))), edges_for(star_shape(Between(random, 2, 10)))],
-        [edges_for(path_shape(5)), edges_for(path_shape(7))],
-        [edges_for(path_shape(4)), edges_for(path_shape(6))],
+        [[], edges_for(PathShape(10))],
+        [edges_for(StarShape(Between(random, 2, 10))), edges_for(StarShape(Between(random, 2, 10)))],
+        [edges_for(PathShape(5)), edges_for(PathShape(7))],
+        [edges_for(PathShape(4)), edges_for(PathShape(6))],
         [random_edges(10), random_edges(10)],
         *(
             [random_edges(Between(random, 100, 5000)), random_edges(Between(random, 100, 5000))]
             for _ in range(3)
         ),
-        [edges_for(path_shape(30000)), edges_for(path_shape(30000))],
+        [edges_for(PathShape(30000)), edges_for(PathShape(30000))],
         [random_edges(30000), random_edges(30000)],
-        [edges_for(path_shape(30000)), edges_for(star_shape(30000))],
+        [edges_for(PathShape(30000)), edges_for(StarShape(30000))],
     ])

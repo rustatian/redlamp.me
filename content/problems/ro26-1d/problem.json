@@ -1,0 +1,31 @@
+{
+  "slug": "ro26-1d",
+  "title": "Совместное планирование",
+  "source": {
+    "kind": "olympiad",
+    "attribution": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, вариант 2, 2025/2026 учебный год"
+  },
+  "pools": [
+    "poleno"
+  ],
+  "difficulty": "hard",
+  "rating": 2100,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Union Find",
+    "Tree",
+    "Bit Manipulation",
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "teaser": "В саду есть m плантаций.",
+  "hints": [],
+  "complexity": {
+    "time": "O(2^t · m · alpha(m)) в худшем случае, где alpha(m) Inverse Ackermann Function (не больше 5 для практических m): для каждого из 2^t - 1 непустых Subset проходим по m - 1 рёбрам с Union Find (сжатие пути и объединение по размеру)",
+    "memory": "O(m) на Array Union Find, битовые метки вершин и ответы шагов"
+  },
+  "complexityNote": "Время: O(2^t · m · alpha(m)) в худшем случае, где alpha(m) Inverse Ackermann Function (не больше 5 для практических m): для каждого из 2^t - 1 непустых Subset проходим по m - 1 рёбрам с Union Find (сжатие пути и объединение по размеру). Дополнительная память: O(m) на Array Union Find, битовые метки вершин и ответы шагов.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,13 +1,15 @@
 def validate(raw_input: str) -> None:
-    import re
-    from constraints import Need
-    signed_int = re.compile(r"(?:0|-?[1-9][0-9]*)")
+    from constraints import Need, parse_int_token
 
     def parse_ints(line: str) -> list[int]:
         res = []
         for tok in line.split():
-            Need(len(tok) <= 20 and signed_int.fullmatch(tok) is not None)
-            res.append(int(tok))
+            Need(len(tok) <= 20)
+            Need(tok == "0" or (not tok.startswith("0") and not tok.startswith("-0")))
+            val = parse_int_token(tok, signed=True)
+            Need(val is not None)
+            assert val is not None
+            res.append(val)
         return res
 
     raw_lines = raw_input.strip().split("\n")

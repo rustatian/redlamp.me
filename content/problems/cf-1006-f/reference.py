@@ -5,7 +5,7 @@ def validate(raw_input: str) -> None:
     n = r.Int(1, 20)
     m = r.Int(1, 20)
     for _ in range(1 + n * m):
-        v = int(r.Word(r"^[0-9]{1,19}$"))
+        v = int(r.Word("0123456789", 1, 19))
         Need(0 <= v <= 1_000_000_000_000_000_000)
     r.End()
 

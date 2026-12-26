@@ -1,8 +1,10 @@
 def validate(raw_input: str) -> None:
-    from constraints import Need, Reader
+    from constraints import DIGITS, Need, Reader
     r = Reader(raw_input)
     for _ in range(r.Int(1, 10_000)):
-        n = int(r.Word(r"[1-9][0-9]{0,16}"))
+        tok = r.Word(DIGITS, 1, 17)
+        Need(not tok.startswith("0"))
+        n = int(tok)
         Need(n <= 10_000_000_000_000_000)
     r.End()
 

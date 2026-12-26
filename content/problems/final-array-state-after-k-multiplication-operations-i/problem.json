@@ -1,0 +1,30 @@
+{
+  "slug": "final-array-state-after-k-multiplication-operations-i",
+  "title": "Final Array State After K Multiplication Operations I",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/final-array-state-after-k-multiplication-operations-i/",
+    "number": 3264
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Math",
+    "Heap (Priority Queue)",
+    "Simulation"
+  ],
+  "teaser": "tuple (число, индекс) сохраняет первое место при равенстве.",
+  "hints": [],
+  "complexity": {
+    "time": "каждый шаг делает n − 1 сравнений, всего k(n − 1): O(k · n) в худшем случае. В примере 1 это 5 · 4 = 20 сравнений. При n = 100 и k = 10 это 10 · 99 = 990 сравнений, поэтому Linear Scan подходит для этих ограничений",
+    "memory": "три числа _, j и i, O(1). Ответ код тоже пишет в nums"
+  },
+  "complexityNote": "tuple (число, индекс) сохраняет первое место при равенстве. n - длина nums, t = k - число умножений. Время: O(n + t log(n + 1)) на Heapify и t замен через heapreplace. Память: O(n) пар дополнительно; ответ из n чисел можно записывать во входной nums. При n = 5, t = 5 ответ [8, 4, 6, 5, 6]. Linear Scan на каждом шаге делает t(n - 1) сравнений: 20 в примере; O(n + tn) времени с выводом и O(1) рабочего состояния. При t ≤ 10 этот способ проще.",
+  "spec": {
+    "mode": "call",
+    "method": "getFinalState"
+  }
+}

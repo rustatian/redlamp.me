@@ -56,7 +56,7 @@ print(prev1)
 
 База для маленького входа: при одном доме \(\text{dp}[0] = \text{nums}[0]\); при двух домах \(\text{dp}[1] = \max(\text{nums}[0], \text{nums}[1])\). Если завести две переменные `prev2 = 0` и `prev1 = 0`, цикл `prev2, prev1 = prev1, max(prev1, prev2 + x)` автоматически работает даже для списка длины \(1\).
 
-:::figure dp1-rob
+::figure{id="dp1-rob"}
 
 ```python
 nums = [2, 7, 9, 3, 1]
@@ -86,7 +86,7 @@ Dynamic Programming проверяет **все возможные послед�
 
 Проверим руками на монетах `[1, 3, 4]` для сумм \(0..6\): \(\text{dp}[0] = 0\), \(\text{dp}[1] = 1\), \(\text{dp}[2] = 2\), \(\text{dp}[3] = \min(\text{dp}[2] + 1, \text{dp}[0] + 1) = 1\), \(\text{dp}[4] = 1\), \(\text{dp}[5] = \min(\text{dp}[4] + 1, \text{dp}[2] + 1, \text{dp}[1] + 1) = 2\), \(\text{dp}[6] = \min(\text{dp}[5] + 1, \text{dp}[3] + 1, \text{dp}[2] + 1) = \min(3, 2, 3) = 2\)!
 
-:::figure dp1-coins
+::figure{id="dp1-coins"}
 
 ```python
 coins = [1, 3, 4]

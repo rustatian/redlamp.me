@@ -47,7 +47,7 @@
 
 После цикла проверяем, что нарушений не было и последний отрезок закрыт (`ok and cur_sum == 0`), и при успехе обновляем `ans = min(ans, max_len)`.
 
-:::figure greedy-trace
+::figure{id="greedy-trace"}
 
 ```python no-run
 import sys
@@ -119,7 +119,7 @@ if __name__ == "__main__":
 
 Если первый отрезок имеет сумму `target` (и `total % target == 0`), то второй отрезок должен закончиться на префиксной сумме \(2 \cdot \text{target}\), третий - на \(3 \cdot \text{target}\), и так далее вплоть до `total`. Так как все \(a_i \ge 1\), префиксные суммы строго возрастают и не повторяются. Значит, можно записать их в `Hash Table` (словарь `pos`: `префиксная сумма -> позиция`), проверять наличие очередной суммы `need` за O(1) и сразу находить длину очередного отрезка как разность позиций `nxt - prev`.
 
-:::figure prefix-hash-trace
+::figure{id="prefix-hash-trace"}
 
 ```python no-run
 import sys

@@ -1,0 +1,29 @@
+{
+  "slug": "maximum-score-after-applying-operations-on-a-tree",
+  "title": "Maximum Score After Applying Operations on a Tree",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/maximum-score-after-applying-operations-on-a-tree/",
+    "number": 2925
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Depth-First Search",
+    "Dynamic Programming"
+  ],
+  "teaser": "На каждом пути от корня к листу должно остаться хотя бы одно значение.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае",
+    "memory": "O(n) в худшем случае"
+  },
+  "complexityNote": "На каждом пути от корня к листу должно остаться хотя бы одно значение. keep[v] - наименьшая сумма оставленных значений в поддереве v: values[v] у листа, иначе min(values[v], сумма keep детей). Ответ: сумма всех values минус keep[0]. Время: O(n). Память: O(n) для соседей, порядка и keep. Ответ до 2 · 10⁴ · 10⁹ = 2 · 10¹³, в Python это обычный int. В первом примере keep[0] = 5, ответ 16 − 5 = 11. Новый обход каждого поддерева для его суммы даёт O(n²).",
+  "spec": {
+    "mode": "call",
+    "method": "maximumScoreAfterOperations"
+  }
+}

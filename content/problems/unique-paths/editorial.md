@@ -14,7 +14,7 @@ Dynamic Programming записывает число путей каждой кл
 
 Рисунок показывает `row` на примере 1: начало, конец первого прохода и каждое сложение второго прохода.
 
-:::figure row
+::figure{id="row"}
 
 ```python no-run
 class Solution:

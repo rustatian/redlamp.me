@@ -1,0 +1,30 @@
+{
+  "slug": "minimum-fuel-cost-to-report-to-the-capital",
+  "title": "Minimum Fuel Cost to Report to the Capital",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/minimum-fuel-cost-to-report-to-the-capital/",
+    "number": 2477
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Depth-First Search",
+    "Breadth-First Search",
+    "Graph Theory"
+  ],
+  "teaser": "Представители могут пересаживаться в любом городе; через ребро над v едут size[v] человек, им нужно ⌈size[v] / seats⌉ = (size[v] + seats − 1) // seats машин.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае. Каждый город вне столицы попадает в Stack один раз, поэтому суммарно цикл проверит не более 2 · (n − 1) записей о соседях",
+    "memory": "O(n) в худшем случае для списков соседей, degree, people и Stack"
+  },
+  "complexityNote": "Представители могут пересаживаться в любом городе; через ребро над v едут size[v] человек, им нужно ⌈size[v] / seats⌉ = (size[v] + seats − 1) // seats машин. Сложите по всем v ≠ 0. n - число городов. Время: O(n). Память: O(n) для соседей, порядка и размеров. Во втором примере над городами 1, 3, 2, 4, 5, 6 едут 3, 2, 1, 2, 1, 1 человек: 2 + 1 + 1 + 1 + 1 + 1 = 7. При seats = 1 ответ равен сумме глубин, на пути n(n − 1)/2. Подъём каждого представителя до столицы даёт O(n²) на пути.",
+  "spec": {
+    "mode": "call",
+    "method": "minimumFuelCost"
+  }
+}

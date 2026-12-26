@@ -10,7 +10,7 @@
 
 \[\text{dp}[s] = \min_{c \in \text{coins},\ c \le s} (\text{dp}[s - c] + 1).\]
 
-:::figure ed-coin-dp
+::figure{id="ed-coin-dp"}
 
 Заполняем суммы `s` по порядку от `1` до `amount`: когда доходим до суммы `s`, все меньшие значения `dp[s - c]` уже вычислены.
 

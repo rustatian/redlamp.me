@@ -1,0 +1,28 @@
+{
+  "slug": "cf-675-a",
+  "title": "Infinite Sequence",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/675/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Math"
+  ],
+  "teaser": "Вася любит всё бесконечное.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) - число операций фиксировано и не зависит от значений входных чисел \\(a\\), \\(b\\), \\(c\\) и их разности \\(d = b - a\\)",
+    "memory": "O(1) - используются только переменные для хранения входных чисел \\(a\\), \\(b\\), \\(c\\) и разности \\(d\\)"
+  },
+  "complexityNote": "Время: O(1) - число операций фиксировано и не зависит от значений входных чисел \\(a\\), \\(b\\), \\(c\\) и их разности \\(d = b - a\\). Дополнительная память: O(1) - используются только переменные для хранения входных чисел \\(a\\), \\(b\\), \\(c\\) и разности \\(d\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

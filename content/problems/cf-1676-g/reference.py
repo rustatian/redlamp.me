@@ -8,30 +8,28 @@ def validate(raw_input: str) -> None:
         Need(vertices <= 200_000)
         for i in range(2, n + 1):
             r.Int(1, i - 1)
-        s = r.Word(r"[BW]+")
+        s = r.Word("BW", 1)
         Need(len(s) == n)
     r.End()
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Join, Mulberry32, RandomText, Tests
+    from gen import (
+        Between,
+        ChainWithLeaves,
+        HeapShape,
+        Join,
+        Mulberry32,
+        PathShape,
+        RandomShape,
+        RandomText,
+        StarShape,
+        Tests,
+    )
     random = Mulberry32(seed)
 
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def star_shape(n: int) -> list[int]:
-        return [min(v, 1) - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
-
-    def heap_shape(n: int) -> list[int]:
-        return [(v + 1) // 2 - 1 for v in range(n)]
+    def rand_shape(n: int) -> list[int]:
+        return RandomShape(random, n)
 
     def color_test(parent: list[int], colors: str) -> str:
         parents = Join([parent[v] + 1 for v in range(1, len(parent))])
@@ -46,18 +44,18 @@ def generate_hidden(seed: int) -> list[str]:
     def random4000(shape_fn, color_fn) -> str:
         return Tests([color_test(shape_fn(4000), color_fn(4000)) for _ in range(50)])
 
-    shapes = (path_shape, star_shape, chain_with_leaves, heap_shape, random_shape)
+    shapes = (PathShape, StarShape, ChainWithLeaves, HeapShape, rand_shape)
     small_cases = []
     for _ in range(10000):
         n = Between(random, 2, 20)
-        small_cases.append(color_test(random_shape(n), colors_of(n)))
+        small_cases.append(color_test(rand_shape(n), colors_of(n)))
 
     medium_batches = []
     for _ in range(3):
         batch = []
         for _ in range(100):
             n = Between(random, 2, 2000)
-            batch.append(color_test(random_shape(n), colors_of(n)))
+            batch.append(color_test(rand_shape(n), colors_of(n)))
         medium_batches.append(Tests(batch))
 
     mixed_shapes = []
@@ -67,16 +65,16 @@ def generate_hidden(seed: int) -> list[str]:
         mixed_shapes.append(color_test(shape_fn(n), colors_of(n)))
 
     return [
-        Tests([color_test(path_shape(2), "BB")]),
-        Tests([color_test(path_shape(2), "BW")]),
-        Tests([color_test(path_shape(2), "WW")]),
+        Tests([color_test(PathShape(2), "BB")]),
+        Tests([color_test(PathShape(2), "BW")]),
+        Tests([color_test(PathShape(2), "WW")]),
         Tests(small_cases),
         *medium_batches,
         Tests(mixed_shapes),
-        random4000(path_shape, alternating),
-        random4000(path_shape, colors_of),
-        random4000(random_shape, colors_of),
-        random4000(star_shape, colors_of),
+        random4000(PathShape, alternating),
+        random4000(PathShape, colors_of),
+        random4000(rand_shape, colors_of),
+        random4000(StarShape, colors_of),
     ]
 
 

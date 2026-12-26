@@ -1,0 +1,29 @@
+{
+  "slug": "matrix-block-sum",
+  "title": "Matrix Block Sum",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/matrix-block-sum/",
+    "number": 1314
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Matrix",
+    "Prefix Sum"
+  ],
+  "teaser": "Двумерная Prefix Sum с нулевой строкой и столбцом.",
+  "hints": [],
+  "complexity": {
+    "time": "первый проход делает для каждой строки n шагов для p и n шагов для rows. Второй делает для каждого столбца m шагов для p и m шагов для answer. Вместе это 4mn шагов: O(mn) для любого входа",
+    "memory": "rows хранит mn чисел, а p не больше max(m, n) + 1 чисел: O(mn). Таблица rows годится только для одного k, а P из решения 1 даёт сумму любого прямоугольника"
+  },
+  "complexityNote": "Двумерная Prefix Sum с нулевой строкой и столбцом. Для клетки (i, j): r1 = max(0, i − k), r2 = min(m − 1, i + k), так же для столбцов. m × n - размер mat. Время: O(mn): построение P и по 4 обращения на клетку. Память: O(mn) для P, ответ O(mn). Для первого примера answer[0][0] = 12. Brute Force складывает до min(m, 2k + 1) · min(n, 2k + 1) клеток на клетку ответа: при 100 × 100 и k = 100 это 10⁴ · 10⁴ = 10⁸ сложений.",
+  "spec": {
+    "mode": "call",
+    "method": "matrixBlockSum"
+  }
+}

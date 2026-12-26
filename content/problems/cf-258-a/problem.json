@@ -1,0 +1,29 @@
+{
+  "slug": "cf-258-a",
+  "title": "Little Elephant and Bits",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/258/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "У Слонёнка есть целое число a, записанное в двоичной системе счисления.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество цифр в двоичной записи числа a. Поиск первого нуля s.find(\"0\") просматривает не более n символов, а сборка результата срезами также занимает O(n) времени",
+    "memory": "O(n) для хранения итоговой строки длины n - 1"
+  },
+  "complexityNote": "Время: O(n), где n - количество цифр в двоичной записи числа a. Поиск первого нуля s.find(\"0\") просматривает не более n символов, а сборка результата срезами также занимает O(n) времени. Дополнительная память: O(n) для хранения итоговой строки длины n - 1.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

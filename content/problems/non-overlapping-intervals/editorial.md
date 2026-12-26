@@ -13,7 +13,7 @@
 
 Почему это оптимально? Пусть Greedy выбрал \(g_1, \dots, g_k\), а любой допустимый ответ - \(o_1, \dots, o_m\). Первый отрезок \(g_1\) заканчивается не позже \(o_1\). Если для \(2 \le t \le \min(k, m)\) уже верно \(\text{end}(g_{t-1}) \le \text{end}(o_{t-1})\), то \(\text{end}(g_{t-1}) \le \text{end}(o_{t-1}) \le \text{start}(o_t) \lt \text{end}(o_t)\), значит \(o_t\) стоит правее \(g_{t-1}\) в списке и доступен для выбора. Раз Greedy взял доступный отрезок с наименьшим правым концом, \(\text{end}(g_t) \le \text{end}(o_t)\). После \(g_k\) не может остаться \(o_{k+1}\), иначе Greedy взял бы и его. Значит, \(k \ge m\).
 
-:::figure ed-intervals-keep
+::figure{id="ed-intervals-keep"}
 
 ```python no-run
 class Solution:

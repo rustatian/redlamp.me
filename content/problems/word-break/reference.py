@@ -14,14 +14,14 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import LOWER, Need, Str, parse_call_args
     args = parse_call_args(raw_input, 2)
-    Str(args[0], r"[a-z]{1,300}")
+    Str(args[0], LOWER, 1, 300)
     raw_dict = args[1]
     Need(isinstance(raw_dict, (list, tuple)) and 1 <= len(raw_dict) <= 1_000)
     words = set()
     for item in raw_dict:
-        w = Str(item, r"[a-z]{1,20}")
+        w = Str(item, LOWER, 1, 20)
         Need(w not in words)
         words.add(w)
 

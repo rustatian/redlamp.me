@@ -1,0 +1,30 @@
+{
+  "slug": "cf-682-a",
+  "title": "Alyona and Numbers",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/682/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Constructive Algorithms",
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "Алёна доела булочку и придумала два целых числа n и m.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1), где \\(n\\) и \\(m\\) - заданные границы столбцов; вычисление остатков и оба цикла выполняют фиксированное число действий (не более \\(5\\) итераций), не зависящее от \\(n\\) и \\(m\\)",
+    "memory": "O(1), оба Array счетчиков имеют постоянную длину \\(5\\)"
+  },
+  "complexityNote": "Время: O(1), где \\(n\\) и \\(m\\) - заданные границы столбцов; вычисление остатков и оба цикла выполняют фиксированное число действий (не более \\(5\\) итераций), не зависящее от \\(n\\) и \\(m\\). Дополнительная память: O(1), оба Array счетчиков имеют постоянную длину \\(5\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

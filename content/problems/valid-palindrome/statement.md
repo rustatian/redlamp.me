@@ -7,25 +7,25 @@ Palindrome читается одинаково слева направо и сп
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> s = "A man, a plan, a canal: Panama"
-<strong>Выход:</strong> True
-<strong>Пояснение:</strong> "amanaplanacanalpanama" читается одинаково в обоих направлениях.
+Вход: s = "A man, a plan, a canal: Panama"
+Выход: True
+Пояснение: "amanaplanacanalpanama" читается одинаково в обоих направлениях.
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> s = "race a car"
-<strong>Выход:</strong> False
-<strong>Пояснение:</strong> "raceacar" читается по-разному в двух направлениях.
+Вход: s = "race a car"
+Выход: False
+Пояснение: "raceacar" читается по-разному в двух направлениях.
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> s = " "
-<strong>Выход:</strong> True
-<strong>Пояснение:</strong> После удаления всех символов, кроме букв и цифр, s становится пустой String "".
+Вход: s = " "
+Выход: True
+Пояснение: После удаления всех символов, кроме букв и цифр, s становится пустой String "".
 Пустая String читается одинаково в обоих направлениях, поэтому это Palindrome.
 ```
 

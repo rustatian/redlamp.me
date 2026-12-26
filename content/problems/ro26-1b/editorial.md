@@ -20,7 +20,7 @@
 
 Заметим, что если `cur_l` увеличивается, старые значения больше не ограничивают, и при `val == 0` запись просто пропускается.
 
-:::figure digit0-window
+::figure{id="digit0-window"}
 
 ```python no-run
 import sys

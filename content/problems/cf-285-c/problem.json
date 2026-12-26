@@ -1,0 +1,30 @@
+{
+  "slug": "cf-285-c",
+  "title": "Building Permutation",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/285/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Greedy",
+    "Implementation",
+    "Sorting"
+  ],
+  "teaser": "Permutation p это упорядоченный набор целых чисел p_1, p_2, ..., p_n из n различных положительных целых чисел, каждое из которых не больше n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n), где n - длина последовательности. Sorting выполняется за O(n log n), а один проход для подсчета суммы модулей - за O(n)",
+    "memory": "O(n) для хранения входного Array из n чисел и буфера ввода (встроенный Sorting в Python также использует до O(n) памяти)"
+  },
+  "complexityNote": "Время: O(n log n), где n - длина последовательности. Sorting выполняется за O(n log n), а один проход для подсчета суммы модулей - за O(n). Дополнительная память: O(n) для хранения входного Array из n чисел и буфера ввода (встроенный Sorting в Python также использует до O(n) памяти).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

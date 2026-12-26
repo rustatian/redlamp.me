@@ -15,7 +15,7 @@
 
 Всего `3 + 2 + 2 + 1 + 1 + 1 + 1 = 11` пачек. Такой Brute Force по дням работает за O(n · x) в худшем случае: при `n = 1`, `a = [1]` и <code>x = 10<sup>9</sup></code> потребуется <code>10<sup>9</sup></code> шагов, что намного медленнее ограничения времени.
 
-:::figure days-grid
+::figure{id="days-grid"}
 
 ### Переход от дней к числу пачек
 
@@ -43,7 +43,7 @@
 
 Сумма `7 + 3 + 1 = 11`.
 
-:::figure prefix-days
+::figure{id="prefix-days"}
 
 ### Решение 1. Sorting, Prefix Sum и формула
 

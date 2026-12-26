@@ -136,7 +136,7 @@ a \cdot (10^d - 1) + a + (10^d - 1) = a \cdot 10^d - a + a + 10^d - 1 = a \cdot 
 
 Пока текущее число `nine` не превосходит \(B\), увеличиваем счетчик `cnt` на \(1\) и переходим к следующему числу из девяток. После остановки выводим `a * cnt`.
 
-:::figure trace-nine-loop
+::figure{id="trace-nine-loop"}
 
 ```python no-run
 t = int(input())
@@ -177,7 +177,7 @@ for _ in range(t):
 
 Следовательно, неравенство \(10^d \le B + 1\) выполняется для \(d = 1, 2, \dots, m - 1\) и нарушается уже при \(d = m\). Значит, подходящих значений \(b\) ровно \(m - 1\), что в Python вычисляется как `len(str(b + 1)) - 1`.
 
-:::figure boundary-b-plus-1
+::figure{id="boundary-b-plus-1"}
 
 ```python no-run
 t = int(input())

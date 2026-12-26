@@ -1,0 +1,32 @@
+{
+  "slug": "cf-1954-d",
+  "title": "Colored Balls",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1954/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1800,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Combinatorics",
+    "Dynamic Programming",
+    "Math",
+    "Sorting"
+  ],
+  "teaser": "Есть шары n различных цветов; количество шаров i-го цвета равно a_i.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n + n · L), где L = limit ≤ S / 2 (а без учёта первой группы чисел даже на худших тестах суммой 5000 код выполняется быстрее 0,1 с в Python)",
+    "memory": "O(n + L) для отсортированного списка a и dp"
+  },
+  "complexityNote": "Время: O(n log n + n · L), где L = limit ≤ S / 2 (а без учёта первой группы чисел даже на худших тестах суммой 5000 код выполняется быстрее 0,1 с в Python). Дополнительная память: O(n + L) для отсортированного списка a и dp.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

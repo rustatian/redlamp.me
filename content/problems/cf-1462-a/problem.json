@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1462-a",
+  "title": "Favorite Sequence",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1462/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Implementation",
+    "Two Pointers"
+  ],
+  "teaser": "У Поликарпа есть любимая последовательность a[1 ...",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) на один набор и O(S) на все наборы в худшем случае",
+    "memory": "O(n) на один набор и O(S) на все наборы в худшем случае"
+  },
+  "complexityNote": "Время: O(n) на один набор и O(S) на все наборы в худшем случае. Дополнительная память: O(n) на один набор и O(S) на все наборы в худшем случае.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

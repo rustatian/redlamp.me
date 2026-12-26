@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1251-a",
+  "title": "Broken Keyboard",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1251/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "String",
+    "Two Pointers"
+  ],
+  "teaser": "Недавно Polycarp заметил, что некоторые кнопки его клавиатуры работают неправильно.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) на один набор входных данных и O(t * n) суммарно, где n = |s| - длина строки, t - количество наборов (на каждом шаге цикла i увеличивается минимум на 1)",
+    "memory": "O(1) помимо хранения текущей строки длины n: Array working и строка ответа имеют длину не больше 26 (с учетом входной строки - O(n))"
+  },
+  "complexityNote": "Время: O(n) на один набор входных данных и O(t * n) суммарно, где n = |s| - длина строки, t - количество наборов (на каждом шаге цикла i увеличивается минимум на 1). Дополнительная память: O(1) помимо хранения текущей строки длины n: Array working и строка ответа имеют длину не больше 26 (с учетом входной строки - O(n)).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

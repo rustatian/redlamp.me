@@ -1,0 +1,30 @@
+{
+  "slug": "cf-327-a",
+  "title": "Flipping Game",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/327/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Dynamic Programming",
+    "Implementation"
+  ],
+  "teaser": "Яхубу стало скучно, и он придумал игру на бумаге.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина последовательности: мы проходим по числам ровно один раз и выполняем O(1) операций для каждого элемента",
+    "memory": "O(1) сверх входного буфера (используются только переменные ones, cur, best; чтение входных n чисел в data занимает O(n))"
+  },
+  "complexityNote": "Время: O(n), где n - длина последовательности: мы проходим по числам ровно один раз и выполняем O(1) операций для каждого элемента. Дополнительная память: O(1) сверх входного буфера (используются только переменные ones, cur, best; чтение входных n чисел в data занимает O(n)).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

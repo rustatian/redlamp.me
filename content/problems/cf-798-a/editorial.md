@@ -44,11 +44,11 @@ d = 1 \quad \text{или} \quad (d = 0 \text{ и } n \bmod 2 = 1)
 
 На примере `abccaa` алгоритм сравнивает три симметричные пары и находит единственное несовпадение на позициях \(1\) и \(4\):
 
-:::figure tp-abccaa
+::figure{id="tp-abccaa"}
 
 Если на входе строки `fccf` и `glxlg`, счётчик `diff` остаётся нулевым, но чётность \(n\) даёт противоположные ответы:
 
-:::figure tp-zero-diff
+::figure{id="tp-zero-diff"}
 
 ```python no-run
 s = input().strip()

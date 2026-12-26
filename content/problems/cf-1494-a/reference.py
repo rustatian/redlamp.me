@@ -3,7 +3,7 @@ def validate(raw_input: str) -> None:
 
     r = Reader(raw_input)
     for _ in range(r.Int(1, 1000)):
-        s = r.Word(r"^[ABC]{2,50}$")
+        s = r.Word("ABC", 2, 50)
         Need(len(s) % 2 == 0)
     r.End()
 

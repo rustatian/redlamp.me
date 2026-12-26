@@ -136,10 +136,12 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: count-anagrams ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import LOWER, Need, Str, parse_call_args
     args = parse_call_args(raw_input, 1)
-    s = Str(args[0], r"[a-z]+(?: [a-z]+)*")
-    Need(len(s) <= 100_000)
+    s = args[0]
+    Need(isinstance(s, str) and 1 <= len(s) <= 100_000)
+    for word in s.split(" "):
+        Str(word, LOWER, 1)
 
 
 # === SLUG: cf-2025-b ===

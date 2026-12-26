@@ -1,0 +1,28 @@
+{
+  "slug": "cf-911-a",
+  "title": "Nearest Minimums",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/911/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "Дан Array из n целых чисел a_0, a_1, ..., a_(n - 1).",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина Array (один цикл от i = 1 до n - 1 с O(1) операций на каждом шаге)",
+    "memory": "O(n) для хранения входного Array a длины n; сам алгоритм держит в памяти только три переменные (min_val, prev, ans), то есть O(1) сверх входных данных"
+  },
+  "complexityNote": "Время: O(n), где n - длина Array (один цикл от i = 1 до n - 1 с O(1) операций на каждом шаге). Дополнительная память: O(n) для хранения входного Array a длины n; сам алгоритм держит в памяти только три переменные (min_val, prev, ans), то есть O(1) сверх входных данных.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

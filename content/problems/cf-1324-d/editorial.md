@@ -38,7 +38,7 @@ Brute Force перебирает все `n(n − 1) / 2` пары за врем�
 
 В сумме `3 + 4 = 7`.
 
-:::figure bs-pairs
+::figure{id="bs-pairs"}
 
 ```python no-run
 import bisect
@@ -72,7 +72,7 @@ print(ans)
 - Если `c[left] + c[right] > 0`, то из-за упорядоченности для любого `k` от `left` до `right − 1` также верно `c[k] + c[right] ≥ c[left] + c[right] > 0`. Значит, с правым элементом `c[right]` образуется ровно `right − left` хороших пар среди ещё не отброшенных элементов. Прибавим `right − left` к ответу и уменьшим `right` на `1`.
 - Если `c[left] + c[right] ≤ 0`, то `c[left]` не образует хорошую пару ни с `c[right]`, ни с любым меньшим элементом до `right`. Выбросим `c[left]`, увеличив `left` на `1`.
 
-:::figure two-pointers-pairs
+::figure{id="two-pointers-pairs"}
 
 ```python no-run
 import sys

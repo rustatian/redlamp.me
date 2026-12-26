@@ -21,10 +21,12 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: cf-1843-c ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Reader
+    from constraints import DIGITS, Need, Reader
     r = Reader(raw_input)
     for _ in range(r.Int(1, 10_000)):
-        n = int(r.Word(r"[1-9][0-9]{0,16}"))
+        tok = r.Word(DIGITS, 1, 17)
+        Need(not tok.startswith("0"))
+        n = int(tok)
         Need(n <= 10_000_000_000_000_000)
     r.End()
 
@@ -76,7 +78,7 @@ def validate(raw_input: str) -> None:
         Need(vertices <= 200_000)
         for i in range(2, n + 1):
             r.Int(1, i - 1)
-        s = r.Word(r"[BW]+")
+        s = r.Word("BW", 1)
         Need(len(s) == n)
     r.End()
 
@@ -149,7 +151,7 @@ def validate(raw_input: str) -> None:
         n = r.Int(2, 300_000)
         vertices += n
         Need(vertices <= 300_000)
-        s = r.Word(r"[ULR]+")
+        s = r.Word("ULR", 1)
         Need(len(s) == n)
         left = [0] * (n + 1)
         right = [0] * (n + 1)
@@ -223,7 +225,7 @@ def validate(raw_input: str) -> None:
     args = parse_call_args(raw_input, 2)
     parents = Ints(args[0], 1, 100_000, -1, 99_999)
     n = len(parents)
-    s = Str(args[1], r"[a-z]+")
+    s = Str(args[1], "abcdefghijklmnopqrstuvwxyz", 1)
     Need(len(s) == n)
     CheckParentTree(parents, 0)
 

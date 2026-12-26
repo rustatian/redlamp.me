@@ -29,25 +29,13 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Calls, Mulberry32
+    from gen import Between, Calls, Mulberry32, StarEdges
     random = Mulberry32(seed)
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
-    def star(n: int, center: int) -> list[list[int]]:
-        edges = [[center, v] for v in range(1, n + 1) if v != center]
-        return shuffle_edges(edges, True)
 
     medium = []
     for _ in range(4):
         n = Between(random, 5, 1000)
-        medium.append([star(n, Between(random, 1, n))])
+        medium.append([StarEdges(random, n, Between(random, 1, n))])
 
     return Calls([
         [[[2, 1], [3, 2]]],
@@ -55,8 +43,8 @@ def generate_hidden(seed: int) -> list[str]:
         [[[1, 2], [3, 1], [1, 4]]],
         [[[4, 1], [2, 4], [4, 3]]],
         *medium,
-        [star(10000, Between(random, 1, 10000))],
-        [star(50000, 1)],
-        [star(50000, 50000)],
-        [star(50000, Between(random, 1, 50000))],
+        [StarEdges(random, 10000, Between(random, 1, 10000))],
+        [StarEdges(random, 50000, 1)],
+        [StarEdges(random, 50000, 50000)],
+        [StarEdges(random, 50000, Between(random, 1, 50000))],
     ])

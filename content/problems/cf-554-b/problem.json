@@ -1,0 +1,30 @@
+{
+  "slug": "cf-554-b",
+  "title": "Ohana Cleans Up",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/554/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Greedy",
+    "String"
+  ],
+  "teaser": "Охана Мацумаэ хочет убрать комнату, которая разделена на сетку из n на n клеток.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n^2) в среднем, где n - сторона квадратной комнаты: во входных данных n строк длины n, а поиск и обновление счётчика для строки длины n в Hash Table занимают O(n) времени",
+    "memory": "O(n^2) для хранения до n различных строк длиной по n символов в словаре counts"
+  },
+  "complexityNote": "Время: O(n^2) в среднем, где n - сторона квадратной комнаты: во входных данных n строк длины n, а поиск и обновление счётчика для строки длины n в Hash Table занимают O(n) времени. Дополнительная память: O(n^2) для хранения до n различных строк длиной по n символов в словаре counts.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

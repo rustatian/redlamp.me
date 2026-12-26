@@ -10,61 +10,26 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Mulberry32
+    from gen import Between, ChainWithLeaves, Mulberry32, PathShape, RandomShape, StarEdges, TreeEdges
     random = Mulberry32(seed)
-
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
-    def tree(parent: list[int], base: int, keep_root: bool) -> list[list[int]]:
-        label = labels(len(parent), base, keep_root)
-        edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
-        return shuffle_edges(edges, True)
-
-    def star(n: int, center: int) -> list[list[int]]:
-        edges = [[center, v] for v in range(1, n + 1) if v != center]
-        return shuffle_edges(edges, True)
 
     def make_input(n: int, edges: list[list[int]]) -> str:
         return f"{n} {n - 1}\n" + "".join(f"{e[0]} {e[1]}\n" for e in edges)
 
     def shaped(parent: list[int]) -> str:
-        return make_input(len(parent), tree(parent, 1, False))
+        return make_input(len(parent), TreeEdges(random, parent, 1, False))
 
     return [
-        shaped(path_shape(2)),
-        make_input(10, star(10, 1)),
-        make_input(10, star(10, Between(random, 2, 10))),
-        shaped(path_shape(10)),
+        shaped(PathShape(2)),
+        make_input(10, StarEdges(random, 10, 1)),
+        make_input(10, StarEdges(random, 10, Between(random, 2, 10))),
+        shaped(PathShape(10)),
         "7 6\n2 1\n1 3\n4 2\n2 5\n6 3\n5 7\n",
-        shaped(random_shape(10)),
-        *(shaped(random_shape(Between(random, 100, 5000))) for _ in range(3)),
-        shaped(path_shape(100000)),
-        shaped(random_shape(100000)),
-        shaped(chain_with_leaves(100000)),
+        shaped(RandomShape(random, 10)),
+        *(shaped(RandomShape(random, Between(random, 100, 5000))) for _ in range(3)),
+        shaped(PathShape(100000)),
+        shaped(RandomShape(random, 100000)),
+        shaped(ChainWithLeaves(100000)),
     ]
 
 

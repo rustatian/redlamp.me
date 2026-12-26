@@ -3,7 +3,7 @@ def validate(raw_input: str) -> None:
 
     r = Reader(raw_input)
     for _ in range(r.Int(1, 650)):
-        s = r.Word(r"^[a-z]{2}$")
+        s = r.Word("abcdefghijklmnopqrstuvwxyz", 2, 2)
         Need(s[0] != s[1])
     r.End()
 

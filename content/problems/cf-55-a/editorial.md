@@ -41,9 +41,9 @@ S_m = 1 + 2 + \dots + m = \frac{m(m + 1)}{2}, \qquad p_m = S_m \bmod n.
 
 Применим метод Simulation: заведём `Array` `visited` длины \(n\), отметим стартовый пуфик \(0\) и выполним цикл для \(k = 1, \dots, n - 1\). Если в конце все элементы `visited` равны `True`, выводим `YES`, иначе - `NO`.
 
-:::figure fig-sim-n4
+::figure{id="fig-sim-n4"}
 
-:::figure fig-sim-n6
+::figure{id="fig-sim-n6"}
 
 ```python no-run
 import sys
@@ -112,7 +112,7 @@ S_j - S_i = \frac{j(j + 1) - i(i + 1)}{2} = \frac{j^2 - i^2 + j - i}{2} = \frac{
 
 Так как по условию \(n \ge 1\), достаточно проверить `(n & (n - 1)) == 0`. Без побитовых операций ту же проверку можно написать циклом деления на \(2\), пока \(n\) чётное, и в конце сравнить \(n == 1\) за `O(log n)` времени.
 
-:::figure fig-bitmask
+::figure{id="fig-bitmask"}
 
 ```python no-run
 import sys

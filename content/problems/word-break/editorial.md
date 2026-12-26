@@ -8,7 +8,7 @@
 
 Для каждого \(i\) от \(1\) до \(n\) проверяем длины \(l\) от \(1\) до \(\min(\text{max\_len}, i)\): если \(\text{dp}[i - l]\) истинно и срез `s[i - l:i]` есть в `words`, ставим \(\text{dp}[i] = \text{True}\) и переходим к следующему \(i\).
 
-:::figure ed-word-break
+::figure{id="ed-word-break"}
 
 ```python no-run
 class Solution:

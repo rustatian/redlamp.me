@@ -1,0 +1,30 @@
+{
+  "slug": "cf-432-d",
+  "title": "Prefixes and Suffixes",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/432/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 2000,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Dynamic Programming",
+    "String",
+    "Two Pointers"
+  ],
+  "teaser": "Дана строка s = s_1s_2...s_|s|, где |s| это её длина, а s_i это i-й символ.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n = |s|\\). Построение pi, один обратный проход для cnt и проход по цепочке Border выполняются за линейное число действий",
+    "memory": "O(n) для списков pi, cnt и borders"
+  },
+  "complexityNote": "Время: O(n), где \\(n = |s|\\). Построение pi, один обратный проход для cnt и проход по цепочке Border выполняются за линейное число действий. Дополнительная память: O(n) для списков pi, cnt и borders.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

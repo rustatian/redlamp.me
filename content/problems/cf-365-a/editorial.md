@@ -26,7 +26,7 @@
 - Счётчик \(\text{found}\) растёт на \(1\) только при переходе \(\text{seen}[d]\) из \(\text{False}\) в \(\text{True}\), не более раза на каждую цифру, поэтому в конце равен точному числу \(\text{True}\) в `seen`.
 - Цифр от \(0\) до \(k\) ровно \(k + 1\), поэтому все они найдены тогда и только тогда, когда \(\text{found} = k + 1\).
 
-:::figure array-check
+::figure{id="array-check"}
 
 ```python no-run
 n, k = map(int, input().split())
@@ -67,7 +67,7 @@ print(ans)
 
 На схеме ниже биты `mask` записаны в обычном двоичном порядке: слева бит \(2\), затем \(1\) и \(0\).
 
-:::figure bitmask-check
+::figure{id="bitmask-check"}
 
 ```python no-run
 n, k = map(int, input().split())

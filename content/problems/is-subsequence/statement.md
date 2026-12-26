@@ -7,15 +7,15 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> s = "abc", t = "ahbgdc"
-<strong>Выход:</strong> True
+Вход: s = "abc", t = "ahbgdc"
+Выход: True
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> s = "axc", t = "ahbgdc"
-<strong>Выход:</strong> False
+Вход: s = "axc", t = "ahbgdc"
+Выход: False
 ```
 
 ### Ограничения

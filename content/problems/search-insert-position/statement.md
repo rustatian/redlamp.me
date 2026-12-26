@@ -7,22 +7,22 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> nums = [1,3,5,6], target = 5
-<strong>Выход:</strong> 2
+Вход: nums = [1,3,5,6], target = 5
+Выход: 2
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> nums = [1,3,5,6], target = 2
-<strong>Выход:</strong> 1
+Вход: nums = [1,3,5,6], target = 2
+Выход: 1
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> nums = [1,3,5,6], target = 7
-<strong>Выход:</strong> 4
+Вход: nums = [1,3,5,6], target = 7
+Выход: 4
 ```
 
 ### Ограничения

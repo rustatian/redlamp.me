@@ -27,7 +27,7 @@
 
 Цикл останавливается на `lo = 2` с ответом \(f(2) = 8\).
 
-:::figure ed-mincost-eq
+::figure{id="ed-mincost-eq"}
 
 ```python no-run
 class Solution:

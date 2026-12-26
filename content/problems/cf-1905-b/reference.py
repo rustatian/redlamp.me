@@ -12,59 +12,28 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Mulberry32, Tests
+    from gen import Between, Mulberry32, PathShape, RandomShape, StarEdges, Tests, TreeEdges
     random = Mulberry32(seed)
-
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
-    def tree(parent: list[int], base: int, keep_root: bool) -> list[list[int]]:
-        label = labels(len(parent), base, keep_root)
-        edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
-        return shuffle_edges(edges, True)
-
-    def star(n: int, center: int) -> list[list[int]]:
-        edges = [[center, v] for v in range(1, n + 1) if v != center]
-        return shuffle_edges(edges, True)
 
     def edge_lines(n: int, edges: list[list[int]]) -> str:
         return f"{n}\n" + "".join(f"{e[0]} {e[1]}\n" for e in edges)
 
     def make_input(parent: list[int]) -> str:
-        return edge_lines(len(parent), tree(parent, 1, False))
+        return edge_lines(len(parent), TreeEdges(random, parent, 1, False))
 
     return [
-        Tests([make_input(path_shape(2))]),
-        Tests([edge_lines(10, star(10, Between(random, 1, 10)))]),
-        Tests([make_input(path_shape(10))]),
-        Tests([make_input(random_shape(Between(random, 2, 10))) for _ in range(10000)]),
+        Tests([make_input(PathShape(2))]),
+        Tests([edge_lines(10, StarEdges(random, 10, Between(random, 1, 10)))]),
+        Tests([make_input(PathShape(10))]),
+        Tests([make_input(RandomShape(random, Between(random, 2, 10))) for _ in range(10000)]),
         *(
-            Tests([make_input(random_shape(Between(random, 10, 5000))) for _ in range(Between(random, 2, 5))])
+            Tests([make_input(RandomShape(random, Between(random, 10, 5000))) for _ in range(Between(random, 2, 5))])
             for _ in range(4)
         ),
-        Tests([make_input(random_shape(10000)) for _ in range(10)]),
-        Tests([edge_lines(100000, star(100000, Between(random, 1, 100000)))]),
-        Tests([make_input(path_shape(100000))]),
-        Tests([make_input(random_shape(100000))]),
+        Tests([make_input(RandomShape(random, 10000)) for _ in range(10)]),
+        Tests([edge_lines(100000, StarEdges(random, 100000, Between(random, 1, 100000)))]),
+        Tests([make_input(PathShape(100000))]),
+        Tests([make_input(RandomShape(random, 100000))]),
     ]
 
 

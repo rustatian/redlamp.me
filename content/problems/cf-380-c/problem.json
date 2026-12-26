@@ -1,0 +1,26 @@
+{
+  "slug": "cf-380-c",
+  "title": "Sereja and Brackets",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/380/C"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "Data Structures",
+    "Segment Tree"
+  ],
+  "teaser": "Эта задача сложнее других задач главы.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + m log n) - сборка за O(n) и O(log n) на каждый запрос",
+    "memory": "O(n) для трёх плоских списков mat, opn, cls"
+  },
+  "complexityNote": "Codeforces, рейтинг 2000. Эта задача сложнее других задач главы. В узле храните (пары m, лишние '(' o, лишние ')' c); при слиянии L и R добавляется t = min(L.o, R.c) пар. Поскольку слияние некоммутативно, в итеративном запросе ведите раздельные аккумуляторы res_l и res_r. Время: O(n + m log n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "cf-624-b",
+  "title": "Making a String",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/624/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Greedy",
+    "Sorting"
+  ],
+  "teaser": "Дан алфавит из n букв.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n^2), где n - размер алфавита: внешний цикл выполняет n итераций, а внутренний while уменьшает x не более n - 1 раза (так как в Hash Table used хранится меньше n чисел). При n <= 26 это не больше 676 проверок",
+    "memory": "O(n) для хранения Hash Table used, в которую попадёт не более n чисел"
+  },
+  "complexityNote": "Время: O(n^2), где n - размер алфавита: внешний цикл выполняет n итераций, а внутренний while уменьшает x не более n - 1 раза (так как в Hash Table used хранится меньше n чисел). При n <= 26 это не больше 676 проверок. Дополнительная память: O(n) для хранения Hash Table used, в которую попадёт не более n чисел.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

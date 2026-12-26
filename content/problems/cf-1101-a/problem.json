@@ -1,0 +1,28 @@
+{
+  "slug": "cf-1101-a",
+  "title": "Minimum Integer",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1101/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Math"
+  ],
+  "teaser": "Дано q запросов следующего вида.",
+  "hints": [],
+  "complexity": {
+    "time": "O(q), где q - количество запросов. Каждый запрос вычисляется за O(1) с помощью деления нацело, сложения и умножения",
+    "memory": "O(1), так как хранятся только три числа текущего запроса l, r, d и счётчик цикла"
+  },
+  "complexityNote": "Время: O(q), где q - количество запросов. Каждый запрос вычисляется за O(1) с помощью деления нацело, сложения и умножения. Дополнительная память: O(1), так как хранятся только три числа текущего запроса l, r, d и счётчик цикла.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -53,9 +53,9 @@
 
 то есть каждый символ строки читается максимум один раз.
 
-:::figure valid-example
+::figure{id="valid-example"}
 
-:::figure mismatch-example
+::figure{id="mismatch-example"}
 
 ```python no-run
 import sys

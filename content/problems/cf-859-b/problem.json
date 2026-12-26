@@ -1,0 +1,30 @@
+{
+  "slug": "cf-859-b",
+  "title": "Lazy Security Guard",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/859/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Geometry",
+    "Math"
+  ],
+  "teaser": "Ваш друг охранник недавно устроился на новую работу в новую охранную компанию.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1), для \\(n \\le 10^6\\) вызов math.isqrt(n) и несколько арифметических сравнений выполняются за константное время",
+    "memory": "O(1), хранятся только две целые переменные n и k"
+  },
+  "complexityNote": "Время: O(1), для \\(n \\le 10^6\\) вызов math.isqrt(n) и несколько арифметических сравнений выполняются за константное время. Дополнительная память: O(1), хранятся только две целые переменные n и k.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

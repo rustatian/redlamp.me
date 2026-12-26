@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1354-b",
+  "title": "Ternary String",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1354/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Dynamic Programming",
+    "Implementation",
+    "Two Pointers"
+  ],
+  "teaser": "Дана String s, каждый символ которой равен 1, 2 или 3.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) на один набор и O(N) суммарно по всем наборам, где \\(n = |s|\\) и \\(N\\) - сумма длин всех строк. На каждом из \\(n\\) шагов минимум из \\(3\\) чисел вычисляется за O(1)",
+    "memory": "O(1) на обработку одной строки (Array last из \\(3\\) чисел и пара целочисленных переменных), не считая O(N) памяти под общий буфер ввода-вывода"
+  },
+  "complexityNote": "Время: O(n) на один набор и O(N) суммарно по всем наборам, где \\(n = |s|\\) и \\(N\\) - сумма длин всех строк. На каждом из \\(n\\) шагов минимум из \\(3\\) чисел вычисляется за O(1). Дополнительная память: O(1) на обработку одной строки (Array last из \\(3\\) чисел и пара целочисленных переменных), не считая O(N) памяти под общий буфер ввода-вывода.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "cf-271-a",
+  "title": "Beautiful Year",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/271/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Brute Force"
+  ],
+  "teaser": "Кажется, что 2013 год наступил только вчера.",
+  "hints": [],
+  "complexity": {
+    "time": "ожидаемое O(1)",
+    "memory": "O(1) в худшем случае. В prefix и во временном множестве не больше трёх элементов. В промежуточной строке answer не больше трёх символов. Четыре символа готового ответа считаем отдельно"
+  },
+  "complexityNote": "Время: ожидаемое O(1). Дополнительная память: O(1) в худшем случае. В prefix и во временном множестве не больше трёх элементов. В промежуточной строке answer не больше трёх символов. Четыре символа готового ответа считаем отдельно.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "cf-379-a",
+  "title": "New Year Candles",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/379/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "Программист Василий любит романтику, поэтому в этом году он решил освещать свою комнату свечами.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) - вычисляется одно арифметическое выражение",
+    "memory": "O(1) - хранятся только два входных числа"
+  },
+  "complexityNote": "Время: O(1) - вычисляется одно арифметическое выражение. Дополнительная память: O(1) - хранятся только два входных числа.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -51,7 +51,7 @@ p_v - p_u = (p_{u+1} - p_u) + (p_v - p_{u+1}) \gt p_{u+1} - p_u
 
 Когда встречаем `a[i] == min_val`, проверяем: если `prev != -1`, обновляем `ans = min(ans, i - prev)`, а затем запоминаем `prev = i`.
 
-:::figure two-pass-trace
+::figure{id="two-pass-trace"}
 
 ```python no-run
 n = int(input())
@@ -93,7 +93,7 @@ print(ans)
 
 После завершения цикла просмотренная часть совпадает со всем Array, а по условию глобальный минимум встречается хотя бы дважды, поэтому в `ans` окажется точный ответ.
 
-:::figure one-pass-reset
+::figure{id="one-pass-reset"}
 
 ```python no-run
 n = int(input())

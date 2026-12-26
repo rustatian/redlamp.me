@@ -11,8 +11,8 @@ def validate(raw_input: str) -> None:
     from constraints import Need, Reader
 
     r = Reader(raw_input)
-    a = r.Word(r"^[01]{1,100}$")
-    b = r.Word(r"^[01]{1,100}$")
+    a = r.Word("01", 1, 100)
+    b = r.Word("01", 1, 100)
     r.End()
     Need(len(a) == len(b))
 
@@ -67,15 +67,15 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: count-the-number-of-consistent-strings ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import LOWER, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    allowed = Str(args[0], r"^[a-z]{1,26}$")
+    allowed = Str(args[0], LOWER, 1, 26)
     Need(len(set(allowed)) == len(allowed))
     words = args[1]
     Need(isinstance(words, (list, tuple)) and 1 <= len(words) <= 10_000)
     for value in words:
-        Str(value, r"^[a-z]{1,10}$")
+        Str(value, LOWER, 1, 10)
 
 
 # === SLUG: cf-1494-a ===
@@ -84,7 +84,7 @@ def validate(raw_input: str) -> None:
 
     r = Reader(raw_input)
     for _ in range(r.Int(1, 1000)):
-        s = r.Word(r"^[ABC]{2,50}$")
+        s = r.Word("ABC", 2, 50)
         Need(len(s) % 2 == 0)
     r.End()
 
@@ -113,7 +113,7 @@ def validate(raw_input: str) -> None:
     n = r.Int(1, 20)
     m = r.Int(1, 20)
     for _ in range(1 + n * m):
-        v = int(r.Word(r"^[0-9]{1,19}$"))
+        v = int(r.Word("0123456789", 1, 19))
         Need(0 <= v <= 1_000_000_000_000_000_000)
     r.End()
 

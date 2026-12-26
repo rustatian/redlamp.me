@@ -38,7 +38,7 @@ T = c(\text{Danil}) + c(\text{Olya}) + c(\text{Slava}) + c(\text{Ann}) + c(\text
 
 Проследим работу этого алгоритма на строке `Ann_Olya`:
 
-:::figure pos-scan
+::figure{id="pos-scan"}
 
 ```python no-run
 s = input().strip()
@@ -65,7 +65,7 @@ print("YES" if total == 1 else "NO")
 
 Проследим шаги программы на строке `danil_and_Ann`:
 
-:::figure count-method
+::figure{id="count-method"}
 
 ```python no-run
 s = input().strip()

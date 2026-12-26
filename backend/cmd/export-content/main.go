@@ -1,6 +1,6 @@
 // Command export-content exports all learning sets, bank problems, Poleno Olympiad tours,
-// editorials, topics, glossary, reference solutions, validators, and deterministic tests
-// into the unified data-only content/ directory.
+// editorials, topics, reference solutions, starters, validators, and deterministic tests
+// into the unified data-only content/ directory as standard JSON, Markdown, and Python files.
 package main
 
 import (
@@ -10,12 +10,10 @@ import (
 	"encoding/json/v2"
 	"flag"
 	"fmt"
-	"html"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -33,14 +31,6 @@ var ro26CheckerPy string
 const (
 	defaultBankAttribution = "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
 	maxTeaserRunes         = 180
-)
-
-var (
-	reEditorialCode     = regexp.MustCompile(`(?s)<pre class="no-run"><code class="language-python">(.*?)</code></pre>`)
-	reExampleHeading    = regexp.MustCompile(`<h3>Пример \d+</h3>`)
-	reFirstParagraph    = regexp.MustCompile(`(?s)<p>(.*?)</p>`)
-	reNotePrefix        = regexp.MustCompile(`^(?:LeetCode\.|Codeforces(?:,\s*рейтинг\s*\d+)?\.)\s*`)
-	reComplexitySummary = regexp.MustCompile(`(?s)<p>(<strong>Время:</strong>.*?)</p>`)
 )
 
 // chapterSlugs maps "<set-slug>/<1-based-chapter>" to its immutable chapter slug.
@@ -106,6 +96,110 @@ type exportTestsFile struct {
 	Hidden   []exportCase `json:"hidden"`
 }
 
+type exportSource struct {
+	Kind        string `json:"kind"`
+	URL         string `json:"url,omitempty"`
+	Number      *int64 `json:"number,omitzero"`
+	Attribution string `json:"attribution,omitempty"`
+}
+
+type exportComplexity struct {
+	Time   string `json:"time"`
+	Memory string `json:"memory"`
+}
+
+type exportSpec struct {
+	Mode       string `json:"mode"`
+	Method     string `json:"method,omitempty"`
+	Check      string `json:"check,omitempty"`
+	Order      string `json:"order,omitempty"`
+	IgnoreCase bool   `json:"ignoreCase,omitzero"`
+	Checker    string `json:"checker,omitempty"`
+}
+
+type exportProblem struct {
+	Slug            string            `json:"slug"`
+	Title           string            `json:"title"`
+	Source          exportSource      `json:"source"`
+	Pools           []string          `json:"pools"`
+	Difficulty      string            `json:"difficulty"`
+	Rating          int               `json:"rating,omitzero"`
+	RatingBand      string            `json:"ratingBand,omitempty"`
+	Topics          []string          `json:"topics"`
+	Teaser          string            `json:"teaser"`
+	Hints           []string          `json:"hints"`
+	Complexity      *exportComplexity `json:"complexity,omitzero"`
+	ComplexityNote  string            `json:"complexityNote,omitempty"`
+	Spec            exportSpec        `json:"spec"`
+	EditorialCredit string            `json:"editorialCredit,omitempty"`
+}
+
+type exportPrerequisite struct {
+	Set     string `json:"set"`
+	Chapter int64  `json:"chapter"`
+}
+
+type exportLink struct {
+	Title  string `json:"title"`
+	URL    string `json:"url"`
+	Source string `json:"source"`
+}
+
+type exportChapter struct {
+	Number        int                  `json:"number"`
+	Slug          string               `json:"slug"`
+	Title         string               `json:"title"`
+	Summary       string               `json:"summary"`
+	File          string               `json:"file"`
+	Figures       string               `json:"figures"`
+	Quiz          string               `json:"quiz"`
+	Prerequisites []exportPrerequisite `json:"prerequisites"`
+	Tasks         []string             `json:"tasks"`
+	Links         []exportLink         `json:"links"`
+}
+
+type exportSet struct {
+	Slug     string          `json:"slug"`
+	Order    int             `json:"order"`
+	Group    string          `json:"group"`
+	Title    string          `json:"title"`
+	Summary  string          `json:"summary"`
+	Topics   []string        `json:"topics"`
+	Chapters []exportChapter `json:"chapters"`
+}
+
+type exportQuizCard struct {
+	ID             string            `json:"id"`
+	Type           string            `json:"type"`
+	Prompt         string            `json:"prompt"`
+	Language       string            `json:"language,omitempty"`
+	Code           string            `json:"code,omitempty"`
+	Options        []string          `json:"options,omitempty"`
+	Answer         any               `json:"answer"`
+	Explain        string            `json:"explain"`
+	OptionExplains []string          `json:"optionExplains,omitempty"`
+	CommonMistakes map[string]string `json:"commonMistakes,omitempty"`
+	WrongHint      string            `json:"wrongHint,omitempty"`
+}
+
+type exportQuizFile struct {
+	Cards     []exportQuizCard `json:"cards"`
+	Exercises []inlineExercise `json:"exercises,omitempty"`
+}
+
+type exportTourProblem struct {
+	Letter string `json:"letter"`
+	Slug   string `json:"slug"`
+}
+
+type exportTour struct {
+	Slug     string              `json:"slug"`
+	Order    int                 `json:"order"`
+	Title    string              `json:"title"`
+	Source   string              `json:"source"`
+	Problems []exportTourProblem `json:"problems"`
+}
+
 type problemRecord struct {
 	slug            string
 	title           string
@@ -119,6 +213,7 @@ type problemRecord struct {
 	ratingBand      string
 	topics          []string
 	teaser          string
+	complexity      *exportComplexity
 	complexityNote  string
 	spec            sets.TestSpec
 	checker         string
@@ -190,13 +285,6 @@ func runExport(ctx context.Context, repoRoot, outDir, pythonBin string) (exportS
 	topicsData := buildTopicsData()
 	normalizer := newTopicNormalizer(topicsData)
 	if err := writeJSONFile(filepath.Join(outDir, "topics.json"), topicsData); err != nil {
-		return exportStats{}, err
-	}
-	glossaryData, err := buildGlossaryData(repoRoot)
-	if err != nil {
-		return exportStats{}, err
-	}
-	if err := writeJSONFile(filepath.Join(outDir, "glossary.json"), glossaryData); err != nil {
 		return exportStats{}, err
 	}
 
@@ -291,6 +379,7 @@ func collectProblems(
 			if strings.HasPrefix(slug, "cf-") {
 				sourceKind = "codeforces"
 			}
+			_, structuredComplexity := complexityFromEditorial(ed.HTML)
 			rec := problemRecord{
 				slug:           slug,
 				title:          task.Title,
@@ -301,6 +390,7 @@ func collectProblems(
 				difficulty:     task.Difficulty,
 				topics:         normalizer.normalizeList(task.Topics, slug),
 				teaser:         teaserFromNote(task.Note),
+				complexity:     structuredComplexity,
 				complexityNote: task.Note,
 				spec:           task.Tests.TestSpec,
 				statementHTML:  task.Statement,
@@ -333,6 +423,7 @@ func collectProblems(
 			return nil, err
 		}
 		sourceKind, sourceURL, sourceAttrib := bankSource(p)
+		compNote, structuredComplexity := complexityFromEditorial(ed.HTML)
 		records = append(records, problemRecord{
 			slug:           p.Slug,
 			title:          p.Title,
@@ -345,7 +436,8 @@ func collectProblems(
 			ratingBand:     ratingBandFor(p.Rating),
 			topics:         normalizer.normalizeList(p.Topics, p.Slug),
 			teaser:         teaserFromStatement(p.Statement),
-			complexityNote: complexityNoteFromEditorial(ed.HTML),
+			complexity:     structuredComplexity,
+			complexityNote: compNote,
 			spec:           sets.TestSpec{Mode: "stdio", IgnoreCase: p.IgnoreCase},
 			statementHTML:  p.Statement,
 			editorial:      ed,
@@ -369,6 +461,7 @@ func collectProblems(
 			if err != nil {
 				return nil, err
 			}
+			compNote, structuredComplexity := complexityFromEditorial(ed.HTML)
 			records = append(records, problemRecord{
 				slug:           p.Slug,
 				title:          p.Title,
@@ -380,7 +473,8 @@ func collectProblems(
 				ratingBand:     ratingBandFor(p.Rating),
 				topics:         normalizer.normalizeList(p.Topics, p.Slug),
 				teaser:         teaserFromStatement(p.Statement),
-				complexityNote: complexityNoteFromEditorial(ed.HTML),
+				complexity:     structuredComplexity,
+				complexityNote: compNote,
 				spec:           sets.TestSpec{Mode: "stdio", IgnoreCase: p.IgnoreCase},
 				checker:        p.Checker,
 				statementHTML:  p.Statement,
@@ -433,14 +527,6 @@ func ratingBandFor(rating int) string {
 	}
 }
 
-func extractFinalEditorialPython(slug, editorialHTML string) (string, error) {
-	matches := reEditorialCode.FindAllStringSubmatch(editorialHTML, -1)
-	if len(matches) == 0 {
-		return "", fmt.Errorf("editorial %q has no Python solution block", slug)
-	}
-	return html.UnescapeString(matches[len(matches)-1][1]), nil
-}
-
 func buildSetTests(slug string, task sets.Task) (exportTestsFile, error) {
 	if task.Tests == nil {
 		return exportTestsFile{}, fmt.Errorf("set task %q has nil Tests", slug)
@@ -452,7 +538,7 @@ func buildSetTests(slug string, task sets.Task) (exportTestsFile, error) {
 		}
 		standard[i] = exportCase{Input: tc.Input, Expected: *tc.Expected}
 	}
-	exampleCount := len(reExampleHeading.FindAllString(task.Statement, -1))
+	exampleCount := countExampleHeadings(task.Statement)
 	if exampleCount < 1 || exampleCount > len(standard) {
 		return exportTestsFile{}, fmt.Errorf("set task %q has %d examples, standard count %d", slug, exampleCount, len(standard))
 	}
@@ -482,25 +568,32 @@ func buildStdioTests(examples, hidden []bank.Test) exportTestsFile {
 	}
 }
 
+func stripNoteSourcePrefix(note string) string {
+	s := strings.TrimSpace(note)
+	if rest, ok := strings.CutPrefix(s, "LeetCode."); ok {
+		return strings.TrimSpace(rest)
+	}
+	if rest, ok := strings.CutPrefix(s, "Codeforces."); ok {
+		return strings.TrimSpace(rest)
+	}
+	if rest, ok := strings.CutPrefix(s, "Codeforces,"); ok {
+		rest = strings.TrimSpace(rest)
+		if afterLabel, okLabel := strings.CutPrefix(rest, "рейтинг"); okLabel {
+			afterLabel = strings.TrimSpace(afterLabel)
+			if digits, afterDot, okDot := strings.Cut(afterLabel, "."); okDot && isAllASCIIDigits(digits) {
+				return strings.TrimSpace(afterDot)
+			}
+		}
+	}
+	return s
+}
+
 func teaserFromNote(note string) string {
-	clean := reNotePrefix.ReplaceAllString(strings.TrimSpace(note), "")
-	return firstSentenceWithin(clean, maxTeaserRunes)
+	return firstSentenceWithin(stripNoteSourcePrefix(note), maxTeaserRunes)
 }
 
 func teaserFromStatement(statementHTML string) string {
-	raw := statementHTML
-	if m := reFirstParagraph.FindStringSubmatch(statementHTML); m != nil {
-		raw = m[1]
-	}
-	return firstSentenceWithin(plainTextFromHTML(raw), maxTeaserRunes)
-}
-
-func complexityNoteFromEditorial(editorialHTML string) string {
-	matches := reComplexitySummary.FindAllStringSubmatch(editorialHTML, -1)
-	if len(matches) == 0 {
-		return ""
-	}
-	return plainTextFromHTML(matches[len(matches)-1][1])
+	return firstSentenceWithin(firstParagraphPlainText(statementHTML), maxTeaserRunes)
 }
 
 func firstSentenceWithin(text string, limit int) string {
@@ -508,7 +601,6 @@ func firstSentenceWithin(text string, limit int) string {
 	if s == "" {
 		return ""
 	}
-	// Take the first sentence ending with '.', '!' or '?' followed by space or end.
 	runes := []rune(s)
 	for i := range len(runes) {
 		ch := runes[i]
@@ -552,11 +644,10 @@ func writeProblems(outDir string, records []problemRecord) error {
 		}
 		rec.editorialCredit = edDoc.EditorialCredit
 
-		yamlData, err := marshalYAML(buildProblemYAML(rec))
-		if err != nil {
-			return fmt.Errorf("marshal problem.yaml %q: %w", rec.slug, err)
+		if err := writeJSONFile(filepath.Join(dir, "problem.json"), buildExportProblem(rec)); err != nil {
+			return fmt.Errorf("write problem.json %q: %w", rec.slug, err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "problem.yaml"), yamlData, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "starter.py"), []byte(rec.starterCode), 0o644); err != nil {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(dir, "statement.md"), []byte(stmtDoc.Markdown), 0o644); err != nil {
@@ -584,48 +675,37 @@ func writeProblems(outDir string, records []problemRecord) error {
 	return nil
 }
 
-func buildProblemYAML(rec problemRecord) yamlMap {
-	var m yamlMap
-	m.addStr("slug", rec.slug)
-	m.addStr("title", rec.title)
-
-	var src yamlMap
-	src.addStr("kind", rec.sourceKind)
-	src.addStrNonEmpty("url", rec.sourceURL)
-	if rec.sourceNumber != nil {
-		src.addInt("number", *rec.sourceNumber)
-	}
-	src.addStrNonEmpty("attribution", rec.sourceAttrib)
-	m.add("source", src)
-
-	m.add("pools", yamlStrSeq(rec.pools))
-	m.addStr("difficulty", rec.difficulty)
-	if rec.rating != 0 {
-		m.addInt("rating", int64(rec.rating))
-	}
-	m.addStrNonEmpty("ratingBand", rec.ratingBand)
-	m.add("topics", yamlStrSeq(rec.topics))
-	m.addStr("teaser", rec.teaser)
-	m.add("hints", yamlSeq{})
-	m.addStrNonEmpty("complexityNote", rec.complexityNote)
-
-	var spec yamlMap
-	spec.addStr("mode", rec.spec.Mode)
+func buildExportProblem(rec problemRecord) exportProblem {
+	spec := exportSpec{Mode: rec.spec.Mode}
 	if rec.spec.Mode == "call" {
-		spec.addStr("method", rec.spec.Method)
-		spec.addStrNonEmpty("check", rec.spec.Check)
-		spec.addStrNonEmpty("order", rec.spec.Order)
+		spec.Method = rec.spec.Method
+		spec.Check = rec.spec.Check
+		spec.Order = rec.spec.Order
 	} else {
-		if rec.spec.IgnoreCase {
-			spec.addBool("ignoreCase", true)
-		}
-		spec.addStrNonEmpty("checker", rec.checker)
+		spec.IgnoreCase = rec.spec.IgnoreCase
+		spec.Checker = rec.checker
 	}
-	m.add("spec", spec)
-
-	m.addBlockStr("starterCode", rec.starterCode)
-	m.addStrNonEmpty("editorialCredit", rec.editorialCredit)
-	return m
+	return exportProblem{
+		Slug:  rec.slug,
+		Title: rec.title,
+		Source: exportSource{
+			Kind:        rec.sourceKind,
+			URL:         rec.sourceURL,
+			Number:      rec.sourceNumber,
+			Attribution: rec.sourceAttrib,
+		},
+		Pools:           rec.pools,
+		Difficulty:      rec.difficulty,
+		Rating:          rec.rating,
+		RatingBand:      rec.ratingBand,
+		Topics:          rec.topics,
+		Teaser:          rec.teaser,
+		Hints:           []string{},
+		Complexity:      rec.complexity,
+		ComplexityNote:  rec.complexityNote,
+		Spec:            spec,
+		EditorialCredit: rec.editorialCredit,
+	}
 }
 
 func writeSets(outDir string, normalizer topicNormalizer) (chaptersTotal, cardsTotal int, err error) {
@@ -639,7 +719,7 @@ func writeSets(outDir string, normalizer topicNormalizer) (chaptersTotal, cardsT
 		if err := os.MkdirAll(chapDir, 0o755); err != nil {
 			return 0, 0, err
 		}
-		var chaptersSeq yamlSeq
+		chapters := make([]exportChapter, 0, len(set.Chapters))
 		for chapIdx, ch := range set.Chapters {
 			num := chapIdx + 1
 			key := fmt.Sprintf("%s/%d", set.Slug, num)
@@ -650,7 +730,7 @@ func writeSets(outDir string, normalizer topicNormalizer) (chaptersTotal, cardsT
 			prefix := fmt.Sprintf("%02d", num)
 			lessonRel := fmt.Sprintf("chapters/%s-%s.md", prefix, chapSlug)
 			figuresRel := fmt.Sprintf("chapters/%s-figures.json", prefix)
-			quizRel := fmt.Sprintf("chapters/%s-quiz.yaml", prefix)
+			quizRel := fmt.Sprintf("chapters/%s-quiz.json", prefix)
 
 			lessonDoc, err := htmlToMarkdown(ch.Lesson, false)
 			if err != nil {
@@ -666,126 +746,83 @@ func writeSets(outDir string, normalizer topicNormalizer) (chaptersTotal, cardsT
 			if err := writeJSONFile(filepath.Join(setDir, figuresRel), figs); err != nil {
 				return 0, 0, err
 			}
-			quizData, err := marshalYAML(buildQuizYAML(ch.Cards, lessonDoc.Exercises))
-			if err != nil {
-				return 0, 0, fmt.Errorf("marshal quiz %s: %w", key, err)
-			}
-			if err := os.WriteFile(filepath.Join(setDir, quizRel), quizData, 0o644); err != nil {
-				return 0, 0, err
+			if err := writeJSONFile(filepath.Join(setDir, quizRel), buildQuizFile(ch.Cards, lessonDoc.Exercises)); err != nil {
+				return 0, 0, fmt.Errorf("write quiz %s: %w", key, err)
 			}
 
-			var chNode yamlMap
-			chNode.addInt("number", int64(num))
-			chNode.addStr("slug", chapSlug)
-			chNode.addStr("title", ch.Title)
-			chNode.addStr("summary", ch.Summary)
-			chNode.addStr("file", lessonRel)
-			chNode.addStr("figures", figuresRel)
-			chNode.addStr("quiz", quizRel)
-
-			var prereqs yamlSeq
-			for _, pr := range ch.Prerequisites {
-				var pNode yamlMap
-				pNode.addStr("set", pr.Set)
-				pNode.addInt("chapter", pr.Chapter)
-				prereqs.items = append(prereqs.items, pNode)
+			prereqs := make([]exportPrerequisite, len(ch.Prerequisites))
+			for i, pr := range ch.Prerequisites {
+				prereqs[i] = exportPrerequisite{Set: pr.Set, Chapter: pr.Chapter}
 			}
-			chNode.add("prerequisites", prereqs)
-
 			taskSlugs := make([]string, len(ch.Tasks))
 			for i, t := range ch.Tasks {
 				taskSlugs[i] = t.Slug()
 			}
-			chNode.add("tasks", yamlStrSeq(taskSlugs))
-
-			var links yamlSeq
-			for _, link := range ch.Links {
-				var lNode yamlMap
-				lNode.addStr("title", link.Title)
-				lNode.addStr("url", link.URL)
-				lNode.addStr("source", link.Source)
-				links.items = append(links.items, lNode)
+			links := make([]exportLink, len(ch.Links))
+			for i, link := range ch.Links {
+				links[i] = exportLink{Title: link.Title, URL: link.URL, Source: link.Source}
 			}
-			chNode.add("links", links)
 
-			chaptersSeq.items = append(chaptersSeq.items, chNode)
+			chapters = append(chapters, exportChapter{
+				Number:        num,
+				Slug:          chapSlug,
+				Title:         ch.Title,
+				Summary:       ch.Summary,
+				File:          lessonRel,
+				Figures:       figuresRel,
+				Quiz:          quizRel,
+				Prerequisites: prereqs,
+				Tasks:         taskSlugs,
+				Links:         links,
+			})
 			chaptersTotal++
 			cardsTotal += len(ch.Cards)
 		}
 
-		var setNode yamlMap
-		setNode.addStr("slug", set.Slug)
-		setNode.addInt("order", int64(setIdx+1))
-		setNode.addStr("group", set.Group)
-		setNode.addStr("title", set.Title)
-		setNode.addStr("summary", set.Summary)
-		setNode.add("topics", yamlStrSeq(normalizer.normalizeList(set.Topics, "")))
-		setNode.add("chapters", chaptersSeq)
-
-		setData, err := marshalYAML(setNode)
-		if err != nil {
-			return 0, 0, fmt.Errorf("marshal set.yaml %s: %w", set.Slug, err)
+		setObj := exportSet{
+			Slug:     set.Slug,
+			Order:    setIdx + 1,
+			Group:    set.Group,
+			Title:    set.Title,
+			Summary:  set.Summary,
+			Topics:   normalizer.normalizeList(set.Topics, ""),
+			Chapters: chapters,
 		}
-		if err := os.WriteFile(filepath.Join(setDir, "set.yaml"), setData, 0o644); err != nil {
-			return 0, 0, err
+		if err := writeJSONFile(filepath.Join(setDir, "set.json"), setObj); err != nil {
+			return 0, 0, fmt.Errorf("write set.json %s: %w", set.Slug, err)
 		}
 	}
 	return chaptersTotal, cardsTotal, nil
 }
 
-func buildQuizYAML(cards []sets.Card, exercises []inlineExercise) yamlMap {
-	var root yamlMap
-	var cardsSeq yamlSeq
-	for _, card := range cards {
-		var c yamlMap
-		c.addStr("id", card.ID)
-		c.addStr("type", card.Type)
-		c.addStr("prompt", card.Prompt)
-		c.addStrNonEmpty("language", card.Language)
-		if card.Code != "" {
-			c.addBlockStr("code", card.Code)
-		}
-		if len(card.Options) > 0 {
-			c.add("options", yamlStrSeq(card.Options))
-		}
-		switch ans := card.Answer.(type) {
-		case int:
-			c.addInt("answer", int64(ans))
-		case int64:
-			c.addInt("answer", ans)
-		case string:
-			c.addStr("answer", ans)
-		}
-		c.addStr("explain", card.Explain)
-		if len(card.OptionExplains) > 0 {
-			c.add("optionExplains", yamlStrSeq(card.OptionExplains))
-		}
+func buildQuizFile(cards []sets.Card, exercises []inlineExercise) exportQuizFile {
+	outCards := make([]exportQuizCard, len(cards))
+	for i, card := range cards {
+		var cm map[string]string
 		if len(card.CommonMistakes) > 0 {
-			var cm yamlMap
+			cm = make(map[string]string, len(card.CommonMistakes))
 			for _, k := range slices.Sorted(maps.Keys(card.CommonMistakes)) {
-				cm.addStr(k, card.CommonMistakes[k])
+				cm[k] = card.CommonMistakes[k]
 			}
-			c.add("commonMistakes", cm)
 		}
-		c.addStrNonEmpty("wrongHint", card.WrongHint)
-		cardsSeq.items = append(cardsSeq.items, c)
-	}
-	root.add("cards", cardsSeq)
-
-	if len(exercises) > 0 {
-		var exSeq yamlSeq
-		for _, ex := range exercises {
-			var e yamlMap
-			e.addStr("id", ex.ID)
-			e.addStr("question", ex.Question)
-			e.addStr("answer", ex.Answer)
-			e.addStr("hint", ex.Hint)
-			e.addStr("explanation", ex.Explanation)
-			exSeq.items = append(exSeq.items, e)
+		outCards[i] = exportQuizCard{
+			ID:             card.ID,
+			Type:           card.Type,
+			Prompt:         card.Prompt,
+			Language:       card.Language,
+			Code:           card.Code,
+			Options:        card.Options,
+			Answer:         card.Answer,
+			Explain:        card.Explain,
+			OptionExplains: card.OptionExplains,
+			CommonMistakes: cm,
+			WrongHint:      card.WrongHint,
 		}
-		root.add("exercises", exSeq)
 	}
-	return root
+	return exportQuizFile{
+		Cards:     outCards,
+		Exercises: exercises,
+	}
 }
 
 func writeTours(outDir string, tours []poleno.Tour) error {
@@ -797,25 +834,19 @@ func writeTours(outDir string, tours []poleno.Tour) error {
 		return err
 	}
 	for idx, tour := range tours {
-		var node yamlMap
-		node.addStr("slug", tour.Slug)
-		node.addInt("order", int64(idx+1))
-		node.addStr("title", tour.Title)
-		node.addStr("source", tour.Source)
-		var probs yamlSeq
-		for _, p := range tour.Problems {
-			var item yamlMap
-			item.addStr("letter", p.Letter)
-			item.addStr("slug", p.Slug)
-			probs.items = append(probs.items, item)
+		probs := make([]exportTourProblem, len(tour.Problems))
+		for i, p := range tour.Problems {
+			probs[i] = exportTourProblem{Letter: p.Letter, Slug: p.Slug}
 		}
-		node.add("problems", probs)
-		data, err := marshalYAML(node)
-		if err != nil {
-			return fmt.Errorf("marshal tour %s: %w", tour.Slug, err)
+		item := exportTour{
+			Slug:     tour.Slug,
+			Order:    idx + 1,
+			Title:    tour.Title,
+			Source:   tour.Source,
+			Problems: probs,
 		}
-		if err := os.WriteFile(filepath.Join(toursRoot, tour.Slug+".yaml"), data, 0o644); err != nil {
-			return err
+		if err := writeJSONFile(filepath.Join(toursRoot, tour.Slug+".json"), item); err != nil {
+			return fmt.Errorf("write tour %s: %w", tour.Slug, err)
 		}
 	}
 	return nil

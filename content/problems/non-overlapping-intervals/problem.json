@@ -1,0 +1,30 @@
+{
+  "slug": "non-overlapping-intervals",
+  "title": "Non-overlapping Intervals",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/non-overlapping-intervals/",
+    "number": 435
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Dynamic Programming",
+    "Greedy",
+    "Sorting"
+  ],
+  "teaser": "Удалить минимум отрезков значит оставить максимум непересекающихся.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n) на Sorting \\(n\\) отрезков по правому концу и O(n) на один проход",
+    "memory": "O(n) для списка ordered и работы Timsort"
+  },
+  "complexityNote": "Удалить минимум отрезков значит оставить максимум непересекающихся. Упорядочите отрезки по правому концу и берите каждый отрезок с start ≥ last_end. Время: O(n log n) из-за Sorting. Память: O(n) для sorted и работы Timsort.",
+  "spec": {
+    "mode": "call",
+    "method": "eraseOverlapIntervals"
+  }
+}

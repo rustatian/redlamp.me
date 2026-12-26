@@ -113,7 +113,7 @@ def validate(raw_input: str) -> None:
         n = r.Int(1, 100_000)
         sum_n += n
         Need(sum_n <= 100_000)
-        a = r.Word(r"^[0-9]+$")
+        a = r.Word("0123456789", 1)
         Need(len(a) == n)
     r.End()
 

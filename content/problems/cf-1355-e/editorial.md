@@ -21,7 +21,7 @@
 
 Для `h = [5, 5, 3, 6, 5]`, \(A = 1, R = 2, M = 2\) имеем \(f(3..6) = [18, 10, 3, 6]\): при `lo = 3, hi = 6, mid = 4` видим \(f(4) = 10 \gt f(5) = 3 \Rightarrow\) `lo = 5`; затем `mid = 5` даёт \(f(5) = 3 \le f(6) = 6 \Rightarrow\) `hi = 5`. Остановка на \(H = 5\), ответ \(3\).
 
-:::figure ed-cf1355e-bs
+::figure{id="ed-cf1355e-bs"}
 
 ```python no-run
 import sys

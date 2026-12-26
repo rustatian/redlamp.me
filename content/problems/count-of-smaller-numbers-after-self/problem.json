@@ -1,0 +1,29 @@
+{
+  "slug": "count-of-smaller-numbers-after-self",
+  "title": "Count of Smaller Numbers After Self",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/count-of-smaller-numbers-after-self/",
+    "number": 315
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "Array",
+    "Divide and Conquer",
+    "Segment Tree"
+  ],
+  "teaser": "Сдвиньте значения из [−10⁴..10⁴] на +10000 в диапазон 0..20000 (V = 20001) и разбейте список частот cnt на блоки длины B = 142.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n √V), где \\(V = 20\\,001\\) и \\(\\sqrt{V} \\approx 142\\)",
+    "memory": "O(V) для списка частот cnt и сумм блоков b_sum"
+  },
+  "complexityNote": "Сдвиньте значения из [−10⁴..10⁴] на +10000 в диапазон 0..20000 (V = 20001) и разбейте список частот cnt на блоки длины B = 142. Идите справа налево: сумма частот на [0..v − 1] считается за O(√V), а увеличение cnt[v] и его блока работает за O(1). Время: O(n √V). Память: O(V).",
+  "spec": {
+    "mode": "call",
+    "method": "countSmaller"
+  }
+}

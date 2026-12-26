@@ -1,0 +1,332 @@
+{
+  "slug": "heaps-and-queues",
+  "order": 8,
+  "group": "Окна и очереди",
+  "title": "Heap (Priority Queue), Queue и Deque",
+  "summary": "Queue, Deque и Heap (Priority Queue) выбирают элементы по разным правилам. Вы используете Simulation, Monotonic Queue, K-Way Merge и Greedy. Для каждого решения считаете операции, пиковую дополнительную память и размер ответа.",
+  "topics": [
+    "Queue",
+    "Deque",
+    "Heap (Priority Queue)",
+    "Sliding Window",
+    "Monotonic Queue",
+    "Prefix Sum",
+    "Dynamic Programming"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "queue-and-deque",
+      "title": "Queue и Deque",
+      "summary": "Queue сохраняет порядок прихода, Deque поддерживает оба конца. Вы считаете создание контейнера, сдвиги, повороты и шаги Simulation. Формула, счётчики и Josephus Recurrence помогают сократить время и память.",
+      "file": "chapters/01-queue-and-deque.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 1
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 4
+        },
+        {
+          "set": "two-pointers",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "time-needed-to-buy-tickets",
+        "number-of-students-unable-to-eat-lunch",
+        "cf-1579-e1",
+        "find-the-winner-of-the-circular-game",
+        "reveal-cards-in-increasing-order"
+      ],
+      "links": [
+        {
+          "title": "Deque и list в Python: стоимость операций",
+          "url": "https://habr.com/ru/companies/vk/articles/700520/",
+          "source": "Хабр"
+        },
+        {
+          "title": "Queue: порядок операций",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%9E%D1%87%D0%B5%D1%80%D0%B5%D0%B4%D1%8C",
+          "source": "Викиконспекты ИТМО"
+        },
+        {
+          "title": "Deque: работа с двумя концами",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%94%D0%B5%D0%BA",
+          "source": "Викиконспекты ИТМО"
+        },
+        {
+          "title": "collections.deque",
+          "url": "https://docs.python.org/3/library/collections.html#collections.deque",
+          "source": "Python docs (англ.)"
+        },
+        {
+          "title": "Queue на list: ограничения",
+          "url": "https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-queues",
+          "source": "Python tutorial (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "binary-heap-priority-and-cost",
+      "title": "Binary Heap: приоритет и стоимость",
+      "summary": "Min-Heap и Max-Heap выбирают элемент по приоритету. Вы выводите индексы Tree в list, высоту и стоимость Heapify, работаете с tuple и Min-Heap размера k и доказываете Greedy обменом.",
+      "file": "chapters/02-binary-heap-priority-and-cost.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 1
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 2
+        }
+      ],
+      "tasks": [
+        "last-stone-weight",
+        "final-array-state-after-k-multiplication-operations-i",
+        "cf-1800-c2",
+        "kth-largest-element-in-an-array",
+        "top-k-frequent-words"
+      ],
+      "links": [
+        {
+          "title": "Binary Heap: устройство и операции",
+          "url": "https://ru.algorithmica.org/cs/basic-structures/heap/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Binary Heap: реализация",
+          "url": "https://habr.com/ru/articles/112222/",
+          "source": "Хабр"
+        },
+        {
+          "title": "Binary Heap и Priority Queue: визуализация",
+          "url": "https://visualgo.net/en/heap",
+          "source": "VisuAlgo (англ.)"
+        },
+        {
+          "title": "heapq: реализация Priority Queue",
+          "url": "https://docs.python.org/3/library/heapq.html#priority-queue-implementation-notes",
+          "source": "Python docs (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "sliding-window-monotonic-queue",
+      "title": "Sliding Window и Monotonic Queue",
+      "summary": "Monotonic Queue через Deque хранит номера кандидатов на максимум. Сравниваем работу и память с Heap, ищем окна с max − min ≤ limit и обновляем сумму вместе с границами Sliding Window.",
+      "file": "chapters/03-sliding-window-monotonic-queue.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "two-pointers",
+          "chapter": 4
+        },
+        {
+          "set": "sliding-window",
+          "chapter": 2
+        },
+        {
+          "set": "sliding-window",
+          "chapter": 3
+        },
+        {
+          "set": "heaps-and-queues",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "sliding-window-maximum",
+        "longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit",
+        "continuous-subarrays",
+        "maximum-number-of-robots-within-budget"
+      ],
+      "links": [
+        {
+          "title": "Sliding Window",
+          "url": "https://usaco.guide/gold/sliding-window",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Minimum Stack и Minimum Queue",
+          "url": "https://cp-algorithms.com/data_structures/stack_queue_modification.html#queue-modification-method-2",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Monotonic Queue для Sliding Window",
+          "url": "https://labuladong.online/en/algo/data-structure/monotonic-queue/",
+          "source": "labuladong (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "slug": "heap-and-greedy",
+      "title": "Heap и Greedy",
+      "summary": "Heap выбирает лучшее из доступного сейчас. K-Way Merge, порядок задач, удаление худшего кандидата и выбор k пар: считаем операции, построение структуры, Sorting и память результата.",
+      "file": "chapters/04-heap-and-greedy.md",
+      "figures": "chapters/04-figures.json",
+      "quiz": "chapters/04-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 1
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 2
+        },
+        {
+          "set": "two-pointers",
+          "chapter": 3
+        },
+        {
+          "set": "binary-search",
+          "chapter": 3
+        },
+        {
+          "set": "heaps-and-queues",
+          "chapter": 2
+        }
+      ],
+      "tasks": [
+        "kth-smallest-element-in-a-sorted-matrix",
+        "maximum-subsequence-score",
+        "cf-1526-c2",
+        "single-threaded-cpu",
+        "total-cost-to-hire-k-workers"
+      ],
+      "links": [
+        {
+          "title": "Priority Queue",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%9F%D1%80%D0%B8%D0%BE%D1%80%D0%B8%D1%82%D0%B5%D1%82%D0%BD%D1%8B%D0%B5_%D0%BE%D1%87%D0%B5%D1%80%D0%B5%D0%B4%D0%B8",
+          "source": "Викиконспекты ИТМО"
+        },
+        {
+          "title": "Priority Queue",
+          "url": "https://ru.wikipedia.org/wiki/%D0%9E%D1%87%D0%B5%D1%80%D0%B5%D0%B4%D1%8C_%D1%81_%D0%BF%D1%80%D0%B8%D0%BE%D1%80%D0%B8%D1%82%D0%B5%D1%82%D0%BE%D0%BC_(%D0%BF%D1%80%D0%BE%D0%B3%D1%80%D0%B0%D0%BC%D0%BC%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5)",
+          "source": "Википедия"
+        },
+        {
+          "title": "Heap (Priority Queue)",
+          "url": "https://usaco.guide/silver/priority-queues",
+          "source": "USACO Guide (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "slug": "monotonic-deque-prefix-sum-dp-circle",
+      "title": "Monotonic Deque: Prefix Sum, Dynamic Programming и круг",
+      "summary": "Monotonic Deque из главы 3 этой лекции работает с любыми прошлыми значениями: с Prefix Sum и со значениями Dynamic Programming. Окно задаёт, какие прошлые номера ещё можно взять, и может идти по кругу. Deque хранит только лучшие номера.",
+      "file": "chapters/05-monotonic-deque-prefix-sum-dp-circle.md",
+      "figures": "chapters/05-figures.json",
+      "quiz": "chapters/05-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 4
+        },
+        {
+          "set": "prefix-sums",
+          "chapter": 1
+        },
+        {
+          "set": "sliding-window",
+          "chapter": 1
+        },
+        {
+          "set": "sliding-window",
+          "chapter": 2
+        },
+        {
+          "set": "heaps-and-queues",
+          "chapter": 1
+        },
+        {
+          "set": "heaps-and-queues",
+          "chapter": 3
+        }
+      ],
+      "tasks": [
+        "cf-1744-c",
+        "maximum-sum-circular-subarray",
+        "jump-game-vi",
+        "cf-1941-e",
+        "shortest-subarray-with-sum-at-least-k"
+      ],
+      "links": [
+        {
+          "title": "Prefix Sum, минимум в окне и Deque",
+          "url": "https://informatics.msk.ru/pluginfile.php/376779/mod_resource/content/0/Linear_algorithms.pdf",
+          "source": "informatics.msk.ru"
+        },
+        {
+          "title": "Dynamic Programming на примерах",
+          "url": "https://brestprog.by/topics/dp/",
+          "source": "brestprog"
+        },
+        {
+          "title": "Subarray с наибольшей суммой через Prefix Sum",
+          "url": "https://cp-algorithms.com/others/maximum_average_segment.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Maximum Subarray Problem",
+          "url": "https://en.wikipedia.org/wiki/Maximum_subarray_problem",
+          "source": "Википедия (англ.)"
+        }
+      ]
+    }
+  ]
+}

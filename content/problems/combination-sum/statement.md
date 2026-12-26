@@ -9,9 +9,9 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> candidates = [2,3,6,7], target = 7
-<strong>Выход:</strong> [[2,2,3],[7]]
-<strong>Пояснение:</strong> 
+Вход: candidates = [2,3,6,7], target = 7
+Выход: [[2,2,3],[7]]
+Пояснение: 
 Числа 2 и 3 есть в candidates, и 2 + 2 + 3 = 7. Число 2 можно брать несколько раз.
 Число 7 есть в candidates, и 7 = 7.
 Других Combinations нет.
@@ -20,15 +20,15 @@
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> candidates = [2,3,5], target = 8
-<strong>Выход:</strong> [[2,2,2,2],[2,3,3],[3,5]]
+Вход: candidates = [2,3,5], target = 8
+Выход: [[2,2,2,2],[2,3,3],[3,5]]
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> candidates = [2], target = 1
-<strong>Выход:</strong> []
+Вход: candidates = [2], target = 1
+Выход: []
 ```
 
 ### Ограничения

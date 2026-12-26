@@ -1,0 +1,169 @@
+{
+  "slug": "dynamic-programming",
+  "order": 11,
+  "group": "Dynamic Programming",
+  "title": "Dynamic Programming",
+  "summary": "Как не считать одну и ту же подзадачу миллион раз? Освоим состояния, базу и переходы в одномерном Dynamic Programming, ускорим переходы через Prefix Sum и решим 0/1 Knapsack.",
+  "topics": [
+    "Dynamic Programming",
+    "Array",
+    "Prefix Sum",
+    "Two Pointers"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "1d-dp-states-and-transitions",
+      "title": "Одномерное Dynamic Programming: состояния и переходы",
+      "summary": "Заменим медленную Recursion таблицей dp, разберём выбор «взять или пропустить» и решим задачу о размене монет, где Greedy ошибается.",
+      "file": "chapters/01-1d-dp-states-and-transitions.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 1
+        },
+        {
+          "set": "greedy",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "climbing-stairs",
+        "min-cost-climbing-stairs",
+        "house-robber",
+        "coin-change"
+      ],
+      "links": [
+        {
+          "title": "Введение в Dynamic Programming",
+          "url": "https://usaco.guide/gold/intro-dp",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Основы Dynamic Programming и переходов",
+          "url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Общие приёмы Dynamic Programming",
+          "url": "https://ru.algorithmica.org/cs/general-dynamic/",
+          "source": "Алгоритмика"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "dp-with-prefix-sum-and-two-pointers",
+      "title": "Dynamic Programming с Prefix Sum и Two Pointers",
+      "summary": "Научимся считать разбиения строки и ускорять переходы по отрезку состояний DP с O(n²) до O(n) с помощью счётчика окна и Prefix Sum.",
+      "file": "chapters/02-dp-with-prefix-sum-and-two-pointers.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "two-pointers",
+          "chapter": 1
+        },
+        {
+          "set": "prefix-sums",
+          "chapter": 1
+        },
+        {
+          "set": "sliding-window",
+          "chapter": 1
+        },
+        {
+          "set": "modular-arithmetic",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "decode-ways",
+        "word-break",
+        "jump-game-vii",
+        "number-of-people-aware-of-a-secret"
+      ],
+      "links": [
+        {
+          "title": "Prefix Sum в Python: itertools.accumulate",
+          "url": "https://docs.python.org/3.14/library/itertools.html#itertools.accumulate",
+          "source": "Python docs (англ.)"
+        },
+        {
+          "title": "Dynamic Programming сверху вниз и таблицы состояний",
+          "url": "https://ru.algorithmica.org/cs/general-dynamic/memoization/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Dynamic Programming: обзор принципов",
+          "url": "https://en.wikipedia.org/wiki/Dynamic_programming",
+          "source": "Википедия (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "zero-one-knapsack-and-subset-sums",
+      "title": "0/1 Knapsack и суммы поднаборов",
+      "summary": "Решим задачу о рюкзаке 0/1, разберём обратный цикл в одномерной таблице dp и отличим Combinations монет от упорядоченных сумм.",
+      "file": "chapters/03-zero-one-knapsack-and-subset-sums.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "permutations-and-combinations",
+          "chapter": 1
+        },
+        {
+          "set": "greedy",
+          "chapter": 1
+        },
+        {
+          "set": "dynamic-programming",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "partition-equal-subset-sum",
+        "target-sum",
+        "coin-change-ii",
+        "last-stone-weight-ii"
+      ],
+      "links": [
+        {
+          "title": "0/1 Knapsack и неограниченный рюкзак",
+          "url": "https://usaco.guide/gold/knapsack",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "0/1 Knapsack: постановки и сложность",
+          "url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5",
+          "source": "Википедия"
+        },
+        {
+          "title": "0/1 Knapsack: разбор переходов",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    }
+  ]
+}

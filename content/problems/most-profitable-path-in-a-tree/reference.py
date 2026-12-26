@@ -45,43 +45,24 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Calls, Mulberry32
+    from gen import (
+        Between,
+        Calls,
+        ChainWithLeaves,
+        Labels,
+        Mulberry32,
+        PathShape,
+        RandomShape,
+        ShuffleEdges,
+        StarShape,
+    )
     random = Mulberry32(seed)
 
-    def random_shape(n: int) -> list[int]:
-        return [-1 if v == 0 else Between(random, 0, v - 1) for v in range(n)]
-
-    def path_shape(n: int) -> list[int]:
-        return [v - 1 for v in range(n)]
-
-    def star_shape(n: int) -> list[int]:
-        return [min(v, 1) - 1 for v in range(n)]
-
-    def chain_with_leaves(n: int) -> list[int]:
-        m = (n + 1) // 2
-        return [v - 1 if v < m else v - m for v in range(n)]
-
-    def labels(n: int, base: int, keep_root: bool) -> list[int]:
-        label = [v + base for v in range(n)]
-        first = 1 if keep_root else 0
-        for i in range(n - 1, first, -1):
-            j = Between(random, first, i)
-            label[i], label[j] = label[j], label[i]
-        return label
-
-    def shuffle_edges(edges: list[list[int]], flip: bool) -> list[list[int]]:
-        for i in range(len(edges) - 1, -1, -1):
-            j = Between(random, 0, i)
-            edges[i], edges[j] = edges[j], edges[i]
-            if flip and random() < 0.5:
-                edges[i][0], edges[i][1] = edges[i][1], edges[i][0]
-        return edges
-
     def game(parent: list[int], at: int) -> list[object]:
-        label = labels(len(parent), 0, True)
+        label = Labels(random, len(parent), 0, True)
         amount = [2 * Between(random, -5000, 5000) for _ in range(len(parent))]
         edges = [[label[p], label[v]] for v, p in enumerate(parent) if p != -1]
-        return [shuffle_edges(edges, True), label[at], amount]
+        return [ShuffleEdges(random, edges, True), label[at], amount]
 
     def leaf(parent: list[int]) -> list[object]:
         return game(parent, len(parent) - 1)
@@ -89,16 +70,16 @@ def generate_hidden(seed: int) -> list[str]:
     medium = []
     for _ in range(4):
         n = Between(random, 100, 5000)
-        medium.append(game(random_shape(n), Between(random, 1, n - 1)))
+        medium.append(game(RandomShape(random, n), Between(random, 1, n - 1)))
 
     return Calls([
-        leaf(path_shape(2)),
-        leaf(path_shape(5)),
-        leaf(path_shape(6)),
-        game(star_shape(10), Between(random, 1, 9)),
-        game(random_shape(10), Between(random, 1, 9)),
+        leaf(PathShape(2)),
+        leaf(PathShape(5)),
+        leaf(PathShape(6)),
+        game(StarShape(10), Between(random, 1, 9)),
+        game(RandomShape(random, 10), Between(random, 1, 9)),
         *medium,
-        leaf(path_shape(50000)),
-        leaf(random_shape(50000)),
-        leaf(chain_with_leaves(50000)),
+        leaf(PathShape(50000)),
+        leaf(RandomShape(random, 50000)),
+        leaf(ChainWithLeaves(50000)),
     ])

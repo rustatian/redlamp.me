@@ -7,24 +7,24 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> s = "abcabc"
-<strong>Выход:</strong> 10
-<strong>Пояснение:</strong> Хотя бы по одному разу символы a, b и c есть в подстроках "abc", "abca", "abcab", "abcabc", "bca", "bcab", "bcabc", "cab", "cabc" и "abc" (<strong>ещё раз</strong>).
+Вход: s = "abcabc"
+Выход: 10
+Пояснение: Хотя бы по одному разу символы a, b и c есть в подстроках "abc", "abca", "abcab", "abcabc", "bca", "bcab", "bcabc", "cab", "cabc" и "abc" (ещё раз).
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> s = "aaacb"
-<strong>Выход:</strong> 3
-<strong>Пояснение:</strong> Хотя бы по одному разу символы a, b и c есть в подстроках "aaacb", "aacb" и "acb".
+Вход: s = "aaacb"
+Выход: 3
+Пояснение: Хотя бы по одному разу символы a, b и c есть в подстроках "aaacb", "aacb" и "acb".
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> s = "abc"
-<strong>Выход:</strong> 1
+Вход: s = "abc"
+Выход: 1
 ```
 
 ### Ограничения

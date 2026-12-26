@@ -1,0 +1,28 @@
+{
+  "slug": "cf-803-b",
+  "title": "Distances to Zero",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/803/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Constructive Algorithms"
+  ],
+  "teaser": "Дан Array из целых чисел a_0, a_1, ..., a_(n - 1).",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n\\) - длина последовательности a: цикл for делает \\(n\\) шагов, а указатель p суммарно сдвигается не более \\(n\\) раз",
+    "memory": "O(n), где \\(n\\) - длина a: в худшем случае, когда все элементы равны нулю, список zeros и ответ ans содержат по \\(n\\) чисел"
+  },
+  "complexityNote": "Время: O(n), где \\(n\\) - длина последовательности a: цикл for делает \\(n\\) шагов, а указатель p суммарно сдвигается не более \\(n\\) раз. Дополнительная память: O(n), где \\(n\\) - длина a: в худшем случае, когда все элементы равны нулю, список zeros и ответ ans содержат по \\(n\\) чисел.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

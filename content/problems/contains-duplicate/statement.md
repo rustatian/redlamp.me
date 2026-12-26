@@ -5,26 +5,26 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> nums = [1,2,3,1]
-<strong>Выход:</strong> True
-<strong>Пояснение:</strong>
+Вход: nums = [1,2,3,1]
+Выход: True
+Пояснение:
 Элемент 1 стоит на индексах 0 и 3.
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> nums = [1,2,3,4]
-<strong>Выход:</strong> False
-<strong>Пояснение:</strong>
+Вход: nums = [1,2,3,4]
+Выход: False
+Пояснение:
 Все элементы разные.
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> nums = [1,1,1,3,3,4,3,2,4,2]
-<strong>Выход:</strong> True
+Вход: nums = [1,1,1,3,3,4,3,2,4,2]
+Выход: True
 ```
 
 ### Ограничения

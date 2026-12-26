@@ -15,7 +15,7 @@ def validate(raw_input: str) -> None:
     from constraints import Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
-    Str(args[0], r"^[2-9]{1,4}$")
+    Str(args[0], "23456789", 1, 4)
 
 
 def generate_hidden(seed: int) -> list[str]:

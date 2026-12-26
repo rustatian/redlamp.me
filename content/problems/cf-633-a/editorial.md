@@ -20,7 +20,7 @@
 
 **Доказательство корректности.** Если алгоритм нашел подходящее \(x\) и вывел `Yes`, то \(y = (c - a \cdot x) / b\) является целым неотрицательным числом (поскольку \(x \le \lfloor c / a \rfloor\) дает \(c - a \cdot x \ge 0\)), а равенство \(a \cdot x + b \cdot y = a \cdot x + (c - a \cdot x) = c\) выполняется точно. Обратно, если существует решение \((x, y)\) с \(x \ge 0\) и \(y \ge 0\), то \(a \cdot x = c - b \cdot y \le c\), значит \(0 \le x \le \lfloor c / a \rfloor\). Цикл проверяет все целые \(x\) из этого диапазона и обязательно найдет нужное значение. Если ни одно \(x\) не подошло, неотрицательных решений нет, и ответ `No`.
 
-:::figure sol1-trace
+::figure{id="sol1-trace"}
 
 ```python no-run
 a, b, c = map(int, input().split())
@@ -59,7 +59,7 @@ print("Yes" if found else "No")
 
 При каждом обмене \(x\) уменьшается на \(b \ge 1\), поэтому за конечное число обменов мы получим решение с \(0 \le x \le b - 1\). Вместе с естественным условием \(a \cdot x \le c\) (то есть \(x \le \lfloor c / a \rfloor\)) это гарантирует, что достаточно проверить только \(x\) от \(0\) до \(\min(b - 1, \lfloor c / a \rfloor)\).
 
-:::figure sol2-trace
+::figure{id="sol2-trace"}
 
 ```python no-run
 a, b, c = map(int, input().split())

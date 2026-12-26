@@ -1,0 +1,28 @@
+{
+  "slug": "cf-378-a",
+  "title": "Playing with Dice",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/378/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Brute Force"
+  ],
+  "teaser": "Два игрока играют в игру.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) в худшем случае. При разных a и b число действий в формулах постоянно",
+    "memory": "O(1) в худшем случае. В ветви для разных чисел код хранит четыре промежуточных значения total, left, right и ties"
+  },
+  "complexityNote": "Время: O(1) в худшем случае. При разных a и b число действий в формулах постоянно. Дополнительная память: O(1) в худшем случае. В ветви для разных чисел код хранит четыре промежуточных значения total, left, right и ties.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

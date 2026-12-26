@@ -11,22 +11,22 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> nums = [4,5,6,7,0,1,2], target = 0
-<strong>Выход:</strong> 4
+Вход: nums = [4,5,6,7,0,1,2], target = 0
+Выход: 4
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> nums = [4,5,6,7,0,1,2], target = 3
-<strong>Выход:</strong> -1
+Вход: nums = [4,5,6,7,0,1,2], target = 3
+Выход: -1
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> nums = [1], target = 0
-<strong>Выход:</strong> -1
+Вход: nums = [1], target = 0
+Выход: -1
 ```
 
 ### Ограничения

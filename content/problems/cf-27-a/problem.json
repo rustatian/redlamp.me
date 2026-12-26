@@ -1,0 +1,29 @@
+{
+  "slug": "cf-27-a",
+  "title": "Next Test",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/27/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Implementation",
+    "Sorting"
+  ],
+  "teaser": "«Polygon» это система, в которой можно просто и профессионально создавать задачи по программированию.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество ранее добавленных тестов: за один проход отмечаем входные числа и не более чем за \\(n + 1\\) шагов находим первый пропуск",
+    "memory": "O(n) для логического Array used размера n + 2"
+  },
+  "complexityNote": "Время: O(n), где n - количество ранее добавленных тестов: за один проход отмечаем входные числа и не более чем за \\(n + 1\\) шагов находим первый пропуск. Дополнительная память: O(n) для логического Array used размера n + 2.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

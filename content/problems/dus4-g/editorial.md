@@ -42,7 +42,7 @@
 
 **Почему это быстро и верно.** Каждый запрос меняет разницу длин `len(left) - len(right)` не больше чем на \(1\), поэтому балансировка делает не больше одного переноса элемента. Все операции `append`, `appendleft`, `pop`, `popleft` у `collections.deque` работают за O(1), а суммы `left_sum` и `right_sum` поддерживаются на лету за O(1).
 
-:::figure two-deques
+::figure{id="two-deques"}
 
 ```python no-run
 import sys

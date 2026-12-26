@@ -1,0 +1,28 @@
+{
+  "slug": "climbing-stairs",
+  "title": "Climbing Stairs",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/climbing-stairs/",
+    "number": 70
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Math",
+    "Dynamic Programming"
+  ],
+  "teaser": "На ступеньку i можно попасть с i − 1 или с i − 2, поэтому dp[i] = dp[i − 1] + dp[i − 2] с базой dp[0] = 1, dp[1] = 1.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) за \\(n - 1\\) сложений",
+    "memory": "O(1), храним только две переменные prev2 и prev1"
+  },
+  "complexityNote": "На ступеньку i можно попасть с i − 1 или с i − 2, поэтому dp[i] = dp[i − 1] + dp[i − 2] с базой dp[0] = 1, dp[1] = 1. Время: O(n). Память: O(1) при хранении двух последних значений (или O(n) для таблицы).",
+  "spec": {
+    "mode": "call",
+    "method": "climbStairs"
+  }
+}

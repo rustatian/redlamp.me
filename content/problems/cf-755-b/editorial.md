@@ -38,7 +38,7 @@
 \[n + (c \bmod 2) \gt m\]
 :::
 
-:::figure fig-game-turns
+::figure{id="fig-game-turns"}
 
 ### Что не подходит
 
@@ -85,7 +85,7 @@ solve()
 - если `p_words[i] < e_words[j]`, то `p_words[i]` меньше всех оставшихся слов в упорядоченном списке `e_words`, значит оно больше не совпадёт ни с одним из них - сдвигаем `i += 1`;
 - если `p_words[i] > e_words[j]`, аналогично сдвигаем `j += 1`.
 
-:::figure fig-two-pointers
+::figure{id="fig-two-pointers"}
 
 ```python no-run
 import sys

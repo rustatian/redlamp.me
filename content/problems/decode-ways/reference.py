@@ -12,9 +12,9 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import DIGITS, Need, Str, parse_call_args
     args = parse_call_args(raw_input, 1)
-    s = Str(args[0], r"[0-9]{1,100}")
+    s = Str(args[0], DIGITS, 1, 100)
     prev2, prev1 = 0, 1
     for i, ch in enumerate(s):
         cur = 0

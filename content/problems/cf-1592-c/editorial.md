@@ -28,7 +28,7 @@
 
 Поскольку корень `1` мы не режем, после двух разрезов оставшаяся часть гарантированно непуста (содержит вершину `1`) и имеет XOR \(\text{total} \oplus \text{total} \oplus \text{total} = \text{total}\). Значит, ответ `YES` ровно при `cuts >= 2`.
 
-:::figure ed-cf1592c-cut
+::figure{id="ed-cf1592c-cut"}
 
 ```python no-run
 import sys

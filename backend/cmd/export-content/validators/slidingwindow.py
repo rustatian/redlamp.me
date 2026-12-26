@@ -8,7 +8,7 @@ def validate(raw_input: str) -> None:
     for _ in range(t):
         n = r.Int(1, 200_000)
         r.Int(1, n)
-        s = r.Word(r"^[WB]+$")
+        s = r.Word("WB", 1)
         total += n
         Need(len(s) == n and total <= 200_000)
     r.End()
@@ -25,12 +25,11 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: find-all-anagrams-in-a-string ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import LOWER, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    s = Str(args[0], r"^[a-z]+$")
-    p = Str(args[1], r"^[a-z]+$")
-    Need(len(s) <= 30_000 and len(p) <= 30_000)
+    s = Str(args[0], LOWER, 1, 30_000)
+    p = Str(args[1], LOWER, 1, 30_000)
 
 
 # === SLUG: maximum-sum-of-distinct-subarrays-with-length-k ===
@@ -101,12 +100,11 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: minimum-window-substring ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import LETTERS, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    s = Str(args[0], r"^[A-Za-z]+$")
-    t = Str(args[1], r"^[A-Za-z]+$")
-    Need(len(s) <= 100_000 and len(t) <= 100_000)
+    s = Str(args[0], LETTERS, 1, 100_000)
+    t = Str(args[1], LETTERS, 1, 100_000)
     # Verify that the shortest valid window text is unique.
     need = [0] * 128
     for ch in t:
@@ -167,8 +165,7 @@ def validate(raw_input: str) -> None:
     from constraints import Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
-    s = Str(args[0], r"^[abc]+$")
-    Need(3 <= len(s) <= 50_000)
+    s = Str(args[0], "abc", 3, 50_000)
 
 
 # === SLUG: cf-1736-c1 ===

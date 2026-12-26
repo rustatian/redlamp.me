@@ -1,0 +1,28 @@
+{
+  "slug": "cf-365-a",
+  "title": "Good Number",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/365/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "Назовём число k-хорошим, если в нём есть все цифры, которые не больше k (0, ..., k).",
+  "hints": [],
+  "complexity": {
+    "time": "O(n * L), где \\(n\\) - количество чисел, а \\(L\\) - максимальная длина числа (\\(L \\le 10\\)): каждая цифра обрабатывается за O(1) при \\(k \\le 9\\)",
+    "memory": "O(1) (без учёта буфера одной строки ввода), так как вместо Array используется одно целое число mask"
+  },
+  "complexityNote": "Время: O(n * L), где \\(n\\) - количество чисел, а \\(L\\) - максимальная длина числа (\\(L \\le 10\\)): каждая цифра обрабатывается за O(1) при \\(k \\le 9\\). Дополнительная память: O(1) (без учёта буфера одной строки ввода), так как вместо Array используется одно целое число mask.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

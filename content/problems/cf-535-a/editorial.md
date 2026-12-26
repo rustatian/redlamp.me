@@ -41,7 +41,7 @@ s = 10 \cdot d + r, \quad 2 \le d \le 9, \quad 0 \le r \le 9
 
 Ниже показано, как алгоритм выбирает слова из обеих таблиц для четырёх разных входов: \(s = 0\), \(s = 15\), \(s = 40\) и \(s = 63\).
 
-:::figure cf-535-a-trace
+::figure{id="cf-535-a-trace"}
 
 ```python no-run
 def solve(s):

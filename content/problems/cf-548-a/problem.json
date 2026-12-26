@@ -1,0 +1,30 @@
+{
+  "slug": "cf-548-a",
+  "title": "Mike and Fax",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/548/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Implementation",
+    "String"
+  ],
+  "teaser": "Майк шёл по метро, и все вещи из его рюкзака упали на землю.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n = |s|\\) - длина входной строки s. Цикл проходит по \\(k\\) непересекающимся блокам суммарной длины \\(k \\cdot \\frac{n}{k} = n\\)",
+    "memory": "O(n / k) (в худшем случае O(n) при \\(k = 1\\)), так как срез part и его перевёрнутая копия part[::-1] хранят в памяти блок длины \\(\\frac{n}{k}\\)"
+  },
+  "complexityNote": "Время: O(n), где \\(n = |s|\\) - длина входной строки s. Цикл проходит по \\(k\\) непересекающимся блокам суммарной длины \\(k \\cdot \\frac{n}{k} = n\\). Дополнительная память: O(n / k) (в худшем случае O(n) при \\(k = 1\\)), так как срез part и его перевёрнутая копия part[::-1] хранят в памяти блок длины \\(\\frac{n}{k}\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

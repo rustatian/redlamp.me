@@ -7,22 +7,22 @@
 ### Пример 1
 
 ```text
-<strong>Вход:</strong> nums = [1], k = 1
-<strong>Выход:</strong> 1
+Вход: nums = [1], k = 1
+Выход: 1
 ```
 
 ### Пример 2
 
 ```text
-<strong>Вход:</strong> nums = [1,2], k = 4
-<strong>Выход:</strong> -1
+Вход: nums = [1,2], k = 4
+Выход: -1
 ```
 
 ### Пример 3
 
 ```text
-<strong>Вход:</strong> nums = [2,-1,2], k = 3
-<strong>Выход:</strong> 3
+Вход: nums = [2,-1,2], k = 3
+Выход: 3
 ```
 
 ### Ограничения

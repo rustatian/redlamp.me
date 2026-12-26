@@ -51,7 +51,7 @@ print(inverse(4, 5), inverse(2, 4))
 3. Перемножим все \(p - 1\) чисел: по правилу произведения (глава 1, раздел 2) \(a^{p-1} \cdot (p - 1)! = (a \cdot 1)\cdots(a \cdot (p - 1)) \equiv 1 \cdot 2 \cdots (p - 1) = (p - 1)! \pmod{p}\).
 4. Сократим \((p - 1)!\) законно: по главе 1 (раздел 3) \(p\) делит \(a^{p-1} \cdot (p - 1)! - (p - 1)! = (p - 1)! \cdot (a^{p-1} - 1)\). Так как \(p\) не делит \((p - 1)!\), по лемме Евклида \(p\) делит \(a^{p-1} - 1\), то есть \(a^{p-1} \bmod p = 1\).
 
-:::figure ma3-fermat
+::figure{id="ma3-fermat"}
 
 :::rule
 **Малая теорема Ферма.** Если \(p\) простое и \(a\) не делится на \(p\), то \(a^{p - 1} \equiv 1 \pmod{p}\) (а умножение на \(a\) даёт \(a^p \equiv a \pmod{p}\), что верно и при \(a\), кратном \(p\)). Поэтому \(a \cdot a^{p - 2} \equiv 1 \pmod{p}\), и обратный элемент \(a\) равен `pow(a, p - 2, p)`.
@@ -125,7 +125,7 @@ Factorial считает число Permutations: \(n\) разных чисел 
 
 Пример по модулю \(7, N = 6\): `inv_fact[6]` \(= \text{pow}(6, 5, 7) = 6\). Назад: `inv_fact[5]` \(= 6 \cdot 6 \bmod 7 = 1\), `inv_fact[4]` \(= 1 \cdot 5 = 5\) (проверка: \(3 \cdot 5 = 15 \equiv 1 \pmod{7}\)), `inv_fact[3]` \(= 5 \cdot 4 \bmod 7 = 6\), `inv_fact[2]` \(= 6 \cdot 3 \bmod 7 = 4\), `inv_fact[1]` \(= 4 \cdot 2 \bmod 7 = 1\), `inv_fact[0]` \(= 1 \cdot 1 \bmod 7 = 1\). Таблица `[1, 1, 4, 6, 5, 1, 6]`.
 
-:::figure ma3-tables
+::figure{id="ma3-tables"}
 
 :::rule
 **Правило.** Для простого \(M \gt N\): `inv_fact[N] = pow(fact[N], M - 2, M)`, затем `inv_fact[i - 1] = inv_fact[i] * i % M` для \(i\) от \(N\) до \(1\). Деление на \(k!\) заменяют умножением на `inv_fact[k]`.

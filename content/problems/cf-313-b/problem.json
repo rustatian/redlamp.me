@@ -1,0 +1,29 @@
+{
+  "slug": "cf-313-b",
+  "title": "Ilya and Queries",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/313/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Dynamic Programming",
+    "Implementation"
+  ],
+  "teaser": "Лев Илья хочет помочь всем своим друзьям сдать экзамены.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + m), где \\(n\\) - длина строки s, а \\(m\\) - количество запросов. Построение Array pref занимает O(n), а ответ на каждый из \\(m\\) запросов выполняется за O(1)",
+    "memory": "O(n) для хранения Array pref длины \\(n\\); запросы считываются и выводятся по одному за O(1) памяти"
+  },
+  "complexityNote": "Время: O(n + m), где \\(n\\) - длина строки s, а \\(m\\) - количество запросов. Построение Array pref занимает O(n), а ответ на каждый из \\(m\\) запросов выполняется за O(1). Дополнительная память: O(n) для хранения Array pref длины \\(n\\); запросы считываются и выводятся по одному за O(1) памяти.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

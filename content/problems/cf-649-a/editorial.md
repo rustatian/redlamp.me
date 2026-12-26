@@ -45,7 +45,7 @@ x = 2^k \cdot m, \quad \text{где } k \ge 0 \text{ и } m \text{ нечётн�
 - если `p == best_r`, встретили ещё одно число, делящееся на `best_r` - увеличиваем `cnt += 1`;
 - если `p < best_r`, число не делится на `best_r` - просто пропускаем его.
 
-:::figure fig-divide-pass
+::figure{id="fig-divide-pass"}
 
 ```python no-run
 n = int(input())
@@ -94,7 +94,7 @@ print(best_r, cnt)
 **Правило:** для любого положительного целого числа \(x\) выражение `x & (-x)` вычисляет \(p(x)\) - наибольшую степень двойки, на которую делится \(x\).
 :::
 
-:::figure fig-bitwise-lsb
+::figure{id="fig-bitwise-lsb"}
 
 ```python no-run
 n = int(input())

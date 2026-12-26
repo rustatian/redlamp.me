@@ -1,0 +1,30 @@
+{
+  "slug": "successful-pairs-of-spells-and-potions",
+  "title": "Successful Pairs of Spells and Potions",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/successful-pairs-of-spells-and-potions/",
+    "number": 2300
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Two Pointers",
+    "Binary Search",
+    "Sorting"
+  ],
+  "teaser": "Упорядочите potions.",
+  "hints": [],
+  "complexity": {
+    "time": "Sorting занимает O(m log m) для зелий и O(n log n) для заклинаний. Указатель j начинает с m и только уменьшается, поэтому j -= 1 выполняется не больше m раз. Каждая проверка while ведёт к шагу j -= 1 или заканчивает цикл одного заклинания: шагов не больше m, концов цикла ровно n, проверок не больше n + m. В примере 1 это 7 проверок: 4 шага и 3 конца цикла. При n = m = 10^5 это не больше 2 · 10^5 проверок. Всего O(n log n + m log m) в худшем случае",
+    "memory": "ordered хранит m чисел, by_strength хранит n чисел: O(n + m) в худшем случае"
+  },
+  "complexityNote": "Упорядочите potions. spell ≥ 1, поэтому деление на spell не меняет знак ≥: пара успешна, если potion ≥ ⌈success / spell⌉ = (success + spell − 1) // spell; число таких зелий m − bisect_left(potions, need). n = len(spells), m = len(potions). Время: O(m log m + n log m). Память: O(m) для упорядоченной копии, ответ O(n). Brute Force проверяет n · m пар: 10¹⁰ при n = m = 10⁵. Для spell = 3, success = 7: need = 3, подходят 3 зелья из [1, 2, 3, 4, 5].",
+  "spec": {
+    "mode": "call",
+    "method": "successfulPairs"
+  }
+}

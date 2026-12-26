@@ -27,12 +27,11 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import LOWER, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    s = Str(args[0], r"^[a-z]+$")
-    p = Str(args[1], r"^[a-z]+$")
-    Need(len(s) <= 30_000 and len(p) <= 30_000)
+    s = Str(args[0], LOWER, 1, 30_000)
+    p = Str(args[1], LOWER, 1, 30_000)
 
 
 def generate_hidden(seed: int) -> list[str]:

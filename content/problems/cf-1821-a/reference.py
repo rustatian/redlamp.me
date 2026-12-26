@@ -3,7 +3,7 @@ def validate(raw_input: str) -> None:
 
     r = Reader(raw_input)
     for _ in range(r.Int(1, 20_000)):
-        r.Word(r"^[0-9?]{1,5}$")
+        r.Word("0123456789?", 1, 5)
     r.End()
 
 

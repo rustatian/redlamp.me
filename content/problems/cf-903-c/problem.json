@@ -1,0 +1,28 @@
+{
+  "slug": "cf-903-c",
+  "title": "Boxes Packing",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/903/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Greedy"
+  ],
+  "teaser": "У Мишки есть n пустых коробок.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в среднем при одном проходе по списку и работе с Hash Table, где n - количество коробок",
+    "memory": "O(n) в худшем случае для хранения ключей в Hash Table, где n - количество коробок (если все размеры различны)"
+  },
+  "complexityNote": "Время: O(n) в среднем при одном проходе по списку и работе с Hash Table, где n - количество коробок. Дополнительная память: O(n) в худшем случае для хранения ключей в Hash Table, где n - количество коробок (если все размеры различны).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

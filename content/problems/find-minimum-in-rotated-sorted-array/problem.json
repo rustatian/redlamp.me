@@ -1,0 +1,28 @@
+{
+  "slug": "find-minimum-in-rotated-sorted-array",
+  "title": "Find Minimum in Rotated Sorted Array",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+    "number": 153
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Binary Search"
+  ],
+  "teaser": "Числа левой части больше nums[−1], правой части не больше.",
+  "hints": [],
+  "complexity": {
+    "time": "O(log n) в худшем случае. При lo < hi середина меньше hi, поэтому места (значения, которые цикл ещё может взять как mid) - это числа от lo до hi − 1. Мест L = hi − lo = n − 1, и каждая проверка оставляет не больше ⌊L/2⌋ мест: для [4, 5, 6, 7, 0, 1, 2] L = 6, 2, 1, это 3 проверки. По правилу раздела 1 главы 1 лекции Binary Search проверок не больше ⌊log₂ L⌋ + 1. При n = 5000 мест L = 4999, и 2^12 = 4096 ≤ 4999 < 8192 = 2^13, поэтому проверок не больше 12 + 1 = 13",
+    "memory": "O(1) в худшем случае: числа lo, hi и mid. Вход nums и ответ не считаем"
+  },
+  "complexityNote": "Числа левой части больше nums[−1], правой части не больше. Минимум - первый индекс i с nums[i] ≤ nums[−1]. Время: O(log n), не больше 13 проверок для n = 5000. Память: O(1) дополнительно. min(nums) даёт O(n). Для [4, 5, 6, 7, 0, 1, 2]: nums[mid] = 7, 1, 0, ответ 0.",
+  "spec": {
+    "mode": "call",
+    "method": "findMin"
+  }
+}
