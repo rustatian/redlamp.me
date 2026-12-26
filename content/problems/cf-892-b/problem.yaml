@@ -1,0 +1,28 @@
+slug: cf-892-b
+title: Wrath
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/892/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Greedy
+  - Implementation
+  - Two Pointers
+teaser: "Руки, проливающие невинную кровь!"
+hints: []
+complexityNote: "Время: O(n), где n - количество людей: два прохода по n элементам. Дополнительная память: O(n) для хранения входной последовательности L и вспомогательного Array diff длины n ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

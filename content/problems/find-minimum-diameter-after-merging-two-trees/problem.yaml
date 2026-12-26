@@ -1,0 +1,24 @@
+slug: find-minimum-diameter-after-merging-two-trees
+title: Find Minimum Diameter After Merging Two Trees
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/find-minimum-diameter-after-merging-two-trees/"
+  number: 3203
+pools:
+  - set
+difficulty: hard
+topics:
+  - Tree
+  - Depth-First Search
+  - Breadth-First Search
+  - Graph Theory
+teaser: "Соедините центры x и y двух Tree: самый длинный путь через новое ребро имеет длину height(x) + 1 + height(y), поэтому новый диаметр равен max(d1, d2, ⌈d1 / 2⌉ + ⌈d2 / 2⌉ + 1), и…"
+hints: []
+complexityNote: "Соедините центры x и y двух Tree: самый длинный путь через новое ребро имеет длину height(x) + 1 + height(y), поэтому новый диаметр равен max(d1, d2, ⌈d1 / 2⌉ + ⌈d2 / 2⌉ + 1), и меньше получить нельзя. Каждый диаметр считают двумя BFS. Время: O(n + m). Память: O(n + m) для соседей и расстояний. В первом примере d1 = 2, d2 = 1: max(2, 1, 1 + 1 + 1) = 3. Brute Force по всем n · m рёбрам соединения с BFS от каждой вершины слишком долгий."
+spec:
+  mode: call
+  method: minimumDiameterAfterMerge
+starterCode: |
+  class Solution:
+      def minimumDiameterAfterMerge(self, edges1: list[list[int]], edges2: list[list[int]]) -> int:
+          pass

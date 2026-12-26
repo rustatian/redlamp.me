@@ -1,0 +1,29 @@
+slug: cf-670-a
+title: Holidays
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/670/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Brute Force
+  - Constructive Algorithms
+  - Greedy
+  - Math
+teaser: На планете Марс год длится ровно n дней (високосных лет на Марсе нет).
+hints: []
+complexityNote: "Время: O(1) в худшем случае для всего запуска: программа читает одно число длиной до семи цифр и выполняет одно деление с остатком. Дополнительная память: O(1) в худшем случае. Сюда входят временная строка ввода, пара чисел от divmod и числа для расчёта. Программа сразу печатает два числа длиной до шести цифр каждое, пробел и перевод строки."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,24 @@
+slug: "3sum"
+title: "3Sum"
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/3sum/"
+  number: 15
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Two Pointers
+  - Sorting
+teaser: "n = len(nums), q - число разных троек ответа."
+hints: []
+complexityNote: "n = len(nums), q - число разных троек ответа. После Sorting фиксируйте x = nums[i] и ищите пару с суммой −x правее i. Пропускайте равные соседние значения. Время: O(n²): не больше (n − 2)(n − 1)/2 проверок, Sorting O(n log n). Память: O(n) дополнительной для Sorting, ответ O(q) троек отдельно. Brute Force проверяет C(n, 3) троек: O(n³)."
+spec:
+  mode: call
+  method: threeSum
+  order: any-nested
+starterCode: |
+  class Solution:
+      def threeSum(self, nums: list[int]) -> list[list[int]]:
+          pass

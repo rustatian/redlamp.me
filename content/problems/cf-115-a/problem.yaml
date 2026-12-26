@@ -1,0 +1,28 @@
+slug: cf-115-a
+title: Party
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/115/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Depth-First Search
+  - Graph Theory
+  - Tree
+teaser: "В компании работают n сотрудников, которые пронумерованы от 1 до n ."
+hints: []
+complexityNote: "Время: O(n) в худшем случае для всей компании из n сотрудников: программа читает каждый номер один раз и посещает каждого сотрудника один раз. Дополнительная память: O(n) в худшем случае для всего ввода. В reports хранятся n + 1 списков, а во всех этих списках вместе лежит не более n − 1 номеров сотрудников: у каждого сотрудника не больше одного непосредственного начальника, а хотя бы один сотрудник с -1 в reports не попадает. Номера сотрудников в двух соседних уровнях level и next_level вместе занимают не более n мест. Программа читает по одной строке и сразу печатает итоговое число длиной до четырёх цифр."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

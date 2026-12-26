@@ -1,0 +1,43 @@
+{
+  "examples": [
+    {
+      "input": "[[1,-2,3,-2]]",
+      "expected": "3"
+    },
+    {
+      "input": "[[5,-3,5]]",
+      "expected": "10"
+    },
+    {
+      "input": "[[-3,-2,-3]]",
+      "expected": "-2"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[[1,-2,3,-2]]",
+      "expected": "3"
+    },
+    {
+      "input": "[[5,-3,5]]",
+      "expected": "10"
+    },
+    {
+      "input": "[[-3,-2,-3]]",
+      "expected": "-2"
+    },
+    {
+      "input": "[[-30000]]",
+      "expected": "-30000"
+    },
+    {
+      "input": "[[2,-10,3,-10,2]]",
+      "expected": "4"
+    },
+    {
+      "input": "[[1,1,1]]",
+      "expected": "3"
+    }
+  ],
+  "hidden": []
+}

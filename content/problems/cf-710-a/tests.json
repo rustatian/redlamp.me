@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "input": "e4\n",
+      "expected": "8"
+    }
+  ],
+  "standard": [
+    {
+      "input": "e4\n",
+      "expected": "8"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "e4\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "a1\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "h8\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "a4\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "g7\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "e1\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "b2\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "c7\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "h6\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "c8\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "h2\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "h5\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "a8\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "f8\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "h1\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "f2\n",
+      "expected": "8\n"
+    }
+  ]
+}

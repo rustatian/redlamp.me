@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "6\n5 r\nrggry\n1 g\ng\n3 r\nrrg\n5 y\nyrrgy\n7 r\nrgrgyrg\n9 y\nrrrgyyygy\n",
+      "expected": "3\n0\n2\n4\n1\n4\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "6\n5 r\nrggry\n1 g\ng\n3 r\nrrg\n5 y\nyrrgy\n7 r\nrgrgyrg\n9 y\nrrrgyyygy\n",
+      "expected": "3\n0\n2\n4\n1\n4\n"
+    },
+    {
+      "input": "1\n2 r\nrg\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1\n4 y\ngyyy\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "1\n3 r\nrgr\n",
+      "expected": "2\n"
+    }
+  ],
+  "hidden": []
+}

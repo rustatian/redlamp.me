@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[1]",
+      "expected": "True"
+    },
+    {
+      "input": "[16]",
+      "expected": "True"
+    },
+    {
+      "input": "[3]",
+      "expected": "False"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[1]",
+      "expected": "True"
+    },
+    {
+      "input": "[16]",
+      "expected": "True"
+    },
+    {
+      "input": "[3]",
+      "expected": "False"
+    },
+    {
+      "input": "[0]",
+      "expected": "False"
+    },
+    {
+      "input": "[-4]",
+      "expected": "False"
+    }
+  ],
+  "hidden": []
+}

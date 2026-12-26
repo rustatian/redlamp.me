@@ -1,0 +1,25 @@
+slug: cf-271-a
+title: Beautiful Year
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/271/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Brute Force
+teaser: "Кажется, что 2013 год наступил только вчера."
+hints: []
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

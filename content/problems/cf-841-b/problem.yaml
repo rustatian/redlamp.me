@@ -1,0 +1,27 @@
+slug: cf-841-b
+title: Godsend
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/841/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Game Theory
+  - Math
+teaser: Лёха где-то нашёл Array из n целых чисел.
+hints: []
+complexityNote: "Время: O(n) , где - длина Array (каждый элемент просматривается не более одного раза, а при наличии нечётного числа цикл завершается досрочно)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

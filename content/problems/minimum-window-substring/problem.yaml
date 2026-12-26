@@ -1,0 +1,23 @@
+slug: minimum-window-substring
+title: Minimum Window Substring
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/minimum-window-substring/"
+  number: 76
+pools:
+  - set
+difficulty: hard
+topics:
+  - Hash Table
+  - String
+  - Sliding Window
+teaser: "need считает недостающие символы t, missing - их общее число."
+hints: []
+complexityNote: "need считает недостающие символы t, missing - их общее число. Ответ обновляем внутри while. m = len(s), n = len(t). Время: ожидаемое O(m + n). Память: O(1) дополнительно для 52 букв, ответ O(длина окна). Для ADOBECODEBANC и ABC ответ BANC. Проверка всех окон: O(m²) окон."
+spec:
+  mode: call
+  method: minWindow
+starterCode: |
+  class Solution:
+      def minWindow(self, s: str, t: str) -> str:
+          pass

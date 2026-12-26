@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "3\naAbB\n",
+      "expected": "0"
+    },
+    {
+      "input": "4\naBaCaB\n",
+      "expected": "3"
+    },
+    {
+      "input": "5\nxYyXzZaZ\n",
+      "expected": "2"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\naAbB\n",
+      "expected": "0"
+    },
+    {
+      "input": "4\naBaCaB\n",
+      "expected": "3"
+    },
+    {
+      "input": "5\nxYyXzZaZ\n",
+      "expected": "2"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "3\naAbB\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "4\naBaCaB\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "5\nxYyXzZaZ\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "26\naAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyY\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "26\nzAyBxCwDvEuFtGsHrIqJpKoLnMmNlOkPjQiRhSgTfUeVdWcXbY\n",
+      "expected": "13\n"
+    },
+    {
+      "input": "5\naArRaRaR\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "2\ndA\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2\ncB\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "10\nhNcMeXsSlHsUwYeMcA\n",
+      "expected": "7\n"
+    },
+    {
+      "input": "100\nqDpInBmCrFwXpDbFgOzVvOcEmJrUcToAdEwEgTvBvBfWwRpGyEaXgDdRwVlQnYgWmWhMrHaIzPyXvGaFlRsVzHhZrOuVpXrKxFzAmWwPlFtNfPtJxVmLuHjKfYyArHrEnSwSzOvDpQhCgCqLlAcNpGhXrEeFuCmAqIkXyYtSsQwIxJzNiIuTgEbVuWrMwPrAlLyKaZ\n",
+      "expected": "42\n"
+    },
+    {
+      "input": "2\ndD\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\ndE\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\ndDdD\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\ndEdD\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\ndEeD\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\ndEeF\n",
+      "expected": "2\n"
+    }
+  ]
+}

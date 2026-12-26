@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "input": "4\na\nzzaaz\nccff\ncbddbb\n",
+      "expected": "a\nz\n\nbc"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\na\nzzaaz\nccff\ncbddbb\n",
+      "expected": "a\nz\n\nbc"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\na\nzzaaz\nccff\ncbddbb\n",
+      "expected": "a\nz\n\nbc\n"
+    },
+    {
+      "input": "2\nduyduyduy\ndduuyyyu\n",
+      "expected": "duy\nuy\n"
+    },
+    {
+      "input": "1\nartijakls\n",
+      "expected": "aijklrst\n"
+    },
+    {
+      "input": "1\nsrijande\n",
+      "expected": "adeijnrs\n"
+    },
+    {
+      "input": "1\namr\n",
+      "expected": "amr\n"
+    },
+    {
+      "input": "1\namraa\n",
+      "expected": "amr\n"
+    },
+    {
+      "input": "1\namra\n",
+      "expected": "amr\n"
+    },
+    {
+      "input": "1\namrb\n",
+      "expected": "abmr\n"
+    },
+    {
+      "input": "1\namrdd\n",
+      "expected": "amr\n"
+    },
+    {
+      "input": "1\nlksjnksjfksjfksjfksjnfksjfsksjdf\n",
+      "expected": "dfjklns\n"
+    },
+    {
+      "input": "1\ndeep\n",
+      "expected": "dp\n"
+    },
+    {
+      "input": "1\nacvvrfgefgtwbqzlkgitengq\n",
+      "expected": "abcefgiklnqrtwz\n"
+    },
+    {
+      "input": "1\nammr\n",
+      "expected": "ar\n"
+    },
+    {
+      "input": "1\nammsdsdadasdsadsadassadsadasdsadsadr\n",
+      "expected": "adrs\n"
+    },
+    {
+      "input": "1\nammsdsdadasdsadssadassadsadasdsadsadr\n",
+      "expected": "adrs\n"
+    },
+    {
+      "input": "1\naababbaaamr\n",
+      "expected": "abmr\n"
+    }
+  ]
+}

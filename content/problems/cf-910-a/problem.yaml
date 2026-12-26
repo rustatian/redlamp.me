@@ -1,0 +1,30 @@
+slug: cf-910-a
+title: The Way to Home
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/910/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Depth-First Search
+  - Dynamic Programming
+  - Greedy
+  - Implementation
+teaser: "Лягушка живёт на оси Ox , и ей нужно попасть домой, который находится в точке n ."
+hints: []
+complexityNote: "Время: O(n) в худшем случае. Программа читает все n символов и проверяет каждую точку после старта не более одного раза. Дополнительная память: O(n) в худшем случае с учётом чтения и O(1) сверх входной строки. В s хранится до n + 1 символов с учётом перевода строки. Только первую строку split() разбивает на список из двух коротких частей. При n ≤ 100 команда print сразу выводит не более двух знаков числа и перевод строки. Во входе один случай, поэтому эти оценки относятся и ко всей программе."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

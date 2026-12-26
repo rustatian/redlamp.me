@@ -1,0 +1,27 @@
+slug: cf-854-b
+title: Maxim Buys an Apartment
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/854/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Constructive Algorithms
+  - Math
+teaser: Максим хочет купить квартиру в новом доме на Линейном проспекте Метрополиса.
+hints: []
+complexityNote: "Время: O(1) - программа считывает n (количество квартир) и k (количество уже заселённых квартир) и выполняет постоянное число сравнений и арифметических операций без циклов."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

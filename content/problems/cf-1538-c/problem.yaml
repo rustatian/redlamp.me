@@ -1,0 +1,28 @@
+slug: cf-1538-c
+title: Number of Pairs
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1538/C"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Two Pointers
+  - Sorting
+teaser: Задача сложнее других задач главы.
+hints: []
+complexityNote: "Codeforces, рейтинг 1300. Задача сложнее других задач главы. n - длина Array одного теста. После Sorting count(x) считает пары с суммой не больше x, ответ count(r) − count(l − 1), потому что суммы целые. Время: O(n log n) на тест: Sorting и два прохода, в каждом не больше n − 1 проверок; всего O(N log N), N = Σn. Память: O(n) дополнительной для Sorting. Ответ до n(n − 1)/2 = 19 999 900 000 при n = 2 · 10⁵, это больше 2³¹ − 1 = 2 147 483 647."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

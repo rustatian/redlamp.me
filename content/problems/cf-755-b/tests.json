@@ -1,0 +1,76 @@
+{
+  "examples": [
+    {
+      "input": "5 1\npolandball\nis\na\ncool\ncharacter\nnope\n",
+      "expected": "YES"
+    },
+    {
+      "input": "2 2\nkremowka\nwadowicka\nkremowka\nwiedenska\n",
+      "expected": "YES"
+    },
+    {
+      "input": "1 2\na\na\nb\n",
+      "expected": "NO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "5 1\npolandball\nis\na\ncool\ncharacter\nnope\n",
+      "expected": "YES"
+    },
+    {
+      "input": "2 2\nkremowka\nwadowicka\nkremowka\nwiedenska\n",
+      "expected": "YES"
+    },
+    {
+      "input": "1 2\na\na\nb\n",
+      "expected": "NO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "5 1\npolandball\nis\na\ncool\ncharacter\nnope\n",
+      "expected": "YES"
+    },
+    {
+      "input": "2 2\nkremowka\nwadowicka\nkremowka\nwiedenska\n",
+      "expected": "YES"
+    },
+    {
+      "input": "1 2\na\na\nb\n",
+      "expected": "NO"
+    },
+    {
+      "input": "2 2\na\nb\nb\nc\n",
+      "expected": "YES"
+    },
+    {
+      "input": "2 1\nc\na\na\n",
+      "expected": "YES"
+    },
+    {
+      "input": "3 3\nab\nbc\ncd\ncd\ndf\nfg\n",
+      "expected": "YES"
+    },
+    {
+      "input": "3 3\nc\na\nb\na\nd\ng\n",
+      "expected": "YES"
+    },
+    {
+      "input": "1 1\naa\naa\n",
+      "expected": "YES"
+    },
+    {
+      "input": "2 1\na\nb\na\n",
+      "expected": "YES"
+    },
+    {
+      "input": "6 5\na\nb\nc\nd\ne\nf\nf\ne\nd\nz\ny\n",
+      "expected": "YES"
+    },
+    {
+      "input": "3 2\na\nb\nc\nd\ne\n",
+      "expected": "YES"
+    }
+  ]
+}

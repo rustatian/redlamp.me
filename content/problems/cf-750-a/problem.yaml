@@ -1,0 +1,28 @@
+slug: cf-750-a
+title: New Year and Hurry
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/750/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Binary Search
+  - Brute Force
+  - Implementation
+  - Math
+teaser: Лимак собирается участвовать в соревновании в последний день 2016 года.
+hints: []
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

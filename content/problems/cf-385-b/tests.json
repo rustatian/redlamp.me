@@ -1,0 +1,52 @@
+{
+  "examples": [
+    {
+      "input": "bearbtear\n",
+      "expected": "6"
+    },
+    {
+      "input": "bearaabearc\n",
+      "expected": "20"
+    }
+  ],
+  "standard": [
+    {
+      "input": "bearbtear\n",
+      "expected": "6"
+    },
+    {
+      "input": "bearaabearc\n",
+      "expected": "20"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "bearbtear\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "bearaabearc\n",
+      "expected": "20\n"
+    },
+    {
+      "input": "pbearbearhbearzqbearjkterasjhy\n",
+      "expected": "291\n"
+    },
+    {
+      "input": "pbearjbearbebearnbabcffbearbearwubearjezpiorrbearbearjbdlbearbearqbearjbearwipmsbearoaftrsebearzsnqb\n",
+      "expected": "4419\n"
+    },
+    {
+      "input": "bear\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "a\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "be\n",
+      "expected": "0\n"
+    }
+  ]
+}

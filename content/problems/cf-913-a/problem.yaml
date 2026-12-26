@@ -1,0 +1,28 @@
+slug: cf-913-a
+title: Modular Exponentiation
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/913/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Implementation
+  - Math
+teaser: "Следующая задача хорошо известна: даны целые числа n и m , вычислите"
+hints: []
+complexityNote: "Время: O(n) в худшем случае для одной пары и всего ввода. В коде нет цикла, но сдвиг 1 << n записывает n + 1 бит делителя за O(n) времени. Делимое m ≤ 10 8 занимает не больше 27 бит. При n < 27 делитель тоже не длиннее 27 бит, а при n ≥ 27 сразу выполняется m < divisor , поэтому операция m % divisor занимает O(1). Дополнительная память: O(n) в худшем случае, потому что Python хранит все n + 1 бит делителя. При n = 10 8 это 10 8 + 1 бит (около 12,5 МБ), тогда как Решение 1 использует O(1) памяти. Программа читает по одной строке и сразу переводит её в число. Временная строка ввода и строка для печати содержат не больше девяти цифр и занимают O(1) памяти."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

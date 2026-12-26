@@ -1,0 +1,28 @@
+slug: cf-844-a
+title: Diversity
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/844/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Greedy
+  - Implementation
+  - String
+teaser: "Найдите наименьшее количество символов, которые нужно изменить в String s , чтобы в ней было не меньше k разных букв, или сообщите, что это невозможно."
+hints: []
+complexityNote: "Время: O(n) , где n = |s| - длина String s : один проход по символам с обращением к Array за O(1) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

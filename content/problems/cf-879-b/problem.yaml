@@ -1,0 +1,27 @@
+slug: cf-879-b
+title: Table Tennis
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/879/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Data Structures
+  - Implementation
+teaser: "n человек стоят в очереди, чтобы сыграть в настольный теннис."
+hints: []
+complexityNote: "Время: O(n), где n - количество игроков (один проход по Array от индекса 1 до n - 1)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

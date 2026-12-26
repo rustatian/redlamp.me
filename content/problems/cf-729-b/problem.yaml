@@ -1,0 +1,27 @@
+slug: cf-729-b
+title: Spotlights
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/729/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Dynamic Programming
+  - Implementation
+teaser: Сцена театра представляет собой прямоугольное поле размера n × m .
+hints: []
+complexityNote: "Время: O(n * m) , где и - число строк и столбцов плана сцены. Каждая клетка обрабатывается ровно один раз за O(1) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

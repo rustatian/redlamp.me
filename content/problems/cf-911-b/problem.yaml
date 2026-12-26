@@ -1,0 +1,28 @@
+slug: cf-911-b
+title: Two Cakes
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/911/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Binary Search
+  - Brute Force
+  - Implementation
+teaser: "Скоро Новый год, и Иван решил, что пора накрывать на стол."
+hints: []
+complexityNote: "Время: O(log M) , где . На каждом шаге длина отрезка поиска уменьшается вдвое, поэтому при цикл выполняется не более раз."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

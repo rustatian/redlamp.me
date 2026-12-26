@@ -1,0 +1,25 @@
+slug: cf-690-c2
+title: Brain Network (medium)
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/690/C2"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Tree
+  - Depth-First Search
+  - Graph Theory
+teaser: Задача сложнее других задач главы.
+hints: []
+complexityNote: "Codeforces, рейтинг 1500. Задача сложнее других задач главы. Задержка мозга - диаметр Tree в рёбрах. BFS от вершины 1 находит самую дальнюю вершину a, второй BFS от a находит самую дальнюю вершину b, и расстояние до b - ответ. Время: O(n), два BFS. Память: O(n) для списка соседей, расстояний и Deque. Во втором примере BFS от 1 находит вершину 5 на расстоянии 3, BFS от 5 находит вершину 1 на расстоянии 3: ответ 3. BFS от каждой вершины даёт O(n²)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

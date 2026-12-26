@@ -1,0 +1,28 @@
+slug: cf-38-b
+title: Chess
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/38/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Brute Force
+  - Implementation
+  - Math
+teaser: "Две шахматные фигуры, ладья и конь, стоят на стандартной шахматной доске размером 8 × 8 ."
+hints: []
+complexityNote: "Время: O(1) - проверяем 1 клетку первого коня и фиксированные 16 ходов вокруг ладьи и коня (при замене 8 на произвольный размер n и 49 на (n - 1) 2 алгоритм всё равно работает за O(1))."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

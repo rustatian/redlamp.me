@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[\"abcabc\"]",
+      "expected": "10"
+    },
+    {
+      "input": "[\"aaacb\"]",
+      "expected": "3"
+    },
+    {
+      "input": "[\"abc\"]",
+      "expected": "1"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"abcabc\"]",
+      "expected": "10"
+    },
+    {
+      "input": "[\"aaacb\"]",
+      "expected": "3"
+    },
+    {
+      "input": "[\"abc\"]",
+      "expected": "1"
+    },
+    {
+      "input": "[\"aaa\"]",
+      "expected": "0"
+    },
+    {
+      "input": "[\"cccbbbaaa\"]",
+      "expected": "9"
+    }
+  ],
+  "hidden": []
+}

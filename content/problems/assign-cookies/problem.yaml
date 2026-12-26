@@ -1,0 +1,24 @@
+slug: assign-cookies
+title: Assign Cookies
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/assign-cookies/"
+  number: 455
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Two Pointers
+  - Greedy
+  - Sorting
+teaser: Упорядочите g и s по возрастанию и отдавайте самому скромному ребёнку самое маленькое подходящее печенье.
+hints: []
+complexityNote: "Упорядочите g и s по возрастанию и отдавайте самому скромному ребёнку самое маленькое подходящее печенье. Замена крупного печенья на меньшее подходящее не уменьшает число довольных детей. Время: O(n log n + m log m) для n детей и m печений. Память: O(n + m) на копии для sorted и работу Timsort (при Sorting на месте убираются свои копии, остаётся до O(n + m) внутри Timsort)."
+spec:
+  mode: call
+  method: findContentChildren
+starterCode: |
+  class Solution:
+      def findContentChildren(self, g: list[int], s: list[int]) -> int:
+          pass

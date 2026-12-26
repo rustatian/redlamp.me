@@ -1,0 +1,26 @@
+slug: dus4-b
+title: Максимум
+source:
+  kind: olympiad
+  attribution: "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Array
+  - Implementation
+teaser: Дан Array a из n элементов.
+hints: []
+complexityNote: "Время: O(n) в худшем случае: цикл делает сравнений, для это шагов, намного меньше порога операций в секунду. Дополнительная память: O(1) в худшем случае: кроме самого входного списка data , программа хранит только переменные n , best и индекс i ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

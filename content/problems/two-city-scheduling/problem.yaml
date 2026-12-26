@@ -1,0 +1,23 @@
+slug: two-city-scheduling
+title: Two City Scheduling
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/two-city-scheduling/"
+  number: 1029
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Greedy
+  - Sorting
+teaser: "Для пары людей выгоднее отправить i в A, а j в B, когда a_i − b_i ≤ a_j − b_j."
+hints: []
+complexityNote: "Для пары людей выгоднее отправить i в A, а j в B, когда a_i − b_i ≤ a_j − b_j. Упорядочите по a − b: первая половина едет в A, вторая в B. Время: O(n log n) для 2n человек. Память: O(n) для sorted и работы Timsort."
+spec:
+  mode: call
+  method: twoCitySchedCost
+starterCode: |
+  class Solution:
+      def twoCitySchedCost(self, costs: list[list[int]]) -> int:
+          pass

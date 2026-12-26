@@ -1,0 +1,23 @@
+slug: jump-game
+title: Jump Game
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/jump-game/"
+  number: 55
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Dynamic Programming
+  - Greedy
+teaser: Храните самую правую достижимую позицию reach.
+hints: []
+complexityNote: "Храните самую правую достижимую позицию reach. Если i > reach, ячейка i и конец недостижимы; иначе обновите reach = max(reach, i + nums[i]). Время: O(n) за один проход. Память: O(1) для одной границы reach."
+spec:
+  mode: call
+  method: canJump
+starterCode: |
+  class Solution:
+      def canJump(self, nums: list[int]) -> bool:
+          pass

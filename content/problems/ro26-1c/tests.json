@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "input": "abacaba\n5\naba\naca\na\nb\nc\n",
+      "expected": "5"
+    },
+    {
+      "input": "aaaaaaaa\n4\naaaa\naaa\naa\na\n",
+      "expected": "108"
+    },
+    {
+      "input": "kazimir\n3\nkaz\nimir\nkaz\n",
+      "expected": "2"
+    }
+  ],
+  "standard": [
+    {
+      "input": "abacaba\n5\naba\naca\na\nb\nc\n",
+      "expected": "5"
+    },
+    {
+      "input": "aaaaaaaa\n4\naaaa\naaa\naa\na\n",
+      "expected": "108"
+    },
+    {
+      "input": "kazimir\n3\nkaz\nimir\nkaz\n",
+      "expected": "2"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "abacaba\n5\naba\naca\na\nb\nc\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "aaaaaaaa\n4\naaaa\naaa\naa\na\n",
+      "expected": "108\n"
+    },
+    {
+      "input": "kazimir\n3\nkaz\nimir\nkaz\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "abcde\n3\nab\ncd\nbc\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "aaaaaa\n3\na\na\na\n",
+      "expected": "729\n"
+    },
+    {
+      "input": "ab\n4\nabc\na\nb\nab\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n5\na\naa\naaa\naaaa\naaaaaaaaaa\n",
+      "expected": "467499096\n"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n2\na\naa\n",
+      "expected": "836311896\n"
+    },
+    {
+      "input": "abababababab\n6\nab\nab\naba\nb\na\nabab\n",
+      "expected": "1763\n"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n34\na\naa\naaa\naaaa\naaaaa\naaaaaa\naaaaaaa\naaaaaaaa\naaaaaaaaa\naaaaaaaaaa\naaaaaaaaaaa\naaaaaaaaaaaa\naaaaaaaaaaaaa\naaaaaaaaaaaaaa\naaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "expected": "589592676\n"
+    },
+    {
+      "input": "baabbbbbaaaaababbbbbaababaabaaabbaabbbbbbbaaaaabbbaaaaabbaabababbbbabababbbaaabbaaaabaabaaaababbbabaaababaabbabbbabbabbbbaabbababaaabbaaaaabbbaaaabbaaababababaabbabbaabbbaabbbabbabbaaaabaaabbaaabaabbaabbaabbabbbabbababaaabaaaaaabbbaaabaabbbaaabaababbbbabbbaaababaabbaabaabababbbbaaaaababbbbaabaabbabbbbbaaaabbbbabaaaaaababbababbbbaabababbabaaabaabaaaabbaaaaaabbaaabbaabaabaaaaababaaaabbbaaabbbbbbaabbaaaabbbbabaaaaaaababaaaabbbbbaabaabababbabaabbbaaaaabbaaaababbaabbbabaabbabbabbabaaaabbbbaaabbbaabbaabbbbaababaabbaabbaabbaaabbbbbabaabaaabaabbabbaaabaabbbabaaabaaaababaaabbababababbbababbbabbbaabbbaabbabaaaabababaabbbaaabbbaabbbaababaaabbbababababbaaaaaabaabaaaabbaaaaaabbbaaabbabbabbbaabaaababaaabbabaabaaaaabbbbabababbaaaaaababbabbbbaabbaaabaabbaaabbbaaaaababbabbaaaaababaabbbabbbbbbababbaabaabaaa\n10\na\nb\nab\nba\naba\nbab\nabba\nbaab\naabb\nbbaa\n",
+      "expected": "121261011\n"
+    },
+    {
+      "input": "xyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyz\n8\nxyz\nxyzxyz\nx\nyz\nxy\nz\nyzx\nzxy\n",
+      "expected": "802203903\n"
+    }
+  ]
+}

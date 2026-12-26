@@ -1,0 +1,55 @@
+slug: complexity
+order: 1
+group: Основа
+title: "Как понять O(n): время и память"
+summary: "Считаем действия и дополнительную память программ и записываем их рост через O. Глава 2 выводит формулы, которые нужны следующим лекциям: суммы, log₂ n и стоимость Sorting."
+topics:
+  - Array
+  - Two Pointers
+  - Hash Table
+  - Sorting
+chapters:
+  - number: 1
+    slug: big-o-time-and-memory
+    title: "Как понять O(n): время и память"
+    summary: "Максимум, копия списка, два прохода, все пары и Two Pointers. Определение O через постоянное c, худший случай, ожидаемое O(1) у dict и set и правило 10⁷ простых шагов Python в секунду."
+    file: chapters/01-big-o-time-and-memory.md
+    figures: chapters/01-figures.json
+    quiz: chapters/01-quiz.yaml
+    prerequisites: []
+    tasks: []
+    links:
+      - title: "Асимптотический анализ: O-нотация"
+        url: "https://ru.algorithmica.org/cs/complexity/asymptotic/"
+        source: Алгоритмика
+      - title: "Стоимость операций list, dict и set"
+        url: "https://docs.python.org/3/builtins/time-complexity.html"
+        source: Python docs (англ.)
+      - title: "time.perf_counter: замер времени"
+        url: "https://docs.python.org/3/library/time.html#time.perf_counter"
+        source: Python docs (англ.)
+  - number: 2
+    slug: core-formulas
+    title: "Формулы, которые нужны дальше"
+    summary: "Суммы 1 + 2 + ... + n и 1 + 2 + 4 + ... + 2ᵏ, число целых чисел от a до b, log₂ n как число делений пополам, ⌊x⌋, знак Σ и цена O(n log n) у Sorting по уровням Merge Sort."
+    file: chapters/02-core-formulas.md
+    figures: chapters/02-figures.json
+    quiz: chapters/02-quiz.yaml
+    prerequisites: []
+    tasks: []
+    links:
+      - title: Арифметическая прогрессия
+        url: "https://ru.wikipedia.org/wiki/Арифметическая_прогрессия"
+        source: Википедия
+      - title: Геометрическая прогрессия
+        url: "https://ru.wikipedia.org/wiki/Геометрическая_прогрессия"
+        source: Википедия
+      - title: Двоичный логарифм
+        url: "https://ru.wikipedia.org/wiki/Двоичный_логарифм"
+        source: Википедия
+      - title: "Merge Sort: разбиение и слияние"
+        url: "https://neerc.ifmo.ru/wiki/index.php?title=Сортировка_слиянием"
+        source: Викиконспекты ИТМО
+      - title: "Timsort: Sorting в Python"
+        url: "https://ru.wikipedia.org/wiki/Timsort"
+        source: Википедия

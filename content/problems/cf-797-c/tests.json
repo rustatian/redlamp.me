@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "cab\n",
+      "expected": "abc"
+    },
+    {
+      "input": "acdb\n",
+      "expected": "abdc"
+    }
+  ],
+  "standard": [
+    {
+      "input": "cab\n",
+      "expected": "abc"
+    },
+    {
+      "input": "acdb\n",
+      "expected": "abdc"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "cab\r\n",
+      "expected": "abc\r\n"
+    },
+    {
+      "input": "acdb\r\n",
+      "expected": "abdc\r\n"
+    },
+    {
+      "input": "a\r\n",
+      "expected": "a\r\n"
+    },
+    {
+      "input": "ab\r\n",
+      "expected": "ab\r\n"
+    },
+    {
+      "input": "ba\r\n",
+      "expected": "ab\r\n"
+    },
+    {
+      "input": "dijee\r\n",
+      "expected": "deeji\r\n"
+    },
+    {
+      "input": "bhrmc\r\n",
+      "expected": "bcmrh\r\n"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n"
+    },
+    {
+      "input": "bababaaababaabbbbbabbbbbbaaabbabaaaaabbbbbaaaabbbbabaabaabababbbabbabbabaaababbabbababaaaaabaaaabbba\r\n",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\r\n"
+    },
+    {
+      "input": "bccbbcccbccbacacbaccaababcbaababaaaaabcaaabcaacbabcaababaabaccacacccbacbcacbbbaacaaccccabbbbacbcbbba\r\n",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbcbcbbbbcccccbbbccbcbccccccbbbcbbccbcbbbbcbbccbccbccbcccbbccb\r\n"
+    },
+    {
+      "input": "eejahjfbbcdhbieiigaihidhageiechaadieecaaehcehjbddgcjgagdfgffdaaihbecebdjhjagghecdhbhdfbedhfhfafbjajg\r\n",
+      "expected": "aaaaaaaaaaaaagjjbffhfhdebfdhbhdcehggjhjdbecebhidffgfdggjcgddbjhecheceeidhceieghdihigiieibhdcbbfjhjee\r\n"
+    },
+    {
+      "input": "bnrdfnybkzepmluyrhofwnwvfmkdwolvyzrqhuhztvlwjldqmoyxzytpfmrgouymeupxrvpbesyxixnrfbxnqcwgmgjstknqtwrr\r\n",
+      "expected": "bbbbcggjknqrrwttsmwqnxfrnxixysepvrxpuemyuogrmfptyzxyomqdljwlvtzhuhqrzyvlowdkmfvwnwfohryulmpezkynfdrn\r\n"
+    },
+    {
+      "input": "bcaeaae\r\n",
+      "expected": "aaaecbe\r\n"
+    },
+    {
+      "input": "edcadcbcdd\r\n",
+      "expected": "abccdcddde\r\n"
+    },
+    {
+      "input": "a\r\n",
+      "expected": "a\r\n"
+    },
+    {
+      "input": "a\r\n",
+      "expected": "a\r\n"
+    }
+  ]
+}

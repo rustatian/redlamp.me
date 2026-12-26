@@ -1,0 +1,22 @@
+slug: find-pivot-index
+title: Find Pivot Index
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/find-pivot-index/"
+  number: 724
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Prefix Sum
+teaser: "Linear Scan с total и left: сумма справа равна total − left − nums[i], потому что total = left + nums[i] + right."
+hints: []
+complexityNote: "Linear Scan с total и left: сумма справа равна total − left − nums[i], потому что total = left + nums[i] + right. n - длина nums. Время: O(n), один sum и один проход. Память: O(1) дополнительно, ответ O(1). Для [1, 7, 3, 6, 5, 6]: total = 28, на i = 3 слева 11 и справа 11. Срезы sum(nums[:i]) и sum(nums[i + 1:]) для всех i вместе читают до n(n − 1) чисел, O(n²) в худшем случае."
+spec:
+  mode: call
+  method: pivotIndex
+starterCode: |
+  class Solution:
+      def pivotIndex(self, nums: list[int]) -> int:
+          pass

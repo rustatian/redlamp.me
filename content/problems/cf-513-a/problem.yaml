@@ -1,0 +1,26 @@
+slug: cf-513-a
+title: Game
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/513/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Constructive Algorithms
+  - Math
+teaser: Два игрока играют в простую игру.
+hints: []
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

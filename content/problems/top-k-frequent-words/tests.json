@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[[\"i\",\"love\",\"leetcode\",\"i\",\"love\",\"coding\"],2]",
+      "expected": "[\"i\",\"love\"]"
+    },
+    {
+      "input": "[[\"the\",\"day\",\"is\",\"sunny\",\"the\",\"the\",\"the\",\"sunny\",\"is\",\"is\"],4]",
+      "expected": "[\"the\",\"is\",\"sunny\",\"day\"]"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[[\"i\",\"love\",\"leetcode\",\"i\",\"love\",\"coding\"],2]",
+      "expected": "[\"i\",\"love\"]"
+    },
+    {
+      "input": "[[\"the\",\"day\",\"is\",\"sunny\",\"the\",\"the\",\"the\",\"sunny\",\"is\",\"is\"],4]",
+      "expected": "[\"the\",\"is\",\"sunny\",\"day\"]"
+    },
+    {
+      "input": "[[\"a\"],1]",
+      "expected": "[\"a\"]"
+    },
+    {
+      "input": "[[\"z\",\"y\",\"x\"],3]",
+      "expected": "[\"x\",\"y\",\"z\"]"
+    },
+    {
+      "input": "[[\"aa\",\"a\",\"aa\",\"b\",\"a\",\"b\"],3]",
+      "expected": "[\"a\",\"aa\",\"b\"]"
+    },
+    {
+      "input": "[[\"b\",\"c\",\"a\",\"c\",\"b\",\"c\"],2]",
+      "expected": "[\"c\",\"b\"]"
+    }
+  ],
+  "hidden": []
+}

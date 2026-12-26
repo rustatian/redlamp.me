@@ -1,0 +1,25 @@
+slug: cf-214-a
+title: System of Equations
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/214/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Brute Force
+teaser: "Фурик очень любит уроки математики, поэтому, в отличие от Рубика, он их не посещает."
+hints: []
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

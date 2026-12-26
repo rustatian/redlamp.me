@@ -1,0 +1,64 @@
+{
+  "examples": [
+    {
+      "input": "3\n",
+      "expected": "*D*\nDDD\n*D*"
+    },
+    {
+      "input": "5\n",
+      "expected": "**D**\n*DDD*\nDDDDD\n*DDD*\n**D**"
+    },
+    {
+      "input": "7\n",
+      "expected": "***D***\n**DDD**\n*DDDDD*\nDDDDDDD\n*DDDDD*\n**DDD**\n***D***"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\n",
+      "expected": "*D*\nDDD\n*D*"
+    },
+    {
+      "input": "5\n",
+      "expected": "**D**\n*DDD*\nDDDDD\n*DDD*\n**D**"
+    },
+    {
+      "input": "7\n",
+      "expected": "***D***\n**DDD**\n*DDDDD*\nDDDDDDD\n*DDDDD*\n**DDD**\n***D***"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "3\n",
+      "expected": "*D*\nDDD\n*D*\n"
+    },
+    {
+      "input": "5\n",
+      "expected": "**D**\n*DDD*\nDDDDD\n*DDD*\n**D**\n"
+    },
+    {
+      "input": "7\n",
+      "expected": "***D***\n**DDD**\n*DDDDD*\nDDDDDDD\n*DDDDD*\n**DDD**\n***D***\n"
+    },
+    {
+      "input": "11\n",
+      "expected": "*****D*****\n****DDD****\n***DDDDD***\n**DDDDDDD**\n*DDDDDDDDD*\nDDDDDDDDDDD\n*DDDDDDDDD*\n**DDDDDDD**\n***DDDDD***\n****DDD****\n*****D*****\n"
+    },
+    {
+      "input": "15\n",
+      "expected": "*******D*******\n******DDD******\n*****DDDDD*****\n****DDDDDDD****\n***DDDDDDDDD***\n**DDDDDDDDDDD**\n*DDDDDDDDDDDDD*\nDDDDDDDDDDDDDDD\n*DDDDDDDDDDDDD*\n**DDDDDDDDDDD**\n***DDDDDDDDD***\n****DDDDDDD****\n*****DDDDD*****\n******DDD******\n*******D*******\n"
+    },
+    {
+      "input": "21\n",
+      "expected": "**********D**********\n*********DDD*********\n********DDDDD********\n*******DDDDDDD*******\n******DDDDDDDDD******\n*****DDDDDDDDDDD*****\n****DDDDDDDDDDDDD****\n***DDDDDDDDDDDDDDD***\n**DDDDDDDDDDDDDDDDD**\n*DDDDDDDDDDDDDDDDDDD*\nDDDDDDDDDDDDDDDDDDDDD\n*DDDDDDDDDDDDDDDDDDD*\n**DDDDDDDDDDDDDDDDD**\n***DDDDDDDDDDDDDDD***\n****DDDDDDDDDDDDD****\n*****DDDDDDDDDDD*****\n******DDDDDDDDD******\n*******DDDDDDD*******\n********DDDDD********\n*********DDD*********\n**********D**********\n"
+    },
+    {
+      "input": "33\n",
+      "expected": "****************D****************\n***************DDD***************\n**************DDDDD**************\n*************DDDDDDD*************\n************DDDDDDDDD************\n***********DDDDDDDDDDD***********\n**********DDDDDDDDDDDDD**********\n*********DDDDDDDDDDDDDDD*********\n********DDDDDDDDDDDDDDDDD********\n*******DDDDDDDDDDDDDDDDDDD*******\n******DDDDDDDDDDDDDDDDDDDDD******\n*****DDDDDDDDDDDDDDDDDDDDDDD*****\n****DDDDDDDDDDDDDDDDDDDDDDDDD****\n***DDDDDDDDDDDDDDDDDDDDDDDDDDD***\n**DDDDDDDDDDDDDDDDDDDDDDDDDDDDD**\n*DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n*DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*\n**DDDDDDDDDDDDDDDDDDDDDDDDDDDDD**\n***DDDDDDDDDDDDDDDDDDDDDDDDDDD***\n****DDDDDDDDDDDDDDDDDDDDDDDDD****\n*****DDDDDDDDDDDDDDDDDDDDDDD*****\n******DDDDDDDDDDDDDDDDDDDDD******\n*******DDDDDDDDDDDDDDDDDDD*******\n********DDDDDDDDDDDDDDDDD********\n*********DDDDDDDDDDDDDDD*********\n**********DDDDDDDDDDDDD**********\n***********DDDDDDDDDDD***********\n************DDDDDDDDD************\n*************DDDDDDD*************\n**************DDDDD**************\n***************DDD***************\n****************D****************\n"
+    },
+    {
+      "input": "57\n",
+      "expected": "****************************D****************************\n***************************DDD***************************\n**************************DDDDD**************************\n*************************DDDDDDD*************************\n************************DDDDDDDDD************************\n***********************DDDDDDDDDDD***********************\n**********************DDDDDDDDDDDDD**********************\n*********************DDDDDDDDDDDDDDD*********************\n********************DDDDDDDDDDDDDDDDD********************\n*******************DDDDDDDDDDDDDDDDDDD*******************\n******************DDDDDDDDDDDDDDDDDDDDD******************\n*****************DDDDDDDDDDDDDDDDDDDDDDD*****************\n****************DDDDDDDDDDDDDDDDDDDDDDDDD****************\n***************DDDDDDDDDDDDDDDDDDDDDDDDDDD***************\n**************DDDDDDDDDDDDDDDDDDDDDDDDDDDDD**************\n*************DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*************\n************DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD************\n***********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD***********\n**********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD**********\n*********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*********\n********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD********\n*******DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*******\n******DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD******\n*****DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*****\n****DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD****\n***DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD***\n**DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD**\n*DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n*DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*\n**DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD**\n***DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD***\n****DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD****\n*****DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*****\n******DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD******\n*******DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*******\n********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD********\n*********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*********\n**********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD**********\n***********DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD***********\n************DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD************\n*************DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD*************\n**************DDDDDDDDDDDDDDDDDDDDDDDDDDDDD**************\n***************DDDDDDDDDDDDDDDDDDDDDDDDDDD***************\n****************DDDDDDDDDDDDDDDDDDDDDDDDD****************\n*****************DDDDDDDDDDDDDDDDDDDDDDD*****************\n******************DDDDDDDDDDDDDDDDDDDDD******************\n*******************DDDDDDDDDDDDDDDDDDD*******************\n********************DDDDDDDDDDDDDDDDD********************\n*********************DDDDDDDDDDDDDDD*********************\n**********************DDDDDDDDDDDDD**********************\n***********************DDDDDDDDDDD***********************\n************************DDDDDDDDD************************\n*************************DDDDDDD*************************\n**************************DDDDD**************************\n***************************DDD***************************\n****************************D****************************\n"
+    }
+  ]
+}

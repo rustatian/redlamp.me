@@ -1,0 +1,28 @@
+slug: cf-554-b
+title: Ohana Cleans Up
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/554/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Brute Force
+  - Greedy
+  - String
+teaser: "Охана Мацумаэ хочет убрать комнату, которая разделена на сетку из n на n клеток."
+hints: []
+complexityNote: "Время: O(n^2) в среднем, где n - сторона квадратной комнаты: во входных данных n строк длины n , а поиск и обновление счётчика для строки длины n в Hash Table занимают O(n) времени."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

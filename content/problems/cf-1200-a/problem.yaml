@@ -1,0 +1,29 @@
+slug: cf-1200-a
+title: Hotelier
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1200/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Brute Force
+  - Data Structures
+  - Implementation
+teaser: У Amugae есть отель из 10 номеров.
+hints: []
+complexityNote: "Время: O(n) в худшем случае для n событий. При выводе программа хранит список free и 10 ячеек rooms . Дополнительная память: O(1) в худшем случае."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

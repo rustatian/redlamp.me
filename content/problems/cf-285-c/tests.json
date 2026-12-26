@@ -1,0 +1,44 @@
+{
+  "examples": [
+    {
+      "input": "2\n3 0\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\n-1 -1 2\n",
+      "expected": "6"
+    }
+  ],
+  "standard": [
+    {
+      "input": "2\n3 0\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\n-1 -1 2\n",
+      "expected": "6"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "2\n3 0\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "3\n-1 -1 2\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "5\n-3 5 -3 3 3\n",
+      "expected": "10\n"
+    },
+    {
+      "input": "10\n9 6 -2 4 1 1 1 9 6 2\n",
+      "expected": "18\n"
+    },
+    {
+      "input": "9\n2 0 0 6 5 4 1 9 3\n",
+      "expected": "15\n"
+    }
+  ]
+}

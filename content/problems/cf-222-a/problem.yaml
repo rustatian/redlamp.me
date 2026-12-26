@@ -1,0 +1,27 @@
+slug: cf-222-a
+title: Shooshuns and Sequence
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/222/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Brute Force
+  - Implementation
+teaser: Однажды шушуны нашли на доске последовательность из n целых чисел.
+hints: []
+complexityNote: "Время: O(n) , где n - длина последовательности: один проход по входным числам."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

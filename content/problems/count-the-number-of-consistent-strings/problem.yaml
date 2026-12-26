@@ -1,0 +1,25 @@
+slug: count-the-number-of-consistent-strings
+title: Count the Number of Consistent Strings
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/count-the-number-of-consistent-strings/"
+  number: 1684
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Hash Table
+  - String
+  - Bit Manipulation
+  - Counting
+teaser: Для ab разрешённые биты равны 011.
+hints: []
+complexityNote: "Для ab разрешённые биты равны 011. У baa та же маска, а у bc маска 110. После AND с 011 вторая потеряет бит буквы c. Время: O(m), где m учитывает все буквы allowed и всех слов. Память: O(1), две маски по 26 битов и счётчик."
+spec:
+  mode: call
+  method: countConsistentStrings
+starterCode: |
+  class Solution:
+      def countConsistentStrings(self, allowed: str, words: list[str]) -> int:
+          pass

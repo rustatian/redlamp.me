@@ -1,0 +1,25 @@
+slug: cf-356-a
+title: Knight Tournament
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/356/A"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Data Structures
+  - Segment Tree
+  - Union Find
+teaser: Обрабатывайте бои в обратном порядке (m − 1 ..
+hints: []
+complexityNote: "Codeforces, рейтинг 1500. Обрабатывайте бои в обратном порядке (m − 1 .. 0) в итеративном Lazy Segment Tree присваивания: каждый бой (l, r, x) делает push по краям и записывает x на [l − 1, x − 1) и [x, r), после чего один проход сверху вниз спускает метки в листья. Время: O(n + m log n). Память: O(n)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,27 @@
+slug: dus4-i
+title: Лучшая перестановка
+source:
+  kind: olympiad
+  attribution: "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+pools:
+  - contest
+difficulty: hard
+rating: 1600
+ratingBand: olympiad
+topics:
+  - Data Structures
+  - Range Minimum/Maximum Query
+  - Math
+teaser: "Subarray назовём набор элементов исходного Array, полученный путём удаления некоторого (возможно, нулевого) количества элементов с концов исходного Array."
+hints: []
+complexityNote: "Время: O((n + q) log n) в худшем случае: построение Segment Tree занимает O(n), а каждый запрос делает не более шагов; при это несколько миллионов простых действий. Дополнительная память: O(n) в худшем случае для трёх списков mn , mx , add длины ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

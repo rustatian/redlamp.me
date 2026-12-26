@@ -1,0 +1,24 @@
+slug: maximum-subsequence-score
+title: Maximum Subsequence Score
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/maximum-subsequence-score/"
+  number: 2542
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Greedy
+  - Sorting
+  - Heap (Priority Queue)
+teaser: "Sorting пар по nums2 от большего к меньшему, Min-Heap из k наибольших nums1 и сохранённая сумма."
+hints: []
+complexityNote: "Sorting пар по nums2 от большего к меньшему, Min-Heap из k наибольших nums1 и сохранённая сумма. n - число пар, k - размер выбора. Время: O(n log(n + 1)) в худшем случае, включая Sorting и O(n log(k + 1)) для Heap. Память: O(n + k) = O(n) дополнительно; ответ отдельно O(1). Новый sum(h) при каждом полном Heap добавляет (n − k + 1)k посещений: общая оценка O(n log(n + 1) + nk)."
+spec:
+  mode: call
+  method: maxScore
+starterCode: |
+  class Solution:
+      def maxScore(self, nums1: list[int], nums2: list[int], k: int) -> int:
+          pass

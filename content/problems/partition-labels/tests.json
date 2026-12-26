@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "input": "[\"ababcbacadefegdehijhklij\"]",
+      "expected": "[9,7,8]"
+    },
+    {
+      "input": "[\"eccbbbbdec\"]",
+      "expected": "[10]"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"ababcbacadefegdehijhklij\"]",
+      "expected": "[9,7,8]"
+    },
+    {
+      "input": "[\"eccbbbbdec\"]",
+      "expected": "[10]"
+    },
+    {
+      "input": "[\"abacdd\"]",
+      "expected": "[3,1,2]"
+    },
+    {
+      "input": "[\"a\"]",
+      "expected": "[1]"
+    },
+    {
+      "input": "[\"abc\"]",
+      "expected": "[1,1,1]"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,26 @@
+slug: cf-124-a
+title: The number of positions
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/124/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Math
+teaser: "Пётр стоит в очереди из n человек, но он не знает точно, какую позицию он занимает."
+hints: []
+complexityNote: "Время: O(1) - выполняются только вычитания, сложения и поиск максимума из двух чисел; время не зависит от (числа людей в очереди), (минимума людей впереди) и (максимума людей позади)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,27 @@
+slug: cf-296-a
+title: Yaroslav and Permutations
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/296/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Greedy
+  - Math
+teaser: У Ярослава есть Array из n целых чисел.
+hints: []
+complexityNote: "Время: O(n log n) , где n - количество элементов в Array (доминирует шаг Sorting ; последующий проход занимает O(n) )."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

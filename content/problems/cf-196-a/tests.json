@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "ababba\n",
+      "expected": "bbba"
+    },
+    {
+      "input": "abbcbccacbbcbaaba\n",
+      "expected": "cccccbba"
+    }
+  ],
+  "standard": [
+    {
+      "input": "ababba\n",
+      "expected": "bbba"
+    },
+    {
+      "input": "abbcbccacbbcbaaba\n",
+      "expected": "cccccbba"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "ababba\n",
+      "expected": "bbba\n"
+    },
+    {
+      "input": "abbcbccacbbcbaaba\n",
+      "expected": "cccccbba\n"
+    },
+    {
+      "input": "thankstosamarasauteddybearsforthiscontest\n",
+      "expected": "yttt\n"
+    },
+    {
+      "input": "cantouristsolveitlessthaninoneminute\n",
+      "expected": "vute\n"
+    },
+    {
+      "input": "arepretestsstrongforthisproblem\n",
+      "expected": "ttttsrom\n"
+    },
+    {
+      "input": "whyareyoulookingfortestsdoyouhavewa\n",
+      "expected": "yyywa\n"
+    },
+    {
+      "input": "aa\n",
+      "expected": "aa\n"
+    },
+    {
+      "input": "zz\n",
+      "expected": "zz\n"
+    },
+    {
+      "input": "a\n",
+      "expected": "a\n"
+    },
+    {
+      "input": "z\n",
+      "expected": "z\n"
+    },
+    {
+      "input": "b\n",
+      "expected": "b\n"
+    },
+    {
+      "input": "y\n",
+      "expected": "y\n"
+    },
+    {
+      "input": "zaz\n",
+      "expected": "zz\n"
+    },
+    {
+      "input": "aza\n",
+      "expected": "za\n"
+    },
+    {
+      "input": "dcbaedcba\n",
+      "expected": "edcba\n"
+    },
+    {
+      "input": "abcdeabcd\n",
+      "expected": "ed\n"
+    }
+  ]
+}

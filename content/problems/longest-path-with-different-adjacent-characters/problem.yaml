@@ -1,0 +1,24 @@
+slug: longest-path-with-different-adjacent-characters
+title: Longest Path With Different Adjacent Characters
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/longest-path-with-different-adjacent-characters/"
+  number: 2246
+pools:
+  - set
+difficulty: hard
+topics:
+  - Array
+  - String
+  - Tree
+  - Depth-First Search
+teaser: "down[v] - число вершин самой длинной цепочки вниз от v, где соседние буквы разные."
+hints: []
+complexityNote: "down[v] - число вершин самой длинной цепочки вниз от v, где соседние буквы разные. Учитывайте только детей c с s[c] ≠ s[v]: down[v] = 1 + top1, а путь через v содержит 1 + top1 + top2 вершин, где top1 ≥ top2 - две наибольшие down таких детей (0, если ребёнка нет). Ответ - максимум по всем v. Время: O(n). Память: O(n) для детей, порядка, top1 и top2. В первом примере путь 0 → 1 → 3 даёт 3. BFS от каждой вершины даёт O(n²)."
+spec:
+  mode: call
+  method: longestPath
+starterCode: |
+  class Solution:
+      def longestPath(self, parent: list[int], s: str) -> int:
+          pass

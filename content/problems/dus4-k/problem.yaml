@@ -1,0 +1,27 @@
+slug: dus4-k
+title: Раскраска дерева
+source:
+  kind: olympiad
+  attribution: "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+pools:
+  - contest
+difficulty: hard
+rating: 1800
+ratingBand: olympiad
+topics:
+  - Tree
+  - Dynamic Programming
+  - Depth-First Search
+teaser: Дано Tree на n вершин с корнем в вершине 1 .
+hints: []
+complexityNote: "Время: O(n 2 ) в худшем случае: BFS обходит вершин и рёбер за O(n), а суммарное число итераций во всех слияниях Tree Knapsack не превосходит . Дополнительная память: O(n) для списков смежности, parent и order , и не больше O(n 2 ) в худшем случае для активных таблиц dp (после обработки ребёнка dp[v] сразу освобождается)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

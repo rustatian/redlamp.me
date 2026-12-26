@@ -1,0 +1,26 @@
+slug: cf-588-a
+title: Duff and Meat
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/588/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Greedy
+teaser: "Дафф обожает мясо!"
+hints: []
+complexityNote: "Время: O(n) в худшем случае за весь ввод: в задаче один случай, по одному шагу на день. Дополнительная память: O(1) в худшем случае за весь ввод. Программа читает по одной строке, а split() создаёт две короткие строки для текущего дня. При n ≤ 10 5 ответ не больше 10 5 · 100 · 100 = 10 9 , поэтому для вывода нужно не более 10 цифр и перевода строки."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,28 @@
+slug: cf-1104-b
+title: Game with string
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1104/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Data Structures
+  - Implementation
+  - Math
+teaser: "Два игрока играют в игру со String s , которая состоит из строчных латинских букв."
+hints: []
+complexityNote: "Время: O(n) , где - длина входной строки s . Каждый символ просматривается один раз, добавляется в Stack не более одного раза и удаляется не более одного раза, а операции с вершиной работают за O(1) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

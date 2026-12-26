@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "saba\n2\n",
+      "expected": "NO"
+    },
+    {
+      "input": "saddastavvat\n2\n",
+      "expected": "YES"
+    }
+  ],
+  "standard": [
+    {
+      "input": "saba\n2\n",
+      "expected": "NO"
+    },
+    {
+      "input": "saddastavvat\n2\n",
+      "expected": "YES"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "saba\n2\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "saddastavvat\n2\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "aaaaaaaaaa\n3\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "aaaaaa\n3\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "abaacca\n2\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "a\n1\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "princeofpersia\n1\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "xhwbdoryfiaxglripavycmxmcejbcpzidrqsqvikfzjyfnmedxrvlnusavyhillaxrblkynwdrlhthtqzjktzkullgrqsolqssocpfwcaizhovajlhmeibhiuwtxpljkyyiwykzpmazkkzampzkywiyykjlpxtwuihbiemhljavohziacwfpcossqlosqrgllukztkjzqththlrdwnyklbrxallihyvasunlvrxdemnfyjzfkivqsqrdizpcbjecmxmcyvapirlgxaifyrodbwhx\n1\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "yfhqnbzaqeqmcvtsbcdn\n456\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "lgsdfiforlqrohhjyzrigewkigiiffvbyrapzmjvtkklndeyuqpuukajgtguhlarjdqlxksyekbjgrmhuyiqdlzjqqzlxufffpelyptodwhvkfbalxbufrlcsjgxmfxeqsszqghcustqrqjljattgvzynyvfbjgbuynbcguqtyfowgtcbbaywvcrgzrulqpghwoflutswu\n584\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "awlrhmxxivqbntvtapwkdkunamcqoerfncfmookhdnuxtttlxmejojpwbdyxirdsjippzjhdrpjepremruczbedxrjpodlyyldopjrxdebzcurmerpejprdhjzppijsdrixydbwpjojemxltttxundhkoomfcnfreoqcmanukdkwpatvtnbqvixxmhrlwa\n1\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "kafzpsglcpzludxojtdhzynpbekzssvhzizfrboxbhqvojiqtjitrackqccxgenwwnegxccqkcartijtqijovqhbxobrfzizhvsszkebpnyzhdtjoxdulzpclgspzfakvcbbjejeubvrrzlvjjgrcprntbyuakoxowoybbxgdugjffgbtfwrfiobifrshyaqqayhsrfiboifrwftbgffjgudgxbbyowoxokauybtnrpcrgjjvlzrrvbuejejbbcv\n2\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "zieqwmmbrtoxysvavwdemmdeatfrolsqvvlgphhhmojjfxfurtuiqdiilhlcwwqedlhblrzmvuoaczcwrqzyymiggpvbpkycibsvkhytrzhguksxyykkkvfljbbnjblylftmqxkojithwsegzsaexlpuicexbdzpwesrkzbqltxhifwqcehzsjgsqbwkujvjbjpqxdpmlimsusumizizpyigmkxwuberthdghnepyrxzvvidxeafwylegschhtywvqsxuqmsddhkzgkdiekodqpnftdyhnpicsnbhfxemxllvaurkmjvtrmqkulerxtaolmokiqqvqgechkqxmendpmgxwiaffcajmqjmvrwryzxujmiasuqtosuisiclnv\n8\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "syghzncbi\n829\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "ljpdpstntznciejqqtpysskztdfawuncqzwwfefrfsihyrdopwawowshquqnjhesxszuywezpebpzhtopgngrnqgwnoqhyrykojguybvdbjpfpmvkxscocywzsxcivysfrrzsonayztzzuybrkiombhqcfkszyscykzistiobrpavezedgobowjszfadcccmxyqehmkgywiwxffibzetb\n137\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "eytuqriplfczwsqlsnjetfpzehzvzayickkbnfqddaisfpasvigwtnvbybwultsgrtjbaebktvubwofysgidpufzteuhuaaqkhmhguockoczlrmlrrzouvqtwbcchxxiydbohnvrmtqjzhkfmvdulojhdvgwudvidpausvfujkjprxsobliuauxleqvsmz\n253\n",
+      "expected": "NO\n"
+    }
+  ]
+}

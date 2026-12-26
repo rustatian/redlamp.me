@@ -1,0 +1,22 @@
+slug: last-stone-weight
+title: Last Stone Weight
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/last-stone-weight/"
+  number: 1046
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Heap (Priority Queue)
+teaser: n - число камней.
+hints: []
+complexityNote: "n - число камней. Min-Heap отрицательных весов выбирает два максимума. Время: O(n log(n + 1)), включая O(n) на копию и Heapify; кругов не больше n - 1. Память: O(n) дополнительно для h, ответ O(1). Для [6, 4, 9, 2] ответ 1. Повторный Sorting имеет верхнюю оценку O(n² log(n + 1)) времени и O(n) рабочей памяти. Функции Max-Heap появились только в Python 3.14, поэтому для судей используйте −x."
+spec:
+  mode: call
+  method: lastStoneWeight
+starterCode: |
+  class Solution:
+      def lastStoneWeight(self, stones: list[int]) -> int:
+          pass

@@ -1,0 +1,33 @@
+slug: cf-1767-e
+title: Algebra Flash
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1767/E"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 2500
+ratingBand: olympiad
+topics:
+  - Bit Manipulation
+  - Brute Force
+  - Dynamic Programming
+  - Graph Theory
+  - Math
+  - Meet-in-the-Middle
+  - Tree
+teaser: В ряд стоят n платформ с номерами от 1 до n .
+hints: []
+complexityNote: "Время: O(n + m^2 + 2^(k/2)) - построение Graph и перенумерация занимают O(n + m^2), Dynamic Programming по маскам левой половины занимает O(2^(k/2)) по O(1) на маску, и обход независимых наборов правой половины посещает не больше состояний (при левая половина не больше , правая не больше ). Дополнительная память: O(m + 2^(k/2)) для списков рёбер, весов и таблицы dp (входной список c размера O(n) относится к хранению входа)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

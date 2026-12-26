@@ -1,0 +1,27 @@
+slug: cf-535-a
+title: Tavas and Nafas
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/535/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Brute Force
+  - Implementation
+teaser: "Сегодня Тавас узнал результат своего теста: целое число баллов."
+hints: []
+complexityNote: "Время: O(1) - для любого входного числа ( ) выполняется постоянное число операций деления и не более двух обращений по индексу к таблицам длины и . Итоговое слово содержит не более символов (например, seventy-three ), поэтому его сборка тоже занимает постоянное время."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

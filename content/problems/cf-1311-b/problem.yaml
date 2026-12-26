@@ -1,0 +1,29 @@
+slug: cf-1311-b
+title: WeirdSort
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1311/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Depth-First Search
+  - Sorting
+teaser: Дан Array a длины n .
+hints: []
+complexityNote: "Время: O(n) на один набор данных и O(t * n) на все наборы, где n - длина исходного Array, t - количество наборов входных данных. Каждый индекс от до посещается ровно один раз при проходе по отрезкам, а заполнение can_swap занимает O(m) при m < n ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()

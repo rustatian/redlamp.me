@@ -1,0 +1,23 @@
+slug: time-needed-to-inform-all-employees
+title: Time Needed to Inform All Employees
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/time-needed-to-inform-all-employees/"
+  number: 1376
+pools:
+  - set
+difficulty: medium
+topics:
+  - Tree
+  - Depth-First Search
+  - Breadth-First Search
+teaser: "Постройте списки подчинённых по manager и пройдите Tree от headID со Stack: подчинённый узнаёт новость в момент time начальника плюс informTime начальника."
+hints: []
+complexityNote: "Постройте списки подчинённых по manager и пройдите Tree от headID со Stack: подчинённый узнаёт новость в момент time начальника плюс informTime начальника. n - число сотрудников, h - наибольшая глубина. Время: O(n), каждый сотрудник один раз входит в Stack. Память: O(n) для списков, времён и Stack. Для цепочки из 5 сотрудников, где у 4 начальников informTime 1000, ответ 4000. Подъём от каждого сотрудника к headID даёт O(n · h), на цепочке O(n²)."
+spec:
+  mode: call
+  method: numOfMinutes
+starterCode: |
+  class Solution:
+      def numOfMinutes(self, n: int, headID: int, manager: list[int], informTime: list[int]) -> int:
+          pass

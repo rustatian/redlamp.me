@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[\"too hot\"]",
+      "expected": "18"
+    },
+    {
+      "input": "[\"aa\"]",
+      "expected": "1"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"too hot\"]",
+      "expected": "18"
+    },
+    {
+      "input": "[\"aa\"]",
+      "expected": "1"
+    },
+    {
+      "input": "[\"a\"]",
+      "expected": "1"
+    },
+    {
+      "input": "[\"abc def\"]",
+      "expected": "36"
+    },
+    {
+      "input": "[\"aab bba ccc\"]",
+      "expected": "9"
+    },
+    {
+      "input": "[\"aaaaaaaaaaaaaaabbbbbbbbbbbbbbb\"]",
+      "expected": "155117520"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,29 @@
+slug: cf-375-b
+title: Maximum Submatrix 2
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/375/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1600
+ratingBand: olympiad
+topics:
+  - Data Structures
+  - Dynamic Programming
+  - Implementation
+  - Sorting
+teaser: Дана Matrix a размера n × m из цифр 0 и 1 .
+hints: []
+complexityNote: "Время: O(n · m + m²), где и размеры Matrix ( ): на каждом из столбцов мы тратим O(n) на обновление run и не больше O(j + 1) на проход по cnt , что в сумме даёт не больше простых шагов. Дополнительная память: O(n + m) для run и cnt , не считая хранения входной Matrix в raw размером O(n · m) байт."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,23 @@
+slug: combination-sum
+title: Combination Sum
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/combination-sum/"
+  number: 39
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Backtracking
+teaser: Кандидаты положительны.
+hints: []
+complexityNote: "Кандидаты положительны. Передавайте start = i; после Sorting используйте Pruning через break. m - число кандидатов, T - цель, d = ⌊T/min(candidates)⌋, V - число вызовов, R - число ответов, S - сумма их длин. Время: O(m log m + V + S). Память: O(m + d) дополнительной; ответ O(R + S). Для [2, 3, 6, 7], T = 7: 10 вызовов, R = 2, S = 4. Вариант с выходом при remain < 0 делает 28 вызовов."
+spec:
+  mode: call
+  method: combinationSum
+  order: any-nested
+starterCode: |
+  class Solution:
+      def combinationSum(self, candidates: list[int], target: int) -> list[list[int]]:
+          pass

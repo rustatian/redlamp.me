@@ -1,0 +1,27 @@
+slug: cf-577-a
+title: Multiplication Table
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/577/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Implementation
+  - Number Theory
+teaser: Рассмотрим таблицу из n строк и n столбцов.
+hints: []
+complexityNote: "Время: O(min(n, √x)), где - размер таблицы, а - искомое число. Цикл делает не более итераций (при это до шагов) и останавливается ещё раньше, если ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

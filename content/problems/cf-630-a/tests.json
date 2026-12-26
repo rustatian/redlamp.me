@@ -1,0 +1,36 @@
+{
+  "examples": [
+    {
+      "input": "2\n",
+      "expected": "25"
+    }
+  ],
+  "standard": [
+    {
+      "input": "2\n",
+      "expected": "25"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "2\n",
+      "expected": "25"
+    },
+    {
+      "input": "7\n",
+      "expected": "25"
+    },
+    {
+      "input": "1000000000000000000\n",
+      "expected": "25"
+    },
+    {
+      "input": "2000000000000000000\n",
+      "expected": "25"
+    },
+    {
+      "input": "987654321012345678\n",
+      "expected": "25"
+    }
+  ]
+}

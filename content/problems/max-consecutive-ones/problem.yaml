@@ -1,0 +1,22 @@
+slug: max-consecutive-ones
+title: Max Consecutive Ones
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/max-consecutive-ones/"
+  number: 485
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Sliding Window
+teaser: "Шаблон окна при k = 0: ноль переносит l за себя."
+hints: []
+complexityNote: "Шаблон окна при k = 0: ноль переносит l за себя. n = len(nums). Время: O(n). Память: O(1) дополнительно. Для [1, 1, 0, 1, 1, 1] окна из единиц имеют длины 2 и 3, ответ 3. Brute Force с подсчётом от каждого начала: O(n²) на Array из единиц."
+spec:
+  mode: call
+  method: findMaxConsecutiveOnes
+starterCode: |
+  class Solution:
+      def findMaxConsecutiveOnes(self, nums: list[int]) -> int:
+          pass

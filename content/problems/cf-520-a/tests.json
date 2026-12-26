@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "12\ntoosmallword\n",
+      "expected": "NO"
+    },
+    {
+      "input": "35\nTheQuickBrownFoxJumpsOverTheLazyDog\n",
+      "expected": "YES"
+    }
+  ],
+  "standard": [
+    {
+      "input": "12\ntoosmallword\n",
+      "expected": "NO"
+    },
+    {
+      "input": "35\nTheQuickBrownFoxJumpsOverTheLazyDog\n",
+      "expected": "YES"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "12\ntoosmallword\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "35\nTheQuickBrownFoxJumpsOverTheLazyDog\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\na\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "26\nqwertyuiopasdfghjklzxcvbnm\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "26\nABCDEFGHIJKLMNOPQRSTUVWXYZ\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "48\nthereisasyetinsufficientdataforameaningfulanswer\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "30\nToBeOrNotToBeThatIsTheQuestion\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "30\njackdawslovemybigsphinxofquarz\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "31\nTHEFIVEBOXINGWIZARDSJUMPQUICKLY\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "26\naaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "26\nMGJYIZDKsbhpVeNFlquRTcWoAx\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "26\nfWMOhAPsbIVtyUEZrGNQXDklCJ\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "26\nngPMVFSThiRCwLEuyOAbKxQzDJ\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "25\nnxYTzLFwzNolAumjgcAboyxAj\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "26\npRWdodGdxUESvcScPGbUoooZsC\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "66\nBovdMlDzTaqKllZILFVfxbLGsRnzmtVVTmqiIDTYrossLEPlmsPrkUYtWEsGHVOnFj\n",
+      "expected": "NO\n"
+    }
+  ]
+}

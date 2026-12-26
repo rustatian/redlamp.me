@@ -1,0 +1,23 @@
+slug: generate-parentheses
+title: Generate Parentheses
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/generate-parentheses/"
+  number: 22
+pools:
+  - set
+difficulty: medium
+topics:
+  - String
+  - Backtracking
+teaser: "n - число пар скобок, R - число правильных String."
+hints: []
+complexityNote: "n - число пар скобок, R - число правильных String. Вызовов не больше (2n + 1) · R. Время: O(n² · R) у кода с s + символ: каждый вызов строит String длины до 2n; это верхняя оценка. Память: O(n²) дополнительной у кода с s + символ, потому что Call Stack держит все префиксы пути; ответ 2n · R символов. При n = 3: 22 вызова, до первого сохранения в Call Stack 21 символ, ответ 30 символов в 5 String. Общий list с append/pop и join в конце пути даёт O(nR) времени и O(n) дополнительной памяти."
+spec:
+  mode: call
+  method: generateParenthesis
+  order: any
+starterCode: |
+  class Solution:
+      def generateParenthesis(self, n: int) -> list[str]:
+          pass

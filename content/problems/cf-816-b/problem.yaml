@@ -1,0 +1,25 @@
+slug: cf-816-b
+title: Karen and Coffee
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/816/B"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Prefix Sum
+teaser: "Задача сложнее других задач главы, кроме Codeforces 295A."
+hints: []
+complexityNote: "Codeforces, рейтинг 1400. Задача сложнее других задач главы, кроме Codeforces 295A. Difference Array даёт число рецептов для каждой температуры. Затем 1 для температуры с числом не меньше k, 0 для остальных, и Prefix Sum по этим числам. T = 200 000 температур, n рецептов, q вопросов. Время: O(n + T + q). Память: O(T) для d и префиксов, ответ q чисел. В первом примере подходят 92, 93, 94 и 97. Подсчёт по каждой температуре каждого вопроса стоит O(q · T)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

@@ -1,0 +1,60 @@
+{
+  "examples": [
+    {
+      "input": "ABACABA\n",
+      "expected": "3\n1 4\n3 2\n7 1"
+    },
+    {
+      "input": "AAA\n",
+      "expected": "3\n1 3\n2 2\n3 1"
+    }
+  ],
+  "standard": [
+    {
+      "input": "ABACABA\n",
+      "expected": "3\n1 4\n3 2\n7 1"
+    },
+    {
+      "input": "AAA\n",
+      "expected": "3\n1 3\n2 2\n3 1"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "ABACABA\r\n",
+      "expected": "3\r\n1 4\r\n3 2\r\n7 1\r\n"
+    },
+    {
+      "input": "AAA\r\n",
+      "expected": "3\r\n1 3\r\n2 2\r\n3 1\r\n"
+    },
+    {
+      "input": "A\r\n",
+      "expected": "1\r\n1 1\r\n"
+    },
+    {
+      "input": "AAAAAAAAAAAAAAAAXAAAAAAAAAAAAAAAAAAAAAAA\r\n",
+      "expected": "17\r\n1 39\r\n2 37\r\n3 35\r\n4 33\r\n5 31\r\n6 29\r\n7 27\r\n8 25\r\n9 23\r\n10 21\r\n11 19\r\n12 17\r\n13 15\r\n14 13\r\n15 11\r\n16 9\r\n40 1\r\n"
+    },
+    {
+      "input": "AB\r\n",
+      "expected": "1\r\n2 1\r\n"
+    },
+    {
+      "input": "AXAXA\r\n",
+      "expected": "3\r\n1 3\r\n3 2\r\n5 1\r\n"
+    },
+    {
+      "input": "CODEFORCES\r\n",
+      "expected": "1\r\n10 1\r\n"
+    },
+    {
+      "input": "GERALDPAVELGERALDPAVEL\r\n",
+      "expected": "2\r\n11 2\r\n22 1\r\n"
+    },
+    {
+      "input": "ZZ\r\n",
+      "expected": "2\r\n1 2\r\n2 1\r\n"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+slug: cf-1165-b
+title: Polycarp Training
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1165/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Data Structures
+  - Greedy
+  - Sorting
+teaser: Поликарп хочет потренироваться перед очередным соревнованием по программированию.
+hints: []
+complexityNote: "Время: O(n) , где n - количество контестов. Заполнение Array cnt , проход по от до и суммарные шаги цикла while (не более ) выполняются за линейное время."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

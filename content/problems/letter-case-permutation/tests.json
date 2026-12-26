@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "input": "[\"a1b2\"]",
+      "expected": "[\"A1B2\",\"A1b2\",\"a1B2\",\"a1b2\"]"
+    },
+    {
+      "input": "[\"3z4\"]",
+      "expected": "[\"3Z4\",\"3z4\"]"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"a1b2\"]",
+      "expected": "[\"A1B2\",\"A1b2\",\"a1B2\",\"a1b2\"]"
+    },
+    {
+      "input": "[\"3z4\"]",
+      "expected": "[\"3Z4\",\"3z4\"]"
+    },
+    {
+      "input": "[\"12345\"]",
+      "expected": "[\"12345\"]"
+    },
+    {
+      "input": "[\"C\"]",
+      "expected": "[\"C\",\"c\"]"
+    },
+    {
+      "input": "[\"aB\"]",
+      "expected": "[\"AB\",\"Ab\",\"aB\",\"ab\"]"
+    }
+  ],
+  "hidden": []
+}

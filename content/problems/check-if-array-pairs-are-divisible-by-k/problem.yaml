@@ -1,0 +1,24 @@
+slug: check-if-array-pairs-are-divisible-by-k
+title: Check If Array Pairs Are Divisible by k
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/check-if-array-pairs-are-divisible-by-k/"
+  number: 1497
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Hash Table
+  - Counting
+  - Math
+teaser: "Число с остатком r нужно соединить с числом с остатком (k − r) % k."
+hints: []
+complexityNote: "Число с остатком r нужно соединить с числом с остатком (k − r) % k. Нужны равные cnt[r] и cnt[k − r], чётный cnt[0], а при чётном k ещё чётный cnt[k/2]: это и необходимо (каждый класс соединяется только со своим парным, а 0 и k/2 внутри себя), и достаточно (соединяем классы в любом порядке). Проверка: для [1, 3, 2, 2, 4, 8], k = 4 счётчики [2, 1, 2, 1], ответ True. n - длина arr. Время: O(n + k): создание cnt и один проход. Память: O(k) для счётчиков, ответ O(1). Python даёт −1 % 3 = 2, поэтому отрицательные числа сразу попадают в нужный класс. Поиск пары для каждого числа по остальным стоит O(n²)."
+spec:
+  mode: call
+  method: canArrange
+starterCode: |
+  class Solution:
+      def canArrange(self, arr: list[int], k: int) -> bool:
+          pass

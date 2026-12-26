@@ -1,0 +1,26 @@
+slug: sliding-window-maximum
+title: Sliding Window Maximum
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/sliding-window-maximum/"
+  number: 239
+pools:
+  - set
+difficulty: hard
+topics:
+  - Array
+  - Queue
+  - Sliding Window
+  - Heap (Priority Queue)
+  - Monotonic Queue
+  - Range Minimum/Maximum Query
+teaser: "Monotonic Deque хранит номера: сзади удаляйте меньшие или равные значения, спереди истёкшие номера."
+hints: []
+complexityNote: "Monotonic Deque хранит номера: сзади удаляйте меньшие или равные значения, спереди истёкшие номера. n - длина nums, k - ширина окна. Время: O(n) в худшем случае, n добавлений и не больше n удалений. Память: O(k) дополнительно; ответ отдельно O(n − k + 1). Brute Force посещает (n − k + 1)k элементов; Heap с отложенным удалением требует O(n log(n + 1)) времени и O(n) рабочих записей."
+spec:
+  mode: call
+  method: maxSlidingWindow
+starterCode: |
+  class Solution:
+      def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:
+          pass

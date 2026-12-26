@@ -1,0 +1,28 @@
+slug: cf-841-a
+title: Generous Kefa
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/841/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Brute Force
+  - Implementation
+teaser: Однажды Кефа нашёл n воздушных шаров.
+hints: []
+complexityNote: "Время: O(n) в худшем случае на весь ввод: программа читает один набор, обходит n букв и ищет максимум среди 26 счётчиков. Дополнительная память: O(1) в худшем случае: для подсчёта нужны 26 счётчиков и несколько переменных. Вместе с входной строкой s программа занимает O(n) памяти. Первая строка содержит два числа не больше 100 и занимает O(1) памяти. Единственный ответ YES или NO тоже занимает O(1) памяти."
+spec:
+  mode: stdio
+  ignoreCase: true
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

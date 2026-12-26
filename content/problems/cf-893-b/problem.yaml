@@ -1,0 +1,27 @@
+slug: cf-893-b
+title: Beautiful Divisors
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/893/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Brute Force
+  - Implementation
+teaser: "Недавно Люба узнала об особом виде чисел, которые она называет красивыми."
+hints: []
+complexityNote: "Время: O(log n), где - заданное число. Так как , цикл делает не более шагов (при это максимум 9 итераций, а степени двойки для вычисляются за постоянное время)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "input": "4\n1\n1\n1\n",
+      "expected": "Yes"
+    },
+    {
+      "input": "7\n1\n1\n1\n2\n2\n2\n",
+      "expected": "No"
+    },
+    {
+      "input": "8\n1\n1\n1\n1\n3\n3\n3\n",
+      "expected": "Yes"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\n1\n1\n1\n",
+      "expected": "Yes"
+    },
+    {
+      "input": "7\n1\n1\n1\n2\n2\n2\n",
+      "expected": "No"
+    },
+    {
+      "input": "8\n1\n1\n1\n1\n3\n3\n3\n",
+      "expected": "Yes"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\n1\n1\n1\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "7\n1\n1\n1\n2\n2\n2\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "8\n1\n1\n1\n1\n3\n3\n3\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "3\n1\n1\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "13\n1\n2\n2\n2\n1\n6\n6\n6\n1\n10\n10\n10\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "7\n1\n2\n2\n1\n1\n1\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "7\n1\n1\n1\n1\n2\n2\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "8\n1\n1\n1\n1\n5\n5\n5\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "9\n1\n1\n1\n1\n2\n6\n6\n6\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "12\n1\n1\n1\n2\n5\n5\n5\n5\n1\n2\n2\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "20\n1\n1\n1\n1\n2\n2\n2\n3\n3\n3\n4\n4\n4\n5\n5\n5\n1\n1\n1\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "7\n1\n1\n1\n3\n3\n3\n",
+      "expected": "No\n"
+    }
+  ]
+}

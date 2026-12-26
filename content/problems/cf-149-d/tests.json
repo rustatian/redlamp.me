@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "(())\n",
+      "expected": "12"
+    },
+    {
+      "input": "(()())\n",
+      "expected": "40"
+    },
+    {
+      "input": "()\n",
+      "expected": "4"
+    }
+  ],
+  "standard": [
+    {
+      "input": "(())\n",
+      "expected": "12"
+    },
+    {
+      "input": "(()())\n",
+      "expected": "40"
+    },
+    {
+      "input": "()\n",
+      "expected": "4"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "(())\r\n",
+      "expected": "12\r\n"
+    },
+    {
+      "input": "(()())\r\n",
+      "expected": "40\r\n"
+    },
+    {
+      "input": "()\r\n",
+      "expected": "4\r\n"
+    },
+    {
+      "input": "((()))\r\n",
+      "expected": "36\r\n"
+    },
+    {
+      "input": "()(())\r\n",
+      "expected": "42\r\n"
+    },
+    {
+      "input": "()()()\r\n",
+      "expected": "48\r\n"
+    },
+    {
+      "input": "(())(())\r\n",
+      "expected": "126\r\n"
+    },
+    {
+      "input": "()()()()()()()()()()()(())\r\n",
+      "expected": "9085632\r\n"
+    },
+    {
+      "input": "()(())()((()))\r\n",
+      "expected": "4428\r\n"
+    },
+    {
+      "input": "()()(())()(())\r\n",
+      "expected": "5040\r\n"
+    },
+    {
+      "input": "()()()()()()()()()()()()()()()()\r\n",
+      "expected": "411525376\r\n"
+    },
+    {
+      "input": "(()()())\r\n",
+      "expected": "136\r\n"
+    },
+    {
+      "input": "()(()())()\r\n",
+      "expected": "480\r\n"
+    },
+    {
+      "input": "(())()(())()\r\n",
+      "expected": "1476\r\n"
+    },
+    {
+      "input": "()()(()())(())()()()\r\n",
+      "expected": "195840\r\n"
+    },
+    {
+      "input": "()()()((((())))())()()()()()((()))()()(())()(((())))()(()())((())())((()())(((((()()()())()()())))))\r\n",
+      "expected": "932124942\r\n"
+    }
+  ]
+}

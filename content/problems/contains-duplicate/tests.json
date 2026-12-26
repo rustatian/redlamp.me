@@ -1,0 +1,43 @@
+{
+  "examples": [
+    {
+      "input": "[[1,2,3,1]]",
+      "expected": "True"
+    },
+    {
+      "input": "[[1,2,3,4]]",
+      "expected": "False"
+    },
+    {
+      "input": "[[1,1,1,3,3,4,3,2,4,2]]",
+      "expected": "True"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[[1,2,3,1]]",
+      "expected": "True"
+    },
+    {
+      "input": "[[1,2,3,4]]",
+      "expected": "False"
+    },
+    {
+      "input": "[[1,1,1,3,3,4,3,2,4,2]]",
+      "expected": "True"
+    },
+    {
+      "input": "[[7]]",
+      "expected": "False"
+    },
+    {
+      "input": "[[5,5]]",
+      "expected": "True"
+    },
+    {
+      "input": "[[-1000000000,1000000000,0,-1000000000]]",
+      "expected": "True"
+    }
+  ],
+  "hidden": []
+}

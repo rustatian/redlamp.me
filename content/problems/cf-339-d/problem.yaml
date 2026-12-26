@@ -1,0 +1,26 @@
+slug: cf-339-d
+title: Xenia and Bit Operations
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/339/D"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Data Structures
+  - Tree
+  - Bit Manipulation
+  - Segment Tree
+teaser: Размер списка уже степень двойки 2ⁿ.
+hints: []
+complexityNote: "Codeforces, рейтинг 1700. Размер списка уже степень двойки 2ⁿ. Постройте итеративное Segment Tree снизу вверх, чередуя OR и XOR на каждом уровне от листьев к корню; на запросе (p, b) обновите лист и поднимитесь к корню tree[1]. Время: O(2ⁿ + m · n). Память: O(2ⁿ)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,27 @@
+slug: cf-678-a
+title: Johny Likes Numbers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/678/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Implementation
+  - Math
+teaser: Джонни очень любит числа n и k .
+hints: []
+complexityNote: "Время: O(1): одно деление и одно умножение. Дополнительная память: O(1): одно число q ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "a1\nb2\n",
+      "expected": "44"
+    },
+    {
+      "input": "a8\nd4\n",
+      "expected": "38"
+    }
+  ],
+  "standard": [
+    {
+      "input": "a1\nb2\n",
+      "expected": "44"
+    },
+    {
+      "input": "a8\nd4\n",
+      "expected": "38"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "a1\nb2\n",
+      "expected": "44\n"
+    },
+    {
+      "input": "a8\nd4\n",
+      "expected": "38\n"
+    },
+    {
+      "input": "a8\nf1\n",
+      "expected": "42\n"
+    },
+    {
+      "input": "f8\nh3\n",
+      "expected": "42\n"
+    },
+    {
+      "input": "g8\nb7\n",
+      "expected": "42\n"
+    },
+    {
+      "input": "h1\ng5\n",
+      "expected": "42\n"
+    },
+    {
+      "input": "c6\nb5\n",
+      "expected": "39\n"
+    },
+    {
+      "input": "c1\nd2\n",
+      "expected": "42\n"
+    },
+    {
+      "input": "g3\nh4\n",
+      "expected": "42\n"
+    },
+    {
+      "input": "e3\ng5\n",
+      "expected": "38\n"
+    },
+    {
+      "input": "f8\na3\n",
+      "expected": "40\n"
+    },
+    {
+      "input": "a2\nh8\n",
+      "expected": "43\n"
+    },
+    {
+      "input": "a3\nc5\n",
+      "expected": "40\n"
+    },
+    {
+      "input": "g1\ne6\n",
+      "expected": "39\n"
+    },
+    {
+      "input": "e1\na7\n",
+      "expected": "41\n"
+    },
+    {
+      "input": "b5\nc1\n",
+      "expected": "39\n"
+    }
+  ]
+}

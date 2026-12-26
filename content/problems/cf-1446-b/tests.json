@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "4 5\nabba\nbabab\n",
+      "expected": "5"
+    },
+    {
+      "input": "8 10\nbbbbabab\nbbbabaaaaa\n",
+      "expected": "12"
+    },
+    {
+      "input": "7 7\nuiibwws\nqhtkxcn\n",
+      "expected": "0"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4 5\nabba\nbabab\n",
+      "expected": "5"
+    },
+    {
+      "input": "8 10\nbbbbabab\nbbbabaaaaa\n",
+      "expected": "12"
+    },
+    {
+      "input": "7 7\nuiibwws\nqhtkxcn\n",
+      "expected": "0"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4 5\r\nabba\r\nbabab\r\n",
+      "expected": "5"
+    },
+    {
+      "input": "8 10\r\nbbbbabab\r\nbbbabaaaaa\r\n",
+      "expected": "12"
+    },
+    {
+      "input": "7 7\r\nuiibwws\r\nqhtkxcn\r\n",
+      "expected": "0"
+    },
+    {
+      "input": "1 1\r\na\r\nb\r\n",
+      "expected": "0"
+    },
+    {
+      "input": "11 12\r\nmmddmlarcnx\r\nrycspageopyf\r\n",
+      "expected": "3"
+    },
+    {
+      "input": "18 14\r\nkuyyhajngylhmfhmkg\r\nyugyhlfkyjguuu\r\n",
+      "expected": "5"
+    },
+    {
+      "input": "20 8\r\ncgggccgglcgggccccccy\r\nggccglcl\r\n",
+      "expected": "13"
+    },
+    {
+      "input": "15 8\r\ntdgteddbgtbtgdg\r\ndtgggdgg\r\n",
+      "expected": "6"
+    },
+    {
+      "input": "8 14\r\ntyddwipc\r\nybpeoxlndppljv\r\n",
+      "expected": "2"
+    },
+    {
+      "input": "20 6\r\nvlcykxvmzlcllxlzlyxh\r\nvvglsx\r\n",
+      "expected": "3"
+    },
+    {
+      "input": "17 15\r\ntxrevhyatymxyhanx\r\nmjyhpxxyvxhxtjv\r\n",
+      "expected": "4"
+    },
+    {
+      "input": "16 15\r\nbiibiiiqshdssibx\r\nisbbqyqjdsishsd\r\n",
+      "expected": "6"
+    },
+    {
+      "input": "16 7\r\nocooqccuoyuooyio\r\nicyoiio\r\n",
+      "expected": "4"
+    },
+    {
+      "input": "11 8\r\neqhhzhhhezx\r\nzzzhefnn\r\n",
+      "expected": "4"
+    },
+    {
+      "input": "7 17\r\nxggtxtl\r\nzatlltrgxltrxtxqa\r\n",
+      "expected": "5"
+    },
+    {
+      "input": "13 16\r\nfzfdfqffqzdbf\r\nqqdkffdffzqdfdam\r\n",
+      "expected": "10"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+slug: cf-525-a
+title: Vitaliy and Pie
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/525/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Greedy
+  - Hash Function
+  - String
+teaser: После трудного дня Vitaly очень проголодался и хочет съесть свой любимый картофельный пирог.
+hints: []
+complexityNote: "Время: O(n) , где - количество комнат. На каждом из шагов поиск и обновление счетчика в Hash Table работают в среднем за O(1) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

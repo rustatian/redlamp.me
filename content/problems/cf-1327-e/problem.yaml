@@ -1,0 +1,29 @@
+slug: cf-1327-e
+title: Count The Blocks
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1327/E"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1800
+ratingBand: olympiad
+topics:
+  - Combinatorics
+  - Dynamic Programming
+  - Math
+teaser: "Вы выписали все целые числа от 0 до 10 n − 1 , дополнив каждое ведущими нулями слева так, чтобы его длина была равна ровно n ."
+hints: []
+complexityNote: "Время: O(n), потому что мы один раз заполняем pow10 и один раз проходим по всем length от 1 до n . Дополнительная память: O(n) для pow10 и списка вывода out ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

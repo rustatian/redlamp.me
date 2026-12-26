@@ -1,0 +1,21 @@
+slug: minimum-bit-flips-to-convert-number
+title: Minimum Bit Flips to Convert Number
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/minimum-bit-flips-to-convert-number/"
+  number: 2220
+pools:
+  - set
+difficulty: easy
+topics:
+  - Bit Manipulation
+teaser: "У 1010 и 0111 разные цифры на местах 0, 2 и 3."
+hints: []
+complexityNote: "У 1010 и 0111 разные цифры на местах 0, 2 и 3. Найдите XOR, затем посчитайте его единицы. Каждое отличие нужно убрать хотя бы раз. Время: O(1) при ширине до 30 битов. Память: O(1) для маски отличий."
+spec:
+  mode: call
+  method: minBitFlips
+starterCode: |
+  class Solution:
+      def minBitFlips(self, start: int, goal: int) -> int:
+          pass

@@ -1,0 +1,28 @@
+slug: cf-500-a
+title: New Year Transportation
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/500/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Depth-First Search
+  - Graph Theory
+  - Implementation
+teaser: "В Line World скоро Новый год!"
+hints: []
+complexityNote: "Время: O(n) , где n - количество клеток (чтение n - 1 чисел и не более t - 1 < n итераций цикла while , так как pos каждый раз растет минимум на )."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

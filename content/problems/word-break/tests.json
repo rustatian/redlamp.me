@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[\"leetcode\",[\"leet\",\"code\"]]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"applepenapple\",[\"apple\",\"pen\"]]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"catsandog\",[\"cats\",\"dog\",\"sand\",\"and\",\"cat\"]]",
+      "expected": "False"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"leetcode\",[\"leet\",\"code\"]]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"applepenapple\",[\"apple\",\"pen\"]]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"catsandog\",[\"cats\",\"dog\",\"sand\",\"and\",\"cat\"]]",
+      "expected": "False"
+    },
+    {
+      "input": "[\"cars\",[\"car\",\"ca\",\"rs\"]]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"a\",[\"b\"]]",
+      "expected": "False"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,22 @@
+slug: single-number
+title: Single Number
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/single-number/"
+  number: 136
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Bit Manipulation
+teaser: "Для [2, 1, 2] два переключения маской 2 отменяют друг друга."
+hints: []
+complexityNote: "Для [2, 1, 2] два переключения маской 2 отменяют друг друга. Начните с 0 и примените XOR ко всем числам. Время: O(n) для n элементов Array. Память: O(1), храните только результат XOR."
+spec:
+  mode: call
+  method: singleNumber
+starterCode: |
+  class Solution:
+      def singleNumber(self, nums: list[int]) -> int:
+          pass

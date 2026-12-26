@@ -1,0 +1,27 @@
+slug: cf-514-a
+title: Chewbaсca and Number
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/514/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Greedy
+  - Implementation
+teaser: Люк Скайуокер дал Чубакке целое число x .
+hints: []
+complexityNote: "Время: O(d) , где - количество цифр в десятичной записи числа (при имеем ). Цикл проходит по каждому символу строки один раз за O(1) на шаг, и сборка результата \"\".join(res) также выполняется за O(d) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

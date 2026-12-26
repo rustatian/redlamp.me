@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "4\n5 0 5 0\n",
+      "expected": "0"
+    },
+    {
+      "input": "11\n5 5 5 5 5 5 5 5 0 5 5\n",
+      "expected": "5555555550"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\n5 0 5 0\n",
+      "expected": "0"
+    },
+    {
+      "input": "11\n5 5 5 5 5 5 5 5 0 5 5\n",
+      "expected": "5555555550"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\n5 0 5 0\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "11\n5 5 5 5 5 5 5 5 0 5 5\n",
+      "expected": "5555555550\n"
+    },
+    {
+      "input": "7\n5 5 5 5 5 5 5\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "1\n5\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "1\n0\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "11\n5 0 5 5 5 0 0 5 5 5 5\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "23\n5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 0 0 0 0 0\n",
+      "expected": "55555555555555555500000\n"
+    },
+    {
+      "input": "9\n5 5 5 5 5 5 5 5 5\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "24\n5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 0 0 0 0 0\n",
+      "expected": "55555555555555555500000\n"
+    },
+    {
+      "input": "10\n0 0 0 0 0 0 0 0 0 0\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "10\n5 5 5 5 5 0 0 5 0 5\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n5 5 0\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "5\n5 5 0 5 5\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "14\n0 5 5 0 0 0 0 0 0 5 5 5 5 5\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\n5 5 5\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "3\n0 5 5\n",
+      "expected": "0\n"
+    }
+  ]
+}

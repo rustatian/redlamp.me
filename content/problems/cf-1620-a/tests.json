@@ -1,0 +1,36 @@
+{
+  "examples": [
+    {
+      "input": "4\nEEE\nEN\nENNEENE\nNENN\n",
+      "expected": "YES\nNO\nYES\nYES"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\nEEE\nEN\nENNEENE\nNENN\n",
+      "expected": "YES\nNO\nYES\nYES"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\nEEE\nEN\nENNEENE\nNENN\n",
+      "expected": "YES\nNO\nYES\nYES\n"
+    },
+    {
+      "input": "2\nEEEEEN\nEEEEEN\n",
+      "expected": "NO\nNO\n"
+    },
+    {
+      "input": "2\nEEEEEEN\nEEEEEEEN\n",
+      "expected": "NO\nNO\n"
+    },
+    {
+      "input": "2\nEEEEEN\nEE\n",
+      "expected": "NO\nYES\n"
+    },
+    {
+      "input": "1\nNEEEEEEEEEEEEEEEEEEEEEEEEEEEEENNNNEENNE\n",
+      "expected": "YES\n"
+    }
+  ]
+}

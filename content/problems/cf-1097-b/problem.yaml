@@ -1,0 +1,26 @@
+slug: cf-1097-b
+title: Petr and a Combination Lock
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1097/B"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Backtracking
+  - Subsets
+teaser: n - число поворотов.
+hints: []
+complexityNote: "Codeforces, рейтинг 1200. n - число поворотов. Backtracking обновляет сумму при каждом выборе знака. Время: O(2ⁿ), до 2ⁿ⁺¹ − 1 вызовов. Память: O(n) для Call Stack; ответ YES/NO занимает O(1). Для [10, 20, 30] достаточно 5 вызовов; для [10, 10, 10] нужны все 15."
+spec:
+  mode: stdio
+  ignoreCase: true
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

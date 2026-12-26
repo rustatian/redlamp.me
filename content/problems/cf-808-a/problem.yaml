@@ -1,0 +1,26 @@
+slug: cf-808-a
+title: Lucky Year
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/808/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Implementation
+teaser: "У жителей Берляндии много праздников в году, и у них также бывают целые счастливые годы."
+hints: []
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

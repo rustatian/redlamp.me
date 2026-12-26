@@ -1,0 +1,30 @@
+slug: cf-1760-a
+title: Medium Number
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1760/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Implementation
+  - Sorting
+teaser: "Даны три разных целых числа a , b и c ."
+hints: []
+complexityNote: "Время: O(1) на выбор среднего числа из тройки и O(t) на всю программу в худшем случае. Для каждой тройки код проверяет не более двух условий. Дополнительная память: O(1) для обработки тройки и O(t) для всей программы в худшем случае. Число переменных для сравнений постоянно, а для печати программа снова хранит список answers и общую строку."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

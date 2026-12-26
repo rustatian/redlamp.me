@@ -1,0 +1,23 @@
+slug: number-of-substrings-containing-all-three-characters
+title: Number of Substrings Containing All Three Characters
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/number-of-substrings-containing-all-three-characters/"
+  number: 1358
+pools:
+  - set
+difficulty: medium
+topics:
+  - Hash Table
+  - String
+  - Sliding Window
+teaser: "Сжимаем окно, пока в нём есть a, b и c; после while прибавляем l."
+hints: []
+complexityNote: "Сжимаем окно, пока в нём есть a, b и c; после while прибавляем l. n = len(s). Время: O(n). Память: O(1): три счётчика. Для abcabc вклады 0, 0, 1, 2, 3, 4, ответ 10. Перебор начал: O(n²)."
+spec:
+  mode: call
+  method: numberOfSubstrings
+starterCode: |
+  class Solution:
+      def numberOfSubstrings(self, s: str) -> int:
+          pass

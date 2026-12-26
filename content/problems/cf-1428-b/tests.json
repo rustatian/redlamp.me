@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "input": "4\n4\n-><-\n5\n>>>>>\n3\n<--\n2\n<>\n",
+      "expected": "3\n5\n3\n0"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\n4\n-><-\n5\n>>>>>\n3\n<--\n2\n<>\n",
+      "expected": "3\n5\n3\n0"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\n4\n-><-\n5\n>>>>>\n3\n<--\n2\n<>\n",
+      "expected": "3\n5\n3\n0\n"
+    },
+    {
+      "input": "36\n2\n--\n2\n>-\n2\n<-\n2\n->\n2\n>>\n2\n<>\n2\n-<\n2\n><\n2\n<<\n3\n---\n3\n>--\n3\n<--\n3\n->-\n3\n>>-\n3\n<>-\n3\n-<-\n3\n><-\n3\n<<-\n3\n-->\n3\n>->\n3\n<->\n3\n->>\n3\n>>>\n3\n<>>\n3\n-<>\n3\n><>\n3\n<<>\n3\n--<\n3\n>-<\n3\n<-<\n3\n-><\n3\n>><\n3\n<><\n3\n-<<\n3\n><<\n3\n<<<\n",
+      "expected": "2\n2\n2\n2\n2\n0\n2\n0\n2\n3\n3\n3\n3\n3\n2\n3\n2\n3\n3\n3\n2\n3\n3\n0\n2\n0\n0\n3\n2\n3\n2\n0\n0\n3\n0\n3\n"
+    },
+    {
+      "input": "1\n6\n<<->>-\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "1\n5\n>>-<-\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "1\n7\n-<<->>-\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "1\n5\n>-<<-\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "4\n5\n->>-<\n4\n-><-\n5\n>>>>>\n3\n<--\n",
+      "expected": "4\n3\n5\n3\n"
+    },
+    {
+      "input": "1\n7\n->>-<<-\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "1\n12\n->>>>--<<<<-\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "1\n6\n->-<<-\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "1\n5\n<->>-\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "1\n15\n--->>>---<<<---\n",
+      "expected": "11\n"
+    },
+    {
+      "input": "1\n15\n-->>>>---<<<---\n",
+      "expected": "10\n"
+    },
+    {
+      "input": "1\n6\n->>-<-\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "1\n6\n>>>-<-\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "6\n5\n>-<<-\n5\n<->-<\n6\n>>-<<-\n6\n>-<<->\n7\n>>-<-<-\n7\n>>-<->-\n",
+      "expected": "4\n4\n4\n4\n6\n6\n"
+    }
+  ]
+}

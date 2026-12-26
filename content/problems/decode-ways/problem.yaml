@@ -1,0 +1,22 @@
+slug: decode-ways
+title: Decode Ways
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/decode-ways/"
+  number: 91
+pools:
+  - set
+difficulty: medium
+topics:
+  - String
+  - Dynamic Programming
+teaser: "dp[i] - число способов расшифровать префикс длины i."
+hints: []
+complexityNote: "dp[i] - число способов расшифровать префикс длины i. Прибавляйте dp[i − 1], если s[i − 1] != '0', и dp[i − 2], если пара цифр лежит в 10..26. Время: O(n). Память: O(1) при двух последних значениях (или O(n) для таблицы)."
+spec:
+  mode: call
+  method: numDecodings
+starterCode: |
+  class Solution:
+      def numDecodings(self, s: str) -> int:
+          pass

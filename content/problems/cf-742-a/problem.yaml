@@ -1,0 +1,28 @@
+slug: cf-742-a
+title: Arpa’s hard exam and Mehrdad’s naive cheat
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/742/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Implementation
+  - Math
+  - Number Theory
+teaser: Есть остров под названием Земля Арпы.
+hints: []
+complexityNote: "Время: O(log n) - на каждом шаге показатель уменьшается как минимум вдвое, поэтому при цикл выполнит не более шагов, где - заданный показатель степени."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

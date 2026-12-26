@@ -1,0 +1,22 @@
+slug: container-with-most-water
+title: Container With Most Water
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/container-with-most-water/"
+  number: 11
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Two Pointers
+teaser: n - число линий.
+hints: []
+complexityNote: "n - число линий. Площадь равна min(h[l], h[r]) · (r − l). Убирайте меньшую высоту: площадь любой более узкой пары с ней не больше текущей. Время: n − 1 вычислений площади, O(n). Память: O(1) дополнительной. Brute Force проверяет n(n − 1)/2 пар, O(n²)."
+spec:
+  mode: call
+  method: maxArea
+starterCode: |
+  class Solution:
+      def maxArea(self, height: list[int]) -> int:
+          pass

@@ -1,0 +1,29 @@
+slug: cf-900-a
+title: Find Extra One
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/900/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Geometry
+  - Implementation
+teaser: На плоскости даны n разных точек.
+hints: []
+complexityNote: "Время: O(n) в худшем случае для всего ввода: программа обрабатывает один набор из n точек. Дополнительная память: O(1) в худшем случае для набора и всей программы. При чтении точки Python хранит строку, а при её разбиении создаёт список из двух коротких строк. Программа сразу печатает одно слово и перевод строки."
+spec:
+  mode: stdio
+  ignoreCase: true
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "abcd\n",
+      "expected": "0"
+    },
+    {
+      "input": "ababa\n",
+      "expected": "3"
+    },
+    {
+      "input": "zzz\n",
+      "expected": "2"
+    }
+  ],
+  "standard": [
+    {
+      "input": "abcd\n",
+      "expected": "0"
+    },
+    {
+      "input": "ababa\n",
+      "expected": "3"
+    },
+    {
+      "input": "zzz\n",
+      "expected": "2"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "abcd\n",
+      "expected": "0"
+    },
+    {
+      "input": "ababa\n",
+      "expected": "3"
+    },
+    {
+      "input": "zzz\n",
+      "expected": "2"
+    },
+    {
+      "input": "kmmm\n",
+      "expected": "2"
+    },
+    {
+      "input": "wzznz\n",
+      "expected": "1"
+    },
+    {
+      "input": "qlzazaaqll\n",
+      "expected": "2"
+    },
+    {
+      "input": "lzggglgpep\n",
+      "expected": "2"
+    },
+    {
+      "input": "iegdlraaidefgegiagrdfhihe\n",
+      "expected": "2"
+    },
+    {
+      "input": "esxpqmdrtidgtkxojuxyrcwxlycywtzbjzpxvbngnlepgzcaeg\n",
+      "expected": "1"
+    },
+    {
+      "input": "garvpaimjdjiivamusjdwfcaoswuhxyyxvrxzajoyihggvuxumaadycfphrzbprraicvjjlsdhojihaw\n",
+      "expected": "2"
+    },
+    {
+      "input": "ckvfndqgkmhcyojaqgdkenmbexufryhqejdhctxujmtrwkpbqxufxamgoeigzfyzbhevpbkvviwntdhqscvkmphnkkljizndnbjt\n",
+      "expected": "3"
+    },
+    {
+      "input": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
+      "expected": "99"
+    },
+    {
+      "input": "ikiikiikikiiikkkkkikkkkiiiiikkiiikkiikiikkkkikkkikikkikiiikkikikiiikikkkiiikkkikkikkikkkkiiikkiiiiii\n",
+      "expected": "10"
+    },
+    {
+      "input": "ovovhoovvhohhhvhhvhhvhovoohovhhoooooovohvooooohvvoooohvvovhhvhovhhvoovhvhvoovovvhooovhhooovohvhhovhv\n",
+      "expected": "8"
+    },
+    {
+      "input": "ccwckkkycccccckwckwkwkwkkkkyycykcccycyckwywcckwykcycykkkwcycwwcykcwkwkwwykwkwcykywwwyyykckkyycckwcwk\n",
+      "expected": "5"
+    },
+    {
+      "input": "ttketfkefktfztezzkzfkkeetkkfktftzktezekkeezkeeetteeteefetefkzzzetekfftkeffzkktffzkzzeftfeezfefzffeef\n",
+      "expected": "4"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "3\n.CC\nC..\nC.C\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "4\nCC..\nC..C\n.CC.\n.CC.\n",
+      "expected": "9\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\n.CC\nC..\nC.C\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "4\nCC..\nC..C\n.CC.\n.CC.\n",
+      "expected": "9\n"
+    },
+    {
+      "input": "1\n.\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "1\nC\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "3\nCCC\nCCC\nCCC\n",
+      "expected": "18\n"
+    },
+    {
+      "input": "2\nC.\n.C\n",
+      "expected": "0\n"
+    }
+  ],
+  "hidden": []
+}

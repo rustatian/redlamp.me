@@ -1,0 +1,28 @@
+slug: cf-1515-e
+title: Phoenix and Computers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1515/E"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 2200
+ratingBand: olympiad
+topics:
+  - Combinatorics
+  - Dynamic Programming
+  - Math
+teaser: "В ряд стоят n компьютеров, изначально все они выключены."
+hints: []
+complexityNote: "Время: O(n²), так как состояний (L, j) не больше и каждое делает не больше 5 переходов за O(1). При это около 0,01 с в Python. Дополнительная память: O(n²) для таблицы dp (размер строки n // 2 + 3 с запасом)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

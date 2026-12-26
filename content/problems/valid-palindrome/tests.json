@@ -1,0 +1,43 @@
+{
+  "examples": [
+    {
+      "input": "[\"A man, a plan, a canal: Panama\"]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"race a car\"]",
+      "expected": "False"
+    },
+    {
+      "input": "[\" \"]",
+      "expected": "True"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"A man, a plan, a canal: Panama\"]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"race a car\"]",
+      "expected": "False"
+    },
+    {
+      "input": "[\" \"]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"0P\"]",
+      "expected": "False"
+    },
+    {
+      "input": "[\".,\"]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"ab_a\"]",
+      "expected": "True"
+    }
+  ],
+  "hidden": []
+}

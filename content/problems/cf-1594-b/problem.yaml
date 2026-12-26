@@ -1,0 +1,27 @@
+slug: cf-1594-b
+title: Special Numbers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1594/B"
+pools:
+  - set
+difficulty: easy
+topics:
+  - Math
+  - Bit Manipulation
+teaser: "Особые числа соответствуют двоичной записи k: единица в разряде i добавляет n в степени i."
+hints: []
+complexityNote: "Codeforces, рейтинг 1100. Особые числа соответствуют двоичной записи k: единица в разряде i добавляет n в степени i. Порядок совпадает с двоичным, так как при n ≥ 2 равенство (n − 1)(n^(j−1) + ... + 1) = n^j − 1 даёт n^j > n^(j−1) + ... + 1. Идите по битам k, как в Binary Exponentiation, и храните p = n в степени i по модулю 10⁹ + 7. Время: O(log k) на набор, до 30 шагов при k ≤ 10⁹. Память: O(1). Для n = 3, k = 4 (двоичная запись 100) ответ 3² = 9. Brute Force по особым числам по порядку до k-го делает до 10⁹ шагов на набор."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

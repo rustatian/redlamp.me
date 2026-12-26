@@ -1,0 +1,23 @@
+slug: maximum-sum-of-distinct-subarrays-with-length-k
+title: Maximum Sum of Distinct Subarrays With Length K
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/maximum-sum-of-distinct-subarrays-with-length-k/"
+  number: 2461
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Hash Table
+  - Sliding Window
+teaser: dict счётчиков и сумма окна длины k.
+hints: []
+complexityNote: "dict счётчиков и сумма окна длины k. n = len(nums). Окно подходит, когда len(cnt) == k. Время: ожидаемое O(n) для Hash Table (при коллизиях до O(n²)). Память: O(k) дополнительно (до k + 1 ключей перед удалением), ответ O(1). Ключ со счётчиком 0 нужно удалить. Для [1, 5, 4, 2, 9, 9, 9] и k = 3 подходят суммы 10, 11 и 15, ответ 15. Новый set для каждого окна даёт O(nk)."
+spec:
+  mode: call
+  method: maximumSubarraySum
+starterCode: |
+  class Solution:
+      def maximumSubarraySum(self, nums: list[int], k: int) -> int:
+          pass

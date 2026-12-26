@@ -1,0 +1,27 @@
+slug: cf-552-b
+title: Vanya and Books
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/552/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Implementation
+  - Math
+teaser: "Ваня получил важное задание: он должен пронумеровать книги в библиотеке и подписать на каждой книге её номер."
+hints: []
+complexityNote: "Время: O(log n) - на каждой итерации цикла умножается на , поэтому цикл делает шагов (до при ), где - количество книг."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

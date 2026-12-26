@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "ahhellllloou\n",
+      "expected": "YES"
+    },
+    {
+      "input": "hlelo\n",
+      "expected": "NO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "ahhellllloou\n",
+      "expected": "YES"
+    },
+    {
+      "input": "hlelo\n",
+      "expected": "NO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "ahhellllloou\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "hlelo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "helhcludoo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "hehwelloho\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "pnnepelqomhhheollvlo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "tymbzjyqhymedasloqbq\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "yehluhlkwo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "hatlevhhalrohairnolsvocafgueelrqmlqlleello\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "hhhtehdbllnhwmbyhvelqqyoulretpbfokflhlhreeflxeftelziclrwllrpflflbdtotvlqgoaoqldlroovbfsq\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "rzlvihhghnelqtwlexmvdjjrliqllolhyewgozkuovaiezgcilelqapuoeglnwmnlftxxiigzczlouooi\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "pfhhwctyqdlkrwhebfqfelhyebwllhemtrmeblgrynmvyhioesqklclocxmlffuormljszllpoo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "lqllcolohwflhfhlnaow\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "heheeellollvoo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "hellooo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "o\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "hhqhzeclohlehljlhtesllylrolmomvuhcxsobtsckogdv\n",
+      "expected": "YES\n"
+    }
+  ]
+}

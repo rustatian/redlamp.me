@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "input": "[[0,1,1]]",
+      "expected": "[True,False,False]"
+    },
+    {
+      "input": "[[1,1,1]]",
+      "expected": "[False,False,False]"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[[0,1,1]]",
+      "expected": "[True,False,False]"
+    },
+    {
+      "input": "[[1,1,1]]",
+      "expected": "[False,False,False]"
+    },
+    {
+      "input": "[[1,0,1,0]]",
+      "expected": "[False,False,True,True]"
+    },
+    {
+      "input": "[[0]]",
+      "expected": "[True]"
+    },
+    {
+      "input": "[[1,1,1,1,0,1,1,1,1,0]]",
+      "expected": "[False,False,False,True,True,False,False,False,True,True]"
+    }
+  ],
+  "hidden": []
+}

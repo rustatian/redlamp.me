@@ -1,0 +1,27 @@
+slug: cf-134-a
+title: Average Numbers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/134/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Brute Force
+  - Implementation
+teaser: "Дана последовательность положительных целых чисел a 1 , a 2 , …, a n ."
+hints: []
+complexityNote: "Время: O(n) , где - количество элементов в последовательности. Первый проход тратится на вычисление total , второй - на проверку равенства a[i] * n == total для каждого из элементов."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

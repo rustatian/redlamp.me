@@ -1,0 +1,27 @@
+slug: cf-1081-c
+title: Colorful Bricks
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1081/C"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Math
+  - Combinatorics
+  - Dynamic Programming
+  - Combinations
+teaser: Задача сложнее других задач главы.
+hints: []
+complexityNote: "Задача сложнее других задач главы. Codeforces, рейтинг 1500. Выберите k мест смены цвета из n − 1: C(n − 1, k). Первый кирпич красят m способами, каждый кирпич смены m − 1 способами. Ответ C(n − 1, k) · m · (m − 1)ᵏ по модулю M = 998244353. Время: O(n + log M). Память: O(n) для таблиц Factorial. Для n = 3, m = 2, k = 1: 2 · 2 · 1 = 4. Dynamic Programming f[i][j] = f[i − 1][j] + f[i − 1][j − 1] · (m − 1) (кирпич i либо повторяет цвет i − 1 за 1 способ без новой смены, либо берёт один из m − 1 других цветов с +1 сменой) стоит O(nk) времени: при n = 2000 это до 4 · 10⁶ шагов, тоже успевает."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

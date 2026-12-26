@@ -1,0 +1,25 @@
+slug: kth-smallest-element-in-a-sorted-matrix
+title: Kth Smallest Element in a Sorted Matrix
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/"
+  number: 378
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Binary Search
+  - Sorting
+  - Heap (Priority Queue)
+  - Matrix
+teaser: "K-Way Merge строк Matrix: Heap хранит (число, строка, столбец)."
+hints: []
+complexityNote: "K-Way Merge строк Matrix: Heap хранит (число, строка, столбец). r - число строк, k - нужный порядковый номер. Время: O(r + k log(r + 1)) в худшем случае после Heapify и k удалений; чтение всех r² чисел отдельно O(r²). Память: O(r) дополнительно; ответ отдельно O(1). Sorting всех r² чисел требует O(r² log(r + 1)) времени и O(r²) рабочих записей. Повторы считаются."
+spec:
+  mode: call
+  method: kthSmallest
+starterCode: |
+  class Solution:
+      def kthSmallest(self, matrix: list[list[int]], k: int) -> int:
+          pass

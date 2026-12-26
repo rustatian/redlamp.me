@@ -1,0 +1,28 @@
+slug: cf-1140-d
+title: Minimum Triangulation
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1140/D"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Dynamic Programming
+  - Greedy
+  - Math
+teaser: Дан правильный многоугольник с n вершинами.
+hints: []
+complexityNote: "Время: O(1) - ответ вычисляется за постоянное число арифметических операций для любого ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

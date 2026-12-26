@@ -1,0 +1,22 @@
+slug: unique-paths
+title: Unique Paths
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/unique-paths/"
+  number: 62
+pools:
+  - set
+difficulty: medium
+topics:
+  - Combinations
+  - Dynamic Programming
+teaser: "m - число строк сетки, n - число столбцов."
+hints: []
+complexityNote: "m - число строк сетки, n - число столбцов. Время: O(mn): (m − 1)(n − 1) сложений. Память: O(n) для одной строки Dynamic Programming; ответ - одно число."
+spec:
+  mode: call
+  method: uniquePaths
+starterCode: |
+  class Solution:
+      def uniquePaths(self, m: int, n: int) -> int:
+          pass

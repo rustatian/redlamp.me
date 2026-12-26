@@ -1,0 +1,384 @@
+{
+  "topics": [
+    {
+      "name": "Hash Table",
+      "aliases": [
+        "HashTable",
+        "Hash-Table",
+        "Хеш-таблица",
+        "Хэш-таблица",
+        "Хеш таблица",
+        "Хэш таблица"
+      ]
+    },
+    {
+      "name": "Array",
+      "aliases": [
+        "Arrays",
+        "Массив",
+        "Массивы"
+      ]
+    },
+    {
+      "name": "String",
+      "aliases": [
+        "Строка",
+        "Строки"
+      ]
+    },
+    {
+      "name": "Two Pointers",
+      "aliases": [
+        "Два указателя"
+      ]
+    },
+    {
+      "name": "Binary Search",
+      "aliases": [
+        "Двоичный поиск",
+        "Бинарный поиск"
+      ]
+    },
+    {
+      "name": "Sliding Window",
+      "aliases": [
+        "Скользящее окно"
+      ]
+    },
+    {
+      "name": "Sorting",
+      "aliases": [
+        "Сортировка"
+      ]
+    },
+    {
+      "name": "Heap (Priority Queue)",
+      "aliases": [
+        "Heap",
+        "Priority Queue",
+        "Куча",
+        "Очередь с приоритетом",
+        "Приоритетная очередь"
+      ]
+    },
+    {
+      "name": "Monotonic Queue",
+      "aliases": [
+        "Monotonic deque",
+        "Монотонная очередь",
+        "Монотонный дек"
+      ]
+    },
+    {
+      "name": "Queue",
+      "aliases": [
+        "Очередь"
+      ]
+    },
+    {
+      "name": "Deque",
+      "aliases": [
+        "Дек",
+        "Двусторонняя очередь"
+      ]
+    },
+    {
+      "name": "Stack",
+      "aliases": [
+        "Стек"
+      ]
+    },
+    {
+      "name": "Quickselect",
+      "aliases": [
+        "Быстрый выбор"
+      ]
+    },
+    {
+      "name": "Divide and Conquer",
+      "aliases": [
+        "Разделяй и властвуй"
+      ]
+    },
+    {
+      "name": "Meet-in-the-Middle",
+      "aliases": [
+        "Meet in the Middle"
+      ]
+    },
+    {
+      "name": "Greedy",
+      "aliases": [
+        "Жадный алгоритм"
+      ]
+    },
+    {
+      "name": "Simulation",
+      "aliases": [
+        "Моделирование"
+      ]
+    },
+    {
+      "name": "Math",
+      "aliases": [
+        "Математика"
+      ]
+    },
+    {
+      "name": "Combinatorics",
+      "aliases": [
+        "Комбинаторика"
+      ]
+    },
+    {
+      "name": "Recursion",
+      "aliases": [
+        "Рекурсия"
+      ]
+    },
+    {
+      "name": "Matrix",
+      "aliases": [
+        "Матрица"
+      ]
+    },
+    {
+      "name": "Prefix Sum",
+      "aliases": [
+        "Префиксные суммы"
+      ]
+    },
+    {
+      "name": "Trie",
+      "aliases": [
+        "Префиксное дерево"
+      ]
+    },
+    {
+      "name": "Counting",
+      "aliases": [
+        "Подсчёт"
+      ]
+    },
+    {
+      "name": "Counting Sort",
+      "aliases": [
+        "Сортировка подсчётом"
+      ]
+    },
+    {
+      "name": "Bucket Sort",
+      "aliases": []
+    },
+    {
+      "name": "Ordered Set",
+      "aliases": [
+        "Упорядоченное множество"
+      ]
+    },
+    {
+      "name": "Range Minimum/Maximum Query",
+      "aliases": [
+        "Минимум и максимум на отрезке"
+      ]
+    },
+    {
+      "name": "Segment Tree",
+      "aliases": [
+        "Дерево отрезков"
+      ]
+    },
+    {
+      "name": "Graph Theory",
+      "aliases": [
+        "Graph",
+        "Graphs",
+        "Граф",
+        "Графы"
+      ]
+    },
+    {
+      "name": "Permutations",
+      "aliases": [
+        "Перестановки"
+      ]
+    },
+    {
+      "name": "Combinations",
+      "aliases": [
+        "Сочетания"
+      ]
+    },
+    {
+      "name": "Subsets",
+      "aliases": [
+        "Подмножества"
+      ]
+    },
+    {
+      "name": "Factorial",
+      "aliases": [
+        "Факториал"
+      ]
+    },
+    {
+      "name": "Product Rule",
+      "aliases": [
+        "Правило произведения"
+      ]
+    },
+    {
+      "name": "Sum Rule",
+      "aliases": [
+        "Правило суммы"
+      ]
+    },
+    {
+      "name": "Lexicographic Order",
+      "aliases": [
+        "Словарный порядок"
+      ]
+    },
+    {
+      "name": "Pruning",
+      "aliases": [
+        "Отсечение"
+      ]
+    },
+    {
+      "name": "Backtracking",
+      "aliases": [
+        "перебор с возвратом",
+        "поиск с возвратом"
+      ]
+    },
+    {
+      "name": "Dynamic Programming",
+      "aliases": [
+        "Динамическое программирование"
+      ]
+    },
+    {
+      "name": "Enumeration",
+      "aliases": []
+    },
+    {
+      "name": "Brute Force",
+      "aliases": []
+    },
+    {
+      "name": "Implementation",
+      "aliases": [
+        "Реализация"
+      ]
+    },
+    {
+      "name": "Constructive Algorithms",
+      "aliases": []
+    },
+    {
+      "name": "Number Theory",
+      "aliases": [
+        "Теория чисел"
+      ]
+    },
+    {
+      "name": "Data Structures",
+      "aliases": [
+        "Структуры данных"
+      ]
+    },
+    {
+      "name": "Game Theory",
+      "aliases": [
+        "Теория игр"
+      ]
+    },
+    {
+      "name": "Bit Manipulation",
+      "aliases": [
+        "Битовые операции"
+      ]
+    },
+    {
+      "name": "Geometry",
+      "aliases": [
+        "Геометрия"
+      ]
+    },
+    {
+      "name": "Depth-First Search",
+      "aliases": [
+        "DFS",
+        "Поиск в глубину"
+      ]
+    },
+    {
+      "name": "Union Find",
+      "aliases": [
+        "DSU"
+      ]
+    },
+    {
+      "name": "Tree",
+      "aliases": [
+        "Дерево",
+        "Деревья"
+      ]
+    },
+    {
+      "name": "Hash Function",
+      "aliases": []
+    },
+    {
+      "name": "Probability and Statistics",
+      "aliases": []
+    },
+    {
+      "name": "Shortest Path",
+      "aliases": [
+        "Кратчайший путь"
+      ]
+    },
+    {
+      "name": "Breadth-First Search",
+      "aliases": [
+        "BFS",
+        "Поиск в ширину"
+      ]
+    }
+  ],
+  "contextualAliases": [
+    {
+      "alias": "перебор",
+      "slugs": [
+        "letter-case-permutation",
+        "subsets",
+        "permutations",
+        "combinations",
+        "letter-combinations-of-a-phone-number",
+        "subsets-ii",
+        "permutations-ii",
+        "combination-sum",
+        "generate-parentheses",
+        "cf-1097-b",
+        "n-queens"
+      ],
+      "canonical": "Backtracking"
+    },
+    {
+      "alias": "таблица",
+      "slugs": [
+        "unique-paths"
+      ],
+      "canonical": "Dynamic Programming"
+    },
+    {
+      "alias": "сортировка подсчётом",
+      "slugs": [
+        "top-k-frequent-words"
+      ],
+      "canonical": "Bucket Sort"
+    }
+  ]
+}

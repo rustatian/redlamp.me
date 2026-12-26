@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "[[1,2,3]]",
+      "expected": "2"
+    },
+    {
+      "input": "[[1,10,2,9]]",
+      "expected": "16"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[[1,2,3]]",
+      "expected": "2"
+    },
+    {
+      "input": "[[1,10,2,9]]",
+      "expected": "16"
+    },
+    {
+      "input": "[[0,0,0,12]]",
+      "expected": "12"
+    },
+    {
+      "input": "[[7]]",
+      "expected": "0"
+    }
+  ],
+  "hidden": []
+}

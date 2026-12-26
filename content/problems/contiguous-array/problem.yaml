@@ -1,0 +1,23 @@
+slug: contiguous-array
+title: Contiguous Array
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/contiguous-array/"
+  number: 525
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Hash Table
+  - Prefix Sum
+teaser: "Замените 0 на −1: равное число 0 и 1 значит сумму 0."
+hints: []
+complexityNote: "Замените 0 на −1: равное число 0 и 1 значит сумму 0. Храните первую позицию каждого баланса и не обновляйте её. n - длина nums. Время: ожидаемое O(n) с dict; list из 2n + 1 мест со сдвигом n даёт O(n) и в худшем случае. Память: O(n), до n + 1 балансов; ответ одно число. Для [0, 1, 1, 1, 1, 1, 0, 0, 0]: баланс 1 впервые на позиции 3 и снова на 9, длина 6. Brute Force по всем Subarray стоит O(n²)."
+spec:
+  mode: call
+  method: findMaxLength
+starterCode: |
+  class Solution:
+      def findMaxLength(self, nums: list[int]) -> int:
+          pass

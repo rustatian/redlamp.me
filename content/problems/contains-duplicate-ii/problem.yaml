@@ -1,0 +1,23 @@
+slug: contains-duplicate-ii
+title: Contains Duplicate II
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/contains-duplicate-ii/"
+  number: 219
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Hash Table
+  - Sliding Window
+teaser: set хранит последние k чисел.
+hints: []
+complexityNote: "set хранит последние k чисел. n = len(nums). Время: ожидаемое O(n) для Hash Table (при коллизиях до O(n²)): n проверок, n добавлений, не больше n удалений. Память: O(min(n, k + 1)) дополнительно, ответ O(1). Для [1, 2, 3, 1, 2, 3] и k = 2 равные числа стоят на расстоянии 3, ответ False. Brute Force сравнивает пары на расстоянии до k: O(nk)."
+spec:
+  mode: call
+  method: containsNearbyDuplicate
+starterCode: |
+  class Solution:
+      def containsNearbyDuplicate(self, nums: list[int], k: int) -> bool:
+          pass

@@ -1,0 +1,60 @@
+{
+  "examples": [
+    {
+      "input": "7\n++1\n+++1--0\n+0\n0\n++0-+1-+0\n++0+-1+-0\n+1-+0\n",
+      "expected": "YES\nNO\nNO\nNO\nYES\nNO\nNO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "7\n++1\n+++1--0\n+0\n0\n++0-+1-+0\n++0+-1+-0\n+1-+0\n",
+      "expected": "YES\nNO\nNO\nNO\nYES\nNO\nNO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "7\r\n++1\r\n+++1--0\r\n+0\r\n0\r\n++0-+1-+0\r\n++0+-1+-0\r\n+1-+0\r\n",
+      "expected": "YES\r\nNO\r\nNO\r\nNO\r\nYES\r\nNO\r\nNO\r\n"
+    },
+    {
+      "input": "10\r\n0\r\n++1-0\r\n++--0\r\n++1--0\r\n+0\r\n+++--0\r\n+++1--0\r\n++01\r\n++++0++--1\r\n++++0++---1\r\n",
+      "expected": "NO\r\nNO\r\nNO\r\nNO\r\nNO\r\nNO\r\nNO\r\nNO\r\nNO\r\nYES\r\n"
+    },
+    {
+      "input": "1\r\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--++--+-+-0--+++0+----++----+---+--+--++-+++0+0-++-+++---+++1+-----+---1-++-++0-----+-+-+0++--+--+1-+--+----+\r\n",
+      "expected": "NO\r\n"
+    },
+    {
+      "input": "1\r\n+++++++++++++++++++++++++1--------++++0-0--0\r\n",
+      "expected": "YES\r\n"
+    },
+    {
+      "input": "1\r\n++1+0-+-+0-\r\n",
+      "expected": "YES\r\n"
+    },
+    {
+      "input": "1\r\n++1-++-0\r\n",
+      "expected": "YES\r\n"
+    },
+    {
+      "input": "1\r\n+++1++0--++1++0-1\r\n",
+      "expected": "YES\r\n"
+    },
+    {
+      "input": "1\r\n+++1-+--+0-\r\n",
+      "expected": "YES\r\n"
+    },
+    {
+      "input": "1\r\n+1+0+-0-11+\r\n",
+      "expected": "YES\r\n"
+    },
+    {
+      "input": "1\r\n++0+--+0-1\r\n",
+      "expected": "YES\r\n"
+    },
+    {
+      "input": "1\r\n11+++1+0+---0+\r\n",
+      "expected": "NO\r\n"
+    }
+  ]
+}

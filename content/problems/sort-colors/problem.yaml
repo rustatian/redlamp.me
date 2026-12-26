@@ -1,0 +1,24 @@
+slug: sort-colors
+title: Sort Colors
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/sort-colors/"
+  number: 75
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Two Pointers
+  - Sorting
+teaser: "n - длина Array со значениями 0, 1, 2."
+hints: []
+complexityNote: "n - длина Array со значениями 0, 1, 2. Dutch National Flag: mid и high ограничивают неизвестную часть [mid, high], а нули лежат в [0, low). Время: она сокращается на 1 в каждой из n итераций, O(n). Память: O(1) дополнительной, результат во входном Array."
+spec:
+  mode: call
+  method: sortColors
+  check: arg0
+starterCode: |
+  class Solution:
+      def sortColors(self, nums: list[int]) -> None:
+          pass

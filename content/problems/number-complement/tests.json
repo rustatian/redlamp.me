@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "input": "[5]",
+      "expected": "2"
+    },
+    {
+      "input": "[1]",
+      "expected": "0"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[5]",
+      "expected": "2"
+    },
+    {
+      "input": "[1]",
+      "expected": "0"
+    },
+    {
+      "input": "[8]",
+      "expected": "7"
+    },
+    {
+      "input": "[31]",
+      "expected": "0"
+    },
+    {
+      "input": "[10]",
+      "expected": "5"
+    }
+  ],
+  "hidden": []
+}

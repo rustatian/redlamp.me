@@ -1,0 +1,23 @@
+slug: capacity-to-ship-packages-within-d-days
+title: Capacity To Ship Packages Within D Days
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/"
+  number: 1011
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Binary Search
+  - Greedy
+teaser: "Наименьшая ёмкость c, при которой Greedy-погрузка по порядку укладывается в days дней."
+hints: []
+complexityNote: "Наименьшая ёмкость c, при которой Greedy-погрузка по порядку укладывается в days дней. Greedy-погрузка даёт наименьшее число дней для c, поэтому проверка верна. Ищите c на [max(weights), sum(weights)]. n = len(weights), S = sum(weights). Время: O(n log S), не больше 25 проверок по n весов при S ≤ 2,5 · 10⁷. Память: O(1) дополнительно. Linear Scan по c от max(weights) даёт O(nS). Для [3, 2, 2, 4, 1, 4], days = 3: ёмкость 5 даёт 4 дня, 6 даёт 3 дня, ответ 6."
+spec:
+  mode: call
+  method: shipWithinDays
+starterCode: |
+  class Solution:
+      def shipWithinDays(self, weights: list[int], days: int) -> int:
+          pass

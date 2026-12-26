@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "input": "[\"abc\",\"ahbgdc\"]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"axc\",\"ahbgdc\"]",
+      "expected": "False"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"abc\",\"ahbgdc\"]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"axc\",\"ahbgdc\"]",
+      "expected": "False"
+    },
+    {
+      "input": "[\"\",\"\"]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"a\",\"\"]",
+      "expected": "False"
+    },
+    {
+      "input": "[\"aab\",\"ab\"]",
+      "expected": "False"
+    }
+  ],
+  "hidden": []
+}

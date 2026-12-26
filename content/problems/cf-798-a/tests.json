@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "abccaa\n",
+      "expected": "YES"
+    },
+    {
+      "input": "abbcca\n",
+      "expected": "NO"
+    },
+    {
+      "input": "abcda\n",
+      "expected": "YES"
+    }
+  ],
+  "standard": [
+    {
+      "input": "abccaa\n",
+      "expected": "YES"
+    },
+    {
+      "input": "abbcca\n",
+      "expected": "NO"
+    },
+    {
+      "input": "abcda\n",
+      "expected": "YES"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "abccaa\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "abbcca\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "abcda\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "kyw\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "fccf\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "mnlm\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "gqrk\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "glxlg\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "czhfc\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "broon\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "rmggmr\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "wvxxzw\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "ukvciu\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "vrnwnrv\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "vlkjkav\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "guayhmg\n",
+      "expected": "NO\n"
+    }
+  ]
+}

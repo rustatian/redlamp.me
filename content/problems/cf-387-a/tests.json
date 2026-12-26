@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "05:50\n05:44\n",
+      "expected": "00:06"
+    },
+    {
+      "input": "00:00\n01:00\n",
+      "expected": "23:00"
+    },
+    {
+      "input": "00:01\n00:00\n",
+      "expected": "00:01"
+    }
+  ],
+  "standard": [
+    {
+      "input": "05:50\n05:44\n",
+      "expected": "00:06"
+    },
+    {
+      "input": "00:00\n01:00\n",
+      "expected": "23:00"
+    },
+    {
+      "input": "00:01\n00:00\n",
+      "expected": "00:01"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "05:50\n05:44\n",
+      "expected": "00:06\n"
+    },
+    {
+      "input": "00:00\n01:00\n",
+      "expected": "23:00\n"
+    },
+    {
+      "input": "00:01\n00:00\n",
+      "expected": "00:01\n"
+    },
+    {
+      "input": "23:59\n23:59\n",
+      "expected": "00:00\n"
+    },
+    {
+      "input": "23:44\n23:55\n",
+      "expected": "23:49\n"
+    },
+    {
+      "input": "00:00\n13:12\n",
+      "expected": "10:48\n"
+    },
+    {
+      "input": "12:00\n23:59\n",
+      "expected": "12:01\n"
+    },
+    {
+      "input": "12:44\n12:44\n",
+      "expected": "00:00\n"
+    },
+    {
+      "input": "05:55\n07:12\n",
+      "expected": "22:43\n"
+    },
+    {
+      "input": "07:12\n05:55\n",
+      "expected": "01:17\n"
+    },
+    {
+      "input": "22:22\n22:22\n",
+      "expected": "00:00\n"
+    },
+    {
+      "input": "22:22\n22:23\n",
+      "expected": "23:59\n"
+    },
+    {
+      "input": "23:24\n23:23\n",
+      "expected": "00:01\n"
+    },
+    {
+      "input": "00:00\n00:00\n",
+      "expected": "00:00\n"
+    },
+    {
+      "input": "23:30\n00:00\n",
+      "expected": "23:30\n"
+    },
+    {
+      "input": "01:00\n00:00\n",
+      "expected": "01:00\n"
+    }
+  ]
+}

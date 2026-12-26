@@ -1,0 +1,23 @@
+slug: count-negative-numbers-in-a-sorted-matrix
+title: Count Negative Numbers in a Sorted Matrix
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/count-negative-numbers-in-a-sorted-matrix/"
+  number: 1351
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Binary Search
+  - Matrix
+teaser: "Ряды не возрастают, поэтому в каждом ряду ищите индекс j первого отрицательного числа через Binary Search; ряд даёт n − j отрицательных."
+hints: []
+complexityNote: "Ряды не возрастают, поэтому в каждом ряду ищите индекс j первого отрицательного числа через Binary Search; ряд даёт n − j отрицательных. m рядов, n столбцов. Время: O(m log n), не больше 7 проверок на ряд при n = 100. Память: O(1) дополнительно. Проход по всем клеткам даёт O(mn); обход лесенкой из левого нижнего угла даёт O(m + n), он использует порядок столбцов. Для примера 1: границы 3, 3, 2, 0, ответ 8."
+spec:
+  mode: call
+  method: countNegatives
+starterCode: |
+  class Solution:
+      def countNegatives(self, grid: list[list[int]]) -> int:
+          pass

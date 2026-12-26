@@ -1,0 +1,28 @@
+slug: cf-1155-b
+title: Game with Telephone Numbers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1155/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Game Theory
+  - Greedy
+  - Implementation
+teaser: "Телефонный номер это последовательность ровно из 11 цифр, первая цифра которой 8 ."
+hints: []
+complexityNote: "Время: O(n) , где n - длина исходной String s . Проход по символам останавливается, как только найдена -я цифра 8 ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
