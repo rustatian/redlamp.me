@@ -452,10 +452,34 @@ func TestWritePathsRefreshBadges(t *testing.T) {
 		}
 	})
 
-	t.Run("POST /runs persists first-try", func(t *testing.T) {
+	t.Run("POST /runs persists first-try only when no earlier run exists for that problem", func(t *testing.T) {
 		pool := database(t)
 		s := newServerWithSets(t, pool, goldenSets(t))
 		student := loginAs(t, s, "student")
+		// Seed a problem with a failed earlier run and another problem with no earlier runs.
+		pFailed, aFailed := newID(), newID()
+		exec(t, pool, gameInsertProblem, pFailed, "three-sum", "medium", nil)
+		exec(t, pool, gameInsertAttempt, aFailed, pFailed, "draft", "not_submitted", "needs_practice", nil)
+		exec(t, pool, gameInsertRun, newID(), pFailed, aFailed, 2, 3, "2026-10-01", "2026-10-01T10:00:00.000Z")
+
+		wFailPass := request(t, s, "/problems/"+pFailed+"/runs", http.MethodPost, map[string]any{
+			"attemptId":  aFailed,
+			"approachId": "00000000-0000-4000-8000-000000000001",
+			"codeHash":   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			"passed":     3,
+			"total":      3,
+			"runOn":      "2026-10-01",
+		}, student)
+		if wFailPass.Code != http.StatusCreated {
+			t.Fatalf("POST /runs after failure: status = %d, body %s", wFailPass.Code, wFailPass.Body.String())
+		}
+		if stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`); len(stored) != 0 {
+			t.Fatalf("earned_badges after second-try pass = %v, want empty", stored)
+		}
+
+		// Seed an accepted problem without earned_badges to prove POST /runs does not run full computeGame.
+		gameSeed(t, pool, gameSpec{difficulty: "easy", attempts: gameAccepted("with_help")})
+
 		id, attemptID := newID(), newID()
 		exec(t, pool, gameInsertProblem, id, "two-sum", "easy", nil)
 		exec(t, pool, gameInsertAttempt, attemptID, id, "draft", "not_submitted", "needs_practice", nil)

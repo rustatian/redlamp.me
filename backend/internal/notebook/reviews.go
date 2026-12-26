@@ -571,13 +571,18 @@ func (s *Server) computeGame(ctx context.Context, q querier) (game, []string, er
 	return result, missing, nil
 }
 
-// refreshBadges persists newly satisfied badges inside tx. The level badge follows live XP and stays outside earned_badges.
-func (s *Server) refreshBadges(ctx context.Context, tx pgx.Tx) error {
-	_, missing, err := s.computeGame(ctx, tx)
+func (s *Server) refreshGame(ctx context.Context, tx pgx.Tx) (game, error) {
+	result, missing, err := s.computeGame(ctx, tx)
 	if err != nil || len(missing) == 0 {
-		return err
+		return result, err
 	}
 	_, err = tx.Exec(ctx, "INSERT INTO earned_badges (id) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING", missing)
+	return result, err
+}
+
+// refreshBadges persists newly satisfied badges inside tx. The level badge follows live XP and stays outside earned_badges.
+func (s *Server) refreshBadges(ctx context.Context, tx pgx.Tx) error {
+	_, err := s.refreshGame(ctx, tx)
 	return err
 }
 
@@ -620,17 +625,8 @@ func (s *Server) visit(w http.ResponseWriter, r *http.Request, user *SessionUser
 			return nil
 		}
 		recorded = true
-		var missing []string
-		result, missing, err = s.computeGame(ctx, tx)
-		if err != nil {
-			return err
-		}
-		if len(missing) > 0 {
-			if _, err := tx.Exec(ctx, "INSERT INTO earned_badges (id) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING", missing); err != nil {
-				return err
-			}
-		}
-		return nil
+		result, err = s.refreshGame(ctx, tx)
+		return err
 	})
 	if err != nil {
 		return err

@@ -27,11 +27,12 @@ type Server struct {
 	origin     string
 	cookieName string
 	// accounts is nil when the secret is not valid. Each request that needs an account then gets the 503 setup_required error.
-	accounts       map[string]account
-	logins         limiter
-	leetcode       LeetCode
-	leetcodeFlight singleflight.Group
-	sets           []sets.LearningSet
+	accounts             map[string]account
+	logins               limiter
+	leetcode             LeetCode
+	leetcodeFlight       singleflight.Group
+	onLeetCodeFlightWait func()
+	sets                 []sets.LearningSet
 	// decks are the quiz decks of the learning sets, one for each chapter.
 	decks      []deck
 	references map[string]sets.Reference

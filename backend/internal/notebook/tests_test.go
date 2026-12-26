@@ -13,7 +13,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/rustatian/redlamp.me/backend/internal/editorials"
 	"github.com/rustatian/redlamp.me/backend/internal/sets"
@@ -938,6 +937,9 @@ func TestLeetCodeCache(t *testing.T) {
 		id := newID()
 		exec(t, pool, testsInsertProblem, id, "two-sum")
 
+		waiters := make(chan struct{}, 3)
+		s.onLeetCodeFlightWait = func() { waiters <- struct{}{} }
+
 		leaderCtx, cancelLeader := context.WithCancel(t.Context())
 		leaderDone := make(chan struct{})
 		var wg sync.WaitGroup
@@ -949,6 +951,7 @@ func TestLeetCodeCache(t *testing.T) {
 		})
 
 		<-started
+		<-waiters
 		// Cancel the leader while the shared fetch is still blocked in GraphQL; it must return immediately without canceling the shared fetch.
 		cancelLeader()
 		<-leaderDone
@@ -957,8 +960,10 @@ func TestLeetCodeCache(t *testing.T) {
 		wg.Go(func() { wStmt = request(t, s, "/problems/"+id+"/statement", http.MethodGet, nil, student) })
 		wg.Go(func() { wTests = request(t, s, "/problems/"+id+"/tests", http.MethodGet, nil, student) })
 
-		// Allow both followers to enter singleflight before releasing GraphQL.
-		time.Sleep(25 * time.Millisecond)
+		// Wait deterministically until both followers have joined the in-flight singleflight call.
+		for range 2 {
+			<-waiters
+		}
 		close(release)
 		wg.Wait()
 

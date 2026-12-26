@@ -97,9 +97,6 @@ func (s *Server) readLeetCodeCache(ctx context.Context, slug string) (*leetcodeC
 		return nil, err
 	}
 	if len(testsRaw) > 0 {
-		if strings.TrimSpace(string(testsRaw)) == "null" {
-			return nil, errors.New("invalid cached tests_json: JSON null")
-		}
 		var parsed cachedLeetCodeTests
 		if err := json.Unmarshal(testsRaw, &parsed); err != nil {
 			return nil, err
@@ -249,6 +246,9 @@ func (s *Server) leetcodeMeta(ctx context.Context, slug string) *leetcodeCacheEn
 		}
 		return entry, nil
 	})
+	if s.onLeetCodeFlightWait != nil {
+		s.onLeetCodeFlightWait()
+	}
 	select {
 	case <-ctx.Done():
 		return nil
@@ -494,19 +494,34 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request, user *SessionUser,
 	if err != nil {
 		return err
 	}
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) SELECT $1,problem_id,id,$2,$3,$4,$5,$6,$7 FROM attempts WHERE id=$8 AND problem_id=$9",
-			newID(), value.ApproachID, value.CodeHash, value.Passed, value.Total, *runOn, value.CreatedAt, attemptID, problemID)
+	const insertRunSQL = "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) SELECT $1,problem_id,id,$2,$3,$4,$5,$6,$7 FROM attempts WHERE id=$8 AND problem_id=$9"
+	runArgs := []any{newID(), value.ApproachID, value.CodeHash, value.Passed, value.Total, *runOn, value.CreatedAt, attemptID, problemID}
+	if value.Passed != value.Total || value.Total == 0 {
+		tag, err := s.db.Exec(ctx, insertRunSQL, runArgs...)
 		if err != nil {
 			return err
 		}
 		if tag.RowsAffected() == 0 {
 			return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такой попытки нет."}
 		}
-		if value.Passed == value.Total && value.Total > 0 {
-			return s.refreshBadges(ctx, tx)
+		return writeJSON(w, r, http.StatusCreated, value)
+	}
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, insertRunSQL, runArgs...)
+		if err != nil {
+			return err
 		}
-		return nil
+		if tag.RowsAffected() == 0 {
+			return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такой попытки нет."}
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO earned_badges (id)
+			SELECT 'first-try'
+			WHERE NOT EXISTS (SELECT 1 FROM earned_badges WHERE id = 'first-try')
+			  AND NOT EXISTS (SELECT 1 FROM test_runs WHERE problem_id = $1 AND created_at < $2)
+			ON CONFLICT DO NOTHING`,
+			problemID, value.CreatedAt)
+		return err
 	})
 	if err != nil {
 		return err
