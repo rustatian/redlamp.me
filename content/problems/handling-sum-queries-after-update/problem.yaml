@@ -1,0 +1,22 @@
+slug: handling-sum-queries-after-update
+title: Handling Sum Queries After Update
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/handling-sum-queries-after-update/"
+  number: 2569
+pools:
+  - set
+difficulty: hard
+topics:
+  - Array
+  - Segment Tree
+teaser: "Храните в итеративном Lazy Segment Tree число единиц ones[v], длину узла seg_len[v] и отложенный бит flip[v]."
+hints: []
+complexityNote: "Храните в итеративном Lazy Segment Tree число единиц ones[v], длину узла seg_len[v] и отложенный бит flip[v]. Запрос типа 1 инвертирует [l, r + 1) за O(log n), тип 2 прибавляет ones[1] · p к скалярной сумме sum2 за O(1), тип 3 добавляет sum2 в ответ. Время: O(n + q log n). Память: O(n)."
+spec:
+  mode: call
+  method: handleQuery
+starterCode: |
+  class Solution:
+      def handleQuery(self, nums1: list[int], nums2: list[int], queries: list[list[int]]) -> list[int]:
+          pass

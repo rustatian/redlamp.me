@@ -1,0 +1,24 @@
+slug: cf-815-c
+title: Karen and Supermarket
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/815/C"
+pools:
+  - set
+difficulty: hard
+topics:
+  - Tree
+  - Dynamic Programming
+teaser: Эта задача сложнее других задач главы.
+hints: []
+complexityNote: "Codeforces, рейтинг 2400. Эта задача сложнее других задач главы. Tree Knapsack с двумя таблицами по числу товаров: dp0[v][k] (купон v не использован) и dp1[v][k] (купон v использован, товар v куплен). Ограничивайте циклы слияния текущими размерами поддеревьев. Время: O(n²). Память: O(n) в пике при освобождении таблиц детей (или O(n²), если хранить все таблицы)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

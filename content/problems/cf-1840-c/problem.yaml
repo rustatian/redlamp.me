@@ -1,0 +1,28 @@
+slug: cf-1840-c
+title: Ski Resort
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1840/C"
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Math
+  - Sliding Window
+teaser: "Для каждого дня r прибавляем max(0, L − k + 1), где L - число подходящих дней подряд, которые кончаются на r."
+hints: []
+complexityNote: "Codeforces, рейтинг 1000. Для каждого дня r прибавляем max(0, L − k + 1), где L - число подходящих дней подряд, которые кончаются на r. Время: O(n) на набор, O(Σn) на весь вход. Память: O(1) дополнительно. Ответ до n(n + 1)/2 = 20 000 100 000, больше 32-битного целого (2³¹ − 1); в Python число растёт само. Для 0 3 −2 5 −4 −4 при k = 1 и q = 3 блоки из 3 и 2 дней дают 6 + 3 = 9. Перебор всех отрезков: O(n²)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

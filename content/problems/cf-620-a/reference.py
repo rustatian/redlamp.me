@@ -1,0 +1,5 @@
+x1, y1 = map(int, input().split())
+x2, y2 = map(int, input().split())
+dx = abs(x2 - x1)
+dy = abs(y2 - y1)
+print(max(dx, dy))

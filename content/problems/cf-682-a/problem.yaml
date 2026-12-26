@@ -1,0 +1,28 @@
+slug: cf-682-a
+title: Alyona and Numbers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/682/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Constructive Algorithms
+  - Math
+  - Number Theory
+teaser: Алёна доела булочку и придумала два целых числа n и m .
+hints: []
+complexityNote: "Время: O(1), где и - заданные границы столбцов; вычисление остатков и оба цикла выполняют фиксированное число действий (не более итераций), не зависящее от и ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

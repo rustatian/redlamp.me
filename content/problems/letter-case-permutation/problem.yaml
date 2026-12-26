@@ -1,0 +1,23 @@
+slug: letter-case-permutation
+title: Letter Case Permutation
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/letter-case-permutation/"
+  number: 784
+pools:
+  - set
+difficulty: medium
+topics:
+  - String
+  - Backtracking
+teaser: "Пусть n будет длиной String, l числом букв."
+hints: []
+complexityNote: "LeetCode. Пусть n будет длиной String, l числом букв. Буква даёт две ветки, цифра одну, поэтому ответов 2ˡ. Время: O(n · 2ˡ): на каждой из n + 1 глубин не больше 2ˡ вызовов, и join в 2ˡ листьях пишет по n символов. Для a1b2 это 13 вызовов, 4 ответа и 16 символов. Память: O(n) дополнительной для пути и Call Stack; O(n · 2ˡ) для ответа."
+spec:
+  mode: call
+  method: letterCasePermutation
+  order: any
+starterCode: |
+  class Solution:
+      def letterCasePermutation(self, s: str) -> list[str]:
+          pass

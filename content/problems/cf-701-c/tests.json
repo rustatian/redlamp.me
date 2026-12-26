@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "3\nAaA\n",
+      "expected": "2"
+    },
+    {
+      "input": "7\nbcAAcbc\n",
+      "expected": "3"
+    },
+    {
+      "input": "6\naaBCCe\n",
+      "expected": "5"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\nAaA\n",
+      "expected": "2"
+    },
+    {
+      "input": "7\nbcAAcbc\n",
+      "expected": "3"
+    },
+    {
+      "input": "6\naaBCCe\n",
+      "expected": "5"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "3\r\nAaA\r\n",
+      "expected": "2\r\n"
+    },
+    {
+      "input": "7\r\nbcAAcbc\r\n",
+      "expected": "3\r\n"
+    },
+    {
+      "input": "6\r\naaBCCe\r\n",
+      "expected": "5\r\n"
+    },
+    {
+      "input": "1\r\nA\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "1\r\ng\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "52\r\nabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\r\n",
+      "expected": "52\r\n"
+    },
+    {
+      "input": "2\r\nAA\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "4\r\nqqqE\r\n",
+      "expected": "2\r\n"
+    },
+    {
+      "input": "10\r\nrrrrroooro\r\n",
+      "expected": "2\r\n"
+    },
+    {
+      "input": "15\r\nOCOCCCCiCOCCCOi\r\n",
+      "expected": "3\r\n"
+    },
+    {
+      "input": "20\r\nVEVnVVnWnVEVVnEVBEWn\r\n",
+      "expected": "5\r\n"
+    },
+    {
+      "input": "25\r\ncpcyPPjPPcPPPPcppPcPpppcP\r\n",
+      "expected": "6\r\n"
+    },
+    {
+      "input": "30\r\nsssssAsesssssssssssssessssssss\r\n",
+      "expected": "3\r\n"
+    },
+    {
+      "input": "35\r\ngdXdddgddddddddggggXdbgdggdgddddddb\r\n",
+      "expected": "4\r\n"
+    },
+    {
+      "input": "40\r\nIgsggIiIggzgigIIiiIIIiIgIggIzgIiiiggggIi\r\n",
+      "expected": "9\r\n"
+    },
+    {
+      "input": "45\r\neteeeeeteaattaeetaetteeettoetettteyeteeeotaae\r\n",
+      "expected": "9\r\n"
+    }
+  ]
+}

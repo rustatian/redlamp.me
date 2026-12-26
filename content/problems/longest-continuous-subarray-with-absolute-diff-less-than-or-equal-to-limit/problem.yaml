@@ -1,0 +1,26 @@
+slug: longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
+title: Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/"
+  number: 1438
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Queue
+  - Sliding Window
+  - Heap (Priority Queue)
+  - Ordered Set
+  - Monotonic Queue
+teaser: Два Monotonic Deque дают максимум и минимум.
+hints: []
+complexityNote: "Два Monotonic Deque дают максимум и минимум. Пока max − min > limit, сдвигайте l. n - длина nums, w - наибольшая проверяемая ширина до сжатия. Время: O(n) в худшем случае: 2n добавлений, не больше 2n удалений и n сдвигов l. Память: O(w) дополнительно, в худшем случае O(n); ответ отдельно O(1). Повторные max/min дают до O(n²) работы. При limit = 0 в окне остаются равные числа."
+spec:
+  mode: call
+  method: longestSubarray
+starterCode: |
+  class Solution:
+      def longestSubarray(self, nums: list[int], limit: int) -> int:
+          pass

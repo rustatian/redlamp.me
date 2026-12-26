@@ -1,0 +1,27 @@
+slug: cf-476-a
+title: Dreamoon and Stairs
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/476/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Implementation
+  - Math
+teaser: Dreamoon хочет подняться по лестнице из n ступенек.
+hints: []
+complexityNote: "Время: O(1), где - количество ступенек, - требуемый делитель (выполняется постоянное число арифметических операций независимо от и )."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

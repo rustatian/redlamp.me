@@ -1,0 +1,26 @@
+slug: cf-1494-a
+title: ABC String
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1494/A"
+pools:
+  - set
+difficulty: easy
+topics:
+  - Bit Manipulation
+  - Brute Force
+  - Implementation
+teaser: "Одно решение для каждой буквы: A, B и C дают 2 · 2 · 2 = 8 масок."
+hints: []
+complexityNote: "Codeforces, рейтинг 900. Одно решение для каждой буквы: A, B и C дают 2 · 2 · 2 = 8 масок. У )( итоговый счётчик равен нулю, но уже на первом шаге он отрицателен. Проверяйте и промежуточные значения. Время: O(8 · n) = O(n) на строку длины n. Память: O(1) сверх входной строки."
+spec:
+  mode: stdio
+  ignoreCase: true
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

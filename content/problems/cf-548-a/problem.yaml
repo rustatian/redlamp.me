@@ -1,0 +1,28 @@
+slug: cf-548-a
+title: Mike and Fax
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/548/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Brute Force
+  - Implementation
+  - String
+teaser: "Майк шёл по метро, и все вещи из его рюкзака упали на землю."
+hints: []
+complexityNote: "Время: O(n) , где - длина входной строки s . Цикл проходит по непересекающимся блокам суммарной длины ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

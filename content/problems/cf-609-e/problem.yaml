@@ -1,0 +1,30 @@
+slug: cf-609-e
+title: Minimum spanning tree for each edge
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/609/E"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 2100
+ratingBand: olympiad
+topics:
+  - Data Structures
+  - Depth-First Search
+  - Graph Theory
+  - Tree
+  - Union Find
+teaser: Дан связный неориентированный взвешенный Graph без петель и кратных рёбер.
+hints: []
+complexityNote: "Время: O(m log m + (n + m) log n) - Sorting рёбер, Kruskal с Union Find, построение таблиц Binary Lifting и запросы для не-MST рёбер. Дополнительная память: O(m + n log n) для списка рёбер, смежности MST и таблиц up , mx ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

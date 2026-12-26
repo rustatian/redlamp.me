@@ -1,0 +1,30 @@
+slug: cf-919-b
+title: Perfect Number
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/919/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Binary Search
+  - Brute Force
+  - Dynamic Programming
+  - Implementation
+  - Number Theory
+teaser: "Назовём положительное целое число идеальным тогда и только тогда, когда сумма его цифр равна ровно 10 ."
+hints: []
+complexityNote: "Время: O(L * S * 10) , где L - количество разрядов ответа (не больше 8 при k <= 10 000 ), а S = 10 - требуемая сумма цифр. Таблица строится менее чем за тысячу простых операций, а сам ответ собирается за считанные шаги."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

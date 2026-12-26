@@ -1,0 +1,28 @@
+slug: cf-285-c
+title: Building Permutation
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/285/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Greedy
+  - Implementation
+  - Sorting
+teaser: "Permutation p это упорядоченный набор целых чисел p 1 , p 2 , ..., p n из n различных положительных целых чисел, каждое из которых не больше n ."
+hints: []
+complexityNote: "Время: O(n log n) , где n - длина последовательности. Sorting выполняется за O(n log n) , а один проход для подсчета суммы модулей - за O(n) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

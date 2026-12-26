@@ -1,0 +1,27 @@
+slug: dus4-c
+title: Инвертируйте
+source:
+  kind: olympiad
+  attribution: "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Matrix
+  - Greedy
+  - Implementation
+teaser: Дано шахматное поле размером n × n из белых и чёрных клеток.
+hints: []
+complexityNote: "Время: O(n 2 ) в худшем случае: каждое из чисел читается и прибавляется ровно один раз; при это элементов. Дополнительная память: O(n) в худшем случае для хранения одной текущей строки row длины и двух её срезов (входные строки в дополнительную память не включаются)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

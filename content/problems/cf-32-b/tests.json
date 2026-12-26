@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": ".-.--\n",
+      "expected": "012"
+    },
+    {
+      "input": "--.\n",
+      "expected": "20"
+    },
+    {
+      "input": "-..-.--\n",
+      "expected": "1012"
+    }
+  ],
+  "standard": [
+    {
+      "input": ".-.--\n",
+      "expected": "012"
+    },
+    {
+      "input": "--.\n",
+      "expected": "20"
+    },
+    {
+      "input": "-..-.--\n",
+      "expected": "1012"
+    }
+  ],
+  "hidden": [
+    {
+      "input": ".-.--\n",
+      "expected": "012\n"
+    },
+    {
+      "input": "--.\n",
+      "expected": "20\n"
+    },
+    {
+      "input": "-..-.--\n",
+      "expected": "1012\n"
+    },
+    {
+      "input": "---..\n",
+      "expected": "210\n"
+    },
+    {
+      "input": "..--.---..\n",
+      "expected": "0020210\n"
+    },
+    {
+      "input": "-.....----.\n",
+      "expected": "10000220\n"
+    },
+    {
+      "input": ".\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "-.\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "--\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "..\n",
+      "expected": "00\n"
+    },
+    {
+      "input": "--.\n",
+      "expected": "20\n"
+    },
+    {
+      "input": ".--.\n",
+      "expected": "020\n"
+    },
+    {
+      "input": ".-.-..\n",
+      "expected": "0110\n"
+    },
+    {
+      "input": "----.-.\n",
+      "expected": "2201\n"
+    },
+    {
+      "input": "-..--.-.\n",
+      "expected": "10201\n"
+    },
+    {
+      "input": "..--..--.\n",
+      "expected": "0020020\n"
+    }
+  ]
+}

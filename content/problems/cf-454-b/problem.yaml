@@ -1,0 +1,26 @@
+slug: cf-454-b
+title: Little Pony and Sort by Shift
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/454/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Implementation
+teaser: "Однажды Твайлайт Спаркл стало интересно, как отсортировать последовательность целых чисел a 1 , a 2 , ..., a n по неубыванию."
+hints: []
+complexityNote: "Время: O(n) , где - длина последовательности. Мы один раз проходим по всем соседним парам и за O(1) проверяем пару замыкания ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

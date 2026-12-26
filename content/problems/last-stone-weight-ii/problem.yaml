@@ -1,0 +1,22 @@
+slug: last-stone-weight-ii
+title: Last Stone Weight II
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/last-stone-weight-ii/"
+  number: 1049
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Dynamic Programming
+teaser: Столкновения камней сводятся к разбиению на две группы A и total − A.
+hints: []
+complexityNote: "Столкновения камней сводятся к разбиению на две группы A и total − A. Найдите 0/1 Knapsack наибольшую достижимую сумму A ≤ total // 2 и верните total − 2 · A. Время: O(n · S), где S = total // 2. Память: O(S)."
+spec:
+  mode: call
+  method: lastStoneWeightII
+starterCode: |
+  class Solution:
+      def lastStoneWeightII(self, stones: list[int]) -> int:
+          pass

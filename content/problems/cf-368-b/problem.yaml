@@ -1,0 +1,27 @@
+slug: cf-368-b
+title: Sereja and Suffixes
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/368/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Data Structures
+  - Dynamic Programming
+teaser: "У Серёжи есть Array a из n целых чисел a 1 , a 2 , ..., a n ."
+hints: []
+complexityNote: "Время: O(n + m + M), где - длина Array a , - количество запросов, . Создание used требует O(M) шагов, проход справа налево - O(n), обработка всех запросов - O(m)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

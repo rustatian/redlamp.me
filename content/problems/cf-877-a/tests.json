@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "Alex_and_broken_contest\n",
+      "expected": "NO"
+    },
+    {
+      "input": "NikitaAndString\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Danil_and_Olya\n",
+      "expected": "NO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "Alex_and_broken_contest\n",
+      "expected": "NO"
+    },
+    {
+      "input": "NikitaAndString\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Danil_and_Olya\n",
+      "expected": "NO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "Alex_and_broken_contest\n",
+      "expected": "NO"
+    },
+    {
+      "input": "NikitaAndString\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Danil_and_Olya\n",
+      "expected": "NO"
+    },
+    {
+      "input": "Slava____and_the_game\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Olya_and_energy_drinks\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Danil_and_part_time_job\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Ann_and_books\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Olya\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Nikita\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Slava\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Vanya\n",
+      "expected": "NO"
+    },
+    {
+      "input": "I_dont_know_what_to_write_here\n",
+      "expected": "NO"
+    },
+    {
+      "input": "danil_and_work\n",
+      "expected": "NO"
+    },
+    {
+      "input": "Ann\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Batman_Nananananananan_Batman\n",
+      "expected": "NO"
+    },
+    {
+      "input": "Olya_Nikita_Ann_Slava_Danil\n",
+      "expected": "NO"
+    }
+  ]
+}

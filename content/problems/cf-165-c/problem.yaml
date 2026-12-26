@@ -1,0 +1,31 @@
+slug: cf-165-c
+title: Another Problem on Strings
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/165/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1600
+ratingBand: olympiad
+topics:
+  - Binary Search
+  - Brute Force
+  - Dynamic Programming
+  - Math
+  - String
+  - Two Pointers
+teaser: "String называется двоичной, если она состоит только из символов 0 и 1 ."
+hints: []
+complexityNote: "Время: O(n), где n равно длине String s . Мы дважды вызываем at_most , и в каждом вызове обе границы l и r двигаются только вправо. Дополнительная память: O(n) для хранения входной String s и O(1) для рабочих переменных."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "fixprefixsuffix\n",
+      "expected": "fix"
+    },
+    {
+      "input": "abcdabc\n",
+      "expected": "Just a legend"
+    }
+  ],
+  "standard": [
+    {
+      "input": "fixprefixsuffix\n",
+      "expected": "fix"
+    },
+    {
+      "input": "abcdabc\n",
+      "expected": "Just a legend"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "fixprefixsuffix\r\n",
+      "expected": "fix"
+    },
+    {
+      "input": "abcdabc\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "qwertyqwertyqwerty\r\n",
+      "expected": "qwerty"
+    },
+    {
+      "input": "papapapap\r\n",
+      "expected": "papap"
+    },
+    {
+      "input": "aaaaaaaaaa\r\n",
+      "expected": "aaaaaaaa"
+    },
+    {
+      "input": "ghbdtn\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "a\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "aa\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "ab\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "aaa\r\n",
+      "expected": "a"
+    },
+    {
+      "input": "aba\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "aab\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "abb\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "abc\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "aaabaabaaaaab\r\n",
+      "expected": "Just a legend"
+    },
+    {
+      "input": "aabaaabaaaaab\r\n",
+      "expected": "aab"
+    }
+  ]
+}

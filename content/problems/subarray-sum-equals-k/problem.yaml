@@ -1,0 +1,23 @@
+slug: subarray-sum-equals-k
+title: Subarray Sum Equals K
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/subarray-sum-equals-k/"
+  number: 560
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Hash Table
+  - Prefix Sum
+teaser: "cnt хранит, сколько раз встретилась каждая Prefix Sum; начните с {0: 1}."
+hints: []
+complexityNote: "cnt хранит, сколько раз встретилась каждая Prefix Sum; начните с {0: 1}. Перед записью s прибавьте cnt[s − k]: так каждый Subarray считается один раз, на шаге его правого конца. n - длина nums. Время: ожидаемое O(n), n поисков и n записей в dict. Память: O(n), до n + 1 разных префиксов; ответ одно число до n(n + 1)/2. Для [1, −1, 1, 1, −1], k = 1: ответ 7. Sliding Window из главы 4 лекции Two Pointers здесь не работает из-за отрицательных чисел. Brute Force по всем началам с бегущей суммой стоит O(n²)."
+spec:
+  mode: call
+  method: subarraySum
+starterCode: |
+  class Solution:
+      def subarraySum(self, nums: list[int], k: int) -> int:
+          pass

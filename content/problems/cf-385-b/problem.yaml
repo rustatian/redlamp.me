@@ -1,0 +1,30 @@
+slug: cf-385-b
+title: Bear and Strings
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/385/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Brute Force
+  - Greedy
+  - Implementation
+  - Math
+  - String
+teaser: У медведя есть String s = s 1 s 2 ...
+hints: []
+complexityNote: "Время: O(n) , где - длина String (один проход с проверкой символов за O(1) )."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

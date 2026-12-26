@@ -1,0 +1,29 @@
+slug: cf-467-b
+title: Fedor and New Game
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/467/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Bit Manipulation
+  - Brute Force
+  - Constructive Algorithms
+  - Implementation
+teaser: "После того как вы помогли Джорджу и Алексу заселиться в общежитие, они пошли помогать своему другу Фёдору играть в новую компьютерную игру «Call of Soldiers 3»."
+hints: []
+complexityNote: "Время: O(m * k) , где - число остальных игроков, - максимально допустимое количество отличий. Для каждого из игроков цикл while выполняется не более раз, так как на каждой итерации cnt растёт на , а при cnt > k происходит выход. Поскольку , это не медленнее O(m * n) и быстрее при малых ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

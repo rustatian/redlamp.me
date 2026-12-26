@@ -1,0 +1,29 @@
+slug: cf-708-a
+title: Letters Cyclic Shift
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/708/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Constructive Algorithms
+  - Greedy
+  - Implementation
+  - String
+teaser: Дана непустая String s из строчных английских букв.
+hints: []
+complexityNote: "Время: O(n) , где - длина входной String . Позиция i двигается только вправо от до , так что каждый символ обрабатывается не более одного раза; преобразование в Array символов и сборка ответа тоже занимают O(n) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

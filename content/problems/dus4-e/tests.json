@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "1\nukeiimmoooh\n",
+      "expected": "3"
+    },
+    {
+      "input": "2\nabd\nzxbe\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\naabb\nbbba\nzxcc\n",
+      "expected": "5"
+    }
+  ],
+  "standard": [
+    {
+      "input": "1\nukeiimmoooh\n",
+      "expected": "3"
+    },
+    {
+      "input": "2\nabd\nzxbe\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\naabb\nbbba\nzxcc\n",
+      "expected": "5"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "1\nukeiimmoooh\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "2\nabd\nzxbe\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "3\naabb\nbbba\nzxcc\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "1\na\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "5\na\naa\naaa\na\naa\n",
+      "expected": "9\n"
+    },
+    {
+      "input": "1\naba\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2\naba\naba\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "4\nab\nba\naa\nbb\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "2\naabaa\naa\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "3\nabc\ndef\nghi\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3\nzzzaaazz\nzzbbzzz\naaaaa\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "10\nabccba\nabccba\nabccba\nabccba\nabccba\nabccba\nabccba\nabccba\nabccba\nabccba\n",
+      "expected": "20\n"
+    },
+    {
+      "input": "1\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "expected": "1500\n"
+    },
+    {
+      "input": "120\ncbbdabfcc\nccacaedceabc\ndacbdaafcdbbadcfaaeecffacdaae\nbaefaddfadefde\nbecfdbccbacd\nfdefe\ncbfbefadcb\ncbbdfaeefffedcafacea\nccfbacebc\nfaebcafeedcdffdbbfbbfdbacfa\nfacbfbbcdcfadacfc\ncdbaeaacdfbedeced\nafaebfaeaafbcfffeb\nddfbedadbfaaffdaffb\ndefcbbbddfbaadbdbddcbdb\nfcceadbaeffffcbbededeeca\ncbedbdbafab\naacdbbfffdfcacbefce\nfceaaedddabdee\nebdbc\ndacebffbbdbfecabb\ndbcadcdf\nfaecfbcefaecedfdbebbdbb\nbcecee\nfdaedbcdaefafc\nadbdecebfacaafafedf\nebebdcfbcaddebfddbdcafabaeec\nabdbac\ndbfddbc\nacaafafbaaeedcdebffeefcfbce\ndfefffccbcadbfcdaecddafaae\nfbaeffdedbdcbdeafcbbdeeefa\ndacaeffdbcababcfeedee\nebaeccbfca\nebabcafedffdcddadbaeeaebfbcf\nbcbedcfebfbacbcccbfccaac\nbbbaccdbdfbfcef\ncfcfeadcacaefdedbcecfaeb\nfcabdeadbafabfacceecfacfacf\nbeeaffdbea\ndeddbaebceebfdbabdcfcfa\nebdebccabaaebfcbbedaeddeadeff\nfaadefaedacbdeabcbcebeefed\nabafffbccba\nffceaddc\ncbdddfacfceeacbdcaaecbdbabcec\nddcbaebfdbafbaaddabceaceeecfa\nedcabcaca\nebfcbaffccdfebecff\neccffbdfcadbbfbebe\nfcebcdabcbeccf\ncddababfacebbd\nefeafcffbfdebbcadbaeeafeee\nceeabefefdbbecfa\nfeabbbfadeabdeacc\nabdcfcffacf\nabeebeadadfdffcaa\nfabbcfbfcecbddbddecaecebdefdf\ncccaacbefeceaecccabafede\nacedaebaebd\nadffbecfecdfe\nebeabafddbbfcbaefbaedba\neaccccefdbbfefbcfdcaffadfefa\nacdeecbefcbbbf\nadecbdccfddfcdfedebbbfeefa\ndaebfbeffbcbad\ndcbaeaabccbadcedbbdebdaade\naccbdabffbdebcaaedcdcabb\nbbebebcaedeafbbeebcaebceeeae\ndebbcbdfcebefb\nbcbdfcf\ncfdac\ndedfceecddbf\nbeccdbadfcfcfbcbafcbddf\neebafbefdfb\ndbdfafceebabeebcabaffdc\nedafdfcfadcebfcfedfebbebfafee\nadeafacdfadbcbeaade\ndccfaabadfeaeedabcb\ndbdafaaeabcefcbbdebdafd\nbbabefceaedafaafaeee\nfaacbaecfdafaddafadaafeecbdc\nacafedcececdcaacc\naaaedfadddbbfd\nbecbaafbaabaadfdfeedfcfabbafc\nbeaaaaccfddadcbaacfcaddcfcfadd\nebeaeddeeaefbbbaa\naaadcabdccacbfb\nffdfaabefcbecccfefaffeaeeaefa\nadaeafceebbeafdedaebfabd\naeeabdaacfcaefdfbcfbcddc\ncaebecabdbdebdcaafdcafbc\nbbcfecacfcf\nefdceaffefacbdce\nfeccfcbebffacfdffedf\nbcccaaafbbedf\nbcbbdb\nafddbfdadfdbfacebefab\neccfecedadeeedf\naacfedbfaedcfbebabcdebcaab\nffedbfeedaffcfeaafcdccadeaade\ndbacdeecafeedfacbfcaadebeafeef\nbefba\nfbddccfcccfcbfeadecdedfeefcc\ncceae\neaebdcba\nffccefafffedababecc\nbfcbcbdebcecbebcddeeeadfc\nabafaeceaeadabbddfadfdaacefcc\nacbeadcddbbbedddeadcecedca\ncefdeffdc\ndbacebccaccddefba\ncfbaafbccadeecbbabafe\ncfdfdfbddaedabeaec\naeeeeefc\nfcecababeddbccdabdfadff\naaefaebccbbb\ndbdafbfacadabacecddeebab\nbeebdeceb\ncafafabbdffccdeceaabebfdcec\n",
+      "expected": "163\n"
+    }
+  ]
+}

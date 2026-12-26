@@ -1,0 +1,31 @@
+slug: cf-1620-a
+title: Equal or Not Equal
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1620/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Constructive Algorithms
+  - Union Find
+  - Implementation
+teaser: "У вас были n целых положительных чисел a 1 , a 2 , ..., a n , которые стояли по кругу."
+hints: []
+complexityNote: "Время: на каждую букву приходится одна проверка и не более одного обновления пары переменных. Сбор и печать ответов занимают O(t) времени, как в первом решении. Поэтому в худшем случае время равно O(n) для одной строки и O(L) для всех наборов. Дополнительная память: без учёта входной строки для двух переменных нужно O(1) в худшем случае. С учётом списка ответов и строки, которую собирает join , всей программе нужно O(t) дополнительной памяти в худшем случае."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

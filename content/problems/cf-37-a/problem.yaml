@@ -1,0 +1,26 @@
+slug: cf-37-a
+title: Towers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/37/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Sorting
+teaser: Маленький Вася получил детский набор строителя.
+hints: []
+complexityNote: "Время: O(N + M), где N - количество брусков, а M = 1000 - максимальная возможная длина бруска."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

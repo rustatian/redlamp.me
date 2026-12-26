@@ -1,0 +1,27 @@
+slug: cf-12-b
+title: Correct Solution?
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/12/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Implementation
+  - Sorting
+teaser: Однажды холодным зимним вечером Алиса и её старший брат Боб сидели дома у камина и давали друг другу интересные задачи.
+hints: []
+complexityNote: "Время: O(d + k) , где d - количество цифр в числе n , k - длина строки m . Подсчёт частот и сборка результата работают за O(d) (число проходов по 10 цифрам постоянно), чтение и сравнение со строкой m - за O(k) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

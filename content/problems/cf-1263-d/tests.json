@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "4\na\nb\nab\nd\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\nab\nbc\nabc\n",
+      "expected": "1"
+    },
+    {
+      "input": "1\ncodeforces\n",
+      "expected": "1"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\na\nb\nab\nd\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\nab\nbc\nabc\n",
+      "expected": "1"
+    },
+    {
+      "input": "1\ncodeforces\n",
+      "expected": "1"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\r\na\r\nb\r\nab\r\nd\r\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\r\nab\r\nbc\r\nabc\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "1\r\ncodeforces\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "5\r\nyyyyyyyyyyyyyyyyyyyyyyyyyyy\r\nxxxxxx\r\nzz\r\nzzzzzzzzzzz\r\nzzzzzzzzzz\r\n",
+      "expected": "3"
+    },
+    {
+      "input": "5\r\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\r\nff\r\nsssssssssssssssssssssss\r\nwwwwwww\r\nxxxxxxxx\r\n",
+      "expected": "5"
+    },
+    {
+      "input": "5\r\nuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu\r\nxdxxdxxddxdxdxxdddxdddxxxddx\r\npyfpffffyyfppyfffpypp\r\nzzzzzzzzzzzzzzzzzzzzzzzz\r\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\r\n",
+      "expected": "4"
+    },
+    {
+      "input": "5\r\nnznnnznnnnznnnnznzznnnznnznnnnnnnzzn\r\nljjjjlljlllllj\r\nduuuudududduuuuududdddduduudduddududdduuuudduddd\r\nssssssssss\r\nqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\r\n",
+      "expected": "5"
+    },
+    {
+      "input": "10\r\ngzjzzjjjzjzgjgzzgzjjjzzzggjjggggjjzzgzz\r\nyyyyyyyyyyyyyy\r\nuuuuuuuuuuuuuuuuuuuuuuuu\r\nssssssssssssssssssssss\r\nuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu\r\ngzjgjzzzjgjzggjjjjjzjzzgjgjzgjgjzzjjggzgjzgjgj\r\ny\r\nsssssssssss\r\ngzjzgjjjzggjgzjzgzzz\r\nsssssssssssssssssssssssssssssss\r\n",
+      "expected": "4"
+    },
+    {
+      "input": "3\r\naaa\r\nbbb\r\nab\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "5\r\naaa\r\nbbb\r\nccc\r\nddd\r\nab\r\n",
+      "expected": "3"
+    },
+    {
+      "input": "4\r\na\r\nac\r\nb\r\ncb\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "3\r\nasd\r\nqwe\r\naq\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "3\r\nab\r\nbc\r\nca\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "2\r\nab\r\nad\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "3\r\nab\r\ncd\r\nda\r\n",
+      "expected": "1"
+    },
+    {
+      "input": "7\r\na\r\nb\r\nc\r\nd\r\nab\r\ncd\r\nabcd\r\n",
+      "expected": "1"
+    }
+  ]
+}

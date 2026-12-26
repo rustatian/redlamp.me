@@ -1,0 +1,24 @@
+slug: double-modular-exponentiation
+title: Double Modular Exponentiation
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/double-modular-exponentiation/"
+  number: 2961
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Math
+  - Simulation
+teaser: "Для каждой четвёрки сначала x = pow(a, b, 10), затем pow(x, c, m)."
+hints: []
+complexityNote: "Для каждой четвёрки сначала x = pow(a, b, 10), затем pow(x, c, m). q - длина variables, B - наибольший показатель. Время: O(q log B) умножений чисел не больше 1000. Память: O(1) дополнительной, ответ до q номеров. Для [2, 3, 3, 10]: 2³ % 10 = 8, 8³ % 10 = 2. Запись a ** b строит число до 3001 цифры; при этих ограничениях это ещё быстро, но время и память растут вместе с b."
+spec:
+  mode: call
+  method: getGoodIndices
+  order: any
+starterCode: |
+  class Solution:
+      def getGoodIndices(self, variables: list[list[int]], target: int) -> list[int]:
+          pass

@@ -1,0 +1,27 @@
+slug: cf-1249-b1
+title: Books Exchange (easy version)
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1249/B1"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Union Find
+  - Math
+teaser: Простая и сложная версии отличаются только ограничениями.
+hints: []
+complexityNote: "Время: O(n log n) на запрос и O(q * n log n) суммарно, где q - количество запросов, n - количество детей в запросе: объединение меньшей группы с большей ограничивает длину пути до капитана величиной log n , а сжатие пути делает поиск капитана на практике еще быстрее."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

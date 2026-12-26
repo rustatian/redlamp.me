@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "4 2\nabba\n",
+      "expected": "4"
+    },
+    {
+      "input": "8 1\naabaabaa\n",
+      "expected": "5"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4 2\nabba\n",
+      "expected": "4"
+    },
+    {
+      "input": "8 1\naabaabaa\n",
+      "expected": "5"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4 2\r\nabba\r\n",
+      "expected": "4\r\n"
+    },
+    {
+      "input": "8 1\r\naabaabaa\r\n",
+      "expected": "5\r\n"
+    },
+    {
+      "input": "1 0\r\na\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "1 1\r\nb\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "1 0\r\nb\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "1 1\r\na\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "10 10\r\nbbbbbbbbbb\r\n",
+      "expected": "10\r\n"
+    },
+    {
+      "input": "10 2\r\nbbbbbbbbbb\r\n",
+      "expected": "10\r\n"
+    },
+    {
+      "input": "10 1\r\nbbabbabbba\r\n",
+      "expected": "6\r\n"
+    },
+    {
+      "input": "10 10\r\nbbabbbaabb\r\n",
+      "expected": "10\r\n"
+    },
+    {
+      "input": "10 9\r\nbabababbba\r\n",
+      "expected": "10\r\n"
+    },
+    {
+      "input": "10 4\r\nbababbaaab\r\n",
+      "expected": "9\r\n"
+    },
+    {
+      "input": "10 10\r\naabaaabaaa\r\n",
+      "expected": "10\r\n"
+    },
+    {
+      "input": "10 10\r\naaaabbbaaa\r\n",
+      "expected": "10\r\n"
+    },
+    {
+      "input": "10 1\r\nbaaaaaaaab\r\n",
+      "expected": "9\r\n"
+    },
+    {
+      "input": "10 5\r\naaaaabaaaa\r\n",
+      "expected": "10\r\n"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+slug: cf-217-a
+title: Ice Skating
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/217/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Brute Force
+  - Depth-First Search
+  - Union Find
+  - Graph Theory
+teaser: Байтек учится кататься на коньках.
+hints: []
+complexityNote: "Время: O(n) , где - количество сугробов. Каждый индекс попадает в by_x и by_y по одному разу, а каждый ключ извлекается через pop не более одного раза, так что суммарно внутренние циклы выполняются не больше раз."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

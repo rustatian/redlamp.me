@@ -1,0 +1,196 @@
+slug: trees
+order: 12
+group: Tree и Dynamic Programming
+title: Tree и Dynamic Programming
+summary: "Tree связывает n вершин n − 1 рёбрами без циклов. Вы строите список соседей, обходите Tree без Recursion, считаете поддеревья в порядке «дети раньше родителя» и решаете задачи Dynamic Programming на поддеревьях. В конце находите пути, диаметр и центр. Для каждого решения считаете время и дополнительную память."
+topics:
+  - Tree
+  - Depth-First Search
+  - Breadth-First Search
+  - Dynamic Programming
+  - Graph Theory
+chapters:
+  - number: 1
+    slug: vertices-edges-and-traversal
+    title: "Tree: вершины, рёбра и обход"
+    summary: "Tree из n вершин имеет n − 1 рёбер и один путь между любыми двумя вершинами. Вы строите список соседей по рёбрам или по Array родителей, выбираете корень и находите родителя и глубину каждой вершины. BFS и DFS со Stack обходят Tree без Recursion, поэтому путь из 100 000 вершин не вызывает ошибку."
+    file: chapters/01-vertices-edges-and-traversal.md
+    figures: chapters/01-figures.json
+    quiz: chapters/01-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: complexity
+        chapter: 2
+      - set: permutations-and-combinations
+        chapter: 1
+      - set: permutations-and-combinations
+        chapter: 2
+      - set: heaps-and-queues
+        chapter: 1
+      - set: heaps-and-queues
+        chapter: 2
+    tasks:
+      - find-center-of-star-graph
+      - cf-1843-c
+      - time-needed-to-inform-all-employees
+      - reorder-routes-to-make-all-paths-lead-to-the-city-zero
+      - cf-862-b
+    links:
+      - title: "Tree: эквивалентные определения"
+        url: "https://neerc.ifmo.ru/wiki/index.php?title=%D0%94%D0%B5%D1%80%D0%B5%D0%B2%D0%BE,_%D1%8D%D0%BA%D0%B2%D0%B8%D0%B2%D0%B0%D0%BB%D0%B5%D0%BD%D1%82%D0%BD%D1%8B%D0%B5_%D0%BE%D0%BF%D1%80%D0%B5%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F"
+        source: Викиконспекты ИТМО
+      - title: "Хранение Graph: список соседей"
+        url: "https://ru.algorithmica.org/cs/graph-traversals/storing-graphs/"
+        source: Алгоритмика
+      - title: "BFS: обход в ширину"
+        url: "https://brestprog.by/topics/bfs/"
+        source: brestprog
+      - title: Recursion и DFS
+        url: "https://brestprog.by/topics/dfs/"
+        source: brestprog
+      - title: sys.setrecursionlimit
+        url: "https://docs.python.org/3/library/sys.html#sys.setrecursionlimit"
+        source: Python docs (англ.)
+  - number: 2
+    slug: subtrees-children-before-parent
+    title: "Поддеревья: дети раньше родителя"
+    summary: "Размер, сумма и другие счётчики поддерева складываются из ответов детей. Вы проходите порядок BFS с конца, и каждая вершина передаёт готовый ответ родителю. Так за O(n) считаются размеры поддеревьев, части Tree без вершины или без ребра и перевозки по рёбрам."
+    file: chapters/02-subtrees-children-before-parent.md
+    figures: chapters/02-figures.json
+    quiz: chapters/02-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: complexity
+        chapter: 2
+      - set: permutations-and-combinations
+        chapter: 1
+      - set: binary-search
+        chapter: 2
+    tasks:
+      - cf-1676-g
+      - count-nodes-with-the-highest-score
+      - cf-1843-d
+      - minimum-fuel-cost-to-report-to-the-capital
+      - maximum-number-of-k-divisible-components
+    links:
+      - title: "Обход Tree: прямой и обратный порядок"
+        url: "https://ru.wikipedia.org/wiki/%D0%9E%D0%B1%D1%85%D0%BE%D0%B4_%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D0%B0"
+        source: Википедия
+      - title: "DFS: время входа и выхода"
+        url: "https://ru.algorithmica.org/cs/graph-traversals/dfs/"
+        source: Алгоритмика
+      - title: Размеры поддеревьев
+        url: "https://usaco.guide/silver/intro-tree"
+        source: USACO Guide (англ.)
+  - number: 3
+    slug: subtree-dp
+    title: Dynamic Programming на поддеревьях
+    summary: "Состояние вершины хранит лучший ответ её поддерева. Вы выбираете: взять вершину или пропустить её, какой конец отрезка записать в вершину, какую цепочку вниз продолжить. Две самые длинные цепочки детей дают самый длинный путь через вершину."
+    file: chapters/03-subtree-dp.md
+    figures: chapters/03-figures.json
+    quiz: chapters/03-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: complexity
+        chapter: 2
+      - set: permutations-and-combinations
+        chapter: 1
+      - set: permutations-and-combinations
+        chapter: 4
+      - set: heaps-and-queues
+        chapter: 5
+      - set: dynamic-programming
+        chapter: 1
+      - set: trees
+        chapter: 1
+    tasks:
+      - cf-1900-c
+      - maximum-score-after-applying-operations-on-a-tree
+      - minimum-increments-to-equalize-leaf-paths
+      - cf-1528-a
+      - longest-path-with-different-adjacent-characters
+    links:
+      - title: Динамика по поддеревьям
+        url: "https://neerc.ifmo.ru/wiki/index.php?title=%D0%94%D0%B8%D0%BD%D0%B0%D0%BC%D0%B8%D0%BA%D0%B0_%D0%BF%D0%BE_%D0%BF%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8C%D1%8F%D0%BC"
+        source: Викиконспекты ИТМО
+      - title: Взять или пропустить вершину
+        url: "https://apmath-spbu.github.io/basics/dynamic_programming/independent_set_of_maximum_weight_in_tree/index.html"
+        source: Курс СПбГУ
+      - title: Независимое множество
+        url: "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D0%BD%D0%B5%D0%B7%D0%B0%D0%B2%D0%B8%D1%81%D0%B8%D0%BC%D0%BE%D0%BC_%D0%BC%D0%BD%D0%BE%D0%B6%D0%B5%D1%81%D1%82%D0%B2%D0%B5"
+        source: Википедия
+      - title: Dynamic Programming on Trees
+        url: "https://usaco.guide/gold/dp-trees"
+        source: USACO Guide (англ.)
+  - number: 4
+    slug: paths-diameter-and-center
+    title: "Пути, диаметр и центр"
+    summary: "Путь между двумя вершинами Tree единственный, его восстанавливают по Array родителей. Два BFS находят диаметр, самый длинный путь, а его середина даёт центр с наименьшей высотой. Вы считаете листья и диаметр после соединения двух Tree."
+    file: chapters/04-paths-diameter-and-center.md
+    figures: chapters/04-figures.json
+    quiz: chapters/04-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: binary-search
+        chapter: 2
+      - set: trees
+        chapter: 1
+      - set: trees
+        chapter: 2
+    tasks:
+      - cf-1905-b
+      - cf-690-c2
+      - minimum-height-trees
+      - most-profitable-path-in-a-tree
+      - find-minimum-diameter-after-merging-two-trees
+    links:
+      - title: Диаметр и центр дерева
+        url: "https://neerc.ifmo.ru/wiki/index.php?title=%D0%90%D0%BB%D0%B3%D0%BE%D1%80%D0%B8%D1%82%D0%BC%D1%8B_%D0%BD%D0%B0_%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8C%D1%8F%D1%85"
+        source: Викиконспекты ИТМО
+      - title: Почему два обхода находят диаметр
+        url: "https://habr.com/ru/articles/305912/"
+        source: Хабр
+      - title: BFS и расстояния
+        url: "https://ru.algorithmica.org/cs/shortest-paths/bfs/"
+        source: Алгоритмика
+      - title: Ответ для каждого корня
+        url: "https://usaco.guide/gold/all-roots"
+        source: USACO Guide (англ.)
+  - number: 5
+    slug: tree-knapsack
+    title: "Tree Knapsack: Dynamic Programming по размеру поддерева"
+    summary: "Соединим 0/1 Knapsack и обход поддеревьев: научимся сливать таблицы детей в родителя, докажем оценку O(n²) по парам вершин и решим задачи на расстояния и бюджет."
+    file: chapters/05-tree-knapsack.md
+    figures: chapters/05-figures.json
+    quiz: chapters/05-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: permutations-and-combinations
+        chapter: 1
+      - set: trees
+        chapter: 1
+      - set: trees
+        chapter: 2
+      - set: trees
+        chapter: 3
+      - set: dynamic-programming
+        chapter: 3
+    tasks:
+      - minimize-the-total-price-of-the-trips
+      - cf-161-d
+      - cf-815-c
+    links:
+      - title: "Knapsack Problem: формулировки и варианты"
+        url: "https://en.wikipedia.org/wiki/Knapsack_problem"
+        source: Википедия (англ.)
+      - title: Корневые Tree и поддеревья
+        url: "https://ru.algorithmica.org/cs/trees/"
+        source: Алгоритмика
+      - title: Слияние поддеревьев (Small-To-Large)
+        url: "https://usaco.guide/plat/merging"
+        source: USACO Guide (англ.)

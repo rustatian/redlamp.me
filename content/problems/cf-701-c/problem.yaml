@@ -1,0 +1,29 @@
+slug: cf-701-c
+title: They Are Everywhere
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/701/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1500
+ratingBand: hard
+topics:
+  - Binary Search
+  - String
+  - Two Pointers
+teaser: Сергей Б.
+hints: []
+complexityNote: "Время: O(n), где n равно длине String s . Границы l и r проходят по String не более одного раза, а операции со словарём cnt имеют ожидаемое время O(1). Дополнительная память: O(n) для хранения входной String s и O(|Σ|) для словаря cnt , где |Σ| ≤ 52 равно числу различных символов."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

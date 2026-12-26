@@ -1,0 +1,27 @@
+slug: cf-1446-b
+title: Catching Cheaters
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1446/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1800
+ratingBand: olympiad
+topics:
+  - Dynamic Programming
+  - String
+teaser: "Даны две строки A и B , представляющие сочинения двух учеников."
+hints: []
+complexityNote: "Время: O(n · m), где и . Два вложенных цикла выполняют постоянное число сравнений и сложений для каждой пары (i, j) . Дополнительная память: O(m) для двух строк Dynamic Programming prev и cur длины ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

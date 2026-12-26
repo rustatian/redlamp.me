@@ -1,0 +1,36 @@
+{
+  "examples": [
+    {
+      "input": "10\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\n",
+      "expected": "NO\nNO\nYES\nYES\nYES\nYES\nNO\nNO\nNO\nNO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "10\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\n",
+      "expected": "NO\nNO\nYES\nYES\nYES\nYES\nNO\nNO\nNO\nNO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "10\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\n",
+      "expected": "NO\nNO\nYES\nYES\nYES\nYES\nNO\nNO\nNO\nNO\n"
+    },
+    {
+      "input": "26\nq\na\nz\nw\ns\nx\ne\nd\nc\nr\nf\nv\nt\ng\nb\ny\nh\nn\nu\nj\nm\ni\nk\no\nl\np\n",
+      "expected": "NO\nNO\nNO\nNO\nYES\nNO\nYES\nYES\nYES\nYES\nYES\nNO\nNO\nNO\nNO\nNO\nNO\nNO\nNO\nNO\nNO\nNO\nNO\nYES\nNO\nNO\n"
+    },
+    {
+      "input": "1\na\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "1\ns\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\na\na\n",
+      "expected": "NO\nNO\n"
+    }
+  ]
+}

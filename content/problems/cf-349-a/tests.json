@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "4\n25 25 50 50\n",
+      "expected": "YES"
+    },
+    {
+      "input": "2\n25 100\n",
+      "expected": "NO"
+    },
+    {
+      "input": "4\n50 50 25 25\n",
+      "expected": "NO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\n25 25 50 50\n",
+      "expected": "YES"
+    },
+    {
+      "input": "2\n25 100\n",
+      "expected": "NO"
+    },
+    {
+      "input": "4\n50 50 25 25\n",
+      "expected": "NO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\n25 25 50 50\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\n25 100\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "4\n50 50 25 25\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\n25 50 100\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "10\n25 25 25 25 25 25 25 25 25 25\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "10\n50 50 50 50 50 50 50 50 50 50\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "10\n100 100 100 100 100 100 100 100 100 100\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "7\n25 25 25 25 50 100 50\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\n25 25\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n50 100 100\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\n25 50 50\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "2\n50 25\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "14\n25 25 25 25 25 25 25 50 50 50 100 100 100 100\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "5\n25 25 25 100 100\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "7\n25 50 25 50 25 50 100\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "5\n25 50 25 50 100\n",
+      "expected": "NO\n"
+    }
+  ]
+}

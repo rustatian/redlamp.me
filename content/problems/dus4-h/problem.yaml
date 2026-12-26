@@ -1,0 +1,26 @@
+slug: dus4-h
+title: Количество подпоследовательностей
+source:
+  kind: olympiad
+  attribution: "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+pools:
+  - contest
+difficulty: hard
+rating: 1700
+ratingBand: olympiad
+topics:
+  - Bit Manipulation
+  - Math
+teaser: "Subsequence Array назовём набор элементов, полученный из исходного Array путём удаления некоторого (возможно, нулевого) количества произвольных элементов с соблюдением порядка…"
+hints: []
+complexityNote: "Время: O(n · B) в худшем случае, где (так как ): не более битовых шагов. Дополнительная память: O(B) = O(1) в худшем случае для списка basis из целых чисел."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

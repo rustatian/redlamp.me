@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "codeforces\n",
+      "expected": "bncdenqbdr"
+    },
+    {
+      "input": "abacaba\n",
+      "expected": "aaacaba"
+    }
+  ],
+  "standard": [
+    {
+      "input": "codeforces\n",
+      "expected": "bncdenqbdr"
+    },
+    {
+      "input": "abacaba\n",
+      "expected": "aaacaba"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "codeforces\n",
+      "expected": "bncdenqbdr\n"
+    },
+    {
+      "input": "abacaba\n",
+      "expected": "aaacaba\n"
+    },
+    {
+      "input": "babbbabaababbaa\n",
+      "expected": "aabbbabaababbaa\n"
+    },
+    {
+      "input": "bcbacaabcababaccccaaaabacbbcbbaa\n",
+      "expected": "abaacaabcababaccccaaaabacbbcbbaa\n"
+    },
+    {
+      "input": "cabaccaacccabaacdbdcbcdbccbccbabbdadbdcdcdbdbcdcdbdadcbcda\n",
+      "expected": "babaccaacccabaacdbdcbcdbccbccbabbdadbdcdcdbdbcdcdbdadcbcda\n"
+    },
+    {
+      "input": "a\n",
+      "expected": "z\n"
+    },
+    {
+      "input": "eeeedddccbceaabdaecaebaeaecccbdeeeaadcecdbeacecdcdcceabaadbcbbadcdaeddbcccaaeebccecaeeeaebcaaccbdaccbdcadadaaeacbbdcbaeeaecedeeeedadec\n",
+      "expected": "ddddcccbbabdaabdaecaebaeaecccbdeeeaadcecdbeacecdcdcceabaadbcbbadcdaeddbcccaaeebccecaeeeaebcaaccbdaccbdcadadaaeacbbdcbaeeaecedeeeedadec\n"
+    },
+    {
+      "input": "fddfbabadaadaddfbfecadfaefaefefabcccdbbeeabcbbddefbafdcafdfcbdffeeaffcaebbbedabddeaecdddffcbeaafffcddccccfffdbcddcfccefafdbeaacbdeeebdeaaacdfdecadfeafaeaefbfdfffeeaefebdceebcebbfeaccfafdccdcecedeedadcadbfefccfdedfaaefabbaeebdebeecaadbebcfeafbfeeefcfaecadfe\n",
+      "expected": "ecceaabadaadaddfbfecadfaefaefefabcccdbbeeabcbbddefbafdcafdfcbdffeeaffcaebbbedabddeaecdddffcbeaafffcddccccfffdbcddcfccefafdbeaacbdeeebdeaaacdfdecadfeafaeaefbfdfffeeaefebdceebcebbfeaccfafdccdcecedeedadcadbfefccfdedfaaefabbaeebdebeecaadbebcfeafbfeeefcfaecadfe\n"
+    },
+    {
+      "input": "aaaaaaaaaa\n",
+      "expected": "aaaaaaaaaz\n"
+    },
+    {
+      "input": "abbabaaaaa\n",
+      "expected": "aaaabaaaaa\n"
+    },
+    {
+      "input": "bbbbbbbbbbbb\n",
+      "expected": "aaaaaaaaaaaa\n"
+    },
+    {
+      "input": "aabaaaaaaaaaaaa\n",
+      "expected": "aaaaaaaaaaaaaaa\n"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaa\n",
+      "expected": "aaaaaaaaaaaaaaaaaaaz\n"
+    },
+    {
+      "input": "abaabaaaaaabbaaaaaaabaaaaaaaaabaaaabaaaaaaabaaaaaaaaaabaaaaaaaaaaaaaaabaaaabbaaaaabaaaaaaaabaaaaaaaa\n",
+      "expected": "aaaabaaaaaabbaaaaaaabaaaaaaaaabaaaabaaaaaaabaaaaaaaaaabaaaaaaaaaaaaaaabaaaabbaaaaabaaaaaaaabaaaaaaaa\n"
+    },
+    {
+      "input": "abbbbbbbabbbbbbbbbbbbbbbbbbbbbbbabbabbbbbabbbbbbbbbbbabbbbbbbbabbabbbbbbbbbbbbbbabbabbbaababbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbabbabbbbbbbbbbbbbbbbabbbbabbbbbbbbbbbbbbbabbbbbbbbbaababbbbbbbbabbbbbbbbbbbbbbbbbbbbbbbbbbbbabbbbbbbbbbbbbbbbbbbbabbabbbbbbbbbbbbbbbbabbbabbbbbaabbabbbbbbbbbbbbbbbbbbbbbbbbbbbbbabbbbbbbbbbbbbbbbaabbbbbbbbbbbbababbabbbbbbbbbbbbbbbbbbbbbbbbabbbbbbbbbbbbbbbabbbbbbbbbbbabbbbbbbbbbbbbbbbbbbbbbabbbbbbbabbbbbbb\n",
+      "expected": "aaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbabbabbbbbabbbbbbbbbbbabbbbbbbbabbabbbbbbbbbbbbbbabbabbbaababbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbabbabbbbbbbbbbbbbbbbabbbbabbbbbbbbbbbbbbbabbbbbbbbbaababbbbbbbbabbbbbbbbbbbbbbbbbbbbbbbbbbbbabbbbbbbbbbbbbbbbbbbbabbabbbbbbbbbbbbbbbbabbbabbbbbaabbabbbbbbbbbbbbbbbbbbbbbbbbbbbbbabbbbbbbbbbbbbbbbaabbbbbbbbbbbbababbabbbbbbbbbbbbbbbbbbbbbbbbabbbbbbbbbbbbbbbabbbbbbbbbbbabbbbbbbbbbbbbbbbbbbbbbabbbbbbbabbbbbbb\n"
+    },
+    {
+      "input": "aaaaa\n",
+      "expected": "aaaaz\n"
+    }
+  ]
+}

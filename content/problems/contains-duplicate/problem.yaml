@@ -1,0 +1,23 @@
+slug: contains-duplicate
+title: Contains Duplicate
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/contains-duplicate/"
+  number: 217
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Hash Table
+  - Sorting
+teaser: set seen хранит уже встреченные числа.
+hints: []
+complexityNote: "set seen хранит уже встреченные числа. Для каждого x сначала проверьте x in seen, потом добавьте x. n - длина nums. Время: ожидаемое O(n), до n проверок и n добавлений в set. Память: O(n) для seen, ответ True или False. Для [1, 2, 3, 1]: числа 1, 2 и 3 новые, второе 1 уже в seen, ответ True после 4 проверок. Sorting с проверкой соседей стоит O(n log n). Brute Force по всем парам стоит O(n²), при n = 10⁵ почти 5 · 10⁹ пар."
+spec:
+  mode: call
+  method: containsDuplicate
+starterCode: |
+  class Solution:
+      def containsDuplicate(self, nums: list[int]) -> bool:
+          pass

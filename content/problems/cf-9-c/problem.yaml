@@ -1,0 +1,28 @@
+slug: cf-9-c
+title: "Hexadecimal's Numbers"
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/9/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Brute Force
+  - Implementation
+  - Math
+teaser: "Одним прекрасным июльским утром в Мейнфрейме случилось ужасное событие: злой вирус Мегабайт как-то получил доступ к памяти своей не менее злой сестры Гексадесимал."
+hints: []
+complexityNote: "Время: O(d) , где - количество десятичных цифр числа (при имеем ; относительно значения это O(log n) ). Цикл просматривает строку за один проход, а int(s, 2) переводит двоичную запись длиной за O(d) операций."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

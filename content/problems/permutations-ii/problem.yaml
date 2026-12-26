@@ -1,0 +1,24 @@
+slug: permutations-ii
+title: Permutations II
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/permutations-ii/"
+  number: 47
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Backtracking
+  - Sorting
+teaser: После Sorting берите равные числа по порядку мест.
+hints: []
+complexityNote: "После Sorting берите равные числа по порядку мест. n - длина Array, U - число разных ответов, V - число вызовов с неполным path, V ≤ nU. Время: O(n log n + nV + nU), цикл проверяет nV мест. Память: O(n) дополнительной; ответ nU чисел. Для [1, 1, 2] это 18 проверок и 9 чисел ответа. Для n равных чисел U = 1, но проверок n²."
+spec:
+  mode: call
+  method: permuteUnique
+  order: any
+starterCode: |
+  class Solution:
+      def permuteUnique(self, nums: list[int]) -> list[list[int]]:
+          pass

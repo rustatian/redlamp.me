@@ -1,0 +1,84 @@
+{
+  "examples": [
+    {
+      "input": "[\"23\"]",
+      "expected": "[\"ad\",\"ae\",\"af\",\"bd\",\"be\",\"bf\",\"cd\",\"ce\",\"cf\"]"
+    },
+    {
+      "input": "[\"2\"]",
+      "expected": "[\"a\",\"b\",\"c\"]"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"23\"]",
+      "expected": "[\"ad\",\"ae\",\"af\",\"bd\",\"be\",\"bf\",\"cd\",\"ce\",\"cf\"]"
+    },
+    {
+      "input": "[\"2\"]",
+      "expected": "[\"a\",\"b\",\"c\"]"
+    },
+    {
+      "input": "[\"7\"]",
+      "expected": "[\"p\",\"q\",\"r\",\"s\"]"
+    },
+    {
+      "input": "[\"22\"]",
+      "expected": "[\"aa\",\"ab\",\"ac\",\"ba\",\"bb\",\"bc\",\"ca\",\"cb\",\"cc\"]"
+    },
+    {
+      "input": "[\"79\"]",
+      "expected": "[\"pw\",\"px\",\"py\",\"pz\",\"qw\",\"qx\",\"qy\",\"qz\",\"rw\",\"rx\",\"ry\",\"rz\",\"sw\",\"sx\",\"sy\",\"sz\"]"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "[\"2\"]",
+      "expected": "['a', 'b', 'c']"
+    },
+    {
+      "input": "[\"7\"]",
+      "expected": "['p', 'q', 'r', 's']"
+    },
+    {
+      "input": "[\"9\"]",
+      "expected": "['w', 'x', 'y', 'z']"
+    },
+    {
+      "input": "[\"22\"]",
+      "expected": "['aa', 'ab', 'ac', 'ba', 'bb', 'bc', 'ca', 'cb', 'cc']"
+    },
+    {
+      "input": "[\"79\"]",
+      "expected": "['pw', 'px', 'py', 'pz', 'qw', 'qx', 'qy', 'qz', 'rw', 'rx', 'ry', 'rz', 'sw', 'sx', 'sy', 'sz']"
+    },
+    {
+      "input": "[\"269\"]",
+      "expected": "['amw', 'amx', 'amy', 'amz', 'anw', 'anx', 'any', 'anz', 'aow', 'aox', 'aoy', 'aoz', 'bmw', 'bmx', 'bmy', 'bmz', 'bnw', 'bnx', 'bny', 'bnz', 'bow', 'box', 'boy', 'boz', 'cmw', 'cmx', 'cmy', 'cmz', 'cnw', 'cnx', 'cny', 'cnz', 'cow', 'cox', 'coy', 'coz']"
+    },
+    {
+      "input": "[\"467\"]",
+      "expected": "['gmp', 'gmq', 'gmr', 'gms', 'gnp', 'gnq', 'gnr', 'gns', 'gop', 'goq', 'gor', 'gos', 'hmp', 'hmq', 'hmr', 'hms', 'hnp', 'hnq', 'hnr', 'hns', 'hop', 'hoq', 'hor', 'hos', 'imp', 'imq', 'imr', 'ims', 'inp', 'inq', 'inr', 'ins', 'iop', 'ioq', 'ior', 'ios']"
+    },
+    {
+      "input": "[\"95\"]",
+      "expected": "['wj', 'wk', 'wl', 'xj', 'xk', 'xl', 'yj', 'yk', 'yl', 'zj', 'zk', 'zl']"
+    },
+    {
+      "input": "[\"35\"]",
+      "expected": "['dj', 'dk', 'dl', 'ej', 'ek', 'el', 'fj', 'fk', 'fl']"
+    },
+    {
+      "input": "[\"58\"]",
+      "expected": "['jt', 'ju', 'jv', 'kt', 'ku', 'kv', 'lt', 'lu', 'lv']"
+    },
+    {
+      "input": "[\"4325\"]",
+      "expected": "['gdaj', 'gdak', 'gdal', 'gdbj', 'gdbk', 'gdbl', 'gdcj', 'gdck', 'gdcl', 'geaj', 'geak', 'geal', 'gebj', 'gebk', 'gebl', 'gecj', 'geck', 'gecl', 'gfaj', 'gfak', 'gfal', 'gfbj', 'gfbk', 'gfbl', 'gfcj', 'gfck', 'gfcl', 'hdaj', 'hdak', 'hdal', 'hdbj', 'hdbk', 'hdbl', 'hdcj', 'hdck', 'hdcl', 'heaj', 'heak', 'heal', 'hebj', 'hebk', 'hebl', 'hecj', 'heck', 'hecl', 'hfaj', 'hfak', 'hfal', 'hfbj', 'hfbk', 'hfbl', 'hfcj', 'hfck', 'hfcl', 'idaj', 'idak', 'idal', 'idbj', 'idbk', 'idbl', 'idcj', 'idck', 'idcl', 'ieaj', 'ieak', 'ieal', 'iebj', 'iebk', 'iebl', 'iecj', 'ieck', 'iecl', 'ifaj', 'ifak', 'ifal', 'ifbj', 'ifbk', 'ifbl', 'ifcj', 'ifck', 'ifcl']"
+    },
+    {
+      "input": "[\"9977\"]",
+      "expected": "['wwpp', 'wwpq', 'wwpr', 'wwps', 'wwqp', 'wwqq', 'wwqr', 'wwqs', 'wwrp', 'wwrq', 'wwrr', 'wwrs', 'wwsp', 'wwsq', 'wwsr', 'wwss', 'wxpp', 'wxpq', 'wxpr', 'wxps', 'wxqp', 'wxqq', 'wxqr', 'wxqs', 'wxrp', 'wxrq', 'wxrr', 'wxrs', 'wxsp', 'wxsq', 'wxsr', 'wxss', 'wypp', 'wypq', 'wypr', 'wyps', 'wyqp', 'wyqq', 'wyqr', 'wyqs', 'wyrp', 'wyrq', 'wyrr', 'wyrs', 'wysp', 'wysq', 'wysr', 'wyss', 'wzpp', 'wzpq', 'wzpr', 'wzps', 'wzqp', 'wzqq', 'wzqr', 'wzqs', 'wzrp', 'wzrq', 'wzrr', 'wzrs', 'wzsp', 'wzsq', 'wzsr', 'wzss', 'xwpp', 'xwpq', 'xwpr', 'xwps', 'xwqp', 'xwqq', 'xwqr', 'xwqs', 'xwrp', 'xwrq', 'xwrr', 'xwrs', 'xwsp', 'xwsq', 'xwsr', 'xwss', 'xxpp', 'xxpq', 'xxpr', 'xxps', 'xxqp', 'xxqq', 'xxqr', 'xxqs', 'xxrp', 'xxrq', 'xxrr', 'xxrs', 'xxsp', 'xxsq', 'xxsr', 'xxss', 'xypp', 'xypq', 'xypr', 'xyps', 'xyqp', 'xyqq', 'xyqr', 'xyqs', 'xyrp', 'xyrq', 'xyrr', 'xyrs', 'xysp', 'xysq', 'xysr', 'xyss', 'xzpp', 'xzpq', 'xzpr', 'xzps', 'xzqp', 'xzqq', 'xzqr', 'xzqs', 'xzrp', 'xzrq', 'xzrr', 'xzrs', 'xzsp', 'xzsq', 'xzsr', 'xzss', 'ywpp', 'ywpq', 'ywpr', 'ywps', 'ywqp', 'ywqq', 'ywqr', 'ywqs', 'ywrp', 'ywrq', 'ywrr', 'ywrs', 'ywsp', 'ywsq', 'ywsr', 'ywss', 'yxpp', 'yxpq', 'yxpr', 'yxps', 'yxqp', 'yxqq', 'yxqr', 'yxqs', 'yxrp', 'yxrq', 'yxrr', 'yxrs', 'yxsp', 'yxsq', 'yxsr', 'yxss', 'yypp', 'yypq', 'yypr', 'yyps', 'yyqp', 'yyqq', 'yyqr', 'yyqs', 'yyrp', 'yyrq', 'yyrr', 'yyrs', 'yysp', 'yysq', 'yysr', 'yyss', 'yzpp', 'yzpq', 'yzpr', 'yzps', 'yzqp', 'yzqq', 'yzqr', 'yzqs', 'yzrp', 'yzrq', 'yzrr', 'yzrs', 'yzsp', 'yzsq', 'yzsr', 'yzss', 'zwpp', 'zwpq', 'zwpr', 'zwps', 'zwqp', 'zwqq', 'zwqr', 'zwqs', 'zwrp', 'zwrq', 'zwrr', 'zwrs', 'zwsp', 'zwsq', 'zwsr', 'zwss', 'zxpp', 'zxpq', 'zxpr', 'zxps', 'zxqp', 'zxqq', 'zxqr', 'zxqs', 'zxrp', 'zxrq', 'zxrr', 'zxrs', 'zxsp', 'zxsq', 'zxsr', 'zxss', 'zypp', 'zypq', 'zypr', 'zyps', 'zyqp', 'zyqq', 'zyqr', 'zyqs', 'zyrp', 'zyrq', 'zyrr', 'zyrs', 'zysp', 'zysq', 'zysr', 'zyss', 'zzpp', 'zzpq', 'zzpr', 'zzps', 'zzqp', 'zzqq', 'zzqr', 'zzqs', 'zzrp', 'zzrq', 'zzrr', 'zzrs', 'zzsp', 'zzsq', 'zzsr', 'zzss']"
+    }
+  ]
+}

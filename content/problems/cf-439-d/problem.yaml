@@ -1,0 +1,25 @@
+slug: cf-439-d
+title: Devu and his Brother
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/439/D"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Binary Search
+  - Sorting
+  - Two Pointers
+teaser: "Если min(a) ≥ max(b), ответ 0."
+hints: []
+complexityNote: "Codeforces, рейтинг 1700. Если min(a) ≥ max(b), ответ 0. Иначе f(x) = Σ max(0, x − a[i]) + Σ max(0, b[j] − x) выпукла на [min(a)..max(b)], и целочисленный Binary Search по f(mid) ≤ f(mid + 1) находит минимум даже при плоском дне. Время: O((n + m) log U), где U = max(b) − min(a) ≤ 10⁹. Память: O(1)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

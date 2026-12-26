@@ -1,0 +1,27 @@
+slug: cf-43-b
+title: Letter
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/43/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Implementation
+  - String
+teaser: "Вася решил написать анонимное письмо: он вырезает буквы из заголовка газеты."
+hints: []
+complexityNote: "Время: O(n log n + m log m) , где n и m - длины s1 и s2 (время Sorting ; проход Two Pointers занимает O(n + m) )."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,104 @@
+{
+  "examples": [
+    {
+      "input": "[1]",
+      "expected": "True"
+    },
+    {
+      "input": "[16]",
+      "expected": "True"
+    },
+    {
+      "input": "[3]",
+      "expected": "False"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[1]",
+      "expected": "True"
+    },
+    {
+      "input": "[16]",
+      "expected": "True"
+    },
+    {
+      "input": "[3]",
+      "expected": "False"
+    },
+    {
+      "input": "[0]",
+      "expected": "False"
+    },
+    {
+      "input": "[-4]",
+      "expected": "False"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "[-2147483648]",
+      "expected": "False"
+    },
+    {
+      "input": "[-8]",
+      "expected": "False"
+    },
+    {
+      "input": "[-1]",
+      "expected": "False"
+    },
+    {
+      "input": "[0]",
+      "expected": "False"
+    },
+    {
+      "input": "[1]",
+      "expected": "True"
+    },
+    {
+      "input": "[2]",
+      "expected": "True"
+    },
+    {
+      "input": "[3]",
+      "expected": "False"
+    },
+    {
+      "input": "[32768]",
+      "expected": "True"
+    },
+    {
+      "input": "[1073741824]",
+      "expected": "True"
+    },
+    {
+      "input": "[1073741825]",
+      "expected": "False"
+    },
+    {
+      "input": "[2147483647]",
+      "expected": "False"
+    },
+    {
+      "input": "[545778419]",
+      "expected": "False"
+    },
+    {
+      "input": "[-2135733815]",
+      "expected": "False"
+    },
+    {
+      "input": "[117884139]",
+      "expected": "False"
+    },
+    {
+      "input": "[2066098173]",
+      "expected": "False"
+    },
+    {
+      "input": "[2011667755]",
+      "expected": "False"
+    }
+  ]
+}

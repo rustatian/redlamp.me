@@ -1,0 +1,24 @@
+slug: reveal-cards-in-increasing-order
+title: Reveal Cards In Increasing Order
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/reveal-cards-in-increasing-order/"
+  number: 950
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Queue
+  - Sorting
+  - Simulation
+teaser: Sorting карт и Simulation на Deque номеров мест 0..n − 1.
+hints: []
+complexityNote: "Sorting карт и Simulation на Deque номеров мест 0..n − 1. n - число карт. Время: O(n log n) на Sorting и O(n) на 2n − 1 вызовов popleft и n − 1 вызовов append. Память: O(n) дополнительно для Deque и Sorting; ответ отдельно O(n). Для [1, 2, 3, 4] ответ [1, 3, 2, 4]. list.pop(0) может сделать Simulation квадратичной."
+spec:
+  mode: call
+  method: deckRevealedIncreasing
+starterCode: |
+  class Solution:
+      def deckRevealedIncreasing(self, deck: list[int]) -> list[int]:
+          pass

@@ -1,0 +1,27 @@
+slug: cf-1117-a
+title: Best Subsegment
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1117/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Implementation
+  - Math
+teaser: "Дан Array a 1 , a 2 , ..., a n ."
+hints: []
+complexityNote: "Время: O(n), где - количество элементов во входных данных: каждое число обрабатывается ровно один раз за O(1)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

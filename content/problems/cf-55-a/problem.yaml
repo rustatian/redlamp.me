@@ -1,0 +1,27 @@
+slug: cf-55-a
+title: Flea travel
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/55/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Implementation
+  - Math
+teaser: "Блоха сидит на одном из n пуфиков, которые стоят по кругу."
+hints: []
+complexityNote: "Время: O(1) - выполняется одна побитовая операция AND и сравнение, не зависящие от (количества пуфиков)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

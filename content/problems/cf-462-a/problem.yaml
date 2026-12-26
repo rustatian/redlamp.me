@@ -1,0 +1,27 @@
+slug: cf-462-a
+title: Appleman and Easy Task
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/462/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Brute Force
+  - Implementation
+teaser: Тостман придумал очень простую задачу.
+hints: []
+complexityNote: "Время: O(n 2 ) , где n - длина стороны доски (создание рамки занимает O(n 2 ) операций, затем для n 2 внутренних клеток выполняется по 4 обращения)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

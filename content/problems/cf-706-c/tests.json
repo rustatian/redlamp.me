@@ -1,0 +1,104 @@
+{
+  "examples": [
+    {
+      "input": "2\n1 2\nba\nac\n",
+      "expected": "1"
+    },
+    {
+      "input": "3\n1 3 1\naa\nba\nac\n",
+      "expected": "1"
+    },
+    {
+      "input": "2\n5 5\nbbb\naaa\n",
+      "expected": "-1"
+    },
+    {
+      "input": "2\n3 3\naaa\naa\n",
+      "expected": "-1"
+    }
+  ],
+  "standard": [
+    {
+      "input": "2\n1 2\nba\nac\n",
+      "expected": "1"
+    },
+    {
+      "input": "3\n1 3 1\naa\nba\nac\n",
+      "expected": "1"
+    },
+    {
+      "input": "2\n5 5\nbbb\naaa\n",
+      "expected": "-1"
+    },
+    {
+      "input": "2\n3 3\naaa\naa\n",
+      "expected": "-1"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "2\r\n1 2\r\nba\r\nac\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "3\r\n1 3 1\r\naa\r\nba\r\nac\r\n",
+      "expected": "1\r\n"
+    },
+    {
+      "input": "2\r\n5 5\r\nbbb\r\naaa\r\n",
+      "expected": "-1\r\n"
+    },
+    {
+      "input": "2\r\n3 3\r\naaa\r\naa\r\n",
+      "expected": "-1\r\n"
+    },
+    {
+      "input": "4\r\n0 0 8 6\r\nbi\r\nqp\r\nbt\r\nya\r\n",
+      "expected": "8\r\n"
+    },
+    {
+      "input": "5\r\n8 0 4 8 2\r\nac\r\ncl\r\ngg\r\ngm\r\nfs\r\n",
+      "expected": "2\r\n"
+    },
+    {
+      "input": "10\r\n7 7 0 0 0 1 6 6 7 3\r\ndv\r\ngb\r\nvg\r\nxg\r\nkt\r\nml\r\nqm\r\nnq\r\nrt\r\nxn\r\n",
+      "expected": "6\r\n"
+    },
+    {
+      "input": "3\r\n999999999 999999999 999999999\r\nxosbqqnmxq\r\nsdbvjhvytx\r\naydpuidgvy\r\n",
+      "expected": "1999999998\r\n"
+    },
+    {
+      "input": "3\r\n228 1488 228\r\nkek\r\nlol\r\nmda\r\n",
+      "expected": "0\r\n"
+    },
+    {
+      "input": "2\r\n1 1\r\naa\r\naa\r\n",
+      "expected": "0\r\n"
+    },
+    {
+      "input": "2\r\n1000000000 1000000000\r\nba\r\nac\r\n",
+      "expected": "1000000000\r\n"
+    },
+    {
+      "input": "5\r\n1000000000 1000000000 1000000000 1000000000 1000000000\r\nea\r\ndb\r\ncc\r\nbd\r\nae\r\n",
+      "expected": "4000000000\r\n"
+    },
+    {
+      "input": "3\r\n1000000000 1000000000 1000000000\r\nca\r\nda\r\nab\r\n",
+      "expected": "3000000000\r\n"
+    },
+    {
+      "input": "2\r\n1000000000 1000000000\r\naba\r\naab\r\n",
+      "expected": "1000000000\r\n"
+    },
+    {
+      "input": "3\r\n1000000000 1000000000 1000000000\r\nza\r\nyb\r\nxc\r\n",
+      "expected": "2000000000\r\n"
+    },
+    {
+      "input": "11\r\n1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000\r\naz\r\nzb\r\nzc\r\nzd\r\nez\r\nfz\r\ngz\r\nzh\r\niz\r\nzj\r\nkz\r\n",
+      "expected": "5000000000\r\n"
+    }
+  ]
+}

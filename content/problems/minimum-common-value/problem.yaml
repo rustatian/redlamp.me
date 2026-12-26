@@ -1,0 +1,24 @@
+slug: minimum-common-value
+title: Minimum Common Value
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/minimum-common-value/"
+  number: 2540
+pools:
+  - set
+difficulty: easy
+topics:
+  - Array
+  - Hash Table
+  - Two Pointers
+  - Binary Search
+teaser: Для каждого x из nums1 по порядку ищите x в nums2 через Binary Search; первое найденное x и есть ответ.
+hints: []
+complexityNote: "Для каждого x из nums1 по порядку ищите x в nums2 через Binary Search; первое найденное x и есть ответ. n = len(nums1), m = len(nums2). Время: O(n log m), до n · (⌊log₂ m⌋ + 1) проверок, для n = m = 10⁵ это 1,7 · 10⁶. Память: O(1) дополнительно, ответ O(1). Two Pointers из главы 3 лекции Two Pointers дают O(n + m) времени и O(1) памяти. set(nums2) даёт ожидаемое O(n + m), но O(m) памяти."
+spec:
+  mode: call
+  method: getCommon
+starterCode: |
+  class Solution:
+      def getCommon(self, nums1: list[int], nums2: list[int]) -> int:
+          pass

@@ -1,0 +1,27 @@
+slug: cf-34-b
+title: Sale
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/34/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Greedy
+  - Sorting
+teaser: Однажды Боб попал на распродажу старых телевизоров.
+hints: []
+complexityNote: "Время: O(n log n) в худшем случае на весь ввод из одного случая. Вызов prices.sort() делает O(n log n) сравнений в худшем случае. Чтение n цен занимает O(n), а цикл проверяет не больше m цен. Поскольку m ≤ n , чтение и цикл вместе занимают O(n), поэтому итоговую оценку O(n log n) задаёт Sorting. Дополнительная память: O(n) в худшем случае для всей программы. При чтении Python хранит строку цен, затем список её частей, из которых строит список чисел. Для prices.sort() может понадобиться ещё O(n) временных мест. Для вывода одного числа достаточно O(1) памяти: заработок не больше 100 · 1000 = 100000 белларов."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

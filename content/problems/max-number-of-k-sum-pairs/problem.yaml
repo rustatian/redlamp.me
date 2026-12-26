@@ -1,0 +1,23 @@
+slug: max-number-of-k-sum-pairs
+title: Max Number of K-Sum Pairs
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/max-number-of-k-sum-pairs/"
+  number: 1679
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Two Pointers
+  - Sorting
+teaser: n - длина Array.
+hints: []
+complexityNote: "n - длина Array. Sorting допустим: нужно количество пар, а не исходные индексы. При сумме k используйте оба числа: обмен пар показывает, что ответ не уменьшится. Время: O(n log n) на Sorting плюс O(n) на проход. Память: O(n) дополнительной на Sorting."
+spec:
+  mode: call
+  method: maxOperations
+starterCode: |
+  class Solution:
+      def maxOperations(self, nums: List[int], k: int) -> int:
+          pass

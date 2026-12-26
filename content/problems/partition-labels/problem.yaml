@@ -1,0 +1,24 @@
+slug: partition-labels
+title: Partition Labels
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/partition-labels/"
+  number: 763
+pools:
+  - set
+difficulty: medium
+topics:
+  - Hash Table
+  - Two Pointers
+  - String
+  - Greedy
+teaser: "Запишите последний индекс last[ch] для каждой буквы."
+hints: []
+complexityNote: "Запишите последний индекс last[ch] для каждой буквы. Во втором проходе расширяйте границу end = max(end, last[s[i]]) и режьте кусок, как только i == end. Время: O(n) за два прохода. Память: O(1) сверх выходного списка, так как в словаре не больше 26 букв."
+spec:
+  mode: call
+  method: partitionLabels
+starterCode: |
+  class Solution:
+      def partitionLabels(self, s: str) -> list[int]:
+          pass

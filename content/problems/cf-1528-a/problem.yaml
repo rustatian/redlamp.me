@@ -1,0 +1,29 @@
+slug: cf-1528-a
+title: "Parsa's Humongous Tree"
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1528/A"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Tree
+  - Depth-First Search
+  - Dynamic Programming
+  - Greedy
+teaser: Задача сложнее других задач главы.
+hints: []
+complexityNote: "Codeforces, рейтинг 1600. Задача сложнее других задач главы. Заменяя по очереди значение каждой вершины на лучший из концов l_v или r_v, сохраняем оптимальность, потому что наклон суммы ∑|x − a| не убывает. dp[v][0] и dp[v][1] - лучшая сумма в поддереве v при a_v = l_v и при a_v = r_v. Если у родителя значение x, ребёнок c добавляет max(dp[c][0] + |x − l_c|, dp[c][1] + |x − r_c|). Время: O(n) на набор. Память: O(n) для соседей, порядка и dp. Ответ одного набора меньше 10⁵ · 10⁹ = 10¹⁴. Во втором наборе примера a₂ = 4 даёт 3 + 5 = 8, ответ 8. Brute Force по всем 2ⁿ выборам концов слишком долгий уже при n = 40."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "7\nab\nac\naz\nba\nbc\nzx\nzy\n",
+      "expected": "1\n2\n25\n26\n27\n649\n650\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "7\nab\nac\naz\nba\nbc\nzx\nzy\n",
+      "expected": "1\n2\n25\n26\n27\n649\n650\n"
+    },
+    {
+      "input": "1\nza\n",
+      "expected": "626\n"
+    },
+    {
+      "input": "2\nyz\nzy\n",
+      "expected": "625\n650\n"
+    },
+    {
+      "input": "1\nmn\n",
+      "expected": "313\n"
+    },
+    {
+      "input": "1\nnm\n",
+      "expected": "338\n"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "1\nab\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1\nzy\n",
+      "expected": "650\n"
+    },
+    {
+      "input": "1\naz\n",
+      "expected": "25\n"
+    },
+    {
+      "input": "1\nba\n",
+      "expected": "26\n"
+    },
+    {
+      "input": "1\nza\n",
+      "expected": "626\n"
+    },
+    {
+      "input": "2\nyz\nmn\n",
+      "expected": "625\n313\n"
+    },
+    {
+      "input": "20\nac\nns\nzm\nze\nhi\npy\nst\nlb\nzv\nlv\nms\ndq\nkn\ngl\nea\nms\nbt\nkg\nty\nhl\n",
+      "expected": "2\n343\n638\n630\n183\n399\n469\n277\n647\n296\n318\n91\n263\n161\n101\n318\n44\n257\n499\n186\n"
+    },
+    {
+      "input": "7\nbd\nlc\npi\nut\nhr\nfj\nrc\n",
+      "expected": "28\n278\n384\n520\n192\n134\n428\n"
+    },
+    {
+      "input": "17\ntr\nfa\nst\nlv\nua\nzv\ngf\ntr\ndz\nil\nkt\ngm\ndy\nsw\noz\ndi\ngx\n",
+      "expected": "493\n126\n469\n296\n501\n647\n156\n493\n100\n211\n269\n162\n99\n472\n375\n83\n173\n"
+    },
+    {
+      "input": "3\nqe\nwm\ngf\n",
+      "expected": "405\n563\n156\n"
+    },
+    {
+      "input": "30\nsq\nkm\nhw\nrp\nyt\nya\nsa\nxw\nvr\nyg\ncz\nba\nwo\nhr\nwx\nng\nyi\nsh\nej\nro\nyq\ndl\nzk\neg\nkc\ndb\nkl\nil\nrc\nnf\n",
+      "expected": "467\n262\n197\n441\n620\n601\n451\n598\n543\n607\n75\n26\n565\n192\n573\n332\n609\n458\n109\n440\n617\n86\n636\n106\n253\n77\n261\n211\n428\n331\n"
+    },
+    {
+      "input": "17\nbz\nva\nwf\nhc\neh\nhx\nxg\nho\ndt\nra\nog\nim\nde\ndr\nbt\nhv\nro\n",
+      "expected": "50\n526\n556\n178\n107\n198\n582\n189\n94\n426\n357\n212\n79\n92\n44\n196\n440\n"
+    },
+    {
+      "input": "650\nbh\nyj\nlo\ngt\nzn\nya\nrb\nps\nrt\nza\nsx\net\ney\nnf\nve\nqw\nsa\ntx\nns\njo\njt\noh\nyu\nbk\nyv\ndc\njx\nxr\ntv\nmn\nmz\nhv\naz\nwu\nvc\ntm\nbv\njn\nte\nwd\nyl\nxm\npb\ntg\noe\ned\nlz\nyc\npq\nqz\nvn\ngc\nbg\nav\nxd\nvu\nci\nly\nch\nwr\njf\ncr\nmc\nhl\ndy\naf\nlc\ntf\nxh\noi\nmu\nko\nxp\nry\nsm\nfp\nxw\nbt\ngv\nob\nsk\nzo\num\njd\nde\nsf\nmx\ntl\njk\nru\nep\ndr\njy\noy\njm\nrm\nlp\nxn\npi\nnk\nbp\nft\neh\nwf\nrg\nfh\nrs\nou\ncf\nqc\npz\nbm\nxj\nql\nef\nkt\nib\nev\noq\nbr\nud\ndh\nqa\nan\nom\nrw\ngm\nwj\nit\nyr\nfx\nlt\nfi\nvp\ncp\ngf\ndu\nsj\nqf\njq\nnl\nzw\nun\nbz\nxk\niu\nnd\nxv\nmh\noa\nol\nue\ntp\nhu\nfr\nid\ntb\nbj\nst\nzu\nvx\nct\npt\niv\nes\nkp\nez\nla\nyo\nyn\ndb\nzf\nca\nni\npw\ncv\nio\nur\nje\ngl\nja\nrc\nkm\nqp\nxe\nyw\neu\nab\ncq\nbo\nls\niy\nco\nod\npv\nlw\nqi\nbn\nmd\nub\nye\nen\nkn\nzg\nwi\nsg\nhx\nln\nkr\nhn\nyp\nma\nri\njg\nkd\nvz\nuc\nlf\nph\nmb\nyq\nki\nfq\nak\ndm\nbu\njv\nrn\nsd\nvf\njs\njp\nfl\nsr\nok\nhg\nqd\nuw\nzh\nkq\nhc\nva\noj\nqh\nov\nmy\nld\nju\niw\nsi\nys\nix\nlj\nme\nds\ngo\nzr\nnq\ngb\nxy\nzd\nxg\nqt\nky\nmg\nnw\nqv\nhe\nzx\ntj\nyb\nvg\npd\nre\nro\ndf\ntu\nbd\nxf\nkg\npj\npl\nga\nmj\nrp\nwo\nnu\ndk\nlg\naw\nng\nnc\nih\nth\nzc\nfz\nek\nig\ndw\ndo\nwm\njb\nzq\nnp\ncs\nmr\ngy\nke\nem\nnv\ngk\nkx\nel\nqx\nqs\nbc\nkj\njw\npx\neg\nvs\nto\ngh\nic\nwz\nqb\ncj\nie\nuz\nqk\nuq\nop\nse\neq\ntr\nxa\nvl\nah\ngs\nkw\ngq\nmo\nyx\nis\nyk\nrx\nuv\ngz\ntk\npa\nay\nrf\nor\nhj\niq\nfj\nzt\nqn\nfc\ncd\nsp\nha\npf\nqr\nus\ncn\nfs\nbe\npo\njh\nei\neo\nec\ncb\ndl\nti\nfd\nil\nrd\ntw\nta\ngd\nsn\nhm\nhy\nkb\nox\nwe\nvt\nir\nvr\nwp\nvb\nmt\new\nmq\nhi\nyh\nsw\nwk\nhf\nau\nwy\nfy\ntz\njr\nkc\nkl\nwt\njz\nxu\noz\nuj\nxl\ngu\nul\nhw\nlb\nvw\nkv\nzl\nrq\ngx\nfk\ntn\nfg\ntd\nea\nap\nmv\nfn\ndv\nrl\nsl\nae\nce\nuy\nkz\nvk\nby\nhp\nli\nsq\nzy\ngw\npy\nwx\nej\nmw\nxb\nhb\ntq\nof\nuh\nug\nxz\nks\nku\nqg\nlx\ndi\nrz\nwq\naq\nzp\nac\niz\nlv\nzj\nvq\nyd\nag\nfe\nsc\ncx\ncz\nlh\nlk\nvm\nmk\nut\ncu\ndz\nwg\nuo\njc\nmf\nqo\nrv\ngp\nsv\npu\nvd\nuf\ndq\nbx\npn\nrk\neb\nos\nhz\nbi\npk\nxi\nrj\nnx\nup\nkh\nxc\nhr\nnz\nbs\ncg\nhs\nlq\nle\nra\nao\ntc\nxq\nam\nze\noc\nnm\nqu\nnt\nog\nin\nar\nbl\nal\nna\nnr\ndj\nfb\nwb\ndn\nyf\nlr\nnj\nyt\nge\ncy\npm\nzk\nlm\nnh\nip\nwl\nsy\naj\nvo\nwc\nyg\nxs\nrh\nim\nlu\nba\npg\nyi\ncm\nwv\nux\nmi\ngr\non\ngi\nqe\ndg\nso\nbq\ncw\not\nnb\nml\nvh\nai\nny\nxt\nij\npc\nui\nka\nhq\nas\npe\now\nex\nbf\nsu\nsb\nms\nfv\nif\nqj\nyz\nmp\nvj\nhk\nts\ndp\nfw\nji\nsz\nax\nbw\nia\ndx\nxo\nws\nzs\nfa\nho\njl\nfu\nqm\npr\nvi\nwn\nht\nwa\nhd\nzv\nkf\ndt\ncl\nfo\nty\nua\nzi\ngj\nck\nvy\nsh\nik\nzb\nat\ner\nad\nwh\nym\nzm\ngn\nuk\nfm\nno\nne\nda\nqy\n",
+      "expected": "32\n610\n289\n169\n639\n601\n427\n393\n444\n626\n473\n119\n124\n331\n530\n422\n451\n498\n343\n239\n244\n358\n621\n35\n622\n78\n248\n593\n496\n313\n325\n196\n25\n571\n528\n488\n46\n238\n480\n554\n612\n588\n377\n482\n355\n104\n300\n603\n391\n425\n539\n153\n31\n21\n579\n546\n58\n299\n57\n568\n231\n67\n303\n186\n99\n5\n278\n481\n583\n359\n320\n264\n591\n449\n463\n140\n598\n44\n171\n352\n461\n640\n513\n229\n79\n456\n323\n487\n235\n445\n115\n92\n249\n374\n237\n438\n290\n589\n384\n336\n40\n144\n107\n556\n432\n132\n443\n370\n55\n403\n400\n37\n585\n412\n105\n269\n202\n121\n366\n42\n504\n82\n401\n13\n363\n447\n162\n560\n219\n618\n148\n294\n133\n541\n65\n156\n95\n460\n406\n241\n337\n648\n514\n50\n586\n220\n329\n597\n308\n351\n362\n505\n491\n195\n142\n204\n477\n34\n469\n646\n548\n69\n394\n221\n118\n265\n125\n276\n615\n614\n77\n631\n51\n334\n397\n71\n214\n518\n230\n161\n226\n428\n262\n416\n580\n623\n120\n1\n66\n39\n293\n224\n64\n354\n396\n297\n409\n38\n304\n502\n605\n113\n263\n632\n559\n457\n198\n288\n267\n188\n616\n301\n434\n232\n254\n550\n503\n281\n383\n302\n617\n259\n141\n10\n87\n45\n246\n439\n454\n531\n243\n240\n136\n468\n361\n182\n404\n522\n633\n266\n178\n526\n360\n408\n371\n324\n279\n245\n222\n459\n619\n223\n285\n305\n93\n164\n643\n341\n152\n599\n629\n582\n419\n274\n307\n347\n421\n180\n649\n485\n602\n532\n379\n430\n440\n80\n495\n28\n581\n257\n385\n387\n151\n310\n441\n565\n345\n85\n282\n22\n332\n328\n208\n483\n628\n150\n110\n207\n97\n89\n563\n227\n642\n340\n68\n317\n174\n255\n112\n346\n160\n273\n111\n423\n418\n27\n260\n247\n398\n106\n544\n490\n157\n203\n575\n402\n59\n205\n525\n411\n517\n365\n455\n116\n493\n576\n537\n7\n168\n272\n166\n314\n624\n218\n611\n448\n521\n175\n486\n376\n24\n431\n367\n184\n216\n134\n645\n414\n128\n53\n466\n176\n381\n417\n519\n63\n143\n29\n390\n233\n108\n114\n103\n52\n86\n484\n129\n211\n429\n497\n476\n154\n464\n187\n199\n252\n373\n555\n545\n217\n543\n566\n527\n319\n122\n316\n183\n608\n472\n561\n181\n20\n574\n149\n500\n242\n253\n261\n570\n250\n596\n375\n510\n587\n170\n512\n197\n277\n547\n271\n637\n442\n173\n135\n489\n131\n479\n101\n15\n321\n138\n96\n437\n462\n4\n54\n524\n275\n536\n49\n190\n284\n467\n650\n172\n399\n573\n109\n322\n577\n177\n492\n356\n508\n507\n600\n268\n270\n407\n298\n83\n450\n567\n16\n641\n2\n225\n296\n635\n542\n604\n6\n130\n453\n73\n75\n283\n286\n538\n311\n520\n70\n100\n557\n515\n228\n306\n415\n446\n165\n471\n395\n529\n506\n91\n48\n389\n436\n102\n368\n200\n33\n386\n584\n435\n348\n516\n258\n578\n192\n350\n43\n56\n193\n291\n280\n426\n14\n478\n592\n12\n630\n353\n338\n420\n344\n357\n213\n17\n36\n11\n326\n342\n84\n127\n552\n88\n606\n292\n335\n620\n155\n74\n388\n636\n287\n333\n215\n562\n474\n9\n540\n553\n607\n594\n433\n212\n295\n26\n382\n609\n62\n572\n523\n309\n167\n364\n158\n405\n81\n465\n41\n72\n369\n327\n312\n533\n8\n349\n595\n209\n378\n509\n251\n191\n18\n380\n372\n123\n30\n470\n452\n318\n146\n206\n410\n625\n315\n535\n185\n494\n90\n147\n234\n475\n23\n47\n201\n98\n590\n569\n644\n126\n189\n236\n145\n413\n392\n534\n564\n194\n551\n179\n647\n256\n94\n61\n139\n499\n501\n634\n159\n60\n549\n458\n210\n627\n19\n117\n3\n558\n613\n638\n163\n511\n137\n339\n330\n76\n424\n"
+    },
+    {
+      "input": "650\nkn\nuv\nyt\ncl\nqm\ngw\nyw\ndj\nca\npf\ndc\nri\nhz\nar\njb\njs\ntm\nud\nog\nsq\nzu\ngu\nyw\nkv\nrb\nhp\nuw\nmb\ntj\npv\nro\nuy\ngy\niw\nhy\nte\nqr\njv\nuw\nrw\nal\nrn\nzs\nsp\nkg\nei\nua\nix\nvn\nge\nub\net\nrq\nao\nji\nhn\nkl\nsh\nci\nlp\nmc\nfm\nsi\nfr\nzj\nem\nxm\nqv\nun\nie\nik\ndo\njv\nvq\nqy\nfx\nqy\npq\njr\nzu\nlm\num\nwu\npi\nrz\nqy\nwb\nxm\nxt\nwh\nrl\nln\nfm\nfr\nwe\ndp\nft\npb\nam\nxu\ntu\nwc\nph\nho\nyc\new\nre\ncp\nsu\nse\ngx\nsh\nol\nwv\nhf\nhf\nje\nth\nqo\nrl\nao\nxj\nvf\ngf\npq\nfc\neh\nig\ncl\nej\npf\ngv\nki\nrk\nxc\nih\nxn\nlq\nmv\nzi\nkt\nxq\nnv\nkv\nas\njt\nmg\nid\nnm\npz\nzg\nif\nac\nsh\nbi\ndv\nwr\nwz\nuw\nre\nzk\nag\ntc\naq\neb\nnb\nfz\not\nvr\nji\nyx\nde\nak\nnd\nqw\nrd\nit\nap\nor\nvk\nvx\nml\ncw\nes\nby\nnl\ndg\noc\nnj\nuo\nez\nuv\niw\nnb\nkn\nkd\nxt\njh\nlg\nmk\nvn\nvm\ntj\nvf\nhx\nvi\nwf\npx\ncy\naj\nvr\npn\nvd\nta\nmn\not\nxg\njc\nmc\new\nkz\nod\nni\nfk\nkb\nlw\nye\nik\nov\nrk\nbr\nvh\nxc\nmw\nxz\nbh\njf\nzy\nvm\ngj\ntp\nlo\npr\nde\nrb\nhc\nnh\nhj\ngl\nns\ndg\nfy\nef\nvj\ndn\nuh\nud\ndq\nfv\nyd\nbi\ntl\nij\nto\nhx\npc\nla\nim\non\nnx\nlw\ndt\nfp\nvw\nos\nys\nvl\nje\nrd\ndu\nxh\nbd\ndc\nay\nuj\nkp\nzx\nqd\nig\nga\nqx\nkx\nvg\nxj\nvc\nuk\nvx\nsc\nap\nyz\nwj\nmv\nke\nal\nta\naz\nsi\nty\nuz\nth\nku\nhy\nwb\nzv\nte\ngl\nfi\nat\nbe\nzh\nij\nin\nfr\nhw\ndx\nvn\ngy\nun\nyn\nki\ntz\nec\nnx\noy\nxw\nil\nqc\ndz\nxl\nmd\nbv\nzg\nol\ntd\nqr\nvt\nwm\npx\nqe\nyl\nyb\ngr\ndh\ndp\nzm\nvg\npw\nsh\npi\nlj\nkz\ntr\njw\nra\nkp\nhu\npa\nqk\nzc\nqs\nvg\nto\nqy\ndf\nxe\nja\ntu\naq\nuj\nel\net\nni\npu\nib\ntg\npy\nin\nha\nmx\nlo\ngp\nnz\nax\nhg\nsm\nnz\ndi\ngo\ndm\ntn\nuq\nlm\nek\nxr\nja\nqo\ntk\nci\nhr\ndh\nje\nks\ndz\nmx\njs\ngn\ndq\nyf\nyi\nix\nyg\nly\nml\nxs\nlp\nwe\nov\nrw\ngb\npq\nyr\ndb\npm\ngc\ndg\nsl\nlq\ncd\ntg\njq\nhx\nqj\nxf\ndb\nty\ntm\nhk\nmx\nlj\neq\npn\nmt\nzc\nhy\nsk\njd\npd\nbz\nxm\nqt\nli\nqg\nlm\ncm\nql\naj\nty\nds\nal\nba\nce\nqz\nde\noz\nwb\nlq\nkm\nti\ndo\nkj\nxe\nzy\npb\nra\nuk\nkp\nbc\nyw\nur\nty\nlc\nlf\nvd\nmo\nxe\nia\ncq\nac\ndu\ngk\nex\nwt\nlr\nku\nnd\naf\nkh\nyn\nia\nst\nhx\nsj\nmr\nre\nnq\nea\ncj\nwm\ntg\nwt\ntw\nzn\ncx\nlv\nbm\nxw\nmv\ncb\nyq\nyr\njg\nrz\nnv\njw\nmy\nok\nnp\nms\ntb\nqs\ndc\nyf\nsp\nka\ndq\nza\nme\nau\nkn\njs\nka\ndw\nkp\nfc\nro\nfq\nik\nof\nyp\nri\nmb\ntz\njd\nzb\nuo\nob\nlr\nku\nus\nqv\nis\nty\nqz\nhe\nrc\npx\nhy\ngv\nli\nwp\nbp\nzp\nwe\nfj\nkq\nlx\nqr\nwq\nmo\nfz\nmu\nsc\nlh\nsk\nvh\nij\nvc\nuk\nei\nxo\ngw\nta\njn\nhr\nyu\nuz\nfv\nhm\nos\nih\nkt\ncm\noa\ndj\ncb\ndg\ngq\noz\nxl\nsw\nyk\nfd\ncd\nlp\nsp\nkx\nhl\nia\nxk\nab\nos\nbr\njp\npt\nqj\nox\nin\nay\nby\neg\nqc\nua\nbv\nzy\ncq\nfe\nke\njt\npa\nkf\n",
+      "expected": "263\n521\n620\n61\n413\n172\n623\n84\n51\n381\n78\n434\n200\n17\n227\n243\n488\n504\n357\n467\n646\n170\n623\n271\n427\n190\n522\n302\n485\n396\n440\n524\n174\n222\n199\n480\n417\n246\n522\n447\n11\n439\n644\n466\n257\n108\n501\n223\n539\n155\n502\n119\n442\n14\n234\n188\n261\n458\n58\n290\n303\n137\n459\n142\n635\n112\n588\n421\n514\n205\n210\n89\n246\n542\n424\n148\n424\n391\n242\n646\n287\n513\n571\n384\n450\n424\n552\n588\n595\n558\n437\n288\n137\n142\n555\n90\n144\n377\n12\n596\n495\n553\n383\n189\n603\n122\n430\n65\n470\n455\n173\n458\n362\n572\n181\n181\n230\n483\n415\n437\n14\n585\n531\n156\n391\n128\n107\n207\n61\n109\n381\n171\n259\n436\n578\n208\n589\n291\n321\n634\n269\n592\n346\n271\n18\n244\n307\n204\n338\n400\n632\n206\n2\n458\n33\n96\n568\n575\n522\n430\n636\n6\n478\n16\n102\n327\n150\n369\n543\n234\n624\n79\n10\n329\n422\n429\n219\n15\n367\n536\n548\n312\n72\n118\n49\n337\n81\n353\n335\n515\n125\n521\n222\n327\n263\n254\n595\n233\n282\n311\n539\n538\n485\n531\n198\n534\n556\n398\n74\n9\n543\n389\n529\n476\n313\n369\n582\n228\n303\n122\n275\n354\n334\n135\n252\n297\n605\n210\n371\n436\n42\n533\n578\n322\n600\n32\n231\n650\n538\n159\n491\n289\n392\n79\n427\n178\n333\n184\n161\n343\n81\n149\n105\n535\n88\n508\n504\n91\n146\n604\n33\n487\n209\n490\n198\n378\n276\n212\n364\n348\n297\n94\n140\n547\n368\n619\n537\n230\n429\n95\n583\n28\n78\n24\n510\n265\n649\n404\n207\n151\n423\n273\n532\n585\n528\n511\n548\n453\n15\n625\n560\n321\n255\n11\n476\n25\n459\n499\n525\n483\n270\n199\n552\n647\n480\n161\n133\n19\n29\n633\n209\n213\n142\n197\n98\n539\n174\n514\n614\n259\n500\n103\n348\n374\n598\n211\n403\n100\n587\n304\n46\n632\n362\n479\n417\n545\n563\n398\n405\n612\n602\n167\n82\n90\n638\n532\n397\n458\n384\n285\n275\n493\n247\n426\n265\n195\n376\n411\n628\n418\n532\n490\n424\n80\n580\n226\n495\n16\n510\n111\n119\n334\n395\n202\n482\n399\n213\n176\n323\n289\n165\n350\n23\n182\n463\n350\n83\n164\n87\n489\n517\n287\n110\n593\n226\n415\n486\n58\n192\n82\n230\n268\n100\n323\n243\n163\n91\n606\n609\n223\n607\n299\n312\n594\n290\n555\n371\n447\n152\n391\n618\n77\n388\n153\n81\n462\n291\n53\n482\n241\n198\n410\n581\n77\n499\n488\n185\n323\n285\n116\n389\n319\n628\n199\n461\n229\n379\n50\n588\n419\n284\n407\n287\n62\n412\n9\n499\n93\n11\n26\n54\n425\n79\n375\n552\n291\n262\n484\n89\n260\n580\n650\n377\n426\n511\n265\n27\n623\n518\n499\n278\n281\n529\n314\n580\n201\n66\n2\n95\n160\n123\n570\n292\n270\n329\n5\n258\n614\n201\n469\n198\n460\n317\n430\n341\n101\n59\n563\n482\n570\n497\n639\n73\n296\n37\n598\n321\n52\n617\n618\n232\n450\n346\n247\n324\n361\n340\n318\n477\n418\n78\n606\n466\n251\n91\n626\n305\n20\n263\n243\n251\n97\n265\n128\n440\n141\n210\n356\n616\n434\n302\n500\n229\n627\n515\n352\n292\n270\n519\n421\n218\n499\n425\n180\n428\n398\n199\n171\n284\n566\n40\n641\n555\n134\n266\n298\n417\n567\n314\n150\n320\n453\n283\n461\n533\n209\n528\n511\n108\n590\n172\n476\n238\n192\n621\n525\n146\n187\n368\n208\n269\n62\n351\n84\n52\n81\n166\n375\n587\n472\n611\n129\n53\n290\n466\n273\n186\n201\n586\n1\n368\n42\n240\n394\n410\n373\n213\n24\n49\n106\n403\n501\n46\n650\n66\n130\n255\n244\n376\n256\n"
+    }
+  ]
+}

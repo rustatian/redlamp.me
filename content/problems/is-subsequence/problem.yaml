@@ -1,0 +1,22 @@
+slug: is-subsequence
+title: Is Subsequence
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/is-subsequence/"
+  number: 392
+pools:
+  - set
+difficulty: easy
+topics:
+  - String
+  - Two Pointers
+teaser: "n = len(s), m = len(t)."
+hints: []
+complexityNote: "n = len(s), m = len(t). Двигайте i по s при совпадении, j по t всегда: первое совпадение не хуже любого более позднего. Время: O(m), до m сравнений, с ранним успехом при i = n. Память: O(1) дополнительная."
+spec:
+  mode: call
+  method: isSubsequence
+starterCode: |
+  class Solution:
+      def isSubsequence(self, s: str, t: str) -> bool:
+          pass

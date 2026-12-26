@@ -1,0 +1,29 @@
+slug: cf-1472-c
+title: Long Jumps
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1472/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Dynamic Programming
+  - Graph Theory
+teaser: "Polycarp нашел под новогодней елкой Array a из n элементов и инструкцию, как с ним играть:"
+hints: []
+complexityNote: "Время: O(n) на один набор входных данных, где - длина Array a (и O(N) суммарно по всем наборам, где - сумма всех ): один проход слева направо с O(1) операций на элемент."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()

@@ -1,0 +1,29 @@
+slug: cf-702-a
+title: Maximum Increase
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/702/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Dynamic Programming
+  - Greedy
+  - Implementation
+teaser: Дан Array из n целых чисел.
+hints: []
+complexityNote: "Время: O(n) в худшем случае: читаем n чисел и сравниваем n − 1 соседних пар. Дополнительная память: O(n) в худшем случае. При чтении Python хранит строку, затем список её частей, а из них строит список целых чисел a . Программа выводит одно число, в его записи не больше цифр, чем в записи n . Во входе один случай, поэтому оценки для всего ввода те же."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

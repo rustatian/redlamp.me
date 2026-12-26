@@ -1,0 +1,29 @@
+slug: cf-676-c
+title: Vasya and String
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/676/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1500
+ratingBand: hard
+topics:
+  - Binary Search
+  - Dynamic Programming
+  - String
+  - Two Pointers
+teaser: "Старшеклассник Вася получил в подарок String длины n , состоящую только из букв a и b ."
+hints: []
+complexityNote: "Время: O(n), где n равно длине String s . Мы выполняем два линейных прохода (для 'a' и для 'b' ), в каждом l и r проходят не больше n шагов. Дополнительная память: O(n) для хранения входной String s и O(1) для рабочих переменных."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

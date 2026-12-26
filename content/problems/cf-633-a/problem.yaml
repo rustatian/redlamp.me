@@ -1,0 +1,28 @@
+slug: cf-633-a
+title: Ebony and Ivory
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/633/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Brute Force
+  - Math
+  - Number Theory
+teaser: Данте сражается со «Спасителем».
+hints: []
+complexityNote: "Время: O(min(a, b)) , где a и b - урон пуль Ebony и Ivory; после обмена b становится равно min(a, b) , и цикл делает не более min(b, c // a + 1) шагов (до 100 проверок при любом c )."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,29 @@
+slug: cf-888-e
+title: Maximum Subsequence
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/888/E"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1800
+ratingBand: olympiad
+topics:
+  - Bit Manipulation
+  - Divide and Conquer
+  - Meet-in-the-Middle
+teaser: Дан Array a из n целых чисел и целое число m .
+hints: []
+complexityNote: "Время: ожидаемое O(2^(n/2) · n) (из-за операций с Hash Table set ): в левой половине не больше сумм, их Sorting стоит O(2^(n/2) · n), а каждый из поисков bisect_left работает за O(n) (так как ). Дополнительная память: O(2^(n/2)) для списков и множеств сумм половин."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

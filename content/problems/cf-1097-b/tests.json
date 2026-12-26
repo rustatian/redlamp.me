@@ -1,0 +1,104 @@
+{
+  "examples": [
+    {
+      "input": "3\n10\n20\n30\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n10\n10\n10\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\n120\n120\n120\n",
+      "expected": "YES\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\n10\n20\n30\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n10\n10\n10\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\n120\n120\n120\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n180\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "15\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "15\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n",
+      "expected": "NO\n"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "1\n1\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "1\n180\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "2\n180\n180\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\n90\n90\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "4\n90\n90\n90\n90\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n120\n120\n120\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\n1\n179\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "7\n1\n95\n177\n175\n51\n111\n130\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "5\n180\n82\n88\n26\n73\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "4\n28\n89\n13\n72\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "8\n52\n35\n8\n77\n107\n144\n54\n37\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "7\n99\n137\n35\n130\n82\n139\n180\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "4\n137\n28\n59\n75\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "15\n45\n27\n131\n103\n23\n47\n9\n111\n155\n43\n179\n129\n73\n55\n121\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "15\n172\n167\n125\n166\n151\n169\n21\n8\n157\n54\n159\n92\n169\n127\n30\n",
+      "expected": "NO\n"
+    }
+  ]
+}

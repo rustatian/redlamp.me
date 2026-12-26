@@ -1,0 +1,72 @@
+{
+  "examples": [
+    {
+      "input": "4 4\n1 2 1\n2 3 1\n3 4 1\n",
+      "expected": "252"
+    },
+    {
+      "input": "4 6\n1 2 0\n1 3 0\n1 4 0\n",
+      "expected": "0"
+    },
+    {
+      "input": "3 5\n1 2 1\n2 3 0\n",
+      "expected": "210"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4 4\n1 2 1\n2 3 1\n3 4 1\n",
+      "expected": "252"
+    },
+    {
+      "input": "4 6\n1 2 0\n1 3 0\n1 4 0\n",
+      "expected": "0"
+    },
+    {
+      "input": "3 5\n1 2 1\n2 3 0\n",
+      "expected": "210"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4 4\r\n1 2 1\r\n2 3 1\r\n3 4 1\r\n",
+      "expected": "252"
+    },
+    {
+      "input": "4 6\r\n1 2 0\r\n1 3 0\r\n1 4 0\r\n",
+      "expected": "0"
+    },
+    {
+      "input": "3 5\r\n1 2 1\r\n2 3 0\r\n",
+      "expected": "210"
+    },
+    {
+      "input": "13 3\r\n9 13 1\r\n8 3 1\r\n11 9 0\r\n8 13 0\r\n10 9 0\r\n2 7 0\r\n4 8 1\r\n11 5 0\r\n10 12 0\r\n12 1 1\r\n5 7 0\r\n6 8 1\r\n",
+      "expected": "1842"
+    },
+    {
+      "input": "4 19\r\n2 4 1\r\n2 3 0\r\n1 4 0\r\n",
+      "expected": "876856450"
+    },
+    {
+      "input": "7 12\r\n4 5 0\r\n2 7 1\r\n7 6 1\r\n2 5 0\r\n2 3 0\r\n1 6 0\r\n",
+      "expected": "824505797"
+    },
+    {
+      "input": "2 20\r\n2 1 0\r\n",
+      "expected": "0"
+    },
+    {
+      "input": "19 20\r\n8 10 1\r\n17 15 1\r\n14 5 0\r\n6 14 0\r\n7 15 0\r\n19 8 1\r\n12 14 0\r\n2 18 0\r\n13 3 0\r\n17 1 1\r\n4 2 1\r\n11 3 0\r\n4 6 0\r\n6 9 0\r\n7 11 1\r\n16 4 1\r\n5 13 1\r\n16 19 0\r\n",
+      "expected": "928042611"
+    },
+    {
+      "input": "2 2\r\n1 2 0\r\n",
+      "expected": "0"
+    },
+    {
+      "input": "2 2\r\n1 2 1\r\n",
+      "expected": "2"
+    }
+  ]
+}

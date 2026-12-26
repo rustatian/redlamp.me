@@ -1,0 +1,23 @@
+slug: next-permutation
+title: Next Permutation
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/next-permutation/"
+  number: 31
+pools:
+  - set
+difficulty: medium
+topics:
+  - Permutations
+  - Lexicographic Order
+teaser: n - длина Array.
+hints: []
+complexityNote: "n - длина Array. Время: O(n): поиск i проверяет не больше n − 1 пар, поиск j не больше n − 1 чисел, разворот хвоста делает не больше ⌊n/2⌋ обменов. Память: O(1) дополнительной при развороте обменами двумя индексами, как требует задача; срезы из примера главы требуют O(n). Ответ остаётся во входном Array."
+spec:
+  mode: call
+  method: nextPermutation
+  check: arg0
+starterCode: |
+  class Solution:
+      def nextPermutation(self, nums: list[int]) -> None:
+          pass

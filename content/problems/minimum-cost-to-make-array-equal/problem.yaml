@@ -1,0 +1,24 @@
+slug: minimum-cost-to-make-array-equal
+title: Minimum Cost to Make Array Equal
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/minimum-cost-to-make-array-equal/"
+  number: 2448
+pools:
+  - set
+difficulty: hard
+topics:
+  - Array
+  - Binary Search
+  - Sorting
+  - Prefix Sum
+teaser: "Взвешенная сумма f(x) = Σ cost[i] · |x − nums[i]| выпукла (сумма выпуклых модулей)."
+hints: []
+complexityNote: "Взвешенная сумма f(x) = Σ cost[i] · |x − nums[i]| выпукла (сумма выпуклых модулей). Ищите минимум целочисленным Binary Search на [min(nums)..max(nums)] по условию f(mid) ≤ f(mid + 1). Время: O(n log U), где U = max − min ≤ 10⁶. Память: O(1)."
+spec:
+  mode: call
+  method: minCost
+starterCode: |
+  class Solution:
+      def minCost(self, nums: list[int], cost: list[int]) -> int:
+          pass

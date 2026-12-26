@@ -1,0 +1,26 @@
+slug: cf-2009-e
+title: "Klee's SUPER DUPER LARGE Array!!!"
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/2009/E"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Binary Search
+  - Math
+teaser: Задача сложнее других задач главы.
+hints: []
+complexityNote: "Codeforces, рейтинг 1400. Задача сложнее других задач главы. S(i) = i · k + i(i − 1) / 2, d(i) = 2S(i) − S(n) растёт. Binary Search находит первый i с d(i) ≥ 0, ответ min(|d(i − 1)|, |d(i)|). Время: O(log n) на набор, не больше 30 проверок; для t = 10⁴ наборов около 3 · 10⁵. Память: O(1) на набор, ответы O(t). Linear Scan по i даёт O(n) на набор, до 10⁹. Для n = 5, k = 3: d = [−19, −11, −1, 11, 25], ответ 1."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()

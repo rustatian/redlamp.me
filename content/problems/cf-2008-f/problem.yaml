@@ -1,0 +1,28 @@
+slug: cf-2008-f
+title: "Sakurako's Box"
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/2008/F"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Math
+  - Number Theory
+  - Probability and Statistics
+teaser: "Эта задача сложнее других задач главы, кроме Codeforces 1569C."
+hints: []
+complexityNote: "Codeforces, рейтинг 1400. Эта задача сложнее других задач главы, кроме Codeforces 1569C. Пусть S - сумма чисел набора. Раскрытие (a_1 + ... + a_n)² даёт сумму квадратов плюс удвоенную сумму произведений пар (каждая пара входит дважды), поэтому сумма произведений равна (S² − сумма квадратов) / 2, а пар n(n − 1) / 2. Значит, ответ (S² − сумма квадратов) / (n(n − 1)): умножьте на pow(n(n − 1) % M, M − 2, M), M = 10⁹ + 7. Время: O(n + log M) на набор. Память: O(1) дополнительной при чтении по одному числу. Для [1, 1, 2]: (16 − 6) / 2 = 5, 5/3 даёт 666666673. Проверка всех пар делает n(n − 1)/2 умножений: при n = 200 000 почти 2 · 10¹⁰."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

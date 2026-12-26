@@ -1,0 +1,23 @@
+slug: n-queens
+title: N-Queens
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/n-queens/"
+  number: 51
+pools:
+  - set
+difficulty: hard
+topics:
+  - Backtracking
+  - Pruning
+teaser: Задача сложнее других задач главы.
+hints: []
+complexityNote: "Задача сложнее других задач главы. n - размер доски, V - число вызовов с неполной доской, Q - число решений. Время: ожидаемое O(n · V + n² · Q): каждый из V вызовов проверяет n столбцов по трём set, каждое решение даёт n String по n символов. Память: O(n) дополнительной для трёх set, пути и Call Stack; ответ хранится отдельно. Для n = 4: V = 15, 60 проверок столбцов, Q = 2."
+spec:
+  mode: call
+  method: solveNQueens
+  order: any
+starterCode: |
+  class Solution:
+      def solveNQueens(self, n: int) -> list[list[str]]:
+          pass

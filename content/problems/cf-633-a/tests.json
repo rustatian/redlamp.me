@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "4 6 15\n",
+      "expected": "No"
+    },
+    {
+      "input": "3 2 7\n",
+      "expected": "Yes"
+    },
+    {
+      "input": "6 11 6\n",
+      "expected": "Yes"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4 6 15\n",
+      "expected": "No"
+    },
+    {
+      "input": "3 2 7\n",
+      "expected": "Yes"
+    },
+    {
+      "input": "6 11 6\n",
+      "expected": "Yes"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4 6 15\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "3 2 7\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "6 11 6\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "3 12 15\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "5 5 10\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "6 6 7\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "1 1 20\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "12 14 19\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "15 12 26\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "2 4 8\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "4 5 30\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "4 5 48\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "2 17 105\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "10 25 282\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "6 34 323\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "2 47 464\n",
+      "expected": "Yes\n"
+    }
+  ]
+}

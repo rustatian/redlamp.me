@@ -1,0 +1,26 @@
+slug: cf-1905-b
+title: "Begginer's Zelda"
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1905/B"
+pools:
+  - set
+difficulty: easy
+topics:
+  - Tree
+  - Greedy
+teaser: Лист - вершина степени 1.
+hints: []
+complexityNote: "Codeforces, рейтинг 1100. Лист - вершина степени 1. Одна операция сжимает путь и убирает не больше двух листьев, поэтому нужно не меньше ⌈L / 2⌉ операций; разбиение листьев на пары (i, i + ⌊L / 2⌋) в порядке DFS накрывает все рёбра, поэтому столько всегда хватает. Время: O(n) на набор для степеней. Память: O(n) для n счётчиков. Для звезды с 5 листьями нужно 3 операции. Проверка путей между всеми парами листьев даёт O(n²) на звезде."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()

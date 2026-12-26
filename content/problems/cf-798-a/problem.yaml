@@ -1,0 +1,28 @@
+slug: cf-798-a
+title: Mike and palindrome
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/798/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1000
+ratingBand: medium
+topics:
+  - Brute Force
+  - Constructive Algorithms
+  - String
+teaser: У Майка есть String s только из строчных английских букв.
+hints: []
+complexityNote: "Время: O(n) , где - длина входной строки. В цикле Two Pointers каждая пара симметричных символов проверяется ровно один раз."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

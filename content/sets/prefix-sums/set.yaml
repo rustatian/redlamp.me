@@ -1,0 +1,147 @@
+slug: prefix-sums
+order: 5
+group: "Указатели, префиксы и поиск"
+title: Prefix Sum и Difference Array
+summary: "Prefix Sum заранее складывает начало Array, и сумма любого отрезка стоит одно вычитание. Вы отвечаете на запросы сумм, ищете Subarray с нужной суммой через Hash Table, прибавляете число сразу ко всему отрезку через Difference Array и переносите эти приёмы на Matrix. Каждую формулу вы сначала проверяете на маленьких числах, потом выводите в общем виде."
+topics:
+  - Prefix Sum
+  - Array
+  - Hash Table
+  - Matrix
+chapters:
+  - number: 1
+    slug: prefix-sum-array
+    title: Prefix Sum на Array
+    summary: "Prefix Sum хранит суммы начала Array, поэтому сумма отрезка стоит одно вычитание. Вы выводите формулу суммы отрезка из разбиения префикса, отвечаете на запросы с номерами с 0 и с 1, ищете опорный индекс по суммам слева и справа и заменяете суммы произведениями."
+    file: chapters/01-prefix-sum-array.md
+    figures: chapters/01-figures.json
+    quiz: chapters/01-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: complexity
+        chapter: 2
+      - set: two-pointers
+        chapter: 4
+    tasks:
+      - find-pivot-index
+      - cf-1807-d
+      - product-of-array-except-self
+      - cf-433-b
+    links:
+      - title: "Prefix Sum: сумма на отрезке"
+        url: "https://ru.algorithmica.org/cs/range-queries/prefix-sum/"
+        source: Алгоритмика
+      - title: Prefix Sum и запросы суммы
+        url: "https://brestprog.by/topics/prefixsums/"
+        source: brestprog
+      - title: Prefix Sum и суффиксные суммы на Python
+        url: "https://notes.algoprog.ru/shortideas/03_x_prefix_sums.html"
+        source: Заметки П. Калинина (algoprog)
+      - title: itertools.accumulate
+        url: "https://docs.python.org/3/library/itertools.html#itertools.accumulate"
+        source: Python docs (англ.)
+      - title: "Prefix Sum: Static Range Sum"
+        url: "https://usaco.guide/silver/prefix-sums"
+        source: USACO Guide (англ.)
+  - number: 2
+    slug: prefix-sum-hash-table
+    title: Prefix Sum и Hash Table
+    summary: "Сумма Subarray равна разности двух префиксов. Поэтому поиск Subarray с суммой k превращается в поиск уже встреченного префикса в Hash Table. Вы считаете такие Subarray, ищете самый длинный Subarray с равным числом 0 и 1 и проверяете, есть ли Subarray с нулевой суммой."
+    file: chapters/02-prefix-sum-hash-table.md
+    figures: chapters/02-figures.json
+    quiz: chapters/02-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: complexity
+        chapter: 2
+      - set: permutations-and-combinations
+        chapter: 1
+      - set: two-pointers
+        chapter: 4
+    tasks:
+      - contains-duplicate
+      - subarray-sum-equals-k
+      - contiguous-array
+      - cf-1915-e
+      - cf-1398-c
+    links:
+      - title: Subarray с нулевой суммой
+        url: "https://peltorator.org/posts/prefix_sums/#продвинутые-применения"
+        source: peltorator
+      - title: "Hash Table: устройство"
+        url: "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A5%D0%B5%D1%88-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D0%B0"
+        source: Викиконспекты ИТМО
+      - title: Число Subarray с суммой x
+        url: "https://usaco.guide/problems/cses-1661-subarray-sums-ii/solution"
+        source: USACO Guide (англ.)
+      - title: "dict.get: значение по умолчанию"
+        url: "https://docs.python.org/3/builtins/stdtypes.html#dict.get"
+        source: Python docs (англ.)
+  - number: 3
+    slug: difference-array
+    title: Difference Array
+    summary: "Difference Array прибавляет число ко всему отрезку двумя изменениями, а одна Prefix Sum в конце восстанавливает все значения. Вы считаете население по годам и места на рейсах, проверяете, сколько рецептов покрывают температуру, и применяете Difference Array два раза подряд."
+    file: chapters/03-difference-array.md
+    figures: chapters/03-figures.json
+    quiz: chapters/03-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: complexity
+        chapter: 2
+      - set: prefix-sums
+        chapter: 1
+    tasks:
+      - maximum-population-year
+      - corporate-flight-bookings
+      - cf-816-b
+      - cf-295-a
+    links:
+      - title: Difference Array
+        url: "https://peltorator.org/posts/prefix_sums/#разностный-массив"
+        source: peltorator
+      - title: "Спортивное программирование: глава о Difference Array"
+        url: "https://peltorator.ru/cp_book.pdf#page=19"
+        source: "peltorator, книга"
+      - title: Difference Arrays
+        url: "https://usaco.guide/silver/more-prefix-sums#difference-arrays"
+        source: USACO Guide (англ.)
+      - title: Difference Array
+        url: "https://labuladong.online/en/algo/data-structure/diff-array/"
+        source: labuladong (англ.)
+  - number: 4
+    slug: prefix-sum-matrix
+    title: Prefix Sum на Matrix
+    summary: "Двумерная Prefix Sum хранит суммы прямоугольников от левого верхнего угла, и сумма любого прямоугольника получается из четырёх чисел. Вы считаете суммы окон с обрезкой по краям, прибавляете 1 к прямоугольникам через двумерный Difference Array и отвечаете на запросы по таблице размеров."
+    file: chapters/04-prefix-sum-matrix.md
+    figures: chapters/04-figures.json
+    quiz: chapters/04-quiz.yaml
+    prerequisites:
+      - set: complexity
+        chapter: 1
+      - set: complexity
+        chapter: 2
+      - set: permutations-and-combinations
+        chapter: 1
+      - set: prefix-sums
+        chapter: 1
+    tasks:
+      - image-smoother
+      - matrix-block-sum
+      - increment-submatrices-by-one
+      - cf-1722-e
+    links:
+      - title: Prefix Sum на Matrix
+        url: "https://brestprog.by/topics/prefixsums/#префиксные-суммы-в-матрицах"
+        source: brestprog
+      - title: Двумерная Prefix Sum на Python
+        url: "https://habr.com/ru/articles/901190/"
+        source: Хабр
+      - title: Двумерный Difference Array
+        url: "https://peltorator.org/posts/prefix_sums/#двумерный-разностный-массив"
+        source: peltorator
+      - title: "2D Prefix Sums"
+        url: "https://usaco.guide/silver/more-prefix-sums#2d-prefix-sums"
+        source: USACO Guide (англ.)

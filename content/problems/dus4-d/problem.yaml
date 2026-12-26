@@ -1,0 +1,26 @@
+slug: dus4-d
+title: Удалите элементы
+source:
+  kind: olympiad
+  attribution: "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Two Pointers
+  - Greedy
+teaser: "Даны два Array: a длиной n и b длиной m ( 1 ≤ m ≤ n ≤ 10 5 )."
+hints: []
+complexityNote: "Время: O(n + m) в худшем случае: указатель по a делает ровно шагов, указатель j сдвигается не больше раз; при это около операций. Дополнительная память: O(1) в худшем случае, если не считать срезы входных данных (или O(n + m) на срезы a и b ; при обращении напрямую к data[2 + i] и data[2 + n + j] дополнительная память строго O(1))."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

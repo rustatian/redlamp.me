@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "1\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "2\n",
+      "expected": "Mahmoud"
+    }
+  ],
+  "standard": [
+    {
+      "input": "1\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "2\n",
+      "expected": "Mahmoud"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "1\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "2\n",
+      "expected": "Mahmoud"
+    },
+    {
+      "input": "10000\n",
+      "expected": "Mahmoud"
+    },
+    {
+      "input": "33333\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "5\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "1000000000\n",
+      "expected": "Mahmoud"
+    },
+    {
+      "input": "999999999\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "123123123\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "22222221\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "22222220\n",
+      "expected": "Mahmoud"
+    },
+    {
+      "input": "3\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "4\n",
+      "expected": "Mahmoud"
+    },
+    {
+      "input": "6\n",
+      "expected": "Mahmoud"
+    },
+    {
+      "input": "7\n",
+      "expected": "Ehab"
+    },
+    {
+      "input": "8\n",
+      "expected": "Mahmoud"
+    },
+    {
+      "input": "9\n",
+      "expected": "Ehab"
+    }
+  ]
+}

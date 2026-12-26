@@ -1,0 +1,22 @@
+slug: partition-equal-subset-sum
+title: Partition Equal Subset Sum
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/partition-equal-subset-sum/"
+  number: 416
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Dynamic Programming
+teaser: "Если сумма всех чисел нечётна, ответ False."
+hints: []
+complexityNote: "Если сумма всех чисел нечётна, ответ False. Иначе проверьте достижимость target = sum // 2 булевым 0/1 Knapsack с обратным циклом по s. Время: O(n · S), где S = sum // 2. Память: O(S)."
+spec:
+  mode: call
+  method: canPartition
+starterCode: |
+  class Solution:
+      def canPartition(self, nums: list[int]) -> bool:
+          pass

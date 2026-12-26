@@ -1,0 +1,26 @@
+slug: cf-959-a
+title: Mahmoud and Ehab and the even-odd game
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/959/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Game Theory
+  - Math
+teaser: Махмуд и Эхаб играют в игру «чёт-нечет».
+hints: []
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

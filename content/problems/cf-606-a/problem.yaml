@@ -1,0 +1,26 @@
+slug: cf-606-a
+title: Magic Spheres
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/606/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Implementation
+teaser: Карл начинающий волшебник.
+hints: []
+complexityNote: "Время: O(1) - цикл всегда делает ровно шага и выполняет постоянное число арифметических операций независимо от величин ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

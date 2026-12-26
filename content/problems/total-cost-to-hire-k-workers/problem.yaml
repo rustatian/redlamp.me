@@ -1,0 +1,24 @@
+slug: total-cost-to-hire-k-workers
+title: Total Cost to Hire K Workers
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/total-cost-to-hire-k-workers/"
+  number: 2462
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Two Pointers
+  - Heap (Priority Queue)
+  - Simulation
+teaser: Два Min-Heap содержат доступных работников с концов.
+hints: []
+complexityNote: "Два Min-Heap содержат доступных работников с концов. n - число цен, c = candidates, h = min(n, 2c), k - число наймов. Heapify начальных групп, затем пополнение с выбранной стороны при l ≤ r. Время: O(h + k log(h + 1)) в худшем случае; чтение входа отдельно O(n). Повторные вставки при построении стоят O(h log(h + 1)). Память: O(h) дополнительно; ответ отдельно O(1). Общий Sorting неверен, если не все работники доступны."
+spec:
+  mode: call
+  method: totalCost
+starterCode: |
+  class Solution:
+      def totalCost(self, costs: list[int], k: int, candidates: int) -> int:
+          pass

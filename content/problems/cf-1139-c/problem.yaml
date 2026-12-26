@@ -1,0 +1,31 @@
+slug: cf-1139-c
+title: Edgy Trees
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1139/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1500
+ratingBand: hard
+topics:
+  - Depth-First Search
+  - Graph Theory
+  - Math
+  - Tree
+  - Union Find
+teaser: Дано Tree (связный неориентированный Graph без циклов) из n вершин.
+hints: []
+complexityNote: "Время: O(n α(n) + n log k), где это число вершин, длина последовательности, а почти постоянная Inverse Ackermann Function. В цикле чтения рёбер выполняется не больше объединений, и для каждого корня (их не больше ) один раз вызывается pow за O(log k). Дополнительная память: O(n) для списков parent и size (плюс O(n) на чтение ввода)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

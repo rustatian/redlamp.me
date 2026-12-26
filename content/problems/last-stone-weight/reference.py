@@ -1,0 +1,19 @@
+import bisect
+
+
+class Solution:
+    def lastStoneWeight(self, stones: list[int]) -> int:
+        a = sorted(stones)  # веса по возрастанию: самые тяжёлые в конце
+        while len(a) > 1:
+            y = a.pop()
+            x = a.pop()
+            if y != x:
+                bisect.insort(a, y - x)  # остаток встаёт на своё место
+        return a[0] if a else 0
+
+
+def validate(raw_input: str) -> None:
+    from constraints import Ints, parse_call_args
+
+    args = parse_call_args(raw_input, 1)
+    Ints(args[0], 1, 30, 1, 1_000)

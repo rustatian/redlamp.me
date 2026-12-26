@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "5 1\nBGGBG\n",
+      "expected": "GBGGB"
+    },
+    {
+      "input": "5 2\nBGGBG\n",
+      "expected": "GGBGB"
+    },
+    {
+      "input": "4 1\nGGGB\n",
+      "expected": "GGGB"
+    }
+  ],
+  "standard": [
+    {
+      "input": "5 1\nBGGBG\n",
+      "expected": "GBGGB"
+    },
+    {
+      "input": "5 2\nBGGBG\n",
+      "expected": "GGBGB"
+    },
+    {
+      "input": "4 1\nGGGB\n",
+      "expected": "GGGB"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "5 1\nBGGBG\n",
+      "expected": "GBGGB\n"
+    },
+    {
+      "input": "5 2\nBGGBG\n",
+      "expected": "GGBGB\n"
+    },
+    {
+      "input": "4 1\nGGGB\n",
+      "expected": "GGGB\n"
+    },
+    {
+      "input": "2 1\nBB\n",
+      "expected": "BB\n"
+    },
+    {
+      "input": "2 1\nBG\n",
+      "expected": "GB\n"
+    },
+    {
+      "input": "6 2\nBBGBBG\n",
+      "expected": "GBBGBB\n"
+    },
+    {
+      "input": "8 3\nBBGBGBGB\n",
+      "expected": "GGBGBBBB\n"
+    },
+    {
+      "input": "10 3\nBBGBBBBBBG\n",
+      "expected": "GBBBBBGBBB\n"
+    },
+    {
+      "input": "22 7\nGBGGBGGGGGBBBGGBGBGBBB\n",
+      "expected": "GGGGGGGGBGGBGGBBBBBBBB\n"
+    },
+    {
+      "input": "50 4\nGBBGBBBGGGGGBBGGBBBBGGGBBBGBBBGGBGGBGBBBGGBGGBGGBG\n",
+      "expected": "GGBGBGBGBGBGGGBBGBGBGBGBBBGBGBGBGBGBGBGBGBGBGGBGBB\n"
+    },
+    {
+      "input": "50 8\nGGGGBGGBGGGBGBBBGGGGGGGGBBGBGBGBBGGBGGBGGGGGGGGBBG\n",
+      "expected": "GGGGGGGGGGGGBGGBGBGBGBGBGGGGGGBGBGBGBGBGBGGBGGBGBB\n"
+    },
+    {
+      "input": "50 30\nBGGGGGGBGGBGBGGGGBGBBGBBBGGBBBGBGBGGGGGBGBBGBGBGGG\n",
+      "expected": "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGBBBBBBBBBBBBBBBBBBBB\n"
+    },
+    {
+      "input": "20 20\nBBGGBGGGGBBBGBBGGGBB\n",
+      "expected": "GGGGGGGGGGBBBBBBBBBB\n"
+    },
+    {
+      "input": "27 6\nGBGBGBGGGGGGBGGBGGBBGBBBGBB\n",
+      "expected": "GGGGGGGBGBGBGGGGGBGBBBBBBBB\n"
+    },
+    {
+      "input": "46 11\nBGGGGGBGBGGBGGGBBGBBGBBGGBBGBBGBGGGGGGGBGBGBGB\n",
+      "expected": "GGGGGGGGGGGBGGGGGBBGBGBGBGBGBGBGBGBGBGBGBBBBBB\n"
+    },
+    {
+      "input": "50 6\nBGGBBBBGGBBBBBBGGBGBGBBBBGBBBBBBGBBBBBBBBBBBBBBBBB\n",
+      "expected": "GGGGBBBBBGBGBGBGBBBGBBBBBBGBBBBBBBBBBBBBBBBBBBBBBB\n"
+    }
+  ]
+}

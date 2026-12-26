@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "5 3\n",
+      "expected": "6"
+    },
+    {
+      "input": "25 13\n",
+      "expected": "26"
+    },
+    {
+      "input": "26 13\n",
+      "expected": "39"
+    }
+  ],
+  "standard": [
+    {
+      "input": "5 3\n",
+      "expected": "6"
+    },
+    {
+      "input": "25 13\n",
+      "expected": "26"
+    },
+    {
+      "input": "26 13\n",
+      "expected": "39"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "5 3\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "25 13\n",
+      "expected": "26\n"
+    },
+    {
+      "input": "26 13\n",
+      "expected": "39\n"
+    },
+    {
+      "input": "1 1\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "8 8\n",
+      "expected": "16\n"
+    },
+    {
+      "input": "14 15\n",
+      "expected": "15\n"
+    },
+    {
+      "input": "197 894\n",
+      "expected": "894\n"
+    },
+    {
+      "input": "6058 8581\n",
+      "expected": "8581\n"
+    },
+    {
+      "input": "97259 41764\n",
+      "expected": "125292\n"
+    },
+    {
+      "input": "453145 333625\n",
+      "expected": "667250\n"
+    },
+    {
+      "input": "2233224 4394826\n",
+      "expected": "4394826\n"
+    },
+    {
+      "input": "76770926 13350712\n",
+      "expected": "80104272\n"
+    },
+    {
+      "input": "687355301 142098087\n",
+      "expected": "710490435\n"
+    },
+    {
+      "input": "1000000000 999999999\n",
+      "expected": "1999999998\n"
+    },
+    {
+      "input": "1000000000 1000000000\n",
+      "expected": "2000000000\n"
+    },
+    {
+      "input": "999999999 1000000000\n",
+      "expected": "1000000000\n"
+    }
+  ]
+}

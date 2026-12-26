@@ -1,0 +1,23 @@
+slug: increment-submatrices-by-one
+title: Increment Submatrices by One
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/increment-submatrices-by-one/"
+  number: 2536
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Matrix
+  - Prefix Sum
+teaser: "Двумерный Difference Array размера (n + 1) × (n + 1): 4 изменения на запрос, затем Prefix Sum по строкам и по столбцам."
+hints: []
+complexityNote: "Двумерный Difference Array размера (n + 1) × (n + 1): 4 изменения на запрос, затем Prefix Sum по строкам и по столбцам. n - размер Matrix, q - число запросов. Время: O(q + n²). Память: O(n²) для D, ответ n² чисел. Для первого примера ответ [[1, 1, 0], [1, 2, 1], [0, 1, 1]]. Прибавление по всем клеткам каждого запроса стоит O(q · n²) в худшем случае. Одна отметка в (r, c) после двух проходов меняет все клетки (i, j) с i ≥ r и j ≥ c."
+spec:
+  mode: call
+  method: rangeAddQueries
+starterCode: |
+  class Solution:
+      def rangeAddQueries(self, n: int, queries: list[list[int]]) -> list[list[int]]:
+          pass

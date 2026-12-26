@@ -1,0 +1,23 @@
+slug: letter-combinations-of-a-phone-number
+title: Letter Combinations of a Phone Number
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/letter-combinations-of-a-phone-number/"
+  number: 17
+pools:
+  - set
+difficulty: medium
+topics:
+  - String
+  - Backtracking
+teaser: "Пусть n будет числом цифр, R произведением числа букв их кнопок, R ≤ 4ⁿ."
+hints: []
+complexityNote: "LeetCode. Пусть n будет числом цифр, R произведением числа букв их кнопок, R ≤ 4ⁿ. Время: O(nR): каждая глубина хотя бы втрое больше предыдущей, поэтому вызовов меньше 2R, и join в R листьях записывает nR символов. Для 23 это 13 вызовов, 9 ответов и 18 символов. Память: O(n) дополнительной для пути и Call Stack; O(nR) для ответа; KEYS имеет постоянный размер."
+spec:
+  mode: call
+  method: letterCombinations
+  order: any
+starterCode: |
+  class Solution:
+      def letterCombinations(self, digits: str) -> list[str]:
+          pass

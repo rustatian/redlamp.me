@@ -1,0 +1,26 @@
+slug: cf-617-a
+title: Elephant
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/617/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Math
+teaser: Слон решил сходить в гости к другу.
+hints: []
+complexityNote: "Время: O(1) в худшем случае. По условию 1 ≤ x ≤ 1 000 000 , поэтому у x не больше 7 цифр, а у ответа не больше 6 цифр. Программа выполняет один вызов divmod и не больше одного сложения. Дополнительная память: O(1) в худшем случае. Программа хранит четыре целых числа: x , full , rest и steps . Строки ввода и вывода считаем отдельно."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,27 @@
+slug: cf-313-b
+title: Ilya and Queries
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/313/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Dynamic Programming
+  - Implementation
+teaser: Лев Илья хочет помочь всем своим друзьям сдать экзамены.
+hints: []
+complexityNote: "Время: O(n + m) , где - длина строки s , а - количество запросов. Построение Array pref занимает O(n) , а ответ на каждый из запросов выполняется за O(1) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

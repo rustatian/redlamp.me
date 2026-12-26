@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "[\"abc\",\"pqr\"]",
+      "expected": "\"apbqcr\""
+    },
+    {
+      "input": "[\"ab\",\"pqrs\"]",
+      "expected": "\"apbqrs\""
+    },
+    {
+      "input": "[\"abcd\",\"pq\"]",
+      "expected": "\"apbqcd\""
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"abc\",\"pqr\"]",
+      "expected": "\"apbqcr\""
+    },
+    {
+      "input": "[\"ab\",\"pqrs\"]",
+      "expected": "\"apbqrs\""
+    },
+    {
+      "input": "[\"abcd\",\"pq\"]",
+      "expected": "\"apbqcd\""
+    },
+    {
+      "input": "[\"a\",\"b\"]",
+      "expected": "\"ab\""
+    },
+    {
+      "input": "[\"x\",\"yzzz\"]",
+      "expected": "\"xyzzz\""
+    }
+  ],
+  "hidden": [
+    {
+      "input": "[\"a\",\"b\"]",
+      "expected": "'ab'"
+    },
+    {
+      "input": "[\"a\",\"bcdef\"]",
+      "expected": "'abcdef'"
+    },
+    {
+      "input": "[\"abcde\",\"f\"]",
+      "expected": "'afbcde'"
+    },
+    {
+      "input": "[\"ab\",\"ab\"]",
+      "expected": "'aabb'"
+    },
+    {
+      "input": "[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"b\"]",
+      "expected": "'abaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'"
+    },
+    {
+      "input": "[\"x\",\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"]",
+      "expected": "'xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy'"
+    },
+    {
+      "input": "[\"anzzhpslzlmdkgembkt\",\"eblpuhfro\"]",
+      "expected": "'aenbzlzphuphsflrzolmdkgembkt'"
+    },
+    {
+      "input": "[\"fsluzgtdikgdsodgbqwgzsk\",\"ryysxvycbw\"]",
+      "expected": "'frsylyuszxgvtydcibkwgdsodgbqwgzsk'"
+    },
+    {
+      "input": "[\"wnyserydz\",\"kdkir\"]",
+      "expected": "'wkndyksierrydz'"
+    },
+    {
+      "input": "[\"nbvwhehxhdroiddb\",\"rqdnnfugzy\"]",
+      "expected": "'nrbqvdwnhnefhuxghzdyroiddb'"
+    },
+    {
+      "input": "[\"waeaziswcgwuufcdkohwixwqrgjhfgyzeibaukgdvixnlrigntubfqqailwqjjpayooqdbvdshqhoybcerbnjugczzawckpnjsdh\",\"zqobeqgeqpabakrquqryawxavoojccrjanorwmtbktfwucesauyixwqmplfdyqbppedyhamizqmaqauzeqxppkpouwktsgexkynq\"]",
+      "expected": "'wzaqeoabzeiqsgwecqgpwaubuafkcrdqkuoqhrwyiaxwwxqarvgojohjfcgcyrzjeainboaruwkmgtdbvkitxfnwlurciegsnatuuybifxqwqqamipllwfqdjyjqpbapypoeodqydhbavmdiszhqqmhaoqyabuczeerqbxnpjpukgpcozuzwakwtcskgpenxjksydnhq'"
+    },
+    {
+      "input": "[\"lctqudauufitagbhyikrdqurmckxmxzpfqqpxjxblganluivxleoojyqnmbkfoaoiofdhhhqpckeuofmadjpzjpnkkbpqnaicqzx\",\"mumagybjvwktvqebeqmnliquvcwojwnjjvowfxktdhisjnmisszbzhckrjnjsxtcihenbbikhrfbrozukmpqbqjgtwitxzvvlkfx\"]",
+      "expected": "'lmcutmqaugdyabujuvfwikttavgqbehbyeiqkmrndlqiuqrumvcckwxomjxwznpjfjqvqopwxfjxxkbtldghainsljunimvixslsezobozjhycqknrmjbnkjfsoxatociiohfednhbhbhiqkphcrkfeburoofzmuakdmjppqzbjqpjngktkwbiptqxnzavivclqkzfxx'"
+    }
+  ]
+}

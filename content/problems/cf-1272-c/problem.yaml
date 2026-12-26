@@ -1,0 +1,28 @@
+slug: cf-1272-c
+title: Yet Another Broken Keyboard
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1272/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Combinatorics
+  - Dynamic Programming
+  - Implementation
+teaser: Недавно Норге нашёл строку s = s 1 s 2 ...s n из n строчных латинских букв.
+hints: []
+complexityNote: "Время: O(n + k) , где n - длина строки s , k - число доступных букв: заполнение Hash Table ( set ) за O(k) и один проход по n символам с проверкой за O(1) ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

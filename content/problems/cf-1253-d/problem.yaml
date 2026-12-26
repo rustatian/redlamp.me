@@ -1,0 +1,32 @@
+slug: cf-1253-d
+title: Harmonious Graph
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1253/D"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1700
+ratingBand: olympiad
+topics:
+  - Constructive Algorithms
+  - Depth-First Search
+  - Graph Theory
+  - Greedy
+  - Sorting
+  - Union Find
+teaser: Дан простой неориентированный Graph из n вершин (пронумерованных от 1 до n ) и m рёбер.
+hints: []
+complexityNote: "Время: O((n + m) α(n)), где число вершин, число рёбер, а почти постоянная Inverse Ackermann Function. (Тот же результат можно получить за O(n + m) с помощью итеративного DFS от вершин по возрастанию номера.) Дополнительная память: O(n) для списков parent , size и mx (плюс O(m) на чтение ввода)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

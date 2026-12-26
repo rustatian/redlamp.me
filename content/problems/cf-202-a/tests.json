@@ -1,0 +1,104 @@
+{
+  "examples": [
+    {
+      "input": "radar\n",
+      "expected": "rr"
+    },
+    {
+      "input": "bowwowwow\n",
+      "expected": "wwwww"
+    },
+    {
+      "input": "codeforces\n",
+      "expected": "s"
+    },
+    {
+      "input": "mississipp\n",
+      "expected": "ssss"
+    }
+  ],
+  "standard": [
+    {
+      "input": "radar\n",
+      "expected": "rr"
+    },
+    {
+      "input": "bowwowwow\n",
+      "expected": "wwwww"
+    },
+    {
+      "input": "codeforces\n",
+      "expected": "s"
+    },
+    {
+      "input": "mississipp\n",
+      "expected": "ssss"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "radar\n",
+      "expected": "rr\n"
+    },
+    {
+      "input": "bowwowwow\n",
+      "expected": "wwwww\n"
+    },
+    {
+      "input": "codeforces\n",
+      "expected": "s\n"
+    },
+    {
+      "input": "mississipp\n",
+      "expected": "ssss\n"
+    },
+    {
+      "input": "tourist\n",
+      "expected": "u\n"
+    },
+    {
+      "input": "romka\n",
+      "expected": "r\n"
+    },
+    {
+      "input": "helloworld\n",
+      "expected": "w\n"
+    },
+    {
+      "input": "zzzzzzzazz\n",
+      "expected": "zzzzzzzzz\n"
+    },
+    {
+      "input": "testcase\n",
+      "expected": "tt\n"
+    },
+    {
+      "input": "hahahahaha\n",
+      "expected": "hhhhh\n"
+    },
+    {
+      "input": "abbbbbbbbb\n",
+      "expected": "bbbbbbbbb\n"
+    },
+    {
+      "input": "zaz\n",
+      "expected": "zz\n"
+    },
+    {
+      "input": "aza\n",
+      "expected": "z\n"
+    },
+    {
+      "input": "dcbaedcba\n",
+      "expected": "e\n"
+    },
+    {
+      "input": "abcdeabcd\n",
+      "expected": "e\n"
+    },
+    {
+      "input": "edcbabcde\n",
+      "expected": "ee\n"
+    }
+  ]
+}

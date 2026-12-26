@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "3\naaa\n",
+      "expected": "aa"
+    },
+    {
+      "input": "5\nabcda\n",
+      "expected": "abca"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\naaa\n",
+      "expected": "aa"
+    },
+    {
+      "input": "5\nabcda\n",
+      "expected": "abca"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "3\naaa\n",
+      "expected": "aa\n"
+    },
+    {
+      "input": "5\nabcda\n",
+      "expected": "abca\n"
+    },
+    {
+      "input": "2\nzz\n",
+      "expected": "z\n"
+    },
+    {
+      "input": "2\nok\n",
+      "expected": "k\n"
+    },
+    {
+      "input": "4\nabcd\n",
+      "expected": "abc\n"
+    },
+    {
+      "input": "5\naabbb\n",
+      "expected": "aabb\n"
+    },
+    {
+      "input": "2\nas\n",
+      "expected": "a\n"
+    },
+    {
+      "input": "7\nabcdeef\n",
+      "expected": "abcdee\n"
+    },
+    {
+      "input": "2\nab\n",
+      "expected": "a\n"
+    },
+    {
+      "input": "3\nabc\n",
+      "expected": "ab\n"
+    },
+    {
+      "input": "26\nlolthisiscoolfreehackforya\n",
+      "expected": "llthisiscoolfreehackforya\n"
+    },
+    {
+      "input": "5\nabcde\n",
+      "expected": "abcd\n"
+    },
+    {
+      "input": "5\nbbbbd\n",
+      "expected": "bbbb\n"
+    },
+    {
+      "input": "6\nabcdef\n",
+      "expected": "abcde\n"
+    },
+    {
+      "input": "5\naaccd\n",
+      "expected": "aacc\n"
+    },
+    {
+      "input": "2\nae\n",
+      "expected": "a\n"
+    }
+  ]
+}

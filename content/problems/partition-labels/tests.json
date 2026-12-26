@@ -1,0 +1,84 @@
+{
+  "examples": [
+    {
+      "input": "[\"ababcbacadefegdehijhklij\"]",
+      "expected": "[9,7,8]"
+    },
+    {
+      "input": "[\"eccbbbbdec\"]",
+      "expected": "[10]"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"ababcbacadefegdehijhklij\"]",
+      "expected": "[9,7,8]"
+    },
+    {
+      "input": "[\"eccbbbbdec\"]",
+      "expected": "[10]"
+    },
+    {
+      "input": "[\"abacdd\"]",
+      "expected": "[3,1,2]"
+    },
+    {
+      "input": "[\"a\"]",
+      "expected": "[1]"
+    },
+    {
+      "input": "[\"abc\"]",
+      "expected": "[1,1,1]"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "[\"a\"]",
+      "expected": "[1]"
+    },
+    {
+      "input": "[\"abcde\"]",
+      "expected": "[1, 1, 1, 1, 1]"
+    },
+    {
+      "input": "[\"aaaaa\"]",
+      "expected": "[5]"
+    },
+    {
+      "input": "[\"abacdd\"]",
+      "expected": "[3, 1, 2]"
+    },
+    {
+      "input": "[\"abccaddbeffe\"]",
+      "expected": "[8, 4]"
+    },
+    {
+      "input": "[\"zyxwvutsrqponmlkjihgfedcba\"]",
+      "expected": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "input": "[\"babc\"]",
+      "expected": "[3, 1]"
+    },
+    {
+      "input": "[\"fbdecfccacba\"]",
+      "expected": "[12]"
+    },
+    {
+      "input": "[\"eadhcbaefhccgfhbhehjchbdecbhfbcagicjhedg\"]",
+      "expected": "[40]"
+    },
+    {
+      "input": "[\"tsnsqscarfrksodnsctdhcignkkbqrfdgrfcnkgccbgnnckkepfttradatgorbfrppebcikfrgsrmnehgefstdgbaphecqgrkingekppbemmagirmhhmaskl\"]",
+      "expected": "[119, 1]"
+    },
+    {
+      "input": "[\"qdbvdshqhoybcerbnjugczzawckpnjsdhzqobeqgeqpabakrquqryawxavoojccrjanorwmtbktfwucesauyixwqmplfdyqbppedyhamizqmaqauzeqxppkpouwktsgexkynqlctqudauufitagbhyikrdqurmckxmxzpfqqpxjxblganluivxleoojyqnmbkfoaoiofdhhhqpckeuofmadjpzjpnkkbpqnaicqzxmumagybjvwktvqebeqmnliquvcwojwnjjvowfxktdhisjnmisszbzhckrjnjsxtcihe\"]",
+      "expected": "[300]"
+    },
+    {
+      "input": "[\"nbbikhrfbrozukmpqbqjgtwitxzvvlkfxtbgvqtaqpbfbsbxfjbqrwxbxqqibverxhkywducojecekodyiblfiaqyzfuogxbcbkvrhjljpmtssblkkwsfysxezameqbpddilhqcdhrvmmztbydfnopcjrrinszqxttiwumiuyxbvmkdklfnzobznrauvuyxrarmzoqetengfjcakbqehlwoyjjnhjplmdhobdgpjbybcwedtptfrjytggihragzlhrthszrcrgmkznkybkuycqgydcpdrhajjtuoszgykrhumtprugihtqjurarzskeuivguerajhksclmfsfzexquiidjvqfqpjzluwprqwxxwrlffwdfpaxtwphyercssgsowhhjtqraxvgpfeicepgkrxixlmzkxnkajminpziasbdwwurzataenfovjydanqriaovvmcebndonueuinkkxjlmvvtvhvwpcavpvtmoxjmekonfkly\"]",
+      "expected": "[500]"
+    }
+  ]
+}

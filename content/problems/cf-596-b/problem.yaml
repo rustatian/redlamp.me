@@ -1,0 +1,27 @@
+slug: cf-596-b
+title: Wilbur and Array
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/596/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Greedy
+  - Implementation
+teaser: Поросёнок Уилбур снова работает с Array.
+hints: []
+complexityNote: "Время: O(n), где n - длина входного Array b : мы проходим по всем n элементам ровно один раз и на каждом выполняем постоянное число арифметических операций."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

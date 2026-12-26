@@ -1,0 +1,28 @@
+slug: cf-460-a
+title: Vasya and Socks
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/460/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Brute Force
+  - Implementation
+  - Math
+teaser: У Васи есть n пар носков.
+hints: []
+complexityNote: "Время: O(1) в худшем случае для единственного случая и всей программы. Дополнительная память: O(1) в худшем случае для всей программы. Оба входных числа не больше 100 , поэтому входная строка и две отдельные строки после split() имеют ограниченную длину. Даже при ежедневном расходе и покупке через день ответ не больше 100 + 99 = 199 , поэтому для печати нужны не более трёх цифр и перевод строки."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

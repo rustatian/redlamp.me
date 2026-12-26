@@ -1,0 +1,27 @@
+slug: cf-630-c
+title: Lucky Numbers
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/630/C"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Combinatorics
+  - Math
+teaser: У всех кабинетов в новом здании Налоговой инспекции IT City будут счастливые номера.
+hints: []
+complexityNote: "Время: O(1) при ограничении , так как ответ не превышает и помещается в 64-битное целое число (в общем случае быстрое возведение в степень требует O(log n) умножений, где n - максимальная длина номера)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

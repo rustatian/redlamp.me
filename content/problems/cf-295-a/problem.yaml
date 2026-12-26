@@ -1,0 +1,24 @@
+slug: cf-295-a
+title: Greg and Array
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/295/A"
+pools:
+  - set
+difficulty: medium
+topics:
+  - Array
+  - Prefix Sum
+teaser: "Задача сложнее других задач главы, кроме Codeforces 816B."
+hints: []
+complexityNote: "Codeforces, рейтинг 1400. Задача сложнее других задач главы, кроме Codeforces 816B. Первый Difference Array по номерам операций считает cnt[i], сколько запросов применяют операцию i. Второй прибавляет d · cnt[i] на [l, r] этой операции. n, m и k - размеры входа. Время: O(n + m + k). Память: O(n + m) для двух списков разностей, ответ n чисел. Для первого примера cnt = [2, 3, 2], ответ 9 18 17. Прямое применение операций стоит O(k · m · n) в худшем случае."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

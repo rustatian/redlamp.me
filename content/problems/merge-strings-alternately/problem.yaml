@@ -1,0 +1,22 @@
+slug: merge-strings-alternately
+title: Merge Strings Alternately
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/merge-strings-alternately/"
+  number: 1768
+pools:
+  - set
+difficulty: easy
+topics:
+  - String
+  - Two Pointers
+teaser: n и m - длины word1 и word2.
+hints: []
+complexityNote: "n и m - длины word1 и word2. Добавляйте буквы по очереди в list, затем используйте join. Время: O(n + m), n + m добавлений и столько же символов при join. Память: O(n + m) дополнительная для list. Повторное сложение String может каждый раз копировать растущее начало ответа: O((n + m)²)."
+spec:
+  mode: call
+  method: mergeAlternately
+starterCode: |
+  class Solution:
+      def mergeAlternately(self, word1: str, word2: str) -> str:
+          pass

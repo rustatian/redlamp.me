@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "3\nxxo\nxox\noxx\n",
+      "expected": "YES"
+    },
+    {
+      "input": "4\nxxxo\nxoxo\noxox\nxxxx\n",
+      "expected": "NO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\nxxo\nxox\noxx\n",
+      "expected": "YES"
+    },
+    {
+      "input": "4\nxxxo\nxoxo\noxox\nxxxx\n",
+      "expected": "NO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "3\nxxo\nxox\noxx\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "4\nxxxo\nxoxo\noxox\nxxxx\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "1\no\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\nox\nxo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\nxx\nxo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\nooo\noxo\nxoo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\nxxx\nxxo\nxxo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "4\nxooo\nooxo\noxoo\nooox\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "4\noooo\noxxo\nxoxo\noooo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "5\noxoxo\nxxxxx\noxoxo\nxxxxx\noxoxo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "5\nxxxox\nxxxxo\nxoxox\noxoxx\nxoxxx\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "10\nxoxooooooo\noxxoxxxxxo\nxxooxoooxo\noooxxoxoxo\noxxxooooxo\noxooooxxxo\noxoxoxxooo\noxoooxooxx\noxxxxxoxxo\noooooooxox\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "10\nxxxxxxxoox\nxooxxooooo\noxoooxxooo\nxoxxxxxxxx\nxxoxooxxox\nooxoxxooox\nooxxxxxooo\nxxxxoxooox\nxoxxooxxxx\noooooxxoxo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "19\noxoxoxoxooxoooxxoox\nxxxxxxxxoxxoxoooooo\noxoxoxooxxxooxxxooo\nxxoxxxooxooxxxoxxox\noxoxooxxxooooxxoxox\nxxxoooxoxxoxxoxxxoo\noxooxxxoooooxxoooxo\nxxooxooxoxxoxxoxxoo\noxxxxooooxxxooooxxx\nooxooxoxxoxxoxooxoo\nxxxooooxxxooooxoxox\noooxoxooxxoxooxooxx\nxxoooxxxooooxxoooxo\nooxxxooxoxooxooxxxx\nxoxoxxooxoxxxooxoxo\nxoxxoxoxooxooxxxxxx\noooxxxooxxxooxoxoxo\nxoooooxoxooxxxxxxxo\nxooxxoooxxoxoxoxoxx\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "12\nxxooxxoxxxoo\nxxoooxoxoxoo\nooxoxoxxooxx\nooxxooooxoxo\nxxxxxxxxoxxx\noxooooxxxooo\noxxoxoxoooxx\nxxxxxxxooxox\noxoooooxoxxx\nxxooxxoxxoxx\noxxxxxxxooxx\nooxoxooxxooo\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "2\noo\nxx\n",
+      "expected": "NO\n"
+    }
+  ]
+}

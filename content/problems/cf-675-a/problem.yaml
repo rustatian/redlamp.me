@@ -1,0 +1,26 @@
+slug: cf-675-a
+title: Infinite Sequence
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/675/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 1100
+ratingBand: medium
+topics:
+  - Math
+teaser: Вася любит всё бесконечное.
+hints: []
+complexityNote: "Время: O(1) - число операций фиксировано и не зависит от значений входных чисел , , и их разности ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

@@ -1,0 +1,56 @@
+{
+  "examples": [
+    {
+      "input": "2\n",
+      "expected": "6"
+    }
+  ],
+  "standard": [
+    {
+      "input": "2\n",
+      "expected": "6"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "2\n",
+      "expected": "6"
+    },
+    {
+      "input": "1\n",
+      "expected": "2"
+    },
+    {
+      "input": "3\n",
+      "expected": "14"
+    },
+    {
+      "input": "5\n",
+      "expected": "62"
+    },
+    {
+      "input": "12\n",
+      "expected": "8190"
+    },
+    {
+      "input": "34\n",
+      "expected": "34359738366"
+    },
+    {
+      "input": "43\n",
+      "expected": "17592186044414"
+    },
+    {
+      "input": "49\n",
+      "expected": "1125899906842622"
+    },
+    {
+      "input": "54\n",
+      "expected": "36028797018963966"
+    },
+    {
+      "input": "55\n",
+      "expected": "72057594037927934"
+    }
+  ]
+}

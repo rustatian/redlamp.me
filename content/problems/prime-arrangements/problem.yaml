@@ -1,0 +1,23 @@
+slug: prime-arrangements
+title: Prime Arrangements
+source:
+  kind: leetcode
+  url: "https://leetcode.com/problems/prime-arrangements/"
+  number: 1175
+pools:
+  - set
+difficulty: easy
+topics:
+  - Math
+  - Factorial
+  - Permutations
+teaser: Пусть k - число простых чисел от 1 до n.
+hints: []
+complexityNote: "Пусть k - число простых чисел от 1 до n. Проверять делители достаточно до √x: если x = d · e и d ≤ e, то d² ≤ x и d ≤ √x. Простые стоят на k простых номерах в любом порядке, остальные n − k чисел на остальных номерах. Ответ k! · (n − k)! по модулю 10⁹ + 7. Время: O(n√n) для проверки простоты делителями и O(n) умножений. Память: O(1). Для n = 5: простые 2, 3, 5, ответ 3! · 2! = 12. Factorial считайте с % после каждого умножения: 100! без модуля имеет 158 цифр."
+spec:
+  mode: call
+  method: numPrimeArrangements
+starterCode: |
+  class Solution:
+      def numPrimeArrangements(self, n: int) -> int:
+          pass

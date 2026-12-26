@@ -1,0 +1,28 @@
+slug: cf-1206-b
+title: Make Product Equal One
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1206/B"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: medium
+rating: 900
+ratingBand: medium
+topics:
+  - Dynamic Programming
+  - Implementation
+teaser: "Даны n чисел a 1 , a 2 , ..., a n ."
+hints: []
+complexityNote: "Время: O(n) в худшем случае для всего ввода: программа один раз обрабатывает каждое из n чисел единственного набора. Дополнительная память: O(n) в худшем случае для всего набора. При вызове split() в памяти находятся входная строка и список из n частей. Программа переводит в число по одной части и выводит один ответ. При данных ограничениях счётчики и строка для печати занимают O(1) памяти."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

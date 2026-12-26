@@ -1,0 +1,112 @@
+{
+  "examples": [
+    {
+      "input": "VK\n",
+      "expected": "1"
+    },
+    {
+      "input": "VV\n",
+      "expected": "1"
+    },
+    {
+      "input": "V\n",
+      "expected": "0"
+    },
+    {
+      "input": "VKKKKKKKKKVVVVVVVVVK\n",
+      "expected": "3"
+    },
+    {
+      "input": "KVKV\n",
+      "expected": "1"
+    }
+  ],
+  "standard": [
+    {
+      "input": "VK\n",
+      "expected": "1"
+    },
+    {
+      "input": "VV\n",
+      "expected": "1"
+    },
+    {
+      "input": "V\n",
+      "expected": "0"
+    },
+    {
+      "input": "VKKKKKKKKKVVVVVVVVVK\n",
+      "expected": "3"
+    },
+    {
+      "input": "KVKV\n",
+      "expected": "1"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "VK\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "VV\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "V\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "VKKKKKKKKKVVVVVVVVVK\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "KVKV\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "VKKVVVKVKVK\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "VKVVKVKVVKVKKKKVVVVVVVVKVKVVVVVVKKVKKVKVVKVKKVVVVKV\n",
+      "expected": "14\n"
+    },
+    {
+      "input": "VVKKVKKVVKKVKKVKVVKKVKKVVKKVKVVKKVKKVKVVKKVVKKVKVVKKVKVVKKVVKVVKKVKKVKKVKKVKKVKVVKKVKKVKKVKKVKKVVKVK\n",
+      "expected": "32\n"
+    },
+    {
+      "input": "KVVKKVKVKVKVKVKKVKVKVVKVKVVKVVKVKKVKVKVKVKVKVKVKVKVKVKVKVKVKVKVVKVKVVKKVKVKK\n",
+      "expected": "32\n"
+    },
+    {
+      "input": "KVVVVVKKVKVVKVVVKVVVKKKVKKKVVKVKKKVKKKKVKVVVVVKKKVVVVKKVVVVKKKVKVVVVVVVKKVKVKKKVVKVVVKVVKK\n",
+      "expected": "21\n"
+    },
+    {
+      "input": "VVVVVKKVKVKVKVVKVVKKVVKVKKKKKKKVKKKVVVVVVKKVVVKVKVVKVKKVVKVVVKKKKKVVVVVKVVVVKVVVKKVKKVKKKVKKVKKVVKKV\n",
+      "expected": "25\n"
+    },
+    {
+      "input": "KKVVKVVKVVKKVVKKVKVVKKV\n",
+      "expected": "7\n"
+    },
+    {
+      "input": "KKVVKKVVVKKVKKVKKVVVKVVVKKVKKVVVKKVVVKVVVKVVVKKVVVKKVVVKVVVKKVVVKVVKKVVVKKVVVKKVVKVVVKKVVKKVKKVVVKKV\n",
+      "expected": "24\n"
+    },
+    {
+      "input": "KVKVKVKVKVKVKVKVKVKVVKVKVKVKVKVKVKVVKVKVKKVKVKVKVKVVKVKVKVKVKVKVKVKVKKVKVKVV\n",
+      "expected": "35\n"
+    },
+    {
+      "input": "VKVVVKKKVKVVKVKVKVKVKVV\n",
+      "expected": "9\n"
+    },
+    {
+      "input": "KKKKVKKVKVKVKKKVVVVKK\n",
+      "expected": "6\n"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+slug: cf-1520-d
+title: Same Differences
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1520/D"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Data Structures
+  - Hash Function
+  - Math
+teaser: Дан Array a из n целых чисел.
+hints: []
+complexityNote: "Время: O(N) на весь ввод, где - сумма по всем наборам данных (для одного набора выполняется обращений к Hash Table , каждое в среднем за O(1) , то есть O(n) на набор)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()

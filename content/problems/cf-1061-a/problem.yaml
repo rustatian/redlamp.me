@@ -1,0 +1,29 @@
+slug: cf-1061-a
+title: Coins
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1061/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Greedy
+  - Implementation
+  - Math
+teaser: "У вас есть неограниченное количество монет номиналом 1, 2, ..., n ."
+hints: []
+complexityNote: "Время: O(1) в худшем случае. Программа один раз делит с остатком и не более одного раза прибавляет единицу. Дополнительная память: O(1) в худшем случае. При чтении 5 11 метод split() создаёт временный список ['5', '11'] . По условию в записи n не больше 6 цифр, а в записи S не больше 10 . Для подсчёта программа хранит два целых числа coins и remainder ."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).

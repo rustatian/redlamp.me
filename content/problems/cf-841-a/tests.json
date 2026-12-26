@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "4 2\naabb\n",
+      "expected": "YES"
+    },
+    {
+      "input": "6 3\naacaab\n",
+      "expected": "NO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4 2\naabb\n",
+      "expected": "YES"
+    },
+    {
+      "input": "6 3\naacaab\n",
+      "expected": "NO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4 2\naabb\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "6 3\naacaab\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "2 2\nlu\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "5 3\novvoo\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "36 13\nbzbzcffczzcbcbzzfzbbfzfzzbfbbcbfccbf\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "81 3\nooycgmvvrophvcvpoupepqllqttwcocuilvyxbyumdmmfapvpnxhjhxfuagpnntonibicaqjvwfhwxhbv\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "100 100\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "100 1\nnubcvvjvbjgnjsdkajimdcxvewbcytvfkihunycdrlconddlwgzjasjlsrttlrzsumzpyumpveglfqzmaofbshbojmwuwoxxvrod\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "100 13\nvyldolgryldqrvoldvzvrdrgorlorszddtgqvrlisxxrxdxlqtvtgsrqlzixoyrozxzogqxlsgzdddzqrgitxxritoolzolgrtvl\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "18 6\njzwtnkvmscqhmdlsxy\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "21 2\nfscegcqgzesefghhwcexs\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "32 22\ncduamsptaklqtxlyoutlzepxgyfkvngc\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "49 27\noxyorfnkzwsfllnyvdhdanppuzrnbxehugvmlkgeymqjlmfxd\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "50 24\nxxutzjwbggcwvxztttkmzovtmuwttzcbwoztttohzzxghuuthv\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "57 35\nglxshztrqqfyxthqamagvtmrdparhelnzrqvcwqxjytkbuitovkdxueul\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "75 23\nittttiiuitutuiiuuututiuttiuiuutuuuiuiuuuuttuuttuutuiiuiuiiuiitttuututuiuuii\n",
+      "expected": "NO\n"
+    }
+  ]
+}

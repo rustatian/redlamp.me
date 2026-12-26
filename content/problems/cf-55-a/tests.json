@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "1\n",
+      "expected": "YES"
+    },
+    {
+      "input": "3\n",
+      "expected": "NO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "1\n",
+      "expected": "YES"
+    },
+    {
+      "input": "3\n",
+      "expected": "NO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "1\n",
+      "expected": "YES"
+    },
+    {
+      "input": "3\n",
+      "expected": "NO"
+    },
+    {
+      "input": "2\n",
+      "expected": "YES"
+    },
+    {
+      "input": "4\n",
+      "expected": "YES"
+    },
+    {
+      "input": "5\n",
+      "expected": "NO"
+    },
+    {
+      "input": "6\n",
+      "expected": "NO"
+    },
+    {
+      "input": "7\n",
+      "expected": "NO"
+    },
+    {
+      "input": "8\n",
+      "expected": "YES"
+    },
+    {
+      "input": "9\n",
+      "expected": "NO"
+    },
+    {
+      "input": "10\n",
+      "expected": "NO"
+    },
+    {
+      "input": "11\n",
+      "expected": "NO"
+    },
+    {
+      "input": "12\n",
+      "expected": "NO"
+    },
+    {
+      "input": "13\n",
+      "expected": "NO"
+    },
+    {
+      "input": "14\n",
+      "expected": "NO"
+    },
+    {
+      "input": "15\n",
+      "expected": "NO"
+    },
+    {
+      "input": "16\n",
+      "expected": "YES"
+    }
+  ]
+}

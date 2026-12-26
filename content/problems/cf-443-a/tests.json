@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "{a, b, c}\n",
+      "expected": "3"
+    },
+    {
+      "input": "{b, a, b, a}\n",
+      "expected": "2"
+    },
+    {
+      "input": "{}\n",
+      "expected": "0"
+    }
+  ],
+  "standard": [
+    {
+      "input": "{a, b, c}\n",
+      "expected": "3"
+    },
+    {
+      "input": "{b, a, b, a}\n",
+      "expected": "2"
+    },
+    {
+      "input": "{}\n",
+      "expected": "0"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "{a, b, c}\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "{b, a, b, a}\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "{}\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "{a, a, c, b, b, b, c, c, c, c}\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "{a, c, b, b}\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "{a, b}\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "{a}\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "{b, a, b, a, b, c, c, b, c, b}\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "{e, g, c, e}\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "{a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a}\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "{a, a, b}\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "{a, b, b, b, a, b, a, a, a, a, a, a, b, a, b, a, a, a, a, a, b, a, b, a}\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "{j, u, a, c, f, w, e, w, x, t, h, p, v, n, i, l, x, n, i, b, u, c, a, a}\n",
+      "expected": "16\n"
+    },
+    {
+      "input": "{x, i, w, c, p, e, h, z, k, i}\n",
+      "expected": "9\n"
+    },
+    {
+      "input": "{t, k, o, x, r, d, q, j, k, e, z, w, y, r, z, s, s, e, s, b, k, i}\n",
+      "expected": "15\n"
+    },
+    {
+      "input": "{y}\n",
+      "expected": "1\n"
+    }
+  ]
+}

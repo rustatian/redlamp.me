@@ -1,0 +1,29 @@
+slug: ro26-2a
+title: Начало конца
+source:
+  kind: olympiad
+  attribution: "Третий этап республиканской олимпиады по учебному предмету «Информатика», 2 тур, вариант 2, 2025/2026 учебный год"
+pools:
+  - poleno
+difficulty: hard
+rating: 1200
+ratingBand: hard
+topics:
+  - Greedy
+  - Sorting
+  - Math
+  - Prefix Sum
+  - Binary Search
+teaser: "В первом улье живёт L пчёл с мощностями v 1 , v 2 , ..., v L , во втором улье живёт T пчёл с мощностями w 1 , w 2 , ..., w T ."
+hints: []
+complexityNote: "Время: O(L + T log T) в худшем случае: вычисление суммы v за O(L) и Sorting списка w за O(T log T), линейный проход по префиксам за O(T). Дополнительная память: O(1) сверх входных данных (если использовать встроенную Sorting Timsort на месте, в худшем случае Timsort требует O(T) служебной памяти)."
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай входные данные и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      solve()

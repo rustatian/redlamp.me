@@ -1,0 +1,28 @@
+slug: cf-1772-a
+title: A+B?
+source:
+  kind: codeforces
+  url: "https://codeforces.com/problemset/problem/1772/A"
+  attribution: "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+pools:
+  - contest
+difficulty: easy
+rating: 800
+ratingBand: easy
+topics:
+  - Implementation
+teaser: "Дано выражение вида a+b , где a и b это целые числа от 0 до 9 ."
+hints: []
+spec:
+  mode: stdio
+starterCode: |
+  def solve() -> None:
+      # Прочитай один набор входных данных и выведи ответ.
+      pass
+
+
+  if __name__ == "__main__":
+      t = int(input())
+      for _ in range(t):
+          solve()
+editorialCredit: Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).
