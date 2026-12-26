@@ -98,14 +98,14 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: top-k-frequent-words ===
 def validate(raw_input: str) -> None:
-    from constraints import Int, Need, Str, parse_call_args
+    from constraints import Int, LOWER, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
     words = args[0]
     Need(isinstance(words, (list, tuple)) and 1 <= len(words) <= 500)
     unique: set[str] = set()
     for w in words:
-        unique.add(Str(w, "abcdefghijklmnopqrstuvwxyz", 1, 10))
+        unique.add(Str(w, LOWER, 1, 10))
     Int(args[1], 1, len(unique))
 
 

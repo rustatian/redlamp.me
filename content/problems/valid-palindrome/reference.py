@@ -5,10 +5,10 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import ASCII_PRINTABLE, Need, Str, parse_call_args
+    from constraints import ASCII_PRINTABLE, Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
-    t = Str(args[0], ASCII_PRINTABLE, 1, 200_000)
+    Str(args[0], ASCII_PRINTABLE, 1, 200_000)
 
 
 def generate_hidden(seed: int) -> list[str]:

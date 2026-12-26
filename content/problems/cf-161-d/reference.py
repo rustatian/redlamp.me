@@ -10,7 +10,6 @@ def validate(raw_input: str) -> None:
 
 def generate_hidden(seed: int) -> list[str]:
     from gen import (
-        Between,
         ChainWithLeaves,
         Mulberry32,
         PathShape,

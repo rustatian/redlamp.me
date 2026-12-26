@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import * as parse5 from 'parse5';
 import { describe, expect, it } from 'vitest';
 import rawGlossary from '../content/glossary.json';
 import content from '../backend/internal/sets/settest/sets.json';
@@ -11,6 +12,7 @@ import {
 	splitTermsTyped,
 	type GlossaryData,
 } from './glossary-matcher';
+import { stripMathFromText } from './markdown';
 
 const glossaryData = rawGlossary as unknown as GlossaryData;
 const { entries, auditTerms } = glossaryData;
@@ -25,52 +27,30 @@ function marked(texts: string[]): string[] {
 	);
 }
 
-// Strips pre tags, code tags, KaTeX math blocks, and HTML markup without regular expressions.
+interface Parse5Node {
+	nodeName: string;
+	tagName?: string;
+	value?: string;
+	childNodes?: Parse5Node[];
+}
+
+// Extracts prose from HTML via parse5 DOM traversal, separating adjacent elements with spaces
+// and skipping pre, code, comment, and KaTeX math spans without regular expressions.
 function extractProse(html: string): string {
-	let out = '';
-	let i = 0;
-	while (i < html.length) {
-		if (html[i] === '<') {
-			const lowerSlice = html.slice(i + 1, i + 6).toLowerCase();
-			const tagName = lowerSlice.startsWith('pre')
-				? 'pre'
-				: lowerSlice.startsWith('code')
-					? 'code'
-					: '';
-			if (tagName.length > 0) {
-				const afterName = html[i + 1 + tagName.length] ?? '';
-				if (afterName === '>' || afterName === '/' || isWhitespace(afterName)) {
-					const openEnd = html.indexOf('>', i + 1 + tagName.length);
-					if (openEnd !== -1) {
-						const closeTag = `</${tagName}>`;
-						const closeIdx = html.toLowerCase().indexOf(closeTag, openEnd + 1);
-						if (closeIdx !== -1) {
-							out += ' ';
-							i = closeIdx + closeTag.length;
-							continue;
-						}
-					}
-				}
-			}
-			const tagEnd = html.indexOf('>', i + 1);
-			if (tagEnd !== -1) {
-				i = tagEnd + 1;
-				continue;
-			}
+	const fragment = parse5.parseFragment(html) as unknown as Parse5Node;
+	const parts: string[] = [];
+	const walk = (node: Parse5Node): void => {
+		if (node.tagName === 'pre' || node.tagName === 'code' || node.nodeName === '#comment') {
+			return;
 		}
-		if (html[i] === '\\' && (html[i + 1] === '(' || html[i + 1] === '[')) {
-			const closeDelim = html[i + 1] === '(' ? '\\)' : '\\]';
-			const closeIdx = html.indexOf(closeDelim, i + 2);
-			if (closeIdx !== -1) {
-				out += ' ';
-				i = closeIdx + 2;
-				continue;
-			}
+		if (node.nodeName === '#text' && typeof node.value === 'string') {
+			parts.push(stripMathFromText(node.value));
+			return;
 		}
-		out += html[i];
-		i++;
-	}
-	return out;
+		for (const child of node.childNodes ?? []) walk(child);
+	};
+	walk(fragment);
+	return parts.join(' ');
 }
 
 describe('splitTermsTyped unit parity with web/glossary.test.ts', () => {
@@ -342,5 +322,12 @@ describe('findUntippedTerms negative regression checks', () => {
 		{ name: 'rejects кратна', text: 'Сумма кратна 3.' },
 	])('$name', ({ text }) => {
 		expect(findUntippedTerms(text, auditTerms, [])).toEqual([]);
+	});
+
+	it('separates words across adjacent HTML tags so audit terms at tag edges are caught (regression #30)', () => {
+		const prose = extractProse('<h3>Function</h3><p>инвариант</p><table><tr><th>опорами</th><th>инварианта</th></tr></table>');
+		expect(prose).not.toContain('Functionинвариант');
+		expect(prose).not.toContain('опорамиинварианта');
+		expect(findUntippedTerms(prose, auditTerms, [])).toEqual(['инвариант', 'инварианта']);
 	});
 });

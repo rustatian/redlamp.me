@@ -10,7 +10,6 @@ import (
 	"encoding/json/v2"
 	"flag"
 	"fmt"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -798,13 +797,6 @@ func writeSets(outDir string, normalizer topicNormalizer) (chaptersTotal, cardsT
 func buildQuizFile(cards []sets.Card, exercises []inlineExercise) exportQuizFile {
 	outCards := make([]exportQuizCard, len(cards))
 	for i, card := range cards {
-		var cm map[string]string
-		if len(card.CommonMistakes) > 0 {
-			cm = make(map[string]string, len(card.CommonMistakes))
-			for _, k := range slices.Sorted(maps.Keys(card.CommonMistakes)) {
-				cm[k] = card.CommonMistakes[k]
-			}
-		}
 		outCards[i] = exportQuizCard{
 			ID:             card.ID,
 			Type:           card.Type,
@@ -815,7 +807,7 @@ func buildQuizFile(cards []sets.Card, exercises []inlineExercise) exportQuizFile
 			Answer:         card.Answer,
 			Explain:        card.Explain,
 			OptionExplains: card.OptionExplains,
-			CommonMistakes: cm,
+			CommonMistakes: card.CommonMistakes,
 			WrongHint:      card.WrongHint,
 		}
 	}

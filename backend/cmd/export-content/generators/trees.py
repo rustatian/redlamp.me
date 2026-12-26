@@ -813,7 +813,6 @@ def generate_hidden(seed: int) -> list[str]:
 # === SLUG: cf-161-d ===
 def generate_hidden(seed: int) -> list[str]:
     from gen import (
-        Between,
         ChainWithLeaves,
         Mulberry32,
         PathShape,

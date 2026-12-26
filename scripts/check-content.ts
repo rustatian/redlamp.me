@@ -21,6 +21,7 @@ import {
 } from '../shared/markdown.ts';
 import {
 	BaselineSchema,
+	countOccurrences,
 	FiguresFileSchema,
 	GlossarySchema,
 	ProblemSchema,
@@ -32,15 +33,14 @@ import {
 	type BaselineFile,
 	type Figure,
 	type GlossaryFile,
-	type ProblemJson,
 	type QuizCard,
 	type QuizJson,
+	type SetChapter,
 	type SetJson,
 	type TestCase,
-	type TestsFile,
-	type TopicsFile,
 	type TourJson,
 } from '../shared/schemas.ts';
+import { verifyGoldenParity, type LoadedProblem } from './check-content-parity.ts';
 
 interface GateErrors {
 	'1-schema-and-parity': string[];
@@ -56,15 +56,6 @@ interface GateErrors {
 }
 
 type GateName = keyof GateErrors;
-
-interface LoadedProblem {
-	json: ProblemJson;
-	tests: TestsFile;
-	statement: string;
-	editorial: string;
-	editorialProse: string;
-	figures: Figure[];
-}
 
 interface PythonStats {
 	pythonVersion: string;
@@ -223,10 +214,6 @@ function readJsonValidated<T>(filePath: string, schema: z.ZodType<T>, errors: st
 	return parsed.data;
 }
 
-function readRawJson<T>(filePath: string): T {
-	return JSON.parse(readFileSync(filePath, 'utf8')) as T;
-}
-
 function resolvePython314(): string {
 	for (const candidate of ['/opt/homebrew/bin/python3.14', 'python3.14', 'python3']) {
 		try {
@@ -245,17 +232,6 @@ function wordTokens(text: string): string[] {
 		if (seg.isWordLike) tokens.push(seg.segment.toLowerCase());
 	}
 	return tokens;
-}
-
-function countSubstring(haystack: string, needle: string): number {
-	let count = 0;
-	let pos = 0;
-	while (true) {
-		const idx = haystack.indexOf(needle, pos);
-		if (idx < 0) return count;
-		count++;
-		pos = idx + needle.length;
-	}
 }
 
 function hasDashOrDollar(text: string): boolean {
@@ -310,7 +286,7 @@ function extractExplicitCitations(prose: string): string[] {
 function countStatementBannedTokens(prose: string): number {
 	let count = 0;
 	for (const token of BANNED_STATEMENT_TOKENS) {
-		count += countSubstring(prose, token);
+		count += countOccurrences(prose, token);
 	}
 	return count;
 }
@@ -425,11 +401,11 @@ function assertContentFileSizeCap(rootDir: string, errors: string[]): void {
 	}
 }
 
-function validateTopics(gates: GateErrors): { topicsFile: TopicsFile | null; canonicalTopics: Set<string> } {
+function validateTopics(gates: GateErrors): Set<string> {
 	const errors = gates['1-schema-and-parity'];
 	const topicsFile = readJsonValidated(path.join(contentDir, 'topics.json'), TopicsSchema, errors);
 	const canonicalTopics = new Set<string>();
-	if (!topicsFile) return { topicsFile: null, canonicalTopics };
+	if (!topicsFile) return canonicalTopics;
 
 	const seenKeys = new Set<string>();
 	assert(topicsFile.topics.length === 56, errors, `topics.json has ${topicsFile.topics.length} topics, want 56`);
@@ -457,7 +433,7 @@ function validateTopics(gates: GateErrors): { topicsFile: TopicsFile | null; can
 			`topics.json: contextualAlias ${rule.alias} targets unknown topic ${rule.canonical}`,
 		);
 	}
-	return { topicsFile, canonicalTopics };
+	return canonicalTopics;
 }
 
 function validateGlossary(gates: GateErrors, actualBaseline: BaselineFile): GlossaryFile | null {
@@ -491,6 +467,223 @@ function validateGlossary(gates: GateErrors, actualBaseline: BaselineFile): Glos
 	return glossary;
 }
 
+function validateOneProblem(
+	slug: string,
+	problemsRoot: string,
+	canonicalTopics: Set<string>,
+	glossary: GlossaryFile | null,
+	gates: GateErrors,
+	actualBaseline: BaselineFile,
+): { loaded: LoadedProblem; pythonTask: Record<string, unknown> } | null {
+	const dir = path.join(problemsRoot, slug);
+	const pJson = readJsonValidated(path.join(dir, 'problem.json'), ProblemSchema, gates['1-schema-and-parity']);
+	const figs = readJsonValidated(path.join(dir, 'figures.json'), FiguresFileSchema, gates['1-schema-and-parity']);
+	const tests = readJsonValidated(path.join(dir, 'tests.json'), TestsSchema, gates['1-schema-and-parity']);
+	const stmtMd = readFileSync(path.join(dir, 'statement.md'), 'utf8');
+	const edMd = readFileSync(path.join(dir, 'editorial.md'), 'utf8');
+	const starterPath = path.join(dir, 'starter.py');
+	const refPath = path.join(dir, 'reference.py');
+
+	assert(existsSync(refPath), gates['1-schema-and-parity'], `${slug}: missing reference.py`);
+	assert(existsSync(starterPath), gates['4-starter-code'], `${slug}: missing starter.py`);
+	if (existsSync(starterPath)) {
+		const starterCode = readFileSync(starterPath, 'utf8');
+		assert(starterCode.trim().length > 0, gates['4-starter-code'], `${slug}: blank starter.py`);
+	}
+	if (!pJson || !figs || !tests) return null;
+
+	assert(pJson.slug === slug, gates['1-schema-and-parity'], `${slug}: problem.json slug ${pJson.slug} != directory`);
+	for (const topic of pJson.topics) {
+		assert(canonicalTopics.has(topic), gates['1-schema-and-parity'], `${slug}: unknown topic ${topic}`);
+	}
+
+	let checkerPath: string | null = null;
+	if (pJson.spec.checker) {
+		checkerPath = path.join(dir, 'checker.py');
+		assert(
+			existsSync(checkerPath),
+			gates['1-schema-and-parity'],
+			`${slug}: missing checker.py for checker ${pJson.spec.checker}`,
+		);
+	}
+
+	const stmtTree = parseMarkdown(stmtMd);
+	const edTree = parseMarkdown(edMd);
+	const stmtHeadings = extractHeadings(stmtTree);
+	const edHeadings = extractHeadings(edTree);
+	const stmtSegments = extractProseSegments(stmtTree);
+	const edSegments = extractProseSegments(edTree);
+	const stmtProse = stmtSegments.map(s => s.text).join('\n');
+	const edProse = edSegments.map(s => s.text).join('\n');
+
+	for (let ei = 1; ei <= tests.examples.length; ei++) {
+		assert(
+			stmtHeadings.some(h => h.depth === 3 && h.text === `Пример ${ei}`),
+			gates['1-schema-and-parity'],
+			`${slug}: statement.md missing ### Пример ${ei}`,
+		);
+	}
+	assert(
+		stmtHeadings.some(h => h.depth === 3 && h.text === 'Ограничения'),
+		gates['1-schema-and-parity'],
+		`${slug}: statement.md missing ### Ограничения`,
+	);
+	if (pJson.spec.mode === 'stdio') {
+		assert(
+			stmtHeadings.some(h => h.depth === 3 && h.text === 'Входные данные') &&
+				stmtHeadings.some(h => h.depth === 3 && h.text === 'Выходные данные'),
+			gates['1-schema-and-parity'],
+			`${slug}: stdio statement missing input/output headings`,
+		);
+	}
+
+	const isSet = pJson.pools.includes('set');
+	if (isSet) {
+		assert(
+			tests.standard.length >= 4 && tests.standard.length <= 6,
+			gates['1-schema-and-parity'],
+			`${slug}: set standard tests ${tests.standard.length} not in 4..6`,
+		);
+		assert(
+			tests.hidden.length === 0,
+			gates['1-schema-and-parity'],
+			`${slug}: set tests.json hidden must be empty`,
+		);
+	} else {
+		assert(
+			tests.standard.length === tests.examples.length,
+			gates['1-schema-and-parity'],
+			`${slug}: non-set standard length != examples length`,
+		);
+		assert(
+			tests.hidden.length >= 5 && tests.hidden.length <= 16,
+			gates['1-schema-and-parity'],
+			`${slug}: non-set hidden tests ${tests.hidden.length} not in 5..16`,
+		);
+		for (const tc of tests.hidden) {
+			assert(
+				Buffer.byteLength(tc.input, 'utf8') <= 4096 && Buffer.byteLength(tc.expected, 'utf8') <= 4096,
+				gates['1-schema-and-parity'],
+				`${slug}: hidden test exceeds 4096 bytes`,
+			);
+		}
+	}
+	if (pJson.spec.mode === 'stdio') {
+		for (const tc of [...tests.examples, ...tests.standard, ...tests.hidden]) {
+			assert(
+				tc.input.endsWith('\n') && tc.expected.trim().length > 0,
+				gates['1-schema-and-parity'],
+				`${slug}: invalid stdio test input/expected`,
+			);
+		}
+	}
+
+	assert(figs.length >= 1, gates['1-schema-and-parity'], `${slug}: editorial must have >= 1 figure`);
+	const edFigIds = extractDirectiveIds(edTree, 'figure');
+	const wantFigIds = figs.map(f => f.id);
+	assert(new Set(wantFigIds).size === wantFigIds.length, gates['1-schema-and-parity'], `${slug}: duplicate figure IDs`);
+	assert(
+		JSON.stringify(edFigIds) === JSON.stringify(wantFigIds),
+		gates['7-editorial-pedagogy'],
+		`${slug}: ::figure IDs ${JSON.stringify(edFigIds)} != figures.json ${JSON.stringify(wantFigIds)}`,
+	);
+
+	const spoilerHits = countSpoilerIssues(pJson.teaser);
+	if (spoilerHits > 0) actualBaseline.spoilerTeaser[slug] = spoilerHits;
+
+	const edRelHits = countRelativeCitations(edProse);
+	if (edRelHits > 0) actualBaseline.citationClarity[`editorial:${slug}`] = edRelHits;
+
+	const stmtBanned = countStatementBannedTokens(stmtProse);
+	if (stmtBanned > 0) actualBaseline.statementVsSpec[slug] = stmtBanned;
+
+	gates['6-katex-csp'].push(...validateKatexInMarkdown(stmtTree, `problems/${slug}/statement.md`));
+	gates['6-katex-csp'].push(...validateKatexInMarkdown(edTree, `problems/${slug}/editorial.md`));
+
+	assert(
+		!edHeadings.some(h => h.depth === 2),
+		gates['7-editorial-pedagogy'],
+		`${slug}: editorial.md uses ## heading (only ### allowed)`,
+	);
+	const edLen = plainTextUtf16Length(edTree);
+	assert(
+		edLen < 12000,
+		gates['7-editorial-pedagogy'],
+		`${slug}: editorial length ${edLen} >= 12000 UTF-16 chars`,
+	);
+	const edCodeBlocks = extractPythonCodeBlocks(edTree);
+	assert(edCodeBlocks.length >= 1, gates['7-editorial-pedagogy'], `${slug}: editorial has 0 python blocks`);
+	const timeCount = countOccurrences(edMd, 'Время:');
+	const memCount = countOccurrences(edMd, 'Дополнительная память:');
+	assert(
+		timeCount >= edCodeBlocks.length && memCount >= edCodeBlocks.length && edMd.includes('O('),
+		gates['7-editorial-pedagogy'],
+		`${slug}: missing Время:/Дополнительная память:/O(`,
+	);
+	if (hasDashOrDollar(edMd) || hasDashOrDollar(JSON.stringify(figs))) {
+		gates['7-editorial-pedagogy'].push(`${slug}: editorial or figures contain $, en-dash, or em-dash`);
+	}
+	if (!edHeadings.some(h => h.depth === 3 && h.text === 'Типичные ошибки')) {
+		actualBaseline.editorialMissingMistakes[slug] = 1;
+	}
+
+	const figText = figureTexts(figs);
+	if (glossary) {
+		checkUntippedHardWords(edProse, `editorial/${slug}`, glossary, gates['9-glossary-and-ds']);
+	}
+	checkRussianDsNames(`${edProse}\n${figText}`, `editorial/${slug}`, gates['9-glossary-and-ds']);
+	if (isSet) {
+		if (glossary) {
+			checkUntippedHardWords(stmtProse, `statement/${slug}`, glossary, gates['9-glossary-and-ds']);
+			checkUntippedHardWords(
+				stripMathFromText(pJson.complexityNote ?? ''),
+				`complexityNote/${slug}`,
+				glossary,
+				gates['9-glossary-and-ds'],
+			);
+			for (const hint of pJson.hints) {
+				checkUntippedHardWords(stripMathFromText(hint), `hints/${slug}`, glossary, gates['9-glossary-and-ds']);
+			}
+		}
+		checkRussianDsNames(
+			`${stmtProse}\n${pJson.complexityNote ?? ''}\n${pJson.teaser}`,
+			`set-task/${slug}`,
+			gates['9-glossary-and-ds'],
+		);
+	}
+
+	const stmtFormal = countFormalInSegments(stmtSegments);
+	if (stmtFormal > 0) actualBaseline.formalRegister[`statement:${slug}`] = stmtFormal;
+	const edFormal = countFormalInSegments(edSegments);
+	if (edFormal > 0) actualBaseline.formalRegister[`editorial:${slug}`] = edFormal;
+	const metaText = stripMathFromText([pJson.teaser, pJson.complexityNote ?? '', ...pJson.hints].join('\n'));
+	const metaFormal = countFormalTokens(metaText);
+	if (metaFormal > 0) actualBaseline.formalRegister[`meta:${slug}`] = metaFormal;
+
+	const seenInputs = new Set<string>();
+	const allCases: TestCase[] = [];
+	for (const tc of [...tests.examples, ...tests.standard, ...tests.hidden]) {
+		if (!seenInputs.has(tc.input)) {
+			seenInputs.add(tc.input);
+			allCases.push(tc);
+		}
+	}
+
+	return {
+		loaded: { json: pJson, tests, editorialProse: edProse },
+		pythonTask: {
+			slug,
+			spec: pJson.spec,
+			starterPath,
+			referencePath: refPath,
+			editorialBlocks: edCodeBlocks,
+			cases: allCases,
+			isSet,
+			checkerPath,
+		},
+	};
+}
+
 function validateProblems(
 	canonicalTopics: Set<string>,
 	glossary: GlossaryFile | null,
@@ -510,227 +703,163 @@ function validateProblems(
 
 	const problemsBySlug = new Map<string, LoadedProblem>();
 	const pythonTasks: Record<string, unknown>[] = [];
-
 	for (const slug of problemDirs) {
-		const dir = path.join(problemsRoot, slug);
-		const pJson = readJsonValidated(path.join(dir, 'problem.json'), ProblemSchema, gates['1-schema-and-parity']);
-		const figs = readJsonValidated(path.join(dir, 'figures.json'), FiguresFileSchema, gates['1-schema-and-parity']);
-		const tests = readJsonValidated(path.join(dir, 'tests.json'), TestsSchema, gates['1-schema-and-parity']);
-		const stmtMd = readFileSync(path.join(dir, 'statement.md'), 'utf8');
-		const edMd = readFileSync(path.join(dir, 'editorial.md'), 'utf8');
-		const starterPath = path.join(dir, 'starter.py');
-		const refPath = path.join(dir, 'reference.py');
+		const res = validateOneProblem(slug, problemsRoot, canonicalTopics, glossary, gates, actualBaseline);
+		if (!res) continue;
+		problemsBySlug.set(slug, res.loaded);
+		pythonTasks.push(res.pythonTask);
+	}
+	return { problemsBySlug, pythonTasks };
+}
 
-		assert(existsSync(refPath), gates['1-schema-and-parity'], `${slug}: missing reference.py`);
-		assert(existsSync(starterPath), gates['4-starter-code'], `${slug}: missing starter.py`);
-		if (existsSync(starterPath)) {
-			const starterCode = readFileSync(starterPath, 'utf8');
-			assert(starterCode.trim().length > 0, gates['4-starter-code'], `${slug}: blank starter.py`);
-		}
-		if (!pJson || !figs || !tests) continue;
+interface SetValidationState {
+	validSetTitles: Set<string>;
+	earlierChapters: Set<string>;
+	seenTaskOwner: Map<string, string>;
+	seenCardIds: Set<string>;
+	seenLessonFigIds: Set<string>;
+	quizzesByDeck: Map<string, QuizJson>;
+	lessonFiguresByDeck: Map<string, Figure[]>;
+}
 
-		assert(pJson.slug === slug, gates['1-schema-and-parity'], `${slug}: problem.json slug ${pJson.slug} != directory`);
-		for (const topic of pJson.topics) {
-			assert(canonicalTopics.has(topic), gates['1-schema-and-parity'], `${slug}: unknown topic ${topic}`);
-		}
+function validateOneChapter(
+	set: SetJson,
+	setDir: string,
+	ch: SetChapter,
+	cIdx: number,
+	setUrls: Set<string>,
+	seenChapSlugs: Set<string>,
+	glossary: GlossaryFile | null,
+	problemsBySlug: Map<string, LoadedProblem>,
+	state: SetValidationState,
+	gates: GateErrors,
+	actualBaseline: BaselineFile,
+): void {
+	const deck = `${set.slug}-${ch.number}`;
+	assert(ch.number === cIdx + 1, gates['1-schema-and-parity'], `${deck}: non-sequential chapter number`);
+	assert(!seenChapSlugs.has(ch.slug), gates['1-schema-and-parity'], `${deck}: duplicate chapter slug ${ch.slug}`);
+	seenChapSlugs.add(ch.slug);
 
-		let checkerPath: string | null = null;
-		if (pJson.spec.checker) {
-			checkerPath = path.join(dir, 'checker.py');
-			assert(
-				existsSync(checkerPath),
-				gates['1-schema-and-parity'],
-				`${slug}: missing checker.py for checker ${pJson.spec.checker}`,
-			);
-		}
-
-		const stmtTree = parseMarkdown(stmtMd);
-		const edTree = parseMarkdown(edMd);
-		const stmtHeadings = extractHeadings(stmtTree);
-		const edHeadings = extractHeadings(edTree);
-		const stmtSegments = extractProseSegments(stmtTree);
-		const edSegments = extractProseSegments(edTree);
-		const stmtProse = stmtSegments.map(s => s.text).join('\n');
-		const edProse = edSegments.map(s => s.text).join('\n');
-
-		// Gate 1: statement headings & tests.json contract
-		for (let ei = 1; ei <= tests.examples.length; ei++) {
-			assert(
-				stmtHeadings.some(h => h.depth === 3 && h.text === `Пример ${ei}`),
-				gates['1-schema-and-parity'],
-				`${slug}: statement.md missing ### Пример ${ei}`,
-			);
-		}
+	const seenPrereq = new Set<string>();
+	for (const pr of ch.prerequisites) {
+		const prKey = `${pr.set}/${pr.chapter}`;
 		assert(
-			stmtHeadings.some(h => h.depth === 3 && h.text === 'Ограничения'),
+			state.earlierChapters.has(prKey),
 			gates['1-schema-and-parity'],
-			`${slug}: statement.md missing ### Ограничения`,
+			`${deck}: prerequisite ${prKey} is not an earlier chapter`,
 		);
-		if (pJson.spec.mode === 'stdio') {
-			assert(
-				stmtHeadings.some(h => h.depth === 3 && h.text === 'Входные данные') &&
-					stmtHeadings.some(h => h.depth === 3 && h.text === 'Выходные данные'),
-				gates['1-schema-and-parity'],
-				`${slug}: stdio statement missing input/output headings`,
-			);
-		}
-
-		const isSet = pJson.pools.includes('set');
-		if (isSet) {
-			assert(
-				tests.standard.length >= 4 && tests.standard.length <= 6,
-				gates['1-schema-and-parity'],
-				`${slug}: set standard tests ${tests.standard.length} not in 4..6`,
-			);
-			assert(
-				tests.hidden.length === 0,
-				gates['1-schema-and-parity'],
-				`${slug}: set tests.json hidden must be empty`,
-			);
-		} else {
-			assert(
-				tests.standard.length === tests.examples.length,
-				gates['1-schema-and-parity'],
-				`${slug}: non-set standard length != examples length`,
-			);
-			assert(
-				tests.hidden.length >= 5 && tests.hidden.length <= 16,
-				gates['1-schema-and-parity'],
-				`${slug}: non-set hidden tests ${tests.hidden.length} not in 5..16`,
-			);
-			for (const tc of tests.hidden) {
-				assert(
-					Buffer.byteLength(tc.input, 'utf8') <= 4096 && Buffer.byteLength(tc.expected, 'utf8') <= 4096,
-					gates['1-schema-and-parity'],
-					`${slug}: hidden test exceeds 4096 bytes`,
-				);
-			}
-		}
-		if (pJson.spec.mode === 'stdio') {
-			for (const tc of [...tests.examples, ...tests.standard, ...tests.hidden]) {
-				assert(
-					tc.input.endsWith('\n') && tc.expected.trim().length > 0,
-					gates['1-schema-and-parity'],
-					`${slug}: invalid stdio test input/expected`,
-				);
-			}
-		}
-
-		// Figures contract
-		assert(figs.length >= 1, gates['1-schema-and-parity'], `${slug}: editorial must have >= 1 figure`);
-		const edFigIds = extractDirectiveIds(edTree, 'figure');
-		const wantFigIds = figs.map(f => f.id);
-		assert(new Set(wantFigIds).size === wantFigIds.length, gates['1-schema-and-parity'], `${slug}: duplicate figure IDs`);
 		assert(
-			JSON.stringify(edFigIds) === JSON.stringify(wantFigIds),
-			gates['7-editorial-pedagogy'],
-			`${slug}: ::figure IDs ${JSON.stringify(edFigIds)} != figures.json ${JSON.stringify(wantFigIds)}`,
+			!(pr.set === set.slug && pr.chapter === ch.number - 1),
+			gates['1-schema-and-parity'],
+			`${deck}: prerequisite cannot name previous chapter of same set`,
 		);
+		assert(!seenPrereq.has(prKey), gates['1-schema-and-parity'], `${deck}: duplicate prerequisite ${prKey}`);
+		seenPrereq.add(prKey);
+	}
+	state.earlierChapters.add(`${set.slug}/${ch.number}`);
 
-		// Gate 2: Spoiler gate on teaser
-		const spoilerHits = countSpoilerIssues(pJson.teaser);
-		if (spoilerHits > 0) actualBaseline.spoilerTeaser[slug] = spoilerHits;
-
-		// Gate 3: Relative citation clarity on editorial
-		const edRelHits = countRelativeCitations(edProse);
-		if (edRelHits > 0) actualBaseline.citationClarity[`editorial:${slug}`] = edRelHits;
-
-		// Gate 5: Banned punctuation in statement prose
-		const stmtBanned = countStatementBannedTokens(stmtProse);
-		if (stmtBanned > 0) actualBaseline.statementVsSpec[slug] = stmtBanned;
-
-		// Gate 6: KaTeX strict CSP via parse5 DOM traversal
-		gates['6-katex-csp'].push(...validateKatexInMarkdown(stmtTree, `problems/${slug}/statement.md`));
-		gates['6-katex-csp'].push(...validateKatexInMarkdown(edTree, `problems/${slug}/editorial.md`));
-
-		// Gate 7: Editorial pedagogy gate
-		assert(
-			!edHeadings.some(h => h.depth === 2),
-			gates['7-editorial-pedagogy'],
-			`${slug}: editorial.md uses ## heading (only ### allowed)`,
-		);
-		const edLen = plainTextUtf16Length(edTree);
-		assert(
-			edLen < 12000,
-			gates['7-editorial-pedagogy'],
-			`${slug}: editorial length ${edLen} >= 12000 UTF-16 chars`,
-		);
-		const edCodeBlocks = extractPythonCodeBlocks(edTree);
-		assert(edCodeBlocks.length >= 1, gates['7-editorial-pedagogy'], `${slug}: editorial has 0 python blocks`);
-		const timeCount = countSubstring(edMd, 'Время:');
-		const memCount = countSubstring(edMd, 'Дополнительная память:');
-		assert(
-			timeCount >= edCodeBlocks.length && memCount >= edCodeBlocks.length && edMd.includes('O('),
-			gates['7-editorial-pedagogy'],
-			`${slug}: missing Время:/Дополнительная память:/O(`,
-		);
-		if (hasDashOrDollar(edMd) || hasDashOrDollar(JSON.stringify(figs))) {
-			gates['7-editorial-pedagogy'].push(`${slug}: editorial or figures contain $, en-dash, or em-dash`);
-		}
-		if (!edHeadings.some(h => h.depth === 3 && h.text === 'Типичные ошибки')) {
-			actualBaseline.editorialMissingMistakes[slug] = 1;
-		}
-
-		// Gate 9: Glossary coverage & English DS naming
-		const figText = figureTexts(figs);
-		if (glossary) {
-			checkUntippedHardWords(edProse, `editorial/${slug}`, glossary, gates['9-glossary-and-ds']);
-		}
-		checkRussianDsNames(`${edProse}\n${figText}`, `editorial/${slug}`, gates['9-glossary-and-ds']);
-		if (isSet) {
-			if (glossary) {
-				checkUntippedHardWords(stmtProse, `statement/${slug}`, glossary, gates['9-glossary-and-ds']);
-				checkUntippedHardWords(
-					stripMathFromText(pJson.complexityNote ?? ''),
-					`complexityNote/${slug}`,
-					glossary,
-					gates['9-glossary-and-ds'],
-				);
-				for (const hint of pJson.hints) {
-					checkUntippedHardWords(stripMathFromText(hint), `hints/${slug}`, glossary, gates['9-glossary-and-ds']);
-				}
-			}
-			checkRussianDsNames(
-				`${stmtProse}\n${pJson.complexityNote ?? ''}\n${pJson.teaser}`,
-				`set-task/${slug}`,
-				gates['9-glossary-and-ds'],
-			);
-		}
-
-		// Gate 10: Informal register (with AST-preserved allow-plural: dialogue exemptions)
-		const stmtFormal = countFormalInSegments(stmtSegments);
-		if (stmtFormal > 0) actualBaseline.formalRegister[`statement:${slug}`] = stmtFormal;
-		const edFormal = countFormalInSegments(edSegments);
-		if (edFormal > 0) actualBaseline.formalRegister[`editorial:${slug}`] = edFormal;
-		const metaText = stripMathFromText([pJson.teaser, pJson.complexityNote ?? '', ...pJson.hints].join('\n'));
-		const metaFormal = countFormalTokens(metaText);
-		if (metaFormal > 0) actualBaseline.formalRegister[`meta:${slug}`] = metaFormal;
-
-		problemsBySlug.set(slug, { json: pJson, tests, statement: stmtMd, editorial: edMd, editorialProse: edProse, figures: figs });
-
-		// Deduplicate cases for Python 3.14 Gate 4 + Gate 8 verification.
-		const seenInputs = new Set<string>();
-		const allCases: TestCase[] = [];
-		for (const tc of [...tests.examples, ...tests.standard, ...tests.hidden]) {
-			if (!seenInputs.has(tc.input)) {
-				seenInputs.add(tc.input);
-				allCases.push(tc);
-			}
-		}
-		pythonTasks.push({
-			slug,
-			spec: pJson.spec,
-			starterPath,
-			referencePath: refPath,
-			editorialBlocks: edCodeBlocks,
-			cases: allCases,
-			isSet,
-			checkerPath,
-			libDir: path.join(contentDir, '_lib'),
-		});
+	for (const link of ch.links) {
+		assert(!setUrls.has(link.url), gates['1-schema-and-parity'], `${deck}: duplicate link URL ${link.url}`);
+		setUrls.add(link.url);
 	}
 
-	return { problemsBySlug, pythonTasks };
+	const lessonMd = readFileSync(path.join(setDir, ch.file), 'utf8');
+	const figs = readJsonValidated(path.join(setDir, ch.figures), FiguresFileSchema, gates['1-schema-and-parity']);
+	const quiz = readJsonValidated(path.join(setDir, ch.quiz), QuizSchema, gates['1-schema-and-parity']);
+	if (!figs || !quiz) return;
+
+	state.quizzesByDeck.set(deck, quiz);
+	state.lessonFiguresByDeck.set(deck, figs);
+
+	const lessonTree = parseMarkdown(lessonMd);
+	const lessonSegments = extractProseSegments(lessonTree);
+	const lessonProse = lessonSegments.map(s => s.text).join('\n');
+
+	assert(startsWithLeadDirective(lessonTree), gates['1-schema-and-parity'], `${deck}: lesson must start with :::lead`);
+	assert(
+		plainTextUtf16Length(lessonTree) < 24000,
+		gates['7-editorial-pedagogy'],
+		`${deck}: lesson exceeds 24000 UTF-16 chars`,
+	);
+
+	const minTasks = (quiz.exercises?.length ?? 0) > 0 ? 0 : 3;
+	assert(
+		ch.tasks.length >= minTasks && ch.tasks.length <= 5,
+		gates['1-schema-and-parity'],
+		`${deck}: task count ${ch.tasks.length} not in ${minTasks}..5`,
+	);
+	for (const taskSlug of ch.tasks) {
+		const prob = problemsBySlug.get(taskSlug);
+		assert(
+			prob !== undefined && prob.json.pools.includes('set'),
+			gates['1-schema-and-parity'],
+			`${deck}: unknown or non-set task ${taskSlug}`,
+		);
+		assert(
+			!state.seenTaskOwner.has(taskSlug),
+			gates['1-schema-and-parity'],
+			`${deck}: task ${taskSlug} already owned by ${state.seenTaskOwner.get(taskSlug)}`,
+		);
+		state.seenTaskOwner.set(taskSlug, deck);
+	}
+
+	const figPlaceholders = extractDirectiveIds(lessonTree, 'figure');
+	assert(
+		JSON.stringify(figPlaceholders) === JSON.stringify(figs.map(f => f.id)),
+		gates['1-schema-and-parity'],
+		`${deck}: lesson ::figure mismatch`,
+	);
+	for (const fig of figs) {
+		assert(!state.seenLessonFigIds.has(fig.id), gates['1-schema-and-parity'], `${deck}: duplicate lesson figure ID ${fig.id}`);
+		state.seenLessonFigIds.add(fig.id);
+	}
+
+	const exPlaceholders = extractDirectiveIds(lessonTree, 'exercise');
+	const exIds = (quiz.exercises ?? []).map(e => e.id);
+	assert(JSON.stringify(exPlaceholders) === JSON.stringify(exIds), gates['1-schema-and-parity'], `${deck}: ::exercise IDs mismatch`);
+
+	for (const card of quiz.cards) {
+		assert(!state.seenCardIds.has(card.id), gates['1-schema-and-parity'], `${deck}: duplicate card ID ${card.id}`);
+		state.seenCardIds.add(card.id);
+	}
+
+	const lessonRel = countRelativeCitations(lessonProse);
+	if (lessonRel > 0) actualBaseline.citationClarity[`lesson:${deck}`] = lessonRel;
+	for (const cited of extractExplicitCitations(lessonProse)) {
+		assert(
+			state.validSetTitles.has(cited),
+			gates['3-citation-clarity'],
+			`${deck}: citation «${cited}» does not match any set title`,
+		);
+	}
+
+	gates['6-katex-csp'].push(...validateKatexInMarkdown(lessonTree, `sets/${set.slug}/${ch.file}`));
+	for (const card of quiz.cards) {
+		for (const text of quizCardTexts(card)) {
+			if (text) gates['6-katex-csp'].push(...validateKatexInText(text, `${deck}/${card.id}`));
+		}
+	}
+
+	if (glossary) {
+		checkUntippedHardWords(lessonProse, `lesson/${deck}`, glossary, gates['9-glossary-and-ds']);
+		checkUntippedHardWords(stripMathFromText(ch.summary), `chapter-summary/${deck}`, glossary, gates['9-glossary-and-ds']);
+		for (const card of quiz.cards) {
+			for (const ct of quizCardTexts(card)) {
+				checkUntippedHardWords(stripMathFromText(ct), `quiz/${deck}/${card.id}`, glossary, gates['9-glossary-and-ds']);
+			}
+		}
+	}
+	const allCardText = quiz.cards.flatMap(quizCardTexts).join('\n');
+	checkRussianDsNames(
+		`${lessonProse}\n${ch.summary}\n${allCardText}\n${figureTexts(figs)}`,
+		`set/${deck}`,
+		gates['9-glossary-and-ds'],
+	);
+
+	const lFormal = countFormalInSegments(lessonSegments);
+	if (lFormal > 0) actualBaseline.formalRegister[`lesson:${deck}`] = lFormal;
+	const qFormal = countFormalTokens(stripMathFromText(allCardText));
+	if (qFormal > 0) actualBaseline.formalRegister[`quiz:${deck}`] = qFormal;
 }
 
 function validateSets(
@@ -760,15 +889,17 @@ function validateSets(
 	sets.sort((a, b) => a.order - b.order);
 	assert(sets.length === 13, gates['1-schema-and-parity'], `expected 13 sets, found ${sets.length}`);
 
-	const validSetTitles = new Set(sets.map(s => s.title));
+	const state: SetValidationState = {
+		validSetTitles: new Set(sets.map(s => s.title)),
+		earlierChapters: new Set<string>(),
+		seenTaskOwner: new Map<string, string>(),
+		seenCardIds: new Set<string>(),
+		seenLessonFigIds: new Set<string>(),
+		quizzesByDeck: new Map<string, QuizJson>(),
+		lessonFiguresByDeck: new Map<string, Figure[]>(),
+	};
 	const seenGroups = new Set<string>();
 	let prevGroup = '';
-	const earlierChapters = new Set<string>();
-	const seenTaskOwner = new Map<string, string>();
-	const seenCardIds = new Set<string>();
-	const seenLessonFigIds = new Set<string>();
-	const quizzesByDeck = new Map<string, QuizJson>();
-	const lessonFiguresByDeck = new Map<string, Figure[]>();
 
 	for (let sIdx = 0; sIdx < sets.length; sIdx++) {
 		const set = sets[sIdx];
@@ -790,146 +921,27 @@ function validateSets(
 
 		const setUrls = new Set<string>();
 		const seenChapSlugs = new Set<string>();
-
 		for (let cIdx = 0; cIdx < set.chapters.length; cIdx++) {
-			const ch = set.chapters[cIdx];
-			const deck = `${set.slug}-${ch.number}`;
-			assert(ch.number === cIdx + 1, gates['1-schema-and-parity'], `${deck}: non-sequential chapter number`);
-			assert(!seenChapSlugs.has(ch.slug), gates['1-schema-and-parity'], `${deck}: duplicate chapter slug ${ch.slug}`);
-			seenChapSlugs.add(ch.slug);
-
-			const seenPrereq = new Set<string>();
-			for (const pr of ch.prerequisites) {
-				const prKey = `${pr.set}/${pr.chapter}`;
-				assert(
-					earlierChapters.has(prKey),
-					gates['1-schema-and-parity'],
-					`${deck}: prerequisite ${prKey} is not an earlier chapter`,
-				);
-				assert(
-					!(pr.set === set.slug && pr.chapter === ch.number - 1),
-					gates['1-schema-and-parity'],
-					`${deck}: prerequisite cannot name previous chapter of same set`,
-				);
-				assert(!seenPrereq.has(prKey), gates['1-schema-and-parity'], `${deck}: duplicate prerequisite ${prKey}`);
-				seenPrereq.add(prKey);
-			}
-			earlierChapters.add(`${set.slug}/${ch.number}`);
-
-			for (const link of ch.links) {
-				assert(!setUrls.has(link.url), gates['1-schema-and-parity'], `${deck}: duplicate link URL ${link.url}`);
-				setUrls.add(link.url);
-			}
-
-			const lessonMd = readFileSync(path.join(setDir, ch.file), 'utf8');
-			const figs = readJsonValidated(path.join(setDir, ch.figures), FiguresFileSchema, gates['1-schema-and-parity']);
-			const quiz = readJsonValidated(path.join(setDir, ch.quiz), QuizSchema, gates['1-schema-and-parity']);
-			if (!figs || !quiz) continue;
-
-			quizzesByDeck.set(deck, quiz);
-			lessonFiguresByDeck.set(deck, figs);
-
-			const lessonTree = parseMarkdown(lessonMd);
-			const lessonSegments = extractProseSegments(lessonTree);
-			const lessonProse = lessonSegments.map(s => s.text).join('\n');
-
-			assert(startsWithLeadDirective(lessonTree), gates['1-schema-and-parity'], `${deck}: lesson must start with :::lead`);
-			assert(
-				plainTextUtf16Length(lessonTree) < 24000,
-				gates['7-editorial-pedagogy'],
-				`${deck}: lesson exceeds 24000 UTF-16 chars`,
+			validateOneChapter(
+				set,
+				setDir,
+				set.chapters[cIdx],
+				cIdx,
+				setUrls,
+				seenChapSlugs,
+				glossary,
+				problemsBySlug,
+				state,
+				gates,
+				actualBaseline,
 			);
-
-			const minTasks = (quiz.exercises?.length ?? 0) > 0 ? 0 : 3;
-			assert(
-				ch.tasks.length >= minTasks && ch.tasks.length <= 5,
-				gates['1-schema-and-parity'],
-				`${deck}: task count ${ch.tasks.length} not in ${minTasks}..5`,
-			);
-			for (const taskSlug of ch.tasks) {
-				const prob = problemsBySlug.get(taskSlug);
-				assert(
-					prob !== undefined && prob.json.pools.includes('set'),
-					gates['1-schema-and-parity'],
-					`${deck}: unknown or non-set task ${taskSlug}`,
-				);
-				assert(
-					!seenTaskOwner.has(taskSlug),
-					gates['1-schema-and-parity'],
-					`${deck}: task ${taskSlug} already owned by ${seenTaskOwner.get(taskSlug)}`,
-				);
-				seenTaskOwner.set(taskSlug, deck);
-			}
-
-			const figPlaceholders = extractDirectiveIds(lessonTree, 'figure');
-			assert(
-				JSON.stringify(figPlaceholders) === JSON.stringify(figs.map(f => f.id)),
-				gates['1-schema-and-parity'],
-				`${deck}: lesson ::figure mismatch`,
-			);
-			for (const fig of figs) {
-				assert(!seenLessonFigIds.has(fig.id), gates['1-schema-and-parity'], `${deck}: duplicate lesson figure ID ${fig.id}`);
-				seenLessonFigIds.add(fig.id);
-			}
-
-			const exPlaceholders = extractDirectiveIds(lessonTree, 'exercise');
-			const exIds = (quiz.exercises ?? []).map(e => e.id);
-			assert(JSON.stringify(exPlaceholders) === JSON.stringify(exIds), gates['1-schema-and-parity'], `${deck}: ::exercise IDs mismatch`);
-
-			for (const card of quiz.cards) {
-				assert(!seenCardIds.has(card.id), gates['1-schema-and-parity'], `${deck}: duplicate card ID ${card.id}`);
-				seenCardIds.add(card.id);
-			}
-
-			// Gate 3: Citations on lesson prose
-			const lessonRel = countRelativeCitations(lessonProse);
-			if (lessonRel > 0) actualBaseline.citationClarity[`lesson:${deck}`] = lessonRel;
-			for (const cited of extractExplicitCitations(lessonProse)) {
-				assert(
-					validSetTitles.has(cited),
-					gates['3-citation-clarity'],
-					`${deck}: citation «${cited}» does not match any set title`,
-				);
-			}
-
-			// Gate 6: KaTeX strict CSP on lesson & quiz cards
-			gates['6-katex-csp'].push(...validateKatexInMarkdown(lessonTree, `sets/${set.slug}/${ch.file}`));
-			for (const card of quiz.cards) {
-				for (const text of quizCardTexts(card)) {
-					if (text) gates['6-katex-csp'].push(...validateKatexInText(text, `${deck}/${card.id}`));
-				}
-			}
-
-			// Gate 9: Glossary & Russian DS names on lesson, summary, figures, and quiz cards
-			if (glossary) {
-				checkUntippedHardWords(lessonProse, `lesson/${deck}`, glossary, gates['9-glossary-and-ds']);
-				checkUntippedHardWords(stripMathFromText(ch.summary), `chapter-summary/${deck}`, glossary, gates['9-glossary-and-ds']);
-				for (const card of quiz.cards) {
-					for (const ct of quizCardTexts(card)) {
-						checkUntippedHardWords(stripMathFromText(ct), `quiz/${deck}/${card.id}`, glossary, gates['9-glossary-and-ds']);
-					}
-				}
-			}
-			const allCardText = quiz.cards.flatMap(quizCardTexts).join('\n');
-			checkRussianDsNames(
-				`${lessonProse}\n${ch.summary}\n${allCardText}\n${figureTexts(figs)}`,
-				`set/${deck}`,
-				gates['9-glossary-and-ds'],
-			);
-
-			// Gate 10: Informal register on lessons and quiz cards
-			const lFormal = countFormalInSegments(lessonSegments);
-			if (lFormal > 0) actualBaseline.formalRegister[`lesson:${deck}`] = lFormal;
-			const qFormal = countFormalTokens(stripMathFromText(allCardText));
-			if (qFormal > 0) actualBaseline.formalRegister[`quiz:${deck}`] = qFormal;
 		}
 	}
 
-	// Gate 3: Validate explicit citations in editorials against validSetTitles
 	for (const [slug, data] of problemsBySlug) {
 		for (const cited of extractExplicitCitations(data.editorialProse)) {
 			assert(
-				validSetTitles.has(cited),
+				state.validSetTitles.has(cited),
 				gates['3-citation-clarity'],
 				`editorial/${slug}: citation «${cited}» does not match any set title`,
 			);
@@ -938,10 +950,10 @@ function validateSets(
 
 	return {
 		sets,
-		quizzesByDeck,
-		lessonFiguresByDeck,
-		totalCards: seenCardIds.size,
-		totalLessonFigures: seenLessonFigIds.size,
+		quizzesByDeck: state.quizzesByDeck,
+		lessonFiguresByDeck: state.lessonFiguresByDeck,
+		totalCards: state.seenCardIds.size,
+		totalLessonFigures: state.seenLessonFigIds.size,
 	};
 }
 
@@ -970,333 +982,6 @@ function validateTours(problemsBySlug: Map<string, LoadedProblem>, gates: GateEr
 		}
 	}
 	return tours;
-}
-
-// ---------- Byte-for-Byte Parity Verification Against Go Golden Files ----------
-
-interface GoldenSet {
-	slug: string;
-	title: string;
-	group: string;
-	summary: string;
-	topics: string[];
-	chapters: {
-		title: string;
-		summary: string;
-		prerequisites?: { set: string; chapter: number }[];
-		tasks: {
-			url: string;
-			number?: number;
-			title: string;
-			difficulty: string;
-			topics: string[];
-			note: string;
-			tests: {
-				mode: string;
-				method?: string;
-				check?: string;
-				order?: string;
-				ignoreCase?: boolean;
-				cases: { input: string; expected: string }[];
-			};
-		}[];
-		cards: {
-			id: string;
-			type: string;
-			prompt: string;
-			code?: string;
-			options?: string[];
-			answer: number | string;
-			explain: string;
-			optionExplains?: string[];
-			commonMistakes?: Record<string, string>;
-			wrongHint?: string;
-		}[];
-		links: { title: string; url: string; source: string }[];
-		figures?: {
-			id: string;
-			title: string;
-			frames: {
-				caption: string;
-				rows: {
-					cells: (number | string)[];
-					pointers?: Record<string, number>;
-				}[];
-			}[];
-		}[];
-	}[];
-}
-
-interface GoBankProblem {
-	slug: string;
-	title: string;
-	rating: number;
-	topics: string[];
-	ignoreCase: boolean;
-	examples: { input: string; output: string }[];
-	tests: { input: string; output: string }[];
-}
-
-interface GoPolenoTour {
-	slug: string;
-	title: string;
-	source: string;
-	problems: {
-		slug: string;
-		letter: string;
-		title: string;
-		rating: number;
-		checker?: string;
-		examples: { input: string; output: string }[];
-		tests: { input: string; output: string }[];
-	}[];
-}
-
-function goSlugFromUrl(rawUrl: string): string {
-	const u = new URL(rawUrl);
-	const segs = u.pathname.split('/').filter(Boolean);
-	if (u.hostname.endsWith('leetcode.com') && segs[0] === 'problems' && segs[1]) {
-		return segs[1];
-	}
-	if (u.hostname.endsWith('codeforces.com')) {
-		if (segs[0] === 'problemset' && segs[1] === 'problem' && segs[2] && segs[3]) {
-			return `cf-${segs[2]}-${segs[3].toLowerCase()}`;
-		}
-		if (segs[0] === 'contest' && segs[1] && segs[2] === 'problem' && segs[3]) {
-			return `cf-${segs[1]}-${segs[3].toLowerCase()}`;
-		}
-	}
-	throw new Error(`cannot derive slug from ${rawUrl}`);
-}
-
-function verifySetsGoldenParity(
-	sets: SetJson[],
-	quizzesByDeck: Map<string, QuizJson>,
-	lessonFiguresByDeck: Map<string, Figure[]>,
-	problemsBySlug: Map<string, LoadedProblem>,
-	errors: string[],
-): void {
-	const setsJsonPath = path.join(repoRoot, 'backend', 'internal', 'sets', 'settest', 'sets.json');
-	if (!existsSync(setsJsonPath)) {
-		errors.push('parity: missing golden file backend/internal/sets/settest/sets.json');
-		return;
-	}
-
-	const goldenSets = readRawJson<GoldenSet[]>(setsJsonPath);
-	assert(sets.length === goldenSets.length, errors, `parity: sets count ${sets.length} != ${goldenSets.length}`);
-
-	let totalDecks = 0;
-	let totalCards = 0;
-	let totalLessonFigs = 0;
-	for (let i = 0; i < Math.min(sets.length, goldenSets.length); i++) {
-		const got = sets[i];
-		const want = goldenSets[i];
-		assert(got.slug === want.slug, errors, `parity: set[${i}] slug ${got.slug} != ${want.slug}`);
-		assert(got.title === want.title, errors, `parity: set ${got.slug} title mismatch`);
-		assert(got.group === want.group, errors, `parity: set ${got.slug} group mismatch`);
-		assert(got.summary === want.summary, errors, `parity: set ${got.slug} summary mismatch`);
-		assert(JSON.stringify(got.topics) === JSON.stringify(want.topics), errors, `parity: set ${got.slug} topics mismatch`);
-		assert(got.chapters.length === want.chapters.length, errors, `parity: set ${got.slug} chapters length mismatch`);
-
-		for (let c = 0; c < Math.min(got.chapters.length, want.chapters.length); c++) {
-			const gCh = got.chapters[c];
-			const wCh = want.chapters[c];
-			const deck = `${got.slug}-${c + 1}`;
-			const expectedDeckTitle = `${want.title}, глава ${c + 1}`;
-			totalDecks++;
-			assert(gCh.number === c + 1, errors, `parity: ${deck} chapter number ${gCh.number} != ${c + 1}`);
-			assert(gCh.title === wCh.title, errors, `parity: ${deck} title mismatch`);
-			assert(`${got.title}, глава ${gCh.number}` === expectedDeckTitle, errors, `parity: ${deck} deck title mismatch`);
-			assert(gCh.summary === wCh.summary, errors, `parity: ${deck} summary mismatch`);
-			assert(
-				JSON.stringify(gCh.prerequisites) === JSON.stringify(wCh.prerequisites ?? []),
-				errors,
-				`parity: ${deck} prerequisites mismatch`,
-			);
-			assert(JSON.stringify(gCh.links) === JSON.stringify(wCh.links), errors, `parity: ${deck} links mismatch`);
-
-			const wantSlugs = wCh.tasks.map(t => goSlugFromUrl(t.url));
-			assert(JSON.stringify(gCh.tasks) === JSON.stringify(wantSlugs), errors, `parity: ${deck} task slugs mismatch`);
-
-			for (const wTask of wCh.tasks) {
-				const slug = goSlugFromUrl(wTask.url);
-				const exported = problemsBySlug.get(slug);
-				assert(exported !== undefined, errors, `parity: missing exported set task ${slug}`);
-				if (!exported) continue;
-				const p = exported.json;
-				assert(p.title === wTask.title, errors, `parity: ${slug} title mismatch`);
-				assert(p.difficulty === wTask.difficulty, errors, `parity: ${slug} difficulty mismatch`);
-				assert(p.source.url === wTask.url, errors, `parity: ${slug} url mismatch`);
-				const pNumber = p.source.kind === 'leetcode' ? (p.source.number ?? null) : null;
-				assert(pNumber === (wTask.number ?? null), errors, `parity: ${slug} number mismatch`);
-				assert(JSON.stringify(p.topics) === JSON.stringify(wTask.topics), errors, `parity: ${slug} topics mismatch`);
-				assert(
-					p.complexityNote === wTask.note,
-					errors,
-					`parity: ${slug} complexityNote does not preserve task.Note byte-for-byte`,
-				);
-				assert(p.spec.mode === wTask.tests.mode, errors, `parity: ${slug} spec.mode mismatch`);
-				if (p.spec.mode === 'call') {
-					assert(p.spec.method === wTask.tests.method, errors, `parity: ${slug} spec.method mismatch`);
-					assert((p.spec.check ?? '') === (wTask.tests.check ?? ''), errors, `parity: ${slug} spec.check mismatch`);
-					assert((p.spec.order ?? '') === (wTask.tests.order ?? ''), errors, `parity: ${slug} spec.order mismatch`);
-				} else {
-					assert(
-						Boolean(p.spec.ignoreCase) === Boolean(wTask.tests.ignoreCase),
-						errors,
-						`parity: ${slug} spec.ignoreCase mismatch`,
-					);
-				}
-				assert(
-					JSON.stringify(exported.tests.standard) === JSON.stringify(wTask.tests.cases),
-					errors,
-					`parity: ${slug} standard test cases mismatch`,
-				);
-			}
-
-			const quiz = quizzesByDeck.get(deck);
-			assert(quiz !== undefined, errors, `parity: missing quiz for ${deck}`);
-			if (quiz) {
-				totalCards += quiz.cards.length;
-				assert(quiz.cards.length === wCh.cards.length, errors, `parity: ${deck} card count mismatch`);
-				for (let k = 0; k < Math.min(quiz.cards.length, wCh.cards.length); k++) {
-					const gc = quiz.cards[k];
-					const wc = wCh.cards[k];
-					assert(gc.id === wc.id, errors, `parity: ${deck} card[${k}] id mismatch`);
-					assert(gc.type === wc.type, errors, `parity: ${deck}/${gc.id} type mismatch`);
-					assert(gc.prompt === wc.prompt, errors, `parity: ${deck}/${gc.id} prompt mismatch`);
-					assert(gc.answer === wc.answer, errors, `parity: ${deck}/${gc.id} answer mismatch`);
-					assert(gc.explain === wc.explain, errors, `parity: ${deck}/${gc.id} explain mismatch`);
-					const gcCode = gc.type === 'code' ? gc.code : '';
-					assert(gcCode === (wc.code ?? ''), errors, `parity: ${deck}/${gc.id} code mismatch`);
-					const gcOptions = gc.type === 'short' ? [] : gc.options;
-					assert(JSON.stringify(gcOptions) === JSON.stringify(wc.options ?? []), errors, `parity: ${deck}/${gc.id} options mismatch`);
-					const gcOptExp = gc.type === 'short' ? [] : gc.optionExplains;
-					assert(
-						JSON.stringify(gcOptExp) === JSON.stringify(wc.optionExplains ?? []),
-						errors,
-						`parity: ${deck}/${gc.id} optionExplains mismatch`,
-					);
-					const gcMistakes = gc.type === 'short' ? (gc.commonMistakes ?? {}) : {};
-					assert(
-						JSON.stringify(gcMistakes) === JSON.stringify(wc.commonMistakes ?? {}),
-						errors,
-						`parity: ${deck}/${gc.id} commonMistakes mismatch`,
-					);
-					const gcWrongHint = gc.type === 'short' ? gc.wrongHint : '';
-					assert(gcWrongHint === (wc.wrongHint ?? ''), errors, `parity: ${deck}/${gc.id} wrongHint mismatch`);
-				}
-			}
-
-			const figs = lessonFiguresByDeck.get(deck) ?? [];
-			const wFigs = wCh.figures ?? [];
-			totalLessonFigs += figs.length;
-			assert(figs.length === wFigs.length, errors, `parity: ${deck} figure count ${figs.length} != ${wFigs.length}`);
-			for (let f = 0; f < Math.min(figs.length, wFigs.length); f++) {
-				const gf = figs[f];
-				const wf = wFigs[f];
-				assert(gf.id === wf.id, errors, `parity: ${deck} figure[${f}] id mismatch`);
-				assert(gf.title === wf.title, errors, `parity: ${deck}/${gf.id} title mismatch`);
-				assert(gf.frames.length === wf.frames.length, errors, `parity: ${deck}/${gf.id} frame count mismatch`);
-				for (let fr = 0; fr < Math.min(gf.frames.length, wf.frames.length); fr++) {
-					assert(gf.frames[fr].caption === wf.frames[fr].caption, errors, `parity: ${deck}/${gf.id} frame[${fr}] caption mismatch`);
-					const gRows = gf.frames[fr].rows;
-					const wRows = wf.frames[fr].rows;
-					assert(gRows.length === wRows.length, errors, `parity: ${deck}/${gf.id} frame[${fr}] row count mismatch`);
-					for (let r = 0; r < Math.min(gRows.length, wRows.length); r++) {
-						const rawPtrs = wRows[r].pointers;
-						const wPtrs = rawPtrs ? Object.entries(rawPtrs) : undefined;
-						assert(
-							JSON.stringify(gRows[r].pointers ?? null) === JSON.stringify(wPtrs ?? null),
-							errors,
-							`parity: ${deck}/${gf.id} frame[${fr}] row[${r}] pointer order mismatch`,
-						);
-						assert(
-							JSON.stringify(gRows[r].cells) === JSON.stringify(wRows[r].cells),
-							errors,
-							`parity: ${deck}/${gf.id} frame[${fr}] row[${r}] cells mismatch`,
-						);
-					}
-				}
-			}
-		}
-	}
-	assert(totalDecks === 48, errors, `parity: total quiz decks ${totalDecks} != 48`);
-	assert(totalCards === 376, errors, `parity: total quiz cards ${totalCards} != 376`);
-	assert(totalLessonFigs === 117, errors, `parity: total lesson figures ${totalLessonFigs} != 117`);
-}
-
-function verifyBankGoldenParity(problemsBySlug: Map<string, LoadedProblem>, errors: string[]): void {
-	const bankDir = path.join(repoRoot, 'backend', 'internal', 'bank');
-	if (!existsSync(bankDir)) {
-		errors.push('parity(bank): missing golden directory backend/internal/bank');
-		return;
-	}
-	const bankFiles = readdirSync(bankDir)
-		.filter(f => f.startsWith('problems-') && f.endsWith('.json'))
-		.sort();
-	assert(bankFiles.length > 0, errors, 'parity(bank): no problems-*.json files found');
-	let bankCount = 0;
-	for (const file of bankFiles) {
-		const items = readRawJson<GoBankProblem[]>(path.join(bankDir, file));
-		for (const w of items) {
-			bankCount++;
-			const exp = problemsBySlug.get(w.slug);
-			assert(exp !== undefined, errors, `parity(bank): missing ${w.slug}`);
-			if (!exp) continue;
-			assert(exp.json.title === w.title, errors, `parity(bank): ${w.slug} title mismatch`);
-			assert(exp.json.rating === w.rating, errors, `parity(bank): ${w.slug} rating mismatch`);
-			assert(JSON.stringify(exp.json.topics) === JSON.stringify(w.topics), errors, `parity(bank): ${w.slug} topics mismatch`);
-			assert(
-				exp.json.spec.mode === 'stdio' && Boolean(exp.json.spec.ignoreCase) === w.ignoreCase,
-				errors,
-				`parity(bank): ${w.slug} ignoreCase mismatch`,
-			);
-			const wantEx = w.examples.map(e => ({ input: e.input, expected: e.output }));
-			const wantHid = w.tests.map(t => ({ input: t.input, expected: t.output }));
-			assert(JSON.stringify(exp.tests.examples) === JSON.stringify(wantEx), errors, `parity(bank): ${w.slug} examples mismatch`);
-			assert(JSON.stringify(exp.tests.hidden) === JSON.stringify(wantHid), errors, `parity(bank): ${w.slug} hidden mismatch`);
-		}
-	}
-	assert(bankCount === 298, errors, `parity(bank): count ${bankCount} != 298`);
-}
-
-function verifyPolenoGoldenParity(
-	tours: TourJson[],
-	problemsBySlug: Map<string, LoadedProblem>,
-	errors: string[],
-): void {
-	const polenoPath = path.join(repoRoot, 'backend', 'internal', 'poleno', 'tours-001.json');
-	if (!existsSync(polenoPath)) {
-		errors.push('parity(poleno): missing golden file backend/internal/poleno/tours-001.json');
-		return;
-	}
-	const wantTours = readRawJson<GoPolenoTour[]>(polenoPath);
-	assert(tours.length === wantTours.length, errors, `parity(poleno): tours count ${tours.length} != ${wantTours.length}`);
-	for (let i = 0; i < Math.min(tours.length, wantTours.length); i++) {
-		const gt = tours[i];
-		const wt = wantTours[i];
-		assert(
-			gt.slug === wt.slug && gt.title === wt.title && gt.source === wt.source,
-			errors,
-			`parity(poleno): tour ${gt.slug} metadata mismatch`,
-		);
-		assert(gt.problems.length === wt.problems.length, errors, `parity(poleno): tour ${gt.slug} problem count mismatch`);
-		for (let j = 0; j < Math.min(gt.problems.length, wt.problems.length); j++) {
-			const gp = gt.problems[j];
-			const wp = wt.problems[j];
-			assert(gp.slug === wp.slug && gp.letter === wp.letter, errors, `parity(poleno): tour ${gt.slug} problem[${j}] mismatch`);
-			const exp = problemsBySlug.get(wp.slug);
-			assert(exp !== undefined, errors, `parity(poleno): missing problem ${wp.slug}`);
-			if (!exp) continue;
-			assert(exp.json.title === wp.title && exp.json.rating === wp.rating, errors, `parity(poleno): ${wp.slug} title/rating mismatch`);
-			assert((exp.json.spec.checker ?? '') === (wp.checker ?? ''), errors, `parity(poleno): ${wp.slug} checker mismatch`);
-			const wantEx = wp.examples.map(e => ({ input: e.input, expected: e.output }));
-			const wantHid = wp.tests.map(t => ({ input: t.input, expected: t.output }));
-			assert(JSON.stringify(exp.tests.examples) === JSON.stringify(wantEx), errors, `parity(poleno): ${wp.slug} examples mismatch`);
-			assert(JSON.stringify(exp.tests.hidden) === JSON.stringify(wantHid), errors, `parity(poleno): ${wp.slug} hidden mismatch`);
-		}
-	}
 }
 
 function runPythonChecks(pythonTasks: Record<string, unknown>[], gates: GateErrors): PythonStats {
@@ -1422,32 +1107,40 @@ function evaluateBaseline(actualBaseline: BaselineFile, gates: GateErrors): Base
 	];
 
 	if (updateBaseline) {
-		if (!allowIncrease && existsSync(baselinePath)) {
+		if (!allowIncrease) {
+			if (!existsSync(baselinePath)) {
+				gates['1-schema-and-parity'].push(
+					'missing content/.lint-baseline.json (pass --allow-increase with --update-baseline to initialize)',
+				);
+				return sortedActual;
+			}
 			const existing = readJsonValidated(baselinePath, BaselineSchema, gates['1-schema-and-parity']);
-			if (existing) {
-				let increased = false;
-				for (const { bucket, gate } of bucketToGate) {
-					const prev = existing[bucket] ?? {};
-					const next = sortedActual[bucket];
-					for (const key of Object.keys(next).sort()) {
-						const prevLimit = prev[key] ?? 0;
-						if (next[key] > prevLimit) {
-							increased = true;
-							gates[gate].push(
-								`[${bucket}] ${key}: cannot increase baseline ${prevLimit} -> ${next[key]} without --allow-increase`,
-							);
-						}
+			if (!existing) return sortedActual;
+
+			let increased = false;
+			for (const { bucket, gate } of bucketToGate) {
+				const prev = existing[bucket] ?? {};
+				const next = sortedActual[bucket];
+				for (const key of Object.keys(next).sort()) {
+					const prevLimit = prev[key] ?? 0;
+					if (next[key] > prevLimit) {
+						increased = true;
+						gates[gate].push(
+							`[${bucket}] ${key}: cannot increase baseline ${prevLimit} -> ${next[key]} without --allow-increase`,
+						);
 					}
 				}
-				if (increased) return sortedActual;
 			}
+			if (increased) return sortedActual;
 		}
 		writeFileSync(baselinePath, JSON.stringify(sortedActual, null, 2) + '\n', 'utf8');
 		return sortedActual;
 	}
 
 	if (!existsSync(baselinePath)) {
-		gates['1-schema-and-parity'].push('missing content/.lint-baseline.json (run with --update-baseline --allow-increase to initialize)');
+		gates['1-schema-and-parity'].push(
+			'missing content/.lint-baseline.json (run with --update-baseline --allow-increase to initialize)',
+		);
 		return sortedActual;
 	}
 
@@ -1492,7 +1185,7 @@ function main(): void {
 	};
 
 	assertContentFileSizeCap(contentDir, gates['1-schema-and-parity']);
-	const { canonicalTopics } = validateTopics(gates);
+	const canonicalTopics = validateTopics(gates);
 	const glossary = validateGlossary(gates, actualBaseline);
 	const { problemsBySlug, pythonTasks } = validateProblems(canonicalTopics, glossary, gates, actualBaseline);
 	const { sets, quizzesByDeck, lessonFiguresByDeck, totalCards, totalLessonFigures } = validateSets(
@@ -1505,9 +1198,15 @@ function main(): void {
 	const tours = validateTours(problemsBySlug, gates);
 
 	if (!skipParity) {
-		verifySetsGoldenParity(sets, quizzesByDeck, lessonFiguresByDeck, problemsBySlug, gates['1-schema-and-parity']);
-		verifyBankGoldenParity(problemsBySlug, gates['1-schema-and-parity']);
-		verifyPolenoGoldenParity(tours, problemsBySlug, gates['1-schema-and-parity']);
+		verifyGoldenParity(
+			repoRoot,
+			sets,
+			quizzesByDeck,
+			lessonFiguresByDeck,
+			problemsBySlug,
+			tours,
+			gates['1-schema-and-parity'],
+		);
 	}
 
 	const pyStats = runPythonChecks(pythonTasks, gates);
@@ -1525,7 +1224,13 @@ function main(): void {
 		`  baseline: spoilerTeaser=${Object.keys(sortedActual.spoilerTeaser).length} (${sumValues(sortedActual.spoilerTeaser)}), citationClarity=${Object.keys(sortedActual.citationClarity).length} (${sumValues(sortedActual.citationClarity)}), statementVsSpec=${Object.keys(sortedActual.statementVsSpec).length} (${sumValues(sortedActual.statementVsSpec)}), editorialMissingMistakes=${Object.keys(sortedActual.editorialMissingMistakes).length}, formalRegister=${Object.keys(sortedActual.formalRegister).length} (${sumValues(sortedActual.formalRegister)})`,
 	);
 
-	const skippedGates = new Set<GateName>(skipExec ? ['4-starter-code', '8-python-3.14-exec'] : []);
+	const skippedGates = new Set<GateName>();
+	if (skipParity) skippedGates.add('1-schema-and-parity');
+	if (skipExec) {
+		skippedGates.add('4-starter-code');
+		skippedGates.add('8-python-3.14-exec');
+	}
+
 	let failed = false;
 	for (const gate of Object.keys(gates) as GateName[]) {
 		const errs = gates[gate];

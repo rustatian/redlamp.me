@@ -16,10 +16,10 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: valid-palindrome ===
 def validate(raw_input: str) -> None:
-    from constraints import ASCII_PRINTABLE, Need, Str, parse_call_args
+    from constraints import ASCII_PRINTABLE, Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
-    t = Str(args[0], ASCII_PRINTABLE, 1, 200_000)
+    Str(args[0], ASCII_PRINTABLE, 1, 200_000)
 
 
 # === SLUG: max-number-of-k-sum-pairs ===
@@ -109,20 +109,20 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: is-subsequence ===
 def validate(raw_input: str) -> None:
-    from constraints import LOWER, Need, Str, parse_call_args
+    from constraints import LOWER, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    sub = Str(args[0], LOWER, 0, 100)
-    full = Str(args[1], LOWER, 0, 10_000)
+    Str(args[0], LOWER, 0, 100)
+    Str(args[1], LOWER, 0, 10_000)
 
 
 # === SLUG: merge-strings-alternately ===
 def validate(raw_input: str) -> None:
-    from constraints import LOWER, Need, Str, parse_call_args
+    from constraints import LOWER, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    a = Str(args[0], LOWER, 1, 100)
-    b = Str(args[1], LOWER, 1, 100)
+    Str(args[0], LOWER, 1, 100)
+    Str(args[1], LOWER, 1, 100)
 
 
 # === SLUG: intersection-of-two-arrays ===
@@ -161,10 +161,10 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: string-compression ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import ASCII_PRINTABLE, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
     chars = args[0]
     Need(isinstance(chars, (list, tuple)) and 1 <= len(chars) <= 2000)
     for char in chars:
-        Str(char, "".join(chr(c) for c in range(0x20, 0x7F)), 1, 1)
+        Str(char, ASCII_PRINTABLE, 1, 1)

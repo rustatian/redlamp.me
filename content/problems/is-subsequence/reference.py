@@ -17,11 +17,11 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import LOWER, Need, Str, parse_call_args
+    from constraints import LOWER, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    sub = Str(args[0], LOWER, 0, 100)
-    full = Str(args[1], LOWER, 0, 10_000)
+    Str(args[0], LOWER, 0, 100)
+    Str(args[1], LOWER, 0, 10_000)
 
 
 def generate_hidden(seed: int) -> list[str]:

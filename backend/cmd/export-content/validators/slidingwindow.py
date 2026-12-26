@@ -25,11 +25,11 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: find-all-anagrams-in-a-string ===
 def validate(raw_input: str) -> None:
-    from constraints import LOWER, Need, Str, parse_call_args
+    from constraints import LOWER, Str, parse_call_args
 
     args = parse_call_args(raw_input, 2)
-    s = Str(args[0], LOWER, 1, 30_000)
-    p = Str(args[1], LOWER, 1, 30_000)
+    Str(args[0], LOWER, 1, 30_000)
+    Str(args[1], LOWER, 1, 30_000)
 
 
 # === SLUG: maximum-sum-of-distinct-subarrays-with-length-k ===
@@ -162,10 +162,10 @@ def validate(raw_input: str) -> None:
 
 # === SLUG: number-of-substrings-containing-all-three-characters ===
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
-    s = Str(args[0], "abc", 3, 50_000)
+    Str(args[0], "abc", 3, 50_000)
 
 
 # === SLUG: cf-1736-c1 ===

@@ -33,11 +33,11 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import CheckParentTree, Ints, Need, Str, parse_call_args
+    from constraints import CheckParentTree, Ints, LOWER, Need, Str, parse_call_args
     args = parse_call_args(raw_input, 2)
     parents = Ints(args[0], 1, 100_000, -1, 99_999)
     n = len(parents)
-    s = Str(args[1], "abcdefghijklmnopqrstuvwxyz", 1)
+    s = Str(args[1], LOWER, 1)
     Need(len(s) == n)
     CheckParentTree(parents, 0)
 

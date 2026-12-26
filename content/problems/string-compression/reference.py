@@ -21,13 +21,13 @@ class Solution:
 
 
 def validate(raw_input: str) -> None:
-    from constraints import Need, Str, parse_call_args
+    from constraints import ASCII_PRINTABLE, Need, Str, parse_call_args
 
     args = parse_call_args(raw_input, 1)
     chars = args[0]
     Need(isinstance(chars, (list, tuple)) and 1 <= len(chars) <= 2000)
     for char in chars:
-        Str(char, "".join(chr(c) for c in range(0x20, 0x7F)), 1, 1)
+        Str(char, ASCII_PRINTABLE, 1, 1)
 
 
 def generate_hidden(seed: int) -> list[str]:

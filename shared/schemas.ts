@@ -310,7 +310,7 @@ export const SetSchema = z.strictObject({
 	chapters: z.array(ChapterSchema).min(1),
 });
 
-function countOccurrences(haystack: string, needle: string): number {
+export function countOccurrences(haystack: string, needle: string): number {
 	let count = 0;
 	let pos = 0;
 	while (true) {

@@ -1,5 +1,5 @@
 def validate(raw_input: str) -> None:
-    from constraints import Need, Reader
+    from constraints import DIGITS, Need, Reader
 
     r = Reader(raw_input)
     sum_n = 0
@@ -7,7 +7,7 @@ def validate(raw_input: str) -> None:
         n = r.Int(1, 100_000)
         sum_n += n
         Need(sum_n <= 100_000)
-        a = r.Word("0123456789", 1)
+        a = r.Word(DIGITS, 1)
         Need(len(a) == n)
     r.End()
 

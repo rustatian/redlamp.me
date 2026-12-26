@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"math"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -261,6 +262,9 @@ func TestBuildTopicsDataHas56CanonicalTopics(t *testing.T) {
 func TestMulberry32LiveParityWithPython(t *testing.T) {
 	pyBin, err := resolvePython("")
 	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatalf("python3 not available in CI: %v", err)
+		}
 		t.Skipf("python3 not available: %v", err)
 	}
 	libDir, err := filepath.Abs(filepath.Join("..", "..", "..", "content", "_lib"))

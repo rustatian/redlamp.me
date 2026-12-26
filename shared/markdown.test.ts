@@ -62,6 +62,35 @@ describe('parseMarkdown AST queries', () => {
 		expect(segs.some(s => s.text.includes('вторую строку') && !s.allowPluralDialogue)).toBe(true);
 	});
 
+	it('preserves line numbers after inline math and multiline display math before allow-plural: dialogue (regression #22)', () => {
+		const inlineMathMd = [
+			'Первая строка абзаца без формулы.',
+			'Вторая строка с формулой \\(x + 1\\) и Вы спросите ответ. <!-- allow-plural: dialogue -->',
+			'Третья строка без пометки Вы спросите.',
+		].join('\n');
+		const inlineSegs = extractProseSegments(parseMarkdown(inlineMathMd));
+		expect(inlineSegs.some(s => s.text.includes('Вы спросите ответ') && s.line === 2 && s.allowPluralDialogue)).toBe(true);
+		expect(inlineSegs.some(s => s.text.includes('Третья строка') && s.line === 3 && !s.allowPluralDialogue)).toBe(true);
+
+		const multiMathMd = [
+			'Начало абзаца.',
+			'\\[',
+			'a + b',
+			'\\]',
+			'Вы проверьте после формулы. <!-- allow-plural: dialogue -->',
+		].join('\n');
+		const multiSegs = extractProseSegments(parseMarkdown(multiMathMd));
+		expect(multiSegs.some(s => s.text.includes('Вы проверьте после формулы') && s.line === 5 && s.allowPluralDialogue)).toBe(true);
+
+		const sameLineAfterMultiMd = [
+			'\\[',
+			'a + b',
+			'\\] Вы проверьте на той же строке. <!-- allow-plural: dialogue -->',
+		].join('\n');
+		const sameLineSegs = extractProseSegments(parseMarkdown(sameLineAfterMultiMd));
+		expect(sameLineSegs.some(s => s.text.includes('Вы проверьте на той же строке') && s.line === 3 && s.allowPluralDialogue)).toBe(true);
+	});
+
 	it('extracts remark-directive figure/exercise IDs, headings with {#sN}, and python code blocks', () => {
 		const md = [
 			':::lead',

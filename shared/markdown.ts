@@ -46,11 +46,16 @@ interface ProtectedMathEntry {
 	raw: string;
 }
 
+interface MultilineShift {
+	protectedOffset: number;
+	extraLines: number;
+}
+
 interface ProtectedSource {
 	text: string;
 	math: ProtectedMathEntry[];
 	mathErrors: string[];
-	lineMap: number[];
+	shifts: MultilineShift[];
 }
 
 const markdownParser = unified()
@@ -74,57 +79,120 @@ function isAsciiLetter(code: number): boolean {
 	return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
 }
 
-function matchTagPrefixAt(src: string, pos: number, tagName: string): boolean {
-	if (src.charCodeAt(pos) !== 60 /* '<' */) return false;
+function isSimpleId(value: string): boolean {
+	if (value.length === 0) return false;
+	for (let i = 0; i < value.length; i++) {
+		const code = value.charCodeAt(i);
+		const lower = code >= 97 && code <= 122;
+		const digit = code >= 48 && code <= 57;
+		if (!lower && !digit && code !== 45) return false;
+	}
+	return true;
+}
+
+function stripHeadingAnchor(value: string): { text: string; id?: string } {
+	if (value.endsWith('}')) {
+		const open = value.lastIndexOf(' {#');
+		if (open >= 0) {
+			const candidate = value.slice(open + 3, value.length - 1);
+			if (isSimpleId(candidate)) {
+				return { text: value.slice(0, open), id: candidate };
+			}
+		}
+	}
+	return { text: value };
+}
+
+function matchTagPrefixAt(lowerSrc: string, pos: number, tagName: string): boolean {
+	if (lowerSrc.charCodeAt(pos) !== 60 /* '<' */) return false;
 	const end = pos + 1 + tagName.length;
-	if (end > src.length) return false;
-	if (src.slice(pos + 1, end).toLowerCase() !== tagName) return false;
-	if (end === src.length) return true;
-	const ch = src[end];
+	if (end > lowerSrc.length) return false;
+	if (!lowerSrc.startsWith(tagName, pos + 1)) return false;
+	if (end === lowerSrc.length) return true;
+	const ch = lowerSrc[end];
 	return ch === '>' || ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '/';
 }
 
-function findClosingHtmlTag(src: string, start: number, tagName: string): number {
+function findClosingHtmlTag(lowerSrc: string, start: number, tagName: string): number {
 	const closeNeedle = `</${tagName}`;
-	const lower = src.toLowerCase();
-	let pos = start;
-	while (pos < src.length) {
-		const idx = lower.indexOf(closeNeedle, pos);
-		if (idx < 0) return -1;
-		const gt = src.indexOf('>', idx + closeNeedle.length);
-		if (gt < 0) return -1;
-		return gt + 1;
+	const idx = lowerSrc.indexOf(closeNeedle, start);
+	if (idx < 0) return -1;
+	const gt = lowerSrc.indexOf('>', idx + closeNeedle.length);
+	return gt < 0 ? -1 : gt + 1;
+}
+
+function findMathClose(
+	text: string,
+	bodyStart: number,
+	closeCode: number,
+	rejectHtmlTags: boolean,
+): { end: number; splitByHtmlTag: boolean } {
+	let j = bodyStart;
+	while (j < text.length) {
+		if (rejectHtmlTags && text.charCodeAt(j) === 60 /* '<' */ && j + 1 < text.length) {
+			const afterLt = text.charCodeAt(j + 1);
+			if (
+				isAsciiLetter(afterLt) ||
+				(afterLt === 47 && j + 2 < text.length && isAsciiLetter(text.charCodeAt(j + 2)))
+			) {
+				return { end: -1, splitByHtmlTag: true };
+			}
+		}
+		if (text.charCodeAt(j) === 92 /* '\\' */ && j + 1 < text.length) {
+			if (text.charCodeAt(j + 1) === closeCode) {
+				return { end: j, splitByHtmlTag: false };
+			}
+			j += 2;
+			continue;
+		}
+		j++;
 	}
-	return -1;
+	return { end: -1, splitByHtmlTag: false };
+}
+
+function forEachSentinelChunk(
+	value: string,
+	onText: (chunk: string, relativeOffset: number) => void,
+	onMath: (idx: number, rawToken: string, relativeOffset: number) => void,
+): void {
+	let cursor = 0;
+	while (cursor < value.length) {
+		const open = value.indexOf(MATH_OPEN_SENTINEL, cursor);
+		if (open < 0) {
+			onText(value.slice(cursor), cursor);
+			break;
+		}
+		if (open > cursor) {
+			onText(value.slice(cursor, open), cursor);
+		}
+		const close = value.indexOf(MATH_CLOSE_SENTINEL, open + 1);
+		if (close < 0) {
+			onText(value.slice(open), open);
+			break;
+		}
+		const rawToken = value.slice(open, close + 1);
+		onMath(Number(value.slice(open + 1, close)), rawToken, open);
+		cursor = close + 1;
+	}
 }
 
 /**
  * Protect `\(...\)` and `\[...\]` math spans from CommonMark backslash unescaping and underscore
  * emphasis before `remark-parse`, while skipping fenced code, inline backticks, HTML code/pre tags,
- * and HTML comments. Tracks original 1-based line numbers via `lineMap`.
+ * and HTML comments. Tracks multiline math shifts so every AST node maps back to its exact original line.
  */
 function protectMathInMarkdown(source: string): ProtectedSource {
 	const normalized = source.replaceAll('\r\n', '\n');
+	const lower = normalized.toLowerCase();
 	const math: ProtectedMathEntry[] = [];
 	const mathErrors: string[] = [];
-	const lineMap: number[] = [0, 1];
+	const shifts: MultilineShift[] = [];
 	let out = '';
 	let i = 0;
-	let origLine = 1;
 	let atLineStart = true;
 	let inFence = false;
 	let fenceChar = '';
 	let fenceLen = 0;
-
-	const emitRaw = (chunk: string): void => {
-		out += chunk;
-		for (let k = 0; k < chunk.length; k++) {
-			if (chunk.charCodeAt(k) === 10) {
-				origLine++;
-				lineMap.push(origLine);
-			}
-		}
-	};
 
 	while (i < normalized.length) {
 		if (atLineStart) {
@@ -141,7 +209,6 @@ function protectMathInMarkdown(source: string): ProtectedSource {
 				if (run >= 3) {
 					const lineEnd = normalized.indexOf('\n', i);
 					const end = lineEnd < 0 ? normalized.length : lineEnd + 1;
-					const lineSlice = normalized.slice(i, end);
 					if (!inFence) {
 						const info = normalized.slice(i + spaces + run, lineEnd < 0 ? normalized.length : lineEnd);
 						if (!(ch === '`' && info.includes('`'))) {
@@ -151,11 +218,9 @@ function protectMathInMarkdown(source: string): ProtectedSource {
 						}
 					} else if (ch === fenceChar && run >= fenceLen) {
 						const trailing = normalized.slice(i + spaces + run, lineEnd < 0 ? normalized.length : lineEnd).trim();
-						if (trailing.length === 0) {
-							inFence = false;
-						}
+						if (trailing.length === 0) inFence = false;
 					}
-					emitRaw(lineSlice);
+					out += normalized.slice(i, end);
 					i = end;
 					atLineStart = lineEnd >= 0;
 					continue;
@@ -164,7 +229,7 @@ function protectMathInMarkdown(source: string): ProtectedSource {
 			if (inFence) {
 				const lineEnd = normalized.indexOf('\n', i);
 				const end = lineEnd < 0 ? normalized.length : lineEnd + 1;
-				emitRaw(normalized.slice(i, end));
+				out += normalized.slice(i, end);
 				i = end;
 				atLineStart = lineEnd >= 0;
 				continue;
@@ -173,25 +238,24 @@ function protectMathInMarkdown(source: string): ProtectedSource {
 
 		const ch = normalized[i];
 		if (ch === '\n') {
-			emitRaw('\n');
+			out += '\n';
 			i++;
 			atLineStart = true;
 			continue;
 		}
 		atLineStart = false;
 
-		// Skip inline backtick code spans using CommonMark matching backtick-run length.
 		if (ch === '`') {
 			let run = 0;
 			while (i + run < normalized.length && normalized[i + run] === '`') run++;
 			let search = i + run;
-			let closeStart = -1;
+			let closeEnd = -1;
 			while (search < normalized.length) {
 				if (normalized[search] === '`') {
 					let cRun = 0;
 					while (search + cRun < normalized.length && normalized[search + cRun] === '`') cRun++;
 					if (cRun === run) {
-						closeStart = search + cRun;
+						closeEnd = search + cRun;
 						break;
 					}
 					search += cRun;
@@ -199,77 +263,59 @@ function protectMathInMarkdown(source: string): ProtectedSource {
 					search++;
 				}
 			}
-			const end = closeStart >= 0 ? closeStart : i + run;
-			emitRaw(normalized.slice(i, end));
+			const end = closeEnd >= 0 ? closeEnd : i + run;
+			out += normalized.slice(i, end);
 			i = end;
 			atLineStart = normalized[end - 1] === '\n';
 			continue;
 		}
 
-		// Skip HTML comments verbatim so dialogue exemptions stay intact.
 		if (normalized.startsWith('<!--', i)) {
 			const endComment = normalized.indexOf('-->', i + 4);
 			const end = endComment >= 0 ? endComment + 3 : normalized.length;
-			emitRaw(normalized.slice(i, end));
+			out += normalized.slice(i, end);
 			i = end;
 			continue;
 		}
 
-		// Skip HTML <code>...</code> and <pre>...</pre> elements verbatim.
-		if (matchTagPrefixAt(normalized, i, 'code')) {
-			const end = findClosingHtmlTag(normalized, i + 5, 'code');
+		if (matchTagPrefixAt(lower, i, 'code')) {
+			const end = findClosingHtmlTag(lower, i + 5, 'code');
 			if (end > 0) {
-				emitRaw(normalized.slice(i, end));
+				out += normalized.slice(i, end);
 				i = end;
 				continue;
 			}
 		}
-		if (matchTagPrefixAt(normalized, i, 'pre')) {
-			const end = findClosingHtmlTag(normalized, i + 4, 'pre');
+		if (matchTagPrefixAt(lower, i, 'pre')) {
+			const end = findClosingHtmlTag(lower, i + 4, 'pre');
 			if (end > 0) {
-				emitRaw(normalized.slice(i, end));
+				out += normalized.slice(i, end);
 				i = end;
 				continue;
 			}
 		}
 
-		// Scan KaTeX \( ... \) and \[ ... \] spans.
 		if (ch === '\\' && i + 1 < normalized.length) {
 			const next = normalized[i + 1];
 			if (next === '(' || next === '[') {
 				const displayMode = next === '[';
-				const closeChar = displayMode ? ']' : ')';
-				let j = i + 2;
-				let closed = false;
-				let splitByHtmlTag = false;
-				while (j < normalized.length) {
-					if (normalized[j] === '<' && j + 1 < normalized.length) {
-						const afterLt = normalized.charCodeAt(j + 1);
-						if (isAsciiLetter(afterLt) || (afterLt === 47 && j + 2 < normalized.length && isAsciiLetter(normalized.charCodeAt(j + 2)))) {
-							splitByHtmlTag = true;
-							break;
-						}
+				const closeCode = displayMode ? 93 /* ']' */ : 41 /* ')' */;
+				const found = findMathClose(normalized, i + 2, closeCode, true);
+				if (found.end >= 0) {
+					const tex = normalized.slice(i + 2, found.end);
+					const raw = normalized.slice(i, found.end + 2);
+					const idx = math.length;
+					math.push({ tex, displayMode, raw });
+					const sentinelOffset = out.length;
+					out += `${MATH_OPEN_SENTINEL}${idx}${MATH_CLOSE_SENTINEL}`;
+					const extraLines = countNewlines(raw);
+					if (extraLines > 0) {
+						shifts.push({ protectedOffset: sentinelOffset, extraLines });
 					}
-					if (normalized[j] === '\\' && j + 1 < normalized.length) {
-						if (normalized[j + 1] === closeChar) {
-							const tex = normalized.slice(i + 2, j);
-							const raw = normalized.slice(i, j + 2);
-							const idx = math.length;
-							math.push({ tex, displayMode, raw });
-							out += `${MATH_OPEN_SENTINEL}${idx}${MATH_CLOSE_SENTINEL}`;
-							origLine += countNewlines(raw);
-							i = j + 2;
-							closed = true;
-							break;
-						}
-						j += 2;
-						continue;
-					}
-					j++;
-				}
-				if (!closed) {
+					i = found.end + 2;
+				} else {
 					mathErrors.push(
-						splitByHtmlTag
+						found.splitByHtmlTag
 							? `unpaired ${displayMode ? '\\[' : '\\('} split by HTML tag near ${JSON.stringify(normalized.slice(i, i + 60))}`
 							: `unpaired opening ${displayMode ? '\\[' : '\\('} delimiter near ${JSON.stringify(normalized.slice(i, i + 60))}`,
 					);
@@ -286,77 +332,113 @@ function protectMathInMarkdown(source: string): ProtectedSource {
 			}
 		}
 
-		emitRaw(ch);
+		out += ch;
 		i++;
 	}
 
-	return { text: out, math, mathErrors, lineMap };
+	return { text: out, math, mathErrors, shifts };
+}
+
+function origLineAt(protectedLine: number, protectedOffset: number, shifts: MultilineShift[]): number {
+	let extra = 0;
+	for (const shift of shifts) {
+		if (shift.protectedOffset < protectedOffset) {
+			extra += shift.extraLines;
+		} else {
+			break;
+		}
+	}
+	return protectedLine + extra;
+}
+
+function makePositionAt(line: number, column: number, offset: number): MarkdownPosition {
+	return {
+		start: { line, column, offset },
+		end: { line, column, offset },
+	};
 }
 
 function hydrateSentinelsInString(
 	value: string,
 	math: ProtectedMathEntry[],
-	basePosition: MarkdownPosition | undefined,
+	baseProtectedLine: number,
+	baseProtectedOffset: number,
+	baseColumn: number,
+	shifts: MultilineShift[],
 ): MarkdownNode[] {
 	const nodes: MarkdownNode[] = [];
-	let cursor = 0;
-	while (cursor < value.length) {
-		const open = value.indexOf(MATH_OPEN_SENTINEL, cursor);
-		if (open < 0) {
-			nodes.push({ type: 'text', value: value.slice(cursor), position: basePosition });
-			break;
-		}
-		if (open > cursor) {
-			nodes.push({ type: 'text', value: value.slice(cursor, open), position: basePosition });
-		}
-		const close = value.indexOf(MATH_CLOSE_SENTINEL, open + 1);
-		if (close < 0) {
-			nodes.push({ type: 'text', value: value.slice(open), position: basePosition });
-			break;
-		}
-		const idx = Number(value.slice(open + 1, close));
-		const entry = math[idx];
-		if (entry) {
-			nodes.push({
-				type: entry.displayMode ? 'math' : 'inlineMath',
-				value: entry.tex,
-				position: basePosition,
-			});
-		}
-		cursor = close + 1;
-	}
+	let protectedLine = baseProtectedLine;
+
+	forEachSentinelChunk(
+		value,
+		(chunk, relOffset) => {
+			let startOffset = baseProtectedOffset + relOffset;
+			let startLine = protectedLine;
+			let trimmed = chunk;
+			// Strip leading newlines after a sentinel so the first visible line maps past any multiline shift.
+			while (trimmed.startsWith('\n')) {
+				trimmed = trimmed.slice(1);
+				startLine++;
+				startOffset++;
+			}
+			if (trimmed.length > 0) {
+				const mappedLine = origLineAt(startLine, startOffset, shifts);
+				nodes.push({
+					type: 'text',
+					value: trimmed,
+					position: makePositionAt(mappedLine, baseColumn, startOffset),
+				});
+			}
+			protectedLine += countNewlines(chunk);
+		},
+		(idx, _rawToken, relOffset) => {
+			const entry = math[idx];
+			if (entry) {
+				const absOffset = baseProtectedOffset + relOffset;
+				const mappedLine = origLineAt(protectedLine, absOffset, shifts);
+				nodes.push({
+					type: entry.displayMode ? 'math' : 'inlineMath',
+					value: entry.tex,
+					position: makePositionAt(mappedLine, baseColumn, absOffset),
+				});
+			}
+		},
+	);
 	return nodes;
 }
 
 function restoreRawMathInString(value: string, math: ProtectedMathEntry[]): string {
 	if (!value.includes(MATH_OPEN_SENTINEL)) return value;
 	let out = '';
-	let cursor = 0;
-	while (cursor < value.length) {
-		const open = value.indexOf(MATH_OPEN_SENTINEL, cursor);
-		if (open < 0) {
-			out += value.slice(cursor);
-			break;
-		}
-		out += value.slice(cursor, open);
-		const close = value.indexOf(MATH_CLOSE_SENTINEL, open + 1);
-		if (close < 0) {
-			out += value.slice(open);
-			break;
-		}
-		const entry = math[Number(value.slice(open + 1, close))];
-		if (entry) out += entry.raw;
-		cursor = close + 1;
-	}
+	forEachSentinelChunk(
+		value,
+		chunk => {
+			out += chunk;
+		},
+		(idx, rawToken) => {
+			const entry = math[idx];
+			out += entry ? entry.raw : rawToken;
+		},
+	);
 	return out;
 }
 
-function hydrateTree(node: MarkdownNode, math: ProtectedMathEntry[], lineMap: number[]): void {
+function hydrateTree(node: MarkdownNode, math: ProtectedMathEntry[], shifts: MultilineShift[]): void {
 	if (node.position) {
-		const startMapped = lineMap[node.position.start.line];
-		const endMapped = lineMap[node.position.end.line];
-		if (startMapped !== undefined) node.position.start.line = startMapped;
-		if (endMapped !== undefined) node.position.end.line = endMapped;
+		const startOffset = node.position.start.offset ?? 0;
+		const endOffset = node.position.end.offset ?? startOffset;
+		node.position = {
+			start: {
+				line: origLineAt(node.position.start.line, startOffset, shifts),
+				column: node.position.start.column,
+				offset: startOffset,
+			},
+			end: {
+				line: origLineAt(node.position.end.line, endOffset, shifts),
+				column: node.position.end.column,
+				offset: endOffset,
+			},
+		};
 	}
 	if (node.type === 'html' && typeof node.value === 'string') {
 		node.value = restoreRawMathInString(node.value, math);
@@ -366,10 +448,13 @@ function hydrateTree(node: MarkdownNode, math: ProtectedMathEntry[], lineMap: nu
 
 	const nextChildren: MarkdownNode[] = [];
 	for (const child of node.children) {
-		hydrateTree(child, math, lineMap);
 		if (child.type === 'text' && typeof child.value === 'string' && child.value.includes(MATH_OPEN_SENTINEL)) {
-			nextChildren.push(...hydrateSentinelsInString(child.value, math, child.position));
+			const baseLine = child.position?.start.line ?? 1;
+			const baseOffset = child.position?.start.offset ?? 0;
+			const baseCol = child.position?.start.column ?? 1;
+			nextChildren.push(...hydrateSentinelsInString(child.value, math, baseLine, baseOffset, baseCol, shifts));
 		} else {
+			hydrateTree(child, math, shifts);
 			nextChildren.push(child);
 		}
 	}
@@ -383,22 +468,11 @@ function hydrateTree(node: MarkdownNode, math: ProtectedMathEntry[], lineMap: nu
 export function parseMarkdown(source: string): MarkdownNode {
 	const protectedSrc = protectMathInMarkdown(source);
 	const tree = markdownParser.parse(protectedSrc.text) as unknown as MarkdownNode;
-	hydrateTree(tree, protectedSrc.math, protectedSrc.lineMap);
+	hydrateTree(tree, protectedSrc.math, protectedSrc.shifts);
 	if (protectedSrc.mathErrors.length > 0) {
 		tree.mathErrors = protectedSrc.mathErrors;
 	}
 	return tree;
-}
-
-function isSimpleId(value: string): boolean {
-	if (value.length === 0) return false;
-	for (let i = 0; i < value.length; i++) {
-		const code = value.charCodeAt(i);
-		const lower = code >= 97 && code <= 122;
-		const digit = code >= 48 && code <= 57;
-		if (!lower && !digit && code !== 45) return false;
-	}
-	return true;
 }
 
 function collectHeadingText(node: MarkdownNode): string {
@@ -427,19 +501,13 @@ export function extractHeadings(tree: MarkdownNode): MarkdownHeading[] {
 	const visit = (node: MarkdownNode): void => {
 		if (node.type === 'heading' && typeof node.depth === 'number') {
 			const raw = collectHeadingText(node).trim();
-			let text = raw;
-			let id: string | undefined;
-			if (raw.endsWith('}')) {
-				const open = raw.lastIndexOf(' {#');
-				if (open > 0) {
-					const candidate = raw.slice(open + 3, raw.length - 1);
-					if (isSimpleId(candidate)) {
-						text = raw.slice(0, open).trimEnd();
-						id = candidate;
-					}
-				}
+			const stripped = stripHeadingAnchor(raw);
+			const text = stripped.text.trimEnd();
+			if (stripped.id && text.length > 0) {
+				headings.push({ depth: node.depth, text, id: stripped.id });
+			} else {
+				headings.push({ depth: node.depth, text: raw });
 			}
-			headings.push(id ? { depth: node.depth, text, id } : { depth: node.depth, text });
 			return;
 		}
 		for (const child of node.children ?? []) visit(child);
@@ -626,14 +694,8 @@ export function extractProseSegments(tree: MarkdownNode): ProseSegment[] {
 			}
 			if (inlineCodeDepth > 0) continue;
 			if (child.type === 'text' && typeof child.value === 'string') {
-				let value = child.value;
-				if (value.endsWith('}')) {
-					const open = value.lastIndexOf(' {#');
-					if (open >= 0 && isSimpleId(value.slice(open + 3, value.length - 1))) {
-						value = value.slice(0, open);
-					}
-				}
-				pushLines(value, child.position?.start.line ?? 1, dialogueLines, out);
+				const stripped = stripHeadingAnchor(child.value).text;
+				pushLines(stripped, child.position?.start.line ?? 1, dialogueLines, out);
 				continue;
 			}
 			if (child.children && child.children.length > 0) {
@@ -652,14 +714,7 @@ export function plainTextUtf16Length(tree: MarkdownNode): number {
 	const visit = (node: MarkdownNode): void => {
 		if (node.type === 'leafDirective') return;
 		if (node.type === 'text' && typeof node.value === 'string') {
-			let value = node.value;
-			if (value.endsWith('}')) {
-				const open = value.lastIndexOf(' {#');
-				if (open >= 0 && isSimpleId(value.slice(open + 3, value.length - 1))) {
-					value = value.slice(0, open);
-				}
-			}
-			total += value.length;
+			total += stripHeadingAnchor(node.value).text.length;
 			return;
 		}
 		if (
@@ -704,23 +759,12 @@ export function splitMathSegments(text: string): MathSegment[] {
 			flushPlain(i);
 			const displayMode = next === 91;
 			const closeCode = displayMode ? 93 /* ']' */ : 41 /* ')' */;
-			let j = i + 2;
-			let closed = false;
-			while (j < text.length) {
-				if (text.charCodeAt(j) === 92 && j + 1 < text.length) {
-					if (text.charCodeAt(j + 1) === closeCode) {
-						segments.push({ kind: 'math', tex: text.slice(i + 2, j), displayMode });
-						i = j + 2;
-						plainStart = i;
-						closed = true;
-						break;
-					}
-					j += 2;
-					continue;
-				}
-				j++;
-			}
-			if (!closed) {
+			const found = findMathClose(text, i + 2, closeCode, false);
+			if (found.end >= 0) {
+				segments.push({ kind: 'math', tex: text.slice(i + 2, found.end), displayMode });
+				i = found.end + 2;
+				plainStart = i;
+			} else {
 				segments.push({
 					kind: 'error',
 					message: `unpaired opening ${displayMode ? '\\[' : '\\('} delimiter near ${JSON.stringify(text.slice(i, i + 60))}`,

@@ -1,9 +1,9 @@
 def validate(raw_input: str) -> None:
-    from constraints import Need, Reader
+    from constraints import LOWER, Need, Reader
 
     r = Reader(raw_input)
     for _ in range(r.Int(1, 650)):
-        s = r.Word("abcdefghijklmnopqrstuvwxyz", 2, 2)
+        s = r.Word(LOWER, 2, 2)
         Need(s[0] != s[1])
     r.End()
 
