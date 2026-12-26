@@ -9,13 +9,15 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sitegen ./cmd/sitegen
 
-FROM docker.io/library/node:26-bookworm-slim AS web-builder
-ARG PNPM_VERSION=10.34.10
-RUN npm install -g "pnpm@${PNPM_VERSION}"
+FROM docker.io/library/node:26.15.1-bookworm-slim AS web-builder
 WORKDIR /src
-COPY package.json pnpm-lock.yaml .npmrc tsconfig.json ./
+COPY package.json ./
+RUN pm="$(node -p 'const pm = require("./package.json").packageManager; if (!/^pnpm@\d+\.\d+\.\d+$/.test(pm)) throw new Error("invalid packageManager"); pm')" \
+    && npm install -g --ignore-scripts --no-audit --no-fund "${pm}"
+COPY pnpm-lock.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 COPY --from=go-builder /out/sitegen /usr/local/bin/sitegen
+COPY tsconfig.json ./
 COPY web ./web
 COPY shared ./shared
 COPY scripts ./scripts
