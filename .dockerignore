@@ -1,5 +1,6 @@
 .git
 .github
+.oxlintrc.json
 .playwright
 .remember
 .superpowers
@@ -13,7 +14,6 @@ backend/bin
 dist
 docs
 e2e
-eslint.config.js
 infra
 node_modules
 **/node_modules

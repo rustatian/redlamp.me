@@ -52,6 +52,8 @@ export function reprPy(value: unknown): string {
 	if (typeof value === 'string') {
 		// Python takes double quotes when the text has a single quote and no double quote.
 		const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
+		// Escape ASCII control characters in Python string literals.
+		// oxlint-disable-next-line eslint/no-control-regex
 		return quote + value.replace(/[\\'"\x00-\x1f\x7f]/g, char => char === '\\' || char === quote ? `\\${char}` : char === "'" || char === '"' ? char : SHOWN[char] ?? `\\x${char.charCodeAt(0).toString(16).padStart(2, '0')}`) + quote;
 	}
 	if (Array.isArray(value)) return `[${value.map(reprPy).join(', ')}]`;
