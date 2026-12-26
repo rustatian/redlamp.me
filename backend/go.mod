@@ -8,7 +8,7 @@ require (
 	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0
-	google.golang.org/genai v1.84.0
+	google.golang.org/genai v1.85.0
 )
 
 require (
