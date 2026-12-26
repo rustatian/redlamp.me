@@ -1,23 +1,16 @@
 name: Backend
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - backend/**
-      - shared/answers.cases.json
-      - web/harness.py
-      - .github/workflows/backend.yml
   pull_request:
     paths:
       - backend/**
       - shared/answers.cases.json
       - web/harness.py
       - .github/workflows/backend.yml
+  workflow_call:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: backend-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions: {}

@@ -5,9 +5,8 @@ variable "alert_email" {
 }
 
 variable "billing_account" {
-  description = "Google Cloud Billing account ID linked to the project."
+  description = "Google Cloud Billing account ID linked to the project. Pass via TF_VAR_billing_account, -var, or a gitignored *.tfvars file."
   type        = string
-  default     = "01D972-69650B-05A959"
 }
 
 variable "container_image" {

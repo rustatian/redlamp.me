@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - 'infra/terraform/**'
+      - '.github/workflows/terraform.yml'
+      - '**/*.md'
+      - 'LICENSE'
   workflow_dispatch:
 
 concurrency:
@@ -13,7 +19,20 @@ concurrency:
 permissions: {}
 
 jobs:
+  backend:
+    uses: ./.github/workflows/backend.yml
+    permissions:
+      contents: read
+
+  checks:
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+
   deploy:
+    needs:
+      - backend
+      - checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:

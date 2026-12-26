@@ -398,7 +398,7 @@ Save the generated passwords in a password manager. Because `redlamp-api` reads 
 
 ### First deploy
 
-The repository is public, so `alert_email` stays empty in versioned Terraform defaults; pass it at apply time via `-var` or a local gitignored `*.tfvars` file. Provision a new environment in this order:
+The repository is public, so `alert_email` stays empty and `billing_account` has no default in versioned Terraform configuration; pass them at apply time via `-var`, `TF_VAR_*`, or a local gitignored `*.tfvars` file. Provision a new environment in this order:
 
 1. Create the Terraform state bucket `redlamp-me-tfstate` in `europe-west4` with uniform bucket-level access and object versioning enabled.
 2. Initialize Terraform with `terraform -chdir=infra/terraform init`. Apply Artifact Registry, Secret Manager, network, IAM, DNS, and Cloud SQL first (or bootstrap the `leetcode-accounts` secret version and initial container image before creating `redlamp-api` and `redlamp-migrate`).
@@ -411,7 +411,7 @@ The repository is public, so `alert_email` stays empty in versioned Terraform de
    ALTER DATABASE redlamp OWNER TO "redlamp-migrate@redlamp-me.iam";
    ```
 
-6. Run full `terraform -chdir=infra/terraform apply` with `alert_email` set, then run `gcloud run jobs execute redlamp-migrate --project=redlamp-me --region=europe-west4 --wait` so the migration job applies the baseline schema and `redlamp-api` role grants.
+6. Run full `terraform -chdir=infra/terraform apply` with `billing_account` and `alert_email` set, then run `gcloud run jobs execute redlamp-migrate --project=redlamp-me --region=europe-west4 --wait` so the migration job applies the baseline schema and `redlamp-api` role grants.
 7. Verify `redlamp.me` domain ownership in Google Search Console for the deploying Google account, then apply Terraform with `-var enable_domain_mapping=true` to create the Cloud Run Domain Mappings and the corresponding `A`, `AAAA`, and `CNAME` records in Cloud DNS.
 8. Before switching `.me` name servers at Route 53 Domains, disassociate any previous registrar DS record and wait for its TTL to expire so validating resolvers do not return `SERVFAIL`. Then update `.me` name servers at Route 53 Domains to `dns_name_servers` from Terraform output.
 9. When Google-managed TLS certificates for `redlamp.me` and `www.redlamp.me` become active, read the KSK public key or DS record from Cloud DNS zone `redlamp-me`, register it at Route 53 Domains (`aws route53domains associate-delegation-signer-to-domain --region us-east-1 ...`), and confirm `dig +dnssec redlamp.me` returns the `ad` flag.
@@ -420,12 +420,13 @@ The repository is public, so `alert_email` stays empty in versioned Terraform de
 
 The sidebar shows the version from `package.json`. The versions follow [Semantic Versioning](https://semver.org/). Increase the version in `package.json` in the pull request that changes the notebook. A feature increases the minor version. A fix increases the patch version.
 
-After [First deploy](#first-deploy), a push to `main` (or a manual `workflow_dispatch`) runs `.github/workflows/deploy.yml` in concurrency group `deploy-prod` (`cancel-in-progress: false`), so two pushes deploy in order without overtaking each other:
+After [First deploy](#first-deploy), a push to `main` (excluding docs-only and Terraform-only changes) or a manual `workflow_dispatch` runs `.github/workflows/deploy.yml` in concurrency group `deploy-prod` (`cancel-in-progress: false`), so two pushes deploy in order without overtaking each other:
 
-1. The workflow authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
-2. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`).
-3. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
-4. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `/live` and `/ready`.
+1. The workflow calls `.github/workflows/backend.yml` and `.github/workflows/checks.yml`, and runs the `deploy` job only when both pass.
+2. The `deploy` job authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
+3. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`).
+4. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
+5. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `/live` and `/ready`.
 
 After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. Server logs appear as structured JSON in Cloud Logging for service `redlamp-api`.
 
@@ -517,6 +518,6 @@ bun run test:browser
 
 `bun run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
-The workflow `Checks` runs the web checks in the job `checks` and the browser tests in the job `browser`, for each push and pull request. The workflow `Backend` runs when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
+The workflow `Checks` runs the web checks in the job `checks` and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 
 The notebook assets in `/leetcode/assets/` are public. The server checks the session before it serves notebook data, lessons, or the application shell.
