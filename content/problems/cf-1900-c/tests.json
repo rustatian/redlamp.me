@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "5\n3\nLRU\n2 3\n0 0\n0 0\n3\nULR\n3 2\n0 0\n0 0\n2\nLU\n0 2\n0 0\n4\nRULR\n3 0\n0 0\n0 4\n2 0\n7\nLLRRRLU\n5 2\n3 6\n0 0\n7 0\n4 0\n0 0\n0 0\n",
+      "expected": "0\n1\n1\n3\n1\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "5\n3\nLRU\n2 3\n0 0\n0 0\n3\nULR\n3 2\n0 0\n0 0\n2\nLU\n0 2\n0 0\n4\nRULR\n3 0\n0 0\n0 4\n2 0\n7\nLLRRRLU\n5 2\n3 6\n0 0\n7 0\n4 0\n0 0\n0 0\n",
+      "expected": "0\n1\n1\n3\n1\n"
+    },
+    {
+      "input": "2\n2\nUU\n2 0\n0 0\n2\nRL\n0 2\n0 0\n",
+      "expected": "1\n0\n"
+    },
+    {
+      "input": "1\n5\nLUUUU\n2 3\n4 0\n0 0\n5 0\n0 0\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1\n4\nUUUU\n2 0\n0 3\n4 0\n0 0\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "1\n4\nRURU\n2 3\n0 0\n0 4\n0 0\n",
+      "expected": "0\n"
+    }
+  ],
+  "hidden": []
+}

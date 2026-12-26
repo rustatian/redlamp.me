@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "input": "[\"011010\",2,3]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"01101110\",2,3]",
+      "expected": "False"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"011010\",2,3]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"01101110\",2,3]",
+      "expected": "False"
+    },
+    {
+      "input": "[\"00\",1,1]",
+      "expected": "True"
+    },
+    {
+      "input": "[\"01\",1,1]",
+      "expected": "False"
+    },
+    {
+      "input": "[\"000000\",2,3]",
+      "expected": "True"
+    }
+  ],
+  "hidden": []
+}

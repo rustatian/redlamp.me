@@ -1,0 +1,32 @@
+{
+  "slug": "cf-385-b",
+  "title": "Bear and Strings",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/385/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Greedy",
+    "Implementation",
+    "Math",
+    "String"
+  ],
+  "teaser": "У медведя есть String s = s_1s_2...",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n = |s|\\) - длина String \\(s\\) (один проход с проверкой \\(4\\) символов за O(1))",
+    "memory": "O(1) - хранятся только переменные n, ans, prev и pos (помимо входной String \\(s\\))"
+  },
+  "complexityNote": "Время: O(n), где \\(n = |s|\\) - длина String \\(s\\) (один проход с проверкой \\(4\\) символов за O(1)). Дополнительная память: O(1) - хранятся только переменные n, ans, prev и pos (помимо входной String \\(s\\)).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

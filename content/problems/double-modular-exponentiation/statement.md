@@ -1,0 +1,39 @@
+Дан двумерный Array `variables`, номера в нём **начинаются с 0**: <code>variables[i] = [a<sub>i</sub>, b<sub>i</sub>, c<sub>i</sub>, m<sub>i</sub>]</code>. Дано также целое число `target`.
+
+Номер `i` называется **хорошим**, если выполнены условия:
+
+- `0 ≤ i < variables.length`
+- <code>((a<sub>i</sub><sup>b<sub>i</sub></sup> % 10)<sup>c<sub>i</sub></sup>) % m<sub>i</sub> == target</code>
+
+Верните Array из **хороших** номеров **в любом порядке**.
+
+Метод класса `Solution`: `def getGoodIndices(self, variables: list[list[int]], target: int) -> list[int]`.
+
+### Пример 1
+
+```text
+Вход: variables = [[2,3,3,10],[3,3,3,1],[6,1,1,4]], target = 2
+Выход: [0,2]
+Пояснение: для каждого номера i в Array variables:
+1) для номера 0, variables[0] = [2,3,3,10], (2^3 % 10)^3 % 10 = 2.
+2) для номера 1, variables[1] = [3,3,3,1], (3^3 % 10)^3 % 1 = 0.
+3) для номера 2, variables[2] = [6,1,1,4], (6^1 % 10)^1 % 4 = 2.
+Поэтому ответ [0,2].
+```
+
+### Пример 2
+
+```text
+Вход: variables = [[39,3,1000,1000]], target = 17
+Выход: []
+Пояснение: для каждого номера i в Array variables:
+1) для номера 0, variables[0] = [39,3,1000,1000], (39^3 % 10)^1000 % 1000 = 1.
+Поэтому ответ [].
+```
+
+### Ограничения
+
+- `1 ≤ variables.length ≤ 100`
+- <code>variables[i] == [a<sub>i</sub>, b<sub>i</sub>, c<sub>i</sub>, m<sub>i</sub>]</code>
+- <code>1 ≤ a<sub>i</sub>, b<sub>i</sub>, c<sub>i</sub>, m<sub>i</sub> ≤ 10<sup>3</sup></code>
+- <code>0 ≤ target ≤ 10<sup>3</sup></code>

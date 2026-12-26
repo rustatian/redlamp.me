@@ -1,0 +1,28 @@
+{
+  "slug": "product-of-array-except-self",
+  "title": "Product of Array Except Self",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/product-of-array-except-self/",
+    "number": 238
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Prefix Sum"
+  ],
+  "teaser": "Prefix Product слева и справа в одном списке ans.",
+  "hints": [],
+  "complexity": {
+    "time": "n - длина nums. Первый цикл делает n записей в ans и n умножений left. Второй цикл делает n умножений ans[i] *= right и n умножений right. Всего 3n умножений, O(n) на каждом входе. В примере 2 это 15 умножений",
+    "memory": "n, i, left и right, O(1). Ответ отдельно: список ans из n чисел"
+  },
+  "complexityNote": "Prefix Product слева и справа в одном списке ans. left = 1 и right = 1: произведение без чисел равно 1. n - длина nums. Время: O(n), два прохода. Память: O(1) дополнительно, left и right; ответ O(n). Для [1, 2, 3, 4]: после первого прохода ans = [1, 1, 2, 6], после второго [24, 12, 8, 6]. Отдельные списки префиксов и суффиксов дают O(n) дополнительной памяти. Делить на nums[i] нельзя, если nums[i] = 0.",
+  "spec": {
+    "mode": "call",
+    "method": "productExceptSelf"
+  }
+}

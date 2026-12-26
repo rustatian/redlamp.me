@@ -1,0 +1,31 @@
+{
+  "slug": "cf-546-b",
+  "title": "Soldier and Badges",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/546/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Greedy",
+    "Implementation",
+    "Sorting"
+  ],
+  "teaser": "У полковника есть n значков.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество значков (проходим по n входным числам и по \\(2n - 1\\) значениям v)",
+    "memory": "O(n) для частотного Array cnt длиной \\(2n + 1\\)"
+  },
+  "complexityNote": "Время: O(n), где n - количество значков (проходим по n входным числам и по \\(2n - 1\\) значениям v). Дополнительная память: O(n) для частотного Array cnt длиной \\(2n + 1\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "slug": "cf-1101-g",
+  "title": "(Zero XOR Subset)-less",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1101/G"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "Bit Manipulation",
+    "Math"
+  ],
+  "teaser": "Эта задача сложнее других задач главы.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n · B), где \\(B = 30\\) - один проход по \\(n\\) числам и до \\(30\\) операций XOR на элемент",
+    "memory": "O(B) = O(1) поверх входных данных"
+  },
+  "complexityNote": "Codeforces, рейтинг 2300. Эта задача сложнее других задач главы. Если общий XOR всех элементов равен 0, ответ −1. Иначе вставьте все префиксные XOR в 30-битный XOR Basis: наибольшее число отрезков без непустого поднабора с нулевым XOR равно рангу базиса. Время: O(n · B), где B = 30. Память: O(B).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

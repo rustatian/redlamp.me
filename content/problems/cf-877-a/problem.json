@@ -1,0 +1,29 @@
+{
+  "slug": "cf-877-a",
+  "title": "Alex and broken contest",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/877/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation",
+    "String"
+  ],
+  "teaser": "Однажды Алекс составлял контест о своих друзьях, но случайно удалил его.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина строки s: метод count просматривает строку за O(n) для каждого из 5 фиксированных имён",
+    "memory": "O(1), так как используются только счётчик total и постоянный набор из 5 имён"
+  },
+  "complexityNote": "Время: O(n), где n - длина строки s: метод count просматривает строку за O(n) для каждого из 5 фиксированных имён. Дополнительная память: O(1), так как используются только счётчик total и постоянный набор из 5 имён.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "cf-801-a",
+  "title": "Vicious Keyboard",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/801/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force"
+  ],
+  "teaser": "У Тонио есть клавиатура только с двумя буквами: V и K.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n = |s|\\) - длина String s (подсчёт, замена и поиск подстроки линейны)",
+    "memory": "O(n) для String marked (при обходе по индексам s без создания копии память можно снизить до O(1))"
+  },
+  "complexityNote": "Время: O(n), где \\(n = |s|\\) - длина String s (подсчёт, замена и поиск подстроки линейны). Дополнительная память: O(n) для String marked (при обходе по индексам s без создания копии память можно снизить до O(1)).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

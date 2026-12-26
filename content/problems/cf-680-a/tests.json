@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "7 3 7 3 20\n",
+      "expected": "26"
+    },
+    {
+      "input": "7 9 3 1 8\n",
+      "expected": "28"
+    },
+    {
+      "input": "10 10 10 10 10\n",
+      "expected": "20"
+    }
+  ],
+  "standard": [
+    {
+      "input": "7 3 7 3 20\n",
+      "expected": "26"
+    },
+    {
+      "input": "7 9 3 1 8\n",
+      "expected": "28"
+    },
+    {
+      "input": "10 10 10 10 10\n",
+      "expected": "20"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "7 3 7 3 20\n",
+      "expected": "26\n"
+    },
+    {
+      "input": "7 9 3 1 8\n",
+      "expected": "28\n"
+    },
+    {
+      "input": "10 10 10 10 10\n",
+      "expected": "20\n"
+    },
+    {
+      "input": "8 7 1 8 7\n",
+      "expected": "15\n"
+    },
+    {
+      "input": "7 7 7 8 8\n",
+      "expected": "16\n"
+    },
+    {
+      "input": "8 8 8 2 2\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "8 8 2 2 2\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "5 50 5 5 60\n",
+      "expected": "110\n"
+    },
+    {
+      "input": "100 100 100 100 100\n",
+      "expected": "200\n"
+    },
+    {
+      "input": "1 1 1 1 1\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "29 29 20 20 20\n",
+      "expected": "58\n"
+    },
+    {
+      "input": "20 29 20 29 20\n",
+      "expected": "58\n"
+    },
+    {
+      "input": "31 31 20 20 20\n",
+      "expected": "60\n"
+    },
+    {
+      "input": "20 20 20 31 31\n",
+      "expected": "60\n"
+    },
+    {
+      "input": "20 31 20 31 20\n",
+      "expected": "60\n"
+    },
+    {
+      "input": "20 20 20 30 30\n",
+      "expected": "60\n"
+    }
+  ]
+}

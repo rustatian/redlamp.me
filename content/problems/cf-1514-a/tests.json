@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "input": "2\n3\n1 5 4\n2\n100 10000\n",
+      "expected": "YES\nNO"
+    }
+  ],
+  "standard": [
+    {
+      "input": "2\n3\n1 5 4\n2\n100 10000\n",
+      "expected": "YES\nNO"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "2\n3\n1 5 4\n2\n100 10000\n",
+      "expected": "YES\nNO\n"
+    },
+    {
+      "input": "3\n1\n1\n1\n2\n1\n3\n",
+      "expected": "NO\nYES\nYES\n"
+    },
+    {
+      "input": "1\n5\n3 3 3 3 3\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n2\n3 12\n2\n3 3\n3\n12 4 3\n",
+      "expected": "YES\nYES\nYES\n"
+    },
+    {
+      "input": "1\n3\n7 7 28\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n2\n2 2\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n2\n1412 1412\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n1\n3\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n1\n5\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n1\n6\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n1\n1412\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n2\n3 12\n2\n8 2\n3\n12 4 3\n",
+      "expected": "YES\nYES\nYES\n"
+    },
+    {
+      "input": "5\n2\n3 3\n5\n1 1 1 1 1\n6\n1 1 1 1 1 1\n5\n2 2 4 4 4\n5\n4 4 4 4 4\n",
+      "expected": "YES\nNO\nNO\nYES\nNO\n"
+    },
+    {
+      "input": "1\n1\n7\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "2\n1\n1\n1\n2\n",
+      "expected": "NO\nYES\n"
+    },
+    {
+      "input": "1\n2\n6 6\n",
+      "expected": "YES\n"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "cf-466-a",
+  "title": "Cheap Travel",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/466/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "Недавно Аня начала ездить на метро.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) - число операций постоянно и не зависит от входных параметров n, m, a, b",
+    "memory": "O(1) - используются только отдельные числовые переменные для входных данных и трёх вариантов ответа"
+  },
+  "complexityNote": "Время: O(1) - число операций постоянно и не зависит от входных параметров n, m, a, b. Дополнительная память: O(1) - используются только отдельные числовые переменные для входных данных и трёх вариантов ответа.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

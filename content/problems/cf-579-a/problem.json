@@ -1,0 +1,28 @@
+{
+  "slug": "cf-579-a",
+  "title": "Raising Bacteria",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/579/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Bit Manipulation"
+  ],
+  "teaser": "Вы любите бактерии.",
+  "hints": [],
+  "complexity": {
+    "time": "O(k), где \\(k\\) - число единиц в двоичной записи \\(x\\) (в худшем случае \\(k \\le \\lfloor \\log_2 x \\rfloor + 1 \\le 30\\), а для степеней двойки вроде \\(x = 2^{29}\\) выполняется всего 1 шаг)",
+    "memory": "O(1) - кроме переменных x и ans дополнительная память не выделяется"
+  },
+  "complexityNote": "Время: O(k), где \\(k\\) - число единиц в двоичной записи \\(x\\) (в худшем случае \\(k \\le \\lfloor \\log_2 x \\rfloor + 1 \\le 30\\), а для степеней двойки вроде \\(x = 2^{29}\\) выполняется всего 1 шаг). Дополнительная память: O(1) - кроме переменных x и ans дополнительная память не выделяется.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "slug": "cf-755-b",
+  "title": "PolandBall and Game",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/755/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Binary Search",
+    "Data Structures",
+    "Game Theory",
+    "Greedy",
+    "Sorting",
+    "String"
+  ],
+  "teaser": "PolandBall играет в игру с EnemyBall.",
+  "hints": [],
+  "complexity": {
+    "time": "O((n log n + m log m) * L), где n и m - размеры списков, а L - максимальная длина слова: Sorting каждого списка делает O(n log n) и O(m log m) сравнений строк длиной до L, а проход алгоритмом Two Pointers занимает O((n + m) * L)",
+    "memory": "O((n + m) * L), где n, m - количество слов и L - максимальная длина слова: в памяти хранятся оба упорядоченных списка строк (плюс до O(n + m) ссылок внутри встроенной функции sorted)"
+  },
+  "complexityNote": "Время: O((n log n + m log m) * L), где n и m - размеры списков, а L - максимальная длина слова: Sorting каждого списка делает O(n log n) и O(m log m) сравнений строк длиной до L, а проход алгоритмом Two Pointers занимает O((n + m) * L). Дополнительная память: O((n + m) * L), где n, m - количество слов и L - максимальная длина слова: в памяти хранятся оба упорядоченных списка строк (плюс до O(n + m) ссылок внутри встроенной функции sorted).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

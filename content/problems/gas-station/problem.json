@@ -1,0 +1,28 @@
+{
+  "slug": "gas-station",
+  "title": "Gas Station",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/gas-station/",
+    "number": 134
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Greedy"
+  ],
+  "teaser": "Если сумма gas меньше суммы cost, ответа нет.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) за один проход по \\(n\\) заправкам",
+    "memory": "O(1), храним три числа: total, tank и start"
+  },
+  "complexityNote": "Если сумма gas меньше суммы cost, ответа нет. Иначе при уходе бака в минус на станции i ни одна станция от start до i не подходит - ставьте start = i + 1 и tank = 0. Время: O(n) за один проход. Память: O(1), три счётчика.",
+  "spec": {
+    "mode": "call",
+    "method": "canCompleteCircuit"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "slug": "cf-202-a",
+  "title": "LLPS",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/202/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Binary Search",
+    "Bit Manipulation",
+    "Brute Force",
+    "Greedy",
+    "Implementation",
+    "String"
+  ],
+  "teaser": "Полное название этой задачи, «Lexicographically Largest Palindromic Subsequence» (лексикографически наибольшая палиндромная подпоследовательность), слишком длинное и не помещается…",
+  "hints": [],
+  "complexity": {
+    "time": "O(n · 2^n) в худшем случае. Список letters содержит до n букв. Длина каждой из строк candidate, candidate[::-1] и best тоже не превышает n",
+    "memory": "O(n) в худшем случае"
+  },
+  "complexityNote": "Время: O(n · 2^n) в худшем случае. Список letters содержит до n букв. Длина каждой из строк candidate, candidate[::-1] и best тоже не превышает n. Дополнительная память: O(n) в худшем случае.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

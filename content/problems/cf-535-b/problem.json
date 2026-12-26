@@ -1,0 +1,31 @@
+{
+  "slug": "cf-535-b",
+  "title": "Tavas and SaDDas",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/535/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Bit Manipulation",
+    "Brute Force",
+    "Combinatorics",
+    "Implementation"
+  ],
+  "teaser": "Тавас снова ел кофейную смесь без воды!",
+  "hints": [],
+  "complexity": {
+    "time": "O(d), где \\(d\\) - количество цифр в числе \\(n\\) (цикл проходит строку один раз слева направо и переводит \\(d\\) битов в число)",
+    "memory": "O(d) для хранения строки цифр числа \\(n\\)"
+  },
+  "complexityNote": "Время: O(d), где \\(d\\) - количество цифр в числе \\(n\\) (цикл проходит строку один раз слева направо и переводит \\(d\\) битов в число). Дополнительная память: O(d) для хранения строки цифр числа \\(n\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "increment-submatrices-by-one",
+  "title": "Increment Submatrices by One",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/increment-submatrices-by-one/",
+    "number": 2536
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Matrix",
+    "Prefix Sum"
+  ],
+  "teaser": "Двумерный Difference Array размера (n + 1) × (n + 1): 4 изменения на запрос, затем Prefix Sum по строкам и по столбцам.",
+  "hints": [],
+  "complexity": {
+    "time": "4 изменения D на запрос и 2n(n − 1) сложений в двух Prefix Sum: O(q + n^2). Эти числа не зависят от размеров прямоугольников, поэтому оценка верна для любого входа. В примере 1 это 8 изменений и 12 сложений. При n = 500 и q = 10^4 это 40 000 изменений и 499 000 сложений, всего 539 000 действий. Создание D и копия ответа в return тоже стоят O(n^2)",
+    "memory": "D из (n + 1)^2 чисел, O(n^2). При n = 500 это 251 001 число. Ответ из n^2 чисел считается отдельно: его создают срезы в return"
+  },
+  "complexityNote": "Двумерный Difference Array размера (n + 1) × (n + 1): 4 изменения на запрос, затем Prefix Sum по строкам и по столбцам. n - размер Matrix, q - число запросов. Время: O(q + n²). Память: O(n²) для D, ответ n² чисел. Для первого примера ответ [[1, 1, 0], [1, 2, 1], [0, 1, 1]]. Прибавление по всем клеткам каждого запроса стоит O(q · n²) в худшем случае. Одна отметка в (r, c) после двух проходов меняет все клетки (i, j) с i ≥ r и j ≥ c.",
+  "spec": {
+    "mode": "call",
+    "method": "rangeAddQueries"
+  }
+}

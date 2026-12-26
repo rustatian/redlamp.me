@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1426-f",
+  "title": "Number of Subsequences",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1426/F",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 2000,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Combinatorics",
+    "Dynamic Programming",
+    "String"
+  ],
+  "teaser": "Дана String s, состоящая из строчных латинских букв a, b, c и знаков вопроса ?.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n длина String s: один линейный проход с константным числом действий на символ",
+    "memory": "O(1) сверх хранения входной String s (четыре переменные)"
+  },
+  "complexityNote": "Время: O(n), где n длина String s: один линейный проход с константным числом действий на символ. Дополнительная память: O(1) сверх хранения входной String s (четыре переменные).",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

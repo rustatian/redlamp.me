@@ -1,0 +1,35 @@
+{
+  "slug": "cf-1767-e",
+  "title": "Algebra Flash",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1767/E",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 2500,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Bit Manipulation",
+    "Brute Force",
+    "Dynamic Programming",
+    "Graph Theory",
+    "Math",
+    "Meet-in-the-Middle",
+    "Tree"
+  ],
+  "teaser": "В ряд стоят n платформ с номерами от 1 до n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + m^2 + 2^(k/2)) - построение Graph и перенумерация занимают O(n + m^2), Dynamic Programming по маскам левой половины занимает O(2^(k/2)) по O(1) на маску, и обход независимых наборов правой половины посещает не больше \\(2^{\\lceil k/2 \\rceil}\\) состояний (при \\(k \\le 39\\) левая половина не больше \\(2^{19} = 524\\,288\\), правая не больше \\(2^{20} = 1\\,048\\,576\\))",
+    "memory": "O(m + 2^(k/2)) для списков рёбер, весов и таблицы dp (входной список c размера O(n) относится к хранению входа)"
+  },
+  "complexityNote": "Время: O(n + m^2 + 2^(k/2)) - построение Graph и перенумерация занимают O(n + m^2), Dynamic Programming по маскам левой половины занимает O(2^(k/2)) по O(1) на маску, и обход независимых наборов правой половины посещает не больше \\(2^{\\lceil k/2 \\rceil}\\) состояний (при \\(k \\le 39\\) левая половина не больше \\(2^{19} = 524\\,288\\), правая не больше \\(2^{20} = 1\\,048\\,576\\)). Дополнительная память: O(m + 2^(k/2)) для списков рёбер, весов и таблицы dp (входной список c размера O(n) относится к хранению входа).",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

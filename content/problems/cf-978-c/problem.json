@@ -1,0 +1,30 @@
+{
+  "slug": "cf-978-c",
+  "title": "Letters",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/978/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Binary Search",
+    "Implementation",
+    "Two Pointers"
+  ],
+  "teaser": "В Берляндском государственном университете есть n общежитий, они пронумерованы целыми числами от 1 до n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + m log n), где n - число общежитий, m - число писем. Построение Prefix Sum занимает O(n), а Binary Search для каждого из m писем выполняется за O(log n)",
+    "memory": "O(n + m) для хранения Array a длины n, Array сумм pref длины n + 1 и ответа out длины m"
+  },
+  "complexityNote": "Время: O(n + m log n), где n - число общежитий, m - число писем. Построение Prefix Sum занимает O(n), а Binary Search для каждого из m писем выполняется за O(log n). Дополнительная память: O(n + m) для хранения Array a длины n, Array сумм pref длины n + 1 и ответа out длины m.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "slug": "cf-798-a",
+  "title": "Mike and palindrome",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/798/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Constructive Algorithms",
+    "String"
+  ],
+  "teaser": "У Майка есть String s только из строчных английских букв.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n = |s|\\) - длина входной строки. В цикле Two Pointers каждая пара симметричных символов проверяется ровно один раз",
+    "memory": "O(1) - алгоритм хранит только целочисленные переменные n, left, right и diff (сама строка s занимает O(n) памяти)"
+  },
+  "complexityNote": "Время: O(n), где \\(n = |s|\\) - длина входной строки. В цикле Two Pointers каждая пара симметричных символов проверяется ровно один раз. Дополнительная память: O(1) - алгоритм хранит только целочисленные переменные n, left, right и diff (сама строка s занимает O(n) памяти).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

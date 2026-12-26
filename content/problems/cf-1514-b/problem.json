@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1514-b",
+  "title": "AND 0, Sum Big",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1514/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Bit Manipulation",
+    "Combinatorics",
+    "Math"
+  ],
+  "teaser": "Первые слова малыша Бадави были «AND 0 SUM BIG», поэтому он решил решить такую задачу.",
+  "hints": [],
+  "complexity": {
+    "time": "O(t * log k), где t - число наборов входных данных, k - число битов (O(log k) на один набор)",
+    "memory": "O(1), так как в памяти хранятся только несколько числовых переменных"
+  },
+  "complexityNote": "Время: O(t * log k), где t - число наборов входных данных, k - число битов (O(log k) на один набор). Дополнительная память: O(1), так как в памяти хранятся только несколько числовых переменных.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

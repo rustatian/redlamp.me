@@ -1,0 +1,29 @@
+{
+  "slug": "cf-577-a",
+  "title": "Multiplication Table",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/577/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation",
+    "Number Theory"
+  ],
+  "teaser": "Рассмотрим таблицу из n строк и n столбцов.",
+  "hints": [],
+  "complexity": {
+    "time": "O(min(n, √x)), где \\(n\\) - размер таблицы, а \\(x\\) - искомое число. Цикл делает не более \\(\\sqrt{x}\\) итераций (при \\(x \\le 10^9\\) это до \\(31622\\) шагов) и останавливается ещё раньше, если \\(n \\lt \\sqrt{x}\\)",
+    "memory": "O(1) - используются только несколько целочисленных переменных"
+  },
+  "complexityNote": "Время: O(min(n, √x)), где \\(n\\) - размер таблицы, а \\(x\\) - искомое число. Цикл делает не более \\(\\sqrt{x}\\) итераций (при \\(x \\le 10^9\\) это до \\(31622\\) шагов) и останавливается ещё раньше, если \\(n \\lt \\sqrt{x}\\). Дополнительная память: O(1) - используются только несколько целочисленных переменных.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

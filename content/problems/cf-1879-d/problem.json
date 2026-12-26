@@ -1,0 +1,33 @@
+{
+  "slug": "cf-1879-d",
+  "title": "Sum of XOR Functions",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1879/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1700,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Bit Manipulation",
+    "Combinatorics",
+    "Divide and Conquer",
+    "Dynamic Programming",
+    "Math"
+  ],
+  "teaser": "Дан Array a длины n из неотрицательных целых чисел.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n · B), где B ≤ 30 - число битов максимального элемента (по одному линейному проходу на каждый бит)",
+    "memory": "O(n) для входных чисел a и O(1) дополнительной рабочей памяти"
+  },
+  "complexityNote": "Время: O(n · B), где B ≤ 30 - число битов максимального элемента (по одному линейному проходу на каждый бит). Дополнительная память: O(n) для входных чисел a и O(1) дополнительной рабочей памяти.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

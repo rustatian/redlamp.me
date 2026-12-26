@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "256\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "512\n",
+      "expected": "NO\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "256\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "512\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "1\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "2\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "999999999\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1000000000\n",
+      "expected": "NO\n"
+    }
+  ],
+  "hidden": []
+}

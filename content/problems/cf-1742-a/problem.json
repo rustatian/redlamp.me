@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1742-a",
+  "title": "Sum",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1742/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "Даны три целых числа a, b и c.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) на тройку и O(t) на весь ввод в худшем случае. Код хранит ответы так же, как в примере из первого решения при t = 7",
+    "memory": "O(1) для вычисления largest и rest, O(t) для всей программы в худшем случае"
+  },
+  "complexityNote": "Время: O(1) на тройку и O(t) на весь ввод в худшем случае. Код хранит ответы так же, как в примере из первого решения при t = 7. Дополнительная память: O(1) для вычисления largest и rest, O(t) для всей программы в худшем случае.",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

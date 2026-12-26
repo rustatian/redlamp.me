@@ -1,0 +1,43 @@
+{
+  "examples": [
+    {
+      "input": "1010100\n0100101\n",
+      "expected": "1110001\n"
+    },
+    {
+      "input": "000\n111\n",
+      "expected": "111\n"
+    },
+    {
+      "input": "1110\n1010\n",
+      "expected": "0100\n"
+    },
+    {
+      "input": "01110\n01100\n",
+      "expected": "00010\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "1010100\n0100101\n",
+      "expected": "1110001\n"
+    },
+    {
+      "input": "000\n111\n",
+      "expected": "111\n"
+    },
+    {
+      "input": "1110\n1010\n",
+      "expected": "0100\n"
+    },
+    {
+      "input": "01110\n01100\n",
+      "expected": "00010\n"
+    },
+    {
+      "input": "001\n001\n",
+      "expected": "000\n"
+    }
+  ],
+  "hidden": []
+}

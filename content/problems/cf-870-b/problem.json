@@ -1,0 +1,28 @@
+{
+  "slug": "cf-870-b",
+  "title": "Maximum of Maximums of Minimums",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/870/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Greedy"
+  ],
+  "teaser": "Дан Array a_1, a_2, ..., a_n из n целых чисел и целое число k.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина Array a: мы один раз читаем \\(n\\) чисел, а затем либо за один проход находим минимум или максимум (при \\(k = 1\\) и \\(k \\ge 3\\)), либо за O(1) сравниваем крайние элементы a[0] и a[-1] (при \\(k = 2\\))",
+    "memory": "O(n), где n - размер входного Array a, для хранения прочитанных элементов"
+  },
+  "complexityNote": "Время: O(n), где n - длина Array a: мы один раз читаем \\(n\\) чисел, а затем либо за один проход находим минимум или максимум (при \\(k = 1\\) и \\(k \\ge 3\\)), либо за O(1) сравниваем крайние элементы a[0] и a[-1] (при \\(k = 2\\)). Дополнительная память: O(n), где n - размер входного Array a, для хранения прочитанных элементов.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

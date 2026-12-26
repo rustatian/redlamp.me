@@ -1,0 +1,30 @@
+{
+  "slug": "dus4-l",
+  "title": "Идеальная прогрессия",
+  "source": {
+    "kind": "olympiad",
+    "attribution": "Четвёртая дистанционная учебная смена по информатике, 2026/2027 учебный год"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1900,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Binary Search",
+    "Sorting",
+    "Prefix Sum",
+    "Math"
+  ],
+  "teaser": "Задан Array a длиной n и число k.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n + k · log n · log A · log(kA)) в худшем случае, где \\(A = 2 \\cdot 10^9\\): начальное Sorting групп стоит O(n log n); внешний Binary Search делает \\(\\approx 32\\) шага, каждый вызывает best_for_d дважды; внутри \\(\\approx 38\\) шагов по \\(k \\le 50\\) вызовам bisect_right (всего около \\(1{,}2 \\cdot 10^5\\) быстрых вызовов на C)",
+    "memory": "O(n) в худшем случае для хранения групп groups и их Prefix Sum prefs"
+  },
+  "complexityNote": "Время: O(n log n + k · log n · log A · log(kA)) в худшем случае, где \\(A = 2 \\cdot 10^9\\): начальное Sorting групп стоит O(n log n); внешний Binary Search делает \\(\\approx 32\\) шага, каждый вызывает best_for_d дважды; внутри \\(\\approx 38\\) шагов по \\(k \\le 50\\) вызовам bisect_right (всего около \\(1{,}2 \\cdot 10^5\\) быстрых вызовов на C). Дополнительная память: O(n) в худшем случае для хранения групп groups и их Prefix Sum prefs.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

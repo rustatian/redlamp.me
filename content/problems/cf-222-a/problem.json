@@ -1,0 +1,29 @@
+{
+  "slug": "cf-222-a",
+  "title": "Shooshuns and Sequence",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/222/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Implementation"
+  ],
+  "teaser": "Однажды шушуны нашли на доске последовательность из n целых чисел.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина последовательности: один проход по входным числам",
+    "memory": "O(n), где n - длина последовательности, для чтения списка входных токенов"
+  },
+  "complexityNote": "Время: O(n), где n - длина последовательности: один проход по входным числам. Дополнительная память: O(n), где n - длина последовательности, для чтения списка входных токенов.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "examples": [
+    {
+      "input": "7 2\nabacaba\na b\n",
+      "expected": "12"
+    },
+    {
+      "input": "10 3\nsadfaasdda\nf a d\n",
+      "expected": "21"
+    },
+    {
+      "input": "7 1\naaaaaaa\nb\n",
+      "expected": "0"
+    }
+  ],
+  "standard": [
+    {
+      "input": "7 2\nabacaba\na b\n",
+      "expected": "12"
+    },
+    {
+      "input": "10 3\nsadfaasdda\nf a d\n",
+      "expected": "21"
+    },
+    {
+      "input": "7 1\naaaaaaa\nb\n",
+      "expected": "0"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "7 2\nabacaba\na b\n",
+      "expected": "12\n"
+    },
+    {
+      "input": "10 3\nsadfaasdda\nf a d\n",
+      "expected": "21\n"
+    },
+    {
+      "input": "7 1\naaaaaaa\nb\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "200 13\nvgfjhgkgwkftaeqejmbgildembgxdbskxfndwmcckjfkbeekxkgakmcjhclqsecpnkaigcxxhfghgegfadjktckftdhtifriemfifakygoesjfginnddjjklwiwlbjsgftwhtjdxmcadpvhaeddxwnmguwhetwbmffbmvdvuhecgjckddrbikgwkrfwfhdhqolidgkfm\na b c d e f g h i j k l m\n",
+      "expected": "578\n"
+    },
+    {
+      "input": "200 13\nqownuutwuwqnrxxtnlvnqtroztwpnvunynwrzzpsotnrqwxqstxnnzosszovtznquvxwvunpvxqzvyrwxwpxvxnnzzuzarepcqxzrseqqorwpuntzvwqnwuvvuygnpgrrznvootrtcvtxnoowywptwzvwrqwpxusuxqznvoqpnxsrquuzorkxvuwvpxyntrqywqvotuf\na b c d e f g h i j k l m\n",
+      "expected": "10\n"
+    },
+    {
+      "input": "200 13\nuzqrruuwunntqnotxvtyzoqooznonqyvrpnzppvtowswpyvutsyynrrsozsswrnnzsxwrqrwuqwswxnxyxwqqsssoqvoortnxvtswtuxywnrnzutstvnqyutptxxtrzvxuwxstqqqvztqtnzrynwzuvosonnvquvpxunwpstpxvuqropxynytvvsxxsvuzvsusysrxpx\na b c d e f g h i j k l m\n",
+      "expected": "0\n"
+    }
+  ]
+}

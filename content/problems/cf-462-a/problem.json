@@ -1,0 +1,29 @@
+{
+  "slug": "cf-462-a",
+  "title": "Appleman and Easy Task",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/462/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Implementation"
+  ],
+  "teaser": "Тостман придумал очень простую задачу.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n^2), где n - длина стороны доски (создание рамки занимает O(n^2) операций, затем для n^2 внутренних клеток выполняется по 4 обращения)",
+    "memory": "O(n^2) для хранения расширенной таблицы размера (n + 2) × (n + 2)"
+  },
+  "complexityNote": "Время: O(n^2), где n - длина стороны доски (создание рамки занимает O(n^2) операций, затем для n^2 внутренних клеток выполняется по 4 обращения). Дополнительная память: O(n^2) для хранения расширенной таблицы размера (n + 2) × (n + 2).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

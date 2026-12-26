@@ -1,0 +1,29 @@
+{
+  "slug": "count-negative-numbers-in-a-sorted-matrix",
+  "title": "Count Negative Numbers in a Sorted Matrix",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/count-negative-numbers-in-a-sorted-matrix/",
+    "number": 1351
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Binary Search",
+    "Matrix"
+  ],
+  "teaser": "Ряды не возрастают, поэтому в каждом ряду ищите индекс j первого отрицательного числа через Binary Search; ряд даёт n − j отрицательных.",
+  "hints": [],
+  "complexity": {
+    "time": "O(m + n) в худшем случае. Путь идёт только вверх и вправо и остаётся в Matrix: не больше m − 1 шагов вверх и n − 1 шагов вправо. Шагов не больше m + n − 2, а клеток на одну больше: m + n − 1. Для 4 × 4 это 7 клеток, для 100 × 100 это 199",
+    "memory": "O(1) в худшем случае: числа m, n, count, i, j. Вход и ответ не считаем"
+  },
+  "complexityNote": "Ряды не возрастают, поэтому в каждом ряду ищите индекс j первого отрицательного числа через Binary Search; ряд даёт n − j отрицательных. m рядов, n столбцов. Время: O(m log n), не больше 7 проверок на ряд при n = 100. Память: O(1) дополнительно. Проход по всем клеткам даёт O(mn); обход лесенкой из левого нижнего угла даёт O(m + n), он использует порядок столбцов. Для примера 1: границы 3, 3, 2, 0, ответ 8.",
+  "spec": {
+    "mode": "call",
+    "method": "countNegatives"
+  }
+}

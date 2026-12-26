@@ -1,0 +1,29 @@
+{
+  "slug": "cf-886-a",
+  "title": "ACM ICPC",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/886/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force"
+  ],
+  "teaser": "В маленькой, но очень гордой школе решили выиграть ACM ICPC.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n^2), где n = 6 - количество участников (не более 10 пар, то есть константное число операций O(1))",
+    "memory": "O(n), где n = 6 - количество участников, для хранения списка баллов (сверх списка используется O(1) памяти)"
+  },
+  "complexityNote": "Время: O(n^2), где n = 6 - количество участников (не более 10 пар, то есть константное число операций O(1)). Дополнительная память: O(n), где n = 6 - количество участников, для хранения списка баллов (сверх списка используется O(1) памяти).",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  }
+}

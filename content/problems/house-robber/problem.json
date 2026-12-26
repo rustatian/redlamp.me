@@ -1,0 +1,28 @@
+{
+  "slug": "house-robber",
+  "title": "House Robber",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/house-robber/",
+    "number": 198
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Dynamic Programming"
+  ],
+  "teaser": "Дом i либо пропускаем (dp[i − 1]), либо берём вместе с лучшим на 0..i − 2 (dp[i − 2] + nums[i]).",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) за один проход по \\(n\\) домам",
+    "memory": "O(1), храним только две переменные prev2 и prev1"
+  },
+  "complexityNote": "Дом i либо пропускаем (dp[i − 1]), либо берём вместе с лучшим на 0..i − 2 (dp[i − 2] + nums[i]). Время: O(n). Память: O(1) при двух переменных prev2 и prev1.",
+  "spec": {
+    "mode": "call",
+    "method": "rob"
+  }
+}

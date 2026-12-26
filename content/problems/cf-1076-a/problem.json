@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1076-a",
+  "title": "Minimizing the String",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1076/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Greedy",
+    "String"
+  ],
+  "teaser": "Дана String s из n строчных латинских букв.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - длина строки s: цикл делает не больше n - 1 сравнений, а сборка результата из срезов также занимает линейное время",
+    "memory": "O(n) для хранения и склейки итоговой строки длины n - 1 (поиск индекса pos использует O(1) памяти)"
+  },
+  "complexityNote": "Время: O(n), где n - длина строки s: цикл делает не больше n - 1 сравнений, а сборка результата из срезов также занимает линейное время. Дополнительная память: O(n) для хранения и склейки итоговой строки длины n - 1 (поиск индекса pos использует O(1) памяти).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "4\n5 3\nBBWBW\n5 5\nBBWBW\n5 1\nBBWBW\n1 1\nW\n",
+      "expected": "1\n2\n0\n1\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\n5 3\nBBWBW\n5 5\nBBWBW\n5 1\nBBWBW\n1 1\nW\n",
+      "expected": "1\n2\n0\n1\n"
+    },
+    {
+      "input": "1\n1 1\nB\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "1\n5 5\nWWWWW\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "1\n6 2\nWWWWBB\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2\n7 3\nBWBWBWB\n7 4\nWBBWBBW\n",
+      "expected": "1\n1\n"
+    }
+  ],
+  "hidden": []
+}

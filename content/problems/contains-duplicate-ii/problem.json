@@ -1,0 +1,29 @@
+{
+  "slug": "contains-duplicate-ii",
+  "title": "Contains Duplicate II",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/contains-duplicate-ii/",
+    "number": 219
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Hash Table",
+    "Sliding Window"
+  ],
+  "teaser": "set хранит последние k чисел.",
+  "hints": [],
+  "complexity": {
+    "time": "ожидаемое для Hash Table. Код делает не больше n проверок и n записей, каждую в среднем за O(1): O(n)",
+    "memory": "last хранит все разные числа nums, не больше n: O(n) в худшем случае. Это не меньше, чем в решении 1. Пример: k = 1 и 10^5 разных чисел. Решение 1 хранит не больше 2 чисел, а решение 2 хранит 10^5"
+  },
+  "complexityNote": "set хранит последние k чисел. n = len(nums). Время: ожидаемое O(n) для Hash Table (при коллизиях до O(n²)): n проверок, n добавлений, не больше n удалений. Память: O(min(n, k + 1)) дополнительно, ответ O(1). Для [1, 2, 3, 1, 2, 3] и k = 2 равные числа стоят на расстоянии 3, ответ False. Brute Force сравнивает пары на расстоянии до k: O(nk).",
+  "spec": {
+    "mode": "call",
+    "method": "containsNearbyDuplicate"
+  }
+}

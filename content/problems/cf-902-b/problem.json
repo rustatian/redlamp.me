@@ -1,0 +1,30 @@
+{
+  "slug": "cf-902-b",
+  "title": "Coloring a Tree",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/902/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Depth-First Search",
+    "Union Find",
+    "Greedy"
+  ],
+  "teaser": "Дано корневое Tree с n вершинами.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество вершин в Tree: каждая вершина ровно один раз попадает в Stack и один раз из него извлекается",
+    "memory": "O(n) для хранения таблицы смежности children, Array цветов c и Stack при DFS"
+  },
+  "complexityNote": "Время: O(n), где n - количество вершин в Tree: каждая вершина ровно один раз попадает в Stack и один раз из него извлекается. Дополнительная память: O(n) для хранения таблицы смежности children, Array цветов c и Stack при DFS.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

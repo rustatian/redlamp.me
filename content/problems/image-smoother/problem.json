@@ -1,0 +1,29 @@
+{
+  "slug": "image-smoother",
+  "title": "Image Smoother",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/image-smoother/",
+    "number": 661
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Matrix",
+    "Prefix Sum"
+  ],
+  "teaser": "Сумма окна 3 × 3 с обрезкой по краям: из двумерной Prefix Sum или прямым обходом до 9 клеток окна.",
+  "hints": [],
+  "complexity": {
+    "time": "на клетку ответа код делает не больше 9 сложений total += img[r][c], всего не больше 9mn: O(mn) на каждом входе. В примере 2 у 4 угловых клеток по 4 сложения, у 4 клеток на сторонах по 6 и у центра 9: 16 + 24 + 9 = 49 сложений. При m = n = 200 сложений не больше 9 · 40 000 = 360 000",
+    "memory": "числа m, n, i, j, r, c, total и cells, O(1). Ответ отдельно: mn чисел в ans"
+  },
+  "complexityNote": "Сумма окна 3 × 3 с обрезкой по краям: из двумерной Prefix Sum или прямым обходом до 9 клеток окна. Число клеток окна (r2 − r1 + 1)(c2 − c1 + 1), ответ sum // count. m × n - размер img. Время: O(mn). Память: O(mn) для P или O(1) при прямом обходе; ответ O(mn). Для клетки (0, 0) второго примера: 550 // 4 = 137.",
+  "spec": {
+    "mode": "call",
+    "method": "imageSmoother"
+  }
+}

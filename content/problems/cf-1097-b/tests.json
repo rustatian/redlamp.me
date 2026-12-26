@@ -1,0 +1,43 @@
+{
+  "examples": [
+    {
+      "input": "3\n10\n20\n30\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n10\n10\n10\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\n120\n120\n120\n",
+      "expected": "YES\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\n10\n20\n30\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "3\n10\n10\n10\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\n120\n120\n120\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\n180\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "15\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n24\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "15\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n",
+      "expected": "NO\n"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "move-zeroes",
+  "title": "Move Zeroes",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/move-zeroes/",
+    "number": 283
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Two Pointers"
+  ],
+  "teaser": "n - длина Array, k - число ненулевых элементов; числа ограниченного размера.",
+  "hints": [],
+  "complexity": {
+    "time": "n проверок, k записей ненулевых чисел и n − k записей нулей. Всего ровно n записей: O(n). В примере 1 это 3 + 2 = 5 записей вместо 6 в решении 1",
+    "memory": "read, write и i, O(1)"
+  },
+  "complexityNote": "n - длина Array, k - число ненулевых элементов; числа ограниченного размера. Время: n проверок и k обменов, O(n). Память: O(1) дополнительной, результат остаётся во входном Array.",
+  "spec": {
+    "mode": "call",
+    "method": "moveZeroes",
+    "check": "arg0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "maximum-population-year",
+  "title": "Maximum Population Year",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/maximum-population-year/",
+    "number": 1854
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Counting",
+    "Prefix Sum"
+  ],
+  "teaser": "Difference Array по годам: d[birth - 1950] += 1, d[death - 1950] -= 1, год смерти не считаем.",
+  "hints": [],
+  "complexity": {
+    "time": "Y лет по n проверок: O(n · Y) для любого входа. При n = 100 это 101 · 100 = 10 100 проверок вместо 200 + 101 = 301 действия решения 1",
+    "memory": "шесть чисел: best, year, y, alive, birth и death, O(1)"
+  },
+  "complexityNote": "Difference Array по годам: d[birth - 1950] += 1, d[death - 1950] -= 1, год смерти не считаем. n - число людей, Y = 101 год. Время: O(n + Y). Память: O(Y) для d, ответ одно число. Для [[1950, 1961], [1960, 1971], [1970, 1981]]: население 2 впервые в 1960. Проверка каждого года по всем людям стоит O(n · Y); при этих ограничениях она тоже быстрая.",
+  "spec": {
+    "mode": "call",
+    "method": "maximumPopulation"
+  }
+}

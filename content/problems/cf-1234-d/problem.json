@@ -1,0 +1,27 @@
+{
+  "slug": "cf-1234-d",
+  "title": "Distinct Characters Queries",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1234/D"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Data Structures",
+    "String",
+    "Bit Manipulation"
+  ],
+  "teaser": "Закодируйте каждую букву битом 1 << (ord(c) − ord('a')) и храните 26-битную маску OR для каждого блока длины √n.",
+  "hints": [],
+  "complexity": {
+    "time": "O((n + q) √n) - обновление пересобирает один блок длины √n, запрос просматривает два хвоста и до √n блоков",
+    "memory": "O(n) для списка битов bits и масок блоков b_mask"
+  },
+  "complexityNote": "Codeforces, рейтинг 1600. Закодируйте каждую букву битом 1 << (ord(c) − ord('a')) и храните 26-битную маску OR для каждого блока длины √n. При замене символа пересчитайте маску одного блока за O(√n), на запросе объедините маски хвостов и целых блоков через OR и верните bit_count(). Время: O((n + q) √n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

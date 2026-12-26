@@ -470,7 +470,15 @@ pnpm run typecheck
 pnpm run test
 ```
 
-`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`.
+`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/` and `shared/`.
+
+Run the unified content checks (requires Python 3.14 on `PATH`) from the repository root:
+
+```bash
+pnpm run check:content
+```
+
+`pnpm run check:content` validates all schemas, Markdown ASTs, KaTeX CSP safety, glossary coverage, and runs Python 3.14 against all 508 problems, editorial blocks, custom checkers, and negative constraint fixtures.
 
 Run Terraform formatting and validation checks from the repository root:
 
@@ -518,6 +526,6 @@ pnpm run test:browser
 
 `pnpm run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
-The workflow `Checks` runs the web checks in the job `checks` and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
+The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 
 The notebook assets in `/leetcode/assets/` are public. The server checks the session before it serves notebook data, lessons, or the application shell.

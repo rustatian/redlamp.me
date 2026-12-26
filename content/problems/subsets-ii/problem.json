@@ -1,0 +1,30 @@
+{
+  "slug": "subsets-ii",
+  "title": "Subsets II",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/subsets-ii/",
+    "number": 90
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Backtracking",
+    "Sorting"
+  ],
+  "teaser": "После Sorting пропускайте равное число только при i > start.",
+  "hints": [],
+  "complexity": {
+    "time": "Counter проходит nums за O(n) в среднем случае Hash Table, а sorted упорядочивает не больше n пар за O(n log n). Новый ответ длины L строится копированием за O(L). Сумма длин всех ответов не больше n · U, поэтому всего O(n log n + n · U), как у решения 1. Для [1, 2, 2] пять новых ответов имеют длины 1, 1, 2, 2 и 3: всего 9 чисел",
+    "memory": "Counter и список его пар хранят не больше n пар, временный list [v] * c хранит не больше n чисел: O(n). Все list в res - это ответ"
+  },
+  "complexityNote": "После Sorting пропускайте равное число только при i > start. n - длина Array, fᵢ - число копий значения номер i, U = (f₁ + 1) · (f₂ + 1) · ... - число ответов. Время: O(n log n + nU): U вызовов, в каждом не больше n проверок, копии пишут nU/2 чисел. Память: O(n) дополнительной с Call Stack и Sorting; ответ U списков и nU/2 чисел. Для [1, 2, 2] получаем 6 ответов и копируем 9 чисел. Построение всех 2ⁿ результатов до удаления повторов требует O(n · 2ⁿ) времени.",
+  "spec": {
+    "mode": "call",
+    "method": "subsetsWithDup",
+    "order": "any-nested"
+  }
+}

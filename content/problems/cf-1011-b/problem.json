@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1011-b",
+  "title": "Planning The Expedition",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1011/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Brute Force",
+    "Implementation"
+  ],
+  "teaser": "Наташа планирует экспедицию на Марс для n человек.",
+  "hints": [],
+  "complexity": {
+    "time": "O(m + k log M), где \\(m\\) - число пакетов, \\(k \\le m\\) - число различных типов еды, а \\(M = \\lfloor m / n \\rfloor + 1\\). Построение Hash Table занимает O(m), а Binary Search делает не больше \\(\\lceil \\log_2 M \\rceil\\) проверок стоимостью O(k) каждая",
+    "memory": "O(m) для хранения входных токенов и Hash Table cnt размера \\(k \\le m\\)"
+  },
+  "complexityNote": "Время: O(m + k log M), где \\(m\\) - число пакетов, \\(k \\le m\\) - число различных типов еды, а \\(M = \\lfloor m / n \\rfloor + 1\\). Построение Hash Table занимает O(m), а Binary Search делает не больше \\(\\lceil \\log_2 M \\rceil\\) проверок стоимостью O(k) каждая. Дополнительная память: O(m) для хранения входных токенов и Hash Table cnt размера \\(k \\le m\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

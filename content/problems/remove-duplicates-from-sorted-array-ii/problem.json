@@ -1,0 +1,29 @@
+{
+  "slug": "remove-duplicates-from-sorted-array-ii",
+  "title": "Remove Duplicates from Sorted Array II",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/",
+    "number": 80
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Two Pointers"
+  ],
+  "teaser": "n - длина отсортированного Array, k - длина ответа; сравнение чисел стоит O(1).",
+  "hints": [],
+  "complexity": {
+    "time": "при n ≥ 2 цикл делает одно сравнение для каждой ячейки от 2 до n − 1: всего n − 2 сравнений. Запись идёт для каждого оставленного числа, кроме первых двух: k − 2 записей. Итого O(n) в худшем случае. В примере 1 n = 6 и k = 5: 4 сравнения и 3 записи",
+    "memory": "индексы read и write, O(1). Ответ лежит в самом nums"
+  },
+  "complexityNote": "n - длина отсортированного Array, k - длина ответа; сравнение чисел стоит O(1). Пока write < 2, число оставляйте, затем сравнивайте с nums[write − 2], а не с nums[read − 2]: ячейку read − 2 код мог уже переписать. Время: n проверок и k записей, O(n). Память: O(1) дополнительной; первые k входных ячеек содержат ответ.",
+  "spec": {
+    "mode": "call",
+    "method": "removeDuplicates",
+    "check": "prefix"
+  }
+}

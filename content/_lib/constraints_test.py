@@ -1,0 +1,432 @@
+"""Unit and regression tests for constraints.py, all 77 negative set fixtures, and ro26-1a checker."""
+
+from __future__ import annotations
+
+import importlib.util
+import pathlib
+import sys
+import unittest
+
+sys.dont_write_bytecode = True
+
+LIB_DIR = pathlib.Path(__file__).resolve().parent
+CONTENT_DIR = LIB_DIR.parent
+if str(LIB_DIR) not in sys.path:
+    sys.path.insert(0, str(LIB_DIR))
+
+from constraints import (  # noqa: E402
+    CheckParentTree,
+    CheckTree,
+    ConstraintError,
+    EdgePairs,
+    Grid,
+    InputError,
+    Int,
+    Ints,
+    LOWER,
+    Need,
+    Pairs,
+    Reader,
+    Str,
+    parse_call_args,
+    parse_int_token,
+    split_tokens,
+)
+from gen import (  # noqa: E402
+    Between,
+    Call,
+    Calls,
+    ChainWithLeaves,
+    Distinct,
+    From,
+    HeapShape,
+    Join,
+    Labels,
+    Lines,
+    List,
+    Mulberry32,
+    ParentsOf,
+    PathShape,
+    Permutation,
+    RandomBinaryShape,
+    RandomShape,
+    RandomText,
+    Repeat,
+    Sample,
+    Shuffle,
+    ShuffleEdges,
+    Span,
+    StarEdges,
+    StarShape,
+    Tests,
+    TreeEdges,
+)
+
+
+def _load_module(path: pathlib.Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestConstraintsPrimitives(unittest.TestCase):
+    def test_constraint_checks(self) -> None:
+        cases = [
+            ("whole number at low bound", lambda: Int(-3, -3, 5), False),
+            ("whole number at high bound", lambda: Int(5, -3, 5), False),
+            ("whole float accepted", lambda: Int(5.0, -3, 5), False),
+            ("number below range", lambda: Int(-4, -3, 5), True),
+            ("number above range", lambda: Int(6, -3, 5), True),
+            ("number with fraction", lambda: Int(1.5, -3, 5), True),
+            ("boolean instead of number", lambda: Int(True, 0, 1), True),
+            ("string instead of number", lambda: Int("1", 0, 1), True),
+            ("list of shortest length", lambda: Ints([1], 1, 2, 0, 9), False),
+            ("list above longest length", lambda: Ints([1, 2, 3], 1, 2, 0, 9), True),
+            ("empty list below shortest length", lambda: Ints([], 1, 2, 0, 9), True),
+            ("list with value outside range", lambda: Ints([1, 10], 1, 2, 0, 9), True),
+            ("list with string", lambda: Ints(["1"], 1, 2, 0, 9), True),
+            ("number instead of list", lambda: Ints(1, 1, 2, 0, 9), True),
+            ("matching string", lambda: Str("abc", LOWER, 1), False),
+            ("non-matching string", lambda: Str("aBc", LOWER, 1), True),
+            ("trailing newline rejected", lambda: Str("abc\n", LOWER, 1), True),
+            ("number instead of string", lambda: Str(1, LOWER, 1), True),
+            ("need true", lambda: Need(True), False),
+            ("need false", lambda: Need(False), True),
+            ("pairs valid", lambda: Pairs([[1, 2], [3, 4]], 1, 2, 1, 4), False),
+            ("pairs wrong inner len", lambda: Pairs([[1, 2, 3]], 1, 2, 1, 4), True),
+            ("grid ragged rejected", lambda: Grid([[1, 2], [3]], 2, 2, 1, 4), True),
+            ("edge self loop rejected", lambda: EdgePairs([[1, 1]], 1, 0, 2), True),
+            ("tree cycle rejected", lambda: CheckTree(3, [(0, 1), (0, 1)], 0), True),
+            ("parent tree disconnected rejected", lambda: CheckParentTree([-1, 2, 1], 0), True),
+        ]
+        for name, fn, want_fail in cases:
+            with self.subTest(name=name):
+                if want_fail:
+                    with self.assertRaises(ConstraintError):
+                        fn()
+                else:
+                    fn()
+
+    def test_split_tokens_and_parse_int_token(self) -> None:
+        self.assertEqual(split_tokens("\ufeff 10\u00a0\t-20\u300030 \r\n"), ["10", "-20", "30"])
+        # Non-JS Python whitespace (0x1c..0x1f, 0x85) must not split tokens.
+        for non_js in ("\x1c", "\x1d", "\x1e", "\x1f", "\x85"):
+            with self.subTest(char=hex(ord(non_js))):
+                self.assertEqual(split_tokens(f"a{non_js}b"), [f"a{non_js}b"])
+        # All 25 JS whitespace characters must split tokens.
+        js_spaces = "\t\n\v\f\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff" + "".join(
+            chr(c) for c in range(0x2000, 0x200B)
+        )
+        for ws in js_spaces:
+            with self.subTest(ws=hex(ord(ws))):
+                self.assertEqual(split_tokens(f"x{ws}y"), ["x", "y"])
+        self.assertEqual(parse_int_token("-42"), -42)
+        self.assertIsNone(parse_int_token("-42", signed=False))
+        self.assertIsNone(parse_int_token("+42"))
+        self.assertIsNone(parse_int_token("-"))
+
+    def test_parse_call_args(self) -> None:
+        self.assertEqual(parse_call_args("[1, [2, 3]]", 2), [1, [2, 3]])
+        self.assertEqual(parse_call_args("(5,)", 1), [5])
+        for bad, arity in [
+            ("5", 1),
+            ("(5)", 1),
+            ("[1, 2]", 1),
+            ("not python", 1),
+        ]:
+            with self.subTest(raw=bad):
+                with self.assertRaises(InputError):
+                    parse_call_args(bad, arity)
+
+    def test_reader_unsigned(self) -> None:
+        cases = [
+            ("two numbers on two lines", "3\n100\n", False, [3, 100]),
+            ("no-break space and tabs", "\t3\u00a0\u00a0 4 \r\n", False, [3, 4]),
+            ("leading zeros", "007 4", False, [7, 4]),
+            ("missing token", "3", True, None),
+            ("trailing token", "3 4 5", True, None),
+            ("negative number", "3 -4", True, None),
+            ("fraction", "3 4.0", True, None),
+            ("above range", "3 101", True, None),
+            ("400 digit number", "3 " + "9" * 400, True, None),
+            ("5000 digit number", "3 " + "9" * 5000, True, None),
+        ]
+        for name, stdin, want_fail, want in cases:
+            with self.subTest(name=name):
+                def run() -> list[int]:
+                    r = Reader(stdin)
+                    vals = [r.Int(0, 100), r.Int(0, 100)]
+                    r.End()
+                    return vals
+
+                if want_fail:
+                    with self.assertRaises(ConstraintError):
+                        run()
+                else:
+                    self.assertEqual(run(), want)
+
+    def test_reader_signed(self) -> None:
+        cases = [
+            ("negative number", "-12", -12, False),
+            ("unsigned number", "12", 12, False),
+            ("negative zero", "-0", 0, False),
+            ("minus alone", "-", 0, True),
+            ("double minus", "--12", 0, True),
+            ("plus sign", "+12", 0, True),
+            ("below range", "-101", 0, True),
+        ]
+        for name, stdin, want, want_fail in cases:
+            with self.subTest(name=name):
+                if want_fail:
+                    with self.assertRaises(ConstraintError):
+                        Reader(stdin).Signed(-100, 100)
+                else:
+                    self.assertEqual(Reader(stdin).Signed(-100, 100), want)
+
+
+class TestSetNegativeConstraintFixtures(unittest.TestCase):
+    """Ports all 77 negative constraint fixtures from backend/internal/notebook/sets_references_test.go."""
+
+    FIXTURES: list[tuple[str, str, str]] = [
+        # TestBitmaskProblemConstraints (10)
+        ("unequal widths", "cf-61-a", "01\n1\n"),
+        ("non-binary digit", "cf-61-a", "11\n12\n"),
+        ("two unpaired values", "single-number", "[[1,2,2,3]]"),
+        ("value occurs three times", "single-number", "[[1,1,1,2]]"),
+        ("no unpaired value", "single-number", "[[1,1]]"),
+        ("repeated allowed letter", "count-the-number-of-consistent-strings", '["aba",["b"]]'),
+        ("empty word", "count-the-number-of-consistent-strings", '["abc",[""]]'),
+        ("odd length in second case", "cf-1494-a", "2\nAB\nABC\n"),
+        ("unknown bracket letter", "cf-1494-a", "1\nAD\n"),
+        ("too many positions", "count-number-of-maximum-bitwise-or-subsets", "[[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]]"),
+        # TestGreedyProblemConstraints (16)
+        ("empty children", "assign-cookies", "[[],[1]]"),
+        ("zero greed", "assign-cookies", "[[0],[1]]"),
+        ("zero truck size", "maximum-units-on-a-truck", "[[[1,1]],0]"),
+        ("zero units per box", "maximum-units-on-a-truck", "[[[1,0]],1]"),
+        ("empty prices", "best-time-to-buy-and-sell-stock-ii", "[[]]"),
+        ("negative price", "best-time-to-buy-and-sell-stock-ii", "[[-1]]"),
+        ("odd people count", "two-city-scheduling", "[[[1,2],[3,4],[5,6]]]"),
+        ("zero flight cost", "two-city-scheduling", "[[[0,1],[1,1]]]"),
+        ("degenerate interval", "non-overlapping-intervals", "[[[2,2]]]"),
+        ("reversed interval", "non-overlapping-intervals", "[[[3,1]]]"),
+        ("empty jumps", "jump-game", "[[]]"),
+        ("negative jump", "jump-game", "[[-1]]"),
+        ("empty partition string", "partition-labels", '[""]'),
+        ("uppercase partition letter", "partition-labels", '["Abc"]'),
+        ("mismatched gas and cost lengths", "gas-station", "[[1,2],[1]]"),
+        ("non-unique valid start", "gas-station", "[[2,2],[2,2]]"),
+        # TestDPAndTreeKnapsackConstraints (19)
+        ("zero stairs", "climbing-stairs", "[0]"),
+        ("too many stairs", "climbing-stairs", "[46]"),
+        ("single cost step", "min-cost-climbing-stairs", "[[5]]"),
+        ("empty houses", "house-robber", "[[]]"),
+        ("zero coin value", "coin-change", "[[0],5]"),
+        ("non-digit decode char", "decode-ways", '["1a"]'),
+        ("decode overflow above int32", "decode-ways", '["1111111111111111111111111111111111111111111111"]'),
+        ("duplicate word in dict", "word-break", '["a",["a","a"]]'),
+        ("jump vii starts on one", "jump-game-vii", '["10",1,1]'),
+        ("jump vii min above max", "jump-game-vii", '["000",2,1]'),
+        ("secret delay equals forget", "number-of-people-aware-of-a-secret", "[5,3,3]"),
+        ("partition zero element", "partition-equal-subset-sum", "[[0,2]]"),
+        ("target sum total above 1000", "target-sum", "[[600,500],100]"),
+        ("duplicate coin in change ii", "coin-change-ii", "[5,[2,2]]"),
+        ("empty stones", "last-stone-weight-ii", "[[]]"),
+        ("odd vertex price in trips", "minimize-the-total-price-of-the-trips", "[2,[[0,1]],[3,2],[[0,1]]]"),
+        ("repeated edge in cf-161-d", "cf-161-d", "3 1\n1 2\n1 2\n"),
+        ("discount equals price in cf-815-c", "cf-815-c", "1 10\n5 5\n"),
+        ("parent not smaller in cf-815-c", "cf-815-c", "2 10\n5 1\n5 1 2\n"),
+        # TestRangeQueriesProblemConstraints (16)
+        ("mismatched basket length", "fruits-into-baskets-iii", "[[1,2],[1]]"),
+        ("zero basket capacity", "fruits-into-baskets-iii", "[[1],[0]]"),
+        ("too short peaks array", "peaks-in-array", "[[1,2],[[1,0,1]]]"),
+        ("reversed peaks query range", "peaks-in-array", "[[1,2,3],[[1,2,1]]]"),
+        ("out of range smaller value", "count-of-smaller-numbers-after-self", "[[10001]]"),
+        ("uppercase letter in cf-1234-d", "cf-1234-d", "Abc\n1\n2 1 3\n"),
+        ("no type 2 query in cf-1234-d", "cf-1234-d", "abc\n1\n1 1 b\n"),
+        ("exponent above 17 in cf-339-d", "cf-339-d", "18 1\n0\n1 0\n"),
+        ("zero k in lis ii", "longest-increasing-subsequence-ii", "[[1,2],0]"),
+        ("zero value in create sorted", "create-sorted-array-through-instructions", "[[0,1]]"),
+        ("non-bracket char in cf-380-c", "cf-380-c", "(a)\n1\n1 3\n"),
+        ("non-binary nums1 in handle query", "handling-sum-queries-after-update", "[[2],[1],[[3,0,0]]]"),
+        ("nonzero third arg on type 2", "handling-sum-queries-after-update", "[[1],[1],[[2,1,1]]]"),
+        ("dead winner in cf-356-a", "cf-356-a", "3 2\n1 2 1\n1 3 2\n"),
+        ("single knight fight in cf-356-a", "cf-356-a", "2 1\n1 1 1\n"),
+        ("out of bounds index in cf-52-c", "cf-52-c", "2\n1 2\n1\n0 2\n"),
+        # TestBitmasksCh4AndBinarySearchCh5Constraints (16)
+        ("empty split average array", "split-array-with-same-average", "[[]]"),
+        ("split average element above 10000", "split-array-with-same-average", "[[10001]]"),
+        ("zero rows in cf-1006-f", "cf-1006-f", "0 1 0\n"),
+        ("k above 1e18 in cf-1006-f", "cf-1006-f", "1 1 1000000000000000001\n0\n"),
+        ("single element in max xor", "maximum-xor-of-subsequences", "[[5]]"),
+        ("negative element in max xor", "maximum-xor-of-subsequences", "[[-1,2]]"),
+        ("zero n in cf-1101-g", "cf-1101-g", "0\n"),
+        ("element above 1e9 in cf-1101-g", "cf-1101-g", "1\n1000000001\n"),
+        ("empty min moves ii", "minimum-moves-to-equal-array-elements-ii", "[[]]"),
+        ("out of range min moves ii", "minimum-moves-to-equal-array-elements-ii", "[[1000000001]]"),
+        ("mismatched min cost lengths", "minimum-cost-to-make-array-equal", "[[1,2],[1]]"),
+        ("zero cost in min cost", "minimum-cost-to-make-array-equal", "[[1],[0]]"),
+        ("zero value in cf-439-d", "cf-439-d", "1 1\n0\n5\n"),
+        ("value above 1e9 in cf-439-d", "cf-439-d", "1 1\n1\n1000000001\n"),
+        ("add cost above 10000 in cf-1355-e", "cf-1355-e", "1 10001 0 0\n5\n"),
+        ("negative height in cf-1355-e", "cf-1355-e", "1 1 1 1\n-1\n"),
+    ]
+
+    def test_all_77_negative_fixtures(self) -> None:
+        cache: dict[str, object] = {}
+        for name, slug, raw_input in self.FIXTURES:
+            with self.subTest(name=name, slug=slug):
+                ref_path = CONTENT_DIR / "problems" / slug / "reference.py"
+                self.assertTrue(ref_path.is_file(), f"missing {ref_path}")
+                mod = cache.get(slug)
+                if mod is None:
+                    mod = _load_module(ref_path, f"ref_{slug.replace('-', '_')}")
+                    cache[slug] = mod
+                validate = getattr(mod, "validate", None)
+                self.assertIsNotNone(validate, f"{slug}/reference.py missing validate()")
+                with self.assertRaises(ConstraintError):
+                    validate(raw_input)
+
+
+class TestRo26Checker(unittest.TestCase):
+    """Ports all 35 test vectors from backend/internal/poleno/checkers_test.go."""
+
+    def test_check_gardener_mars(self) -> None:
+        checker_path = CONTENT_DIR / "problems" / "ro26-1a" / "checker.py"
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_ro26_1a")
+        check = mod.check
+
+        sample1_in = "2\n2 2\n1 2\n2 1\n2 2\n1 2\n2 2\n"
+        sample1_want = "YES\n1 1\n1 1\nNO\n"
+        sample2_in = "1\n3 3\n2 7 6\n8 5 1\n4 3 9\n"
+        sample2_want = "YES\n2 1\n3 3\n"
+        rect_zero_in = "1\n2 3\n0 0 0\n0 0 0\n"
+        rect_zero_want = "YES\n1 1\n1 1\n"
+        rect_non_zero_in = "1\n2 3\n1 1 1\n1 1 1\n"
+        same_row_in = "1\n2 2\n2 1\n2 1\n"
+        same_row_want = "YES\n1 1\n1 2\n"
+        same_col_in = "1\n2 2\n2 2\n1 1\n"
+        same_col_want = "YES\n1 1\n2 1\n"
+
+        cases = [
+            ("exact sample 1", sample1_in, sample1_want, sample1_want, True),
+            ("alternate self swap on stable grid", sample1_in, sample1_want, "YES\n2 2\n2 2\nNO\n", True),
+            ("alternate swap of equal values", sample1_in, sample1_want, "YES\n1 2\n2 1\nNO\n", True),
+            ("sample 2 reversed pair order", sample2_in, sample2_want, "YES\n3 3\n2 1\n", True),
+            ("sample 2 wrong swap", sample2_in, sample2_want, "YES\n1 1\n2 2\n", False),
+            ("self swap on unstable grid", sample2_in, sample2_want, "YES\n1 1\n1 1\n", False),
+            ("same row swap", same_row_in, same_row_want, "YES\n1 1\n1 2\n", True),
+            ("same column swap", same_col_in, same_col_want, "YES\n1 1\n2 1\n", True),
+            ("false YES when official is NO", sample1_in, sample1_want, "YES\n1 1\n1 1\nYES\n1 1\n1 1\n", False),
+            ("false NO when official is YES", sample2_in, sample2_want, "NO\n", False),
+            ("lowercase yes rejected", sample2_in, sample2_want, "yes\n2 1\n3 3\n", False),
+            ("non-square non-zero grid NO accepted", rect_non_zero_in, "NO\n", "NO\n", True),
+            ("non-square non-zero grid YES rejected for official NO", rect_non_zero_in, "NO\n", "YES\n1 1\n1 1\n", False),
+            ("non-square non-zero grid YES rejected for official YES", rect_non_zero_in, "YES\n1 1\n1 1\n", "YES\n1 1\n1 1\n", False),
+            ("negative row coordinate", sample2_in, sample2_want, "YES\n-1 1\n3 3\n", False),
+            ("negative column coordinate", sample2_in, sample2_want, "YES\n2 -1\n3 3\n", False),
+            ("out of bounds zero row", sample2_in, sample2_want, "YES\n0 1\n3 3\n", False),
+            ("out of bounds zero column", sample2_in, sample2_want, "YES\n2 0\n3 3\n", False),
+            ("out of bounds high row", sample2_in, sample2_want, "YES\n4 1\n3 3\n", False),
+            ("out of bounds high column", sample2_in, sample2_want, "YES\n2 1\n3 4\n", False),
+            ("non-integer coordinate", sample2_in, sample2_want, "YES\n2 a\n3 3\n", False),
+            ("truncated output", sample1_in, sample1_want, "YES\n1 1\n1 1\n", False),
+            ("trailing token rejected", sample2_in, sample2_want, "YES\n2 1\n3 3\nextra\n", False),
+            ("rectangular all-zero grid accepts any swap", rect_zero_in, rect_zero_want, "YES\n1 1\n2 3\n", True),
+            ("missing coordinates", sample2_in, sample2_want, "YES\n2 1\n", False),
+            ("malformed input q equals zero", "0\n", "", "", False),
+            ("malformed input q negative", "-1\n", "", "", False),
+            ("malformed input h equals zero", "1\n0 2\n", "NO\n", "NO\n", False),
+            ("malformed input w equals zero", "1\n2 0\n", "NO\n", "NO\n", False),
+            ("malformed input truncated grid", "1\n2 2\n1 2\n2\n", "NO\n", "NO\n", False),
+            ("malformed expected missing verdict", sample2_in, "", "NO\n", False),
+            ("malformed expected missing coordinates", sample2_in, "YES\n2 1\n", "YES\n2 1\n3 3\n", False),
+            ("malformed expected invalid verdict", sample2_in, "MAYBE\n", "MAYBE\n", False),
+            ("malformed input trailing token", sample2_in + "99\n", sample2_want, sample2_want, False),
+            ("malformed expected trailing token", sample2_in, sample2_want + "extra\n", sample2_want, False),
+        ]
+        for name, raw_in, want, got, ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestGenHelpers(unittest.TestCase):
+    """Verifies Mulberry32 bit-for-bit parity with Go sets.Mulberry32 and gen.py helpers."""
+
+    def test_mulberry32_matches_go(self) -> None:
+        cases = [
+            (
+                "seed 1",
+                1,
+                [
+                    "0.6270739405881613",
+                    "0.002735721180215478",
+                    "0.5274470399599522",
+                    "0.9810509674716741",
+                    "0.9683778982143849",
+                ],
+                [8, 9, 4, 3, 2, 6, 10, 5, 1, 7],
+                [10, -1, 0, -8, -2],
+            ),
+            (
+                "seed MaxUint32",
+                0xFFFFFFFF,
+                [
+                    "0.8964226141106337",
+                    "0.189478256739676",
+                    "0.7156526781618595",
+                    "0.9440599093213677",
+                    "0.8452364315744489",
+                ],
+                [4, 1, 10, 5, 3, 8, 7, 6, 2, 9],
+                [10, 8, -7, -3, 5],
+            ),
+        ]
+        for name, seed, want_vals, want_perm, want_dist in cases:
+            with self.subTest(name=name):
+                rng = Mulberry32(seed)
+                self.assertEqual([repr(rng()) for _ in range(5)], want_vals)
+                rng2 = Mulberry32(seed)
+                self.assertEqual(Permutation(rng2, 10), want_perm)
+                self.assertEqual(Distinct(rng2, 5, -10, 10), want_dist)
+
+    def test_gen_utilities(self) -> None:
+        rng = Mulberry32(1)
+        self.assertEqual(From(4, lambda i: i * 2), [0, 2, 4, 6])
+        self.assertEqual(Span(2, 5), [2, 3, 4, 5])
+        self.assertEqual(Join([1, -2, 3]), "1 -2 3")
+        self.assertEqual(Lines(["a", "b"]), "a\nb\n")
+        self.assertEqual(Tests(["1\n", "2\n"]), "2\n1\n2\n")
+        self.assertEqual(Call([1, -2, 30], "ab"), '[[1,-2,30],"ab"]')
+        self.assertEqual(Call(True, False, None), "[True,False,None]")
+        self.assertEqual(Calls([[1], [2, 3]]), ["[1]", "[2,3]"])
+        nums = List(rng, 6, 1, 10)
+        self.assertEqual(len(nums), 6)
+        self.assertTrue(all(1 <= x <= 10 for x in nums))
+        sampled = Sample(rng, 4, 1, 10)
+        self.assertEqual(len(sampled), 4)
+        self.assertEqual(len(set(sampled)), 4)
+        shuffled = Shuffle(rng, [1, 2, 3, 4])
+        self.assertEqual(sorted(shuffled), [1, 2, 3, 4])
+        self.assertEqual(len(RandomText(rng, 5, "abc")), 5)
+        self.assertEqual(len(Repeat(3, lambda: Between(rng, 0, 9))), 3)
+        self.assertEqual(PathShape(4), [-1, 0, 1, 2])
+        self.assertEqual(StarShape(4), [-1, 0, 0, 0])
+        self.assertEqual(ChainWithLeaves(5), [-1, 0, 1, 0, 1])
+        self.assertEqual(HeapShape(5), [-1, 0, 0, 1, 1])
+        self.assertEqual(len(RandomShape(rng, 6)), 6)
+        self.assertEqual(len(RandomBinaryShape(rng, 6)), 6)
+        lbl = Labels(rng, 4, 0, True)
+        self.assertEqual(lbl[0], 0)
+        self.assertEqual(sorted(lbl), [0, 1, 2, 3])
+        self.assertEqual(len(ParentsOf(PathShape(4), lbl)), 4)
+        self.assertEqual(len(TreeEdges(rng, PathShape(5), 1, False)), 4)
+        self.assertEqual(len(StarEdges(rng, 5, 1)), 4)
+        self.assertEqual(len(ShuffleEdges(rng, [[1, 2], [2, 3]], True)), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

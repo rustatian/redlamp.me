@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "5\nI want to order pizza\n",
+      "expected": "Iwantorderpizza"
+    },
+    {
+      "input": "5\nsample please ease in out\n",
+      "expected": "sampleaseinout"
+    }
+  ],
+  "standard": [
+    {
+      "input": "5\nI want to order pizza\n",
+      "expected": "Iwantorderpizza"
+    },
+    {
+      "input": "5\nsample please ease in out\n",
+      "expected": "sampleaseinout"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "5\r\nI want to order pizza\r\n",
+      "expected": "Iwantorderpizza"
+    },
+    {
+      "input": "5\r\nsample please ease in out\r\n",
+      "expected": "sampleaseinout"
+    },
+    {
+      "input": "5\r\n1101 1001 001001 101 010\r\n",
+      "expected": "1101001001010"
+    },
+    {
+      "input": "4\r\nX XtS XtS XtSo4P0Mhj\r\n",
+      "expected": "XtSo4P0Mhj"
+    },
+    {
+      "input": "3\r\nU Ur Ur0d0\r\n",
+      "expected": "Ur0d0"
+    },
+    {
+      "input": "1\r\n6\r\n",
+      "expected": "6"
+    },
+    {
+      "input": "9\r\nM M5 M5D M5DAYBl0r6gmttCTR M5DAYBl0r6gmttCTRoKdM9EFrX22qBZpAc M5DAYBl0r6gmttCTRoKdM9EFrX22qBZpAczv7fKrVhg0xe M5DAYBl0r6gmttCTRoKdM9EFrX22qBZpAczv7fKrVhg0xe09re M5DAYBl0r6gmttCTRoKdM9EFrX22qBZpAczv7fKrVhg0xe09re M5DAYBl0r6gmttCTRoKdM9EFrX22qBZpAczv7fKrVhg0xe09re\r\n",
+      "expected": "M5DAYBl0r6gmttCTRoKdM9EFrX22qBZpAczv7fKrVhg0xe09re"
+    },
+    {
+      "input": "2\r\nGZOVAULTKS YRLKUYAEKR\r\n",
+      "expected": "GZOVAULTKSYRLKUYAEKR"
+    },
+    {
+      "input": "2\r\naazazazazzazzaaaaaazzzzzzazaazzzaaazazzazazazazzzaaaazzaazaaaazzzazaaz aavolbtepufsujlphroqnqstoeyhbxupaograoywxcktpbqqslnacrrdbhrrjhusphwgdk\r\n",
+      "expected": "aazazazazzazzaaaaaazzzzzzazaazzzaaazazzazazazazzzaaaazzaazaaaazzzazaazaavolbtepufsujlphroqnqstoeyhbxupaograoywxcktpbqqslnacrrdbhrrjhusphwgdk"
+    },
+    {
+      "input": "2\r\nbq5rwXgEwj 9J5SlbNxMd\r\n",
+      "expected": "bq5rwXgEwj9J5SlbNxMd"
+    },
+    {
+      "input": "2\r\nHGUYPQSZXU ZJAOWCFRFS\r\n",
+      "expected": "HGUYPQSZXUZJAOWCFRFS"
+    },
+    {
+      "input": "2\r\nAODHOVOPTS CACLMMYTRZ\r\n",
+      "expected": "AODHOVOPTSCACLMMYTRZ"
+    },
+    {
+      "input": "2\r\nLGOCVRNUJM NIBURADGYI\r\n",
+      "expected": "LGOCVRNUJMNIBURADGYI"
+    },
+    {
+      "input": "2\r\nORKJRPHXPV GKQFDIKTTC\r\n",
+      "expected": "ORKJRPHXPVGKQFDIKTTC"
+    },
+    {
+      "input": "2\r\nYVEJJFPBLF EBYJOLHLYG\r\n",
+      "expected": "YVEJJFPBLFEBYJOLHLYG"
+    },
+    {
+      "input": "2\r\nRADPLVBQJI GOQXTSHOVI\r\n",
+      "expected": "RADPLVBQJIGOQXTSHOVI"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "slug": "cf-489-b",
+  "title": "BerSU Ball",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/489/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Depth-First Search",
+    "Dynamic Programming",
+    "Greedy",
+    "Sorting",
+    "Two Pointers"
+  ],
+  "teaser": "Берляндский государственный университет проводит бал в честь своего 100500-летия!",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n + m log m + n * m), где \\(n\\) - количество юношей, \\(m\\) - количество девушек. При \\(n, m \\le 100\\) вложенные циклы делают не более \\(10\\,000\\) операций, но при больших ограничениях (например, \\(10^5\\)) лучше использовать Решение 1",
+    "memory": "O(n * m) для таблицы \\(\\text{dp}\\) размера \\((n + 1) \\times (m + 1)\\)"
+  },
+  "complexityNote": "Время: O(n log n + m log m + n * m), где \\(n\\) - количество юношей, \\(m\\) - количество девушек. При \\(n, m \\le 100\\) вложенные циклы делают не более \\(10\\,000\\) операций, но при больших ограничениях (например, \\(10^5\\)) лучше использовать Решение 1. Дополнительная память: O(n * m) для таблицы \\(\\text{dp}\\) размера \\((n + 1) \\times (m + 1)\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

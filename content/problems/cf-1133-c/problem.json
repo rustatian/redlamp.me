@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1133-c",
+  "title": "Balanced Team",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1133/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Sorting",
+    "Two Pointers"
+  ],
+  "teaser": "Вы тренер в местном университете.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в среднем, где \\(n\\) - количество студентов. Построение Hash Table требует O(n) операций в среднем, а затем для каждого из не более чем \\(n\\) различных значений выполняется \\(5\\) обращений к Hash Table за O(1) в среднем",
+    "memory": "O(n) для хранения входных чисел и Hash Table, содержащей не более \\(n\\) ключей"
+  },
+  "complexityNote": "Время: O(n) в среднем, где \\(n\\) - количество студентов. Построение Hash Table требует O(n) операций в среднем, а затем для каждого из не более чем \\(n\\) различных значений выполняется \\(5\\) обращений к Hash Table за O(1) в среднем. Дополнительная память: O(n) для хранения входных чисел и Hash Table, содержащей не более \\(n\\) ключей.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

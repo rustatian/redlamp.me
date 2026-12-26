@@ -1,0 +1,28 @@
+{
+  "slug": "koko-eating-bananas",
+  "title": "Koko Eating Bananas",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/koko-eating-bananas/",
+    "number": 875
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Binary Search"
+  ],
+  "teaser": "Наименьшая скорость k, при которой часы(k) = сумма ⌈p / k⌉ ≤ h.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log M) в худшем случае, где M = max(piles): при M ≤ 10^9 не больше 30 проверок по n делений. При n = 10^4 и M = 10^9 это не больше 30 · 10^4 = 3 · 10^5 делений",
+    "memory": "O(1) в худшем случае: числа lo, hi, mid и hours. Функция sum складывает слагаемые по одному и не строит list. Вход piles и ответ не считаем"
+  },
+  "complexityNote": "Наименьшая скорость k, при которой часы(k) = сумма ⌈p / k⌉ ≤ h. ⌈p / k⌉ в Python: (p + k - 1) // k. Проверка монотонная: при большей скорости часов не больше. Ищите k на [1, M], M = max(piles), n = len(piles). Время: O(n log M), не больше 30 проверок по n делений. Память: O(1) дополнительно. Linear Scan по k = 1, 2, ... даёт O(nM), до 10¹³ делений. Для [3, 6, 7, 11], h = 8: часы(3) = 10, часы(4) = 8, ответ 4.",
+  "spec": {
+    "mode": "call",
+    "method": "minEatingSpeed"
+  }
+}

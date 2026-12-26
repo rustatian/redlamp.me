@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1366-a",
+  "title": "Shovels and Swords",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1366/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Binary Search",
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "Поликарп играет в известную компьютерную игру (мы не будем называть её).",
+  "hints": [],
+  "complexity": {
+    "time": "O(t * log(min(a, b))), где t - число наборов входных данных, а a и b - количества палок и алмазов. При \\(a, b \\le 10^9\\) цикл Binary Search делает не более \\(30\\) шагов на один набор",
+    "memory": "O(t) для чтения ввода и сборки вывода (для одного набора данных используется O(1) памяти)"
+  },
+  "complexityNote": "Время: O(t * log(min(a, b))), где t - число наборов входных данных, а a и b - количества палок и алмазов. При \\(a, b \\le 10^9\\) цикл Binary Search делает не более \\(30\\) шагов на один набор. Дополнительная память: O(t) для чтения ввода и сборки вывода (для одного набора данных используется O(1) памяти).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

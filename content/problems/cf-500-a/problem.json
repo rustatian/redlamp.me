@@ -1,0 +1,30 @@
+{
+  "slug": "cf-500-a",
+  "title": "New Year Transportation",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/500/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Depth-First Search",
+    "Graph Theory",
+    "Implementation"
+  ],
+  "teaser": "В Line World скоро Новый год!",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество клеток (чтение n - 1 чисел и не более t - 1 < n итераций цикла while, так как pos каждый раз растет минимум на \\(1\\))",
+    "memory": "O(n) для хранения входного Array a длины n - 1 (сам проход по маршруту использует лишь O(1) памяти для переменной pos)"
+  },
+  "complexityNote": "Время: O(n), где n - количество клеток (чтение n - 1 чисел и не более t - 1 < n итераций цикла while, так как pos каждый раз растет минимум на \\(1\\)). Дополнительная память: O(n) для хранения входного Array a длины n - 1 (сам проход по маршруту использует лишь O(1) памяти для переменной pos).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

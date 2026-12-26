@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1348-a",
+  "title": "Phoenix and Balance",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1348/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "У Феникса есть n монет весом 2^1, 2^2, …, 2^n.",
+  "hints": [],
+  "complexity": {
+    "time": "в худшем случае O(1) на набор и O(t) на весь ввод, так как для каждого набора код вычисляет формулу один раз",
+    "memory": "в худшем случае O(1) для вычисления разности и O(t) для списка ответов и строки вывода"
+  },
+  "complexityNote": "Время: в худшем случае O(1) на набор и O(t) на весь ввод, так как для каждого набора код вычисляет формулу один раз. Дополнительная память: в худшем случае O(1) для вычисления разности и O(t) для списка ответов и строки вывода.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

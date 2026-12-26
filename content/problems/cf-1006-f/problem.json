@@ -1,0 +1,27 @@
+{
+  "slug": "cf-1006-f",
+  "title": "Xor-Paths",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1006/F"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "Bit Manipulation",
+    "Brute Force",
+    "Hash Table"
+  ],
+  "teaser": "Всего L = n + m − 2 ≤ 38 шагов вправо и вниз.",
+  "hints": [],
+  "complexity": {
+    "time": "ожидаемое O(2^(L/2)), где \\(L = n + m - 2 \\le 38\\) - не более \\(2^{19}\\) полупутей от каждого угла и ожидаемое O(1) при поиске в dict на встрече",
+    "memory": "O(2^(L/2)) для словарей cnt[r] на средней диагонали"
+  },
+  "complexityNote": "Codeforces, рейтинг 2100. Всего L = n + m − 2 ≤ 38 шагов вправо и вниз. Пройдите первые half1 = L // 2 шагов из (0, 0), сохраняя счётчики XOR в dict cnt[r], а оставшиеся шаги пройдите назад из (n − 1, m − 1), прибавляя cnt[r][cur ^ k ^ grid[r][c]]. Время: O(2^(L/2)). Память: O(2^(L/2)).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

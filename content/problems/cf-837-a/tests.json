@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "7\nNonZERO\n",
+      "expected": "5"
+    },
+    {
+      "input": "24\nthis is zero answer text\n",
+      "expected": "0"
+    },
+    {
+      "input": "24\nHarbour Space University\n",
+      "expected": "1"
+    }
+  ],
+  "standard": [
+    {
+      "input": "7\nNonZERO\n",
+      "expected": "5"
+    },
+    {
+      "input": "24\nthis is zero answer text\n",
+      "expected": "0"
+    },
+    {
+      "input": "24\nHarbour Space University\n",
+      "expected": "1"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "7\nNonZERO\n",
+      "expected": "5\n"
+    },
+    {
+      "input": "24\nthis is zero answer text\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "24\nHarbour Space University\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2\nWM\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "200\nLBmJKQLCKUgtTxMoDsEerwvLOXsxASSydOqWyULsRcjMYDWdDCgaDvBfATIWPVSXlbcCLHPYahhxMEYUiaxoCebghJqvmRnaNHYTKLeOiaLDnATPZAOgSNfBzaxLymTGjfzvTegbXsAthTxyDTcmBUkqyGlVGZhoazQzVSoKbTFcCRvYsgSCwjGMxBfWEwMHuagTBxkz\n",
+      "expected": "105\n"
+    },
+    {
+      "input": "199\no A r v H e J q k J k v w Q F p O R y R Z o a K R L Z E H t X y X N y y p b x B m r R S q i A x V S u i c L y M n N X c C W Z m S j e w C w T r I S X T D F l w o k f t X u n W w p Z r A k I Y E h s g\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "200\nhCyIdivIiISmmYIsCLbpKcTyHaOgTUQEwnQACXnrLdHAVFLtvliTEMlzBVzTesQbhXmcqvwPDeojglBMIjOXANfyQxCSjOJyO SIqOTnRzVzseGIDDYNtrwIusScWSuEhPyEmgQIVEzXofRptjeMzzhtUQxJgcUWILUhEaaRmYRBVsjoqgmyPIKwSajdlNPccOOtWrez\n",
+      "expected": "50\n"
+    },
+    {
+      "input": "1\ne\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "1\nA\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "200\nABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ ABCDEFGHIJ KLMNOPRSTU KLMNOPRSTU KLMNOPRSTU VWXYZABCDE KLMNOPRSTU KLMNOPRSTU KLMNOPRSTU KLMNOPRSTU KZ\n",
+      "expected": "10\n"
+    },
+    {
+      "input": "200\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n",
+      "expected": "200\n"
+    },
+    {
+      "input": "200\nffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "24\nHarbour Space UniversitY\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "5\naA AA\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "10\nas AS ASDA\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "10\nas AS ASDZ\n",
+      "expected": "4\n"
+    }
+  ]
+}

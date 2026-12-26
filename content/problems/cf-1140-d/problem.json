@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1140-d",
+  "title": "Minimum Triangulation",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1140/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Dynamic Programming",
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "Дан правильный многоугольник с n вершинами.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) - ответ вычисляется за постоянное число арифметических операций для любого \\(n\\)",
+    "memory": "O(1) - дополнительная память под структуры данных не выделяется"
+  },
+  "complexityNote": "Время: O(1) - ответ вычисляется за постоянное число арифметических операций для любого \\(n\\). Дополнительная память: O(1) - дополнительная память под структуры данных не выделяется.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

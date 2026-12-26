@@ -1,0 +1,29 @@
+{
+  "slug": "cf-427-b",
+  "title": "Prison Transfer",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/427/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Data Structures",
+    "Implementation"
+  ],
+  "teaser": "В тюрьме вашего города n заключённых.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n\\) - количество заключённых: построение pref выполняется за O(n), а затем проверяются \\(n - c + 1\\) отрезков по O(1) операций на каждый",
+    "memory": "O(n) для хранения входного Array a длины \\(n\\) и вспомогательного Array pref длины \\(n + 1\\)"
+  },
+  "complexityNote": "Время: O(n), где \\(n\\) - количество заключённых: построение pref выполняется за O(n), а затем проверяются \\(n - c + 1\\) отрезков по O(1) операций на каждый. Дополнительная память: O(n) для хранения входного Array a длины \\(n\\) и вспомогательного Array pref длины \\(n + 1\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

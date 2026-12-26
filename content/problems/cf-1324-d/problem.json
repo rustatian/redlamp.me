@@ -1,0 +1,32 @@
+{
+  "slug": "cf-1324-d",
+  "title": "Pair of Topics",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1324/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1400,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Data Structures",
+    "Sorting",
+    "Two Pointers"
+  ],
+  "teaser": "Для следующей лекции нужно выбрать две темы.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n), где n это число тем. Sorting занимает O(n log n), а цикл Two Pointers делает ровно n − 1 шагов (O(n)), так как на каждом шаге right − left уменьшается на 1",
+    "memory": "O(n) для хранения Array c длины n и служебной памяти Timsort"
+  },
+  "complexityNote": "Время: O(n log n), где n это число тем. Sorting занимает O(n log n), а цикл Two Pointers делает ровно n − 1 шагов (O(n)), так как на каждом шаге right − left уменьшается на 1. Дополнительная память: O(n) для хранения Array c длины n и служебной памяти Timsort.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

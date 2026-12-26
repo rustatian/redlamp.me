@@ -1,0 +1,29 @@
+{
+  "slug": "cf-296-a",
+  "title": "Yaroslav and Permutations",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/296/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Greedy",
+    "Math"
+  ],
+  "teaser": "У Ярослава есть Array из n целых чисел.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n), где n - количество элементов в Array (доминирует шаг Sorting; последующий проход занимает O(n))",
+    "memory": "O(n) для хранения Array a и вспомогательной памяти встроенного алгоритма Sorting в Python"
+  },
+  "complexityNote": "Время: O(n log n), где n - количество элементов в Array (доминирует шаг Sorting; последующий проход занимает O(n)). Дополнительная память: O(n) для хранения Array a и вспомогательной памяти встроенного алгоритма Sorting в Python.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

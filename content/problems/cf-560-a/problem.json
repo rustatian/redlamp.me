@@ -1,0 +1,29 @@
+{
+  "slug": "cf-560-a",
+  "title": "Currency System in Geraldion",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/560/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation",
+    "Sorting"
+  ],
+  "teaser": "На волшебном острове Гералдион, где живёт Геральд, есть своя денежная система.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество номиналов. В худшем случае (когда единицы нет или она стоит в конце) цикл просматривает каждый элемент Array a ровно один раз",
+    "memory": "O(n) для хранения Array a из n входных чисел"
+  },
+  "complexityNote": "Время: O(n), где n - количество номиналов. В худшем случае (когда единицы нет или она стоит в конце) цикл просматривает каждый элемент Array a ровно один раз. Дополнительная память: O(n) для хранения Array a из n входных чисел.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

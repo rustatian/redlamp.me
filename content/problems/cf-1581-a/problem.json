@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1581-a",
+  "title": "CQXYM Count Permutations",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1581/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Combinatorics",
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "CQXYM считает перестановки длины 2n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) для одного набора и O(S) для всего ввода в худшем случае",
+    "memory": "O(1) для вычисления одного ответа и O(t) для всей программы в худшем случае"
+  },
+  "complexityNote": "Время: O(n) для одного набора и O(S) для всего ввода в худшем случае. Дополнительная память: O(1) для вычисления одного ответа и O(t) для всей программы в худшем случае.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

@@ -1,0 +1,30 @@
+{
+  "slug": "cf-352-a",
+  "title": "Jeff and Digits",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/352/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Implementation",
+    "Math"
+  ],
+  "teaser": "У Джеффа есть n карточек.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где n - количество карточек: за один проход считаем пятёрки и нули, а затем за линейное время собираем строку ответа длиной не больше n",
+    "memory": "O(n) для хранения списка входных карточек и строки ответа длиной до n"
+  },
+  "complexityNote": "Время: O(n), где n - количество карточек: за один проход считаем пятёрки и нули, а затем за линейное время собираем строку ответа длиной не больше n. Дополнительная память: O(n) для хранения списка входных карточек и строки ответа длиной до n.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

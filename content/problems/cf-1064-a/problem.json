@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1064-a",
+  "title": "Make a triangle!",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1064/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Brute Force",
+    "Geometry",
+    "Math"
+  ],
+  "teaser": "У Маши есть три палочки длиной a, b и c сантиметров.",
+  "hints": [],
+  "complexity": {
+    "time": "O(c^2) в худшем случае, где c обозначает наибольшую исходную длину",
+    "memory": "O(1) в худшем случае. При чтении код создаёт те же два списка по три элемента, что и в первом решении. Во время перебора код хранит исходные длины a, b, c, текущую пару x, y и наименьшее найденное время best"
+  },
+  "complexityNote": "Время: O(c^2) в худшем случае, где c обозначает наибольшую исходную длину. Дополнительная память: O(1) в худшем случае. При чтении код создаёт те же два списка по три элемента, что и в первом решении. Во время перебора код хранит исходные длины a, b, c, текущую пару x, y и наименьшее найденное время best.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

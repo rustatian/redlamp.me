@@ -1,0 +1,29 @@
+{
+  "slug": "minimum-window-substring",
+  "title": "Minimum Window Substring",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/minimum-window-substring/",
+    "number": 76
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "Hash Table",
+    "String",
+    "Sliding Window"
+  ],
+  "teaser": "need считает недостающие символы t, missing - их общее число.",
+  "hints": [],
+  "complexity": {
+    "time": "m - длина s, n - длина t. Первый цикл делает n шагов, r делает m шагов. Граница l только растёт и никогда не больше m, поэтому за весь проход она делает не больше m шагов, хотя while стоит внутри for. Всего не больше n + 2m шагов, и каждый шаг делает несколько операций с need, каждая за ожидаемое O(1) для Hash Table. Итого ожидаемое O(m + n). При m = n = 10^5 это не больше 3 · 10^5 шагов. В примере 1 первый цикл делает 3 шага, r делает 13, l делает 10, а ответ записывается 3 раза",
+    "memory": "в need лежат только буквы, не больше 52 ключей: O(1) в худшем случае. Числа best_l и best_len хранят ответ, а срез делается один раз в конце. Входные строки и строка ответа в дополнительную память не входят"
+  },
+  "complexityNote": "need считает недостающие символы t, missing - их общее число. Ответ обновляем внутри while. m = len(s), n = len(t). Время: ожидаемое O(m + n). Память: O(1) дополнительно для 52 букв, ответ O(длина окна). Для ADOBECODEBANC и ABC ответ BANC. Проверка всех окон: O(m²) окон.",
+  "spec": {
+    "mode": "call",
+    "method": "minWindow"
+  }
+}

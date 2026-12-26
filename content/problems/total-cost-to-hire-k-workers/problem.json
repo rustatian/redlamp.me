@@ -1,0 +1,30 @@
+{
+  "slug": "total-cost-to-hire-k-workers",
+  "title": "Total Cost to Hire K Workers",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/total-cost-to-hire-k-workers/",
+    "number": 2462
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Two Pointers",
+    "Heap (Priority Queue)",
+    "Simulation"
+  ],
+  "teaser": "Два Min-Heap содержат доступных работников с концов.",
+  "hints": [],
+  "complexity": {
+    "time": "начальных записей h = min(n, 2 · candidates), в примере 1 это 8, в примере 2 это 4. Создание записей и два heapify стоят O(h). Повторные heappush при построении стоили бы O(h log(h + 1)) в худшем случае. Каждый из k раундов делает один heappop и не больше одного heappush. В каждом Heap не больше h записей, поэтому одна такая операция стоит O(log(h + 1)). Итого O(h + k log(h + 1)) в худшем случае. В примере 1 это 8 записей, 2 heapify, 3 heappop и 1 heappush. При n = 10^5, k = 1 и candidates = 1 код создаёт 2 записи, делает 1 heappop и 1 heappush. Чтение входа из n цен стоит отдельно O(n)",
+    "memory": "heappush идёт только после heappop, поэтому в двух Heap вместе никогда не больше h записей: O(h). В примере 1 пик 8 записей. Ответ - одно число, O(1)"
+  },
+  "complexityNote": "Два Min-Heap содержат доступных работников с концов. n - число цен, c = candidates, h = min(n, 2c), k - число наймов. Heapify начальных групп, затем пополнение с выбранной стороны при l ≤ r. Время: O(h + k log(h + 1)) в худшем случае; чтение входа отдельно O(n). Повторные вставки при построении стоят O(h log(h + 1)). Память: O(h) дополнительно; ответ отдельно O(1). Общий Sorting неверен, если не все работники доступны.",
+  "spec": {
+    "mode": "call",
+    "method": "totalCost"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "slug": "subarray-sums-divisible-by-k",
+  "title": "Subarray Sums Divisible by K",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/subarray-sums-divisible-by-k/",
+    "number": 974
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Hash Table",
+    "Prefix Sum",
+    "Math"
+  ],
+  "teaser": "Сумма nums[l..r] делится на k, если префиксы p[l] и p[r + 1] имеют равные остатки.",
+  "hints": [],
+  "complexity": {
+    "time": "ожидаемое O(n). Первый цикл обрабатывает n чисел, второй перебирает только записи freq. Поиск и обновление счётчика в Hash Table занимают в среднем O(1) времени",
+    "memory": "ожидаемое O(min(n + 1, k)). У n чисел всего n + 1 границ, а у суммы только k возможных остатков. Поэтому в freq не более min(n + 1, k) записей"
+  },
+  "complexityNote": "Сумма nums[l..r] делится на k, если префиксы p[l] и p[r + 1] имеют равные остатки. Считайте остатки префиксов в Array длины k и начните с cnt[0] = 1 для пустого префикса p[0] = 0. n - длина nums. Время: O(n + k). Память: O(k) для счётчиков, ответ O(1). Для [−2, 5, 1, −4, 3], k = 3 остатки префиксов 0, 1, 0, 1, 0, 0, ответ 6 + 1 = 7. Brute Force проверяет n(n + 1)/2 Subarray: при n = 30 000 это 450 015 000.",
+  "spec": {
+    "mode": "call",
+    "method": "subarraysDivByK"
+  }
+}

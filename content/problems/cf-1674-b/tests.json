@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "7\nab\nac\naz\nba\nbc\nzx\nzy\n",
+      "expected": "1\n2\n25\n26\n27\n649\n650\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "7\nab\nac\naz\nba\nbc\nzx\nzy\n",
+      "expected": "1\n2\n25\n26\n27\n649\n650\n"
+    },
+    {
+      "input": "1\nza\n",
+      "expected": "626\n"
+    },
+    {
+      "input": "2\nyz\nzy\n",
+      "expected": "625\n650\n"
+    },
+    {
+      "input": "1\nmn\n",
+      "expected": "313\n"
+    },
+    {
+      "input": "1\nnm\n",
+      "expected": "338\n"
+    }
+  ],
+  "hidden": []
+}

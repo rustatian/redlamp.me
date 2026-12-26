@@ -1,0 +1,32 @@
+{
+  "slug": "cf-1200-e",
+  "title": "Compress Words",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1200/E",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 2000,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Brute Force",
+    "Hash Function",
+    "Implementation",
+    "String"
+  ],
+  "teaser": "У Амугаэ есть предложение из n слов.",
+  "hints": [],
+  "complexity": {
+    "time": "O(L), где \\(L = \\sum |w_i|\\) это суммарная длина всех слов. На шаге i срез tail, построение строки pattern, вычисление Prefix Function и res.extend выполняют O(|wᵢ|) действий; сумма по всем словам равна O(L)",
+    "memory": "O(L) для списка символов res и временных буферов pattern и pi длины не больше \\(2|w_i| + 1\\)"
+  },
+  "complexityNote": "Время: O(L), где \\(L = \\sum |w_i|\\) это суммарная длина всех слов. На шаге i срез tail, построение строки pattern, вычисление Prefix Function и res.extend выполняют O(|wᵢ|) действий; сумма по всем словам равна O(L). Дополнительная память: O(L) для списка символов res и временных буферов pattern и pi длины не больше \\(2|w_i| + 1\\).",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

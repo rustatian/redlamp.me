@@ -1,0 +1,30 @@
+{
+  "slug": "maximum-sum-circular-subarray",
+  "title": "Maximum Sum Circular Subarray",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/maximum-sum-circular-subarray/",
+    "number": 918
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Prefix Sum",
+    "Monotonic Queue",
+    "Dynamic Programming"
+  ],
+  "teaser": "Prefix Sum удвоенного Array и Monotonic Deque для минимума p[i] в окне j − n..j − 1.",
+  "hints": [],
+  "complexity": {
+    "time": "один проход по n числам: O(n) в худшем случае",
+    "memory": "шесть переменных total, cur_max, cur_min, best, worst и x: O(1) в худшем случае. Ответ - одно число"
+  },
+  "complexityNote": "Prefix Sum удвоенного Array и Monotonic Deque для минимума p[i] в окне j − n..j − 1. n = len(nums). Время: O(n). Память: O(n) дополнительно: p из 2n + 1 чисел и Deque. Для [5, −3, 5] ответ 10. Перебор начала и длины: O(n²).",
+  "spec": {
+    "mode": "call",
+    "method": "maxSubarraySumCircular"
+  }
+}

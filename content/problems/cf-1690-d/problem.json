@@ -1,0 +1,27 @@
+{
+  "slug": "cf-1690-d",
+  "title": "Black and White Stripe",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1690/D"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "String",
+    "Sliding Window"
+  ],
+  "teaser": "Sliding Window длины k хранит число белых клеток окна.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) в худшем случае на набор: n шагов для p и n − k + 1 разностей",
+    "memory": "O(n) в худшем случае на набор: список p хранит n + 1 число, при n = 2 · 10^5 это 200 001 число. Решение 1 не хранит p. Зато p даёт число W в любом отрезке клеток, а не только в окне: для клеток a..b − 1 это p[b] − p[a]"
+  },
+  "complexityNote": "Codeforces, рейтинг 1000. Sliding Window длины k хранит число белых клеток окна. n - длина полосы одного набора. Время: O(n) на набор, O(Σn) на весь вход: k чтений для первого окна и по 2 на каждый сдвиг. Память: O(1) дополнительно без среза; срез s[:k] добавит O(k). Для BBWBW и k = 3 окна содержат 1, 1 и 2 белые клетки, ответ 1. Brute Force считает каждое окно заново за O(nk).",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

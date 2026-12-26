@@ -1,0 +1,33 @@
+{
+  "slug": "cf-766-b",
+  "title": "Mahmoud and a Triangle",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/766/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Constructive Algorithms",
+    "Geometry",
+    "Greedy",
+    "Math",
+    "Number Theory",
+    "Sorting"
+  ],
+  "teaser": "У Махмуда есть n отрезков, длина i-го из них равна a_i.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n), где n - количество отрезков. Алгоритм Sorting (a.sort()) выполняется за O(n log n), а один проход по тройкам подряд занимает O(n) операций",
+    "memory": "O(n), где n - количество отрезков: память нужна для хранения входных длин в Array a и временного буфера, который использует встроенный в Python алгоритм Sorting (Timsort)"
+  },
+  "complexityNote": "Время: O(n log n), где n - количество отрезков. Алгоритм Sorting (a.sort()) выполняется за O(n log n), а один проход по тройкам подряд занимает O(n) операций. Дополнительная память: O(n), где n - количество отрезков: память нужна для хранения входных длин в Array a и временного буфера, который использует встроенный в Python алгоритм Sorting (Timsort).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

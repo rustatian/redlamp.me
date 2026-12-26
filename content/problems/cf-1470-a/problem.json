@@ -1,0 +1,33 @@
+{
+  "slug": "cf-1470-a",
+  "title": "Strange Birthday Party",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1470/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1300,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Dynamic Programming",
+    "Greedy",
+    "Sorting",
+    "Two Pointers"
+  ],
+  "teaser": "Петя устроил странную вечеринку в честь дня рождения.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n + m) на набор данных, где n это число друзей, m это число подарков. Построение Prefix Sum занимает O(n + m), перебор p занимает O(min(n, m)), а Sorting стоит O(n log n)",
+    "memory": "O(n + m) для хранения упорядоченного Array k, а также pref_c длины m + 1 и pref_ck длины n + 1"
+  },
+  "complexityNote": "Время: O(n log n + m) на набор данных, где n это число друзей, m это число подарков. Построение Prefix Sum занимает O(n + m), перебор p занимает O(min(n, m)), а Sorting стоит O(n log n). Дополнительная память: O(n + m) для хранения упорядоченного Array k, а также pref_c длины m + 1 и pref_ck длины n + 1.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

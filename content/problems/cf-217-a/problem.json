@@ -1,0 +1,31 @@
+{
+  "slug": "cf-217-a",
+  "title": "Ice Skating",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/217/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Brute Force",
+    "Depth-First Search",
+    "Union Find",
+    "Graph Theory"
+  ],
+  "teaser": "Байтек учится кататься на коньках.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n\\) - количество сугробов. Каждый индекс попадает в by_x и by_y по одному разу, а каждый ключ извлекается через pop не более одного раза, так что суммарно внутренние циклы выполняются не больше \\(2n\\) раз",
+    "memory": "O(n), где \\(n\\) - количество сугробов: для двух Hash Table с \\(2n\\) индексами суммарно, списка visited и Queue"
+  },
+  "complexityNote": "Время: O(n), где \\(n\\) - количество сугробов. Каждый индекс попадает в by_x и by_y по одному разу, а каждый ключ извлекается через pop не более одного раза, так что суммарно внутренние циклы выполняются не больше \\(2n\\) раз. Дополнительная память: O(n), где \\(n\\) - количество сугробов: для двух Hash Table с \\(2n\\) индексами суммарно, списка visited и Queue.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

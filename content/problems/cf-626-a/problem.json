@@ -1,0 +1,29 @@
+{
+  "slug": "cf-626-a",
+  "title": "Robot Sequence",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/626/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1000,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Implementation"
+  ],
+  "teaser": "Робот Кэлвин находится на бесконечном клетчатом поле.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n\\) - длина строки команд. Мы делаем один проход по \\(n\\) символам, а поиск и обновление счётчика в Hash Table выполняются в среднем за O(1) на шаг",
+    "memory": "O(n), так как всего посещается \\(n + 1\\) префикс, и в Hash Table попадёт не более \\(n + 1\\) различных пар координат \\((x, y)\\)"
+  },
+  "complexityNote": "Время: O(n), где \\(n\\) - длина строки команд. Мы делаем один проход по \\(n\\) символам, а поиск и обновление счётчика в Hash Table выполняются в среднем за O(1) на шаг. Дополнительная память: O(n), так как всего посещается \\(n + 1\\) префикс, и в Hash Table попадёт не более \\(n + 1\\) различных пар координат \\((x, y)\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

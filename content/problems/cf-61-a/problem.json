@@ -1,0 +1,27 @@
+{
+  "slug": "cf-61-a",
+  "title": "Ultra-Fast Mathematician",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/61/A"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "String",
+    "Bit Manipulation",
+    "Implementation"
+  ],
+  "teaser": "Сравните цифры на каждом месте по правилу XOR.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) для двух строк длины n. Цикл обрабатывает n пар, затем соединяем n знаков",
+    "memory": "O(n) для списка цифр. Итоговая строка тоже занимает O(n)"
+  },
+  "complexityNote": "Codeforces, рейтинг 800. Сравните цифры на каждом месте по правилу XOR. Для 1110 и 1010 получите 0100. Если перевести ответ в число, пропадёт первый ноль. Время: O(n) для строк длины n. Память: O(n) для временного списка цифр. Строка ответа занимает отдельно O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

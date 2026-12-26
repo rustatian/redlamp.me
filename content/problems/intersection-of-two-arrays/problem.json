@@ -1,0 +1,30 @@
+{
+  "slug": "intersection-of-two-arrays",
+  "title": "Intersection of Two Arrays",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/intersection-of-two-arrays/",
+    "number": 349
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Two Pointers",
+    "Sorting"
+  ],
+  "teaser": "n и m - длины входных Array, k - число разных общих значений.",
+  "hints": [],
+  "complexity": {
+    "time": "ожидаемое для Hash Table. set(nums1) делает n добавлений. Цикл делает m проверок и k удалений. Всего O(n + m) в среднем",
+    "memory": "seen хранит разные числа nums1, их не больше n: O(n). Ответ хранит k чисел"
+  },
+  "complexityNote": "n и m - длины входных Array, k - число разных общих значений. После Sorting двигайте указатель у меньшего числа: в остатке другого Array равного ему нет. При равенстве сравнивайте число только с последним в ответе. Время: O(n log n + m log m), проход не больше n + m шагов. Память: O(n + m) дополнительная для Sorting, ответ O(k).",
+  "spec": {
+    "mode": "call",
+    "method": "intersection",
+    "order": "any"
+  }
+}

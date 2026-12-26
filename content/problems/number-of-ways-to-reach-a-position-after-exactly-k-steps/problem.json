@@ -1,0 +1,30 @@
+{
+  "slug": "number-of-ways-to-reach-a-position-after-exactly-k-steps",
+  "title": "Number of Ways to Reach a Position After Exactly k Steps",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/number-of-ways-to-reach-a-position-after-exactly-k-steps/",
+    "number": 2400
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Math",
+    "Dynamic Programming",
+    "Combinatorics",
+    "Combinations"
+  ],
+  "teaser": "Пусть d = |endPos − startPos|.",
+  "hints": [],
+  "complexity": {
+    "time": "k шагов, каждый строит список из 2k + 1 сумм: k · (2k + 1) сложений, O(k²) в худшем случае. При k = 1000 это 1000 · 2001 = 2 001 000 сложений",
+    "memory": "O(k): ways и новый список хранят по 2k + 1 чисел, pad 2k + 3 числа"
+  },
+  "complexityNote": "Пусть d = |endPos − startPos|. Нужно r шагов в сторону конца и k − r обратно: r − (k − r) = d, r = (k + d)/2. Если d > k или k − d нечётно, ответ 0. Иначе C(k, r) % (10⁹ + 7). Время: O(k + log M) для таблиц. Память: O(k). Для 1 → 2 за 3 шага: d = 1, r = 2, C(3, 2) = 3. Dynamic Programming по шагам и позициям стоит O(k²) времени и O(k) памяти. Brute Force проверяет 2ᵏ путей.",
+  "spec": {
+    "mode": "call",
+    "method": "numberOfWays"
+  }
+}

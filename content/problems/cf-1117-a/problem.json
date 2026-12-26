@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1117-a",
+  "title": "Best Subsegment",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1117/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation",
+    "Math"
+  ],
+  "teaser": "Дан Array a_1, a_2, ..., a_n.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n\\) - количество элементов во входных данных: каждое число обрабатывается ровно один раз за O(1)",
+    "memory": "O(n) для хранения списка токенов tokens после split(), где \\(n\\) - длина Array (сам алгоритм использует только три переменные mx, cur, best, то есть O(1) памяти сверх хранения ввода)"
+  },
+  "complexityNote": "Время: O(n), где \\(n\\) - количество элементов во входных данных: каждое число обрабатывается ровно один раз за O(1). Дополнительная память: O(n) для хранения списка токенов tokens после split(), где \\(n\\) - длина Array (сам алгоритм использует только три переменные mx, cur, best, то есть O(1) памяти сверх хранения ввода).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "cf-678-a",
+  "title": "Johny Likes Numbers",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/678/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Implementation",
+    "Math"
+  ],
+  "teaser": "Джонни очень любит числа n и k.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1): одно деление и одно умножение",
+    "memory": "O(1): одно число q"
+  },
+  "complexityNote": "Время: O(1): одно деление и одно умножение. Дополнительная память: O(1): одно число q.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "search-insert-position",
+  "title": "Search Insert Position",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/search-insert-position/",
+    "number": 35
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Binary Search"
+  ],
+  "teaser": "Ответ - Lower Bound: первый индекс i с nums[i] ≥ target, или n, если такого нет.",
+  "hints": [],
+  "complexity": {
+    "time": "при lo < hi верно mid < hi (глава 2 лекции Binary Search, раздел 1), поэтому места (значения, которые цикл ещё может взять как mid) идут от lo до hi - 1: сначала L = hi − lo = n мест. Каждая проверка оставляет не больше ⌊L/2⌋ мест: из 5 мест получается 2 в обоих случаях, из 4 мест получается 2 или 1. По правилу раздела 1 главы 1 лекции Binary Search проверок не больше ⌊log_2 n⌋ + 1. При n = 10^4 число мест не больше 10000, 5000, 2500, 1250, 625, 312, 156, 78, 39, 19, 9, 4, 2, 1: всего не больше 14 проверок, O(log n) в худшем случае",
+    "memory": "lo, hi и mid, O(1) в худшем случае"
+  },
+  "complexityNote": "Ответ - Lower Bound: первый индекс i с nums[i] ≥ target, или n, если такого нет. n = len(nums). Время: O(log n), не больше 14 проверок для n = 10⁴. Память: O(1) дополнительно, ответ O(1). bisect_left(nums, target) делает то же. Linear Scan делает до 10⁴ сравнений. Для [1, 3, 5, 6] и 2: nums[mid] = 5, 3, 1, ответ 1.",
+  "spec": {
+    "mode": "call",
+    "method": "searchInsert"
+  }
+}

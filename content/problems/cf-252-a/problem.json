@@ -1,0 +1,29 @@
+{
+  "slug": "cf-252-a",
+  "title": "Little Xor",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/252/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Brute Force",
+    "Implementation"
+  ],
+  "teaser": "Маленький Петя очень любит Array из неотрицательных целых чисел.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n^2), где n - длина входного Array a: O(n) на построение pref и O(n^2) на проверку всех пар границ (l, r)",
+    "memory": "O(n), где n - длина входного Array a, для хранения вспомогательного Array pref длины \\(n + 1\\)"
+  },
+  "complexityNote": "Время: O(n^2), где n - длина входного Array a: O(n) на построение pref и O(n^2) на проверку всех пар границ (l, r). Дополнительная память: O(n), где n - длина входного Array a, для хранения вспомогательного Array pref длины \\(n + 1\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[16]",
+      "expected": "True"
+    },
+    {
+      "input": "[14]",
+      "expected": "False"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[16]",
+      "expected": "True"
+    },
+    {
+      "input": "[14]",
+      "expected": "False"
+    },
+    {
+      "input": "[1]",
+      "expected": "True"
+    },
+    {
+      "input": "[2147395600]",
+      "expected": "True"
+    },
+    {
+      "input": "[2147483647]",
+      "expected": "False"
+    },
+    {
+      "input": "[2147395599]",
+      "expected": "False"
+    }
+  ],
+  "hidden": []
+}

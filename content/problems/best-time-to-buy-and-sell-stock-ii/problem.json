@@ -1,0 +1,29 @@
+{
+  "slug": "best-time-to-buy-and-sell-stock-ii",
+  "title": "Best Time to Buy and Sell Stock II",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/",
+    "number": 122
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Dynamic Programming",
+    "Greedy"
+  ],
+  "teaser": "Любой подъём от дня i до дня j равен сумме дневных разностей.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) за один проход по \\(n\\) дням",
+    "memory": "O(1), храним только накопленную прибыль profit"
+  },
+  "complexityNote": "Любой подъём от дня i до дня j равен сумме дневных разностей. Сложите все положительные шаги prices[i] − prices[i − 1]. Время: O(n) за один проход. Память: O(1), только переменная прибыли.",
+  "spec": {
+    "mode": "call",
+    "method": "maxProfit"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "examples": [
+    {
+      "input": "3310\n1033\n",
+      "expected": "OK"
+    },
+    {
+      "input": "4\n5\n",
+      "expected": "WRONG_ANSWER"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3310\n1033\n",
+      "expected": "OK"
+    },
+    {
+      "input": "4\n5\n",
+      "expected": "WRONG_ANSWER"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "3310\n1033\n",
+      "expected": "OK\n"
+    },
+    {
+      "input": "4\n5\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "40\n04\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "12\n12\n",
+      "expected": "OK\n"
+    },
+    {
+      "input": "432\n234\n",
+      "expected": "OK\n"
+    },
+    {
+      "input": "17109\n01179\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "888\n888\n",
+      "expected": "OK\n"
+    },
+    {
+      "input": "912\n9123\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "0\n00\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "11110\n1111\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "7391\n1397\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "201\n102\n",
+      "expected": "OK\n"
+    },
+    {
+      "input": "111111111\n111111111\n",
+      "expected": "OK\n"
+    },
+    {
+      "input": "32352320\n22203335\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "1000000000\n1\n",
+      "expected": "WRONG_ANSWER\n"
+    },
+    {
+      "input": "994321\n123499\n",
+      "expected": "OK\n"
+    }
+  ]
+}

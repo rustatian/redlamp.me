@@ -1,0 +1,28 @@
+{
+  "slug": "cf-214-a",
+  "title": "System of Equations",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/214/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Brute Force"
+  ],
+  "teaser": "Фурик очень любит уроки математики, поэтому, в отличие от Рубика, он их не посещает.",
+  "hints": [],
+  "complexity": {
+    "time": "O(√n) в худшем случае",
+    "memory": "O(1) в худшем случае. Для следующей проверки программа меняет значения тех же переменных a и b"
+  },
+  "complexityNote": "Время: O(√n) в худшем случае. Дополнительная память: O(1) в худшем случае. Для следующей проверки программа меняет значения тех же переменных a и b.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

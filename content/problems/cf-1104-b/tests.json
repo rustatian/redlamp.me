@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "input": "abacaba\n",
+      "expected": "No"
+    },
+    {
+      "input": "iiq\n",
+      "expected": "Yes"
+    },
+    {
+      "input": "abba\n",
+      "expected": "No"
+    }
+  ],
+  "standard": [
+    {
+      "input": "abacaba\n",
+      "expected": "No"
+    },
+    {
+      "input": "iiq\n",
+      "expected": "Yes"
+    },
+    {
+      "input": "abba\n",
+      "expected": "No"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "abacaba\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "iiq\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "abba\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "a\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "abbbbbabba\n",
+      "expected": "No\n"
+    },
+    {
+      "input": "pogfjssywv\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "aa\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "caabbc\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "caabbcd\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "cxxbbc\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "baaaab\n",
+      "expected": "Yes\n"
+    },
+    {
+      "input": "axxxxbbaaa\n",
+      "expected": "Yes\n"
+    }
+  ]
+}

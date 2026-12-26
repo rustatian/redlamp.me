@@ -1,0 +1,30 @@
+{
+  "slug": "cf-1272-c",
+  "title": "Yet Another Broken Keyboard",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1272/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1200,
+  "ratingBand": "hard",
+  "topics": [
+    "Combinatorics",
+    "Dynamic Programming",
+    "Implementation"
+  ],
+  "teaser": "Недавно Норге нашёл строку s = s_1s_2...s_n из n строчных латинских букв.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n + k), где n - длина строки s, k - число доступных букв: заполнение Hash Table (set) за O(k) и один проход по n символам с проверкой за O(1)",
+    "memory": "O(n + k) на входную строку s и Hash Table allowed (для состояния Dynamic Programming используется O(1) памяти, то есть одна переменная cur)"
+  },
+  "complexityNote": "Время: O(n + k), где n - длина строки s, k - число доступных букв: заполнение Hash Table (set) за O(k) и один проход по n символам с проверкой за O(1). Дополнительная память: O(n + k) на входную строку s и Hash Table allowed (для состояния Dynamic Programming используется O(1) памяти, то есть одна переменная cur).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

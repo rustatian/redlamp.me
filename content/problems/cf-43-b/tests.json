@@ -1,0 +1,104 @@
+{
+  "examples": [
+    {
+      "input": "Instead of dogging Your footsteps it disappears but you dont notice anything\nwhere is your dog\n",
+      "expected": "NO"
+    },
+    {
+      "input": "Instead of dogging Your footsteps it disappears but you dont notice anything\nYour dog is upstears\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Instead of dogging your footsteps it disappears but you dont notice anything\nYour dog is upstears\n",
+      "expected": "NO"
+    },
+    {
+      "input": "abcdefg hijk\nk j i h g f e d c b a\n",
+      "expected": "YES"
+    }
+  ],
+  "standard": [
+    {
+      "input": "Instead of dogging Your footsteps it disappears but you dont notice anything\nwhere is your dog\n",
+      "expected": "NO"
+    },
+    {
+      "input": "Instead of dogging Your footsteps it disappears but you dont notice anything\nYour dog is upstears\n",
+      "expected": "YES"
+    },
+    {
+      "input": "Instead of dogging your footsteps it disappears but you dont notice anything\nYour dog is upstears\n",
+      "expected": "NO"
+    },
+    {
+      "input": "abcdefg hijk\nk j i h g f e d c b a\n",
+      "expected": "YES"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "Instead of dogging Your footsteps it disappears but you dont notice anything\nwhere is your dog\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "Instead of dogging Your footsteps it disappears but you dont notice anything\nYour dog is upstears\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "Instead of dogging your footsteps it disappears but you dont notice anything\nYour dog is upstears\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "abcdefg hijk\nk j i h g f e d c b a\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "HpOKgo\neAtAVB\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "GRZGc\nLPzD\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "GtPXu\nd\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "FVF\nr \n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "HpOKgo\nogK\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "GRZGc\nZG\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "HpOKgoueAtAVBdGffvQheJDejNDHhhwyKJisugiRAH OseK yUwqPPNuThUxTfthqIUeb wS jChGOdFDarNrKRT  MlwKecxWNoKEeD BbiHAruE XMlvKYVsJGPP\nAHN  XvoaNwV  AVBKwKjr u      U K wKE D K   Jy KiHsR h d W  Js IHyMPK Br iSqe  E fDA   g H\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "GRZGcsLPzDrCSXhhNTaibJqVphhjbcPoZhCDUlzAbDnRWjHvxLKtpGiFWiGbfeDxBwCrdJmJGCGv GebAOinUsFrlqKTILOmxrFjSpEoVGoTdSSstJWVgMLKMPettxHASaQZNdOIObcTxtF qTHWBdNIKwj\nWqrxze Ji x q aT GllLrRV jMpGiMDTwwS JDsPGpAZKACmsFCOS CD Sj  bCDgKF  jJxa RddtLFAi VGLHH SecObzG q  hPF \n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "GtPXuwdAxNhODQbjRslDDKciOALJrCifTjDQurQEBeFUUSZWwCZQPdYwZkYbrduMijFjgodAOrKIuUKwSXageZuOWMIhAMexyLRzFuzuXqBDTEaWMzVdbzhxDGSJC SsIYuYILwpiwwcObEHWpFvHeBkWYNitqYrxqgHReHcKnHbtjcWZuaxPBVPb\nTQIKyqFaewOkY lZUOOuxEw EwuKcArxRQGFYkvVWIAe SuanPeHuDjquurJu aSxwgOSw jYMwjxItNUUArQjO BIujAhSwttLWp\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "FVFSr unvtXbpKWF vPaAgNaoTqklzVqiGYcUcBIcattzBrRuNSnKUtmdGKbjcE\nUzrU K  an GFGR        Wc zt iBa     P c    T K v p     V In   b           B   c\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "lSwjnYLYtDNIZjxHiTawdh ntSzggZogcIZTuiTMWVgwyloMtEhqkrOxgIcFvwvsboXUPILPIymFAEXnhApewJXJNtFyZ\nAoxe  jWZ u  yImg  o AZ FNI w lpj  tNhT g y  ZYcb rc J    w Dlv\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "kvlekcdJqODUKdsJlXkRaileTmdGwUHWWgvgUokQxRzzbpFnswvNKiDnjfOFGvFcnaaiRnBGQmqoPxDHepgYasLhzjDgmvaFfVNEcSPVQCJKAbSyTGpXsAjIHr\nGjzUllNaGGKXUdYmDFpqFAKIwvTpjmqnyswWRTnxlBnavAGvavxJemrjvRJc\n",
+      "expected": "YES\n"
+    }
+  ]
+}

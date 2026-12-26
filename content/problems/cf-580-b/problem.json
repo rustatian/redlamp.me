@@ -1,0 +1,31 @@
+{
+  "slug": "cf-580-b",
+  "title": "Kefa and Company",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/580/B",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1500,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Sorting",
+    "Two Pointers"
+  ],
+  "teaser": "Кефа хочет отпраздновать первую большую зарплату в ресторане и пригласить компанию из своих друзей.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n), где n равно числу друзей. Основную работу занимает Sorting списка friends; проход Two Pointers занимает O(n)",
+    "memory": "O(n) для хранения списка пар friends и вспомогательной памяти timsort"
+  },
+  "complexityNote": "Время: O(n log n), где n равно числу друзей. Основную работу занимает Sorting списка friends; проход Two Pointers занимает O(n). Дополнительная память: O(n) для хранения списка пар friends и вспомогательной памяти timsort.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

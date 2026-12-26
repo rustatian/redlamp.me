@@ -1,0 +1,29 @@
+{
+  "slug": "cf-443-a",
+  "title": "Anton and Letters",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/443/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "easy",
+  "rating": 800,
+  "ratingBand": "easy",
+  "topics": [
+    "Constructive Algorithms",
+    "Implementation"
+  ],
+  "teaser": "Недавно Антон нашёл множество.",
+  "hints": [],
+  "complexity": {
+    "time": "ожидаемое O(n) для всей строки. В seen не больше 26 разных букв, поэтому даже в худшем случае одно добавление занимает O(1), а весь проход занимает O(n). Входная строка line занимает O(n) памяти",
+    "memory": "O(1) в худшем случае для множества и текущего символа"
+  },
+  "complexityNote": "Время: ожидаемое O(n) для всей строки. В seen не больше 26 разных букв, поэтому даже в худшем случае одно добавление занимает O(1), а весь проход занимает O(n). Входная строка line занимает O(n) памяти. Дополнительная память: O(1) в худшем случае для множества и текущего символа.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

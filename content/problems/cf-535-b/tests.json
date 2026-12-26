@@ -1,0 +1,96 @@
+{
+  "examples": [
+    {
+      "input": "4\n",
+      "expected": "1"
+    },
+    {
+      "input": "7\n",
+      "expected": "2"
+    },
+    {
+      "input": "77\n",
+      "expected": "6"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\n",
+      "expected": "1"
+    },
+    {
+      "input": "7\n",
+      "expected": "2"
+    },
+    {
+      "input": "77\n",
+      "expected": "6"
+    }
+  ],
+  "hidden": [
+    {
+      "input": "4\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "7\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "77\n",
+      "expected": "6\n"
+    },
+    {
+      "input": "4\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "474744\n",
+      "expected": "83\n"
+    },
+    {
+      "input": "777774\n",
+      "expected": "125\n"
+    },
+    {
+      "input": "447\n",
+      "expected": "8\n"
+    },
+    {
+      "input": "774\n",
+      "expected": "13\n"
+    },
+    {
+      "input": "4\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "4447747\n",
+      "expected": "140\n"
+    },
+    {
+      "input": "7747474\n",
+      "expected": "233\n"
+    },
+    {
+      "input": "4444\n",
+      "expected": "15\n"
+    },
+    {
+      "input": "4447\n",
+      "expected": "16\n"
+    },
+    {
+      "input": "7\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "4\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "4447744\n",
+      "expected": "139\n"
+    }
+  ]
+}

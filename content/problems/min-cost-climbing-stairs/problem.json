@@ -1,0 +1,28 @@
+{
+  "slug": "min-cost-climbing-stairs",
+  "title": "Min Cost Climbing Stairs",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/min-cost-climbing-stairs/",
+    "number": 746
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Array",
+    "Dynamic Programming"
+  ],
+  "teaser": "Старт с 0 или 1 бесплатный: dp[0] = dp[1] = 0.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) за один проход по \\(n\\) ступенькам",
+    "memory": "O(1), храним два предыдущих минимума prev2 и prev1"
+  },
+  "complexityNote": "Старт с 0 или 1 бесплатный: dp[0] = dp[1] = 0. Для i ≥ 2 берите dp[i] = min(dp[i − 1] + cost[i − 1], dp[i − 2] + cost[i − 2]). Время: O(n). Память: O(1) при двух последних значениях.",
+  "spec": {
+    "mode": "call",
+    "method": "minCostClimbingStairs"
+  }
+}

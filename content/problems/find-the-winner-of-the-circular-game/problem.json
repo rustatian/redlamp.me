@@ -1,0 +1,31 @@
+{
+  "slug": "find-the-winner-of-the-circular-game",
+  "title": "Find the Winner of the Circular Game",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/find-the-winner-of-the-circular-game/",
+    "number": 1823
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Math",
+    "Recursion",
+    "Queue",
+    "Simulation"
+  ],
+  "teaser": "Для n друзей Simulation делает rotate(−(k − 1)) и popleft.",
+  "hints": [],
+  "complexity": {
+    "time": "n − 1 обновлений j, O(n) в худшем случае. При n = 500 это 499 обновлений",
+    "memory": "j и s, O(1). Цикл идёт от s = 2 вверх. Рекурсивная запись той же формулы держала бы до n вызовов одновременно: O(n) памяти"
+  },
+  "complexityNote": "Для n друзей Simulation делает rotate(−(k − 1)) и popleft. Пусть t_s = min((k − 1) mod s, s − ((k − 1) mod s)) при длине s. Время: O(n + t_2 + ... + t_n), верхняя оценка O(n²), при постоянном k время O(n). Память: O(n) для Deque, ответ O(1). При n = 6, k = 3 сумма расстояний 7, победитель 1. Josephus Recurrence J(1) = 0, J(s) = (J(s − 1) + k) mod s даёт O(n) времени и O(1) памяти при итеративном расчёте; ответ J(n) + 1.",
+  "spec": {
+    "mode": "call",
+    "method": "findTheWinner"
+  }
+}

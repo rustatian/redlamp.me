@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "3\n3 4\n2 12\n105 564\n",
+      "expected": "9\n12\n3595374\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\n3 4\n2 12\n105 564\n",
+      "expected": "9\n12\n3595374\n"
+    },
+    {
+      "input": "1\n2 1\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "1\n2 1000000000\n",
+      "expected": "1000000000\n"
+    },
+    {
+      "input": "2\n10 7\n10 8\n",
+      "expected": "111\n1000\n"
+    },
+    {
+      "input": "1\n1000000000 1000000000\n",
+      "expected": "165493999\n"
+    }
+  ],
+  "hidden": []
+}

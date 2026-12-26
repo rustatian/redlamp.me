@@ -1,0 +1,34 @@
+{
+  "slug": "cf-1861-c",
+  "title": "Queries for the Array",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1861/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1600,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Data Structures",
+    "Depth-First Search",
+    "Implementation",
+    "String",
+    "Tree"
+  ],
+  "teaser": "У Монокарпа был изначально пустой Array a из целых чисел.",
+  "hints": [],
+  "complexity": {
+    "time": "O(∑|s|), где сумма длин по всем наборам не превышает \\(2 \\cdot 10^5\\): каждый символ строки обрабатывается за O(1)",
+    "memory": "O(1) на один набор входных данных (и O(t + ∑|s|) для хранения ввода и строк ответа)"
+  },
+  "complexityNote": "Время: O(∑|s|), где сумма длин по всем наборам не превышает \\(2 \\cdot 10^5\\): каждый символ строки обрабатывается за O(1). Дополнительная память: O(1) на один набор входных данных (и O(t + ∑|s|) для хранения ввода и строк ответа).",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": true
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

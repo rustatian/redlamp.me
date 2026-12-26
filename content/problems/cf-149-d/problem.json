@@ -1,0 +1,28 @@
+{
+  "slug": "cf-149-d",
+  "title": "Coloring Brackets",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/149/D",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1900,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Dynamic Programming"
+  ],
+  "teaser": "Дана правильная скобочная последовательность s.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n), где \\(n = |s|\\): каждая из \\(n / 2\\) пар ровно один раз вызывает wrap и не более одного раза merge, а обе операции работают с таблицей фиксированного размера 9 за O(1)",
+    "memory": "O(n) для Stack, глубина которого не превышает \\(n / 2\\)"
+  },
+  "complexityNote": "Время: O(n), где \\(n = |s|\\): каждая из \\(n / 2\\) пар ровно один раз вызывает wrap и не более одного раза merge, а обе операции работают с таблицей фиксированного размера 9 за O(1). Дополнительная память: O(n) для Stack, глубина которого не превышает \\(n / 2\\).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

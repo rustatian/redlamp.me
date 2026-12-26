@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[\"abc\",\"pqr\"]",
+      "expected": "\"apbqcr\""
+    },
+    {
+      "input": "[\"ab\",\"pqrs\"]",
+      "expected": "\"apbqrs\""
+    },
+    {
+      "input": "[\"abcd\",\"pq\"]",
+      "expected": "\"apbqcd\""
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"abc\",\"pqr\"]",
+      "expected": "\"apbqcr\""
+    },
+    {
+      "input": "[\"ab\",\"pqrs\"]",
+      "expected": "\"apbqrs\""
+    },
+    {
+      "input": "[\"abcd\",\"pq\"]",
+      "expected": "\"apbqcd\""
+    },
+    {
+      "input": "[\"a\",\"b\"]",
+      "expected": "\"ab\""
+    },
+    {
+      "input": "[\"x\",\"yzzz\"]",
+      "expected": "\"xyzzz\""
+    }
+  ],
+  "hidden": []
+}

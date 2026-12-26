@@ -1,0 +1,29 @@
+{
+  "slug": "cf-808-a",
+  "title": "Lucky Year",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/808/A",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 900,
+  "ratingBand": "medium",
+  "topics": [
+    "Implementation"
+  ],
+  "teaser": "У жителей Берляндии много праздников в году, и у них также бывают целые счастливые годы.",
+  "hints": [],
+  "complexity": {
+    "time": "O(1) в худшем случае для всего ввода из одного года",
+    "memory": "O(1) в худшем случае. Программа хранит одну строку года, берёт из неё один символ и печатает один ответ длиной до десяти цифр"
+  },
+  "complexityNote": "Время: O(1) в худшем случае для всего ввода из одного года. Дополнительная память: O(1) в худшем случае. Программа хранит одну строку года, берёт из неё один символ и печатает один ответ длиной до десяти цифр.",
+  "spec": {
+    "mode": "stdio"
+  },
+  "editorialCredit": "Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."
+}

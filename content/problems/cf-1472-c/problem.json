@@ -1,0 +1,29 @@
+{
+  "slug": "cf-1472-c",
+  "title": "Long Jumps",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1472/C",
+    "attribution": "Codeforces, набор open-r1/codeforces (CC BY 4.0)"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "medium",
+  "rating": 1100,
+  "ratingBand": "medium",
+  "topics": [
+    "Dynamic Programming",
+    "Graph Theory"
+  ],
+  "teaser": "Polycarp нашел под новогодней елкой Array a из n элементов и инструкцию, как с ним играть:",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) на один набор входных данных, где \\(n\\) - длина Array a (и O(N) суммарно по всем наборам, где \\(N\\) - сумма всех \\(n\\)): один проход слева направо с O(1) операций на элемент",
+    "memory": "O(n) на набор для хранения Array best (и O(N) при чтении всех входных чисел буфером целиком)"
+  },
+  "complexityNote": "Время: O(n) на один набор входных данных, где \\(n\\) - длина Array a (и O(N) суммарно по всем наборам, где \\(N\\) - сумма всех \\(n\\)): один проход слева направо с O(1) операций на элемент. Дополнительная память: O(n) на набор для хранения Array best (и O(N) при чтении всех входных чисел буфером целиком).",
+  "spec": {
+    "mode": "stdio"
+  }
+}
