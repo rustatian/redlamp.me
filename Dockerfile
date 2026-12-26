@@ -9,16 +9,20 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sitegen ./cmd/sitegen
 
-FROM docker.io/oven/bun:1.4.5-slim AS web-builder
+FROM docker.io/library/node:26.15.1-bookworm-slim AS web-builder
 WORKDIR /src
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+COPY package.json ./
+RUN pm="$(node -p 'const pm = require("./package.json").packageManager; if (!/^pnpm@\d+\.\d+\.\d+$/.test(pm)) throw new Error("invalid packageManager"); pm')" \
+    && npm install -g --ignore-scripts --no-audit --no-fund "${pm}"
+COPY pnpm-lock.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile
 COPY --from=go-builder /out/sitegen /usr/local/bin/sitegen
+COPY tsconfig.json ./
 COPY web ./web
 COPY shared ./shared
 COPY scripts ./scripts
 COPY public ./public
-RUN SITEGEN_BIN=/usr/local/bin/sitegen bun run build
+RUN SITEGEN_BIN=/usr/local/bin/sitegen pnpm run build
 
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /srv
