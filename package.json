@@ -6,6 +6,7 @@
 	"packageManager": "pnpm@10.34.10",
 	"scripts": {
 		"build": "node scripts/build.ts",
+		"check:content": "node scripts/check-content.ts",
 		"test": "pnpm run build && node --test backend/internal/site/games_test.mjs backend/internal/site/breadrun_test.mjs backend/internal/site/winamp_test.mjs backend/internal/site/snow_test.mjs && vitest run",
 		"test:browser": "pnpm run build && playwright test",
 		"typecheck": "tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
