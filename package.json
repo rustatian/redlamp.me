@@ -3,27 +3,34 @@
 	"version": "1.78.0",
 	"private": true,
 	"type": "module",
+	"packageManager": "pnpm@10.34.10",
 	"scripts": {
-		"build": "bun scripts/build.ts",
-		"test": "bun run build && node --test backend/internal/site/games_test.mjs backend/internal/site/breadrun_test.mjs backend/internal/site/winamp_test.mjs backend/internal/site/snow_test.mjs && vitest run",
-		"test:browser": "bun run build && playwright test",
-		"typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit -p web/tsconfig.json && node node_modules/@typescript/native/bin/tsc --noEmit -p scripts/tsconfig.json",
+		"build": "node scripts/build.ts",
+		"test": "pnpm run build && node --test backend/internal/site/games_test.mjs backend/internal/site/breadrun_test.mjs backend/internal/site/winamp_test.mjs backend/internal/site/snow_test.mjs && vitest run",
+		"test:browser": "pnpm run build && playwright test",
+		"typecheck": "tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
 		"lint": "eslint web shared scripts e2e --no-error-on-unmatched-pattern",
-		"lint:fix": "bun run lint --fix"
+		"lint:fix": "pnpm run lint --fix"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
-		"@types/bun": "^1.5.0",
+		"@types/node": "^26.6.12",
 		"@types/pg": "^8.23.1",
 		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"@typescript-eslint/eslint-plugin": "^8.76.0",
 		"@typescript-eslint/parser": "^8.76.0",
-		"@typescript/native": "npm:typescript@^7.0.2",
+		"esbuild": "^0.28.2",
 		"eslint": "^10.17.0",
 		"pg": "^8.23.1",
-		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2"
+	},
+	"pnpm": {
+		"ignoredBuiltDependencies": [
+			"esbuild"
+		]
 	},
 	"dependencies": {
 		"@astral-sh/ruff-wasm-web": "^0.17.8",

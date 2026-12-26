@@ -2,13 +2,13 @@
 
 The private notebook at `https://redlamp.me/leetcode` supports one parent and one student. Use LeetCode for code runs and submissions. Use this notebook for explanations, saved attempts, learning sets, timed contests, and review reminders.
 
-The notebook server is a Go program in `backend/`. In production, it runs in one Cloud Run container on Google Cloud and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18. The web client uses React and Bun.
+The notebook server is a Go program in `backend/`. In production, it runs in one Cloud Run container on Google Cloud and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18. The web client uses React, Node.js 26, and pnpm.
 
 ## Local setup
 
 Install these tools:
 
-- Bun 1.4.4 and Node.js 26.
+- Node.js 26 and pnpm 10.34.10.
 - Go, the version in `backend/go.mod`.
 - Docker, for PostgreSQL.
 - golangci-lint 2.15.0, for the Go lint check.
@@ -16,7 +16,7 @@ Install these tools:
 Install the pinned dependencies in the repository root:
 
 ```bash
-bun install --frozen-lockfile
+pnpm install --frozen-lockfile
 ```
 
 Start PostgreSQL 18 in Docker. Cloud SQL and CI use UTF-8 with the PostgreSQL builtin `C.UTF-8` locale, so the local database uses them too.
@@ -36,7 +36,7 @@ export TEST_DATABASE_URL='postgres://postgres:test@127.0.0.1:54329/postgres?sslm
 Build the site. The build copies the public site files from `public/` to `dist/` and writes the notebook assets to `dist/leetcode/assets/`.
 
 ```bash
-bun run build
+pnpm run build
 ```
 
 Run the next commands in `backend/`:
@@ -69,7 +69,7 @@ PUBLIC_ORIGIN=http://localhost:8787 go run ./cmd/api -listen localhost:8787 -dat
 
 Open `http://localhost:8787/leetcode`. Use the origin of `PUBLIC_ORIGIN` in the browser, because the server refuses a change from another origin. `PUBLIC_ORIGIN` must be an origin in lower case without a path, for example `https://redlamp.me` or `http://localhost:8787`. If it has another form, the server does not start. For `http://localhost` and `http://127.0.0.1`, the server uses a separate session cookie without the `Secure` attribute.
 
-The server serves the files of `dist/` and does not watch them. Run `bun run build` again after a change in `web/`, `shared/`, or `public/`. Restart the server after a change in `backend/`.
+The server serves the files of `dist/` and does not watch them. Run `pnpm run build` again after a change in `web/`, `shared/`, or `public/`. Restart the server after a change in `backend/`.
 
 A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Without `VERTEX_PROJECT`, dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." See [AI tutor](#ai-tutor).
 
@@ -129,7 +129,7 @@ A learning set is a Go package in `backend/internal/sets/<name>/`. The model of 
 
 10. Each chapter has one quiz deck. Add the decks of the new chapters to the expected list of `TestQuizDecks` in `backend/internal/notebook/quiz_test.go`. Increase the deck count in `e2e/quiz.spec.ts`.
 11. Write the Editorial of each new task, see [Editorials](#editorials).
-12. Run the checks, see [Checks](#checks). In `backend/`, `go test ./...` runs the content checks of `backend/internal/notebook/content_checks_test.go` and `backend/internal/notebook/sets_references_test.go`. They check content identities, prerequisites, problem counts, links, lesson size and format, figure placeholders and indexes, quiz cards, English technical names, problem cost notes, and reference answers. `go test ./...` also runs the checks of the Editorials. `bun run test` checks the glossary coverage, and `web/math.test.ts` checks that each formula of a lesson or an Editorial has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text. `bun run test:browser` checks executable lesson outputs, figures, formulas, and navigation.
+12. Run the checks, see [Checks](#checks). In `backend/`, `go test ./...` runs the content checks of `backend/internal/notebook/content_checks_test.go` and `backend/internal/notebook/sets_references_test.go`. They check content identities, prerequisites, problem counts, links, lesson size and format, figure placeholders and indexes, quiz cards, English technical names, problem cost notes, and reference answers. `go test ./...` also runs the checks of the Editorials. `pnpm run test` checks the glossary coverage, and `web/math.test.ts` checks that each formula of a lesson or an Editorial has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text. `pnpm run test:browser` checks executable lesson outputs, figures, formulas, and navigation.
 
 The file `backend/internal/sets/settest/references.json` has recorded hidden tests of earlier tasks. A task without recorded hidden tests needs no entry there. When you change the standard tests or the generator of a recorded task, change its entry in this file or remove the entry.
 
@@ -293,7 +293,7 @@ An Editorial is two files in `backend/internal/editorials/` with the slug of the
 
    - `TestEditorialContent` in `backend/internal/notebook/editorial_checks_test.go` checks that each learning set task, each bank problem, and each **Полено** problem has an Editorial, that the slug belongs to one of those sets, the elements and the attributes, the figure placeholders and the figures, the start of each code block, the cost lines, the text length, `$` and the dashes, and the English names.
    - `TestEditorialSolutions` in `backend/internal/editorials/solutions_test.go` runs each solution with `python3` through `web/harness.py`, as the browser runs it. A learning set task gets its standard tests and the hidden tests of the seeds 1 and 4294967295, with the answers of its reference solution. A bank problem gets its examples and its tests, with the official answers. A **Полено** problem gets its examples and its tests, checked with its custom checker in `backend/internal/poleno/checkers.go` when set, or with the official answers otherwise. An error, a wrong answer or more than 3 seconds for one test fails the check.
-   - `bun run test` checks that each hard word of an Editorial has a glossary tip, and that each formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text.
+   - `pnpm run test` checks that each hard word of an Editorial has a glossary tip, and that each formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text.
 
 ## AI tutor
 
@@ -459,18 +459,18 @@ The Go tests and the browser tests use the local PostgreSQL and fixed test crede
 Run the web checks in the repository root:
 
 ```bash
-bun run lint
+pnpm run lint
 ```
 
 ```bash
-bun run typecheck
+pnpm run typecheck
 ```
 
 ```bash
-bun run test
+pnpm run test
 ```
 
-`bun run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`.
+`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`.
 
 Run Terraform formatting and validation checks from the repository root:
 
@@ -507,16 +507,16 @@ go test -count=1 -run TestEditorialSolutions ./internal/editorials
 Run the browser tests in the repository root. Install Chromium for Playwright one time:
 
 ```bash
-bunx playwright install chromium
+pnpm exec playwright install chromium
 ```
 
 Then run the tests:
 
 ```bash
-bun run test:browser
+pnpm run test:browser
 ```
 
-`bun run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
+`pnpm run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
 The workflow `Checks` runs the web checks in the job `checks` and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 

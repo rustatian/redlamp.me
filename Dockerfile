@@ -9,16 +9,18 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sitegen ./cmd/sitegen
 
-FROM docker.io/oven/bun:1.4.5-slim AS web-builder
+FROM docker.io/library/node:26-bookworm-slim AS web-builder
+ARG PNPM_VERSION=10.34.10
+RUN npm install -g "pnpm@${PNPM_VERSION}"
 WORKDIR /src
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+COPY package.json pnpm-lock.yaml .npmrc tsconfig.json ./
+RUN pnpm install --frozen-lockfile
 COPY --from=go-builder /out/sitegen /usr/local/bin/sitegen
 COPY web ./web
 COPY shared ./shared
 COPY scripts ./scripts
 COPY public ./public
-RUN SITEGEN_BIN=/usr/local/bin/sitegen bun run build
+RUN SITEGEN_BIN=/usr/local/bin/sitegen pnpm run build
 
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /srv
