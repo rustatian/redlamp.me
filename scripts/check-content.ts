@@ -720,21 +720,24 @@ interface SetValidationState {
 	seenLessonFigIds: Set<string>;
 	quizzesByDeck: Map<string, QuizJson>;
 	lessonFiguresByDeck: Map<string, Figure[]>;
+	glossary: GlossaryFile | null;
+	problemsBySlug: Map<string, LoadedProblem>;
+	gates: GateErrors;
+	actualBaseline: BaselineFile;
 }
 
-function validateOneChapter(
-	set: SetJson,
-	setDir: string,
-	ch: SetChapter,
-	cIdx: number,
-	setUrls: Set<string>,
-	seenChapSlugs: Set<string>,
-	glossary: GlossaryFile | null,
-	problemsBySlug: Map<string, LoadedProblem>,
-	state: SetValidationState,
-	gates: GateErrors,
-	actualBaseline: BaselineFile,
-): void {
+interface ChapterValidationTarget {
+	set: SetJson;
+	setDir: string;
+	chapter: SetChapter;
+	index: number;
+	setUrls: Set<string>;
+	seenChapSlugs: Set<string>;
+}
+
+function validateOneChapter(target: ChapterValidationTarget, state: SetValidationState): void {
+	const { set, setDir, chapter: ch, index: cIdx, setUrls, seenChapSlugs } = target;
+	const { glossary, problemsBySlug, gates, actualBaseline } = state;
 	const deck = `${set.slug}-${ch.number}`;
 	assert(ch.number === cIdx + 1, gates['1-schema-and-parity'], `${deck}: non-sequential chapter number`);
 	assert(!seenChapSlugs.has(ch.slug), gates['1-schema-and-parity'], `${deck}: duplicate chapter slug ${ch.slug}`);
@@ -897,6 +900,10 @@ function validateSets(
 		seenLessonFigIds: new Set<string>(),
 		quizzesByDeck: new Map<string, QuizJson>(),
 		lessonFiguresByDeck: new Map<string, Figure[]>(),
+		glossary,
+		problemsBySlug,
+		gates,
+		actualBaseline,
 	};
 	const seenGroups = new Set<string>();
 	let prevGroup = '';
@@ -923,17 +930,8 @@ function validateSets(
 		const seenChapSlugs = new Set<string>();
 		for (let cIdx = 0; cIdx < set.chapters.length; cIdx++) {
 			validateOneChapter(
-				set,
-				setDir,
-				set.chapters[cIdx],
-				cIdx,
-				setUrls,
-				seenChapSlugs,
-				glossary,
-				problemsBySlug,
+				{ set, setDir, chapter: set.chapters[cIdx], index: cIdx, setUrls, seenChapSlugs },
 				state,
-				gates,
-				actualBaseline,
 			);
 		}
 	}
@@ -1107,6 +1105,9 @@ function evaluateBaseline(actualBaseline: BaselineFile, gates: GateErrors): Base
 	];
 
 	if (updateBaseline) {
+		if (gates['1-schema-and-parity'].length > 0) {
+			return sortedActual;
+		}
 		if (!allowIncrease) {
 			if (!existsSync(baselinePath)) {
 				gates['1-schema-and-parity'].push(

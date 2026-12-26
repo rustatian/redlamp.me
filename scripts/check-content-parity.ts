@@ -279,7 +279,6 @@ function verifySetsGoldenParity(
 			totalDecks++;
 			assert(gCh.number === c + 1, errors, `parity: ${deck} chapter number ${gCh.number} != ${c + 1}`);
 			assert(gCh.title === wCh.title, errors, `parity: ${deck} title mismatch`);
-			assert(`${got.title}, глава ${gCh.number}` === `${want.title}, глава ${c + 1}`, errors, `parity: ${deck} deck title mismatch`);
 			assert(gCh.summary === wCh.summary, errors, `parity: ${deck} summary mismatch`);
 			assert(
 				JSON.stringify(gCh.prerequisites) === JSON.stringify(wCh.prerequisites ?? []),

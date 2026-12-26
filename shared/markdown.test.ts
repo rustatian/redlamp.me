@@ -89,6 +89,29 @@ describe('parseMarkdown AST queries', () => {
 		].join('\n');
 		const sameLineSegs = extractProseSegments(parseMarkdown(sameLineAfterMultiMd));
 		expect(sameLineSegs.some(s => s.text.includes('Вы проверьте на той же строке') && s.line === 3 && s.allowPluralDialogue)).toBe(true);
+
+		// Decoded HTML entities (&lt; &gt; &amp;) shorten child.value before multiline math (regression #36).
+		const entityBeforeMultiMd = [
+			'Сравнение a &lt; b &amp; c &gt; d и \\(x\\):',
+			'\\[',
+			'a + b',
+			'\\]',
+			'Вы проверьте после сущностей. <!-- allow-plural: dialogue -->',
+		].join('\n');
+		const entitySegs = extractProseSegments(parseMarkdown(entityBeforeMultiMd));
+		expect(entitySegs.some(s => s.text.includes('Вы проверьте после сущностей') && s.line === 5 && s.allowPluralDialogue)).toBe(true);
+
+		// Indented list continuation strips leading spaces before multiline math (regression #36).
+		const listBeforeMultiMd = [
+			'- Элемент списка с \\(k\\)',
+			'    продолжение строки',
+			'    \\[',
+			'    a + b',
+			'    \\]',
+			'    Вы проверьте внутри списка. <!-- allow-plural: dialogue -->',
+		].join('\n');
+		const listSegs = extractProseSegments(parseMarkdown(listBeforeMultiMd));
+		expect(listSegs.some(s => s.text.includes('Вы проверьте внутри списка') && s.line === 6 && s.allowPluralDialogue)).toBe(true);
 	});
 
 	it('extracts remark-directive figure/exercise IDs, headings with {#sN}, and python code blocks', () => {

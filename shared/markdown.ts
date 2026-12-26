@@ -152,26 +152,26 @@ function findMathClose(
 
 function forEachSentinelChunk(
 	value: string,
-	onText: (chunk: string, relativeOffset: number) => void,
-	onMath: (idx: number, rawToken: string, relativeOffset: number) => void,
+	onText: (chunk: string) => void,
+	onMath: (idx: number, rawToken: string) => void,
 ): void {
 	let cursor = 0;
 	while (cursor < value.length) {
 		const open = value.indexOf(MATH_OPEN_SENTINEL, cursor);
 		if (open < 0) {
-			onText(value.slice(cursor), cursor);
+			onText(value.slice(cursor));
 			break;
 		}
 		if (open > cursor) {
-			onText(value.slice(cursor, open), cursor);
+			onText(value.slice(cursor, open));
 		}
 		const close = value.indexOf(MATH_CLOSE_SENTINEL, open + 1);
 		if (close < 0) {
-			onText(value.slice(open), open);
+			onText(value.slice(open));
 			break;
 		}
 		const rawToken = value.slice(open, close + 1);
-		onMath(Number(value.slice(open + 1, close)), rawToken, open);
+		onMath(Number(value.slice(open + 1, close)), rawToken);
 		cursor = close + 1;
 	}
 }
@@ -367,40 +367,43 @@ function hydrateSentinelsInString(
 	shifts: MultilineShift[],
 ): MarkdownNode[] {
 	const nodes: MarkdownNode[] = [];
-	let protectedLine = baseProtectedLine;
+	let currentLine = origLineAt(baseProtectedLine, baseProtectedOffset, shifts);
 
 	forEachSentinelChunk(
 		value,
-		(chunk, relOffset) => {
-			let startOffset = baseProtectedOffset + relOffset;
-			let startLine = protectedLine;
+		chunk => {
+			let startLine = currentLine;
 			let trimmed = chunk;
-			// Strip leading newlines after a sentinel so the first visible line maps past any multiline shift.
+			// Strip leading newlines after a sentinel so the first visible line carries its exact original line.
 			while (trimmed.startsWith('\n')) {
 				trimmed = trimmed.slice(1);
 				startLine++;
-				startOffset++;
 			}
 			if (trimmed.length > 0) {
-				const mappedLine = origLineAt(startLine, startOffset, shifts);
 				nodes.push({
 					type: 'text',
 					value: trimmed,
-					position: makePositionAt(mappedLine, baseColumn, startOffset),
+					position: makePositionAt(startLine, baseColumn, baseProtectedOffset),
 				});
 			}
-			protectedLine += countNewlines(chunk);
+			currentLine += countNewlines(chunk);
 		},
-		(idx, _rawToken, relOffset) => {
+		(idx, rawToken) => {
 			const entry = math[idx];
 			if (entry) {
-				const absOffset = baseProtectedOffset + relOffset;
-				const mappedLine = origLineAt(protectedLine, absOffset, shifts);
 				nodes.push({
 					type: entry.displayMode ? 'math' : 'inlineMath',
 					value: entry.tex,
-					position: makePositionAt(mappedLine, baseColumn, absOffset),
+					position: makePositionAt(currentLine, baseColumn, baseProtectedOffset),
 				});
+				currentLine += countNewlines(entry.raw);
+			} else {
+				nodes.push({
+					type: 'text',
+					value: rawToken,
+					position: makePositionAt(currentLine, baseColumn, baseProtectedOffset),
+				});
+				currentLine += countNewlines(rawToken);
 			}
 		},
 	);
