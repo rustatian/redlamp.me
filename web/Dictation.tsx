@@ -3,19 +3,13 @@ import { LoaderCircle, Mic, Square } from 'lucide-react';
 import { api, message } from './api';
 
 const LIMIT = 100;
-const DICTATION_MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'] as const;
 
-export function recordingMime(): string | null {
-	if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return null;
-	for (const type of DICTATION_MIMES) {
+function recordingMime(): string | null {
+	if (typeof MediaRecorder === 'undefined') return null;
+	for (const type of ['audio/webm;codecs=opus', 'audio/webm']) {
 		if (MediaRecorder.isTypeSupported(type)) return type;
 	}
 	return null;
-}
-
-export function audioContentType(mimeType: string, fallback = 'audio/webm'): string {
-	const base = (value: string) => value.split(';', 1)[0].trim().toLowerCase();
-	return base(mimeType) || base(fallback) || 'audio/webm';
 }
 
 // Puts the text at the cursor with a space on each side where a word touches it. setRangeText does not change the value that React remembers, so the input event makes React run onChange.
@@ -53,7 +47,7 @@ export function Dictation() {
 		try {
 			const chunks: Blob[] = [], next = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
 			next.ondataavailable = event => chunks.push(event.data);
-			next.onstop = () => { stream.getTracks().forEach(track => track.stop()); recorder.current = null; void send(new Blob(chunks, { type: next.mimeType || mimeType }), mimeType); };
+			next.onstop = () => { stream.getTracks().forEach(track => track.stop()); recorder.current = null; void send(new Blob(chunks, { type: next.mimeType || mimeType })); };
 			recorder.current = next;
 			next.start();
 			setSeconds(0);
@@ -65,10 +59,10 @@ export function Dictation() {
 			setState('idle');
 		}
 	}
-	async function send(audio: Blob, fallbackMime: string) {
+	async function send(audio: Blob) {
 		setState('sending');
 		try {
-			const type = audioContentType(audio.type, fallbackMime);
+			const type = audio.type || 'audio/webm';
 			const text = audio.size ? (await api<{ text: string }>('/dictation', { method: 'POST', headers: { 'Content-Type': type }, body: audio })).text : '';
 			const field = textarea();
 			if (!text) setError('Речь не распознана. Попробуйте ещё раз.');
