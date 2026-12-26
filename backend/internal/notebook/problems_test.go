@@ -652,6 +652,8 @@ func TestProblemsDetailsLeetCodeRequest(t *testing.T) {
 	}{
 		{name: "details from a description link", status: 200, reply: `{"data":{"question":` + question + `}}`, want: question},
 		{name: "unknown LeetCode problem", status: 200, reply: `{"data":{"question":null}}`, want: ""},
+		{name: "GraphQL errors with partial data", status: 200, reply: `{"data":{"question":{}},"errors":[{"message":"rate limited"}]}`, wantErr: true},
+		{name: "GraphQL errors without data", status: 200, reply: `{"errors":[{"message":"internal error"}]}`, wantErr: true},
 		{name: "LeetCode error response", status: 503, reply: "Busy", wantErr: true},
 	}
 	wantBody := map[string]any{

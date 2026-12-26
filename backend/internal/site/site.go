@@ -11,15 +11,19 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
 //go:embed templates/*.html assets/* assets/games/*
 var embedded embed.FS
 
-// InlineThemeScript resolves light/dark before first paint.
+//go:embed assets/theme-init.js
+var rawInlineThemeScript string
+
+// InlineThemeScript resolves light/dark and seasonal holiday state before first paint.
 // ContentSecurityPolicy hashes this script at startup so responses stay aligned.
-const InlineThemeScript = `try{var t=localStorage.getItem('leetcode:appearance');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){}`
+var InlineThemeScript = strings.TrimSpace(rawInlineThemeScript)
 
 // Options configures a static desktop build.
 type Options struct {

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/rustatian/redlamp.me/backend/internal/dbtest"
+	"github.com/rustatian/redlamp.me/backend/migrations"
 )
 
 func sqlFiles(files map[string]string) fstest.MapFS {
@@ -171,9 +172,7 @@ func TestGrantAppRoleValidation(t *testing.T) {
 func TestGrantAppRolePrivileges(t *testing.T) {
 	ctx := t.Context()
 	pool := dbtest.New(t)
-	if _, err := Migrate(ctx, pool, sqlFiles(map[string]string{
-		"0001_items.sql": "CREATE TABLE items (id int PRIMARY KEY);",
-	})); err != nil {
+	if _, err := Migrate(ctx, pool, migrations.FS); err != nil {
 		t.Fatal(err)
 	}
 
@@ -207,8 +206,8 @@ func TestGrantAppRolePrivileges(t *testing.T) {
 	if _, err := tx.Exec(ctx, fmt.Sprintf("SET LOCAL ROLE %q", role)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.Exec(ctx, "INSERT INTO items VALUES (1); SELECT count(*) FROM items;"); err != nil {
-		t.Fatalf("app role DML failed: %v", err)
+	if _, err := tx.Exec(ctx, "INSERT INTO problem_leetcode_cache (slug, statement_text, starter_code, tests_json, fetched_at) VALUES ('two-sum', 'text', 'code', NULL, now()); SELECT count(*) FROM problem_leetcode_cache;"); err != nil {
+		t.Fatalf("app role DML on problem_leetcode_cache failed: %v", err)
 	}
 	_, err = tx.Exec(ctx, "SELECT count(*) FROM schema_migrations")
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.Code != "42501" {

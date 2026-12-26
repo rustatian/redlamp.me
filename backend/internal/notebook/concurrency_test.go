@@ -81,14 +81,14 @@ func TestConcurrentRequestsOfProblemsAndAttempts(t *testing.T) {
 			wantCount:    1,
 		},
 		{
-			name: "two reads of the game on one day record one visit",
+			name: "two visit posts on one day record one visit",
 			setup: func(_ *testing.T, _ *pgxpool.Pool, s *Server, cookie string) (string, []any, func() *httptest.ResponseRecorder) {
 				return "INSERT INTO visits (day) VALUES ($1)", []any{time.Now().UTC().Format(time.DateOnly)},
 					func() *httptest.ResponseRecorder {
-						return call(s, http.MethodGet, "/leetcode/api/game", "", cookie)
+						return call(s, http.MethodPost, "/leetcode/api/visit", "", cookie)
 					}
 			},
-			wantStatuses: []int{200, 200},
+			wantStatuses: []int{200, 204},
 			count:        "SELECT count(*) FROM visits",
 			wantCount:    1,
 		},

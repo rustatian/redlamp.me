@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'rea
 import { Bot, X } from 'lucide-react';
 import type { Page, TutorEvent, TutorKind, TutorMessage } from '../shared/leetcode';
 import { api, apiError, message, send } from './api';
-import { Answer } from './Answer';
+import { Answer, QuoteText } from './Answer';
 import { highlightIn, watchSelection } from './lessonTools';
 import { useResource } from './useResource';
 import { Dictation } from './Dictation';
@@ -12,7 +12,7 @@ function remember(open: boolean) {
 	try { if (open) localStorage.setItem('leetcode:tutor', 'open'); else localStorage.removeItem('leetcode:tutor'); } catch { /* The panel stays available on this page. */ }
 }
 function stored() { try { return localStorage.getItem('leetcode:tutor') === 'open'; } catch { return false; } }
-const said = (body: string, quote: string | null) => <>{quote && <blockquote>{quote}</blockquote>}<p className="prose">{body}</p></>;
+const said = (body: string, quote: string | null) => <>{quote && <blockquote><QuoteText text={quote} /></blockquote>}<p className="prose">{body}</p></>;
 
 // The chat of the student. The pages render it only for the student.
 export function Tutor({ context, title, flush, lesson, evaluate }: { context: { kind: TutorKind; id: string }; title: string; flush?: () => Promise<unknown> | undefined; lesson?: RefObject<HTMLElement | null>; evaluate?: boolean }) {

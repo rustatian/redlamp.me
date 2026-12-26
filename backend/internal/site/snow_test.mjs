@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import vm from 'node:vm';
 
 await import('./assets/snow.js');
 
@@ -91,4 +93,50 @@ describe('Snow engine', () => {
     }
     assert.equal(field.bursts.length, 0, 'all burst particles should expire after 2 seconds');
   });
+});
+
+describe('Holiday seasonal default', () => {
+  const inlineScript = readFileSync(new URL('./assets/theme-init.js', import.meta.url), 'utf8').trim();
+  assert.ok(inlineScript.length > 0, 'assets/theme-init.js must be non-empty');
+
+  const cases = [
+    { name: 'December 14 defaults to off', storedHoliday: null, date: new Date(2026, 11, 14, 23, 59), wantHoliday: 'off' },
+    { name: 'December 15 defaults to on', storedHoliday: null, date: new Date(2026, 11, 15, 0, 0), wantHoliday: 'on' },
+    { name: 'December 26 defaults to on', storedHoliday: null, date: new Date(2026, 11, 26, 12, 0), wantHoliday: 'on' },
+    { name: 'December 31 defaults to on', storedHoliday: null, date: new Date(2026, 11, 31, 23, 59), wantHoliday: 'on' },
+    { name: 'January 1 defaults to on', storedHoliday: null, date: new Date(2027, 0, 1, 0, 0), wantHoliday: 'on' },
+    { name: 'January 15 defaults to on', storedHoliday: null, date: new Date(2027, 0, 15, 23, 59), wantHoliday: 'on' },
+    { name: 'January 16 defaults to off', storedHoliday: null, date: new Date(2027, 0, 16, 0, 0), wantHoliday: 'off' },
+    { name: 'July 1 defaults to off', storedHoliday: null, date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'off' },
+    { name: 'honors explicit on outside season', storedHoliday: 'on', date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'on' },
+    { name: 'honors explicit off inside season', storedHoliday: 'off', date: new Date(2026, 11, 26, 12, 0), wantHoliday: 'off' },
+    { name: 'invalid stored value falls back to seasonal default', storedHoliday: 'maybe', date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'off' },
+    { name: 'falls back to seasonal default when localStorage throws', throws: true, date: new Date(2026, 6, 1, 12, 0), wantHoliday: 'off' },
+  ];
+
+  for (const tc of cases) {
+    it(`theme-init.js: ${tc.name}`, () => {
+      const dataset = {};
+      class FixedDate extends Date {
+        constructor(...args) {
+          super(...(args.length ? args : [tc.date.getTime()]));
+        }
+      }
+      const context = {
+        Date: FixedDate,
+        document: { documentElement: { dataset } },
+        matchMedia: () => ({ matches: true }),
+        localStorage: {
+          getItem(key) {
+            if (tc.throws) throw new Error('blocked');
+            if (key === 'redlamp:holiday') return tc.storedHoliday;
+            return null;
+          },
+        },
+      };
+      vm.runInNewContext(inlineScript, context);
+      assert.equal(dataset.theme, 'light');
+      assert.equal(dataset.holiday, tc.wantHoliday);
+    });
+  }
 });

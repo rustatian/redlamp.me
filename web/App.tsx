@@ -1,7 +1,7 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Brain, CalendarCheck, CodeXml, FlameKindling, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
 import { NOTEBOOK_PAGE, type ContestClock, type Game, type SessionUser } from '../shared/leetcode';
-import { api, ApiError, message } from './api';
+import { api, ApiError, message, recordVisit } from './api';
 import { clock, remaining } from './contestTime';
 import { go } from './navigate';
 import type { LeaveGuard } from './useDraft';
@@ -24,9 +24,8 @@ const Quiz = lazy(() => import('./Quiz').then(m => ({ default: m.Quiz })));
 const Review = lazy(() => import('./Review').then(m => ({ default: m.Review })));
 const TermTips = lazy(() => import('./Terms').then(m => ({ default: m.TermTips })));
 
-export function Layout({ user, visit, children, logout }: { user: SessionUser; visit: number; children: ReactNode; logout: () => void }) {
+export function Layout({ user, visit, game, children, logout }: { user: SessionUser; visit: number; game: Game | null; children: ReactNode; logout: () => void }) {
 	const [dark, appearance] = useAppearance();
-	const { data: game } = useResource<Game>('/game', visit);
 	const { data: contest } = useResource<ContestClock | null>('/contests/active', visit);
 	const [left, setLeft] = useState(0);
 	useEffect(() => {
@@ -65,6 +64,14 @@ export function App() {
 	const guard = useRef<LeaveGuard | null>(null);
 	const registerGuard = useCallback((value: LeaveGuard | null) => { guard.current = value; }, []);
 	const [visit, setVisit] = useState(0);
+	const activeNotebook = Boolean(user) && location.pathname !== '/leetcode/login';
+	const { data: game, setData: setGame } = useResource<Game>(activeNotebook ? '/game' : null, visit);
+	useEffect(() => {
+		if (!activeNotebook || user?.role !== 'student') return;
+		let active = true;
+		void recordVisit(user.username).then(updated => { if (active && updated) setGame(updated); });
+		return () => { active = false; };
+	}, [activeNotebook, user?.role, user?.username, visit, setGame]);
 	useEffect(() => {
 		let navSeq = 0;
 		async function navigate(event: MouseEvent) {
@@ -121,6 +128,6 @@ export function App() {
 	const review = /^\/leetcode\/problems\/([a-f0-9-]{36})\/review$/.exec(path);
 	const contest = /^\/leetcode\/contests\/([a-f0-9-]{36})(?:\/([1-4]))?$/.exec(path);
 	const poleno = /^\/leetcode\/poleno\/([a-z0-9-]+)$/.exec(path);
-	const screen = path === '/leetcode/problems' ? <Problems user={user} /> : path === '/leetcode/contests' ? <Contests user={user} /> : contest ? contest[2] ? <ContestProblemPage id={contest[1]} position={Number(contest[2])} user={user} registerGuard={registerGuard} /> : <ContestPage id={contest[1]} /> : path === '/leetcode/poleno' ? <Poleno /> : poleno ? <PolenoProblemPage slug={poleno[1]} user={user} registerGuard={registerGuard} /> : match ? <Workspace problemId={match[1]} user={user} registerGuard={registerGuard} /> : sets ? <Sets slug={sets[1]} chapter={sets[2] ? Number(sets[2]) : undefined} user={user} /> : setProblem ? <SetProblem slug={setProblem[1]} taskSlug={setProblem[2]} /> : quiz ? <Quiz slug={quiz[1]} user={user} /> : review ? <Review id={review[1]} user={user} /> : <Today user={user} />;
-	return <Layout user={user} visit={visit} logout={logout}>{error && <p className="error" role="alert">{error}</p>}<Suspense fallback={<p role="status">Открываем...</p>}><Fragment key={visit}>{screen}</Fragment></Suspense></Layout>;
+	const screen = path === '/leetcode/problems' ? <Problems user={user} /> : path === '/leetcode/contests' ? <Contests user={user} /> : contest ? contest[2] ? <ContestProblemPage id={contest[1]} position={Number(contest[2])} user={user} registerGuard={registerGuard} /> : <ContestPage id={contest[1]} /> : path === '/leetcode/poleno' ? <Poleno /> : poleno ? <PolenoProblemPage slug={poleno[1]} user={user} registerGuard={registerGuard} /> : match ? <Workspace problemId={match[1]} user={user} registerGuard={registerGuard} /> : sets ? <Sets slug={sets[1]} chapter={sets[2] ? Number(sets[2]) : undefined} user={user} /> : setProblem ? <SetProblem slug={setProblem[1]} taskSlug={setProblem[2]} /> : quiz ? <Quiz slug={quiz[1]} user={user} /> : review ? <Review id={review[1]} user={user} /> : <Today user={user} game={game} />;
+	return <Layout user={user} visit={visit} game={game} logout={logout}>{error && <p className="error" role="alert">{error}</p>}<Suspense fallback={<p role="status">Открываем...</p>}><Fragment key={visit}>{screen}</Fragment></Suspense></Layout>;
 }

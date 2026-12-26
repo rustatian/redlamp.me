@@ -1,26 +1,20 @@
 /// <reference types="vite/client" />
-import katex from 'katex';
 import { expect, it } from 'vitest';
 import content from '../backend/internal/sets/settest/sets.json';
+import { MATH_PATTERN, formulaProblem, prepareSafeMath } from './math';
 
 const unpaired = 'a delimiter without its pair', styled = 'a style attribute', untrusted = 'a command that needs the trust option';
 // The problems of the formulas in a lesson or an Editorial, as pairs of the TeX and the error. web/math.ts renders \( \) and \[ \] in one text node outside pre and code.
 // KaTeX in the browser sets the styles of an svg or MathML element with setAttribute. The CSP blocks such a style attribute, so a formula must not need it.
 function mathProblems(html: string): [string, string][] {
 	// auto-render gives one macros object to all formulas of a page, so a \gdef changes the next formulas.
-	const problems: [string, string][] = [], macros = {};
+	const problems: [string, string][] = [], macros: Record<string, string> = {};
 	for (const part of html.replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, '<>').split(/<[^>]*>/)) {
 		const text = part.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-		const rest = text.replace(/\\\(((?:\\[\s\S]|[^\\])*?)\\\)|\\\[((?:\\[\s\S]|[^\\])*?)\\\]/g, (_, inline: string | undefined, display: string | undefined) => {
+		const rest = text.replace(MATH_PATTERN, (_, inline: string | undefined, display: string | undefined) => {
 			const tex = inline ?? display!;
-			try {
-				const output = katex.renderToString(tex, { displayMode: display !== undefined, throwOnError: true, strict: 'error', macros });
-				if (/<(?:svg|m[a-z]+)\b[^>]*\sstyle="/.test(output)) problems.push([tex, styled]);
-				// Without the trust option, KaTeX draws \href, \url and \includegraphics as text in its error color.
-				else if (output.includes('color:#cc0000')) problems.push([tex, untrusted]);
-			} catch (error) {
-				problems.push([tex, (error as Error).message]);
-			}
+			const problem = formulaProblem(tex, display !== undefined, macros);
+			if (problem !== null) problems.push([tex, problem]);
 			return ' ';
 		});
 		if (/\\[()[\]]/.test(rest)) problems.push([rest.trim(), unpaired]);
@@ -58,4 +52,74 @@ it.each([
 	...Object.entries(editorials).map(([file, html]) => [`${file.replace(/^.*\/|\.html$/g, '')} formulas render`, html]),
 ])('%s', (_, html) => {
 	expect(mathProblems(html)).toEqual([]);
+});
+
+it.each([
+	{
+		name: 'renders valid inline lesson quote formula',
+		quote: 'Всего \\(C_n^k\\) способов.',
+		expected: [
+			{ kind: 'text', text: 'Всего ' },
+			{ kind: 'math', tex: 'C_n^k', display: false, raw: '\\(C_n^k\\)' },
+			{ kind: 'text', text: ' способов.' },
+		],
+	},
+	{
+		name: 'renders valid display lesson quote formula',
+		quote: '\\[C_n^k = \\frac{n!}{k!\\,(n-k)!}\\]',
+		expected: [
+			{ kind: 'math', tex: 'C_n^k = \\frac{n!}{k!\\,(n-k)!}', display: true, raw: '\\[C_n^k = \\frac{n!}{k!\\,(n-k)!}\\]' },
+		],
+	},
+	{
+		name: 'falls back to plain text on CSP-unsafe vec macro while keeping safe formulas',
+		quote: 'Вектор \\(\\vec{v}\\) и \\(C_n^k\\).',
+		expected: [
+			{ kind: 'text', text: 'Вектор ' },
+			{ kind: 'text', text: '\\(\\vec{v}\\)' },
+			{ kind: 'text', text: ' и ' },
+			{ kind: 'math', tex: 'C_n^k', display: false, raw: '\\(C_n^k\\)' },
+			{ kind: 'text', text: '.' },
+		],
+	},
+	{
+		name: 'falls back to plain text on pmb macro',
+		quote: '\\(\\pmb{x}\\)',
+		expected: [{ kind: 'text', text: '\\(\\pmb{x}\\)' }],
+	},
+	{
+		name: 'falls back to plain text on tall cases/brace needing SVG style attribute',
+		quote: '\\[\\left\\{\\begin{array}{l} 1 \\\\ 2 \\\\ 3 \\\\ 4 \\\\ 5 \\\\ 6 \\\\ 7 \\\\ 8 \\end{array}\\right.\\]',
+		expected: [{ kind: 'text', text: '\\[\\left\\{\\begin{array}{l} 1 \\\\ 2 \\\\ 3 \\\\ 4 \\\\ 5 \\\\ 6 \\\\ 7 \\\\ 8 \\end{array}\\right.\\]' }],
+	},
+	{
+		name: 'falls back to plain text on untrusted href macro',
+		quote: '\\(\\href{https://example.com}{x}\\)',
+		expected: [{ kind: 'text', text: '\\(\\href{https://example.com}{x}\\)' }],
+	},
+	{
+		name: 'falls back to plain text on invalid syntax and unpaired delimiter',
+		quote: 'Сломано \\(\\frac{1}{2\\) и \\(x',
+		expected: [
+			{ kind: 'text', text: 'Сломано ' },
+			{ kind: 'text', text: '\\(\\frac{1}{2\\)' },
+			{ kind: 'text', text: ' и \\(x' },
+		],
+	},
+	{
+		name: 'blocks gdef macro leakage into later formulas',
+		quote: '\\(\\gdef\\arrow#1{\\vec{#1}}\\) и \\(\\arrow{v}\\)',
+		expected: [
+			{ kind: 'math', tex: '\\gdef\\arrow#1{\\vec{#1}}', display: false, raw: '\\(\\gdef\\arrow#1{\\vec{#1}}\\)' },
+			{ kind: 'text', text: ' и ' },
+			{ kind: 'text', text: '\\(\\arrow{v}\\)' },
+		],
+	},
+])('prepareSafeMath: $name', ({ quote, expected }) => {
+	expect(prepareSafeMath(quote)).toEqual(expected);
+});
+
+it('keeps tutor-prompt.txt configured for plain-text math in live AI replies', async () => {
+	const prompt = (await import('../backend/internal/notebook/tutor-prompt.txt?raw')).default;
+	expect(prompt).toContain('Do not use headings, tables, links, images, HTML, or LaTeX. Write math as plain text');
 });

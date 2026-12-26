@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 	"time"
@@ -285,43 +286,240 @@ func TestGameXPLevelAndBadges(t *testing.T) {
 			if string(got) != string(want) {
 				t.Errorf("game =\n%s\nwant\n%s", got, want)
 			}
-			// COLLATE "C" gives the code unit order of the JavaScript sort.
-			stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
-			wantStored := slices.Sorted(slices.Values(slices.DeleteFunc(slices.Clone(tt.earned), func(id string) bool { return id == "level-five" })))
-			if !slices.Equal(stored, wantStored) {
-				t.Errorf("stored awards = %v, want %v", stored, wantStored)
+			// GET /game is strictly read-only: it writes neither visits nor earned_badges.
+			if stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`); len(stored) != 0 {
+				t.Errorf("GET /game wrote earned_badges = %v, want empty", stored)
+			}
+			if visitCount := queryValue[int64](t, pool, "SELECT count(*) FROM visits"); visitCount != int64(len(tt.visits)) {
+				t.Errorf("GET /game changed visits count = %d, want %d", visitCount, len(tt.visits))
 			}
 		})
 	}
 }
 
-// The layout reads the game on each page change, also without a reload, so a tab that stays open overnight records the new day.
-func TestGameRecordsTheVisitDay(t *testing.T) {
+func TestVisitRecordsDayAndRefreshesBadges(t *testing.T) {
 	today := gameDay(0)
-	tests := []struct {
-		name string
-		role string
-		days []string
-	}{
-		{name: "the student game records the day", role: "student", days: []string{today}},
-		{name: "the parent game records nothing", role: "parent", days: nil},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	t.Run("GET /game records nothing for student or parent", func(t *testing.T) {
+		for _, role := range []string{"student", "parent"} {
 			pool := database(t)
 			s := newServerWithSets(t, pool, goldenSets(t))
-			loginAs(t, s, "student")
-			cookie := loginAs(t, s, tt.role)
-			for range 2 {
-				if w := request(t, s, "/game", http.MethodGet, nil, cookie); w.Code != http.StatusOK {
-					t.Fatalf("status = %d, body %s", w.Code, w.Body.String())
+			cookie := loginAs(t, s, role)
+			if w := request(t, s, "/game", http.MethodGet, nil, cookie); w.Code != http.StatusOK {
+				t.Fatalf("%s GET /game: status = %d, body %s", role, w.Code, w.Body.String())
+			}
+			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day::text),'{}') FROM visits"); len(days) != 0 {
+				t.Errorf("%s GET /game visits = %v, want empty", role, days)
+			}
+		}
+	})
+
+	t.Run("POST /visit access control and method validation", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		parent := loginAs(t, s, "parent")
+		student := loginAs(t, s, "student")
+		cases := []struct {
+			name       string
+			method     string
+			cookie     string
+			origin     string
+			wantStatus int
+			wantCode   string
+		}{
+			{name: "anonymous POST returns 401", method: http.MethodPost, cookie: "", origin: publicOrigin, wantStatus: http.StatusUnauthorized, wantCode: "unauthorized"},
+			{name: "cross-origin POST returns 403", method: http.MethodPost, cookie: student, origin: "https://other.example", wantStatus: http.StatusForbidden, wantCode: "forbidden"},
+			{name: "parent POST returns 403", method: http.MethodPost, cookie: parent, origin: publicOrigin, wantStatus: http.StatusForbidden, wantCode: "forbidden"},
+			{name: "student GET returns 405", method: http.MethodGet, cookie: student, origin: publicOrigin, wantStatus: http.StatusMethodNotAllowed, wantCode: "method_not_allowed"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				r := httptest.NewRequest(tc.method, serviceURL+"/leetcode/api/visit", nil)
+				r.Header.Set("Origin", tc.origin)
+				if tc.cookie != "" {
+					r.Header.Set("Cookie", tc.cookie)
 				}
-			}
-			if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day::text),'{}') FROM visits"); !slices.Equal(days, tt.days) {
-				t.Errorf("visits = %v, want %v", days, tt.days)
-			}
-		})
-	}
+				w := httptest.NewRecorder()
+				s.ServeHTTP(w, r)
+				if w.Code != tc.wantStatus || errorCode(w) != tc.wantCode {
+					t.Errorf("status %d code %q, want %d %q; body %s", w.Code, errorCode(w), tc.wantStatus, tc.wantCode, w.Body.String())
+				}
+			})
+		}
+		if days := queryValue[[]string](t, pool, "SELECT coalesce(array_agg(day::text),'{}') FROM visits"); len(days) != 0 {
+			t.Errorf("visits = %v, want empty", days)
+		}
+	})
+
+	t.Run("student POST /visit returns updated game on new day and 204 without work on repeat", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		student := loginAs(t, s, "student")
+		for _, offset := range gameDays(-6, -1) {
+			exec(t, pool, gameInsertVisit, gameDay(offset))
+		}
+		first := request(t, s, "/visit", http.MethodPost, nil, student)
+		if first.Code != http.StatusOK {
+			t.Fatalf("first POST /visit: status = %d, want 200; body %s", first.Code, first.Body.String())
+		}
+		firstGame := decode[gameView](t, first)
+		if !slices.Contains(firstGame.Badges, gameBadge{ID: "week-no-miss", Earned: true}) {
+			t.Errorf("first POST /visit badges = %v, want week-no-miss earned", firstGame.Badges)
+		}
+		if got := queryValue[int64](t, pool, "SELECT count(*) FROM visits WHERE day=$1", today); got != 1 {
+			t.Errorf("visits for today = %d, want 1", got)
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(stored, []string{"week-no-miss"}) {
+			t.Errorf("earned_badges after first visit = %v, want [week-no-miss]", stored)
+		}
+
+		// Seed a newly satisfiable badge directly and confirm a no-op repeat POST /visit skips refreshBadges.
+		gameSeed(t, pool, gameSpec{difficulty: "easy", attempts: gameAccepted("with_help")})
+		second := request(t, s, "/visit", http.MethodPost, nil, student)
+		if second.Code != http.StatusNoContent {
+			t.Fatalf("second POST /visit: status = %d, want 204; body %s", second.Code, second.Body.String())
+		}
+		storedAfter := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(storedAfter, []string{"week-no-miss"}) {
+			t.Errorf("earned_badges after no-op visit = %v, want [week-no-miss] unchanged", storedAfter)
+		}
+	})
+}
+
+func TestWritePathsRefreshBadges(t *testing.T) {
+	t.Run("POST /solved persists acceptance and hard badges", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		student := loginAs(t, s, "student")
+		id := newID()
+		attemptID := newID()
+		exec(t, pool, gameInsertProblem, id, "cf-1538-c", "hard", nil)
+		exec(t, pool, gameInsertAttempt, attemptID, id, "draft", "not_submitted", "needs_practice", nil)
+		exec(t, pool, `UPDATE attempts SET document='{"notes":"Idea","approaches":[{"id":"00000000-0000-4000-8000-000000000001","label":"","idea":"x","correctness":"","timeComplexity":"","spaceComplexity":"","edgeCases":"","mistakes":"","language":"python3","code":"print(1)"}]}' WHERE id=$1`, attemptID)
+
+		w := request(t, s, "/problems/"+id+"/solved", http.MethodPost, map[string]any{"attemptId": attemptID}, student)
+		if w.Code != http.StatusOK {
+			t.Fatalf("POST /solved: status = %d, body %s", w.Code, w.Body.String())
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		want := []string{"first-accept", "first-codeforces", "first-hard"}
+		if !slices.Equal(stored, want) {
+			t.Errorf("earned_badges = %v, want %v", stored, want)
+		}
+	})
+
+	t.Run("POST /attempts/{id}/save persists three-day-streak", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		student := loginAs(t, s, "student")
+		id, attemptID := newID(), newID()
+		exec(t, pool, gameInsertProblem, id, "two-sum", "easy", nil)
+		exec(t, pool, gameInsertAttempt, newID(), id, "saved", "not_accepted", "with_help", gameDay(-2)+"T12:00:00.000Z")
+		exec(t, pool, gameInsertAttempt, newID(), id, "saved", "not_accepted", "with_help", gameDay(-1)+"T12:00:00.000Z")
+		exec(t, pool, gameInsertAttempt, attemptID, id, "draft", "not_submitted", "needs_practice", nil)
+
+		w := request(t, s, "/problems/"+id+"/attempts/"+attemptID+"/save", http.MethodPost, map[string]any{"version": 1}, student)
+		if w.Code != http.StatusOK {
+			t.Fatalf("POST /save: status = %d, body %s", w.Code, w.Body.String())
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(stored, []string{"three-day-streak"}) {
+			t.Errorf("earned_badges = %v, want [three-day-streak]", stored)
+		}
+	})
+
+	t.Run("POST /reviews persists ten-recalls and independent-five", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		student := loginAs(t, s, "student")
+		for range 4 {
+			gameSeed(t, pool, gameSpec{difficulty: "easy", attempts: gameAccepted("independent")})
+		}
+		id := newID()
+		exec(t, pool, gameInsertProblem, id, "target-prob", "easy", nil)
+		exec(t, pool, gameInsertAttempt, newID(), id, "saved", "accepted", "with_help", nil)
+		for _, rev := range gameRecalls(9) {
+			exec(t, pool, gameInsertReview, newID(), id, rev.result, rev.on)
+		}
+		w := request(t, s, "/problems/"+id+"/reviews", http.MethodPost, map[string]any{"version": 1, "result": "independent", "note": "", "reviewedOn": "2026-09-10", "nextReviewDate": nil}, student)
+		if w.Code != http.StatusCreated {
+			t.Fatalf("POST /reviews: status = %d, body %s", w.Code, w.Body.String())
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		want := []string{"first-accept", "independent-five", "ten-recalls"}
+		if !slices.Equal(stored, want) {
+			t.Errorf("earned_badges = %v, want %v", stored, want)
+		}
+	})
+
+	t.Run("POST /runs persists first-try only when no earlier run exists for that problem", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		student := loginAs(t, s, "student")
+		// Seed a problem with a failed earlier run and another problem with no earlier runs.
+		pFailed, aFailed := newID(), newID()
+		exec(t, pool, gameInsertProblem, pFailed, "three-sum", "medium", nil)
+		exec(t, pool, gameInsertAttempt, aFailed, pFailed, "draft", "not_submitted", "needs_practice", nil)
+		exec(t, pool, gameInsertRun, newID(), pFailed, aFailed, 2, 3, "2026-10-01", "2026-10-01T10:00:00.000Z")
+
+		wFailPass := request(t, s, "/problems/"+pFailed+"/runs", http.MethodPost, map[string]any{
+			"attemptId":  aFailed,
+			"approachId": "00000000-0000-4000-8000-000000000001",
+			"codeHash":   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			"passed":     3,
+			"total":      3,
+			"runOn":      "2026-10-01",
+		}, student)
+		if wFailPass.Code != http.StatusCreated {
+			t.Fatalf("POST /runs after failure: status = %d, body %s", wFailPass.Code, wFailPass.Body.String())
+		}
+		if stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`); len(stored) != 0 {
+			t.Fatalf("earned_badges after second-try pass = %v, want empty", stored)
+		}
+
+		// Seed an accepted problem without earned_badges to prove POST /runs does not run full computeGame.
+		gameSeed(t, pool, gameSpec{difficulty: "easy", attempts: gameAccepted("with_help")})
+
+		id, attemptID := newID(), newID()
+		exec(t, pool, gameInsertProblem, id, "two-sum", "easy", nil)
+		exec(t, pool, gameInsertAttempt, attemptID, id, "draft", "not_submitted", "needs_practice", nil)
+		w := request(t, s, "/problems/"+id+"/runs", http.MethodPost, map[string]any{
+			"attemptId":  attemptID,
+			"approachId": "00000000-0000-4000-8000-000000000001",
+			"codeHash":   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			"passed":     3,
+			"total":      3,
+			"runOn":      "2026-10-01",
+		}, student)
+		if w.Code != http.StatusCreated {
+			t.Fatalf("POST /runs: status = %d, body %s", w.Code, w.Body.String())
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(stored, []string{"first-try"}) {
+			t.Errorf("earned_badges = %v, want [first-try]", stored)
+		}
+	})
+
+	t.Run("POST /quiz/{slug}/answer persists fifty-cards on passing deck completion", func(t *testing.T) {
+		pool := database(t)
+		oneCardSet := []sets.LearningSet{{Slug: "mini-set", Title: "Mini", Chapters: []sets.Chapter{{
+			Title: "Ch 1",
+			Cards: []sets.Card{{ID: "c1", Type: "choice", Prompt: "?", Options: []string{"yes", "no"}, Answer: 0, Explain: "yes"}},
+		}}}}
+		s := newServerWithSets(t, pool, oneCardSet)
+		student := loginAs(t, s, "student")
+		for _, card := range gameCardDays(49) {
+			exec(t, pool, gameInsertCard, newID(), card.correct, card.on, card.on)
+		}
+		w := request(t, s, "/quiz/mini-set-1/answer", http.MethodPost, map[string]any{"cardId": "c1", "answer": 0}, student)
+		if w.Code != http.StatusCreated {
+			t.Fatalf("POST /quiz/mini-set-1/answer: status = %d, body %s", w.Code, w.Body.String())
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(stored, []string{"fifty-cards"}) {
+			t.Errorf("earned_badges = %v, want [fifty-cards]", stored)
+		}
+	})
 }
 
 func TestPenaltiesRemoved(t *testing.T) {
@@ -400,4 +598,38 @@ func TestGameKeepsBadgesAfterAProblemEdit(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("persists first-hard when editing a solved problem to hard and skips unrelated or stale edits", func(t *testing.T) {
+		pool := database(t)
+		s := newServerWithSets(t, pool, goldenSets(t))
+		student := loginAs(t, s, "student")
+		solvedID, unsolvedID := newID(), newID()
+		exec(t, pool, gameInsertProblem, solvedID, "easy-solved", "easy", nil)
+		exec(t, pool, gameInsertAttempt, newID(), solvedID, "saved", "accepted", "with_help", gameDay(0))
+		exec(t, pool, gameInsertProblem, unsolvedID, "hard-unsolved", "hard", nil)
+
+		// Unsolved hard edit writes no earned_badges.
+		wUnsolved := request(t, s, "/problems/"+unsolvedID, http.MethodPatch, map[string]any{"version": 1, "url": "https://leetcode.com/problems/hard-unsolved/", "number": nil, "title": "Renamed", "difficulty": "easy", "topics": []string{}, "summary": ""}, student)
+		if wUnsolved.Code != http.StatusOK {
+			t.Fatalf("unsolved edit: status = %d, body %s", wUnsolved.Code, wUnsolved.Body.String())
+		}
+		// Stale version on solved problem returns 409 and writes no earned_badges.
+		wStale := request(t, s, "/problems/"+solvedID, http.MethodPatch, map[string]any{"version": 99, "url": "https://leetcode.com/problems/easy-solved/", "number": nil, "title": "Problem", "difficulty": "hard", "topics": []string{}, "summary": ""}, student)
+		if wStale.Code != http.StatusConflict {
+			t.Fatalf("stale edit: status = %d, want 409; body %s", wStale.Code, wStale.Body.String())
+		}
+		if stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`); len(stored) != 0 {
+			t.Fatalf("earned_badges after unsolved and stale edits = %v, want empty", stored)
+		}
+
+		// Changing solved easy problem to hard persists only first-hard.
+		wHard := request(t, s, "/problems/"+solvedID, http.MethodPatch, map[string]any{"version": 1, "url": "https://leetcode.com/problems/easy-solved/", "number": nil, "title": "Problem", "difficulty": "hard", "topics": []string{}, "summary": ""}, student)
+		if wHard.Code != http.StatusOK {
+			t.Fatalf("promote to hard: status = %d, body %s", wHard.Code, wHard.Body.String())
+		}
+		stored := queryValue[[]string](t, pool, `SELECT coalesce(array_agg(id ORDER BY id COLLATE "C"),'{}') FROM earned_badges`)
+		if !slices.Equal(stored, []string{"first-hard"}) {
+			t.Errorf("earned_badges after easy->hard edit = %v, want [first-hard]", stored)
+		}
+	})
 }

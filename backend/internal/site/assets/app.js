@@ -60,14 +60,6 @@
     announce(next === 'dark' ? 'Включена тёмная тема' : 'Включена светлая тема');
   };
 
-  const readStoredHoliday = () => {
-    try {
-      return localStorage.getItem(HOLIDAY_KEY) === 'off' ? 'off' : 'on';
-    } catch {
-      return 'on';
-    }
-  };
-
   const applyHoliday = mode => {
     const normalized = mode === 'off' ? 'off' : 'on';
     document.documentElement.dataset.holiday = normalized;
@@ -96,7 +88,7 @@
   };
 
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-  applyHoliday(readStoredHoliday());
+  applyHoliday(document.documentElement.dataset.holiday === 'off' ? 'off' : 'on');
 
   window.addEventListener('storage', event => {
     if (event.key === THEME_KEY && (event.newValue === 'light' || event.newValue === 'dark')) {

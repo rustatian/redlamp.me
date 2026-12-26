@@ -281,6 +281,7 @@ test('404 page renders Russian Win95 dialog under server CSP with desktop link',
 
 test('New Year decorations render under server CSP, respond to tree and snowman clicks, and persist toggle across reload and iframe', async ({ page }) => {
 	const audit = await watchSiteCSP(page);
+	await page.clock.setFixedTime(new Date(2026, 11, 26, 12, 0, 0));
 	await page.goto('/');
 
 	await expect(page.locator('#ny-scene')).toBeVisible();
@@ -322,6 +323,38 @@ test('New Year decorations render under server CSP, respond to tree and snowman 
 	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'on');
 	await expect(page.locator('#ny-scene')).toBeVisible();
 	await expect(page.locator('#snow-canvas')).toBeVisible();
+
+	audit.assertHeaders();
+	expect(audit.pageErrors).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
+});
+
+test('New Year decorations default to off outside December 15 through January 15 and honor explicit toggle', async ({ page }) => {
+	const audit = await watchSiteCSP(page);
+	await page.clock.setFixedTime(new Date(2026, 6, 1, 12, 0, 0));
+	await page.goto('/');
+
+	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'off');
+	await expect(page.locator('#tray-holiday-btn')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('#ny-scene')).toBeHidden();
+	await expect(page.locator('#snow-canvas')).toBeHidden();
+
+	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
+	const frame = page.frameLocator('#win-leetcode iframe');
+	await expect(frame.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
+	await expect(frame.locator('html')).toHaveAttribute('data-holiday', 'off');
+	await expect(frame.locator('.login-garland')).toHaveCount(1);
+	await expect(frame.locator('.login-garland')).toBeHidden();
+
+	await page.locator('#tray-holiday-btn').click();
+	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'on');
+	await expect(page.locator('#tray-holiday-btn')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#ny-scene')).toBeVisible();
+	await expect(frame.locator('.login-garland')).toBeVisible();
+
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'on');
+	await expect(page.locator('#ny-scene')).toBeVisible();
 
 	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);

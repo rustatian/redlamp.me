@@ -220,7 +220,7 @@ func (s *Server) attempts(w http.ResponseWriter, r *http.Request, user *SessionU
 			return err
 		}
 		// A draft holds a copied or a default understanding, so the save keeps the progress of the problem.
-		return s.changeDraft(w, r, problemID, id, "Эта запись изменилась. Обновите страницу и повторите.",
+		return s.changeDraft(w, r, problemID, id, "Эта запись изменилась. Обновите страницу и повторите.", true,
 			"UPDATE attempts SET state='saved',version=version+1,saved_at=$1,updated_at=$1 WHERE id=$2 AND problem_id=$3 AND state='draft' AND version=$4", now, id, problemID, version)
 	}
 	// Only the judge and the solved route accept an attempt, so a draft update changes only the document.
@@ -248,13 +248,13 @@ func (s *Server) attempts(w http.ResponseWriter, r *http.Request, user *SessionU
 	if err != nil {
 		return err
 	}
-	return s.changeDraft(w, r, problemID, id, "Этот черновик изменился. Сравните свою работу с сохранённой копией.",
+	return s.changeDraft(w, r, problemID, id, "Этот черновик изменился. Сравните свою работу с сохранённой копией.", false,
 		"UPDATE attempts SET document=$1,search_text=$2,version=version+1,updated_at=$3 WHERE id=$4 AND problem_id=$5 AND state='draft' AND version=$6", string(stored), attemptSearch(doc), now, id, problemID, version)
 }
 
 // changeDraft runs an update that has the draft state and the version in its condition, and writes the attempt.
 // When the update changes no row, the answer is 404 for an attempt that does not exist and the conflict error for a stale version.
-func (s *Server) changeDraft(w http.ResponseWriter, r *http.Request, problemID, id, conflict, sql string, args ...any) error {
+func (s *Server) changeDraft(w http.ResponseWriter, r *http.Request, problemID, id, conflict string, refresh bool, sql string, args ...any) error {
 	ctx := r.Context()
 	var attempt Attempt
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -266,7 +266,13 @@ func (s *Server) changeDraft(w http.ResponseWriter, r *http.Request, problemID, 
 			}
 			return &HTTPError{Status: http.StatusConflict, Code: "conflict", Message: conflict}
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		if refresh {
+			return s.refreshBadges(ctx, tx)
+		}
+		return nil
 	})
 	if err != nil {
 		return err
