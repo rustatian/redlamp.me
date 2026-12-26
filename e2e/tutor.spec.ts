@@ -473,3 +473,37 @@ for (const row of shows) {
 		await expect(panel).toBeVisible({ visible: row.panelOpen });
 	});
 }
+
+test('renders CSP-safe KaTeX in lesson quotes while keeping unsafe quote macros and AI prose as plain text', async ({ page, db }) => {
+	await page.addInitScript(() => {
+		Object.assign(window, { violations: 0 });
+		document.addEventListener('securitypolicyviolation', () => {
+			Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 });
+		});
+	});
+	await addMessages(db, 'set', 'permutations-and-combinations', [
+		{ author: 'student', body: 'Объясните эту часть.', quote: 'Всего \\(C_n^k\\) способов.' },
+		{
+			author: 'assistant',
+			body: [
+				'В ответе формулы остаются текстом: \\(C_n^k\\).',
+				'```lesson\nВсего \\(C_n^k\\) способов и небезопасный \\(\\vec{v}\\).\n```',
+			].join('\n\n'),
+		},
+	]);
+	await signIn(page);
+	await bridgeLesson(page, '<p>Всего \\(C_n^k\\) способов.</p>');
+	await page.goto(chapterPath);
+	await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).click();
+	const studentQuote = messages(page).nth(0).locator('blockquote');
+	const assistantBlock = messages(page).nth(1);
+	const assistantQuote = assistantBlock.locator('blockquote');
+
+	await expect(studentQuote.locator('.katex')).toHaveCount(1);
+	await expect(studentQuote).not.toContainText('\\(C_n^k\\)');
+	await expect(assistantQuote.locator('.katex')).toHaveCount(1);
+	await expect(assistantQuote).toContainText('\\(\\vec{v}\\)');
+	await expect(assistantBlock.locator('.answer > p .katex')).toHaveCount(0);
+	await expect(assistantBlock.locator('.answer > p')).toContainText('\\(C_n^k\\)');
+	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+});

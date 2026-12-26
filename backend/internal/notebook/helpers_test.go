@@ -95,16 +95,20 @@ type leetcodeCall struct {
 
 // fakeLeetCode answers each question from reply and records the calls. A nil reply fails the request.
 type fakeLeetCode struct {
+	mu    sync.Mutex
 	reply func(titleSlug, fields string) (json.RawMessage, error)
 	calls []leetcodeCall
 }
 
 func (f *fakeLeetCode) Question(_ context.Context, titleSlug, fields string) (json.RawMessage, error) {
+	f.mu.Lock()
 	f.calls = append(f.calls, leetcodeCall{titleSlug: titleSlug, fields: fields})
-	if f.reply == nil {
+	reply := f.reply
+	f.mu.Unlock()
+	if reply == nil {
 		return nil, errors.New("the test expects no LeetCode request")
 	}
-	return f.reply(titleSlug, fields)
+	return reply(titleSlug, fields)
 }
 
 // newServerWithLeetCode returns a Server with the test accounts and a LeetCode client.

@@ -1,23 +1,29 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 const HOLIDAY_KEY = 'redlamp:holiday';
 
-function readHolidayMode(): 'on' | 'off' {
+export function isHolidaySeason(now: Date = new Date()): boolean {
+	const month = now.getMonth();
+	const day = now.getDate();
+	return (month === 11 && day >= 15) || (month === 0 && day <= 15);
+}
+
+export function readHolidayMode(now: Date = new Date()): 'on' | 'off' {
 	try {
 		const stored = localStorage.getItem(HOLIDAY_KEY);
 		if (stored === 'on' || stored === 'off') return stored;
-	} catch { /* Fall back to parent frame or default. */ }
+	} catch { /* Fall back to parent frame or seasonal default. */ }
 	try {
 		if (window.parent !== window) {
 			const parentMode = window.parent.document.documentElement.dataset.holiday;
 			if (parentMode === 'on' || parentMode === 'off') return parentMode;
 		}
-	} catch { /* Default to holiday mode enabled. */ }
-	return 'on';
+	} catch { /* Fall back to seasonal default. */ }
+	return isHolidaySeason(now) ? 'on' : 'off';
 }
 
 export function useHolidaySync() {
-	useEffect(() => {
+	useLayoutEffect(() => {
 		document.documentElement.dataset.holiday = readHolidayMode();
 		function synced(event: StorageEvent) {
 			if (event.key === HOLIDAY_KEY && (event.newValue === 'on' || event.newValue === 'off')) {

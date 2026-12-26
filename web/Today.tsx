@@ -29,10 +29,9 @@ const badgeText: Record<BadgeId, [string, string]> = {
 
 const dayMonth = (date: string) => `${date.slice(8)}.${date.slice(5, 7)}`;
 
-export function Today({ user }: { user: SessionUser }) {
+export function Today({ user, game }: { user: SessionUser; game: Game | null }) {
 	const today = localDate();
 	const { data, error, unauthorized, reload } = useResource<Dashboard>(`/dashboard?today=${today}`);
-	const { data: game } = useResource<Game>('/game');
 	const sets = useResource<LearningSetSummary[]>('/sets');
 	const decks = useResource<QuizDeck[]>('/quiz');
 	const [failure, setFailure] = useState(''), [busy, setBusy] = useState(false), [picking, setPicking] = useState<string | null>(null), [spread, setSpread] = useState('');

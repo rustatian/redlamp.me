@@ -38,6 +38,7 @@ func TestBaselineTables(t *testing.T) {
 		{name: "judge_runs", columns: "problem_id,seed,created_at"},
 		{name: "poleno_code", columns: "slug,code,updated_at"},
 		{name: "poleno_submissions", columns: "id,slug,verdict,failed_test,error,code,created_at"},
+		{name: "problem_leetcode_cache", columns: "slug,statement_text,starter_code,tests_json,fetched_at"},
 		{name: "problem_sets", columns: "problem_id,set_slug"},
 		{name: "problem_tests", columns: "id,problem_id,input,created_at"},
 		{name: "problems", columns: "id,slug,number,title,difficulty,topics,summary,search_text,understanding,next_review_date,archived_at,version,created_at,updated_at,progress_version"},
@@ -213,6 +214,8 @@ func TestBaselineRules(t *testing.T) {
 		{name: "poleno_submissions accepts wrong verdict with failed_test 1", sql: "INSERT INTO poleno_submissions VALUES ('" + ps3 + "', 'ro26-1a', 'wrong', 1, NULL, 'fail', '" + ts + "')"},
 		{name: "poleno_submissions rejects invalid verdict", sql: "INSERT INTO poleno_submissions VALUES ('" + ps4 + "', 'ro26-1a', 'skipped', NULL, NULL, 'bad', '" + ts + "')", wantCode: "23514"},
 		{name: "poleno_submissions rejects failed_test below 1", sql: "INSERT INTO poleno_submissions VALUES ('" + ps5 + "', 'ro26-1a', 'wrong', 0, NULL, 'bad', '" + ts + "')", wantCode: "23514"},
+		{name: "problem_leetcode_cache stores cached LeetCode metadata", sql: "INSERT INTO problem_leetcode_cache VALUES ('two-sum', 'Find two numbers.', 'class Solution:\n    pass', '{\"spec\":{\"mode\":\"call\",\"method\":\"twoSum\"},\"cases\":[]}'::jsonb, '" + ts + "')"},
+		{name: "problem_leetcode_cache allows null tests_json for non-runnable problems", sql: "INSERT INTO problem_leetcode_cache VALUES ('lru-cache', 'Design LRU.', 'class LRUCache:\n    pass', NULL, '" + ts + "')"},
 		{name: "the ChatGPT connection has no table", sql: "SELECT 1 FROM tutor_account", wantCode: "42P01"},
 		{name: "quiz_decks guard table is absent", sql: "SELECT 1 FROM quiz_decks", wantCode: "42P01"},
 		{name: "contest_starts guard table is absent", sql: "SELECT 1 FROM contest_starts", wantCode: "42P01"},
@@ -277,10 +280,10 @@ func TestRemoveHomeworkMigration(t *testing.T) {
 
 	applied, err := Migrate(ctx, pool, migrations.FS)
 	if err != nil {
-		t.Fatalf("Migrate(0003..0006): %v", err)
+		t.Fatalf("Migrate(0003..0007): %v", err)
 	}
-	if !slices.Equal(applied, []string{"0003_remove_homework", "0004_indexes", "0005_contest_problem_reuse", "0006_poleno"}) {
-		t.Errorf("applied = %v, want [0003_remove_homework 0004_indexes 0005_contest_problem_reuse 0006_poleno]", applied)
+	if !slices.Equal(applied, []string{"0003_remove_homework", "0004_indexes", "0005_contest_problem_reuse", "0006_poleno", "0007_leetcode_cache"}) {
+		t.Errorf("applied = %v, want [0003_remove_homework 0004_indexes 0005_contest_problem_reuse 0006_poleno 0007_leetcode_cache]", applied)
 	}
 
 	var badges []string

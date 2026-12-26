@@ -13,6 +13,36 @@
     steady: 'Гирлянда ёлки: ровный свет',
   };
 
+  const isHolidaySeason = (now = new Date()) => {
+    const month = now.getMonth();
+    const day = now.getDate();
+    return (month === 11 && day >= 15) || (month === 0 && day <= 15);
+  };
+
+  const defaultHolidayMode = (now = new Date()) => (isHolidaySeason(now) ? 'on' : 'off');
+
+  const readStoredHoliday = (storage = null, now = new Date()) => {
+    try {
+      const store = storage ?? localStorage;
+      const v = store.getItem(HOLIDAY_KEY);
+      if (v === 'on' || v === 'off') return v;
+    } catch {
+      /* Fall back to seasonal default. */
+    }
+    return defaultHolidayMode(now);
+  };
+
+  globalThis.RedlampHoliday = {
+    HOLIDAY_KEY,
+    isHolidaySeason,
+    defaultHolidayMode,
+    readStoredHoliday,
+  };
+
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+
   const liveStatus = document.getElementById('live-status');
   const announce = msg => {
     if (liveStatus) liveStatus.textContent = msg;
@@ -58,14 +88,6 @@
       /* Ignore storage write blocks in private mode. */
     }
     announce(next === 'dark' ? 'Включена тёмная тема' : 'Включена светлая тема');
-  };
-
-  const readStoredHoliday = () => {
-    try {
-      return localStorage.getItem(HOLIDAY_KEY) === 'off' ? 'off' : 'on';
-    } catch {
-      return 'on';
-    }
   };
 
   const applyHoliday = mode => {

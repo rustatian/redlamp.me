@@ -377,6 +377,11 @@ func (s *Server) quizAnswer(w http.ResponseWriter, r *http.Request, d *deck) err
 		if _, err := tx.Exec(ctx, "DELETE FROM quiz_rounds WHERE deck=$1", d.slug); err != nil {
 			return err
 		}
+		if passed {
+			if err := s.refreshBadges(ctx, tx); err != nil {
+				return err
+			}
+		}
 		status = http.StatusCreated
 		attempt = &quizAttempt{
 			Correct: correct,

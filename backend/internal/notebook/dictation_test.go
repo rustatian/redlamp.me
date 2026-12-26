@@ -68,10 +68,14 @@ func TestDictationRejects(t *testing.T) {
 		wantCode    string
 	}{
 		{name: "parent account", role: "parent", contentType: "audio/webm", audio: []byte{1, 2, 3}, wantStatus: 403, wantCode: "forbidden"},
+		{name: "parent account with mp4", role: "parent", contentType: "audio/mp4", audio: []byte{1, 2, 3}, wantStatus: 403, wantCode: "forbidden"},
 		{name: "no audio", role: "student", contentType: "audio/webm", audio: nil, wantStatus: 400, wantCode: "invalid_input"},
 		{name: "legacy octet-stream PCM rejected", role: "student", contentType: "application/octet-stream", audio: []byte{1, 2, 3, 4}, wantStatus: 400, wantCode: "invalid_input"},
 		{name: "JSON body rejected", role: "student", contentType: "application/json", audio: []byte(`{"audio":"AAAA"}`), wantStatus: 400, wantCode: "invalid_input"},
+		{name: "unsupported audio/ogg rejected", role: "student", contentType: "audio/ogg", audio: []byte{1, 2, 3, 4}, wantStatus: 400, wantCode: "invalid_input"},
+		{name: "malformed content type rejected", role: "student", contentType: "audio/webm; bad==", audio: []byte{1, 2, 3, 4}, wantStatus: 400, wantCode: "invalid_input"},
 		{name: "above 2 MiB limit rejected", role: "student", contentType: "audio/webm", audio: make([]byte, maxDictationBytes+1), wantStatus: 413, wantCode: "too_large"},
+		{name: "mp4 above 2 MiB limit rejected", role: "student", contentType: "audio/mp4", audio: make([]byte, maxDictationBytes+1), wantStatus: 413, wantCode: "too_large"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -94,11 +98,16 @@ func TestDictationReturnsTheText(t *testing.T) {
 		contentType string
 		audio       []byte
 		heard       string
+		wantMime    string
 		wantText    string
 	}{
-		{name: "opus webm speech", contentType: "audio/webm;codecs=opus", audio: []byte{0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3}, heard: " Основная идея - два указателя. ", wantText: "Основная идея - два указателя."},
-		{name: "plain webm silence", contentType: "audio/webm", audio: []byte{0x1a, 0x45, 0xdf, 0xa3, 0}, heard: "", wantText: ""},
-		{name: "exact 2 MiB limit", contentType: "audio/webm;codecs=opus", audio: make([]byte, maxDictationBytes), heard: "Два указателя.", wantText: "Два указателя."},
+		{name: "opus webm speech", contentType: "audio/webm;codecs=opus", audio: []byte{0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3}, heard: " Основная идея - два указателя. ", wantMime: "audio/webm", wantText: "Основная идея - два указателя."},
+		{name: "plain webm silence", contentType: "audio/webm", audio: []byte{0x1a, 0x45, 0xdf, 0xa3, 0}, heard: "", wantMime: "audio/webm", wantText: ""},
+		{name: "exact 2 MiB limit", contentType: "audio/webm;codecs=opus", audio: make([]byte, maxDictationBytes), heard: "Два указателя.", wantMime: "audio/webm", wantText: "Два указателя."},
+		{name: "Safari mp4 speech", contentType: "audio/mp4", audio: []byte{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p'}, heard: "Бинарный поиск.", wantMime: "audio/mp4", wantText: "Бинарный поиск."},
+		{name: "Safari mp4 with codec parameter", contentType: "audio/mp4; codecs=mp4a.40.2", audio: []byte{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p'}, heard: "Граф.", wantMime: "audio/mp4", wantText: "Граф."},
+		{name: "Safari aac speech", contentType: "audio/aac", audio: []byte{0xff, 0xf1, 0x50, 0x80}, heard: "Куча.", wantMime: "audio/aac", wantText: "Куча."},
+		{name: "Safari aac with codec parameter", contentType: "AUDIO/AAC;codecs=mp4a.40.2", audio: []byte{0xff, 0xf1, 0x50, 0x80}, heard: "Дерево.", wantMime: "audio/aac", wantText: "Дерево."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -111,8 +120,8 @@ func TestDictationReturnsTheText(t *testing.T) {
 			if got := decode[map[string]string](t, w); len(got) != 1 || got["text"] != tt.wantText {
 				t.Errorf("body = %v, want the text %q only", got, tt.wantText)
 			}
-			if len(speech.calls) != 1 || speech.calls[0].mimeType != "audio/webm" || !bytes.Equal(speech.calls[0].audio, tt.audio) {
-				t.Errorf("speech call = %+v, want mimeType audio/webm and matching audio", speech.calls)
+			if len(speech.calls) != 1 || speech.calls[0].mimeType != tt.wantMime || !bytes.Equal(speech.calls[0].audio, tt.audio) {
+				t.Errorf("speech call = %+v, want mimeType %q and matching audio", speech.calls, tt.wantMime)
 			}
 		})
 	}
@@ -194,28 +203,46 @@ func TestDictationCancellation(t *testing.T) {
 func TestVertexTranscriber(t *testing.T) {
 	tests := []struct {
 		name     string
+		mimeType string
 		status   int
 		body     string
 		wantText string
 		wantErr  bool
 	}{
 		{
-			name:     "transcribes audio and trims whitespace",
+			name:     "transcribes webm audio and trims whitespace",
+			mimeType: "audio/webm",
 			status:   http.StatusOK,
 			body:     `{"candidates":[{"content":{"parts":[{"text":"  используем Two Pointers  "}]}}]}`,
 			wantText: "используем Two Pointers",
 		},
 		{
+			name:     "transcribes Safari mp4 audio",
+			mimeType: "audio/mp4",
+			status:   http.StatusOK,
+			body:     `{"candidates":[{"content":{"parts":[{"text":"Два указателя."}]}}]}`,
+			wantText: "Два указателя.",
+		},
+		{
+			name:     "transcribes Safari aac audio",
+			mimeType: "audio/aac",
+			status:   http.StatusOK,
+			body:     `{"candidates":[{"content":{"parts":[{"text":"Бинарный поиск."}]}}]}`,
+			wantText: "Бинарный поиск.",
+		},
+		{
 			name:     "empty candidates returns empty string on silence",
+			mimeType: "audio/webm",
 			status:   http.StatusOK,
 			body:     `{"candidates":[]}`,
 			wantText: "",
 		},
 		{
-			name:    "propagates Vertex AI API error",
-			status:  http.StatusServiceUnavailable,
-			body:    `{"error":{"code":503,"status":"UNAVAILABLE","message":"busy"}}`,
-			wantErr: true,
+			name:     "propagates Vertex AI API error",
+			mimeType: "audio/webm",
+			status:   http.StatusServiceUnavailable,
+			body:     `{"error":{"code":503,"status":"UNAVAILABLE","message":"busy"}}`,
+			wantErr:  true,
 		},
 	}
 
@@ -245,7 +272,7 @@ func TestVertexTranscriber(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			got, err := NewVertexTranscriber(client).Transcribe(t.Context(), "audio/webm", sample)
+			got, err := NewVertexTranscriber(client).Transcribe(t.Context(), tt.mimeType, sample)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr = %v", err, tt.wantErr)
 			}
@@ -269,8 +296,8 @@ func TestVertexTranscriber(t *testing.T) {
 			first, _ := contents[0].(map[string]any)
 			parts, _ := first["parts"].([]any)
 			inline, _ := parts[0].(map[string]any)["inlineData"].(map[string]any)
-			if inline["mimeType"] != "audio/webm" {
-				t.Errorf("inlineData.mimeType = %v, want audio/webm", inline["mimeType"])
+			if inline["mimeType"] != tt.mimeType {
+				t.Errorf("inlineData.mimeType = %v, want %s", inline["mimeType"], tt.mimeType)
 			}
 			if !tt.wantErr && got != tt.wantText {
 				t.Errorf("got = %q, want %q", got, tt.wantText)

@@ -371,8 +371,8 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 		if err != nil {
 			return err
 		}
-		// The award for a hard problem stays when the difficulty of that problem changes.
-		if _, err := tx.Exec(ctx, "INSERT INTO earned_badges SELECT 'first-hard' WHERE EXISTS(SELECT 1 FROM problems p WHERE p.difficulty='hard' AND "+solvedSQL+") ON CONFLICT DO NOTHING"); err != nil {
+		// Persist earned badges before the edit so difficulty changes keep previously earned awards.
+		if err := s.refreshBadges(ctx, tx); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, "UPDATE problems SET slug=$1,number=$2,title=$3,difficulty=$4,topics=$5,summary=$6,search_text=$7,version=version+1,updated_at=$8 WHERE id=$9 AND version=$10",
@@ -384,7 +384,10 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 		if err != nil {
 			return err
 		}
-		return changed(tag)
+		if err := changed(tag); err != nil {
+			return err
+		}
+		return s.refreshBadges(ctx, tx)
 	})
 	if err != nil {
 		return true, err
@@ -392,6 +395,10 @@ func (s *Server) handleProblems(w http.ResponseWriter, r *http.Request, _ *Sessi
 	problem, err := getProblem(ctx, s.db, target)
 	if err != nil {
 		return true, err
+	}
+	if status == http.StatusCreated && !strings.HasPrefix(problem.Slug, "cf-") {
+		// Warm the LeetCode metadata cache outside the transaction so problem opens avoid live GraphQL calls.
+		_, _ = s.leetcodeMeta(ctx, problem.Slug, false)
 	}
 	return true, writeJSON(w, r, status, problem)
 }

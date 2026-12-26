@@ -24,3 +24,29 @@ export async function apiError(response: Response): Promise<ApiError> {
 }
 
 export function message(error: unknown): string { return error instanceof Error ? error.message : 'Запрос не выполнен. Попробуйте снова.'; }
+
+const VISIT_PREFIX = 'leetcode:visit:';
+const pendingVisits = new Map<string, Promise<boolean>>();
+const recordedVisitsFallback = new Set<string>();
+
+// Records the student's daily UTC visit at most once per day per browser session.
+export function recordVisit(username: string, day = new Date().toISOString().slice(0, 10)): Promise<boolean> {
+	const key = `${VISIT_PREFIX}${username}`;
+	const dedupe = `${key}:${day}`;
+	try {
+		if (sessionStorage.getItem(key) === day) return Promise.resolve(false);
+	} catch {
+		if (recordedVisitsFallback.has(dedupe)) return Promise.resolve(false);
+	}
+	const active = pendingVisits.get(dedupe);
+	if (active) return active;
+	const request = api<void>('/visit', { method: 'POST' })
+		.then(() => {
+			try { sessionStorage.setItem(key, day); } catch { recordedVisitsFallback.add(dedupe); }
+			return true;
+		})
+		.catch(() => false)
+		.finally(() => { pendingVisits.delete(dedupe); });
+	pendingVisits.set(dedupe, request);
+	return request;
+}

@@ -191,12 +191,14 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 		return "", err
 	}
 	codeforces := strings.HasPrefix(problem.Slug, "cf-")
-	statement := ""
+	statementText := ""
 	if task, ok := s.setTask(problem.Slug); ok && task.Statement != "" {
-		statement = task.Statement
+		statementText = htmlText(task.Statement)
 	} else if !codeforces {
-		// A problem for paid accounts has no content.
-		statement = s.leetcodeContent(ctx, problem.Slug)
+		// A problem for paid accounts has empty cached statement_text.
+		if cached, _ := s.leetcodeMeta(ctx, problem.Slug, false); cached != nil {
+			statementText = cached.StatementText
+		}
 	}
 	lines := []string{"Problem: ", "Topics: " + strings.Join(problem.Topics, ", "), "Summary: " + problem.Summary}
 	if problem.Number != nil {
@@ -204,12 +206,12 @@ func (s *Server) tutorContext(ctx context.Context, kind, id string, quote *strin
 	}
 	lines[0] += problem.Title + " (" + problem.Difficulty + ")"
 	parts := []string{clip(strings.Join(lines, "\n"), 4000)}
-	if statement != "" {
+	if statementText != "" {
 		site := "LeetCode"
 		if codeforces {
 			site = "Codeforces"
 		}
-		parts = append(parts, site+" statement:\n"+clip(htmlText(statement), 6000))
+		parts = append(parts, site+" statement:\n"+clip(statementText, 6000))
 	}
 	if chapters := s.chaptersOf(problem.Slug); len(chapters) > 0 {
 		ref := chapters[0]

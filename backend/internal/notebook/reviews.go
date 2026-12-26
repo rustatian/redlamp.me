@@ -216,7 +216,9 @@ func (s *Server) handleReviews(w http.ResponseWriter, r *http.Request, user *Ses
 	case "/leetcode/api/reviews/distribute":
 		return true, s.distribute(w, r)
 	case "/leetcode/api/game":
-		return true, s.game(w, r, user)
+		return true, s.game(w, r)
+	case "/leetcode/api/visit":
+		return true, s.visit(w, r, user)
 	}
 	match := reviewsPath.FindStringSubmatch(r.URL.Path)
 	if match == nil {
@@ -503,12 +505,7 @@ func hasStreak(days []string) bool {
 	return false
 }
 
-func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser) error {
-	ctx := r.Context()
-	if err := methods(r, http.MethodGet); err != nil {
-		return err
-	}
-	today := s.now().UTC().Format(time.DateOnly)
+func (s *Server) computeGame(ctx context.Context, q querier) (game, []string, error) {
 	var setSlugs [][]string
 	for _, set := range s.sets {
 		var slugs []string
@@ -517,83 +514,111 @@ func (s *Server) game(w http.ResponseWriter, r *http.Request, user *SessionUser)
 		}
 		setSlugs = append(setSlugs, slugs)
 	}
+	var t gameTotals
+	// cards are the correct answers of the single-card quiz and the best passed attempt of each deck.
+	err := q.QueryRow(ctx, "SELECT count(*),count(*) FILTER (WHERE p.difficulty='hard'),coalesce(sum(CASE p.difficulty WHEN 'easy' THEN 10 WHEN 'medium' THEN 20 ELSE 40 END),0),"+
+		"count(*) FILTER (WHERE EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.understanding='independent') OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id=p.id AND r.result='independent')),"+
+		"(SELECT count(*) FROM (SELECT DISTINCT problem_id,reviewed_on FROM reviews) recalls),"+
+		"(SELECT count(*) FROM card_answers WHERE correct)+(SELECT coalesce(sum(best),0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed GROUP BY deck) decks),"+
+		"(SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed=total AND total>0),"+
+		"(SELECT coalesce(sum(least(fails,3)),0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed<total GROUP BY problem_id,run_on) days),"+
+		"(SELECT count(*) FROM test_runs r WHERE r.passed=r.total AND r.total>0 AND r.created_at=(SELECT min(created_at) FROM test_runs WHERE problem_id=r.problem_id)),"+
+		"count(*) FILTER (WHERE p.slug LIKE 'cf-%') FROM problems p WHERE "+solvedSQL).
+		Scan(&t.accepted, &t.hard, &t.acceptedXP, &t.independent, &t.recalls, &t.cards, &t.passedTests, &t.failedRuns, &t.firstTry, &t.codeforces)
+	if err != nil {
+		return game{}, nil, err
+	}
+	rows, err := q.Query(ctx, "SELECT DISTINCT to_char(saved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM attempts WHERE state='saved' AND saved_at IS NOT NULL")
+	if err != nil {
+		return game{}, nil, err
+	}
+	days, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return game{}, nil, err
+	}
+	t.streak = hasStreak(days)
+	// Consecutive UTC visit days share the same date minus row number.
+	if err := q.QueryRow(ctx, "SELECT coalesce(max(n),0) FROM (SELECT count(*) AS n FROM (SELECT day-(row_number() OVER (ORDER BY day))::int AS run FROM visits) runs GROUP BY run) lengths").Scan(&t.longest); err != nil {
+		return game{}, nil, err
+	}
+	accepted, err := s.acceptedSetSlugs(ctx, q)
+	if err != nil {
+		return game{}, nil, err
+	}
+	t.cleared = 0
+	for _, slugs := range setSlugs {
+		if len(slugs) > 0 && !slices.ContainsFunc(slugs, func(slug string) bool { return !slices.Contains(accepted, slug) }) {
+			t.cleared++
+		}
+	}
+	result := gameOf(t)
+	rows, err = q.Query(ctx, "SELECT id FROM earned_badges")
+	if err != nil {
+		return game{}, nil, err
+	}
+	stored, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return game{}, nil, err
+	}
+	var missing []string
+	for i := range result.Badges {
+		if slices.Contains(stored, result.Badges[i].ID) {
+			result.Badges[i].Earned = true
+		} else if result.Badges[i].Earned && result.Badges[i].ID != "level-five" {
+			missing = append(missing, result.Badges[i].ID)
+		}
+	}
+	return result, missing, nil
+}
+
+// refreshBadges persists newly satisfied badges inside tx. The level badge follows live XP and stays outside earned_badges.
+func (s *Server) refreshBadges(ctx context.Context, tx pgx.Tx) error {
+	_, missing, err := s.computeGame(ctx, tx)
+	if err != nil || len(missing) == 0 {
+		return err
+	}
+	_, err = tx.Exec(ctx, "INSERT INTO earned_badges (id) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING", missing)
+	return err
+}
+
+func (s *Server) game(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	if err := methods(r, http.MethodGet); err != nil {
+		return err
+	}
 	var result game
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		// The web client reads the game on each page change, so this read records the visit day of the student.
-		if user.Role == "student" {
-			if _, err := tx.Exec(ctx, "INSERT INTO visits (day) VALUES ($1) ON CONFLICT DO NOTHING", today); err != nil {
-				return err
-			}
-		}
-		var t gameTotals
-		// cards are the correct answers of the single-card quiz and the best passed attempt of each deck.
-		err := tx.QueryRow(ctx, "SELECT count(*),count(*) FILTER (WHERE p.difficulty='hard'),coalesce(sum(CASE p.difficulty WHEN 'easy' THEN 10 WHEN 'medium' THEN 20 ELSE 40 END),0),"+
-			"count(*) FILTER (WHERE EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.understanding='independent') OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id=p.id AND r.result='independent')),"+
-			"(SELECT count(*) FROM (SELECT DISTINCT problem_id,reviewed_on FROM reviews) recalls),"+
-			"(SELECT count(*) FROM card_answers WHERE correct)+(SELECT coalesce(sum(best),0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed GROUP BY deck) decks),"+
-			"(SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed=total AND total>0),"+
-			"(SELECT coalesce(sum(least(fails,3)),0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed<total GROUP BY problem_id,run_on) days),"+
-			"(SELECT count(*) FROM test_runs r WHERE r.passed=r.total AND r.total>0 AND r.created_at=(SELECT min(created_at) FROM test_runs WHERE problem_id=r.problem_id)),"+
-			"count(*) FILTER (WHERE p.slug LIKE 'cf-%') FROM problems p WHERE "+solvedSQL).
-			Scan(&t.accepted, &t.hard, &t.acceptedXP, &t.independent, &t.recalls, &t.cards, &t.passedTests, &t.failedRuns, &t.firstTry, &t.codeforces)
-		if err != nil {
-			return err
-		}
-		rows, err := tx.Query(ctx, "SELECT DISTINCT to_char(saved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM attempts WHERE state='saved' AND saved_at IS NOT NULL")
-		if err != nil {
-			return err
-		}
-		days, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		t.streak = hasStreak(days)
-		// Consecutive UTC visit days share the same date minus row number.
-		if err := tx.QueryRow(ctx, "SELECT coalesce(max(n),0) FROM (SELECT count(*) AS n FROM (SELECT day-(row_number() OVER (ORDER BY day))::int AS run FROM visits) runs GROUP BY run) lengths").Scan(&t.longest); err != nil {
-			return err
-		}
-		accepted, err := s.acceptedSetSlugs(ctx, tx)
-		if err != nil {
-			return err
-		}
-		t.cleared = 0
-		for _, slugs := range setSlugs {
-			if len(slugs) > 0 && !slices.ContainsFunc(slugs, func(slug string) bool { return !slices.Contains(accepted, slug) }) {
-				t.cleared++
-			}
-		}
-		result = gameOf(t)
-		// An award stays after its condition ends. The level award follows the current XP, so it has no row.
-		earned := make([]string, 0, len(result.Badges))
-		for _, b := range result.Badges {
-			if b.Earned && b.ID != "level-five" {
-				earned = append(earned, b.ID)
-			}
-		}
-		if len(earned) > 0 {
-			if _, err := tx.Exec(ctx, "INSERT INTO earned_badges (id) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING", earned); err != nil {
-				return err
-			}
-		}
-		rows, err = tx.Query(ctx, "SELECT id FROM earned_badges")
-		if err != nil {
-			return err
-		}
-		stored, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		for i := range result.Badges {
-			if slices.Contains(stored, result.Badges[i].ID) {
-				result.Badges[i].Earned = true
-			}
-		}
-		return nil
+	err := db.TxReadOnly(ctx, s.db, func(tx pgx.Tx) error {
+		var err error
+		result, _, err = s.computeGame(ctx, tx)
+		return err
 	})
 	if err != nil {
 		return err
 	}
 	return writeJSON(w, r, http.StatusOK, result)
+}
+
+// visit records the current UTC visit day of the student and persists newly earned badges.
+func (s *Server) visit(w http.ResponseWriter, r *http.Request, user *SessionUser) error {
+	ctx := r.Context()
+	if err := methods(r, http.MethodPost); err != nil {
+		return err
+	}
+	if err := requireRole(user, "student"); err != nil {
+		return err
+	}
+	today := s.now().UTC().Format(time.DateOnly)
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "INSERT INTO visits (day) VALUES ($1) ON CONFLICT DO NOTHING", today); err != nil {
+			return err
+		}
+		return s.refreshBadges(ctx, tx)
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 func (s *Server) reviews(w http.ResponseWriter, r *http.Request, user *SessionUser, problemID string, practice bool) error {
@@ -684,7 +709,10 @@ func (s *Server) reviews(w http.ResponseWriter, r *http.Request, user *SessionUs
 			return err
 		}
 		created, err = scanReview(tx.QueryRow(ctx, "INSERT INTO reviews (id,problem_id,result,note,reviewed_on,next_review_date,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING "+reviewColumns, id, problemID, result, strings.TrimSpace(note), reviewedOn, date, now))
-		return err
+		if err != nil {
+			return err
+		}
+		return s.refreshBadges(ctx, tx)
 	})
 	if err != nil {
 		return err

@@ -90,6 +90,19 @@ func (s *Server) handleDictation(w http.ResponseWriter, r *http.Request, user *S
 	return true, s.dictation(w, r, user)
 }
 
+func dictationMimeType(contentType string) (string, bool) {
+	kind, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return "", false
+	}
+	switch kind {
+	case "audio/webm", "audio/mp4", "audio/aac":
+		return kind, true
+	default:
+		return "", false
+	}
+}
+
 // dictation returns the text of a recording of the student. The server does not store the audio.
 func (s *Server) dictation(w http.ResponseWriter, r *http.Request, user *SessionUser) error {
 	if err := methods(r, http.MethodPost); err != nil {
@@ -98,8 +111,8 @@ func (s *Server) dictation(w http.ResponseWriter, r *http.Request, user *Session
 	if err := requireRole(user, "student"); err != nil {
 		return err
 	}
-	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if kind != "audio/webm" {
+	kind, ok := dictationMimeType(r.Header.Get("Content-Type"))
+	if !ok {
 		return invalid("Проверьте поля запроса.")
 	}
 	audio, err := readBody(r, maxDictationBytes)

@@ -318,8 +318,10 @@ func (s *Server) accept(ctx context.Context, problemID, attemptID string, versio
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, "UPDATE problems SET understanding=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3", understanding, now, problemID)
-		return err
+		if _, err := tx.Exec(ctx, "UPDATE problems SET understanding=$1,progress_version=progress_version+1,updated_at=$2 WHERE id=$3", understanding, now, problemID); err != nil {
+			return err
+		}
+		return s.refreshBadges(ctx, tx)
 	})
 }
 

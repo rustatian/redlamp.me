@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -68,17 +69,71 @@ func python(value string) string {
 	})
 }
 
-// lookupResult is the data of one LeetCode question for the runner. tests is nil for a problem without a runner.
-type lookupResult struct {
-	tests    *sets.TestSpec
-	cases    []sets.TestCase
-	skeleton *string
+// cachedLeetCodeTests stores the runner spec and parsed example cases for a cached LeetCode problem.
+type cachedLeetCodeTests struct {
+	Spec  sets.TestSpec   `json:"spec"`
+	Cases []sets.TestCase `json:"cases"`
 }
 
-// lookup gets the examples and the Python 3 starter code of a LeetCode problem. It returns nil when LeetCode has no such problem.
-// shortcut: the examples compare in exact order, so a correct answer in another order fails. Add an order rule when a student finds such a problem.
-func (s *Server) lookup(ctx context.Context, titleSlug string) (*lookupResult, error) {
-	raw, err := s.leetcode.Question(ctx, titleSlug, "metaData exampleTestcaseList content codeSnippets { langSlug code }")
+// leetcodeCacheEntry holds cached LeetCode GraphQL metadata stored in problem_leetcode_cache.
+type leetcodeCacheEntry struct {
+	StatementText string
+	StarterCode   string
+	Tests         *cachedLeetCodeTests
+	FetchedAt     time.Time
+}
+
+const leetcodeCacheFields = "metaData exampleTestcaseList content codeSnippets { langSlug code }"
+
+func (s *Server) readLeetCodeCache(ctx context.Context, slug string) (*leetcodeCacheEntry, bool, error) {
+	var entry leetcodeCacheEntry
+	var testsRaw []byte
+	err := s.db.QueryRow(ctx, "SELECT statement_text, starter_code, tests_json, fetched_at FROM problem_leetcode_cache WHERE slug=$1", slug).
+		Scan(&entry.StatementText, &entry.StarterCode, &testsRaw, &entry.FetchedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if len(testsRaw) > 0 {
+		var parsed cachedLeetCodeTests
+		if err := json.Unmarshal(testsRaw, &parsed); err == nil {
+			entry.Tests = &parsed
+		}
+	}
+	return &entry, true, nil
+}
+
+func (s *Server) writeLeetCodeCache(ctx context.Context, slug string, entry *leetcodeCacheEntry) error {
+	var testsArg any
+	if entry.Tests != nil {
+		raw, err := json.Marshal(entry.Tests)
+		if err != nil {
+			return err
+		}
+		testsArg = raw
+	}
+	_, err := s.db.Exec(ctx, `
+		INSERT INTO problem_leetcode_cache (slug, statement_text, starter_code, tests_json, fetched_at)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (slug) DO UPDATE SET
+			statement_text = EXCLUDED.statement_text,
+			starter_code = EXCLUDED.starter_code,
+			tests_json = EXCLUDED.tests_json,
+			fetched_at = EXCLUDED.fetched_at`,
+		slug, entry.StatementText, entry.StarterCode, testsArg, entry.FetchedAt,
+	)
+	return err
+}
+
+// fetchLeetCodeMeta queries LeetCode GraphQL once for statement text, Python 3 starter code, and example tests.
+// shortcut: examples compare in exact order, so a correct answer in another order fails. Add an order rule when a student finds such a problem.
+func (s *Server) fetchLeetCodeMeta(ctx context.Context, titleSlug string) (*leetcodeCacheEntry, error) {
+	if s.leetcode == nil {
+		return nil, nil
+	}
+	raw, err := s.leetcode.Question(ctx, titleSlug, leetcodeCacheFields)
 	if err != nil || raw == nil {
 		return nil, err
 	}
@@ -94,12 +149,20 @@ func (s *Server) lookup(ctx context.Context, titleSlug string) (*lookupResult, e
 	if err := json.Unmarshal(raw, &question); err != nil {
 		return nil, err
 	}
-	result := &lookupResult{}
+	entry := &leetcodeCacheEntry{FetchedAt: s.now().UTC()}
 	for _, snippet := range question.CodeSnippets {
 		if snippet.LangSlug == "python3" {
-			result.skeleton = &snippet.Code
+			entry.StarterCode = snippet.Code
 			break
 		}
+	}
+	content := ""
+	if question.Content != nil {
+		content = *question.Content
+		entry.StatementText = htmlText(content)
+	}
+	if strings.TrimSpace(question.MetaData) == "" {
+		return entry, nil
 	}
 	type typed struct {
 		Type string `json:"type"`
@@ -114,42 +177,59 @@ func (s *Server) lookup(ctx context.Context, titleSlug string) (*lookupResult, e
 		} `json:"output"`
 	}
 	if err := json.Unmarshal([]byte(question.MetaData), &meta); err != nil {
-		return nil, err
+		return entry, nil
 	}
 	// The harness gives plain Python values, so a design problem (no name) or an interactive problem (manual) gets no runner.
-	if meta.Name == "" || meta.Manual {
-		return result, nil
-	}
-	if meta.Params == nil || meta.Return == nil {
-		return nil, errors.New("the LeetCode metadata has no parameters or no return type")
+	if meta.Name == "" || meta.Manual || meta.Params == nil || meta.Return == nil {
+		return entry, nil
 	}
 	// A type with an upper-case letter is a class such as TreeNode.
 	for _, item := range append(*meta.Params, *meta.Return) {
 		if upperCase.MatchString(item.Type) {
-			return result, nil
+			return entry, nil
 		}
-	}
-	content := ""
-	if question.Content != nil {
-		content = *question.Content
 	}
 	statement := htmlWords.Replace(htmlTag.ReplaceAllString(content, ""))
 	var outputs []string
 	for _, match := range outputLine.FindAllStringSubmatch(statement, -1) {
 		outputs = append(outputs, python(strings.TrimSpace(match[1])))
 	}
-	result.tests = &sets.TestSpec{Mode: "call", Method: meta.Name}
+	spec := sets.TestSpec{Mode: "call", Method: meta.Name}
 	if meta.Output != nil && meta.Output.Paramindex != nil && *meta.Output.Paramindex == 0 {
-		result.tests.Check = "arg0"
+		spec.Check = "arg0"
 	}
+	cases := make([]sets.TestCase, 0, len(question.ExampleTestcaseList))
 	for i, input := range question.ExampleTestcaseList {
 		example := sets.TestCase{Input: python("[" + strings.ReplaceAll(input, "\n", ",") + "]")}
 		if len(outputs) == len(question.ExampleTestcaseList) {
 			example.Expected = &outputs[i]
 		}
-		result.cases = append(result.cases, example)
+		cases = append(cases, example)
 	}
-	return result, nil
+	entry.Tests = &cachedLeetCodeTests{Spec: spec, Cases: cases}
+	return entry, nil
+}
+
+// leetcodeMeta returns cached LeetCode metadata from Postgres and populates the cache on miss or when refresh is true.
+func (s *Server) leetcodeMeta(ctx context.Context, slug string, refresh bool) (*leetcodeCacheEntry, error) {
+	if !refresh {
+		if cached, ok, err := s.readLeetCodeCache(ctx, slug); err == nil && ok {
+			return cached, nil
+		}
+	}
+	entry, err := s.fetchLeetCodeMeta(ctx, slug)
+	if err != nil || entry == nil {
+		if refresh {
+			if cached, ok, cacheErr := s.readLeetCodeCache(ctx, slug); cacheErr == nil && ok {
+				return cached, nil
+			}
+		}
+		return nil, err
+	}
+	if err := s.writeLeetCodeCache(ctx, slug, entry); err != nil {
+		slog.Warn("failed to write LeetCode metadata cache", "slug", slug, "err", err)
+	}
+	return entry, nil
 }
 
 func (s *Server) handleTests(w http.ResponseWriter, r *http.Request, _ *SessionUser) (bool, error) {
@@ -221,10 +301,11 @@ func (s *Server) tests(w http.ResponseWriter, r *http.Request, problemID, testID
 		return writeJSON(w, r, http.StatusCreated, value)
 	}
 	codeforces := strings.HasPrefix(problem.Slug, "cf-")
-	var found *lookupResult
+	refresh := r.URL.Query().Get("refresh") == "1"
+	var cached *leetcodeCacheEntry
 	if !codeforces {
 		// A failed lookup gives the page without examples.
-		found, _ = s.lookup(ctx, problem.Slug)
+		cached, _ = s.leetcodeMeta(ctx, problem.Slug, refresh)
 	}
 	result := problemTests{Source: "none", Standard: []sets.TestCase{}, Own: []ownTest{}}
 	// The tests of a learning set task come first, then the examples of LeetCode.
@@ -234,9 +315,10 @@ func (s *Server) tests(w http.ResponseWriter, r *http.Request, problemID, testID
 		spec := task.Tests.TestSpec
 		result.Spec, result.Source = &spec, "set"
 		result.Standard = append(result.Standard, task.Tests.Cases...)
-	case found != nil && found.tests != nil:
-		result.Spec, result.Source = found.tests, "leetcode"
-		result.Standard = append(result.Standard, found.cases...)
+	case cached != nil && cached.Tests != nil:
+		spec := cached.Tests.Spec
+		result.Spec, result.Source = &spec, "leetcode"
+		result.Standard = append(result.Standard, cached.Tests.Cases...)
 	case codeforces:
 		result.Spec = &sets.TestSpec{Mode: "stdio"}
 	}
@@ -260,8 +342,8 @@ func (s *Server) tests(w http.ResponseWriter, r *http.Request, problemID, testID
 	switch {
 	case codeforces:
 		result.Skeleton = stdinSkeleton
-	case found != nil && found.skeleton != nil:
-		result.Skeleton = *found.skeleton
+	case cached != nil && cached.StarterCode != "":
+		result.Skeleton = cached.StarterCode
 	case result.Spec != nil && result.Spec.Method != "":
 		result.Skeleton = solutionSkeleton
 	}
@@ -292,23 +374,12 @@ func (s *Server) handleStatement(w http.ResponseWriter, r *http.Request, _ *Sess
 			statement.Editorial = &editorial
 		}
 	} else if !strings.HasPrefix(problem.Slug, "cf-") {
-		if content := s.leetcodeContent(r.Context(), problem.Slug); content != "" {
-			plain := htmlText(content)
-			statement.Text = &plain
+		refresh := r.URL.Query().Get("refresh") == "1"
+		if cached, _ := s.leetcodeMeta(r.Context(), problem.Slug, refresh); cached != nil && cached.StatementText != "" {
+			statement.Text = &cached.StatementText
 		}
 	}
 	return true, writeJSON(w, r, http.StatusOK, statement)
-}
-
-// leetcodeContent returns the statement HTML of a LeetCode problem. A failed lookup and a problem without content give no text.
-func (s *Server) leetcodeContent(ctx context.Context, slug string) string {
-	var question struct {
-		Content string `json:"content"`
-	}
-	if raw, err := s.leetcode.Question(ctx, slug, "content"); err == nil && raw != nil {
-		_ = json.Unmarshal(raw, &question)
-	}
-	return question.Content
 }
 
 func (s *Server) handleRuns(w http.ResponseWriter, r *http.Request, user *SessionUser) (bool, error) {
@@ -397,13 +468,22 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request, user *SessionUser,
 	if err != nil {
 		return err
 	}
-	tag, err := s.db.Exec(ctx, "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) SELECT $1,problem_id,id,$2,$3,$4,$5,$6,$7 FROM attempts WHERE id=$8 AND problem_id=$9",
-		newID(), value.ApproachID, value.CodeHash, value.Passed, value.Total, *runOn, value.CreatedAt, attemptID, problemID)
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "INSERT INTO test_runs (id,problem_id,attempt_id,approach_id,code_hash,passed,total,run_on,created_at) SELECT $1,problem_id,id,$2,$3,$4,$5,$6,$7 FROM attempts WHERE id=$8 AND problem_id=$9",
+			newID(), value.ApproachID, value.CodeHash, value.Passed, value.Total, *runOn, value.CreatedAt, attemptID, problemID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такой попытки нет."}
+		}
+		if value.Passed == value.Total && value.Total > 0 {
+			return s.refreshBadges(ctx, tx)
+		}
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return &HTTPError{Status: http.StatusNotFound, Code: "not_found", Message: "Такой попытки нет."}
 	}
 	return writeJSON(w, r, http.StatusCreated, value)
 }
