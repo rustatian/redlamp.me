@@ -225,6 +225,16 @@ function toWebTestSpec(spec: SchemaTestSpec): WebTestSpec {
 	};
 }
 
+function lazyString(compute: () => string): () => string {
+	let cached: string | undefined;
+	return () => {
+		if (cached === undefined) {
+			cached = compute();
+		}
+		return cached;
+	};
+}
+
 function sortedDirNames(dirPath: string): string[] {
 	return readdirSync(dirPath, { withFileTypes: true })
 		.filter(entry => entry.isDirectory())
@@ -334,9 +344,12 @@ export function loadContentStore(contentDir: string): ContentStore {
 
 		const number = pJson.source.kind === 'leetcode' ? (pJson.source.number ?? null) : null;
 		const url = pJson.source.url ?? canonicalProblemUrl(pJson.slug);
-		const statementHtml = renderMarkdownToHtml(statementMd);
+		const getStatementHtml = lazyString(() => renderMarkdownToHtml(statementMd));
+		const getEditorialHtml = lazyString(() => renderMarkdownToHtml(editorialMd));
 		const editorial: Editorial = {
-			html: renderMarkdownToHtml(editorialMd),
+			get html() {
+				return getEditorialHtml();
+			},
 			figures: toWebFigures(figs),
 		};
 
@@ -357,7 +370,9 @@ export function loadContentStore(contentDir: string): ContentStore {
 			complexityNote: pJson.complexityNote ?? pJson.teaser,
 			spec: pJson.spec,
 			statementMd,
-			statementHtml,
+			get statementHtml() {
+				return getStatementHtml();
+			},
 			editorialMd,
 			editorial,
 			tests,
@@ -395,7 +410,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 			const figs = readJsonFile(path.join(dir, ch.figures), raw => FiguresFileSchema.parse(raw));
 			const quiz = readJsonFile(path.join(dir, ch.quiz), raw => QuizSchema.parse(raw));
 			const exercises = quiz.exercises ?? [];
-			const lessonHtml = renderMarkdownToHtml(lessonMd, { exercises });
+			const getLessonHtml = lazyString(() => renderMarkdownToHtml(lessonMd, { exercises }));
 			const webFigures = toWebFigures(figs);
 			const cards = quiz.cards.map(toWebCard);
 			const deckSlug = `${setJson.slug}-${ch.number}`;
@@ -420,7 +435,9 @@ export function loadContentStore(contentDir: string): ContentStore {
 					difficulty: problem.difficulty,
 					topics: [...problem.topics],
 					note: problem.complexityNote,
-					statement: problem.statementHtml,
+					get statement() {
+						return problem.statementHtml;
+					},
 					tests: {
 						...toWebTestSpec(problem.spec),
 						cases: problem.tests.standard.map(tc => ({ input: tc.input, expected: tc.expected })),
@@ -457,7 +474,9 @@ export function loadContentStore(contentDir: string): ContentStore {
 				taskSlugs: [...ch.tasks],
 				tasks,
 				lessonMd,
-				lessonHtml,
+				get lessonHtml() {
+					return getLessonHtml();
+				},
 				figures: webFigures,
 				cards,
 				exercises: [...exercises],
@@ -495,7 +514,9 @@ export function loadContentStore(contentDir: string): ContentStore {
 			points: bankPointsFromDifficulty(difficulty),
 			topics: [...p.topics],
 			...(p.source.attribution ? { source: p.source.attribution } : {}),
-			statement: p.statementHtml,
+			get statement() {
+				return p.statementHtml;
+			},
 			ignoreCase: p.spec.mode === 'stdio' ? Boolean(p.spec.ignoreCase) : false,
 			examples: p.tests.examples.map(e => ({ input: e.input, output: e.expected })),
 			tests: p.tests.hidden.map(t => ({ input: t.input, output: t.expected })),
@@ -535,7 +556,9 @@ export function loadContentStore(contentDir: string): ContentStore {
 				difficulty: bankDifficultyFromRating(p.rating),
 				topics: [...p.topics],
 				source: p.source.attribution ?? tour.source,
-				statement: p.statementHtml,
+				get statement() {
+					return p.statementHtml;
+				},
 				ignoreCase: p.spec.mode === 'stdio' ? Boolean(p.spec.ignoreCase) : false,
 				...(p.spec.checker ? { checker: p.spec.checker } : {}),
 				checkerCode: p.checkerCode,

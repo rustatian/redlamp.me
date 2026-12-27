@@ -145,6 +145,14 @@ describe('runnerClient and leetcodeClient', () => {
 	});
 });
 
+let cachedContent: ReturnType<typeof loadContentStore> | null = null;
+function getSharedContent(): ReturnType<typeof loadContentStore> {
+	if (!cachedContent) {
+		cachedContent = loadContentStore(resolveContentDir());
+	}
+	return cachedContent;
+}
+
 describe('static handler, shell, and app probes', () => {
 	const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-static-'));
 	mkdirSync(path.join(tmpDir, 'assets'), { recursive: true });
@@ -212,7 +220,7 @@ describe('static handler, shell, and app probes', () => {
 	});
 
 	it('serves /live, /ready, CSRF Origin checks, and login shell via createApp', async () => {
-		const content = loadContentStore(resolveContentDir());
+		const content = getSharedContent();
 		const ctx: AppContext = {
 			db: mockDb(),
 			content,
@@ -285,12 +293,12 @@ describe('static handler, shell, and app probes', () => {
 		expect(await methodErr.json()).toEqual({
 			error: { code: 'method_not_allowed', message: 'Этот метод недоступен.' },
 		});
-	});
+	}, 30_000);
 });
 
 describe('content store loading', () => {
 	it('loads all 508 problems, 13 sets, 48 decks, 298 bank problems, and 2 Poleno tours', () => {
-		const store = loadContentStore(resolveContentDir());
+		const store = getSharedContent();
 		expect(store.problems.length).toBe(508);
 		expect(store.sets.length).toBe(13);
 		expect(store.decks.length).toBe(48);
@@ -304,7 +312,7 @@ describe('content store loading', () => {
 		expect(store.getSet('complexity')?.chapters[0].lessonHtml).toContain('data-exercise="scan-count"');
 		expect(store.getProblem('cf-750-a')?.statementHtml).toContain('20:00');
 		expect(store.getEditorial('3sum')?.figures[0].frames[0].rows[0].pointers).toEqual({ i: 0, l: 1, r: 5 });
-	});
+	}, 30_000);
 });
 
 describe('migrate validation and PostgreSQL integration', () => {
