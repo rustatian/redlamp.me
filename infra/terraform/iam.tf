@@ -12,6 +12,13 @@ resource "google_service_account" "migrate" {
   depends_on = [google_project_service.api["iam.googleapis.com"]]
 }
 
+resource "google_service_account" "runner" {
+  account_id   = "redlamp-runner"
+  display_name = "redlamp.me Python Runner Runtime"
+
+  depends_on = [google_project_service.api["iam.googleapis.com"]]
+}
+
 resource "google_service_account" "deploy" {
   account_id   = "redlamp-deploy"
   display_name = "redlamp.me GitHub Actions Deployer"
@@ -78,6 +85,20 @@ resource "google_service_account_iam_member" "deploy_act_as_migrate" {
   service_account_id = google_service_account.migrate.name
   role               = "roles/iam.serviceAccountUser"
   member             = google_service_account.deploy.member
+}
+
+resource "google_service_account_iam_member" "deploy_act_as_runner" {
+  service_account_id = google_service_account.runner.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = google_service_account.deploy.member
+}
+
+resource "google_cloud_run_v2_service_iam_member" "api_invoke_runner" {
+  project  = google_cloud_run_v2_service.runner.project
+  location = google_cloud_run_v2_service.runner.location
+  name     = google_cloud_run_v2_service.runner.name
+  role     = "roles/run.invoker"
+  member   = google_service_account.api.member
 }
 
 resource "google_iam_workload_identity_pool" "github" {

@@ -13,6 +13,28 @@ resource "google_compute_subnetwork" "run" {
   private_ip_google_access = true
 }
 
+resource "google_compute_subnetwork" "runner" {
+  name                     = "redlamp-runner"
+  region                   = var.region
+  network                  = google_compute_network.main.id
+  ip_cidr_range            = "10.10.0.64/26"
+  private_ip_google_access = false
+}
+
+resource "google_compute_firewall" "runner_deny_egress" {
+  name        = "redlamp-runner-deny-egress"
+  network     = google_compute_network.main.id
+  direction   = "EGRESS"
+  priority    = 1000
+  target_tags = ["redlamp-runner"]
+
+  deny {
+    protocol = "all"
+  }
+
+  destination_ranges = ["0.0.0.0/0"]
+}
+
 resource "google_compute_global_address" "sql_private" {
   name          = "redlamp-sql-private"
   purpose       = "VPC_PEERING"

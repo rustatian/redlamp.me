@@ -68,6 +68,12 @@ variable "region" {
   default     = "europe-west4"
 }
 
+variable "runner_container_image" {
+  description = "Container image URI used when provisioning the Cloud Run runner service initially."
+  type        = string
+  default     = "europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:latest"
+}
+
 variable "site_verification_txt" {
   description = "Optional Google Site Verification TXT value added to the apex TXT record set."
   type        = string

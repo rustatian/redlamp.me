@@ -43,7 +43,9 @@ jobs:
       REGION: europe-west4
       REPOSITORY: redlamp
       IMAGE_NAME: app
+      RUNNER_IMAGE_NAME: runner
       SERVICE_NAME: redlamp-api
+      RUNNER_SERVICE_NAME: redlamp-runner
       MIGRATE_JOB_NAME: redlamp-migrate
       WORKLOAD_IDENTITY_PROVIDER: projects/705701025510/locations/global/workloadIdentityPools/github-actions/providers/github
       DEPLOY_SERVICE_ACCOUNT: redlamp-deploy@redlamp-me.iam.gserviceaccount.com
@@ -79,6 +81,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build and push runner image
+        id: build_runner
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: runner/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.RUNNER_IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.RUNNER_IMAGE_NAME }}:latest
+          cache-from: type=gha,scope=runner
+          cache-to: type=gha,mode=max,scope=runner
+
       - name: Apply database migrations
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
@@ -105,6 +121,26 @@ jobs:
             --region "${REGION}" \
             --image "${image}" \
             --quiet
+
+      - name: Deploy Cloud Run runner service
+        env:
+          RUNNER_DIGEST: ${{ steps.build_runner.outputs.digest }}
+        run: |
+          runner_image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${RUNNER_IMAGE_NAME}@${RUNNER_DIGEST}"
+          existing="$(gcloud run services list \
+            --project "${PROJECT_ID}" \
+            --region "${REGION}" \
+            --filter="metadata.name=${RUNNER_SERVICE_NAME}" \
+            --format='value(metadata.name)')"
+          if [ -n "${existing}" ]; then
+            gcloud run services update "${RUNNER_SERVICE_NAME}" \
+              --project "${PROJECT_ID}" \
+              --region "${REGION}" \
+              --image "${runner_image}" \
+              --quiet
+          else
+            echo "::notice::Cloud Run service ${RUNNER_SERVICE_NAME} is not provisioned yet. Run terraform apply to create it."
+          fi
 
       - name: Verify Cloud Run probes
         run: |

@@ -25,3 +25,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/runner"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/runner"
+    schedule:
+      interval: "weekly"

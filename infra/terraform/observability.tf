@@ -91,6 +91,35 @@ resource "google_monitoring_alert_policy" "cloud_run_5xx" {
   depends_on = [google_project_service.api["monitoring.googleapis.com"]]
 }
 
+resource "google_monitoring_alert_policy" "runner_5xx" {
+  display_name          = "redlamp-runner Cloud Run 5xx responses"
+  combiner              = "OR"
+  notification_channels = var.alert_email != "" ? [google_monitoring_notification_channel.email[0].id] : []
+
+  conditions {
+    display_name = "Runner Cloud Run returned 5xx responses"
+
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.runner.name}\" AND metric.labels.response_code_class=\"5xx\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0
+      duration        = "0s"
+
+      aggregations {
+        alignment_period     = "60s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  depends_on = [google_project_service.api["monitoring.googleapis.com"]]
+}
+
 resource "google_billing_budget" "monthly" {
   billing_account = var.billing_account
   display_name    = "redlamp-me monthly budget"
