@@ -25,7 +25,7 @@
     "time": "O(n log M), где \\(M = \\max(\\text{nums}) \\le 10^5\\)",
     "memory": "O(M) для списка tree"
   },
-  "complexityNote": "Постройте итеративное Segment Tree максимума по значениям 1..max(nums). Для каждого x найдите максимум dp на [max(1, x − k), x) и обновите dp[x] = max(dp[x], best + 1) за O(log M). Время: O(n log M), где M = max(nums). Память: O(M).",
+  "complexityNote": "Построй итеративное Segment Tree максимума по значениям 1..max(nums). Для каждого x найди максимум dp на [max(1, x − k), x) и обнови dp[x] = max(dp[x], best + 1) за O(log M). Время: O(n log M), где M = max(nums). Память: O(M).",
   "spec": {
     "mode": "call",
     "method": "lengthOfLIS"

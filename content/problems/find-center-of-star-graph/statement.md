@@ -1,6 +1,6 @@
 Дан Graph в форме **звезды** из `n` вершин с номерами от `1` до `n`. Рёбра этого Graph не имеют направления. Graph в форме звезды - это Graph, в котором есть одна вершина-**центр** и **ровно** `n - 1` рёбер: они соединяют центр с каждой другой вершиной.
 
-Дан двумерный Array целых чисел `edges`. Запись <code>edges[i] = [u<sub>i</sub>, v<sub>i</sub>]</code> означает, что между вершинами <code>u<sub>i</sub></code> и <code>v<sub>i</sub></code> есть ребро. Верните центр этой звезды.
+Дан двумерный Array целых чисел `edges`. Запись <code>edges[i] = [u<sub>i</sub>, v<sub>i</sub>]</code> означает, что между вершинами <code>u<sub>i</sub></code> и <code>v<sub>i</sub></code> есть ребро. Верни центр этой звезды.
 
 Метод класса `Solution`: `def findCenter(self, edges: list[list[int]]) -> int`.
 
@@ -25,5 +25,5 @@
 - `edges.length == n - 1`
 - `edges[i].length == 2`
 - <code>1 ≤ u<sub>i</sub>, v<sub>i</sub> ≤ n</code>
-- <code>u<sub>i</sub> != v<sub>i</sub></code>
+- <code>u<sub>i</sub> ≠ v<sub>i</sub></code>
 - Рёбра `edges` задают правильный Graph в форме звезды.

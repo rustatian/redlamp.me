@@ -24,7 +24,7 @@
     "time": "O(n · S), где \\(S = \\text{total} // 2 \\le 1500\\) и \\(n \\le 30\\)",
     "memory": "O(S) для таблицы dp"
   },
-  "complexityNote": "Столкновения камней сводятся к разбиению на две группы A и total − A. Найдите 0/1 Knapsack наибольшую достижимую сумму A ≤ total // 2 и верните total − 2 · A. Время: O(n · S), где S = total // 2. Память: O(S).",
+  "complexityNote": "Столкновения камней сводятся к разбиению на две группы A и total − A. Найди 0/1 Knapsack наибольшую достижимую сумму A ≤ total // 2 и верни total − 2 · A. Время: O(n · S), где S = total // 2. Память: O(S).",
   "spec": {
     "mode": "call",
     "method": "lastStoneWeightII"

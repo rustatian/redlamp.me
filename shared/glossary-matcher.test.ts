@@ -2,6 +2,7 @@
 import * as parse5 from 'parse5';
 import { describe, expect, it } from 'vitest';
 import rawGlossary from '../content/glossary.json';
+import { glossary } from './glossary';
 import {
 	findRuleMatches,
 	findUntippedTerms,
@@ -284,6 +285,10 @@ describe('corpus parity across all 13 learning sets', () => {
 			)
 			.map(entry => `${entry.id}: ${entry.tip}`);
 		expect(badTips).toEqual([]);
+	});
+
+	it('content/glossary.json tips match shared/glossary.ts tips in order', () => {
+		expect(entries.map(entry => entry.tip)).toEqual(glossary.map(entry => entry.tip));
 	});
 });
 

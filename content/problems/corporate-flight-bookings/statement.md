@@ -2,7 +2,7 @@
 
 Дан Array бронирований `bookings`, где <code>bookings[i] = [first<sub>i</sub>, last<sub>i</sub>, seats<sub>i</sub>]</code> означает бронирование рейсов с <code>first<sub>i</sub></code> по <code>last<sub>i</sub></code> (**включительно**): на **каждом рейсе** этого отрезка забронировано <code>seats<sub>i</sub></code> мест.
 
-Верните *Array* `answer` *длины* `n`*, где* `answer[i]` *это общее число мест, забронированных на рейс* `i`.
+Верни *Array* `answer` *длины* `n`*, где* `answer[i]` *это общее число мест, забронированных на рейс* `i`.
 
 Метод класса `Solution`: `def corpFlightBookings(self, bookings: list[list[int]], n: int) -> list[int]`.
 

@@ -5,7 +5,7 @@
 - `0 ≤ i < variables.length`
 - <code>((a<sub>i</sub><sup>b<sub>i</sub></sup> % 10)<sup>c<sub>i</sub></sup>) % m<sub>i</sub> == target</code>
 
-Верните Array из **хороших** номеров **в любом порядке**.
+Верни Array из **хороших** номеров **в любом порядке**.
 
 Метод класса `Solution`: `def getGoodIndices(self, variables: list[list[int]], target: int) -> list[int]`.
 

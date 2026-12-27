@@ -1,6 +1,6 @@
 Дан Array целых чисел `nums` и целое число `k`.
 
-Верните число непрерывных Subarray, в которых **произведение** всех элементов **Subarray** **строго меньше** `k`.
+Верни число непрерывных Subarray, в которых **произведение** всех элементов **Subarray** **строго меньше** `k`.
 
 Метод класса `Solution`: `def numSubarrayProductLessThanK(self, nums: list[int], k: int) -> int`.
 

@@ -1,4 +1,4 @@
-Дан Array целых чисел `nums` и целое число `k`. Верните `True`, если в Array есть два **разных индекса** `i` и `j`, для которых `nums[i] == nums[j]` и `abs(i - j) ≤ k`. Иначе верните `False`.
+Дан Array целых чисел `nums` и целое число `k`. Верни `True`, если в Array есть два **разных индекса** `i` и `j`, для которых `nums[i] == nums[j]` и `abs(i - j) ≤ k`. Иначе верни `False`.
 
 Метод класса `Solution`: `def containsNearbyDuplicate(self, nums: list[int], k: int) -> bool`.
 
