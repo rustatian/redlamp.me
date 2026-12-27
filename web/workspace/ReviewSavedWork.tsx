@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { Attempt, AttemptSummary, Page } from '../../shared/leetcode';
 import { api } from '../api';
 import { queryKeys } from '../query';
+import { QueryErrorBanner } from '../QueryBanner';
 import { AttemptContent } from './PracticeWorkspace';
-import { AttemptDiff, QueryErrorBanner } from './WorkspaceShared';
+import { AttemptDiff } from './WorkspaceShared';
 
 /** Review mode saved-attempt browser with consecutive attempt diff view. */
 export function ReviewSavedWork({ problemId }: { problemId: string }) {

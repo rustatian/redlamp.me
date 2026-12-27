@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ContestDetail } from '../shared/leetcode';
-import { api, message } from './api';
+import { api } from './api';
 import { clock } from './contestTime';
 import { difficultyLabels } from './Problems';
-import { isUnauthorized, loginHref, queryKeys } from './query';
+import { queryKeys } from './query';
+import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 
 // The topbar clock shows the time left. At the end SessionContext invalidates contest queries so results appear immediately.
 export function ContestPage({ id }: { id: string }) {
@@ -15,15 +16,7 @@ export function ContestPage({ id }: { id: string }) {
 		return (
 			<div className="stack">
 				<h1>Контест</h1>
-				<p role="status">
-					{error ? message(error) : 'Открываем контест...'}
-					{isUnauthorized(error) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
+				<QueryLoading error={error} loadingText="Открываем контест..." />
 			</div>
 		);
 	}
@@ -50,17 +43,7 @@ export function ContestPage({ id }: { id: string }) {
 					<p>{data.active ? 'Контест идёт.' : 'Контест закончился.'}</p>
 				</div>
 			</div>
-			{error && (
-				<p className="error" role="alert">
-					{message(error)}
-					{isUnauthorized(error) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={error} />
 			<div className="stats">
 				{stats.map(item => (
 					<div className="stat" key={item.label}>

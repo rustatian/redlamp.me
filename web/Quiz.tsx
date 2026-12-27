@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Card, QuizAnswerResponse, QuizAttempt, QuizCard, QuizCardResult, QuizDeck, QuizRound, SessionUser } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { Code } from './Code';
-import { isUnauthorized, loginHref, queryKeys } from './query';
+import { queryKeys } from './query';
+import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { Terms } from './Terms';
 import { plural } from './text';
 
@@ -38,17 +39,7 @@ function DeckList({ user }: { user: SessionUser }) {
 					</p>
 				</div>
 			</div>
-			{decks.error && (
-				<p className="error" role="alert">
-					{message(decks.error)}
-					{isUnauthorized(decks.error) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={decks.error} />
 			<section className="card">
 				{decks.data?.map(deck => (
 					<article className="list-row" key={deck.slug}>
@@ -91,17 +82,7 @@ function CardList({ slug }: { slug: string }) {
 	});
 	const err = round.error ?? cards.error;
 	if (!round.data || !cards.data) {
-		return (
-			<p role="status">
-				{err ? message(err) : 'Открываем колоду...'}
-				{isUnauthorized(err) && (
-					<>
-						{' '}
-						<a href={loginHref()}>Войти снова</a>
-					</>
-				)}
-			</p>
-		);
+		return <QueryLoading error={err} loadingText="Открываем колоду..." />;
 	}
 	return (
 		<div className="stack">
@@ -173,17 +154,7 @@ function Round({ slug }: { slug: string }) {
 	const [error, setError] = useState('');
 
 	if (!round.data) {
-		return (
-			<p role="status">
-				{round.error ? message(round.error) : 'Открываем колоду...'}
-				{isUnauthorized(round.error) && (
-					<>
-						{' '}
-						<a href={loginHref()}>Войти снова</a>
-					</>
-				)}
-			</p>
-		);
+		return <QueryLoading error={round.error} loadingText="Открываем колоду..." />;
 	}
 
 	const cards = round.data.cards;

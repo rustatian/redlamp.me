@@ -1,9 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Attempt, ContestVerdict, SubmissionItem } from '../../shared/leetcode';
-import { message } from '../api';
 import { Code } from '../Code';
 import { diffLines } from '../diff';
-import { isUnauthorized, loginHref } from '../query';
 import { failures } from '../Runner';
 import { Terms } from '../Terms';
 
@@ -26,41 +24,6 @@ export function verdictText(item: ContestVerdict): string {
 	return item.verdict === 'accepted'
 		? 'Принято'
 		: `${failures[item.verdict]} ${item.test}${item.error ? `: ${item.error}` : ''}`;
-}
-
-export function WorkspaceLoading({
-	error,
-	loadingText = 'Открываем задачу...',
-}: {
-	error: unknown;
-	loadingText?: string;
-}) {
-	return (
-		<p role="status">
-			{error ? message(error) : loadingText}
-			{isUnauthorized(error) && (
-				<>
-					{' '}
-					<a href={loginHref()}>Войти снова</a>
-				</>
-			)}
-		</p>
-	);
-}
-
-export function QueryErrorBanner({ error }: { error: unknown }) {
-	if (!error) return null;
-	return (
-		<p className="error" role="alert">
-			{message(error)}
-			{isUnauthorized(error) && (
-				<>
-					{' '}
-					<a href={loginHref()}>Войти снова</a>
-				</>
-			)}
-		</p>
-	);
 }
 
 export function Panes({ left, right }: { left: ReactNode; right: ReactNode }) {
@@ -159,7 +122,7 @@ export function HintsPanel({ hints }: { hints: readonly string[] }) {
 }
 
 /** Zero-regex line-by-line code diff viewer. */
-export function LineDiffView({
+function LineDiffView({
 	before,
 	after,
 	label = 'Сравнение кода',

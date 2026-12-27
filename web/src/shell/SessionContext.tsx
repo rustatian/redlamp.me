@@ -226,14 +226,13 @@ export function SessionProvider({
 				}
 			}
 			leaveGuardRef.current = null;
-			qc.clear();
 			setAuthenticatedUser(null);
 			void navigate('/leetcode/login', { replace: true });
 			window.scrollTo(0, 0);
 		} catch (err) {
 			setSessionError(message(err));
 		}
-	}, [confirmLeave, navigate, qc, setAuthenticatedUser, user?.username]);
+	}, [confirmLeave, navigate, setAuthenticatedUser, user?.username]);
 
 	const value = useMemo<SessionContextValue>(
 		() => ({

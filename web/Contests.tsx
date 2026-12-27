@@ -7,7 +7,8 @@ import { api, message } from './api';
 import { draw, freeDifficulties, type Picked } from './contestDraw';
 import { clock } from './contestTime';
 import { difficultyLabels } from './Problems';
-import { isUnauthorized, loginHref, queryKeys } from './query';
+import { queryKeys } from './query';
+import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { plural } from './text';
 
 export const points = (count: number) => plural(count, ['очко', 'очка', 'очков']);
@@ -21,19 +22,10 @@ export function Contests({ user }: { user: SessionUser }) {
 
 	const data = contestsQuery.data;
 	if (!data) {
-		const errorText = contestsQuery.error ? message(contestsQuery.error) : '';
 		return (
 			<div className="stack">
 				<h1>Мясорубка</h1>
-				<p role="status">
-					{errorText || 'Открываем контесты...'}
-					{isUnauthorized(contestsQuery.error) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
+				<QueryLoading error={contestsQuery.error} loadingText="Открываем контесты..." />
 			</div>
 		);
 	}
@@ -77,17 +69,7 @@ export function Contests({ user }: { user: SessionUser }) {
 					</div>
 				))}
 			</div>
-			{contestsQuery.error && (
-				<p className="error" role="alert">
-					{message(contestsQuery.error)}
-					{isUnauthorized(contestsQuery.error) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={contestsQuery.error} />
 			<section className="card">
 				<header className="card-head">
 					<h2>Законченные контесты</h2>

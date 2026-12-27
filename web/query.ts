@@ -58,19 +58,15 @@ export const queryKeys = {
 	},
 };
 
-export function createQueryClient(): QueryClient {
-	return new QueryClient({
-		defaultOptions: {
-			queries: {
-				retry: false,
-				refetchOnWindowFocus: false,
-				staleTime: 0,
-			},
-			mutations: {
-				retry: false,
-			},
+export const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: {
+			retry: false,
+			refetchOnWindowFocus: false,
+			staleTime: 0,
 		},
-	});
-}
-
-export const queryClient = createQueryClient();
+		mutations: {
+			retry: false,
+		},
+	},
+});

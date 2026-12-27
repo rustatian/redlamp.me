@@ -6,7 +6,8 @@ import type { Attempt, Page, Problem, Revision, SessionUser, Understanding } fro
 import { api, ApiError, message } from './api';
 import { Dictation } from './Dictation';
 import { ProblemWorkspace, understandingLabels } from './ProblemWorkspace';
-import { isUnauthorized, loginHref, queryKeys } from './query';
+import { queryKeys } from './query';
+import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 
 const results: { value: Understanding; label: string; days: number; tip: string }[] = [
 	{
@@ -105,17 +106,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 
 	const record = problem.data;
 	if (!record) {
-		return (
-			<p role="status">
-				{problem.error ? message(problem.error) : 'Открываем повторение...'}
-				{isUnauthorized(problem.error) && (
-					<>
-						{' '}
-						<a href={loginHref()}>Войти снова</a>
-					</>
-				)}
-			</p>
-		);
+		return <QueryLoading error={problem.error} loadingText="Открываем повторение..." />;
 	}
 
 	return (
@@ -142,17 +133,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 					Открыть задачу
 				</a>
 			</div>
-			{problem.error && (
-				<p className="error" role="alert">
-					{message(problem.error)}
-					{isUnauthorized(problem.error) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={problem.error} />
 			{!pick && <p className="prose">{record.summary}</p>}
 			<section className="card card-pad stack">
 				<h2>Объясни, прежде чем смотреть.</h2>

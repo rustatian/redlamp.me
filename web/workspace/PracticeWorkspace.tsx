@@ -23,20 +23,13 @@ import { Dictation } from '../Dictation';
 import { Materials } from '../Materials';
 import { difficultyLabels, ProblemForm } from '../Problems';
 import { isUnauthorized, loginHref, queryKeys } from '../query';
+import { QueryErrorBanner, QueryLoading } from '../QueryBanner';
 import { Failure, OwnTests, Runner } from '../Runner';
 import { EditorialPanel, Lesson } from '../Sets';
 import { Tutor } from '../Tutor';
 import { useAttemptDraft, type LeaveGuard, type RegisterGuard } from '../useCodeDraft';
 import { useWorkspaceRunner } from './useWorkspaceRunner';
-import {
-	AttemptDiff,
-	EMPTY_DIAGNOSTICS,
-	HintsPanel,
-	noteFields,
-	Panes,
-	QueryErrorBanner,
-	WorkspaceLoading,
-} from './WorkspaceShared';
+import { AttemptDiff, EMPTY_DIAGNOSTICS, HintsPanel, noteFields, Panes } from './WorkspaceShared';
 
 // Renders one attempt (first approach) with notes, CodeField, Runner, lint coordination, and shortcuts.
 export function AttemptContent({
@@ -759,7 +752,7 @@ export function PracticeWorkspace({
 
 	const record = problem.data;
 	if (!record) {
-		return <WorkspaceLoading error={problem.error} />;
+		return <QueryLoading error={problem.error} />;
 	}
 
 	const chapterPane = chapter && lesson.data && (

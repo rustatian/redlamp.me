@@ -10,7 +10,8 @@ import { highlight } from './highlight';
 import { addProblem, lectureProgress } from './lectures';
 import { difficultyLabels } from './Problems';
 import { runTests, type RunResult } from './python';
-import { isUnauthorized, loginHref, queryKeys } from './query';
+import { isUnauthorized, queryKeys } from './query';
+import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { deckStatus } from './Quiz';
 import { markTerms, Terms } from './Terms';
 import { previewText } from './text';
@@ -70,21 +71,10 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 		};
 	}, [task, navigate, qc, slug]);
 
-	const failure =
-		error ||
-		(details.error ? message(details.error) : '') ||
-		(details.data && !task ? 'Такой задачи в наборе нет.' : '');
-	return (
-		<p role={failure ? 'alert' : 'status'}>
-			{failure || 'Открываем задачу...'}
-			{isUnauthorized(details.error) && (
-				<>
-					{' '}
-					<a href={loginHref()}>Войти снова</a>
-				</>
-			)}
-		</p>
-	);
+	if (error) return <p role="alert">{error}</p>;
+	if (details.error) return <QueryErrorBanner error={details.error} />;
+	if (details.data && !task) return <p role="alert">Такой задачи в наборе нет.</p>;
+	return <p role="status">Открываем задачу...</p>;
 }
 
 export function Sets({ user, slug, chapter }: { user: SessionUser; slug?: string; chapter?: number }) {
@@ -122,17 +112,7 @@ function SetList() {
 					<p>Иди по номерам. Лекция пройдена, когда приняты все её задачи и пройдены все квизы.</p>
 				</div>
 			</div>
-			{err && (
-				<p className="error" role="alert">
-					{message(err)}
-					{isUnauthorized(err) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={err} />
 			{done.length > 0 && (
 				<ol className="path" aria-label="Путь по лекциям">
 					{sets.data!.map((s, i) => {
@@ -180,17 +160,7 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 	});
 	const set = details.data;
 	if (!set) {
-		return (
-			<p role="status">
-				{details.error ? message(details.error) : 'Открываем набор...'}
-				{isUnauthorized(details.error) && (
-					<>
-						{' '}
-						<a href={loginHref()}>Войти снова</a>
-					</>
-				)}
-			</p>
-		);
+		return <QueryLoading error={details.error} loadingText="Открываем набор..." />;
 	}
 	return (
 		<div className="stack">
@@ -203,17 +173,7 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 				</div>
 				<div className="row">{user.role === 'student' && <Tutor context={{ kind: 'set', id: slug }} title={set.title} />}</div>
 			</div>
-			{details.error && (
-				<p className="error" role="alert">
-					{message(details.error)}
-					{isUnauthorized(details.error) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={details.error} />
 			<p>Иди по порядку: каждая глава опирается на предыдущую.</p>
 			<section className="card">
 				{set.chapters.map(c => (
@@ -262,17 +222,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 	const html = set && lesson.data?.html;
 
 	if (!set) {
-		return (
-			<p role="status">
-				{details.error ? message(details.error) : 'Открываем набор...'}
-				{isUnauthorized(details.error) && (
-					<>
-						{' '}
-						<a href={loginHref()}>Войти снова</a>
-					</>
-				)}
-			</p>
-		);
+		return <QueryLoading error={details.error} loadingText="Открываем набор..." />;
 	}
 	if (!chapter) {
 		return (
@@ -281,6 +231,11 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 			</p>
 		);
 	}
+	const chapterError = isUnauthorized(details.error)
+		? details.error
+		: isUnauthorized(lesson.error)
+			? lesson.error
+			: (details.error ?? lesson.error);
 	return (
 		<div className="stack">
 			<div className="heading">
@@ -298,17 +253,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 					</div>
 				)}
 			</div>
-			{(details.error || lesson.error) && (
-				<p className="error" role="alert">
-					{message(details.error ?? lesson.error)}
-					{(isUnauthorized(details.error) || isUnauthorized(lesson.error)) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={chapterError} />
 			{chapter.prerequisites.length > 0 && (
 				<section className="card card-pad stack" aria-label="Перед этой главой">
 					<p>Перед этой главой:</p>

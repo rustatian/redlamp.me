@@ -240,7 +240,8 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 		if (runActive) {
 			lintCallsDuringRun += 1;
 		}
-		if (lintGateOpen) {
+		const payload = route.request().postDataJSON() as { code?: string } | null;
+		if (lintGateOpen && (payload?.code?.includes('# edit') ?? false)) {
 			openLintStarted();
 			await lintGate;
 		}
@@ -279,14 +280,16 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 		await lintStarted;
 		await page.keyboard.press('Control+Enter');
 		await runStarted;
+		lintGateOpen = false;
+		openLintGate();
+		// Assert Control+Enter itself aborted the in-flight lint before making another code edit.
+		await expect.poll(() => abortedLint).toBe(true);
 		// Keep /python/run gated longer than the 400 ms lint debounce after an edit during the run.
 		await page.keyboard.type('# during run\n');
 		await page.waitForTimeout(600);
 		expect(lintCallsDuringRun).toBe(0);
 		openRunGate();
-		openLintGate();
 		await expect(page.getByText('Пройдено 1 из 1', { exact: true })).toBeVisible({ timeout: 30_000 });
-		await expect.poll(() => abortedLint).toBe(true);
 	} finally {
 		openLintGate();
 		openRunGate();
@@ -355,14 +358,19 @@ test('preserves unsaved sessionStorage draft when returning to cached tests with
 		)
 		.toBe(true);
 
-	// Navigate away via Back (keeping QueryClient cache and sessionStorage recovery), then return to the problem.
+	// Navigate away via Back while keeping the 500 PUT mock active until the popstate flush finishes and recovery renders.
+	const attemptPath = `/leetcode/api/problems/${notebook.problem.id}/attempts/${notebook.attempt.id}`;
+	const backFlushPut = page.waitForResponse(
+		res => res.url().includes(attemptPath) && res.request().method() === 'PUT' && res.status() === 500,
+	);
 	await page.goBack();
 	await expect(page).toHaveURL('/leetcode/problems');
-	await page.unroute(`**/leetcode/api/problems/${notebook.problem.id}/attempts/${notebook.attempt.id}`);
+	await backFlushPut;
 	await page.getByRole('link', { name: notebook.problem.title }).first().click();
 
 	const recoveryBanner = page.getByRole('region', { name: 'Копия для восстановления' });
 	await expect(recoveryBanner).toBeVisible();
+	await page.unroute(`**${attemptPath}`);
 	await recoveryBanner.getByRole('button', { name: 'Восстановить несохранённую работу', exact: true }).click();
 	await expect(page.getByLabel('Общие заметки', { exact: true })).toHaveValue('keep my note');
 	await expect(page.getByLabel('Код решения', { exact: true }).locator('.cm-line')).toHaveText(['return [0, 1]', '']);

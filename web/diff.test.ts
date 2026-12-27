@@ -88,19 +88,37 @@ describe('diffLines', () => {
 		expect(diffLines(before, after)).toEqual(want);
 	});
 
-	it('falls back to block del-then-add above 400 changed middle lines while preserving prefix and suffix line numbers', () => {
+	it('aligns a shared inner anchor at the 400-line LCS boundary', () => {
+		const midCount = 400;
+		const beforeLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => (i === 200 ? 'shared_anchor' : `old_${i}`)), 'suffix'];
+		const afterLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => (i === 200 ? 'shared_anchor' : `new_${i}`)), 'suffix'];
+		const result = diffLines(beforeLines.join('\n'), afterLines.join('\n'));
+
+		const sameLines = result.filter(line => line.kind === 'same');
+		expect(sameLines).toEqual([
+			{ kind: 'same', text: 'prefix', oldLine: 1, newLine: 1 },
+			{ kind: 'same', text: 'shared_anchor', oldLine: 202, newLine: 202 },
+			{ kind: 'same', text: 'suffix', oldLine: midCount + 2, newLine: midCount + 2 },
+		]);
+	});
+
+	it('falls back to block del-then-add above 400 changed middle lines without aligning inner shared lines', () => {
 		const midCount = 401;
-		const beforeLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => `old_${i}`), 'suffix'];
-		const afterLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => `new_${i}`), 'suffix'];
+		const beforeLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => (i === 200 ? 'shared_anchor' : `old_${i}`)), 'suffix'];
+		const afterLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => (i === 200 ? 'shared_anchor' : `new_${i}`)), 'suffix'];
 		const result = diffLines(beforeLines.join('\n'), afterLines.join('\n'));
 
 		expect(result.length).toBe(1 + midCount + midCount + 1);
-		expect(result[0]).toEqual({ kind: 'same', text: 'prefix', oldLine: 1, newLine: 1 });
+		expect(result.filter(line => line.kind === 'same')).toEqual([
+			{ kind: 'same', text: 'prefix', oldLine: 1, newLine: 1 },
+			{ kind: 'same', text: 'suffix', oldLine: midCount + 2, newLine: midCount + 2 },
+		]);
 		expect(result[1]).toEqual({ kind: 'del', text: 'old_0', oldLine: 2, newLine: null });
+		expect(result[1 + 200]).toEqual({ kind: 'del', text: 'shared_anchor', oldLine: 202, newLine: null });
 		expect(result[midCount]).toEqual({ kind: 'del', text: `old_${midCount - 1}`, oldLine: midCount + 1, newLine: null });
 		expect(result[midCount + 1]).toEqual({ kind: 'add', text: 'new_0', oldLine: null, newLine: 2 });
+		expect(result[midCount + 1 + 200]).toEqual({ kind: 'add', text: 'shared_anchor', oldLine: null, newLine: 202 });
 		expect(result[2 * midCount]).toEqual({ kind: 'add', text: `new_${midCount - 1}`, oldLine: null, newLine: midCount + 1 });
-		expect(result[result.length - 1]).toEqual({ kind: 'same', text: 'suffix', oldLine: midCount + 2, newLine: midCount + 2 });
 	});
 });
 

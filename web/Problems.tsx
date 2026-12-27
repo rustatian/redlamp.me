@@ -6,7 +6,8 @@ import type { Page, Problem, ProblemDetails, SessionUser } from '../shared/leetc
 import { normalizeTopic } from '../shared/topics';
 import { api, message } from './api';
 import { Dictation } from './Dictation';
-import { isUnauthorized, loginHref, queryKeys } from './query';
+import { queryKeys } from './query';
+import { QueryErrorBanner } from './QueryBanner';
 
 export const difficultyLabels = { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
 
@@ -215,8 +216,6 @@ export function Problems({ user }: { user: SessionUser }) {
 	}
 
 	const data = problemsQuery.data;
-	const errorText = problemsQuery.error ? message(problemsQuery.error) : '';
-	const unauthorized = isUnauthorized(problemsQuery.error);
 
 	return (
 		<div className="stack">
@@ -284,18 +283,11 @@ export function Problems({ user }: { user: SessionUser }) {
 					<a href="/leetcode/problems">Сбросить фильтры</a>
 				</div>
 			</form>
-			{errorText && (
-				<p className="error" role="alert">
-					{errorText}{' '}
-					{unauthorized ? (
-						<a href={loginHref()}>Войти снова</a>
-					) : (
-						<button onClick={() => void problemsQuery.refetch()} data-tip="Загрузить список задач снова.">
-							Попробовать снова
-						</button>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner
+				error={problemsQuery.error}
+				onRetry={() => void problemsQuery.refetch()}
+				retryTip="Загрузить список задач снова."
+			/>
 			{data && (
 				<section className="card" aria-label="Библиотека задач">
 					{data.items.length ? (

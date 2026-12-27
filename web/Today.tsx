@@ -7,6 +7,7 @@ import type { BadgeId, Dashboard, Distribution, Game, SessionUser, TodayResponse
 import { api, message } from './api';
 import { addProblem, lectureProgress } from './lectures';
 import { isUnauthorized, loginHref, queryKeys } from './query';
+import { QueryErrorBanner } from './QueryBanner';
 import { plural } from './text';
 
 const badgeText: Record<BadgeId, [string, string]> = {
@@ -176,18 +177,11 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 					</div>
 				))}
 			</div>
-			{todayQuery.error && (
-				<p className="error" role="alert">
-					{message(todayQuery.error)}{' '}
-					{isUnauthorized(todayQuery.error) ? (
-						<a href={loginHref()}>Войти снова</a>
-					) : (
-						<button onClick={() => void todayQuery.refetch()} data-tip="Загрузить обзор снова.">
-							Попробовать снова
-						</button>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner
+				error={todayQuery.error}
+				onRetry={() => void todayQuery.refetch()}
+				retryTip="Загрузить обзор снова."
+			/>
 			<div className="columns">
 				<div className="stack">
 					<section className="card card-pad stack">

@@ -17,18 +17,12 @@ import { CodeField } from '../Code';
 import { points } from '../Contests';
 import { difficultyLabels } from '../Problems';
 import { loginHref, queryKeys } from '../query';
+import { QueryErrorBanner, QueryLoading } from '../QueryBanner';
 import { OwnTests, Runner } from '../Runner';
 import { EditorialPanel, Lesson } from '../Sets';
 import { codeRecoveryKey, useCodeDraft, type RegisterGuard } from '../useCodeDraft';
 import { useWorkspaceRunner } from './useWorkspaceRunner';
-import {
-	EMPTY_DIAGNOSTICS,
-	Panes,
-	QueryErrorBanner,
-	SubmissionHistory,
-	verdictText,
-	WorkspaceLoading,
-} from './WorkspaceShared';
+import { EMPTY_DIAGNOSTICS, Panes, SubmissionHistory, verdictText } from './WorkspaceShared';
 
 interface StdioEditorProps {
 	scope: Exclude<WorkspaceScope, 'problem'>;
@@ -455,7 +449,7 @@ export function ContestProblemWorkspace({
 		gcTime: 0,
 	});
 	if (!view.data) {
-		return <WorkspaceLoading error={view.error} />;
+		return <QueryLoading error={view.error} />;
 	}
 	return (
 		<ContestProblemEditor
@@ -557,7 +551,7 @@ export function PolenoProblemWorkspace({
 		gcTime: 0,
 	});
 	if (!view.data) {
-		return <WorkspaceLoading error={view.error} />;
+		return <QueryLoading error={view.error} />;
 	}
 	return (
 		<PolenoProblemEditor

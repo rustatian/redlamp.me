@@ -629,6 +629,5 @@ export function useAttemptDraft(initial: Attempt, user: SessionUser) {
 		reload,
 		signIn,
 		discard,
-		conflicted,
 	};
 }
