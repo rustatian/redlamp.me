@@ -3,7 +3,6 @@ import path from 'node:path';
 import type {
 	Card as WebCard,
 	ChapterRef,
-	Difficulty,
 	Editorial,
 	Figure as WebFigure,
 	FigureRow as WebFigureRow,
@@ -23,6 +22,8 @@ import {
 	type QuizCard as SchemaQuizCard,
 	type TestSpec as SchemaTestSpec,
 } from '../../shared/schemas.ts';
+import { bankDifficulty, bankPoints } from './routes/contest-score.ts';
+import { problemCanonicalUrl, squashSpaces } from './routes/text-utils.ts';
 import type {
 	ContentBankProblem,
 	ContentChapter,
@@ -58,71 +59,6 @@ function readJsonFile<T>(filePath: string, parse: (raw: unknown) => T): T {
 	return parse(raw);
 }
 
-function isWhitespaceChar(ch: string): boolean {
-	const code = ch.charCodeAt(0);
-	if (code === 32 || (code >= 9 && code <= 13)) return true;
-	return code >= 160 && ch.trim().length === 0;
-}
-
-/** Normalize Unicode NFC, trim ends, and collapse internal whitespace runs to a single space. */
-function collapseWhitespace(value: string): string {
-	const nfc = value.normalize('NFC');
-	let out = '';
-	let inSpace = true;
-	for (let i = 0; i < nfc.length; i++) {
-		const ch = nfc[i];
-		if (isWhitespaceChar(ch)) {
-			if (!inSpace) {
-				out += ' ';
-				inSpace = true;
-			}
-		} else {
-			out += ch;
-			inSpace = false;
-		}
-	}
-	if (out.endsWith(' ')) {
-		return out.slice(0, -1);
-	}
-	return out;
-}
-
-function isAsciiDigits(value: string): boolean {
-	if (value.length === 0) return false;
-	for (let i = 0; i < value.length; i++) {
-		const c = value.charCodeAt(i);
-		if (c < 48 || c > 57) return false;
-	}
-	return true;
-}
-
-function isCodeforcesIndex(value: string): boolean {
-	if (value.length !== 1 && value.length !== 2) return false;
-	const first = value.charCodeAt(0);
-	if (first < 97 || first > 122) return false;
-	if (value.length === 2) {
-		const second = value.charCodeAt(1);
-		if (second < 48 || second > 57) return false;
-	}
-	return true;
-}
-
-/** Return the canonical URL for a problem slug (Codeforces or LeetCode). */
-export function canonicalProblemUrl(slug: string): string {
-	if (slug.startsWith('cf-')) {
-		const rest = slug.slice(3);
-		const dash = rest.indexOf('-');
-		if (dash > 0) {
-			const contest = rest.slice(0, dash);
-			const idx = rest.slice(dash + 1);
-			if (isAsciiDigits(contest) && isCodeforcesIndex(idx)) {
-				return `https://codeforces.com/problemset/problem/${contest}/${idx.toUpperCase()}`;
-			}
-		}
-	}
-	return `https://leetcode.com/problems/${slug}/`;
-}
-
 function formatProblemLabel(slug: string, number: number | null): string {
 	if (slug.startsWith('cf-')) {
 		const rest = slug.slice(3);
@@ -134,18 +70,6 @@ function formatProblemLabel(slug: string, number: number | null): string {
 		return `LeetCode ${number}`;
 	}
 	return 'LeetCode';
-}
-
-export function bankDifficultyFromRating(rating: number): Difficulty {
-	if (rating === 800) return 'easy';
-	if (rating >= 900 && rating <= 1100) return 'medium';
-	return 'hard';
-}
-
-export function bankPointsFromDifficulty(difficulty: Difficulty): number {
-	if (difficulty === 'easy') return 3;
-	if (difficulty === 'medium') return 4;
-	return 6;
 }
 
 function toWebFigures(figures: readonly SchemaFigure[]): WebFigure[] {
@@ -287,7 +211,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 	}
 
 	const normalizeTopic = (value: string, slug = ''): string => {
-		const name = collapseWhitespace(value);
+		const name = squashSpaces(value.normalize('NFC'));
 		const key = name.toLowerCase();
 		if (slug) {
 			const rules = contextualRules.get(key);
@@ -343,7 +267,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 		const checkerCode = existsSync(checkerPath) ? readFileSync(checkerPath, 'utf8') : null;
 
 		const number = pJson.source.kind === 'leetcode' ? (pJson.source.number ?? null) : null;
-		const url = pJson.source.url ?? canonicalProblemUrl(pJson.slug);
+		const url = pJson.source.url ?? problemCanonicalUrl(pJson.slug);
 		const getStatementHtml = lazyString(() => renderMarkdownToHtml(statementMd));
 		const getEditorialHtml = lazyString(() => renderMarkdownToHtml(editorialMd));
 		const editorial: Editorial = {
@@ -504,14 +428,14 @@ export function loadContentStore(contentDir: string): ContentStore {
 		if (p.rating === null || p.ratingBand === null) {
 			throw new Error(`contest problem "${p.slug}" is missing rating or ratingBand`);
 		}
-		const difficulty = bankDifficultyFromRating(p.rating);
+		const difficulty = bankDifficulty(p.rating) || 'hard';
 		const entry: ContentBankProblem = {
 			slug: p.slug,
 			title: p.title,
 			rating: p.rating,
 			ratingBand: p.ratingBand,
 			difficulty,
-			points: bankPointsFromDifficulty(difficulty),
+			points: bankPoints(difficulty),
 			topics: [...p.topics],
 			...(p.source.attribution ? { source: p.source.attribution } : {}),
 			get statement() {
@@ -553,7 +477,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 				title: p.title,
 				rating: p.rating,
 				ratingBand: p.ratingBand,
-				difficulty: bankDifficultyFromRating(p.rating),
+				difficulty: bankDifficulty(p.rating) || 'hard',
 				topics: [...p.topics],
 				source: p.source.attribution ?? tour.source,
 				get statement() {

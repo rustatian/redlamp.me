@@ -6,7 +6,7 @@ const DATE_OID = 1082;
 const INT8_OID = 20;
 
 export interface ManagedDbPool extends DbPool {
-	withClient<T>(fn: (client: PoolClient) => Promise<T>): Promise<T>;
+	withClient<T>(fn: (client: PoolClient, markDirty: () => void) => Promise<T>): Promise<T>;
 }
 
 /**
@@ -29,7 +29,7 @@ export function createPgTypes(): CustomTypesConfig {
 	};
 }
 
-function wrapPool(pool: Pool, onClose?: () => void): ManagedDbPool {
+export function wrapPool(pool: Pool, onClose?: () => void): ManagedDbPool {
 	// Prevent idle client disconnects from becoming unhandled EventEmitter errors.
 	pool.on('error', err => {
 		console.error(
@@ -43,6 +43,7 @@ function wrapPool(pool: Pool, onClose?: () => void): ManagedDbPool {
 
 	const runTx = async <T>(beginSql: string, fn: (client: PoolClient) => Promise<T>): Promise<T> => {
 		const client = await pool.connect();
+		let destroyClient = false;
 		try {
 			await client.query(beginSql);
 			const result = await fn(client);
@@ -52,11 +53,12 @@ function wrapPool(pool: Pool, onClose?: () => void): ManagedDbPool {
 			try {
 				await client.query('ROLLBACK');
 			} catch {
-				// Preserve the original failure when rollback also fails.
+				// Destroy the backend connection when ROLLBACK fails so an aborted transaction never returns to the pool.
+				destroyClient = true;
 			}
 			throw err;
 		} finally {
-			client.release();
+			client.release(destroyClient ? true : undefined);
 		}
 	};
 
@@ -68,14 +70,17 @@ function wrapPool(pool: Pool, onClose?: () => void): ManagedDbPool {
 			return runTx('BEGIN', fn);
 		},
 		txReadOnly<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-			return runTx('BEGIN TRANSACTION READ ONLY', fn);
+			return runTx('BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY', fn);
 		},
-		async withClient<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+		async withClient<T>(fn: (client: PoolClient, markDirty: () => void) => Promise<T>): Promise<T> {
 			const client = await pool.connect();
+			let dirty = false;
 			try {
-				return await fn(client);
+				return await fn(client, () => {
+					dirty = true;
+				});
 			} finally {
-				client.release();
+				client.release(dirty ? true : undefined);
 			}
 		},
 		async ping(): Promise<void> {

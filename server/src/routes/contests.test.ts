@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentBankProblem, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
@@ -13,6 +13,7 @@ import {
 	type ProblemResult,
 } from './contest-score.ts';
 import { registerContestRoutes } from './contests.ts';
+import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 
 const CONTEST_ID = '00000000-0000-4000-8000-000000000001';
 const MINUTE = 60_000;
@@ -362,5 +363,106 @@ describe('contest routes', () => {
 		});
 		expect(expiredRes.status).toBe(409);
 		expect(await expiredRes.json()).toMatchObject({ error: { code: 'contest_over' } });
+	});
+});
+
+describe.skipIf(!TEST_DB_URL)('contests routes PostgreSQL integration', () => {
+	let schemaDb: TestSchemaDb;
+
+	beforeEach(async () => {
+		schemaDb = await createTestSchemaDb();
+	});
+
+	afterEach(async () => {
+		await schemaDb.cleanup();
+	});
+
+	it('starts contest with active-contest lock, saves code, enforces single accepted submission, and finishes on real PostgreSQL', async () => {
+		let now = new Date('2026-11-20T12:00:00.000Z');
+		let passCheck = false;
+		const runner = {
+			run: vi.fn(async () => ({
+				results: [
+					{ output: passCheck ? 'hidden-answer-5519' : 'wrong', stdout: '', error: null, ms: 2 },
+					{ output: '4', stdout: '', error: null, ms: 2 },
+				],
+			})),
+			check: vi.fn(async () => ({ results: [{ ok: passCheck }, { ok: true }] })),
+		} as unknown as RunnerClient;
+		const app = makeApp(makeCtx(schemaDb.db, runner, () => now), 'student');
+
+		// Start contest.
+		const startRes = await app.request('/contests', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				problems: [
+					{ slug: 'cf-101-a', topic: 'Math' },
+					{ slug: 'cf-103-b', topic: 'Greedy' },
+				],
+			}),
+		});
+		expect(startRes.status).toBe(201);
+		const started = (await startRes.json()) as { id: string; problems: { title: string }[] };
+		expect(started.problems.map(p => p.title)).toEqual(['Easy One', 'Medium One']);
+
+		// Second concurrent start fails 409 contest_active against real contests table + advisory lock.
+		const dupStart = await app.request('/contests', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ problems: [{ slug: 'cf-102-a', topic: 'String' }] }),
+		});
+		expect(dupStart.status).toBe(409);
+		expect(await dupStart.json()).toMatchObject({ error: { code: 'contest_active' } });
+
+		// Save code and read it back via GET /contests/:id/problems/1.
+		const saveRes = await app.request(`/contests/${started.id}/problems/1/code`, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'print(1)' }),
+		});
+		expect(saveRes.status).toBe(204);
+		const probView = await app.request(`/contests/${started.id}/problems/1`);
+		expect(probView.status).toBe(200);
+		expect(await probView.json()).toMatchObject({ code: 'print(1)', solved: false, editorial: null });
+
+		// Wrong submission persists; accepted submission solves; repeat submission hits 409 solved.
+		now = new Date('2026-11-20T12:10:00.000Z');
+		const wrongSub = await app.request(`/contests/${started.id}/problems/1/submit`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'print(0)' }),
+		});
+		expect(wrongSub.status).toBe(201);
+		expect(await wrongSub.json()).toMatchObject({ verdict: 'wrong', test: 1 });
+
+		passCheck = true;
+		now = new Date('2026-11-20T12:15:00.000Z');
+		const okSub = await app.request(`/contests/${started.id}/problems/1/submit`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'print(42)' }),
+		});
+		expect(okSub.status).toBe(201);
+		expect(await okSub.json()).toMatchObject({ verdict: 'accepted', test: null });
+
+		const repeatSub = await app.request(`/contests/${started.id}/problems/1/submit`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'print(42)' }),
+		});
+		expect(repeatSub.status).toBe(409);
+		expect(await repeatSub.json()).toMatchObject({ error: { code: 'solved' } });
+
+		// Advance clock past the 90-minute contest end and verify GET /contests reflects score and exposes editorial afterward.
+		now = new Date('2026-11-20T13:31:00.000Z');
+		const listRes = await app.request('/contests');
+		expect(listRes.status).toBe(200);
+		expect(await listRes.json()).toMatchObject({
+			active: null,
+			items: [{ id: started.id, score: 3, solved: 1, total: 2 }],
+		});
+		const afterEnd = await app.request(`/contests/${started.id}/problems/1`);
+		expect(await afterEnd.json()).toMatchObject({ solved: true, editorial: EDITORIAL });
 	});
 });

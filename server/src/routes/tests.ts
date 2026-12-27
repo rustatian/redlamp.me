@@ -3,7 +3,7 @@ import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import type { Editorial, Expected, OwnTest, ProblemTests, TestCase, TestRun, TestSpec } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentSetTask, RunnerReferenceEvalItem, RunnerTestSpec } from '../context.ts';
-import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
+import { conflict, invalidInput, notFound, requireRole } from '../errors.ts';
 import {
 	assertCalendarDate,
 	assertUuid,
@@ -12,10 +12,8 @@ import {
 	isUuid,
 	readJsonBody,
 } from '../http.ts';
-import { getLeetCodeMeta, type CachedLeetCodeTests, type LeetCodeCacheEntry } from './leetcodeCache.ts';
-
-export type { CachedLeetCodeTests, LeetCodeCacheEntry };
-export { getLeetCodeMeta };
+import { getLeetCodeMeta } from './leetcodeCache.ts';
+import { wrapRunnerError } from '../runnerClient.ts';
 
 export const STDIN_SKELETON =
 	'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитайте ответ и верните его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
@@ -315,9 +313,7 @@ export async function computeExpectedAnswers(
 			signal,
 		);
 	} catch (err) {
-		if (err instanceof HttpError) throw err;
-		if (signal?.aborted) throw err;
-		throw new HttpError(503, 'runner_unavailable', 'Среда выполнения Python сейчас недоступна. Попробуйте позже.');
+		wrapRunnerError(err, signal);
 	}
 	return inputs.map((_, idx): Expected => {
 		const item = refResp.results[idx];
@@ -458,8 +454,9 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 			SELECT $1, problem_id, id, $2, $3, $4, $5, $6, $7
 			FROM attempts
 			WHERE id = $8 AND problem_id = $9`;
+		const runId = crypto.randomUUID();
 		const args = [
-			crypto.randomUUID(),
+			runId,
 			runValue.approachId,
 			runValue.codeHash,
 			runValue.passed,
@@ -487,9 +484,9 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 				`INSERT INTO earned_badges (id)
 				 SELECT 'first-try'
 				 WHERE NOT EXISTS (SELECT 1 FROM earned_badges WHERE id = 'first-try')
-				   AND NOT EXISTS (SELECT 1 FROM test_runs WHERE problem_id = $1 AND created_at < $2)
+				   AND NOT EXISTS (SELECT 1 FROM test_runs WHERE problem_id = $1 AND id <> $2)
 				 ON CONFLICT DO NOTHING`,
-				[problemId, createdAt],
+				[problemId, runId],
 			);
 		});
 		return c.json(runValue, 201);

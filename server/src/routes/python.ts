@@ -1,8 +1,9 @@
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv, ContentStore, RunnerCheckItem, RunnerTestSpec } from '../context.ts';
-import { HttpError, invalidInput } from '../errors.ts';
+import { invalidInput } from '../errors.ts';
 import { readJsonBody } from '../http.ts';
+import { wrapRunnerError } from '../runnerClient.ts';
 
 export interface PythonRunResult {
 	ok: boolean | null;
@@ -85,12 +86,6 @@ export function resolveCheckerCode(content: ContentStore, checkerName: string | 
 		}
 	}
 	throw invalidInput('Проверьте поля запроса.');
-}
-
-function wrapRunnerError(err: unknown, signal?: AbortSignal): never {
-	if (err instanceof HttpError) throw err;
-	if (signal?.aborted) throw err;
-	throw new HttpError(503, 'runner_unavailable', 'Среда выполнения Python сейчас недоступна. Попробуйте позже.');
 }
 
 /** Register Python runner proxy routes accessible to both student and parent sessions. */

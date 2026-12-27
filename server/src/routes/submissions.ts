@@ -1,11 +1,13 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import type { Attempt, AttemptDocument, Judgement, SessionUser } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv, QueryExecutor, RunnerTestSpec } from '../context.ts';
+import { hasWork, type Attempt, type Judgement, type SessionUser } from '../../../shared/leetcode.ts';
+import type { AppContext, AppEnv, RunnerTestSpec } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
 import { assertUuid, cutPreview, formatTs, isUuid, MAX_SAFE_INTEGER, readJsonBody } from '../http.ts';
+import { runnerUnavailable, wrapRunnerError } from '../runnerClient.ts';
+import { ATTEMPT_COLUMNS, type AttemptRow, getAttempt, mapAttemptFull } from './attempts.ts';
 import { submitContestSolution } from './contests.ts';
-import { judgeHiddenCases } from './judge-cases.ts';
+import { judgeHiddenCases, MAX_CODE_BODY_BYTES, MAX_CODE_CHARS } from './judge-cases.ts';
 import { submitPolenoSolution } from './poleno.ts';
 import { refreshBadges } from './reviews.ts';
 
@@ -13,8 +15,6 @@ export type ProblemJudgeResponse =
 	| { verdict: 'accepted'; failed: null; attempt: Attempt }
 	| Exclude<Judgement, { failed: null }>;
 
-const MAX_JUDGE_BODY_BYTES = 1_048_576;
-const MAX_CODE_CHARS = 100_000;
 const MAX_SEED = 0xffffffff;
 
 const ProblemJudgeSchema = z.strictObject({
@@ -48,63 +48,6 @@ const UnifiedSubmissionSchema = z.discriminatedUnion('scope', [
 	}),
 ]);
 
-interface AttemptRow {
-	id: string;
-	problem_id: string;
-	state: 'draft' | 'saved';
-	acceptance: 'not_submitted' | 'not_accepted' | 'accepted';
-	understanding: 'needs_practice' | 'with_help' | 'independent';
-	version: string | number;
-	created_at: Date | string;
-	updated_at: Date | string;
-	saved_at: Date | string | null;
-	document: string;
-}
-
-const ATTEMPT_SELECT_COLS =
-	'id, problem_id, state, acceptance, understanding, version, created_at, updated_at, saved_at, document';
-
-function mapAttemptRow(row: AttemptRow): Attempt {
-	return {
-		id: row.id,
-		problemId: row.problem_id,
-		state: row.state,
-		acceptance: row.acceptance,
-		understanding: row.understanding,
-		version: Number(row.version),
-		createdAt: formatTs(row.created_at),
-		updatedAt: formatTs(row.updated_at),
-		savedAt: row.saved_at === null ? null : formatTs(row.saved_at),
-		document: JSON.parse(row.document) as AttemptDocument,
-	};
-}
-
-async function getAttempt(q: QueryExecutor, problemId: string, attemptId: string): Promise<Attempt> {
-	const { rows } = await q.query<AttemptRow>(
-		`SELECT ${ATTEMPT_SELECT_COLS} FROM attempts WHERE id = $1 AND problem_id = $2`,
-		[attemptId, problemId],
-	);
-	if (rows.length === 0) {
-		throw notFound('Такой попытки нет.');
-	}
-	return mapAttemptRow(rows[0]);
-}
-
-function hasAttemptWork(doc: AttemptDocument): boolean {
-	if (doc.notes.trim().length > 0) return true;
-	for (const a of doc.approaches) {
-		if (
-			a.idea.trim().length > 0 ||
-			a.correctness.trim().length > 0 ||
-			a.mistakes.trim().length > 0 ||
-			a.code.trim().length > 0
-		) {
-			return true;
-		}
-	}
-	return false;
-}
-
 async function acceptAttempt(
 	ctx: AppContext,
 	problemId: string,
@@ -128,14 +71,14 @@ async function acceptAttempt(
 				 saved_at = $3,
 				 updated_at = $3
 			 WHERE id = $1 AND problem_id = $2 AND state = 'draft' AND version = $4
-			 RETURNING ${ATTEMPT_SELECT_COLS}`,
+			 RETURNING ${ATTEMPT_COLUMNS}, document`,
 			[attemptId, problemId, nowText, version],
 		);
 		if (updated.rows.length === 0) {
 			await getAttempt(tx, problemId, attemptId);
 			throw conflict();
 		}
-		const attempt = mapAttemptRow(updated.rows[0]);
+		const attempt = mapAttemptFull(updated.rows[0]);
 		await tx.query(
 			'UPDATE problems SET understanding = $1, progress_version = progress_version + 1, updated_at = $2 WHERE id = $3',
 			[attempt.understanding, nowText, problemId],
@@ -188,12 +131,10 @@ export async function judgeProblemAttempt(
 			signal,
 		);
 	} catch (err) {
-		if (err instanceof HttpError) throw err;
-		if (signal?.aborted) throw err;
-		throw new HttpError(503, 'runner_unavailable', 'Среда выполнения Python сейчас недоступна. Попробуйте позже.');
+		wrapRunnerError(err, signal);
 	}
 	if (!('cases' in genResp) || genResp.cases.length === 0) {
-		throw new HttpError(503, 'runner_unavailable', 'Среда выполнения Python сейчас недоступна. Попробуйте позже.');
+		throw runnerUnavailable();
 	}
 
 	const outcome = await judgeHiddenCases(
@@ -232,7 +173,7 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		requireRole(user, 'student');
 		const problemId = assertUuid(c.req.param('id'));
-		const raw = await readJsonBody(c, MAX_JUDGE_BODY_BYTES);
+		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = ProblemJudgeSchema.safeParse(raw);
 		if (!parsed.success) {
 			throw invalidInput('Проверьте поля запроса.');
@@ -272,7 +213,7 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 			throw invalidInput('Проверьте поля запроса.');
 		}
 		const draft = await getAttempt(ctx.db, problemId, parsed.data.attemptId);
-		if (!hasAttemptWork(draft.document)) {
+		if (!hasWork(draft.document)) {
 			throw new HttpError(400, 'empty_attempt', 'Добавьте объяснение, заметки или код перед отправкой.');
 		}
 		const attempt = await acceptAttempt(ctx, problemId, draft.id, draft.version, formatTs(ctx.now()));
@@ -283,7 +224,7 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		const ctx = c.get('ctx');
 		const user = c.get('user');
 		requireRole(user, 'student');
-		const raw = await readJsonBody(c, MAX_JUDGE_BODY_BYTES);
+		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = UnifiedSubmissionSchema.safeParse(raw);
 		if (!parsed.success) {
 			throw invalidInput('Проверьте поля запроса.');

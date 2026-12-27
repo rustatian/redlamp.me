@@ -1,16 +1,26 @@
 import { Hono } from 'hono';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentProblem, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
 
-vi.mock('./reviews.ts', () => ({
-	refreshBadges: vi.fn(async () => {}),
+const { realRefreshBadges } = vi.hoisted(() => ({
+	realRefreshBadges: { fn: null as null | ((...args: unknown[]) => Promise<void>) },
 }));
+
+vi.mock('./reviews.ts', async importOriginal => {
+	const actual = await importOriginal<typeof import('./reviews.ts')>();
+	realRefreshBadges.fn = actual.refreshBadges as (...args: unknown[]) => Promise<void>;
+	return {
+		...actual,
+		refreshBadges: vi.fn(async (...args: Parameters<typeof actual.refreshBadges>) => actual.refreshBadges(...args)),
+	};
+});
 
 import { refreshBadges } from './reviews.ts';
 import { registerSubmissionRoutes } from './submissions.ts';
+import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 
 const PROBLEM_ID = '11111111-1111-4111-8111-111111111111';
 const ATTEMPT_ID = '22222222-2222-4222-8222-222222222222';
@@ -194,6 +204,7 @@ const SET_PROBLEM = {
 describe('1-step server-side judging routes', () => {
 	beforeEach(() => {
 		vi.mocked(refreshBadges).mockClear();
+		vi.mocked(refreshBadges).mockResolvedValue(undefined);
 	});
 
 	it('accepts passing solution, persists attempt + problem, refreshes badges, and returns attempt', async () => {
@@ -417,5 +428,120 @@ describe('1-step server-side judging routes', () => {
 			},
 			expect.any(AbortSignal),
 		);
+	});
+});
+
+describe.skipIf(!TEST_DB_URL)('submission routes PostgreSQL integration', () => {
+	let schemaDb: TestSchemaDb;
+
+	beforeEach(async () => {
+		vi.mocked(refreshBadges).mockClear();
+		vi.mocked(refreshBadges).mockImplementation((...args) => realRefreshBadges.fn!(...args));
+		schemaDb = await createTestSchemaDb();
+	});
+
+	afterEach(async () => {
+		await schemaDb.cleanup();
+	});
+
+	it('judges set problems, executes real refreshBadges into earned_badges, accepts /solved, and persists unified poleno submissions', async () => {
+		const now = '2026-10-12T12:00:00.000Z';
+		const judgedProbId = '11111111-1111-4111-8111-111111111111';
+		const judgedAttemptId = '22222222-2222-4222-8222-222222222221';
+		const freeProbId = '11111111-1111-4111-8111-111111111112';
+		const freeAttemptId = '22222222-2222-4222-8222-222222222222';
+
+		await schemaDb.db.query(
+			`INSERT INTO problems (id, slug, number, title, difficulty, topics, summary, search_text, created_at, updated_at)
+			 VALUES ($1, 'container-with-most-water', 11, 'Container', 'medium', ARRAY['Two Pointers'], 'Area', 'area', $2, $2),
+			        ($3, 'custom-task', 999, 'Custom', 'hard', ARRAY['Math'], 'Hard', 'hard', $2, $2)`,
+			[judgedProbId, now, freeProbId],
+		);
+		await schemaDb.db.query(
+			`INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at)
+			 VALUES ($1, $2, 'draft', $3, 'area', 'not_submitted', 'needs_practice', $4, $4),
+			        ($5, $6, 'draft', $3, 'hard', 'not_submitted', 'needs_practice', $4, $4)`,
+			[judgedAttemptId, judgedProbId, SAMPLE_DOC, now, freeAttemptId, freeProbId],
+		);
+
+		const setProblem = {
+			slug: 'container-with-most-water',
+			title: 'Container',
+			pools: ['set'] as const,
+			topics: ['Two Pointers'],
+			spec: { mode: 'call' as const, method: 'maxArea' },
+			referenceCode: 'def generate_hidden(seed): return []',
+			hasGenerator: true,
+			checkerCode: null,
+			tests: { examples: [], standard: [], hidden: [] },
+		} as unknown as ContentProblem;
+		const ro26 = {
+			slug: 'ro26-1a',
+			title: 'Садовник с Марса',
+			pools: ['poleno'] as const,
+			topics: ['Matrix'],
+			spec: { mode: 'stdio' as const, checker: 'ro26-1a' },
+			checkerCode: 'def check(i, e, o): return o.startswith("YES")',
+			tests: { examples: [], standard: [], hidden: [{ input: '1\n2 2\n1 2\n2 1\n', expected: 'YES\n1 1\n1 1\n' }] },
+		} as unknown as ContentProblem;
+
+		let acceptPass = false;
+		const runner = {
+			reference: vi.fn(async () => ({ cases: [{ input: '[1,8,6,2,5,4,8,3,7]', expected: '49' }] })),
+			run: vi.fn(async () => ({ results: [{ output: acceptPass ? '49' : '0', stdout: '', error: null, ms: 3 }] })),
+			check: vi.fn(async () => ({ results: [{ ok: acceptPass }] })),
+		} as unknown as RunnerClient;
+
+		const app = makeApp(makeCtx(schemaDb.db, makeContent([setProblem, ro26]), runner), 'student');
+
+		// Failing judge leaves draft untouched and awards no badges.
+		const wrongRes = await app.request(`/problems/${judgedProbId}/judge`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: judgedAttemptId, version: 1, code: 'bad()' }),
+		});
+		expect(wrongRes.status).toBe(200);
+		expect(await wrongRes.json()).toMatchObject({ verdict: 'wrong', failed: { index: 0 } });
+		expect((await schemaDb.db.query<{ state: string }>('SELECT state FROM attempts WHERE id = $1', [judgedAttemptId])).rows[0].state).toBe('draft');
+
+		// Passing judge saves attempt, updates problems.understanding, and runs real refreshBadges inserting first-accept.
+		acceptPass = true;
+		const okRes = await app.request(`/problems/${judgedProbId}/judge`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: judgedAttemptId, version: 1, code: 'good()' }),
+		});
+		expect(okRes.status).toBe(200);
+		expect(await okRes.json()).toMatchObject({
+			verdict: 'accepted',
+			failed: null,
+			attempt: { id: judgedAttemptId, state: 'saved', acceptance: 'accepted', understanding: 'independent', version: 2 },
+		});
+		const badgesAfterJudge = (await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id')).rows.map(r => r.id);
+		expect(badgesAfterJudge).toContain('first-accept');
+
+		// Non-judged hard problem accepted via /solved awards first-hard via real refreshBadges.
+		const solvedRes = await app.request(`/problems/${freeProbId}/solved`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: freeAttemptId }),
+		});
+		expect(solvedRes.status).toBe(200);
+		const badgesAfterHard = (await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id')).rows.map(r => r.id);
+		expect(badgesAfterHard).toContain('first-hard');
+
+		// Unified POST /submissions for poleno persists real rows in poleno_code and poleno_submissions.
+		const subRes = await app.request('/submissions', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ scope: 'poleno', slug: 'ro26-1a', code: 'print("YES")' }),
+		});
+		expect(subRes.status).toBe(201);
+		expect((await schemaDb.db.query<{ code: string }>("SELECT code FROM poleno_code WHERE slug = 'ro26-1a'")).rows).toEqual([
+			{ code: 'print("YES")' },
+		]);
+		expect((await schemaDb.db.query<{ verdict: string }>("SELECT verdict FROM poleno_submissions WHERE slug = 'ro26-1a'")).rows).toEqual([
+			{ verdict: 'accepted' },
+		]);
 	});
 });

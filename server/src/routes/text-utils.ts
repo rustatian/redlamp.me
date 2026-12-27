@@ -1,9 +1,9 @@
 import * as parse5 from 'parse5';
 import { truncateUtf16 } from '../http.ts';
 
-const HIDDEN_TAGS = new Set(['script', 'style', 'template', 'svg']);
-const HEADING_DEPTHS: Record<string, number> = { h1: 1, h2: 2, h3: 3, h4: 4 };
-const BLOCK_TAGS = new Set([
+export const HIDDEN_TAGS = new Set(['script', 'style', 'template', 'svg']);
+export const HEADING_DEPTHS: Readonly<Record<string, number>> = { h1: 1, h2: 2, h3: 3, h4: 4 };
+export const BLOCK_TAGS = new Set([
 	'address',
 	'article',
 	'aside',

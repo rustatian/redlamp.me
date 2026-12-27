@@ -51,7 +51,7 @@ The tests make their own schemas in the same database. The local server keeps it
 Generate the two accounts in an interactive terminal. Replace the example usernames with two distinct names. The first name is the parent, and the second name is the student. Use 3-40 letters, digits, dots, dashes, or underscores.
 
 ```bash
-set -lx LEETCODE_ACCOUNTS (node server/src/credentials.ts parent-name student-name)
+export LEETCODE_ACCOUNTS="$(node server/src/credentials.ts parent-name student-name)"
 ```
 
 The command writes two generated 24-character passwords to the terminal. Save them in a password manager. Standard output contains only the usernames and `scrypt$` password digests, so the variable gets no password. The server also accepts legacy 64-character hex SHA-256 digests during rotation. If the variable does not have two valid accounts, the server starts without sign-in and answers "Аккаунты тетради не настроены."
@@ -161,7 +161,7 @@ To add a chapter to a published set:
 - A contest lasts exactly 90 minutes from its start. Nothing stops, pauses or extends it. Only one contest is active at a time.
 - While a contest is active, the top bar of each notebook page shows the time left as mm:ss and stays on the screen. The clock uses the server time of the response, so a wrong computer clock has no effect. At 00:00, an open contest page or **Мясорубка** page loads again and shows the result.
 - The contest page shows the score and the problems with the position, the title, the difficulty, the points, the state and the number of wrong submissions. After the end, it also shows the finish time and the rating change.
-- A problem page has two panes. The left pane has the Russian statement and the source attribution (for Codeforces problems: "Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)", or the problem's `source` field for Olympiad batches). The right pane has the code editor, **Запустить тесты**, **Мои тесты** and the submissions. **Запустить тесты** runs the examples of the statement and the own tests in the browser. An own test shows only the output of the student. The own tests stay only on the page, and the notebook does not save them. The contest pages have no notes, no AI tutor and no AI evaluation.
+- A problem page has two panes. The left pane has the Russian statement and the source attribution (for Codeforces problems: "Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)", or the problem's `source` field for Olympiad batches). The right pane has the code editor, **Запустить тесты**, **Мои тесты** and the submissions. **Запустить тесты** runs the examples of the statement and the own tests on `redlamp-runner` through `/leetcode/api/python/run`. An own test shows only the output of the student. The own tests stay only on the page, and the notebook does not save them. The contest pages have no notes, no AI tutor and no AI evaluation.
 - The editor saves the code on the server 1.5 seconds after the last change and when the student opens another page of the notebook. A reload keeps the code. The page shows the save state: **Сохранено**, **Сохраняем** or **Не сохранено**.
 - **Отправить** checks the code on the hidden tests in one server-side step. The hidden tests are the official tests of the dataset: 5 to 16 for each problem, each input and output at most 4096 bytes. The server sends the code and hidden inputs to `redlamp-runner` with 3 seconds for each test and stops at the first timeout or error, then compares outputs with `redlamp-runner` `/check`. Hidden inputs and expected answers never leave the server.
 - The verdict shows only the verdict and the number of the failed test. It never shows a hidden input or a hidden answer. The first accepted submission solves the problem, and its code becomes read-only. The server refuses the next submissions of a solved problem.
@@ -174,7 +174,7 @@ To add a chapter to a published set:
 | **Ошибка выполнения на тесте N** | The code stops with an error on test N. The verdict also shows the error message. |
 
 - At the end, the editor becomes read-only. The server refuses a code save and the start of a check. A check that started before the end continues. A submission in the 60 seconds after the end counts, so a check that starts in the last second also counts. The server keeps no record of the check start for such a submission. The hidden inputs do not change, so a student who has the hidden inputs before the end can get at most 60 more seconds.
-- After the end, the problem page shows "Контест закончился." with the link **Результат**, the last code as read-only text, the submissions and, for Codeforces problems, the link **Задача на Codeforces ↗**. When the problem has an Editorial, the button **Показать разбор** shows next to the link. The server sends the Editorial only after the end, see [Editorials](#editorials). The parent sees the contest pages without the runner and cannot change the code.
+- After the end, the problem page shows "Контест закончился." with the link **Результат**, the last code as read-only text, the submissions and, for Codeforces problems, the link **Задача на Codeforces ↗**. When the problem has an Editorial, the button **Показать разбор** shows next to the link. The server sends the Editorial only after the end, see [Editorials](#editorials). The parent sees the contest pages in read-only mode (can run visible tests on `redlamp-runner`, cannot edit code, add own tests, or submit).
 - When a problem is removed from the bank, its problem page shows "Задача убрана из банка" in place of the statement, and the server refuses its check. A finished contest keeps its result and its rating change.
 
 The score is the sum of the points of the solved problems. The finish time is the time from the start to the latest first accepted submission, plus 5 minutes for each wrong submission before the first accepted submission of a solved problem. Wrong answer, time limit and error verdicts are all wrong submissions. The wrong submissions of an unsolved problem add no time. A contest without a solved problem has the finish time 0, and the pages do not show it.
@@ -234,7 +234,7 @@ The batch tooling is not in the repository. A new batch must meet these rules:
    | `divide and conquer` | Divide and Conquer |
    | `meet-in-the-middle` | Meet-in-the-Middle |
 
-5. Check each problem with a real accepted solution from `open-r1/codeforces-submissions`, with a `programmingLanguage` that starts with `Python 3` or `PyPy 3`. Take the first such submission of the configuration `selected_accepted`. When the problem has none, take the first such submission of the configuration `default` with the verdict `OK`. The submissions are code from the internet, so run them in a container without network, for example `podman run --rm --network none python:3.13-slim`. Run each submission with CPython on the examples and the hidden tests, with 1 second for each test, so the problem is also fast enough for Pyodide in the browser. Compare the outputs with the official answers by the rule of the server. Leave out a problem without such a submission or with a different output. When an output is the same only with a different letter case, keep the problem only when its statement lets the answer use any letter case.
+5. Check each problem with a real accepted solution from `open-r1/codeforces-submissions`, with a `programmingLanguage` that starts with `Python 3` or `PyPy 3`. Take the first such submission of the configuration `selected_accepted`. When the problem has none, take the first such submission of the configuration `default` with the verdict `OK`. The submissions are code from the internet, so run them in a container without network, for example `podman run --rm --network none python:3.14-slim`. Run each submission with CPython on the examples and the hidden tests, with 1 second for each test, so the problem stays well within the 3-second `redlamp-runner` limit. Compare the outputs with the official answers by the rule of the server. Leave out a problem without such a submission or with a different output. When an output is the same only with a different letter case, keep the problem only when its statement lets the answer use any letter case.
 6. Translate the statement into Russian HTML. Codeforces problems keep their English title; Olympiad batches keep their Russian title and set `source`. Use only the elements `h3 p ul ol li table thead tbody tr th td pre code strong em sup sub`, without attributes. Write the description, `<h3>Входные данные</h3>` and `<h3>Выходные данные</h3>`. For each example, write `<h3>Пример N</h3>` with `<p><strong>Входные данные:</strong></p><pre>...</pre><p><strong>Выходные данные:</strong></p><pre>...</pre>`. Write `<h3>Примечание</h3>` when the dataset has a note. Write `<h3>Ограничения</h3>` with a list of the constraints of the input section. Do not write the time limit or the memory limit. In the `pre` elements of the statement, escape `<`, `>` and `&`. Do not use LaTeX: use `code`, `sup`, `sub` and the signs ≤ ≥ · ×. Algorithm and data-structure names stay English. Set `ignoreCase` to true only when the output section lets the answer use any letter case. Copy the `examples` and the `tests` without changes. When the statement allows more than one correct answer, leave out the problem.
 7. Write the problems to new files `problems-NNN.json` with the next numbers. Keep each file below 2 MB. Do not change a published problem. To correct a wrong problem, remove it from the bank.
 8. Write the Editorial of each new problem, see [Editorials](#editorials).
@@ -292,9 +292,8 @@ An Editorial is two files in `backend/internal/editorials/` with the slug of the
 6. Add the missing hard words to `shared/glossary.ts` and `web/glossary.test.ts`, as in step 8 of [Learning sets](#learning-sets).
 7. Run the checks:
 
-   - `TestEditorialContent` in `backend/internal/notebook/editorial_checks_test.go` checks that each learning set task, each bank problem, and each **Полено** problem has an Editorial, that the slug belongs to one of those sets, the elements and the attributes, the figure placeholders and the figures, the start of each code block, the cost lines, the text length, `$` and the dashes, and the English names.
-   - `TestEditorialSolutions` in `backend/internal/editorials/solutions_test.go` runs each solution with `python3` through `web/harness.py`, as the browser runs it. A learning set task gets its standard tests and the hidden tests of the seeds 1 and 4294967295, with the answers of its reference solution. A bank problem gets its examples and its tests, with the official answers. A **Полено** problem gets its examples and its tests, checked with its custom checker in `backend/internal/poleno/checkers.go` when set, or with the official answers otherwise. An error, a wrong answer or more than 3 seconds for one test fails the check.
-   - `pnpm run test` checks that each hard word of an Editorial has a glossary tip, and that each formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text.
+   - `pnpm run check:content` validates every Editorial, figure placeholder, schema, KaTeX CSP rule, glossary tip, and runs every Editorial Python solution block under Python 3.14 against the problem's standard tests, hidden tests (seeds 1 and 4294967295 for learning set tasks), and custom `checker.py` when present. An error, a wrong answer, or more than 3 seconds for one test fails the check.
+   - `pnpm run test` checks that each hard word of an Editorial has a glossary tip, and that each rendered formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute, and has no red text.
 
 ## AI tutor
 
@@ -456,7 +455,7 @@ Restore either by cloning `redlamp-pg18` to a target timestamp (`gcloud sql inst
 
 ## Checks
 
-The Go tests and the browser tests use the local PostgreSQL and fixed test credentials. They do not use production data. Set `TEST_DATABASE_URL` first, see [Local setup](#local-setup).
+The server integration tests (`pnpm exec vitest run server`) and the browser tests use the local PostgreSQL and fixed test credentials. They do not use production data. Set `TEST_DATABASE_URL` first, see [Local setup](#local-setup).
 
 Run the web checks in the repository root:
 
@@ -495,15 +494,15 @@ terraform -chdir=infra/terraform init -backend=false && terraform -chdir=infra/t
 Run the Go checks for `sitegen` and desktop assets in `backend/`:
 
 ```bash
-go vet ./...
+go vet ./cmd/sitegen/... ./internal/site/...
 ```
 
 ```bash
-go test ./...
+go test ./cmd/sitegen/... ./internal/site/...
 ```
 
 ```bash
-golangci-lint run ./...
+golangci-lint run ./cmd/sitegen/... ./internal/site/...
 ```
 
 Run the server integration tests with PostgreSQL 18 from the repository root:

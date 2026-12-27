@@ -79,6 +79,9 @@ export function createLeetCodeClient(opts: CreateLeetCodeClientOptions = {}): Le
 		},
 
 		singleflight<T>(key: string, fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+			if (signal?.aborted) {
+				return Promise.reject(signal.reason ?? new Error('aborted'));
+			}
 			let shared = inFlight.get(key) as Promise<T> | undefined;
 			if (!shared) {
 				shared = Promise.resolve().then(fn).finally(() => {
@@ -86,12 +89,11 @@ export function createLeetCodeClient(opts: CreateLeetCodeClientOptions = {}): Le
 						inFlight.delete(key);
 					}
 				});
+				// Prevent an unhandled rejection if all awaiting callers abort before fn settles.
+				shared.catch(() => {});
 				inFlight.set(key, shared);
 			}
 			if (!signal) return shared;
-			if (signal.aborted) {
-				return Promise.reject(signal.reason ?? new Error('aborted'));
-			}
 			return new Promise<T>((resolve, reject) => {
 				const onAbort = () => reject(signal.reason ?? new Error('aborted'));
 				signal.addEventListener('abort', onAbort, { once: true });

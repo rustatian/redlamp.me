@@ -127,10 +127,15 @@ jobs:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}@${IMAGE_DIGEST}"
+          runner_url="$(gcloud run services describe "${RUNNER_SERVICE_NAME}" \
+            --project "${PROJECT_ID}" \
+            --region "${REGION}" \
+            --format 'value(status.url)')"
           gcloud run services update "${SERVICE_NAME}" \
             --project "${PROJECT_ID}" \
             --region "${REGION}" \
             --image "${image}" \
+            --update-env-vars "RUNNER_URL=${runner_url}" \
             --quiet
 
       - name: Verify Cloud Run probes

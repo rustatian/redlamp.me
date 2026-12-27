@@ -15,7 +15,7 @@ import type {
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentBankProblem } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
-import { assertUuid, cutPreview, formatTs, readJsonBody } from '../http.ts';
+import { assertUuid, formatTs, readJsonBody } from '../http.ts';
 import {
 	bankDifficulty,
 	bankPoints,
@@ -26,7 +26,12 @@ import {
 	START_RATING,
 	type ProblemResult,
 } from './contest-score.ts';
-import { judgeHiddenCases } from './judge-cases.ts';
+import {
+	CodeBodySchema,
+	judgeHiddenCases,
+	MAX_CODE_BODY_BYTES,
+	outcomeToContestVerdict,
+} from './judge-cases.ts';
 import { problemCanonicalUrl } from './text-utils.ts';
 
 export type ContestSubmissionItem = ContestVerdict & { createdAt: string; code: string };
@@ -49,13 +54,6 @@ export interface ContestProblemResponse {
 	endsAt: string;
 	now: string;
 }
-
-const MAX_CODE_BODY_BYTES = 1_048_576;
-const MAX_CODE_CHARS = 100_000;
-
-const CodeBodySchema = z.strictObject({
-	code: z.string().max(MAX_CODE_CHARS),
-});
 
 const StartContestSchema = z.strictObject({
 	problems: z
@@ -324,12 +322,7 @@ export async function submitContestSolution(
 		signal,
 	);
 
-	const verdict: ContestVerdict =
-		outcome.verdict === 'accepted'
-			? { verdict: 'accepted', test: null, error: null }
-			: outcome.verdict === 'error'
-				? { verdict: 'error', test: outcome.index + 1, error: cutPreview(outcome.output) }
-				: { verdict: outcome.verdict, test: outcome.index + 1, error: null };
+	const verdict: ContestVerdict = outcomeToContestVerdict(outcome);
 
 	await ctx.db.tx(async tx => {
 		await tx.query('UPDATE contest_problems SET code = $1 WHERE contest_id = $2 AND position = $3', [

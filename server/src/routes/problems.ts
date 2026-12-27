@@ -17,17 +17,9 @@ import {
 	parsePagination,
 	readJsonBody,
 } from '../http.ts';
+import { problemCanonicalUrl, squashSpaces } from './text-utils.ts';
 
-export {
-	fetchLeetCodeMeta,
-	getLeetCodeMeta,
-	htmlToPlainText,
-	jsonToPythonLiteral,
-	LEETCODE_CACHE_FIELDS,
-	readLeetCodeCache,
-	writeLeetCodeCache,
-} from './leetcodeCache.ts';
-export type { CachedLeetCodeTests, LeetCodeCacheEntry } from './leetcodeCache.ts';
+export { problemCanonicalUrl as problemUrl, squashSpaces as collapseWhitespace };
 
 export const SOLVED_SQL =
 	"EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.acceptance='accepted')";
@@ -99,24 +91,6 @@ function hasAuthorityAtSign(rawUrl: string): boolean {
 		if (idx >= 0 && idx < end) end = idx;
 	}
 	return afterScheme.slice(0, end).includes('@');
-}
-
-/** Collapse consecutive Unicode whitespace runs into single spaces and trim edges. */
-export function collapseWhitespace(value: string): string {
-	let out = '';
-	let inSpace = true;
-	for (const ch of value) {
-		if (ch.trim().length === 0) {
-			if (!inSpace) {
-				out += ' ';
-				inSpace = true;
-			}
-		} else {
-			out += ch;
-			inSpace = false;
-		}
-	}
-	return out.endsWith(' ') ? out.slice(0, -1) : out;
 }
 
 /** Extract a LeetCode or Codeforces problem slug from an HTTPS URL. */
@@ -192,15 +166,6 @@ function parseCodeforcesSlug(slug: string): { contest: string; index: string } |
 	return { contest, index };
 }
 
-/** Return the canonical HTTPS problem URL for a stored slug. */
-export function problemUrl(slug: string): string {
-	const cf = parseCodeforcesSlug(slug);
-	if (cf) {
-		return `https://codeforces.com/problemset/problem/${cf.contest}/${cf.index.toUpperCase()}`;
-	}
-	return `https://leetcode.com/problems/${slug}/`;
-}
-
 /** Return the short display label for a problem slug and optional number. */
 export function taskLabel(slug: string, number: number | null | undefined): string {
 	const cf = parseCodeforcesSlug(slug);
@@ -243,21 +208,17 @@ const VersionBodySchema = z.strictObject({
 });
 
 export function parseSafeInteger(value: unknown, min: number, max: number): number {
-	const schema = z.number().int().min(min).max(max);
-	const parsed = schema.safeParse(value);
-	if (!parsed.success || !Number.isSafeInteger(parsed.data)) {
+	if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
 		throw invalidInput('Проверьте числовые поля.');
 	}
-	return parsed.data;
+	return value;
 }
 
 export function parseText(value: unknown, max: number, required: boolean): string {
-	const schema = z.string().max(max);
-	const parsed = schema.safeParse(value);
-	if (!parsed.success || (required && parsed.data.trim().length === 0)) {
+	if (typeof value !== 'string' || value.length > max || (required && value.trim().length === 0)) {
 		throw invalidInput('Проверьте текстовые поля.');
 	}
-	return parsed.data;
+	return value;
 }
 
 /** Validate up to 12 topic names and normalize them to printable ASCII English topics. */
@@ -298,7 +259,7 @@ export function mapProblemRow(row: ProblemRow, content: ContentStore): Problem {
 		createdAt: formatTs(row.created_at),
 		updatedAt: formatTs(row.updated_at),
 		solved: Boolean(row.solved),
-		url: problemUrl(row.slug),
+		url: problemCanonicalUrl(row.slug),
 	};
 }
 
@@ -569,10 +530,9 @@ async function archiveOrRestoreProblem(c: Context<AppEnv>, archive: boolean): Pr
 	const ctx = c.get('ctx');
 	const id = assertUuid(c.req.param('id') ?? '');
 	const body = await readJsonBody(c);
-	const data = parseStrictObject(body, ['version']);
-	const parsed = VersionBodySchema.safeParse(data);
-	if (!parsed.success || !Number.isSafeInteger(parsed.data.version)) {
-		throw invalidInput('Проверьте числовые поля.');
+	const parsed = VersionBodySchema.safeParse(body);
+	if (!parsed.success) {
+		throw invalidInput('Проверьте поля запроса.');
 	}
 	const now = formatTs(ctx.now());
 

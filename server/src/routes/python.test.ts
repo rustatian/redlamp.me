@@ -228,6 +228,38 @@ describe('python routes', () => {
 		expect(await res.json()).toMatchObject({ error: { code: 'invalid_input' } });
 	});
 
+	it('surfaces custom checker execution errors in /python/run results', async () => {
+		const checkerProblem = {
+			slug: 'ro26-1a',
+			spec: { mode: 'stdio' as const, checker: 'ro26-1a' },
+			checkerCode: 'def check(i, e, o): return True',
+		} as unknown as ContentProblem;
+		const run = vi.fn(async () => ({
+			results: [{ output: 'YES\n1 1\n1 1\n', stdout: '', error: null, ms: 3 }],
+		}));
+		const check = vi.fn(async () => ({
+			results: [{ ok: false, error: 'checker load error' }],
+		}));
+		const app = makeApp(makeCtx(makeRunner({ run, check }), makeContent([checkerProblem])));
+		const res = await postJson(app, '/python/run', {
+			code: 'print("YES")',
+			spec: { mode: 'stdio', checker: 'ro26-1a' },
+			inputs: [{ input: '1\n1 1\n0\n', expected: 'YES\n1 1\n1 1\n' }],
+		});
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({
+			results: [
+				{
+					output: 'YES\n1 1\n1 1\n',
+					stdout: '',
+					error: { message: 'checker load error', line: null },
+					ms: 3,
+					ok: false,
+				},
+			],
+		});
+	});
+
 	it('maps runner network errors to 503 runner_unavailable', async () => {
 		const run = vi.fn(async () => {
 			throw new Error('connect ECONNREFUSED');

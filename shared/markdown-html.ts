@@ -2,8 +2,92 @@
 // Produces the exact HTML markup expected by web/Sets.tsx, web/Contest.tsx, and web/Poleno.tsx,
 // preserving KaTeX \(...\) and \[...\] delimiters for client-side CSSOM rendering.
 
+import * as parse5 from 'parse5';
 import { parseMarkdown, type MarkdownNode } from './markdown.ts';
 import type { InlineExercise } from './schemas.ts';
+
+const ALLOWED_RAW_HTML_TAGS = new Set([
+	'table',
+	'thead',
+	'tbody',
+	'tr',
+	'th',
+	'td',
+	'caption',
+	'details',
+	'summary',
+	'br',
+	'strong',
+	'em',
+	'code',
+	'pre',
+	'sup',
+	'sub',
+]);
+
+const ALLOWED_RAW_HTML_ATTRS = new Set(['scope', 'colspan', 'rowspan']);
+
+interface Parse5HtmlNode {
+	nodeName?: string;
+	tagName?: string;
+	attrs?: { name: string; value: string }[];
+	childNodes?: Parse5HtmlNode[];
+}
+
+/** Return true when url uses https:, http:, a root-relative path (/), or a fragment (#). */
+export function isSafeHref(url: string): boolean {
+	const trimmed = url.trim();
+	if (trimmed.length === 0) return false;
+	for (let i = 0; i < trimmed.length; i++) {
+		const code = trimmed.charCodeAt(i);
+		if (code <= 0x1f || code === 0x7f) return false;
+	}
+	if (trimmed.startsWith('#')) return true;
+	if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+	const colon = trimmed.indexOf(':');
+	if (colon <= 0) return false;
+	const scheme = trimmed.slice(0, colon).toLowerCase();
+	return scheme === 'https' || scheme === 'http';
+}
+
+function collectRawHtmlViolations(node: Parse5HtmlNode, label: string, out: string[]): void {
+	if (node.tagName) {
+		const tag = node.tagName.toLowerCase();
+		if (!ALLOWED_RAW_HTML_TAGS.has(tag)) {
+			out.push(`${label}: disallowed raw HTML tag <${tag}>`);
+		}
+		for (const attr of node.attrs ?? []) {
+			const name = attr.name.toLowerCase();
+			if (!ALLOWED_RAW_HTML_ATTRS.has(name)) {
+				out.push(`${label}: disallowed raw HTML attribute "${name}" on <${tag}>`);
+			}
+		}
+	}
+	for (const child of node.childNodes ?? []) {
+		collectRawHtmlViolations(child, label, out);
+	}
+}
+
+/** Validate that a Markdown AST contains only safe link URLs and allowlisted raw HTML tags. */
+export function validateMarkdownHtmlSafety(tree: MarkdownNode, label: string): string[] {
+	const errors: string[] = [];
+	const walk = (node: MarkdownRenderNode): void => {
+		if (node.type === 'link') {
+			const url = node.url ?? '';
+			if (!isSafeHref(url)) {
+				errors.push(`${label}: disallowed link URL ${JSON.stringify(url)}`);
+			}
+		} else if (node.type === 'html' && node.value) {
+			const fragment = parse5.parseFragment(node.value) as unknown as Parse5HtmlNode;
+			collectRawHtmlViolations(fragment, label, errors);
+		}
+		for (const child of (node.children ?? []) as MarkdownRenderNode[]) {
+			walk(child);
+		}
+	};
+	walk(tree as MarkdownRenderNode);
+	return errors;
+}
 
 export interface RenderMarkdownOptions {
 	exercises?: readonly InlineExercise[];
@@ -107,9 +191,14 @@ function renderInline(node: MarkdownRenderNode, exercisesById: Map<string, Inlin
 		case 'html':
 			return node.value ?? '';
 		case 'link': {
-			const href = escapeAttr(node.url ?? '');
+			const rawUrl = node.url ?? '';
+			const inner = renderInlineChildren(node.children as MarkdownRenderNode[] | undefined, exercisesById);
+			if (!isSafeHref(rawUrl)) {
+				return inner;
+			}
+			const href = escapeAttr(rawUrl.trim());
 			const titleAttr = node.title ? ` title="${escapeAttr(node.title)}"` : '';
-			return `<a href="${href}"${titleAttr}>${renderInlineChildren(node.children as MarkdownRenderNode[] | undefined, exercisesById)}</a>`;
+			return `<a href="${href}"${titleAttr}>${inner}</a>`;
 		}
 		case 'textDirective': {
 			// Preserve colon-prefixed literals such as "20:00" that remark-directive parses as textDirective.
@@ -226,6 +315,9 @@ function renderBlocks(nodes: readonly MarkdownRenderNode[], exercisesById: Map<s
 
 /** Render repository Markdown AST to HTML with directives, exercises, figures, and KaTeX delimiters intact. */
 export function renderMarkdownTreeToHtml(tree: MarkdownNode, options: RenderMarkdownOptions = {}): string {
+	if (tree.mathErrors && tree.mathErrors.length > 0) {
+		throw new Error(`malformed KaTeX delimiter: ${tree.mathErrors[0]}`);
+	}
 	const exercisesById = new Map<string, InlineExercise>();
 	for (const ex of options.exercises ?? []) {
 		exercisesById.set(ex.id, ex);

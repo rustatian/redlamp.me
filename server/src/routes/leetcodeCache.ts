@@ -2,6 +2,7 @@ import { parseFragment } from 'parse5';
 import { z } from 'zod';
 import type { TestCase, TestSpec } from '../../../shared/leetcode.ts';
 import type { AppContext, QueryExecutor } from '../context.ts';
+import { BLOCK_TAGS, HEADING_DEPTHS, HIDDEN_TAGS, htmlText } from './text-utils.ts';
 
 export const LEETCODE_CACHE_FIELDS = 'metaData exampleTestcaseList content codeSnippets { langSlug code }';
 
@@ -69,44 +70,6 @@ const PYTHON_KEYWORDS: Readonly<Record<string, string>> = {
 	null: 'None',
 };
 
-const HIDDEN_TAGS = new Set(['script', 'style', 'template', 'svg']);
-const BLOCK_TAGS = new Set([
-	'address',
-	'article',
-	'aside',
-	'blockquote',
-	'br',
-	'dd',
-	'details',
-	'div',
-	'dl',
-	'dt',
-	'figcaption',
-	'figure',
-	'footer',
-	'h1',
-	'h2',
-	'h3',
-	'h4',
-	'h5',
-	'h6',
-	'header',
-	'hr',
-	'li',
-	'main',
-	'nav',
-	'ol',
-	'p',
-	'pre',
-	'section',
-	'summary',
-	'table',
-	'td',
-	'th',
-	'tr',
-	'ul',
-]);
-
 function isWordChar(code: number): boolean {
 	return (
 		(code >= 48 && code <= 57) ||
@@ -168,82 +131,9 @@ interface Parse5Node {
 	childNodes?: Parse5Node[];
 }
 
-function collectPlainText(node: Parse5Node, out: string[], preserveHeadings: boolean): void {
-	const name = node.nodeName.toLowerCase();
-	if (name === '#text') {
-		out.push((node.value ?? '').replaceAll('\u00a0', ' '));
-		return;
-	}
-	if (HIDDEN_TAGS.has(name) || name === '#comment') {
-		return;
-	}
-	if (preserveHeadings && name === 'sup') {
-		const inner: string[] = [];
-		for (const child of node.childNodes ?? []) {
-			collectPlainText(child, inner, preserveHeadings);
-		}
-		out.push(`^(${inner.join('')})`);
-		return;
-	}
-	if (preserveHeadings && (name === 'h1' || name === 'h2' || name === 'h3' || name === 'h4')) {
-		const level = Number(name.slice(1));
-		out.push(`\n${'#'.repeat(level)} `);
-		for (const child of node.childNodes ?? []) {
-			collectPlainText(child, out, preserveHeadings);
-		}
-		out.push('\n');
-		return;
-	}
-	const isBlock = BLOCK_TAGS.has(name);
-	if (isBlock && preserveHeadings) out.push('\n');
-	for (const child of node.childNodes ?? []) {
-		collectPlainText(child, out, preserveHeadings);
-	}
-	if (isBlock && preserveHeadings) out.push('\n');
-}
-
-function normalizeStatementLines(raw: string): string {
-	const lines = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
-	const kept: string[] = [];
-	for (const line of lines) {
-		let collapsed = '';
-		let seenNonSpace = false;
-		let pendingSpace = false;
-		for (let i = 0; i < line.length; i++) {
-			const ch = line[i];
-			if (ch === ' ' || ch === '\t') {
-				if (seenNonSpace) {
-					pendingSpace = true;
-				} else {
-					collapsed += ch;
-				}
-			} else {
-				if (pendingSpace) {
-					collapsed += ' ';
-					pendingSpace = false;
-				}
-				seenNonSpace = true;
-				collapsed += ch;
-			}
-		}
-		let end = collapsed.length;
-		while (end > 0 && (collapsed[end - 1] === ' ' || collapsed[end - 1] === '\t')) {
-			end--;
-		}
-		const trimmedLine = collapsed.slice(0, end);
-		if (trimmedLine.length > 0) {
-			kept.push(trimmedLine);
-		}
-	}
-	return kept.join('\n').trim();
-}
-
 /** Convert LeetCode HTML statement into plain text with Markdown headings and superscripts. */
 export function htmlToPlainText(html: string): string {
-	const root = parseFragment(html) as unknown as Parse5Node;
-	const parts: string[] = [];
-	collectPlainText(root, parts, true);
-	return normalizeStatementLines(parts.join(''));
+	return htmlText(html);
 }
 
 function collectRawText(node: Parse5Node, out: string[]): void {
@@ -253,7 +143,7 @@ function collectRawText(node: Parse5Node, out: string[]): void {
 		return;
 	}
 	if (name === '#comment' || HIDDEN_TAGS.has(name)) return;
-	const isBlock = BLOCK_TAGS.has(name);
+	const isBlock = BLOCK_TAGS.has(name) || name in HEADING_DEPTHS;
 	if (isBlock) out.push('\n');
 	for (const child of node.childNodes ?? []) {
 		collectRawText(child, out);

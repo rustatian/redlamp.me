@@ -84,8 +84,15 @@ const CompleteResponseSchema = z.object({
 	names: z.array(z.string()),
 });
 
-function runnerUnavailable(): HttpError {
+export function runnerUnavailable(): HttpError {
 	return new HttpError(503, 'runner_unavailable', 'Сервис запуска Python сейчас недоступен. Попробуйте позже.');
+}
+
+/** Rethrow HttpError or caller aborts; convert unexpected runner failures into HTTP 503 runner_unavailable. */
+export function wrapRunnerError(err: unknown, signal?: AbortSignal): never {
+	if (err instanceof HttpError) throw err;
+	if (signal?.aborted) throw err;
+	throw runnerUnavailable();
 }
 
 export interface CreateRunnerClientOptions {
@@ -188,7 +195,8 @@ export function createRunnerClient(runnerUrl: string | undefined, opts: CreateRu
 		let json: unknown;
 		try {
 			json = await response.json();
-		} catch {
+		} catch (err) {
+			if (signal?.aborted) throw err;
 			throw runnerUnavailable();
 		}
 		if (response.status === 400 || response.status === 413 || response.status === 422) {

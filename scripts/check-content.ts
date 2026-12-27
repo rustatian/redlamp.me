@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import path from 'node:path';
 import type { z } from 'zod';
 import { findUntippedTerms } from '../shared/glossary-matcher.ts';
+import { validateMarkdownHtmlSafety } from '../shared/markdown-html.ts';
 import {
 	extractDirectiveIds,
 	extractHeadings,
@@ -605,6 +606,8 @@ function validateOneProblem(
 
 	gates['6-katex-csp'].push(...validateKatexInMarkdown(stmtTree, `problems/${slug}/statement.md`));
 	gates['6-katex-csp'].push(...validateKatexInMarkdown(edTree, `problems/${slug}/editorial.md`));
+	gates['6-katex-csp'].push(...validateMarkdownHtmlSafety(stmtTree, `problems/${slug}/statement.md`));
+	gates['6-katex-csp'].push(...validateMarkdownHtmlSafety(edTree, `problems/${slug}/editorial.md`));
 
 	assert(
 		!edHeadings.some(h => h.depth === 2),
@@ -781,6 +784,7 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 	state.lessonFiguresByDeck.set(deck, figs);
 
 	const lessonTree = parseMarkdown(lessonMd);
+	gates['6-katex-csp'].push(...validateMarkdownHtmlSafety(lessonTree, `sets/${set.slug}/${ch.file}`));
 	const lessonSegments = extractProseSegments(lessonTree);
 	const lessonProse = lessonSegments.map(s => s.text).join('\n');
 

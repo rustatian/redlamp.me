@@ -33,7 +33,7 @@ export async function applyMigrations(pool: ManagedDbPool, migrationsDir: string
 		.filter(name => name.endsWith('.sql'))
 		.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-	return pool.withClient(async client => {
+	return pool.withClient(async (client, markDirty) => {
 		await client.query("SELECT pg_advisory_lock(hashtextextended(current_schema() || ':migrate', 0))");
 		try {
 			await client.query(
@@ -56,7 +56,8 @@ export async function applyMigrations(pool: ManagedDbPool, migrationsDir: string
 					try {
 						await client.query('ROLLBACK');
 					} catch {
-						// Preserve original migration failure.
+						// Destroy the backend connection when ROLLBACK fails so an aborted session never returns to the pool.
+						markDirty();
 					}
 					const msg = err instanceof Error ? err.message : String(err);
 					throw new Error(`${name}: ${msg}`, { cause: err });
@@ -68,7 +69,8 @@ export async function applyMigrations(pool: ManagedDbPool, migrationsDir: string
 			try {
 				await client.query("SELECT pg_advisory_unlock(hashtextextended(current_schema() || ':migrate', 0))");
 			} catch {
-				// Connection close releases the session lock if unlock fails.
+				// Destroy the backend connection when unlock fails so closing the socket releases the session lock.
+				markDirty();
 			}
 		}
 	});

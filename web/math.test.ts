@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { expect, it } from 'vitest';
-import { parseMarkdown, validateKatexInMarkdown } from '../shared/markdown';
-import type { SetJson } from '../shared/schemas';
+import { renderMarkdownToHtml } from '../shared/markdown-html';
+import type { QuizJson, SetJson } from '../shared/schemas';
 import { MATH_PATTERN, formulaProblem, prepareSafeMath } from './math';
 
 const unpaired = 'a delimiter without its pair', styled = 'a style attribute', untrusted = 'a command that needs the trust option';
@@ -46,6 +46,7 @@ it.each([
 
 const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
 const lessonFiles = import.meta.glob<string>('../content/sets/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
+const quizFiles = import.meta.glob<QuizJson>('../content/sets/*/chapters/*-quiz.json', { import: 'default', eager: true });
 const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial.md', { query: '?raw', import: 'default', eager: true });
 
 function problemSlugFromEditorialPath(filePath: string): string {
@@ -59,12 +60,13 @@ const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
 it.each([
 	...sets.flatMap(set => set.chapters.map(chapter => {
 		const md = lessonFiles[`../content/sets/${set.slug}/${chapter.file}`];
-		return [`${set.slug} chapter ${chapter.number} formulas render`, md] as const;
+		const quiz = quizFiles[`../content/sets/${set.slug}/${chapter.quiz}`];
+		return [`${set.slug} chapter ${chapter.number} formulas render`, md, quiz?.exercises ?? []] as const;
 	})),
-	...Object.entries(editorialFiles).map(([file, md]) => [`${problemSlugFromEditorialPath(file)} formulas render`, md] as const),
-])('%s', (label, md) => {
+	...Object.entries(editorialFiles).map(([file, md]) => [`${problemSlugFromEditorialPath(file)} formulas render`, md, []] as const),
+])('%s', (_label, md, exercises) => {
 	expect(md).toBeDefined();
-	expect(validateKatexInMarkdown(parseMarkdown(md), label)).toEqual([]);
+	expect(mathProblems(renderMarkdownToHtml(md, { exercises }))).toEqual([]);
 });
 
 it.each([

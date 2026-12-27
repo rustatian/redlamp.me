@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isNotebookPagePath } from './leetcode.ts';
-import { renderMarkdownToHtml } from './markdown-html.ts';
+import { parseMarkdown } from './markdown.ts';
+import { isSafeHref, renderMarkdownToHtml, validateMarkdownHtmlSafety } from './markdown-html.ts';
 
 describe('renderMarkdownToHtml', () => {
 	it('renders lead, rule, headings with ids, figures, exercises, and math delimiters', () => {
@@ -65,6 +66,72 @@ describe('renderMarkdownToHtml', () => {
 
 	it('throws on unknown inline exercise id', () => {
 		expect(() => renderMarkdownToHtml('::exercise{id="missing"}')).toThrow('unknown inline exercise "missing"');
+	});
+
+	it('renders tables, ordered and unordered lists, blockquotes, safe links, and raw HTML', () => {
+		const md = [
+			'| Шаг | Значение |',
+			'| --- | --- |',
+			'| 1 | \\(a + b\\) |',
+			'',
+			'- Первый пункт',
+			'- Второй пункт',
+			'',
+			'3. Третий шаг',
+			'4. Четвёртый шаг',
+			'',
+			'> Цитата с *курсивом* и ~~зачёркиванием~~.',
+			'',
+			'Ссылки: [Wiki](https://en.wikipedia.org/wiki/Tree), [Anchor](#s1), [Bad](javascript:alert(1)), [Data](data:text/html,hi).',
+			'',
+			'<details><summary>Подсказка</summary><p>Текст</p></details>',
+		].join('\n');
+
+		const html = renderMarkdownToHtml(md);
+		expect(html).toContain('<table><thead><tr><th>Шаг</th><th>Значение</th></tr></thead><tbody><tr><td>1</td><td>\\(a + b\\)</td></tr></tbody></table>');
+		expect(html).toContain('<ul>\n<li>Первый пункт</li>\n<li>Второй пункт</li>\n</ul>');
+		expect(html).toContain('<ol start="3">\n<li>Третий шаг</li>\n<li>Четвёртый шаг</li>\n</ol>');
+		expect(html).toContain('<blockquote><p>Цитата с <em>курсивом</em> и <del>зачёркиванием</del>.</p></blockquote>');
+		expect(html).toContain('<a href="https://en.wikipedia.org/wiki/Tree">Wiki</a>');
+		expect(html).toContain('<a href="#s1">Anchor</a>');
+		expect(html).not.toContain('javascript:');
+		expect(html).not.toContain('data:text/html');
+		expect(html).toContain('Bad, Data.');
+		expect(html).toContain('<details><summary>Подсказка</summary>');
+	});
+
+	it('throws on malformed unpaired KaTeX delimiters', () => {
+		expect(() => renderMarkdownToHtml('Незакрытая формула \\(x + 1 без пары.')).toThrow('malformed KaTeX delimiter');
+		expect(() => renderMarkdownToHtml('Лишний закрывающий разделитель \\]')).toThrow('malformed KaTeX delimiter');
+	});
+
+	it.each([
+		{ url: 'https://example.com/a', safe: true },
+		{ url: 'http://example.com', safe: true },
+		{ url: '/leetcode/sets', safe: true },
+		{ url: '#section-1', safe: true },
+		{ url: '//evil.example/x', safe: false },
+		{ url: 'javascript:alert(1)', safe: false },
+		{ url: 'JAVASCRIPT:alert(1)', safe: false },
+		{ url: 'data:text/html,<script>', safe: false },
+		{ url: 'https://example.com/\nfoo', safe: false },
+		{ url: '', safe: false },
+	])('isSafeHref($url) === $safe', ({ url, safe }) => {
+		expect(isSafeHref(url)).toBe(safe);
+	});
+
+	it('validates raw HTML allowlist and link schemes without regex', () => {
+		const ok = parseMarkdown('<table><thead><tr><th scope="col">A</th></tr></thead></table>\n\n[OK](https://example.com)');
+		expect(validateMarkdownHtmlSafety(ok, 'ok.md')).toEqual([]);
+
+		const badScript = parseMarkdown('<script>alert(1)</script>');
+		expect(validateMarkdownHtmlSafety(badScript, 'bad.md').some(e => e.includes('<script>'))).toBe(true);
+
+		const badAttr = parseMarkdown('<details onclick="x()"><summary>Hi</summary></details>');
+		expect(validateMarkdownHtmlSafety(badAttr, 'bad.md').some(e => e.includes('onclick'))).toBe(true);
+
+		const badLink = parseMarkdown('[click](javascript:alert(1))');
+		expect(validateMarkdownHtmlSafety(badLink, 'bad.md').some(e => e.includes('disallowed link URL'))).toBe(true);
 	});
 });
 

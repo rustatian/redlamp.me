@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
 import {
 	cookieNameForOrigin,
@@ -16,9 +16,10 @@ import {
 import { loadContentStore, resolveContentDir } from './content.ts';
 import type { AppContext, DbPool } from './context.ts';
 import { generateAccounts, hashPasswordScrypt, isValidUsername } from './password.ts';
-import { openDatabaseUrl } from './db.ts';
+import { openDatabaseUrl, wrapPool } from './db.ts';
 import { createLeetCodeClient } from './leetcode.ts';
 import { applyMigrations, isValidAppRole, resolveMigrationsDir } from './migrate.ts';
+import { createTestSchemaDb, TEST_DB_URL } from './routes/test-helpers.ts';
 import { createRunnerClient } from './runnerClient.ts';
 import { renderShellResponse } from './shell.ts';
 import { buildWwwRedirect, createStaticHandler, INLINE_THEME_SCRIPT, SITE_CSP } from './static.ts';
@@ -130,7 +131,112 @@ describe('runnerClient and leetcodeClient', () => {
 		expect((seenHeaders[0] as Record<string, string>).Authorization).toBe('Bearer fake-id-token');
 	});
 
-	it('coalesces concurrent singleflight calls in leetcodeClient', async () => {
+	it('skips OIDC auth headers on plain http runner URLs', async () => {
+		const getAuthHeaders = vi.fn(async () => ({ Authorization: 'Bearer should-not-run' }));
+		const seenHeaders: Record<string, string>[] = [];
+		const client = createRunnerClient('http://127.0.0.1:8090', {
+			getAuthHeaders,
+			fetchImpl: async (_input, init) => {
+				seenHeaders.push((init?.headers ?? {}) as Record<string, string>);
+				return new Response(JSON.stringify({ code: 'x = 1\n', line: null }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			},
+		});
+		expect(await client.format({ code: 'x=1' })).toEqual({ code: 'x = 1\n', line: null });
+		expect(getAuthHeaders).not.toHaveBeenCalled();
+		expect(seenHeaders[0].Authorization).toBeUndefined();
+	});
+
+	it.each([
+		{
+			name: 'HTTP 400 maps to 400 invalid_input with runner error message',
+			response: () => new Response(JSON.stringify({ error: 'bad syntax payload' }), { status: 400 }),
+			wantStatus: 400,
+			wantCode: 'invalid_input',
+			wantMsg: 'bad syntax payload',
+		},
+		{
+			name: 'HTTP 422 maps to 400 invalid_input',
+			response: () => new Response(JSON.stringify({ error: 'unprocessable' }), { status: 422 }),
+			wantStatus: 400,
+			wantCode: 'invalid_input',
+			wantMsg: 'unprocessable',
+		},
+		{
+			name: 'HTTP 413 maps to 413 too_large',
+			response: () => new Response(JSON.stringify({ error: 'payload too large' }), { status: 413 }),
+			wantStatus: 413,
+			wantCode: 'too_large',
+			wantMsg: 'payload too large',
+		},
+		{
+			name: 'HTTP 500 maps to 503 runner_unavailable',
+			response: () => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }),
+			wantStatus: 503,
+			wantCode: 'runner_unavailable',
+		},
+		{
+			name: 'non-JSON response maps to 503 runner_unavailable',
+			response: () => new Response('<html>502 Bad Gateway</html>', { status: 200 }),
+			wantStatus: 503,
+			wantCode: 'runner_unavailable',
+		},
+		{
+			name: 'schema-invalid JSON response maps to 503 runner_unavailable',
+			response: () => new Response(JSON.stringify({ wrongField: 123 }), { status: 200 }),
+			wantStatus: 503,
+			wantCode: 'runner_unavailable',
+		},
+	])('createRunnerClient error handling: $name', async ({ response, wantStatus, wantCode, wantMsg }) => {
+		const client = createRunnerClient('http://127.0.0.1:8090', {
+			fetchImpl: async () => response(),
+		});
+		const err = await client.format({ code: 'x=1' }).catch(e => e);
+		expect(err).toMatchObject({ status: wantStatus, code: wantCode });
+		if (wantMsg) expect(err.message).toBe(wantMsg);
+	});
+
+	it('maps OIDC header failure to 503 and propagates caller AbortSignal during fetch and body read', async () => {
+		const oidcFail = createRunnerClient('https://runner.example.run.app', {
+			getAuthHeaders: async () => {
+				throw new Error('metadata server down');
+			},
+			fetchImpl: async () => new Response('{}', { status: 200 }),
+		});
+		await expect(oidcFail.format({ code: 'x=1' })).rejects.toMatchObject({
+			status: 503,
+			code: 'runner_unavailable',
+		});
+
+		const abortFetch = new AbortController();
+		const abortErr = new Error('client disconnected');
+		const fetchAbortClient = createRunnerClient('http://127.0.0.1:8090', {
+			fetchImpl: async () => {
+				abortFetch.abort(abortErr);
+				throw abortErr;
+			},
+		});
+		await expect(fetchAbortClient.format({ code: 'x=1' }, abortFetch.signal)).rejects.toBe(abortErr);
+
+		const abortBody = new AbortController();
+		const bodyAbortErr = new Error('aborted during body read');
+		const bodyAbortClient = createRunnerClient('http://127.0.0.1:8090', {
+			fetchImpl: async () =>
+				({
+					status: 200,
+					ok: true,
+					json: async () => {
+						abortBody.abort(bodyAbortErr);
+						throw bodyAbortErr;
+					},
+				}) as unknown as Response,
+		});
+		await expect(bodyAbortClient.format({ code: 'x=1' }, abortBody.signal)).rejects.toBe(bodyAbortErr);
+	});
+
+	it('coalesces concurrent singleflight calls and avoids unhandled rejections on abort', async () => {
 		const client = createLeetCodeClient();
 		let calls = 0;
 		const run = () => client.singleflight('two-sum', async () => {
@@ -142,6 +248,66 @@ describe('runnerClient and leetcodeClient', () => {
 		expect(a).toBe('ok');
 		expect(b).toBe('ok');
 		expect(calls).toBe(1);
+
+		// Pre-aborted signal must not start fn() at all.
+		const preAborted = new AbortController();
+		preAborted.abort(new Error('already cancelled'));
+		const neverRun = vi.fn(async () => 'nope');
+		await expect(client.singleflight('pre-aborted', neverRun, preAborted.signal)).rejects.toThrow('already cancelled');
+		expect(neverRun).not.toHaveBeenCalled();
+
+		// Mid-flight caller abort followed by rejection of fn() must not produce an unhandledRejection event.
+		const unhandled: unknown[] = [];
+		const onUnhandled = (reason: unknown) => unhandled.push(reason);
+		process.on('unhandledRejection', onUnhandled);
+		try {
+			const midAbort = new AbortController();
+			const flight = client.singleflight(
+				'mid-abort',
+				async () => {
+					await new Promise(resolve => setTimeout(resolve, 15));
+					throw new Error('upstream boom');
+				},
+				midAbort.signal,
+			);
+			midAbort.abort(new Error('gone'));
+			await expect(flight).rejects.toThrow('gone');
+			await new Promise(resolve => setTimeout(resolve, 35));
+			expect(unhandled).toEqual([]);
+		} finally {
+			process.off('unhandledRejection', onUnhandled);
+		}
+	});
+
+	it('destroys dirty pg client on failed ROLLBACK or withClient markDirty', async () => {
+		const releaseArgs: unknown[] = [];
+		const fakePool = {
+			on: vi.fn(),
+			query: vi.fn(),
+			end: vi.fn(async () => {}),
+			connect: vi.fn(async () => ({
+				query: vi.fn(async (sql: string) => {
+					if (sql === 'ROLLBACK') throw new Error('socket dead');
+					return { rows: [], rowCount: 0 };
+				}),
+				release: (err?: unknown) => {
+					releaseArgs.push(err);
+				},
+			})),
+		};
+		const wrapped = wrapPool(fakePool as never);
+
+		await expect(
+			wrapped.tx(async () => {
+				throw new Error('tx failure');
+			}),
+		).rejects.toThrow('tx failure');
+		expect(releaseArgs[0]).toBe(true);
+
+		await wrapped.withClient(async (_client, markDirty) => {
+			markDirty();
+		});
+		expect(releaseArgs[1]).toBe(true);
 	});
 });
 
@@ -293,6 +459,34 @@ describe('static handler, shell, and app probes', () => {
 		expect(await methodErr.json()).toEqual({
 			error: { code: 'method_not_allowed', message: 'Этот метод недоступен.' },
 		});
+
+		// Aborted client request returns 499 silently without calling onErrorLog.
+		const errorLogs: unknown[] = [];
+		const ac = new AbortController();
+		const abortApp = createApp({
+			ctx: { ...ctx, db: authDb, accounts },
+			staticHandler: createStaticHandler(tmpDir),
+			onErrorLog: (method, pathname, err) => errorLogs.push({ method, pathname, err }),
+			registerApiRoutes: api => {
+				api.get('/abort-test', async c => {
+					if (c.req.raw.signal.aborted) {
+						throw new Error('aborted');
+					}
+					await new Promise<never>((_resolve, reject) => {
+						c.req.raw.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+						ac.abort(new Error('client closed'));
+					});
+				});
+			},
+		});
+		const abortReq = new Request('https://redlamp.me/leetcode/api/abort-test', {
+			headers: { Cookie: `${SITE_COOKIE}=${token}` },
+			signal: ac.signal,
+		});
+		const abortRes = await abortApp.fetch(abortReq);
+		expect(abortRes.status).toBe(499);
+		expect(abortRes.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+		expect(errorLogs).toEqual([]);
 	}, 30_000);
 });
 
@@ -358,6 +552,13 @@ describe('migrate validation and PostgreSQL integration', () => {
 					`INSERT INTO scoped_own_tests (id, scope, ref, input) VALUES ($1, 'poleno', 'ro26-1a', '1\\n')`,
 					[crypto.randomUUID()],
 				);
+				// Verify txReadOnly uses REPEATABLE READ READ ONLY isolation.
+				const iso = await pool.txReadOnly(async tx => {
+					const r1 = await tx.query<{ transaction_isolation: string }>('SHOW transaction_isolation');
+					const r2 = await tx.query<{ transaction_read_only: string }>('SHOW transaction_read_only');
+					return { isolation: r1.rows[0].transaction_isolation, readOnly: r2.rows[0].transaction_read_only };
+				});
+				expect(iso).toEqual({ isolation: 'repeatable read', readOnly: 'on' });
 			} finally {
 				await pool.close();
 			}
@@ -366,4 +567,126 @@ describe('migrate validation and PostgreSQL integration', () => {
 			await adminPool.close();
 		}
 	});
+
+	it.skipIf(!TEST_DB_URL)('exercises handleSessionRoute and readSession against real PostgreSQL sessions table', async () => {
+		const schemaDb = await createTestSchemaDb();
+		const sessionSiteDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-session-site-'));
+		try {
+			const parentHash = sha256Hex('parent-secret-01');
+			const studentHash = await hashPasswordScrypt('student-secret-01');
+			const accounts = parseAccounts(
+				JSON.stringify({
+					parent: { username: 'parent-pg', passwordHash: parentHash },
+					student: { username: 'student-pg', passwordHash: studentHash },
+				}),
+			)!;
+			let currentNow = new Date('2026-10-07T12:00:00.000Z');
+			const content = getSharedContent();
+			const makeSessionApp = (overrideAccounts = accounts) => {
+				const ctx: AppContext = {
+					db: schemaDb.db,
+					content,
+					runner: createRunnerClient(undefined),
+					origin: 'http://127.0.0.1:8080',
+					cookieName: LOCAL_COOKIE,
+					accounts: overrideAccounts,
+					logins: new MemoryLoginLimiter(),
+					leetcode: null,
+					ai: null,
+					activeTutorTasks: new Set(),
+					tutorLocks: new Set(),
+					thinkingEveryMs: 10_000,
+					now: () => currentNow,
+					randomInt: () => 0,
+				};
+				return createApp({ ctx, staticHandler: createStaticHandler(sessionSiteDir) });
+			};
+
+			const app = makeSessionApp();
+			const originHeader = { Origin: 'http://127.0.0.1:8080', 'Content-Type': 'application/json' };
+
+			// Unauthenticated GET /session -> 401.
+			expect((await app.request('http://127.0.0.1:8080/leetcode/api/session')).status).toBe(401);
+
+			// Valid scrypt student sign-in -> 200 with session cookie.
+			const loginRes = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
+				method: 'POST',
+				headers: originHeader,
+				body: JSON.stringify({ username: 'student-pg', password: 'student-secret-01' }),
+			});
+			expect(loginRes.status).toBe(200);
+			expect(await loginRes.json()).toEqual({ role: 'student', username: 'student-pg' });
+			const cookieHeader = loginRes.headers.get('set-cookie')!.split(';')[0];
+
+			// GET /session with valid cookie -> 200.
+			const meRes = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
+				headers: { Cookie: cookieHeader },
+			});
+			expect(meRes.status).toBe(200);
+			expect(await meRes.json()).toEqual({ role: 'student', username: 'student-pg' });
+
+			// Valid legacy SHA-256 parent sign-in -> 200.
+			const parentLogin = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
+				method: 'POST',
+				headers: originHeader,
+				body: JSON.stringify({ username: 'parent-pg', password: 'parent-secret-01' }),
+			});
+			expect(parentLogin.status).toBe(200);
+			expect(await parentLogin.json()).toEqual({ role: 'parent', username: 'parent-pg' });
+
+			// Credential fingerprint rotation invalidates the existing student session.
+			const rotatedAccounts = parseAccounts(
+				JSON.stringify({
+					parent: { username: 'parent-pg', passwordHash: parentHash },
+					student: { username: 'student-pg', passwordHash: await hashPasswordScrypt('student-secret-02') },
+				}),
+			)!;
+			const rotatedApp = makeSessionApp(rotatedAccounts);
+			const afterRotate = await rotatedApp.request('http://127.0.0.1:8080/leetcode/api/session', {
+				headers: { Cookie: cookieHeader },
+			});
+			expect(afterRotate.status).toBe(401);
+
+			// Expired session (31 days later) -> 401.
+			currentNow = new Date('2026-11-08T12:00:00.000Z');
+			const expiredRes = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
+				headers: { Cookie: cookieHeader },
+			});
+			expect(expiredRes.status).toBe(401);
+
+			// DELETE /session removes the row from PostgreSQL sessions table.
+			currentNow = new Date('2026-10-07T12:05:00.000Z');
+			const logoutRes = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
+				method: 'DELETE',
+				headers: { Origin: 'http://127.0.0.1:8080', Cookie: cookieHeader },
+			});
+			expect(logoutRes.status).toBe(204);
+			const afterLogout = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
+				headers: { Cookie: cookieHeader },
+			});
+			expect(afterLogout.status).toBe(401);
+
+			// Wrong password -> 401 and exceeding 10 attempts -> 429 rate_limited.
+			const rateApp = makeSessionApp();
+			for (let i = 0; i < 10; i++) {
+				const bad = await rateApp.request('http://127.0.0.1:8080/leetcode/api/session', {
+					method: 'POST',
+					headers: { ...originHeader, 'X-Forwarded-For': '203.0.113.55' },
+					body: JSON.stringify({ username: 'student-pg', password: 'wrong-password' }),
+				});
+				expect(bad.status).toBe(401);
+				expect(await bad.json()).toMatchObject({ error: { code: 'invalid_credentials' } });
+			}
+			const limited = await rateApp.request('http://127.0.0.1:8080/leetcode/api/session', {
+				method: 'POST',
+				headers: { ...originHeader, 'X-Forwarded-For': '203.0.113.55' },
+				body: JSON.stringify({ username: 'student-pg', password: 'student-secret-01' }),
+			});
+			expect(limited.status).toBe(429);
+			expect(await limited.json()).toMatchObject({ error: { code: 'rate_limited' } });
+		} finally {
+			rmSync(sessionSiteDir, { recursive: true, force: true });
+			await schemaDb.cleanup();
+		}
+	}, 30_000);
 });

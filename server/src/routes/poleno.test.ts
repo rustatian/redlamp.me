@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentPolenoTour, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
 import { registerPolenoRoutes } from './poleno.ts';
+import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 
 const EDITORIAL: Editorial = { html: '<p>Разбор Полено.</p>', figures: [] };
 
@@ -282,5 +283,98 @@ describe('poleno routes', () => {
 			createdAt: '2026-11-20T12:00:00.000Z',
 			code: '1/0',
 		});
+	});
+});
+
+describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
+	let schemaDb: TestSchemaDb;
+
+	beforeEach(async () => {
+		schemaDb = await createTestSchemaDb();
+	});
+
+	afterEach(async () => {
+		await schemaDb.cleanup();
+	});
+
+	it('persists poleno_code upserts and repeat accepted poleno_submissions on real PostgreSQL', async () => {
+		let ok = false;
+		const runner = {
+			run: vi.fn(async () => ({
+				results: [
+					{ output: ok ? 'YES\n2 2\n2 2\n' : 'NO\n', stdout: '', error: null, ms: 2 },
+					{ output: 'NO\n', stdout: '', error: null, ms: 2 },
+				],
+			})),
+			check: vi.fn(async () => ({ results: [{ ok }, { ok: true }] })),
+		} as unknown as RunnerClient;
+		const app = makeApp(makeCtx(schemaDb.db, runner), 'student');
+
+		// Upsert code twice in poleno_code.
+		expect(
+			(
+				await app.request('/poleno/ro26-1a/code', {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ code: 'draft_v1()' }),
+				})
+			).status,
+		).toBe(204);
+		expect(
+			(
+				await app.request('/poleno/ro26-1a/code', {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ code: 'draft_v2()' }),
+				})
+			).status,
+		).toBe(204);
+
+		// Wrong submission, then accepted submission, then repeat accepted submission all persist.
+		const wrongRes = await app.request('/poleno/ro26-1a/submit', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'bad()' }),
+		});
+		expect(wrongRes.status).toBe(201);
+		expect(await wrongRes.json()).toMatchObject({ verdict: 'wrong', test: 1 });
+
+		ok = true;
+		const acc1 = await app.request('/poleno/ro26-1a/submit', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'good_v1()' }),
+		});
+		expect(acc1.status).toBe(201);
+		expect(await acc1.json()).toMatchObject({ verdict: 'accepted', test: null });
+
+		const acc2 = await app.request('/poleno/ro26-1a/submit', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'good_v2()' }),
+		});
+		expect(acc2.status).toBe(201);
+		expect(await acc2.json()).toMatchObject({ verdict: 'accepted', test: null });
+
+		const listRes = await app.request('/poleno');
+		expect(listRes.status).toBe(200);
+		expect(await listRes.json()).toMatchObject({
+			tours: [
+				{
+					slug: 'ro26-day1',
+					problems: [
+						{ slug: 'ro26-1a', solved: true, wrong: 1 },
+						{ slug: 'ro26-2a', solved: false, wrong: 0 },
+					],
+				},
+			],
+		});
+
+		const detailRes = await app.request('/poleno/ro26-1a');
+		expect(detailRes.status).toBe(200);
+		const detail = (await detailRes.json()) as { code: string; solved: boolean; submissions: { verdict: string }[] };
+		expect(detail.code).toBe('good_v2()');
+		expect(detail.solved).toBe(true);
+		expect(detail.submissions.map(s => s.verdict)).toEqual(['wrong', 'accepted', 'accepted']);
 	});
 });

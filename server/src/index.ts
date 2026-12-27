@@ -214,11 +214,19 @@ async function run(): Promise<void> {
 			const closePromise = new Promise<void>(resolve => {
 				server.close(() => resolve());
 			});
-			await drainActiveTasks(ctx.activeTutorTasks, 10_000);
-			await Promise.race([
-				closePromise,
-				new Promise<void>(resolve => setTimeout(resolve, 10_000)),
-			]);
+			// Share one 8s deadline across task drain and HTTP close so closePoolOnce fits inside Cloud Run's 10s SIGTERM window.
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			const deadline = new Promise<void>(resolve => {
+				timer = setTimeout(resolve, 8_000);
+			});
+			try {
+				await Promise.race([
+					Promise.all([drainActiveTasks(ctx.activeTutorTasks, 8_000), closePromise]),
+					deadline,
+				]);
+			} finally {
+				if (timer !== undefined) clearTimeout(timer);
+			}
 			server.closeAllConnections?.();
 			await closePoolOnce();
 			process.exit(0);

@@ -47,7 +47,7 @@ const APPROACH_KEYS = [
 	'code',
 ] as const;
 
-interface AttemptRow {
+export interface AttemptRow {
 	id: string;
 	problem_id: string;
 	state: 'draft' | 'saved';
@@ -74,7 +74,7 @@ function mapAttemptSummary(row: AttemptRow): AttemptSummary {
 	};
 }
 
-function mapAttemptFull(row: AttemptRow): Attempt {
+export function mapAttemptFull(row: AttemptRow): Attempt {
 	const summary = mapAttemptSummary(row);
 	const doc = JSON.parse(row.document ?? '{}') as AttemptDocument;
 	return { ...summary, document: doc };

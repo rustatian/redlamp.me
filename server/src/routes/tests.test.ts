@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentProblem, ContentSetTask, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
-import { registerTestRoutes, STDIN_SKELETON } from './tests.ts';
 import { extractExampleOutputs, jsonToPythonLiteral } from './leetcodeCache.ts';
+import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
+import { registerTestRoutes, STDIN_SKELETON } from './tests.ts';
 import { htmlText, problemCanonicalUrl } from './text-utils.ts';
 
 const PROBLEM_ID = '11111111-1111-4111-8111-111111111111';
@@ -423,5 +424,165 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			method: 'DELETE',
 		});
 		expect(parentProblemDel.status).toBe(204);
+	});
+});
+
+describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
+	let schemaDb: TestSchemaDb;
+
+	beforeEach(async () => {
+		schemaDb = await createTestSchemaDb();
+	});
+
+	afterEach(async () => {
+		await schemaDb.cleanup();
+	});
+
+	it('exercises scoped_own_tests, problem_tests UNION dedup, contest/poleno workspaces, and first-try badge on real PostgreSQL', async () => {
+		const now = '2026-10-12T12:00:00.000Z';
+		const prob1 = '11111111-1111-4111-8111-111111111101';
+		const prob2 = '11111111-1111-4111-8111-111111111102';
+		const attempt1 = '22222222-2222-4222-8222-222222222201';
+		const attempt2 = '22222222-2222-4222-8222-222222222202';
+		const legacyTestId = '44444444-4444-4444-8444-444444444401';
+		const contestId = '55555555-5555-4555-8555-555555555501';
+
+		for (const [id, slug, title] of [
+			[prob1, 'two-sum', 'Two Sum'],
+			[prob2, 'three-sum', '3Sum'],
+		] as const) {
+			await schemaDb.db.query(
+				`INSERT INTO problems (id, slug, number, title, difficulty, topics, summary, search_text, created_at, updated_at)
+				 VALUES ($1, $2, 1, $3, 'easy', ARRAY['Arrays'], 'Sum', 'sum', $4, $4)`,
+				[id, slug, title, now],
+			);
+		}
+		for (const [aid, pid] of [
+			[attempt1, prob1],
+			[attempt2, prob2],
+		] as const) {
+			await schemaDb.db.query(
+				`INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at)
+				 VALUES ($1, $2, 'draft', '{"notes":"","approaches":[]}', '', 'not_submitted', 'needs_practice', $3, $3)`,
+				[aid, pid, now],
+			);
+		}
+		// Seed a legacy problem_tests row plus matching backfilled scoped_own_tests row to test UNION deduplication.
+		await schemaDb.db.query(
+			`INSERT INTO problem_tests (id, problem_id, input, created_at) VALUES ($1, $2, '[1,2]\n3', $3)`,
+			[legacyTestId, prob1, '2026-10-12T09:00:00.000Z'],
+		);
+		await schemaDb.db.query(
+			`INSERT INTO scoped_own_tests (id, scope, ref, input, created_at) VALUES ($1, 'problem', $2, '[1,2]\n3', $3)`,
+			[legacyTestId, prob1, '2026-10-12T09:00:00.000Z'],
+		);
+		await schemaDb.db.query('INSERT INTO contests (id, started_at, ends_at) VALUES ($1, $2, $3)', [
+			contestId,
+			'2026-10-12T11:00:00.000Z',
+			'2026-10-12T12:30:00.000Z',
+		]);
+		await schemaDb.db.query(
+			`INSERT INTO contest_problems (contest_id, position, slug, title, rating, topic, difficulty, points)
+			 VALUES ($1, 1, 'cf-101-a', 'CF 101A', 800, 'Math', 'easy', 3)`,
+			[contestId],
+		);
+
+		const polenoProblem = {
+			slug: 'ro26-1a',
+			title: 'Садовник с Марса',
+			pools: ['poleno'] as const,
+			topics: ['Matrix'],
+			spec: { mode: 'stdio' as const, checker: 'ro26-1a' },
+			statementHtml: '<p>Условие</p>',
+			starterCode: 'print("YES")\n',
+			referenceCode: '',
+			checkerCode: 'def check(i, e, o): return True',
+			tests: { examples: [{ input: '1\n1 1\n0\n', expected: 'YES\n1 1\n1 1\n' }], standard: [], hidden: [] },
+			editorial: { html: '<p>Разбор</p>', figures: [] } as Editorial,
+		} as unknown as ContentProblem;
+
+		const app = makeApp(makeCtx(schemaDb.db, makeContent({ problems: [polenoProblem] })), 'student');
+
+		// Problem own-tests: POST -> GET returns deduplicated legacy + new test -> DELETE removes new test.
+		const addProb = await app.request(`/problems/${prob1}/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '[2,7]\n9' }),
+		});
+		expect(addProb.status).toBe(201);
+		const createdProbTest = (await addProb.json()) as { id: string; input: string };
+		const listProb = await app.request(`/problems/${prob1}/tests`);
+		expect(listProb.status).toBe(200);
+		const probBody = (await listProb.json()) as { own: { id: string; input: string }[] };
+		expect(probBody.own.map(t => t.id)).toEqual([legacyTestId, createdProbTest.id]);
+
+		expect((await app.request(`/problems/${prob1}/own-tests/${createdProbTest.id}`, { method: 'DELETE' })).status).toBe(204);
+		const listAfterDel = (await (await app.request(`/problems/${prob1}/tests`)).json()) as { own: { id: string }[] };
+		expect(listAfterDel.own.map(t => t.id)).toEqual([legacyTestId]);
+
+		// Contest workspace own-tests persisted in scoped_own_tests.
+		const addContest = await app.request(`/workspace/contest/${contestId}:1/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '10 4\n' }),
+		});
+		expect(addContest.status).toBe(201);
+		const createdContestTest = (await addContest.json()) as { id: string };
+		const getContestWs = await app.request(`/workspace/contest/${contestId}:1`);
+		expect(getContestWs.status).toBe(200);
+		expect(await getContestWs.json()).toMatchObject({
+			scope: 'contest',
+			own: [{ id: createdContestTest.id, input: '10 4\n' }],
+		});
+		expect(
+			(await app.request(`/workspace/contest/${contestId}:1/own-tests/${createdContestTest.id}`, { method: 'DELETE' })).status,
+		).toBe(204);
+
+		// Poleno workspace own-tests persisted in scoped_own_tests.
+		const addPoleno = await app.request('/workspace/poleno/ro26-1a/own-tests', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '1\n2 2\n0 0\n0 0\n' }),
+		});
+		expect(addPoleno.status).toBe(201);
+		const createdPolenoTest = (await addPoleno.json()) as { id: string };
+		const getPolenoWs = await app.request('/workspace/poleno/ro26-1a');
+		expect(getPolenoWs.status).toBe(200);
+		expect(await getPolenoWs.json()).toMatchObject({
+			scope: 'poleno',
+			own: [{ id: createdPolenoTest.id, input: '1\n2 2\n0 0\n0 0\n' }],
+		});
+		expect(
+			(await app.request(`/workspace/poleno/ro26-1a/own-tests/${createdPolenoTest.id}`, { method: 'DELETE' })).status,
+		).toBe(204);
+
+		// Test-runs: failed run first on prob2 does NOT award first-try; clean full pass on prob1 DOES award first-try.
+		const codeHash = 'a'.repeat(64);
+		const failRun = await app.request(`/problems/${prob2}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt2, approachId: APPROACH_ID, codeHash, passed: 1, total: 3, runOn: '2026-10-12' }),
+		});
+		expect(failRun.status).toBe(201);
+		const secondPass = await app.request(`/problems/${prob2}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt2, approachId: APPROACH_ID, codeHash, passed: 3, total: 3, runOn: '2026-10-12' }),
+		});
+		expect(secondPass.status).toBe(201);
+		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([]);
+
+		const firstTryPass = await app.request(`/problems/${prob1}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt1, approachId: APPROACH_ID, codeHash, passed: 4, total: 4, runOn: '2026-10-12' }),
+		});
+		expect(firstTryPass.status).toBe(201);
+		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([{ id: 'first-try' }]);
+
+		// GET /problems/:id/runs returns the persisted latest run.
+		const getRuns = await app.request(`/problems/${prob1}/runs?attemptId=${attempt1}`);
+		expect(getRuns.status).toBe(200);
+		expect(await getRuns.json()).toEqual([{ approachId: APPROACH_ID, passed: 4, total: 4, codeHash, createdAt: '2026-10-12T10:00:00.000Z' }]);
 	});
 });

@@ -1,16 +1,8 @@
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Page, Problem, ProblemDetails } from '../../../shared/leetcode.ts';
-import {
-	getLeetCodeMeta,
-	htmlToPlainText,
-	jsonToPythonLiteral,
-	problemSlug,
-	problemUrl,
-	readLeetCodeCache,
-	taskLabel,
-	validateTopics,
-} from './problems.ts';
+import { getLeetCodeMeta, htmlToPlainText, jsonToPythonLiteral, readLeetCodeCache } from './leetcodeCache.ts';
+import { problemSlug, problemUrl, taskLabel, validateTopics } from './problems.ts';
 import {
 	createMockLeetCode,
 	createTestContentStore,

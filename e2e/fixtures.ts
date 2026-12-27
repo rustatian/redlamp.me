@@ -81,16 +81,35 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 			const exited = once(api, 'exit');
 			api.stderr.setEncoding('utf8').on('data', (chunk: string) => { log += chunk; });
 			try {
-				for (let i = 0; ; i++) {
+				const readyDeadline = Date.now() + 15_000;
+				for (;;) {
 					if ((api.exitCode ?? api.signalCode) !== null) throw new Error(`The server stopped:\n${log}`);
-					if (await fetch(`http://127.0.0.1:${port}/leetcode/login`).then(() => true, () => false)) break;
-					if (i === 100) throw new Error(`The server does not answer:\n${log}`);
+					const ready = await fetch(`http://127.0.0.1:${port}/ready`, { signal: AbortSignal.timeout(1_000) })
+						.then(res => res.ok, () => false);
+					if (ready) break;
+					if (Date.now() >= readyDeadline) throw new Error(`The server does not answer:\n${log}`);
 					await new Promise(resolve => setTimeout(resolve, 50));
 				}
 				await use({ origin, schema });
 			} finally {
-				api.kill();
-				await exited;
+				if ((api.exitCode ?? api.signalCode) === null) {
+					api.kill('SIGTERM');
+				}
+				let killTimer: ReturnType<typeof setTimeout> | undefined;
+				const killEscalation = new Promise<void>(resolve => {
+					killTimer = setTimeout(() => {
+						if ((api.exitCode ?? api.signalCode) === null) {
+							api.kill('SIGKILL');
+						}
+						resolve();
+					}, 3_000);
+				});
+				try {
+					await Promise.race([exited, killEscalation]);
+					await exited;
+				} finally {
+					if (killTimer !== undefined) clearTimeout(killTimer);
+				}
 			}
 		} finally {
 			if (testInfo.status !== testInfo.expectedStatus) await testInfo.attach('server log', { body: log, contentType: 'text/plain' });

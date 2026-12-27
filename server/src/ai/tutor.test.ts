@@ -1,10 +1,11 @@
 import { ApiError, BlockedReason, FinishReason, ThinkingLevel, type GenerateContentResponse, type GoogleGenAI } from '@google/genai';
 import { Hono } from 'hono';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Role, SessionUser, TutorEvent } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentSet, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
+import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from '../routes/test-helpers.ts';
 import {
 	buildTutorContext,
 	EVALUATE_PROMPT,
@@ -557,5 +558,95 @@ describe('tutor routes', () => {
 		await postRes.text();
 		expect(capturedContents[0]).toEqual({ role: 'user', parts: [{ text: 'Q 2' }] });
 		expect(capturedContents[1]).toEqual({ role: 'model', parts: [{ text: 'Ans 2' }] });
+	});
+});
+
+describe.skipIf(!TEST_DB_URL)('tutor routes PostgreSQL integration', () => {
+	let schemaDb: TestSchemaDb;
+
+	beforeEach(async () => {
+		schemaDb = await createTestSchemaDb();
+	});
+
+	afterEach(async () => {
+		await schemaDb.cleanup();
+	});
+
+	it('persists tutor_messages for set and problem threads, paginates GET, and clears via DELETE on real PostgreSQL', async () => {
+		const now = '2026-10-09T10:00:00.000Z';
+		await schemaDb.db.query(
+			`INSERT INTO problems (id, slug, number, title, difficulty, topics, summary, search_text, created_at, updated_at)
+			 VALUES ($1, 'two-sum', 1, 'Two Sum', 'easy', ARRAY['Hash Table'], 'Pair sum', 'pair sum', $2, $2)`,
+			[PROBLEM_ID, now],
+		);
+		await schemaDb.db.query(
+			`INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at)
+			 VALUES ($1, $2, 'draft', '{"notes":"Map seen values","approaches":[{"id":"33333333-3333-4333-8333-333333333333","label":"A","idea":"Hash map","correctness":"","timeComplexity":"O(n)","spaceComplexity":"O(n)","edgeCases":"","mistakes":"","language":"python3","code":"def twoSum(a, t): pass"}]}', 'hash map', 'not_submitted', 'needs_practice', $3, $3)`,
+			['22222222-2222-4222-8222-222222222222', PROBLEM_ID, now],
+		);
+
+		let replyIndex = 0;
+		const seenContents: { role?: string; parts?: { text?: string }[] }[][] = [];
+		const ai = makeMockAi(async params => {
+			seenContents.push((params as { contents: { role?: string; parts?: { text?: string }[] }[] }).contents);
+			replyIndex++;
+			return yieldChunks([
+				{
+					candidates: [
+						{
+							content: { role: 'model', parts: [{ text: `Ответ ${replyIndex}` }] },
+							finishReason: FinishReason.STOP,
+						},
+					],
+				},
+			]);
+		});
+		const app = makeApp(makeCtx(schemaDb.db, ai));
+
+		// Send two turns on the set thread and verify persistence, pagination, and history replay from PostgreSQL.
+		const post1 = await app.request('/tutor/messages', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ kind: 'set', id: SET_SLUG, message: 'Первый вопрос', quote: null }),
+		});
+		expect(post1.status).toBe(200);
+		expect(parseSse(await post1.text()).some(ev => 'done' in ev)).toBe(true);
+
+		const page1 = await app.request(`/tutor/messages?kind=set&id=${SET_SLUG}&limit=1&offset=0`);
+		expect(page1.status).toBe(200);
+		expect(await page1.json()).toMatchObject({
+			items: [{ author: 'assistant', body: 'Ответ 1' }],
+			nextOffset: 1,
+		});
+
+		const post2 = await app.request('/tutor/messages', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ kind: 'set', id: SET_SLUG, message: 'Второй вопрос', quote: null }),
+		});
+		expect(post2.status).toBe(200);
+		expect(parseSse(await post2.text()).some(ev => 'done' in ev)).toBe(true);
+		expect(seenContents[1][0]).toEqual({ role: 'user', parts: [{ text: 'Первый вопрос' }] });
+		expect(seenContents[1][1]).toEqual({ role: 'model', parts: [{ text: 'Ответ 1' }] });
+		expect(seenContents[1][seenContents[1].length - 1]).toEqual({ role: 'user', parts: [{ text: 'Второй вопрос' }] });
+
+		// Send problem-context evaluate turn reading real problems + attempts rows and verify stored messages.
+		const postProb = await app.request('/tutor/messages', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ kind: 'problem', id: PROBLEM_ID, message: 'Проверь код', quote: null, evaluate: true }),
+		});
+		expect(postProb.status).toBe(200);
+		expect(parseSse(await postProb.text()).some(ev => 'done' in ev)).toBe(true);
+
+		const probThread = await app.request(`/tutor/messages?kind=problem&id=${PROBLEM_ID}&limit=10&offset=0`);
+		expect(probThread.status).toBe(200);
+		expect(await probThread.json()).toMatchObject({
+			items: [
+				{ author: 'assistant', body: 'Ответ 3' },
+				{ author: 'student', body: 'Проверь код' },
+			],
+			nextOffset: null,
+		});
 	});
 });

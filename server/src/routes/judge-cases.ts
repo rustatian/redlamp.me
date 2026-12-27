@@ -1,6 +1,27 @@
+import { z } from 'zod';
+import type { ContestVerdict } from '../../../shared/leetcode.ts';
 import type { AppContext, RunnerCheckItem, RunnerTestSpec } from '../context.ts';
-import { HttpError } from '../errors.ts';
+import { cutPreview } from '../http.ts';
+import { wrapRunnerError } from '../runnerClient.ts';
 import { formatRunnerError } from './text-utils.ts';
+
+export const MAX_CODE_BODY_BYTES = 1_048_576;
+export const MAX_CODE_CHARS = 100_000;
+
+export const CodeBodySchema = z.strictObject({
+	code: z.string().max(MAX_CODE_CHARS),
+});
+
+/** Map a HiddenJudgeOutcome into the 1-based ContestVerdict returned by contest and Poleno routes. */
+export function outcomeToContestVerdict(outcome: HiddenJudgeOutcome): ContestVerdict {
+	if (outcome.verdict === 'accepted') {
+		return { verdict: 'accepted', test: null, error: null };
+	}
+	if (outcome.verdict === 'error') {
+		return { verdict: 'error', test: outcome.index + 1, error: cutPreview(outcome.output) };
+	}
+	return { verdict: outcome.verdict, test: outcome.index + 1, error: null };
+}
 
 export interface HiddenTestCase {
 	input: string;
@@ -47,9 +68,7 @@ export async function judgeHiddenCases(
 			signal,
 		);
 	} catch (err) {
-		if (err instanceof HttpError) throw err;
-		if (signal?.aborted) throw err;
-		throw new HttpError(503, 'runner_unavailable', 'Среда выполнения Python сейчас недоступна. Попробуйте позже.');
+		wrapRunnerError(err, signal);
 	}
 
 	const checkIndices: number[] = [];
@@ -77,9 +96,7 @@ export async function judgeHiddenCases(
 				signal,
 			);
 		} catch (err) {
-			if (err instanceof HttpError) throw err;
-			if (signal?.aborted) throw err;
-			throw new HttpError(503, 'runner_unavailable', 'Среда выполнения Python сейчас недоступна. Попробуйте позже.');
+			wrapRunnerError(err, signal);
 		}
 		for (let j = 0; j < checkIndices.length && j < checkResp.results.length; j++) {
 			checkedByIndex.set(checkIndices[j], checkResp.results[j]);

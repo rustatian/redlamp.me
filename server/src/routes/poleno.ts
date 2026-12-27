@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import type { Hono } from 'hono';
-import { z } from 'zod';
 import type {
 	ContestVerdict,
 	Difficulty,
@@ -12,10 +11,15 @@ import type {
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, RunnerTestSpec } from '../context.ts';
 import { invalidInput, notFound, requireRole } from '../errors.ts';
-import { cutPreview, formatTs, readJsonBody } from '../http.ts';
+import { formatTs, readJsonBody } from '../http.ts';
 import { bankDifficulty } from './contest-score.ts';
 import type { ContestSubmissionItem } from './contests.ts';
-import { judgeHiddenCases } from './judge-cases.ts';
+import {
+	CodeBodySchema,
+	judgeHiddenCases,
+	MAX_CODE_BODY_BYTES,
+	outcomeToContestVerdict,
+} from './judge-cases.ts';
 
 export interface PolenoProblemResponse {
 	slug: string;
@@ -33,13 +37,6 @@ export interface PolenoProblemResponse {
 	submissions: ContestSubmissionItem[];
 	editorial: Editorial | null;
 }
-
-const MAX_CODE_BODY_BYTES = 1_048_576;
-const MAX_CODE_CHARS = 100_000;
-
-const CodeBodySchema = z.strictObject({
-	code: z.string().max(MAX_CODE_CHARS),
-});
 
 /** Run 1-step server-side judging and persist a Poleno submission (supports repeat accepts). */
 export async function submitPolenoSolution(
@@ -68,12 +65,7 @@ export async function submitPolenoSolution(
 		signal,
 	);
 
-	const verdict: ContestVerdict =
-		outcome.verdict === 'accepted'
-			? { verdict: 'accepted', test: null, error: null }
-			: outcome.verdict === 'error'
-				? { verdict: 'error', test: outcome.index + 1, error: cutPreview(outcome.output) }
-				: { verdict: outcome.verdict, test: outcome.index + 1, error: null };
+	const verdict: ContestVerdict = outcomeToContestVerdict(outcome);
 
 	await ctx.db.tx(async tx => {
 		await tx.query(

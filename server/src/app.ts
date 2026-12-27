@@ -287,6 +287,11 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 	app.all('/leetcode.html', handleNotebookPage);
 	app.all('/leetcode/*', handleNotebookPage);
 
-	app.onError((err, c) => formatErrorResponse(err, c.req.method, new URL(c.req.url).pathname, onErrorLog));
+	app.onError((err, c) => {
+		if (c.req.raw.signal.aborted) {
+			return withNotebookHeaders(new Response(null, { status: 499 }));
+		}
+		return formatErrorResponse(err, c.req.method, new URL(c.req.url).pathname, onErrorLog);
+	});
 	return app;
 }

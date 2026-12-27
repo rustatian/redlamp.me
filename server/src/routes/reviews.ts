@@ -42,8 +42,6 @@ import {
 } from './problems.ts';
 import type { ProblemRow } from './problems.ts';
 
-export { SOLVED_SQL };
-
 const REVIEW_COLUMNS = 'id, problem_id, result, note, reviewed_on::text AS reviewed_on, next_review_date::text AS next_review_date, created_at';
 
 export const BADGE_IDS: readonly BadgeId[] = [
