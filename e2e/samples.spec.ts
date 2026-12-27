@@ -1,6 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { loadPyodide } from 'pyodide';
+import { parseMarkdown, type MarkdownNode } from '../shared/markdown';
+import type { SetJson } from '../shared/schemas';
+import { resolveRunnerUrl } from './fixtures';
 
 const expectedSamples = [
 	{ name: 'complexity/chapter1 sample 1', output: '8\n' },
@@ -152,36 +155,51 @@ const expectedSamples = [
 	{ name: 'starter code of a Codeforces task', output: '0\n0\n' },
 ];
 
-// Each lesson sample with a run button runs through web/harness.py, as the button runs it. The lessons come from sets.json, the JSON copy of the Go learning sets.
-// The test opens no page, so it needs no server and no browser.
-const entities: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" };
-const content = JSON.parse(readFileSync('backend/internal/sets/settest/sets.json', 'utf8')) as { slug: string; chapters: { lesson: string }[] }[];
-// The rule of the button: code.language-python in a <pre> without the class no-run.
-const lessons = content.flatMap(set => set.chapters.flatMap((chapter, number) => [...chapter.lesson.matchAll(/<pre(?![^>]*\bno-run\b)[^>]*><code class="language-python">([\s\S]*?)<\/code>/g)].map((match, index) => ({ name: `${set.slug}/chapter${number + 1} sample ${index + 1}`, code: match[1].replace(/&(lt|gt|amp|quot|#39);/g, (_, name: string) => entities[name]), input: '' }))));
+// Each lesson sample with a run button runs through redlamp-runner, matching the browser run button.
+// The test opens no page, so it needs no browser.
+function extractRunnableSamples(tree: MarkdownNode): string[] {
+	const blocks: string[] = [];
+	const visit = (node: MarkdownNode): void => {
+		if (node.type === 'code' && node.lang === 'python' && typeof node.value === 'string') {
+			const metaTokens = (node.meta ?? '').split(' ');
+			if (!metaTokens.includes('no-run')) blocks.push(node.value);
+			return;
+		}
+		for (const child of node.children ?? []) visit(child);
+	};
+	visit(tree);
+	return blocks;
+}
+
+const setsDir = 'content/sets';
+const content = readdirSync(setsDir)
+	.map(slug => JSON.parse(readFileSync(path.join(setsDir, slug, 'set.json'), 'utf8')) as SetJson)
+	.sort((a, b) => a.order - b.order);
+const lessons = content.flatMap(set => set.chapters.flatMap(chapter => {
+	const md = readFileSync(path.join(setsDir, set.slug, chapter.file), 'utf8');
+	return extractRunnableSamples(parseMarkdown(md)).map((code, index) => ({
+		name: `${set.slug}/chapter${chapter.number} sample ${index + 1}`,
+		code,
+		input: '',
+	}));
+}));
 // The starter code of a Codeforces task is a function for one test, called once for each test. The placeholder returns 0.
 const starter = 'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитайте ответ и верните его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
 const samples = [...lessons, { name: 'starter code of a Codeforces task', code: starter, input: '2\n3\n1 2 3\n1\n5\n' }];
 
-let run: Promise<(code: string, spec: string, test: string) => string> | undefined;
 async function runSample(code: string, input = ''): Promise<string> {
-	run ??= loadPyodide({ indexURL: 'node_modules/pyodide/' }).then(python => {
-		python.runPython(readFileSync('web/harness.py', 'utf8'));
-		// A Pyodide call blocks Node, so the test time limit cannot stop a sample that does not end. The trace stops it after 2 s. A loop inside C code calls no trace and does not stop.
-		python.runPython(`import time
-def timed(*args):
-    end = time.monotonic() + 2
-    def trace(*_):
-        if time.monotonic() > end:
-            raise TimeoutError('the sample runs longer than 2 s')
-        return trace
-    sys.settrace(trace)
-    try:
-        return run(*args)
-    finally:
-        sys.settrace(None)`);
-		return python.globals.get('timed');
+	const response = await fetch(`${resolveRunnerUrl()}/run`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ code, spec: { mode: 'stdio' }, inputs: [input], timeoutSec: 2 }),
 	});
-	const result = JSON.parse((await run)(code, JSON.stringify({ mode: 'stdio' }), JSON.stringify({ input, expected: null }))) as { output: string; error: { message: string; line: number | null } | null };
+	expect(response.status).toBe(200);
+	const payload = await response.json() as {
+		results: { output: string; error: { message: string; line: number | null } | null; timedOut?: boolean }[];
+	};
+	expect(payload.results).toHaveLength(1);
+	const result = payload.results[0];
+	expect(result.timedOut).toBeFalsy();
 	expect(result.error).toBeNull();
 	return result.output;
 }

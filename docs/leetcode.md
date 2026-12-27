@@ -2,15 +2,16 @@
 
 The private notebook at `https://redlamp.me/leetcode` supports one parent and one student. Use LeetCode for code runs and submissions. Use this notebook for explanations, saved attempts, learning sets, timed contests, and review reminders.
 
-The notebook server is a Go program in `backend/`. In production, it runs in one Cloud Run container on Google Cloud and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18. The web client uses React, Node.js 26, and pnpm.
+The notebook server is a Node.js 26 and Hono program in `server/`. In production, it runs in one Fedora 45 Cloud Run container on Google Cloud, calls the sandboxed `redlamp-runner` Cloud Run service for Python execution and tooling, and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18 and a local `runner/server.py` process. The web client uses React, Node.js 26, and pnpm.
 
 ## Local setup
 
 Install these tools:
 
 - Node.js 26 and pnpm 10.34.10.
-- Go, the version in `backend/go.mod`.
-- Docker, for PostgreSQL.
+- Python 3.14 and Ruff 0.17.8, for `runner/server.py` and content checks.
+- Go, the version in `backend/go.mod`, for `backend/cmd/sitegen`.
+- Docker, for PostgreSQL and container builds.
 - golangci-lint 2.15.0, for the Go lint check.
 
 Install the pinned dependencies in the repository root:
@@ -33,22 +34,16 @@ export TEST_DATABASE_URL='postgres://postgres:test@127.0.0.1:54329/postgres?sslm
 
 ### Start a local server
 
-Build the site. The build copies the public site files from `public/` to `dist/` and writes the notebook assets to `dist/leetcode/assets/`.
+Build the site and the server bundles. The build copies the public site files from `public/` to `dist/`, writes the notebook assets to `dist/leetcode/assets/`, and writes the Node.js server bundles to `server/dist/`.
 
 ```bash
 pnpm run build
 ```
 
-Run the next commands in `backend/`:
+Apply the migrations from the repository root:
 
 ```bash
-cd backend
-```
-
-Apply the migrations:
-
-```bash
-go run ./cmd/migrate -database-url "$TEST_DATABASE_URL"
+node server/dist/migrate.mjs --database-url "$TEST_DATABASE_URL"
 ```
 
 The tests make their own schemas in the same database. The local server keeps its data in the schema `public`.
@@ -56,20 +51,26 @@ The tests make their own schemas in the same database. The local server keeps it
 Generate the two accounts in an interactive terminal. Replace the example usernames with two distinct names. The first name is the parent, and the second name is the student. Use 3-40 letters, digits, dots, dashes, or underscores.
 
 ```bash
-export LEETCODE_ACCOUNTS="$(go run ./cmd/credentials parent-name student-name)"
+export LEETCODE_ACCOUNTS="$(node server/src/credentials.ts parent-name student-name)"
 ```
 
-The command writes two generated 24-character passwords to the terminal. Save them in a password manager. Standard output contains only the usernames and the password digests, so the variable gets no password. This digest format requires the generated high-entropy passwords. If the variable does not have two valid accounts, the server starts without sign-in and answers "Аккаунты тетради не настроены."
+The command writes two generated 24-character passwords to the terminal. Save them in a password manager. Standard output contains only the usernames and `scrypt$` password digests, so the variable gets no password. The server also accepts legacy 64-character hex SHA-256 digests during rotation. If the variable does not have two valid accounts, the server starts without sign-in and answers "Аккаунты тетради не настроены."
+
+Start the local Python runner in a second terminal:
+
+```bash
+python3.14 -I -B runner/server.py --listen 127.0.0.1:8090
+```
 
 Start the server:
 
 ```bash
-PUBLIC_ORIGIN=http://localhost:8787 go run ./cmd/api -listen localhost:8787 -database-url "$TEST_DATABASE_URL" -assets ../dist
+env PUBLIC_ORIGIN=http://localhost:8787 RUNNER_URL=http://127.0.0.1:8090 node server/dist/index.mjs --listen localhost:8787 --database-url "$TEST_DATABASE_URL" --assets dist --content content
 ```
 
 Open `http://localhost:8787/leetcode`. Use the origin of `PUBLIC_ORIGIN` in the browser, because the server refuses a change from another origin. `PUBLIC_ORIGIN` must be an origin in lower case without a path, for example `https://redlamp.me` or `http://localhost:8787`. If it has another form, the server does not start. For `http://localhost` and `http://127.0.0.1`, the server uses a separate session cookie without the `Secure` attribute.
 
-The server serves the files of `dist/` and does not watch them. Run `pnpm run build` again after a change in `web/`, `shared/`, or `public/`. Restart the server after a change in `backend/`.
+The server serves the files of `dist/` and loads `content/` at startup. Run `pnpm run build` again after a change in `web/`, `shared/`, `public/`, or `server/`, and restart the server.
 
 A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Without `VERTEX_PROJECT`, dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." See [AI tutor](#ai-tutor).
 
@@ -78,8 +79,8 @@ A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a 
 - Add a LeetCode problem. Paste its URL in **Add a problem**. The notebook fills the number, title, difficulty, and topics from LeetCode. If LeetCode does not answer, enter them yourself.
 - As the student, start a draft. A draft can hold one or more approaches. The editor autosaves changed content. On a task of a learning set, use **Отправить**: the server checks the code on hidden tests and accepts the attempt when all tests pass. On another problem, use **Решено** to save the attempt as accepted.
 - The understanding of an accepted attempt is automatic: "independent" when the student did not write to the tutor about the problem, else "with help". Both roles can use **Нужно потренироваться**. It sets the understanding "needs practice" and a random review date from 15 to 45 days after today.
-- Below **Solution code** of a Python approach, the notebook checks the student's draft code while he types. Ruff and the Python compiler report the problems with their line numbers. **Run tests** runs the code in the browser with Pyodide against the tests of the problem. Each test has 2 seconds. The code is not sent to LeetCode or Codeforces.
-- In the code editor, a list of names opens while the student types. It shows the Python keywords, the built-in names, the names that a solution can use without an import, such as `heapq` and `List`, and the names of the code. After a dot, for example `heapq.` or `q.`, [jedi](https://jedi.readthedocs.io/) in the Pyodide worker gives the members. The browser loads jedi on the first completion after a dot. Tab or Enter inserts the selected name. Enter after a name that is typed in full adds a new line. Escape closes the list, and Ctrl+Space opens it. Ctrl+Space without a dot shows the names without jedi.
+- Below **Solution code** of a Python approach, the notebook checks the draft code while the student types through `/leetcode/api/python/lint`. Ruff and Python 3.14 on `redlamp-runner` report problems with their line numbers. **Run tests** runs the code on `redlamp-runner` through `/leetcode/api/python/run` for both student and parent roles. Each test has 2 seconds. The code is not sent to LeetCode or Codeforces.
+- In the code editor, a list of names opens while the student types. It shows the Python keywords, the built-in names, the names that a solution can use without an import, such as `heapq` and `List`, and the names of the code. After a dot, for example `heapq.` or `q.`, [jedi](https://jedi.readthedocs.io/) on `redlamp-runner` gives the members through `/leetcode/api/python/complete`. Tab or Enter inserts the selected name. Enter after a name that is typed in full adds a new line. Escape closes the list, and Ctrl+Space opens it. Ctrl+Space without a dot shows the names without a network round-trip.
 - Both roles can add up to 20 own tests to a problem in **My tests**. An own test has only the input. **Run tests** runs them after the standard tests.
 - A task of a learning set has a reference solution on the server. The reference solution gives the correct answer of each own test. The result of a test shows the correct answer and the answer of the student. The result is green when the two answers are the same and red when they are different. An input outside the constraints of the task gets a note and no check. A problem outside the sets has no reference solution, so its own tests show only the answer of the student.
 - A task of a learning set has its standard tests in the set. For another LeetCode problem, the standard tests are the examples of the statement from LeetCode. A problem with a `TreeNode`, a `ListNode` or a class to design has no runner. A Codeforces problem outside the sets has only own tests.
@@ -103,7 +104,7 @@ Learning explanations use Russian. Algorithm and data-structure names use Englis
 
 Each worked example gives its input sizes and the counts that its argument needs. For each solution, write one line **Время:** and one line **Дополнительная память:** with their variables. State the assumptions for expected or amortized bounds. Do not include input storage and output storage in the additional memory. Each problem note includes **Время:** and **Память:** with its variables and assumptions.
 
-Keep each lesson below 24,000 text characters, including collapsed sections. Keep the main explanation short. Put longer comparisons in `details` elements. The figures are data in `set.go`, outside the lesson HTML. Put their main count and conclusion in the lesson text too, so the tutor also receives them. The tutor allows 90,000 lesson characters for a set and 27,000 characters for a problem chapter and its outline.
+Keep each lesson below 24,000 text characters, including collapsed sections. Keep the main explanation short. Put longer comparisons in `details` elements. The figures are JSON data in `content/sets/<slug>/chapters/`, outside the lesson Markdown. Put their main count and conclusion in the lesson text too, so the tutor also receives them. The tutor allows 90,000 lesson characters for a set and 27,000 characters for a problem chapter and its outline.
 
 For the student, a chapter page shows **Объяснить с ИИ** below the text that is selected in the lesson. Ctrl+Enter or Cmd+Enter does the same. The AI tutor then explains the selected text. When an answer quotes the lesson, **Показать в уроке** marks the passage. A formula of the passage gets no mark. The parent does not see these controls.
 
@@ -111,36 +112,16 @@ The parent can also link a set to a problem. Choose the set in **Materials**. Th
 
 The **Квиз** page shows one deck for each chapter. An attempt answers all cards of one deck, one card at a time. When the student answers a card, the server grades it right away and stores the answer in PostgreSQL (`quiz_rounds`), so the page resumes on the next unanswered card when the student returns or reloads. After each answer, the page shows whether it is right or wrong, the step-by-step reasoning, and, when wrong, the right answer plus the mistake catch in the chosen option or typed answer. An attempt passes with 80 % or more correct answers: 8 cards need 7, 7 cards need 6, 6 cards need 5. After the last card, the page shows all cards with the answer of the student, the right answer, the mistake catch when wrong, and the step-by-step reasoning, whether the attempt passed or failed. After each attempt, passed or failed, the notebook closes the deck for 1 hour. The quiz status is **Пройден** with the best passed result, or **Не пройден**, and the time of the next attempt during the pause. The parent sees all cards of a deck with their options, the right answer, the mistake catches, and the reasoning. A quiz round shows no AI tutor.
 
-A learning set is a Go package in `backend/internal/sets/<name>/`. The model of a set is in `backend/internal/sets/model.go`. To add a set:
+A learning set lives in `content/sets/<slug>/`, and its tasks live in `content/problems/<task-slug>/`. The Node.js server loads and validates all content from `content/` at startup (`server/src/content.ts`) against `shared/schemas.ts`. To add a set:
 
-1. Create the folder `backend/internal/sets/<name>/`. A Go package name has no dashes, so the folder name can be different from the slug of the set, for example `twopointers` for `two-pointers`. Use lowercase letters, digits, and dashes in the slug.
-2. Write `chapter<N>.html` for each chapter as an HTML fragment. The chapter page inserts it without changes. Start with `<p class="lead">` and one sentence. Then write sections that start with `<h2 id="sN">`. Use only these elements: `h2 h3 p ul ol li table caption thead tbody tr th td pre code strong em sup sub blockquote details summary a br figure`, and `<div class="rule">` for a rule. Put a picture as `<figure data-figure="<id>"></figure>` on its own line. Do not use scripts, styles, `style` attributes or event attributes. Write code blocks as `<pre><code class="language-python">`. Write a hint as `<details><summary>Подсказка 1</summary>...</details>`. Give external links `target="_blank" rel="noopener noreferrer"`. Write a formula in LaTeX: `\(...\)` in a line of text and `\[...\]` on its own line. The page renders the formulas with KaTeX. Do not put a tag in a formula, and do not put a formula in `code` or `pre`. In a formula, write `<` as `&lt;` or `\lt`, and write `&` as `&amp;`. Write Russian words only in `\text{...}`. Do not use `\vec`, `\pmb`, `\fcolorbox`, `\oiint`, `\oiiint` or a brace `\{` taller than 3.0em (for example three or more rows or two tall fraction rows), also in `cases`: KaTeX gives them a `style` attribute, and the CSP of the page blocks it. Do not use `\href`, `\url` or `\includegraphics`: KaTeX draws them as red text. Write the costs as plain text, for example O(n log n), because the glossary tips and the cost checks read plain text. The tutor gets the TeX source, and the TeX source counts toward the text limit. The quiz cards, the task notes and the figure strings stay plain text with the signs ≤ ≥ · × −.
-3. Write `set.go`. Embed each lesson with `//go:embed chapter<N>.html` in a `string` variable. Export `var Set = sets.LearningSet{...}` with the `Slug`, `Title`, `Group`, `Summary`, `Topics` and `Chapters` of the set, with the chapters in reading order. `Group` is a short Russian name, for example `Основа`. A group name can name the subjects of its sets with Russian words, for example `Окна и очереди`. The **Лекции** page shows it on each set of the group, and as a heading on the first set of the group. Give each chapter a `Title`, a `Summary`, its `Prerequisites`, `Lesson`, `Tasks`, `Cards`, `Links` and `Figures`. `Prerequisites` lists the earlier chapters that the lesson uses, each as the set slug and the chapter number. Do not list the previous chapter of the same set, because the order of the chapters gives it. A content check fails when a prerequisite names a chapter that does not exist, its own chapter, or a later chapter in the display order: a chapter of a later set, or a later chapter of the same set. On each quiz card, `Explain` gives the step-by-step reasoning for the right answer, `OptionExplains` gives the mistake and catch for each wrong option of a `choice` or `code` card (with an empty string at `Answer`), and `CommonMistakes` plus `WrongHint` cover wrong answers of a `short` card. For each task, give the problem `URL` on LeetCode or Codeforces, its `Number`, `Title`, `Difficulty`, `Topics`, `Note` and `Statement`, and the standard tests in `Tests`. A `Statement` has no formulas: write its math with `code`, `sub`, `sup` and the signs ≤ ≥ · ×. Do not change the slug of a published set. The quiz attempts keep the deck as `<set slug>-<chapter number>`.
-4. Describe each picture in `Figures` of its chapter, in the order of the placeholders in the lesson. A figure has an ID, a Russian title and one or more frames. A frame has a Russian caption and rows of cells. A row can have a label, marked cells, dimmed cells, pointers under the cells and a window bracket. A row with `Tree: true` draws its cells as a binary tree in `heapq` order: the children of place i are places 2i + 1 and 2i + 2. An empty string is an empty place. A tree row has no pointers and no window. A marked cell is a cell that the step works on. A dimmed cell holds a value that a move removed. Do not show a pointer that is past the end of its row. Say in the caption where that pointer is. Make each frame from a trace of the algorithm on the numbers of the picture.
-5. Write `solutions.go`. Export `var References = map[string]sets.Reference{...}` with a reference solution for each task, by task slug. A `call` reference has `Arity` and `Call`, and `Call` returns the value that the tests compare. The arguments and the result of `Call` are Python values of the package `answers`: make the result from a Go number or a Go slice with `sets.Py`. A `stdio` reference has `Stdio`, and `Stdio` returns the standard output. First check the constraints of the statement with the helpers in `backend/internal/sets/constraints.go`, for example `sets.Int`, `sets.Ints` and `sets.NewReader`. A failed check panics with `sets.ErrConstraints` from `backend/internal/sets/reference.go`. The references stay on the server, so the student cannot read them.
-6. Write `generators.go`. Export `var Generators = map[string]sets.Generator{...}` with a generator of hidden tests for each task, by task slug. A generator gets a seeded random function and returns 10 to 16 inputs in the test format of the task. Make the input of a call task with `sets.Call`. A set without tasks needs no `solutions.go` and no `generators.go`.
-7. In `backend/internal/sets/content/content.go`, import the package. Add its `Set` to `Sets`. The order of `Sets` is the display order. Keep the sets of one group next to each other. Add its `References` to `References` and its `Generators` to `Generators`.
-8. Find the hard words in the student text: the summaries, the lessons, the statements, the notes, and the cards (`prompt`, `explain`, `optionExplains`, `commonMistakes`, and `wrongHint`). For each hard word that `shared/glossary.ts` does not have, add an entry. Give the entry a pattern for the word and its forms. Give it a plain Russian tip of one or two short sentences. Add the start of the word to `hardWord` in `web/glossary.test.ts`. Do not add a word that has two meanings in the sets. Use exact English names such as `Array`, `Hash Table`, `Two Pointers`, `Heap (Priority Queue)`, `Queue`, `Deque`, and `Stack`. Use precise names such as `Min-Heap` or `Monotonic Deque` when explaining an implementation. Keep Python API names such as `heapq` and `collections.deque` unchanged. Use "очередь" only for a real line of people.
-9. Write the JSON copy of the learning sets again. The web tests and the browser tests read this copy in `backend/internal/sets/settest/sets.json`. Run this command in `backend/`:
+1. Create `content/sets/<slug>/` with lowercase letters, digits, and dashes in `<slug>`.
+2. Add `content/sets/<slug>/set.json` with `slug`, `order`, `group`, `title`, `summary`, `topics`, and `chapters` in reading order. Keep published slugs unchanged because `quiz_attempts` stores decks as `<set-slug>-<chapter-number>`. List only earlier chapters in `prerequisites`, never the immediately preceding chapter of the same set.
+3. For each chapter, add `chapters/<NN>-<chapter-slug>.md`, `chapters/<NN>-figures.json`, and `chapters/<NN>-quiz.json`. Start the lesson Markdown with a `:::lead` block, use `## <Title> {#sN}` headings, `:::rule` callouts, `::figure{id="<id>"}` and `::exercise{id="<id>"}` directives, fenced Python blocks (with `no-run` for non-runnable code), and LaTeX formulas `\(...\)` and `\[...\]` that render with KaTeX in strict mode without `style` attributes or red text. Keep raw HTML to structural tags (`table`, `thead`, `tbody`, `tr`, `th`, `td`, `caption`, `details`, `summary`, `br`, `strong`, `em`, `code`, `pre`, `sup`, `sub`) without event handlers or `style` attributes.
+4. For each task in the chapter, create `content/problems/<task-slug>/` with `problem.json` (including `"set"` in `pools`), `statement.md`, `editorial.md`, `figures.json`, `tests.json`, `starter.py`, and `reference.py`. In `reference.py`, implement `class Solution` with `spec.method` (for `call` tasks) or a runnable `__main__` script using `sys.stdin` and `sys.stdout` (for `stdio` tasks), plus required `validate(raw_input)` and `generate_hidden(seed)` hooks for set tasks. Reference solutions stay on the server and run on `redlamp-runner`.
+5. Add missing hard words to `content/glossary.json`, `shared/glossary.ts`, and `web/glossary.test.ts`, and update expected content counts in `scripts/check-content.ts`, `shared/glossary-matcher.test.ts`, `server/src/core.test.ts`, and `e2e/quiz.spec.ts` when adding chapters or problems.
+6. Run `pnpm run check:content`, `pnpm run test`, and `pnpm run test:browser` from the repository root to verify all 10 content gates, glossary coverage, KaTeX CSP safety, Python 3.14 reference solutions, and browser rendering.
 
-   ```bash
-   go test ./internal/sets/content/ -run TestSetsEqualTheFile -update
-   ```
-
-10. Each chapter has one quiz deck. Add the decks of the new chapters to the expected list of `TestQuizDecks` in `backend/internal/notebook/quiz_test.go`. Increase the deck count in `e2e/quiz.spec.ts`.
-11. Write the Editorial of each new task, see [Editorials](#editorials).
-12. Run the checks, see [Checks](#checks). In `backend/`, `go test ./...` runs the content checks of `backend/internal/notebook/content_checks_test.go` and `backend/internal/notebook/sets_references_test.go`. They check content identities, prerequisites, problem counts, links, lesson size and format, figure placeholders and indexes, quiz cards, English technical names, problem cost notes, and reference answers. `go test ./...` also runs the checks of the Editorials. `pnpm run test` checks the glossary coverage, and `web/math.test.ts` checks that each formula of a lesson or an Editorial has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text. `pnpm run test:browser` checks executable lesson outputs, figures, formulas, and navigation.
-
-The file `backend/internal/sets/settest/references.json` has recorded hidden tests of earlier tasks. A task without recorded hidden tests needs no entry there. When you change the standard tests or the generator of a recorded task, change its entry in this file or remove the entry.
-
-To add a chapter to a published set:
-
-1. Write `chapter<N>.html` for the new chapter. Use the next number after the last chapter.
-2. In `set.go` of the set, embed the new lesson and add the chapter at the end of `Chapters`. Add a new chapter only after the last chapter, because the quiz attempts keep the deck as `<set slug>-<chapter number>`. Give the chapter its `Prerequisites`, as in step 3 of the list above.
-3. For each new task, add a reference to `References` in `solutions.go` and a generator to `Generators` in `generators.go`.
-4. Add the missing hard words, as in step 8 of the list above.
-5. Write the Editorial of each new task, as in step 11 of the list above.
-6. Write `sets.json` again, add the quiz deck of the new chapter and run the checks, as in steps 9, 10 and 12 of the list above.
+To add a chapter to a published set, append the new chapter files under `content/sets/<slug>/chapters/`, add the chapter entry at the end of `set.json`, create any new problem directories under `content/problems/`, update glossary entries and quiz deck counts, and run `pnpm run check:content` and `pnpm run test`.
 
 ## Мясорубка
 
@@ -160,9 +141,9 @@ To add a chapter to a published set:
 - A contest lasts exactly 90 minutes from its start. Nothing stops, pauses or extends it. Only one contest is active at a time.
 - While a contest is active, the top bar of each notebook page shows the time left as mm:ss and stays on the screen. The clock uses the server time of the response, so a wrong computer clock has no effect. At 00:00, an open contest page or **Мясорубка** page loads again and shows the result.
 - The contest page shows the score and the problems with the position, the title, the difficulty, the points, the state and the number of wrong submissions. After the end, it also shows the finish time and the rating change.
-- A problem page has two panes. The left pane has the Russian statement and the source attribution (for Codeforces problems: "Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)", or the problem's `source` field for Olympiad batches). The right pane has the code editor, **Запустить тесты**, **Мои тесты** and the submissions. **Запустить тесты** runs the examples of the statement and the own tests in the browser. An own test shows only the output of the student. The own tests stay only on the page, and the notebook does not save them. The contest pages have no notes, no AI tutor and no AI evaluation.
+- A problem page has two panes. The left pane has the Russian statement and the source attribution (for Codeforces problems: "Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)", or the problem's `source` field for Olympiad batches). The right pane has the code editor, **Запустить тесты**, **Мои тесты** and the submissions. **Запустить тесты** runs the examples of the statement and the own tests on `redlamp-runner` through `/leetcode/api/python/run`. An own test shows only the output of the student. The own tests stay only on the page, and the notebook does not save them. The contest pages have no notes, no AI tutor and no AI evaluation.
 - The editor saves the code on the server 1.5 seconds after the last change and when the student opens another page of the notebook. A reload keeps the code. The page shows the save state: **Сохранено**, **Сохраняем** or **Не сохранено**.
-- **Отправить** checks the code on the hidden tests. The hidden tests are the official tests of the dataset: 5 to 16 for each problem, each input and output at most 4096 bytes. The browser gets the hidden inputs from the server and runs the code on them in Pyodide, with 3 seconds for each test. The run stops at the first timeout or error. Then the browser sends the outputs and the code to the server. The server compares each output with the official answer as a list of words: the spaces and the line breaks between the words have no effect. When the statement lets the answer use any letter case, the comparison also ignores the letter case.
+- **Отправить** checks the code on the hidden tests in one server-side step. The hidden tests are the official tests of the dataset: 5 to 16 for each problem, each input and output at most 4096 bytes. The server sends the code and hidden inputs to `redlamp-runner` with 3 seconds for each test and stops at the first timeout or error, then compares outputs with `redlamp-runner` `/check`. Hidden inputs and expected answers never leave the server.
 - The verdict shows only the verdict and the number of the failed test. It never shows a hidden input or a hidden answer. The first accepted submission solves the problem, and its code becomes read-only. The server refuses the next submissions of a solved problem.
 
 | Verdict | Cause |
@@ -172,8 +153,8 @@ To add a chapter to a published set:
 | **Превышено время на тесте N** | Test N runs for more than 3 seconds. |
 | **Ошибка выполнения на тесте N** | The code stops with an error on test N. The verdict also shows the error message. |
 
-- At the end, the editor becomes read-only. The server refuses a code save and the start of a check. A check that started before the end continues. A submission in the 60 seconds after the end counts, so a check that starts in the last second also counts. The server keeps no record of the check start for such a submission. The hidden inputs do not change, so a student who has the hidden inputs before the end can get at most 60 more seconds.
-- After the end, the problem page shows "Контест закончился." with the link **Результат**, the last code as read-only text, the submissions and, for Codeforces problems, the link **Задача на Codeforces ↗**. When the problem has an Editorial, the button **Показать разбор** shows next to the link. The server sends the Editorial only after the end, see [Editorials](#editorials). The parent sees the contest pages without the runner and cannot change the code.
+- At the end, the editor becomes read-only, and the server refuses code saves. A submission sent within 60 seconds after the end still counts (`CONTEST_GRACE_MS`), so a submission that is already running at the end finishes and records its verdict. After 60 seconds, the server refuses submissions with `contest_over`.
+- After the end, the problem page shows "Контест закончился." with the link **Результат**, the last code as read-only text, the submissions and, for Codeforces problems, the link **Задача на Codeforces ↗**. When the problem has an Editorial, the button **Показать разбор** shows next to the link. The server sends the Editorial only after the end, see [Editorials](#editorials). The parent sees the contest pages in read-only mode (can run visible tests on `redlamp-runner`, cannot edit code, add own tests, or submit).
 - When a problem is removed from the bank, its problem page shows "Задача убрана из банка" in place of the statement, and the server refuses its check. A finished contest keeps its result and its rating change.
 
 The score is the sum of the points of the solved problems. The finish time is the time from the start to the latest first accepted submission, plus 5 minutes for each wrong submission before the first accepted submission of a solved problem. Wrong answer, time limit and error verdicts are all wrong submissions. The wrong submissions of an unsolved problem add no time. A contest without a solved problem has the finish time 0, and the pages do not show it.
@@ -182,9 +163,9 @@ The rating starts at 800. Each finished contest changes it, in the order of the 
 
 ### Add a bank batch
 
-The problem bank is the files `backend/internal/bank/problems-NNN.json`. The Go server embeds them and reads them at start, in the order of their names. A file that is not valid JSON stops the start of the server. A deployment publishes the bank. The repository is public, so the hidden tests and their answers are readable on GitHub.
+The contest problem bank consists of every problem directory under `content/problems/<slug>/` whose `problem.json` includes `"contest"` in `pools`. The Node.js server loads all problems from `content/problems/` at startup (`server/src/content.ts`) and validates them against `shared/schemas.ts`. Invalid JSON or schema errors stop server startup. A deployment publishes the bank. The repository is public, so the hidden tests and their answers are readable on GitHub.
 
-A bank problem has these fields: `slug` (`cf-<contest>-<index>` for Codeforces or `dus<N>-<index>` for Olympiad shifts, with the index in lower case), `title`, `rating`, `topics`, optional `source` (required for non-Codeforces slugs), `statement` (Russian HTML), `ignoreCase`, `examples` and `tests`. `examples` and `tests` are lists of objects with the fields `input` and `output`. The examples are visible. The tests are hidden.
+Each bank problem directory contains `problem.json` (`slug`, `title`, `rating`, `ratingBand`, `topics`, `source`, `pools`, `difficulty`, `teaser`, `hints`, `spec`), `statement.md`, `editorial.md`, `figures.json`, `tests.json` (`examples`, `standard`, and `hidden` test cases), `starter.py`, and `reference.py`. The examples are visible, and `tests.json` `hidden` cases are hidden.
 
 For Codeforces batches, the statements, the examples and the tests come from the Hugging Face dataset [open-r1/codeforces](https://huggingface.co/datasets/open-r1/codeforces), and accepted solutions come from [open-r1/codeforces-submissions](https://huggingface.co/datasets/open-r1/codeforces-submissions) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each Codeforces contest problem page names the dataset open-r1/codeforces and its license; Olympiad shift batches provide their own `source` attribution instead.
 
@@ -233,32 +214,17 @@ The batch tooling is not in the repository. A new batch must meet these rules:
    | `divide and conquer` | Divide and Conquer |
    | `meet-in-the-middle` | Meet-in-the-Middle |
 
-5. Check each problem with a real accepted solution from `open-r1/codeforces-submissions`, with a `programmingLanguage` that starts with `Python 3` or `PyPy 3`. Take the first such submission of the configuration `selected_accepted`. When the problem has none, take the first such submission of the configuration `default` with the verdict `OK`. The submissions are code from the internet, so run them in a container without network, for example `podman run --rm --network none python:3.13-slim`. Run each submission with CPython on the examples and the hidden tests, with 1 second for each test, so the problem is also fast enough for Pyodide in the browser. Compare the outputs with the official answers by the rule of the server. Leave out a problem without such a submission or with a different output. When an output is the same only with a different letter case, keep the problem only when its statement lets the answer use any letter case.
-6. Translate the statement into Russian HTML. Codeforces problems keep their English title; Olympiad batches keep their Russian title and set `source`. Use only the elements `h3 p ul ol li table thead tbody tr th td pre code strong em sup sub`, without attributes. Write the description, `<h3>Входные данные</h3>` and `<h3>Выходные данные</h3>`. For each example, write `<h3>Пример N</h3>` with `<p><strong>Входные данные:</strong></p><pre>...</pre><p><strong>Выходные данные:</strong></p><pre>...</pre>`. Write `<h3>Примечание</h3>` when the dataset has a note. Write `<h3>Ограничения</h3>` with a list of the constraints of the input section. Do not write the time limit or the memory limit. In the `pre` elements of the statement, escape `<`, `>` and `&`. Do not use LaTeX: use `code`, `sup`, `sub` and the signs ≤ ≥ · ×. Algorithm and data-structure names stay English. Set `ignoreCase` to true only when the output section lets the answer use any letter case. Copy the `examples` and the `tests` without changes. When the statement allows more than one correct answer, leave out the problem.
-7. Write the problems to new files `problems-NNN.json` with the next numbers. Keep each file below 2 MB. Do not change a published problem. To correct a wrong problem, remove it from the bank.
-8. Write the Editorial of each new problem, see [Editorials](#editorials).
-9. Run the content checks in `backend/`:
+5. Check each problem with a real accepted solution from `open-r1/codeforces-submissions`, with a `programmingLanguage` that starts with `Python 3` or `PyPy 3`. Take the first such submission of the configuration `selected_accepted`. When the problem has none, take the first such submission of the configuration `default` with the verdict `OK`. The submissions are code from the internet, so run them in a container without network, for example `podman run --rm --network none python:3.14-slim`. Run each submission with CPython on the examples and the hidden tests, with 1 second for each test, so the problem stays well within the 3-second `redlamp-runner` limit. Compare the outputs with the official answers by the rule of the server. Leave out a problem without such a submission or with a different output. When an output is the same only with a different letter case, keep the problem only when its statement lets the answer use any letter case.
+6. Translate the statement into Russian Markdown (`statement.md`). Codeforces problems keep their English title; Olympiad batches keep their Russian title and set `source.attribution`. Include `### Входные данные`, `### Выходные данные`, `### Пример N` (with input and output fenced blocks), optional `### Примечание`, and `### Ограничения`. Do not write the time limit or the memory limit. Algorithm and data-structure names stay English. Set `spec.ignoreCase` to true only when the output section allows any letter case. Copy the `examples` and `hidden` tests into `tests.json` without changes.
+7. Write each problem into `content/problems/<slug>/` with `"contest"` in `pools`. Do not change a published problem slug. To retire a wrong problem, remove `"contest"` from its pools or remove its directory.
+8. Write the Editorial in `content/problems/<slug>/editorial.md` and `figures.json`, see [Editorials](#editorials).
+9. Run the content checks from the repository root:
 
    ```bash
-   go test ./internal/notebook -run TestBank
+   pnpm run check:content
    ```
 
-   The checks find these errors:
-
-   - A repeated slug.
-   - A slug of a wrong format.
-   - A slug of a learning set task.
-   - A rating that is not 800 to 2500 in steps of 100.
-   - A non-Codeforces problem without a `source`.
-   - A problem without topics or with a topic that is not a canonical name.
-   - A statement element outside the list or with an attribute.
-   - A missing statement section.
-   - A `$` of LaTeX.
-   - A problem without examples.
-   - An example input without a line break at the end.
-   - A number of tests that is not 5 to 16.
-   - A test input that is longer than 4096 bytes or has no line break at the end.
-   - A test answer that is empty or longer than 4096 bytes.
+   `pnpm run check:content` validates schemas, slugs, rating tiers, canonical topics, statement headings, KaTeX CSP safety, raw HTML allowlist, example and hidden test counts (5 to 16 hidden tests, at most 4096 bytes each with trailing newlines), editorial blocks, and Python 3.14 execution.
 
 ## Полено
 
@@ -268,8 +234,8 @@ The batch tooling is not in the repository. A new batch must meet these rules:
 - Each problem page (`/leetcode/poleno/<slug>`) reuses shared UI components (`Panes`, `CodeField`, `Runner`, `EditorialPanel`) with **Запустить тесты**, **Мои тесты**, **Отправить**, and **Отправки**, without a timer or rating.
 - The button **Показать разбор** is available immediately for both student and parent, including before solving. The code editor stays editable after an accepted submission so the student can refine a solution.
 - Code autosaves in PostgreSQL table `poleno_code`, and submissions persist in `poleno_submissions`. The parent role is read-only.
-- Tour content lives in `backend/internal/poleno/tours-NNN.json` (embedded by `backend/internal/poleno/poleno.go`). A problem with more than one valid output sets `checker` to a function registered in `backend/internal/poleno/checkers.go`, shared by server grading and `TestEditorialSolutions`. Each problem with a custom checker also registers a browser-side checker in `shared/answers.ts` (for example, `checkGardenerMars`). `web/Poleno.tsx` passes that checker to `Runner` for visible example runs, and `web/answers.test.ts` tests it.
-- Every **Полено** problem requires an Editorial in `backend/internal/editorials/<slug>.{html,json}`. Run `go test ./internal/notebook -run TestPoleno`, `go test ./internal/notebook -run TestEditorialContent`, `go test -count=1 -run TestEditorialSolutions ./internal/editorials`, `go test ./internal/poleno/...`, and `go test ./internal/db/...` in `backend/`. The database tests need `TEST_DATABASE_URL`.
+- Tour content lives in `content/tours/*.json` and `content/problems/<slug>/`. A problem with more than one valid output sets `spec.checker` in `problem.json` and provides `checker.py` in the problem directory, executed on `redlamp-runner` `/check` for both visible runs and submissions.
+- Every **Полено** problem requires an Editorial in `content/problems/<slug>/editorial.md` and `figures.json`. Run `pnpm run check:content` from the repository root to verify all schemas, editorials, custom checkers, and Python 3.14 solutions.
 
 ## Editorials
 
@@ -278,22 +244,21 @@ An Editorial is the solutions of one problem with their explanations and figures
 - The page of a learning set task shows **Показать разбор** under the statement when the task has an Editorial. The panel **Разбор** renders only after the press. Both roles see the button. A problem outside the learning sets shows no button, also when it is a bank problem in the library.
 - The page of a contest problem shows **Показать разбор** only after the end of the contest (next to **Задача на Codeforces ↗** for Codeforces problems). The server sends the Editorial of a contest problem only when the contest is not active. No route outside finished contests sends the Editorial of a bank problem, so the student cannot read it before finishing a contest with that problem.
 - The page of a **Полено** problem shows **Показать разбор** immediately for both roles, including before solving.
-- A submission in the 60 seconds after the end still counts, see [Мясорубка](#мясорубка). A student who has the hidden inputs from a check that started before the end can read the Editorial and send a hand-made submission in these 60 seconds. The web page cannot do this, because each submission starts a new check, and the server refuses a check after the end. The Codeforces link opens at the same time.
+- The Editorial and the Codeforces link open at the end of the contest. A submission sent within the 60-second grace window after the end still counts, see [Мясорубка](#мясорубка), while hidden inputs and expected answers never leave the server.
 - The repository is public, so the Editorials of the bank problems are readable on GitHub, as the hidden tests are.
 
-An Editorial is two files in `backend/internal/editorials/` with the slug of the problem: `<slug>.html` and `<slug>.json`. The Go server embeds them and reads them at start. A file without its pair or a figure file with an unknown field stops the start. To write an Editorial:
+An Editorial lives in `content/problems/<slug>/` as `editorial.md` and `figures.json`. The Node.js server loads both files at startup (`server/src/content.ts`) and renders `editorial.md` on demand via `shared/markdown-html.ts`. A missing file or invalid figure schema stops server startup. To write an Editorial:
 
-1. Write `<slug>.html` as an HTML fragment in a free form. Use the elements of a lesson, see step 2 of [Learning sets](#learning-sets). Start the sections with `<h3>`, for example `<h3>Решение 1. Two Pointers</h3>`. Do not use `h2`: the panel has the heading `<h2>Разбор</h2>`. Write formulas as in a lesson. Do not use `$`, an en dash or an em dash. Keep the text below 12,000 characters. Algorithm and data-structure names stay English, also in the code comments and in the figures.
-2. Give a numeric example before each rule. Show why each solution is correct. Give each solution `<strong>Время:</strong>` and `<strong>Дополнительная память:</strong>` with its variables.
-3. Write each solution as one complete code block `<pre class="no-run"><code class="language-python">` in the form that the student submits. Each code block must pass the standard tests and the hidden tests. Describe a slow idea only in the text, with its cost. A solution has no run button, because a sample runs with an empty standard input.
-4. Write `<slug>.json`: a JSON array of the figures in the order of the placeholders `<figure data-figure="<id>"></figure>`. A figure has the form of a lesson figure, see step 4 of [Learning sets](#learning-sets). An Editorial has at least one figure. A figure ID must be unique in its Editorial. Make each frame with a script that runs the shown code on the input of the figure and records its variables. Do not type a number of a frame by hand.
-5. When the text uses a Codeforces tutorial of the dataset open-r1/codeforces, end it with `<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>`. A text that does not use a tutorial has no credit line.
-6. Add the missing hard words to `shared/glossary.ts` and `web/glossary.test.ts`, as in step 8 of [Learning sets](#learning-sets).
+1. Write `editorial.md` using the repository Markdown format. Start sections with `###`, for example `### Решение 1. Two Pointers`. Do not use `##`: the panel already has `<h2>Разбор</h2>`. Write KaTeX formulas as `\(...\)` and `\[...\]`. Do not use `$`, en-dashes, or em-dashes. Keep plain text below 12,000 UTF-16 characters. Keep algorithm and data-structure names in English across prose, code comments, and figures.
+2. Give a numeric example before each rule. Show why each solution is correct. Include `**Время:**` and `**Дополнительная память:**` with variables for each solution.
+3. Write each solution as one complete fenced block ```` ```python no-run ```` in the exact form that the student submits. Every code block must pass the standard tests and hidden tests under Python 3.14.
+4. Write `figures.json` as a JSON array of figures matching the order of `::figure{id="<id>"}` directives in `editorial.md`. Every Editorial needs at least one figure with unique IDs. Generate frame values by tracing the shown code on the figure input.
+5. When the text uses a Codeforces tutorial from `open-r1/codeforces`, set `editorialCredit` in `problem.json` to `"Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0)."`. The server appends it as `<p class="small">...</p>` at the end of `editorial.html`.
+6. Add missing hard words to `content/glossary.json` and `shared/glossary.ts`.
 7. Run the checks:
 
-   - `TestEditorialContent` in `backend/internal/notebook/editorial_checks_test.go` checks that each learning set task, each bank problem, and each **Полено** problem has an Editorial, that the slug belongs to one of those sets, the elements and the attributes, the figure placeholders and the figures, the start of each code block, the cost lines, the text length, `$` and the dashes, and the English names.
-   - `TestEditorialSolutions` in `backend/internal/editorials/solutions_test.go` runs each solution with `python3` through `web/harness.py`, as the browser runs it. A learning set task gets its standard tests and the hidden tests of the seeds 1 and 4294967295, with the answers of its reference solution. A bank problem gets its examples and its tests, with the official answers. A **Полено** problem gets its examples and its tests, checked with its custom checker in `backend/internal/poleno/checkers.go` when set, or with the official answers otherwise. An error, a wrong answer or more than 3 seconds for one test fails the check.
-   - `pnpm run test` checks that each hard word of an Editorial has a glossary tip, and that each formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute and has no red text.
+   - `pnpm run check:content` validates every Editorial, figure placeholder, schema, KaTeX CSP rule, glossary tip, and runs every Editorial Python solution block under Python 3.14 against the problem's standard tests, hidden tests (seeds 1 and 4294967295 for learning set tasks), and custom `checker.py` when present. An error, a wrong answer, or more than 3 seconds for one test fails the check.
+   - `pnpm run test` checks that each hard word of an Editorial has a glossary tip, and that each rendered formula has its pair of delimiters, parses with KaTeX in strict mode, needs no `style` attribute, and has no red text.
 
 ## AI tutor
 
@@ -303,9 +268,9 @@ Each question of the student goes to Vertex AI under the Google Cloud project of
 
 The notebook has no usage cap. The parent sets spend caps or quotas in Google Cloud Billing and IAM.
 
-The tutor gives hints. It does not write the solution, also when the student asks for it. For a new question about how to solve a problem, it asks one guiding question. When the student asks for more help, it names the idea, then gives the key step on a small example, and then names the parts of the function. When the student asks it to check the code, it tells about one bug in each answer and gives a small input that shows the bug. It does not write the corrected code. The rules are in `backend/internal/notebook/tutor-prompt.txt`.
+The tutor gives hints. It does not write the solution, also when the student asks for it. For a new question about how to solve a problem, it asks one guiding question. When the student asks for more help, it names the idea, then gives the key step on a small example, and then names the parts of the function. When the student asks it to check the code, it tells about one bug in each answer and gives a small input that shows the bug. It does not write the corrected code. The rules are in `server/src/ai/prompts/tutor-prompt.txt`.
 
-On a problem page with code, **Оценить решение с ИИ** asks the tutor for an evaluation of the code and the notes of the student. The answer ends with a score from 1 to 10. The rules of the evaluation are in `backend/internal/notebook/evaluate-prompt.txt`.
+On a problem page with code, **Оценить решение с ИИ** asks the tutor for an evaluation of the code and the notes of the student. The answer ends with a score from 1 to 10. The rules of the evaluation are in `server/src/ai/prompts/evaluate-prompt.txt`.
 
 Each problem and set has one chat. The student selects **Спросить ИИ** on these pages. On a screen of 1400 px and wider, the chat panel stays open beside the page, also on the next page. On a smaller screen, the panel opens over the page. Ctrl+Enter or Cmd+Enter sends the message. On a chapter page, the student can also select text in the lesson and choose **Объяснить с ИИ**. See [Learning sets](#learning-sets).
 
@@ -378,20 +343,20 @@ The production infrastructure runs in Google Cloud project `redlamp-me` in `euro
 | Network | `infra/terraform/network.tf` | Custom VPC `redlamp-vpc`, Direct VPC Egress subnet `redlamp-run` (`10.10.0.0/26`), runner subnet `redlamp-runner` (`10.10.0.64/26`, `private_ip_google_access = false`), egress deny firewall `redlamp-runner-deny-egress`, Private Service Access `/24` peering for Cloud SQL |
 | Database | `infra/terraform/database.tf` | Cloud SQL instance `redlamp-pg18` (`POSTGRES_18`, `db-f1-micro`, `ENTERPRISE`, Private IP only, `ENCRYPTED_ONLY` TLS, `cloudsql.iam_authentication = on`, deletion protection, 35 daily backups, 7-day PITR), IAM DB users `redlamp-migrate@redlamp-me.iam` and `redlamp-api@redlamp-me.iam` |
 | IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, `redlamp-runner` (zero project IAM roles), and `redlamp-deploy`, scoped IAM bindings including `roles/run.invoker` on `redlamp-runner` strictly for `redlamp-api`, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
-| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run service `redlamp-runner` (`EXECUTION_ENVIRONMENT_GEN2`, `1` to `3` instances, `max_instance_request_concurrency = 1`, `120s` timeout, `1` vCPU, `1Gi`, `/live` probes, `ALL_TRAFFIC` VPC egress via `redlamp-runner`), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
+| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `1` instance, `cpu_idle = false`, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run service `redlamp-runner` (`EXECUTION_ENVIRONMENT_GEN2`, `1` to `3` instances, `max_instance_request_concurrency = 1`, `120s` timeout, `1` vCPU, `1Gi`, `/live` probes, `ALL_TRAFFIC` VPC egress via `redlamp-runner`), Cloud Run job `redlamp-migrate` (`node /srv/server/migrate.mjs`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
 | DNS and DNSSEC | `infra/terraform/dns.tf` | Cloud DNS zone `redlamp-me` with DNSSEC (`ecdsap256sha256`, `nsec3`), `TXT` SPF (`v=spf1 -all`), `_dmarc` reject policy, conditional apex `A`/`AAAA` and `www` `CNAME` records |
 | Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and `redlamp-api` and `redlamp-runner` Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
 
-The Go container serves both the HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging via `slog`.
+The Fedora 45 Node.js 26 container serves both the Hono HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging to stderr.
 
-The Cloud Run service receives `CLOUDSQL_INSTANCE`, `CLOUDSQL_USER`, `CLOUDSQL_DATABASE`, `PUBLIC_ORIGIN`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, and `LEETCODE_ACCOUNTS` (mounted from Secret Manager version `latest`). The migration job `redlamp-migrate` connects with IAM user `redlamp-migrate@redlamp-me.iam`, applies embedded SQL files from `backend/migrations/`, and uses `CLOUDSQL_APP_ROLE` to grant DML-only privileges to `redlamp-api@redlamp-me.iam` while revoking access to `schema_migrations`.
+The Cloud Run service receives `CLOUDSQL_INSTANCE`, `CLOUDSQL_USER`, `CLOUDSQL_DATABASE`, `PUBLIC_ORIGIN`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, `RUNNER_URL`, `CONTENT_DIR`, and `LEETCODE_ACCOUNTS` (mounted from Secret Manager version `latest`). The migration job `redlamp-migrate` connects with IAM user `redlamp-migrate@redlamp-me.iam`, applies SQL files from `server/migrations/`, and uses `CLOUDSQL_APP_ROLE` to grant DML-only privileges to `redlamp-api@redlamp-me.iam` while revoking access to `schema_migrations`.
 
 ### Secrets
 
-The accounts secret lives in Secret Manager secret `leetcode-accounts`. Run `go run ./cmd/credentials` in `backend/` inside an interactive terminal so passwords print only to the terminal while JSON flows to standard output:
+The accounts secret lives in Secret Manager secret `leetcode-accounts`. Run `node server/src/credentials.ts` inside an interactive terminal so passwords print only to the terminal while JSON flows to standard output:
 
 ```bash
-go run ./cmd/credentials parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
+node server/src/credentials.ts parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
 ```
 
 Save the generated passwords in a password manager. Because `redlamp-api` reads `LEETCODE_ACCOUNTS` from Secret Manager version `latest` when a container starts, create a new revision after changing the secret so active instances reload it.
@@ -424,18 +389,19 @@ After [First deploy](#first-deploy), a push to `main` (excluding docs-only and T
 
 1. The workflow calls `.github/workflows/backend.yml` and `.github/workflows/checks.yml`, and runs the `deploy` job only when both pass.
 2. The `deploy` job authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
-3. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`), and builds the Fedora 45 runner image from [runner/Dockerfile](../runner/Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:<sha>` and `:latest`).
-4. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
-5. It updates Cloud Run service `redlamp-api` to the exact same digest, updates Cloud Run service `redlamp-runner` to the pushed runner digest when the service is provisioned, and verifies HTTP 200 responses from `redlamp-api` `/live` and `/ready`.
+3. It builds the multi-stage Fedora 45 image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`), and builds the Fedora 45 runner image from [runner/Dockerfile](../runner/Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:<sha>` and `:latest`).
+4. It updates Cloud Run service `redlamp-runner` to the pushed runner digest before updating the API.
+5. It updates Cloud Run job `redlamp-migrate` to the pushed app digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `server/migrations/` run before new application traffic starts.
+6. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `redlamp-api` `/live` and `/ready`.
 
 After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. Server logs appear as structured JSON in Cloud Logging for service `redlamp-api`.
 
 ## Credential rotation
 
-Generate new credentials for both accounts and add a new Secret Manager version. Run this command in `backend/`, in an interactive terminal, with the intended usernames:
+Generate new credentials for both accounts and add a new Secret Manager version. Run this command from the repository root, in an interactive terminal, with the intended usernames:
 
 ```bash
-go run ./cmd/credentials parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
+node server/src/credentials.ts parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
 ```
 
 Save the new passwords that the command shows on the terminal. Changing an account username or password digest invalidates its existing sessions. Force a new Cloud Run revision so running containers load the new `latest` secret version immediately:
@@ -444,7 +410,7 @@ Save the new passwords that the command shows on the terminal. Changing an accou
 gcloud run services update redlamp-api --project=redlamp-me --region=europe-west4 --update-labels="secret-rotated=$(date -u +%Y%m%d%H%M%S)"
 ```
 
-For a local server, set `LEETCODE_ACCOUNTS` to the standard output of `go run ./cmd/credentials parent-name student-name`, as in [Local setup](#local-setup), and restart the server.
+For a local server, set `LEETCODE_ACCOUNTS` to the standard output of `node server/src/credentials.ts parent-name student-name`, as in [Local setup](#local-setup), and restart the server.
 
 ## Backup and recovery
 
@@ -454,7 +420,7 @@ Restore either by cloning `redlamp-pg18` to a target timestamp (`gcloud sql inst
 
 ## Checks
 
-The Go tests and the browser tests use the local PostgreSQL and fixed test credentials. They do not use production data. Set `TEST_DATABASE_URL` first, see [Local setup](#local-setup).
+The server integration tests (`pnpm exec vitest run server`) and the browser tests use the local PostgreSQL and fixed test credentials. They do not use production data. Set `TEST_DATABASE_URL` first, see [Local setup](#local-setup).
 
 Run the web checks in the repository root:
 
@@ -470,7 +436,7 @@ pnpm run typecheck
 pnpm run test
 ```
 
-`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, and `scripts/` (the `scripts/` runner helper test requires Python 3.12+ on `PATH` or `RUNNER_PYTHON`).
+`pnpm run test` builds the site and server bundles, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, `scripts/`, and `server/`.
 
 Run the unified content checks (requires Python 3.14 on `PATH`) from the repository root:
 
@@ -490,26 +456,24 @@ terraform -chdir=infra/terraform fmt -check -recursive
 terraform -chdir=infra/terraform init -backend=false && terraform -chdir=infra/terraform validate
 ```
 
-Run the Go checks in `backend/`:
+Run the Go checks for `sitegen` and desktop assets in `backend/`:
 
 ```bash
-go vet ./...
+go vet ./cmd/sitegen/... ./internal/site/...
 ```
 
 ```bash
-go test ./...
+go test ./cmd/sitegen/... ./internal/site/...
 ```
 
 ```bash
-golangci-lint run ./...
+golangci-lint run ./cmd/sitegen/... ./internal/site/...
 ```
 
-Without `TEST_DATABASE_URL`, `go test` skips the database tests. When the variable `CI` is set, a missing `TEST_DATABASE_URL` fails them.
-
-`TestEditorialSolutions` runs the Editorial solutions with `python3`. Use Python 3.14, the version of Pyodide 314.0.8 in the browser. Without `python3` the check skips, and with the variable `CI` it fails. To run only this check:
+Run the server integration tests with PostgreSQL 18 from the repository root:
 
 ```bash
-go test -count=1 -run TestEditorialSolutions ./internal/editorials
+pnpm exec vitest run server
 ```
 
 Run the browser tests in the repository root. Install Chromium for Playwright one time:
@@ -524,8 +488,8 @@ Then run the tests:
 pnpm run test:browser
 ```
 
-`pnpm run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
+`pnpm run test:browser` builds the site and server bundles (`server/dist/`), starts one shared local `runner/server.py` process (unless `RUNNER_URL` is set), and runs the Playwright tests in Chromium. Each test starts its own Node.js server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
-The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, the Fedora 45 runner sandbox tests in the job `runner`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
+The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, the Fedora 45 runner sandbox tests in the job `runner`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `server/`, `shared/`, `content/`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `vitest.config.ts`, or the workflow file, and when called by `Deploy`. The job `go` checks `backend/cmd/sitegen` and `backend/internal/site`, and the job `server` runs `pnpm exec vitest run server` against PostgreSQL 18. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 
 The notebook assets in `/leetcode/assets/` are public. The server checks the session before it serves notebook data, lessons, or the application shell.

@@ -149,7 +149,7 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	await expect(row.getByRole('cell').nth(4)).toHaveText('1');
 });
 
-test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check', async ({ page }) => {
+test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on submit', async ({ page }) => {
 	await signIn(page);
 	await page.goto('/leetcode/poleno/ro26-1a');
 
@@ -250,8 +250,8 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on check',
 	await page.goto('/leetcode/poleno/ro26-1a');
 	await expect(code.locator('.cm-line')).toHaveText(['print("INFLIGHT")', '']);
 
-	// HTTP 401 from POST /check displays the Войти снова link inside the submit error alert.
-	await page.route('**/leetcode/api/poleno/ro26-1a/check', route => route.fulfill({
+	// HTTP 401 from POST /submit displays the Войти снова link inside the submit error alert.
+	await page.route('**/leetcode/api/poleno/ro26-1a/submit', route => route.fulfill({
 		status: 401,
 		contentType: 'application/json',
 		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войдите снова.' } }),
@@ -431,46 +431,39 @@ test('ro26-1a handles undo during save, unmounted flush, remount supersede, and 
 		await expect(code.locator('.cm-line')).toHaveText(['print("NEW")', '']);
 	}
 
-	// Leaving during POST /check aborts submission so no POST /submissions is sent.
+	// Leaving during POST /submit aborts the in-flight submission request cleanly.
 	{
 		const submissions = page.getByRole('list', { name: 'Отправки' }).getByRole('listitem');
 		const beforeSubmissions = await submissions.count();
-		let submissionPosts = 0;
-		let checkResponded = false;
-		let settleCheck!: (outcome: string) => void;
-		const checkSettled = new Promise<string>(resolve => { settleCheck = resolve; });
-		const isCheckPost = (request: Request) => new URL(request.url()).pathname === '/leetcode/api/poleno/ro26-1a/check' && request.method() === 'POST';
-		const onCheckFailed = (request: Request) => { if (isCheckPost(request)) settleCheck(request.failure()?.errorText ?? 'failed'); };
-		const onCheckResponse = (response: Response) => { if (isCheckPost(response.request())) { checkResponded = true; settleCheck('responded'); } };
-		const checkStarted = createGate();
-		const checkGate = createGate();
-		await page.route('**/leetcode/api/poleno/ro26-1a/check', async route => {
-			checkStarted.open();
-			await checkGate.promise;
-			await route.continue().catch(() => {});
-		});
-		await page.route('**/leetcode/api/poleno/ro26-1a/submissions', async route => {
-			submissionPosts++;
+		let submitResponded = false;
+		let settleSubmit!: (outcome: string) => void;
+		const submitSettled = new Promise<string>(resolve => { settleSubmit = resolve; });
+		const isSubmitPost = (request: Request) => new URL(request.url()).pathname === '/leetcode/api/poleno/ro26-1a/submit' && request.method() === 'POST';
+		const onSubmitFailed = (request: Request) => { if (isSubmitPost(request)) settleSubmit(request.failure()?.errorText ?? 'failed'); };
+		const onSubmitResponse = (response: Response) => { if (isSubmitPost(response.request())) { submitResponded = true; settleSubmit('responded'); } };
+		const submitStarted = createGate();
+		const submitGate = createGate();
+		await page.route('**/leetcode/api/poleno/ro26-1a/submit', async route => {
+			submitStarted.open();
+			await submitGate.promise;
 			await route.continue().catch(() => {});
 		});
 		try {
-			page.on('requestfailed', onCheckFailed);
-			page.on('response', onCheckResponse);
+			page.on('requestfailed', onSubmitFailed);
+			page.on('response', onSubmitResponse);
 			await page.getByRole('button', { name: 'Отправить', exact: true }).click();
-			await checkStarted.promise;
+			await submitStarted.promise;
 			await page.goBack();
 			await expect(page).toHaveURL(/\/leetcode\/poleno$/);
 			await expect(page.getByRole('link', { name: /Садовник с Марса/ })).toBeVisible();
-			checkGate.open();
-			expect(await checkSettled).toContain('ERR_ABORTED');
-			expect(checkResponded).toBe(false);
-			expect(submissionPosts).toBe(0);
+			submitGate.open();
+			expect(await submitSettled).toContain('ERR_ABORTED');
+			expect(submitResponded).toBe(false);
 		} finally {
-			page.off('requestfailed', onCheckFailed);
-			page.off('response', onCheckResponse);
-			checkGate.open();
-			await page.unroute('**/leetcode/api/poleno/ro26-1a/check');
-			await page.unroute('**/leetcode/api/poleno/ro26-1a/submissions');
+			page.off('requestfailed', onSubmitFailed);
+			page.off('response', onSubmitResponse);
+			submitGate.open();
+			await page.unroute('**/leetcode/api/poleno/ro26-1a/submit');
 		}
 		await page.goForward();
 		await expect(page).toHaveURL(/\/leetcode\/poleno\/ro26-1a$/);
@@ -480,14 +473,17 @@ test('ro26-1a handles undo during save, unmounted flush, remount supersede, and 
 	}
 });
 
-test('parent sees Полено read-only with editorial available and no Отправить button', async ({ page }) => {
+test('parent sees Полено read-only with editorial and visible test runner, without Отправить', async ({ page, db }) => {
+	test.slow();
+	await db.query("INSERT INTO poleno_code (slug,code,updated_at) VALUES ('ro26-1a',$1,'now')", [sol1a]);
 	await signIn(page, 'parent');
 	await page.goto('/leetcode/poleno/ro26-1a');
 	await page.getByRole('button', { name: 'Показать разбор', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Разбор', exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Запустить тесты', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Мои тесты', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveCount(0);
 	await expect(page.getByLabel('Код решения', { exact: true })).not.toBeEditable();
+	await page.getByRole('button', { name: 'Запустить тесты', exact: true }).click();
+	await expect(page.getByText('Пройдено 2 из 2', { exact: true })).toBeVisible({ timeout: 30_000 });
 });

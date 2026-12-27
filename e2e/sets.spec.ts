@@ -1,10 +1,42 @@
 import { test, expect, signIn } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
-import type { Figure, LearningSet, LearningSetDetails, Problem } from '../shared/leetcode';
-import { readFileSync } from 'node:fs';
+import type { Figure, LearningSetDetails, Problem } from '../shared/leetcode';
+import type { Figure as SchemaFigure, ProblemJson, SetJson } from '../shared/schemas';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
-// The learning sets are Go code. The file sets.json has their text.
-const content = JSON.parse(readFileSync('backend/internal/sets/settest/sets.json', 'utf8')) as LearningSet[];
+interface SetSpecView {
+	slug: string;
+	group: string;
+	title: string;
+	chapters: {
+		title: string;
+		tasks: { title: string; note: string }[];
+		figures: { title: string; frames: unknown[] }[];
+	}[];
+}
+
+function loadContentSets(): SetSpecView[] {
+	const setsDir = 'content/sets';
+	return readdirSync(setsDir)
+		.map(slug => JSON.parse(readFileSync(path.join(setsDir, slug, 'set.json'), 'utf8')) as SetJson)
+		.sort((a, b) => a.order - b.order)
+		.map(set => ({
+			slug: set.slug,
+			group: set.group,
+			title: set.title,
+			chapters: set.chapters.map(ch => ({
+				title: ch.title,
+				tasks: ch.tasks.map(taskSlug => {
+					const problem = JSON.parse(readFileSync(path.join('content', 'problems', taskSlug, 'problem.json'), 'utf8')) as ProblemJson;
+					return { title: problem.title, note: problem.complexityNote ?? problem.teaser };
+				}),
+				figures: JSON.parse(readFileSync(path.join(setsDir, set.slug, ch.figures), 'utf8')) as SchemaFigure[],
+			})),
+		}));
+}
+
+const content = loadContentSets();
 const chapter = (slug: string, number: number) => content.find(set => set.slug === slug)!.chapters[number - 1];
 const twoPointers1 = chapter('two-pointers', 1), twoPointers2 = chapter('two-pointers', 2), permutations2 = chapter('permutations-and-combinations', 2);
 
@@ -243,7 +275,7 @@ test('links the chapters that a chapter needs', async ({ page }) => {
 });
 
 // The pilot Editorial is repository content: its first figure is the first figure of the panel.
-const twoSumFigure = (JSON.parse(readFileSync('backend/internal/editorials/two-sum-ii-input-array-is-sorted.json', 'utf8')) as Figure[])[0];
+const twoSumFigure = (JSON.parse(readFileSync('content/problems/two-sum-ii-input-array-is-sorted/figures.json', 'utf8')) as SchemaFigure[])[0];
 
 test('shows the Editorial of a set task only after the press of its button', async ({ page, baseURL }) => {
 	await signIn(page);
@@ -615,25 +647,40 @@ for (const row of samples) {
 		test.slow();
 		await signIn(page);
 		await lessonCode(page, [`<pre><code class="language-python">${row.code}</code></pre>`]);
+		let releasePending: (() => void) | undefined;
+		if (row.name === 'prints the output of a lesson sample') {
+			const gate = new Promise<void>(resolve => { releasePending = resolve; });
+			await page.route('**/leetcode/api/python/run', async route => {
+				const response = await route.fetch();
+				await gate;
+				await route.fulfill({ response });
+			}, { times: 1 });
+		}
 		await page.goto(chapterPath);
 		const sample = page.locator('article.lesson pre'), output = sample.getByRole('status');
 		await expect(output).toHaveText('');
 		await sample.getByRole('button', { name: 'Запустить', exact: true }).click();
-		await expect(sample.getByRole('button', { name: 'Запускаем…', exact: true })).toBeDisabled();
+		if (releasePending || row.code.includes('while True')) {
+			await expect(sample.getByRole('button', { name: 'Запускаем…', exact: true })).toBeDisabled();
+			releasePending?.();
+		}
 		await expect(output).toHaveText(row.output, { timeout: 30_000 });
 		await expect(sample.getByRole('button', { name: 'Запустить', exact: true })).toBeEnabled();
 		expect(await sample.evaluate(pre => { getSelection()!.selectAllChildren(pre); return getSelection()!.toString(); })).toBe(row.code);
 	});
 }
 
-test('shows a failed Python load under a sample', async ({ page }) => {
+test('shows a failed Python run under a sample', async ({ page }) => {
 	await signIn(page);
 	await lessonCode(page, ['<pre><code class="language-python">print(1)</code></pre>']);
-	await page.route('**/leetcode/assets/python.worker.js', route => route.fulfill({ status: 404 }));
+	await page.route('**/leetcode/api/python/run', route => route.fulfill({
+		status: 503,
+		json: { error: { code: 'runner_unavailable', message: 'Сервис запуска Python сейчас недоступен. Попробуйте позже.' } },
+	}));
 	await page.goto(chapterPath);
 	const sample = page.locator('article.lesson pre');
 	await sample.getByRole('button', { name: 'Запустить', exact: true }).click();
-	await expect(sample.getByRole('status')).toHaveText('Не удалось запустить Python. Обновите страницу и попробуйте снова.');
+	await expect(sample.getByRole('status')).toHaveText('Сервис запуска Python сейчас недоступен. Попробуйте позже.');
 	await expect(sample.getByRole('button', { name: 'Запустить', exact: true })).toBeEnabled();
 });
 

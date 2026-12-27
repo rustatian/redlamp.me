@@ -2,7 +2,7 @@ import type { Client } from 'pg';
 import type { BankEntry } from '../shared/leetcode';
 import { test, expect, signIn } from './fixtures';
 
-// cf-678-a of backend/internal/bank/problems-001.json: the smallest x above n that k divides. Its statement has 3 examples.
+// cf-678-a of content/problems/cf-678-a/: the smallest x above n that k divides. Its statement has 3 examples.
 const solution = 'n, k = map(int, input().split())\nprint((n // k + 1) * k)\n';
 const minute = 60_000, iso = (time: number) => new Date(time).toISOString();
 

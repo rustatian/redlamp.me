@@ -8,7 +8,7 @@ on:
       - 'docs/**'
       - 'infra/terraform/**'
       - '.github/workflows/terraform.yml'
-      - '**/*.md'
+      - '*.md'
       - 'LICENSE'
   workflow_dispatch:
 
@@ -95,6 +95,17 @@ jobs:
           cache-from: type=gha,scope=runner
           cache-to: type=gha,mode=max,scope=runner
 
+      - name: Deploy Cloud Run runner service
+        env:
+          RUNNER_DIGEST: ${{ steps.build_runner.outputs.digest }}
+        run: |
+          runner_image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${RUNNER_IMAGE_NAME}@${RUNNER_DIGEST}"
+          gcloud run services update "${RUNNER_SERVICE_NAME}" \
+            --project "${PROJECT_ID}" \
+            --region "${REGION}" \
+            --image "${runner_image}" \
+            --quiet
+
       - name: Apply database migrations
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
@@ -116,31 +127,23 @@ jobs:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}@${IMAGE_DIGEST}"
+          runner_url="$(gcloud run services describe "${RUNNER_SERVICE_NAME}" \
+            --project "${PROJECT_ID}" \
+            --region "${REGION}" \
+            --format 'value(status.url)')"
+          case "${runner_url}" in
+            https://*) ;;
+            *)
+              echo "::error::Failed to resolve HTTPS status.url for ${RUNNER_SERVICE_NAME}." >&2
+              exit 1
+              ;;
+          esac
           gcloud run services update "${SERVICE_NAME}" \
             --project "${PROJECT_ID}" \
             --region "${REGION}" \
             --image "${image}" \
+            --update-env-vars "RUNNER_URL=${runner_url}" \
             --quiet
-
-      - name: Deploy Cloud Run runner service
-        env:
-          RUNNER_DIGEST: ${{ steps.build_runner.outputs.digest }}
-        run: |
-          runner_image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${RUNNER_IMAGE_NAME}@${RUNNER_DIGEST}"
-          existing="$(gcloud run services list \
-            --project "${PROJECT_ID}" \
-            --region "${REGION}" \
-            --filter="metadata.name=${RUNNER_SERVICE_NAME}" \
-            --format='value(metadata.name)')"
-          if [ -n "${existing}" ]; then
-            gcloud run services update "${RUNNER_SERVICE_NAME}" \
-              --project "${PROJECT_ID}" \
-              --region "${REGION}" \
-              --image "${runner_image}" \
-              --quiet
-          else
-            echo "::notice::Cloud Run service ${RUNNER_SERVICE_NAME} is not provisioned yet. Run terraform apply to create it."
-          fi
 
       - name: Verify Cloud Run probes
         run: |

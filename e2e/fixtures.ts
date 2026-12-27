@@ -2,15 +2,27 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { Client } from 'pg';
 import type { Attempt, Problem, Role, TutorKind } from '../shared/leetcode';
 
-// The Go commands that e2e/global-setup.ts builds.
-const bin = '.playwright/bin';
+// The Node bundles that e2e/global-setup.ts builds.
+const SERVER_DIST = 'server/dist';
+const RUNNER_STATE_PATH = '.playwright/runner.json';
 const passwords: Record<Role, string> = { parent: 'parent-test-password-001', student: 'student-test-password-01' };
 // The LEETCODE_ACCOUNTS secret of the test accounts.
 const accounts = JSON.stringify(Object.fromEntries(Object.entries(passwords).map(([role, password]) => [role, { username: `${role}-test`, passwordHash: createHash('sha256').update(password).digest('hex') }])));
+
+export function resolveRunnerUrl(): string {
+	const fromEnv = process.env.RUNNER_URL?.trim();
+	if (fromEnv) return fromEnv;
+	if (existsSync(RUNNER_STATE_PATH)) {
+		const parsed = JSON.parse(readFileSync(RUNNER_STATE_PATH, 'utf8')) as { url?: string };
+		if (parsed.url) return parsed.url;
+	}
+	throw new Error('RUNNER_URL is not set and .playwright/runner.json was not created by globalSetup.');
+}
 
 export async function signIn(page: Page, role: Role = 'student') {
 	await page.goto('/leetcode/login');
@@ -46,26 +58,58 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 		if (browserName !== 'chromium') throw new Error('Use Chromium for these checks.');
 		const schema = `e2e_${randomBytes(8).toString('hex')}`, port = await freePort(), origin = `http://localhost:${port}`;
 		const url = `${process.env.TEST_DATABASE_URL}${process.env.TEST_DATABASE_URL!.includes('?') ? '&' : '?'}search_path=${schema}`;
+		const runnerUrl = resolveRunnerUrl();
 		await admin(`CREATE SCHEMA ${schema}`);
 		let log = '';
 		try {
-			execFileSync(`${bin}/migrate`, ['-database-url', url], { stdio: 'pipe' });
-			const env: Record<string, string | undefined> = { ...process.env, PUBLIC_ORIGIN: origin, LEETCODE_ACCOUNTS: accounts, HTTPS_PROXY: 'http://127.0.0.1:9' };
+			execFileSync(process.execPath, [`${SERVER_DIST}/migrate.mjs`, '--database-url', url], { stdio: 'pipe' });
+			const env: Record<string, string | undefined> = {
+				...process.env,
+				PUBLIC_ORIGIN: origin,
+				LEETCODE_ACCOUNTS: accounts,
+				RUNNER_URL: runnerUrl,
+				HTTPS_PROXY: 'http://127.0.0.1:9',
+				NO_PROXY: '127.0.0.1,localhost',
+			};
 			// Without VERTEX_PROJECT the server has no tutor client. The proxy on the discard port refuses each request to leetcode.com.
 			for (const name of ['VERTEX_PROJECT', 'VERTEX_LOCATION', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS']) delete env[name];
-			const api = spawn(`${bin}/api`, ['-listen', `127.0.0.1:${port}`, '-database-url', url, '-assets', 'dist'], { env, stdio: ['ignore', 'ignore', 'pipe'] }), exited = once(api, 'exit');
+			const api = spawn(
+				process.execPath,
+				['--use-env-proxy', `${SERVER_DIST}/index.mjs`, '--listen', `127.0.0.1:${port}`, '--database-url', url, '--assets', 'dist', '--content', 'content'],
+				{ env, stdio: ['ignore', 'ignore', 'pipe'] },
+			);
+			const exited = once(api, 'exit');
 			api.stderr.setEncoding('utf8').on('data', (chunk: string) => { log += chunk; });
 			try {
-				for (let i = 0; ; i++) {
+				const readyDeadline = Date.now() + 15_000;
+				for (;;) {
 					if ((api.exitCode ?? api.signalCode) !== null) throw new Error(`The server stopped:\n${log}`);
-					if (await fetch(`http://127.0.0.1:${port}/leetcode/login`).then(() => true, () => false)) break;
-					if (i === 100) throw new Error(`The server does not answer:\n${log}`);
+					const ready = await fetch(`http://127.0.0.1:${port}/ready`, { signal: AbortSignal.timeout(1_000) })
+						.then(res => res.ok, () => false);
+					if (ready) break;
+					if (Date.now() >= readyDeadline) throw new Error(`The server does not answer:\n${log}`);
 					await new Promise(resolve => setTimeout(resolve, 50));
 				}
 				await use({ origin, schema });
 			} finally {
-				api.kill();
-				await exited;
+				if ((api.exitCode ?? api.signalCode) === null) {
+					api.kill('SIGTERM');
+				}
+				let killTimer: ReturnType<typeof setTimeout> | undefined;
+				const killEscalation = new Promise<void>(resolve => {
+					killTimer = setTimeout(() => {
+						if ((api.exitCode ?? api.signalCode) === null) {
+							api.kill('SIGKILL');
+						}
+						resolve();
+					}, 3_000);
+				});
+				try {
+					await Promise.race([exited, killEscalation]);
+					await exited;
+				} finally {
+					if (killTimer !== undefined) clearTimeout(killTimer);
+				}
 			}
 		} finally {
 			if (testInfo.status !== testInfo.expectedStatus) await testInfo.attach('server log', { body: log, contentType: 'text/plain' });

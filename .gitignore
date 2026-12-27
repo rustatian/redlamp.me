@@ -9,6 +9,7 @@ wrangler.toml.local
 
 # Build
 dist/
+server/dist/
 __pycache__/
 *.pyc
 

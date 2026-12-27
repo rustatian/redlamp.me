@@ -32,7 +32,7 @@ for (const row of hidden) {
 		await page.goto(`/leetcode/problems/${problemId}`);
 		await page.getByLabel('Код решения', { exact: true }).fill(row.code);
 		await page.getByRole('button', { name: 'Отправить', exact: true }).click();
-		if (row.name === 'stops a quadratic solution on the maximum input') await expect(page.getByText('Проверяем: 12 из 14', { exact: true })).toBeVisible({ timeout: 60_000 });
+		if (row.name === 'stops a quadratic solution on the maximum input') await expect(page.getByText('Проверяем...', { exact: true })).toBeVisible({ timeout: 60_000 });
 		const result = row.verdict === 'Принято' ? page.getByText('Принято', { exact: true }) : page.getByRole('alert', { name: 'Результат проверки' });
 		await expect(result).toHaveText(row.verdict, { useInnerText: true, timeout: 60_000 });
 		await expect(page.getByText(/^Проверяем/)).toHaveCount(0);

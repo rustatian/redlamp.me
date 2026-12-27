@@ -39,7 +39,7 @@ def _locate_paths() -> tuple[pathlib.Path, pathlib.Path, pathlib.Path, pathlib.P
     return (
         repo_root / "runner" / "server.py",
         repo_root / "content" / "_lib",
-        repo_root / "shared" / "answers.cases.json",
+        repo_root / "runner" / "answers.cases.json",
         repo_root / "content" / "problems",
     )
 
@@ -1051,23 +1051,72 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIn("checkerCode", err_data["error"])
 
         checker_code = (PROBLEMS_DIR / "ro26-1a" / "checker.py").read_text(encoding="utf-8")
-        sample_in = "1\n3 3\n2 7 6\n8 5 1\n4 3 9\n"
-        sample_want = "YES\n2 1\n3 3\n"
+        sample1_in = "2\n2 2\n1 2\n2 1\n2 2\n1 2\n2 2\n"
+        sample1_want = "YES\n1 1\n1 1\nNO\n"
+        sample2_in = "1\n3 3\n2 7 6\n8 5 1\n4 3 9\n"
+        sample2_want = "YES\n2 1\n3 3\n"
+        rect_zero_in = "1\n2 3\n0 0 0\n0 0 0\n"
+        rect_zero_want = "YES\n1 1\n1 1\n"
+        rect_1x3_zero_in = "1\n1 3\n0 0 0\n"
+        rect_non_zero_in = "1\n2 3\n0 0 0\n0 1 0\n"
+        bigint_in = "1\n2 2\n9000000000000000000 9000000000000000001\n9000000000000000001 9000000000000000000\n"
+        bigint_unstable_in = "1\n2 2\n9000000000000000000 9000000000000000002\n9000000000000000001 9000000000000000000\n"
+        ro26_cases = [
+            ("exact sample 1", sample1_in, sample1_want, sample1_want, True),
+            ("alternate self-swap on stable grid", sample1_in, sample1_want, "YES\n2 2\n2 2\nNO\n", True),
+            ("alternate swap of equal values", sample1_in, sample1_want, "YES\n1 2\n2 1\nNO\n", True),
+            ("sample 2 reversed pair order", sample2_in, sample2_want, "YES\n3 3\n2 1\n", True),
+            ("sample 2 wrong swap", sample2_in, sample2_want, "YES\n1 1\n2 2\n", False),
+            ("self-swap on unstable grid rejected", sample2_in, sample2_want, "YES\n1 1\n1 1\n", False),
+            ("false YES when official is NO", sample1_in, sample1_want, "YES\n1 1\n1 1\nYES\n1 1\n1 1\n", False),
+            ("false NO when official is YES", sample2_in, sample2_want, "NO\n", False),
+            ("lowercase yes rejected", sample2_in, sample2_want, "yes\n2 1\n3 3\n", False),
+            ("lowercase no rejected", rect_non_zero_in, "NO\n", "no\n", False),
+            ("out of bounds zero row", sample2_in, sample2_want, "YES\n0 1\n3 3\n", False),
+            ("out of bounds high column", sample2_in, sample2_want, "YES\n2 1\n3 4\n", False),
+            ("out of bounds 2 2 on 1x3 zero grid", rect_1x3_zero_in, rect_zero_want, "YES\n2 2\n2 2\n", False),
+            ("in bounds 1 1 on 1x3 zero grid", rect_1x3_zero_in, rect_zero_want, "YES\n1 1\n1 1\n", True),
+            ("all-zero non-square grid accepts any swap", rect_zero_in, rect_zero_want, "YES\n1 1\n2 3\n", True),
+            ("non-square non-zero grid accepts NO", rect_non_zero_in, "NO\n", "NO\n", True),
+            ("non-square non-zero grid rejects YES", rect_non_zero_in, "NO\n", "YES\n1 1\n1 1\n", False),
+            ("truncated output rejected", sample1_in, sample1_want, "YES\n1 1\n1 1\n", False),
+            ("trailing token in output rejected", sample2_in, sample2_want, "YES\n2 1\n3 3\nextra\n", False),
+            ("trailing token in input rejected", f"{sample2_in} 0\n", sample2_want, sample2_want, False),
+            ("trailing token in want rejected", sample2_in, f"{sample2_want} extra\n", sample2_want, False),
+            ("missing coordinates rejected", sample2_in, sample2_want, "YES\n2 1\n", False),
+            ("zero q rejected", "0\n", "", "", False),
+            ("negative q rejected", "-1\n", "", "", False),
+            ("zero h rejected", "1\n0 2\n", "NO\n", "NO\n", False),
+            ("zero w rejected", "1\n2 0\n", "NO\n", "NO\n", False),
+            ("same-row swap accepted", "1\n2 2\n2 1\n2 1\n", "YES\n1 1\n1 2\n", "YES\n1 1\n1 2\n", True),
+            ("same-column swap accepted", "1\n2 2\n2 2\n1 1\n", "YES\n1 1\n2 1\n", "YES\n1 1\n2 1\n", True),
+            ("negative row coordinate rejected", sample2_in, sample2_want, "YES\n-1 1\n3 3\n", False),
+            ("negative column coordinate rejected", sample2_in, sample2_want, "YES\n2 -1\n3 3\n", False),
+            ("malformed empty want rejected", sample2_in, "", sample2_want, False),
+            ("malformed MAYBE want rejected", sample2_in, "MAYBE\n", sample2_want, False),
+            ("truncated YES want rejected", sample2_in, "YES\n1 1\n", sample2_want, False),
+            ("huge dimensions without tokens rejected", "1\n1000000000 1000000000\n0\n", "NO\n", "NO\n", False),
+            ("bigint sums equal accepted", bigint_in, "YES\n1 1\n1 1\n", "YES\n2 2\n2 2\n", True),
+            ("bigint sums unequal rejected", bigint_unstable_in, "YES\n1 1\n1 1\n", "YES\n1 1\n1 1\n", False),
+            ("int64 overflow cell rejected", "1\n1 1\n9223372036854775808\n", "YES\n1 1\n1 1\n", "YES\n1 1\n1 1\n", False),
+            ("float coordinate rejected", sample2_in, sample2_want, "YES\n2.0 1\n3 3\n", False),
+        ]
         status, data = self._post_json(
             "/check",
             {
                 "spec": {"mode": "stdio", "checker": "ro26-1a"},
                 "checkerCode": checker_code,
                 "items": [
-                    {"input": sample_in, "expected": sample_want, "output": sample_want},
-                    {"input": sample_in, "expected": sample_want, "output": "YES\n3 3\n2 1\n"},
-                    {"input": sample_in, "expected": sample_want, "output": "YES\n1 1\n2 2\n"},
-                    {"input": sample_in, "expected": sample_want, "output": "NO\n"},
+                    {"input": inp, "expected": want, "output": got}
+                    for _, inp, want, got, _ in ro26_cases
                 ],
             },
         )
         self.assertEqual(status, 200)
-        self.assertEqual([row["ok"] for row in data["results"]], [True, True, False, False])
+        self.assertEqual(len(data["results"]), len(ro26_cases))
+        for (name, _, _, _, want_ok), row in zip(ro26_cases, data["results"], strict=True):
+            with self.subTest(case=name):
+                self.assertEqual(row["ok"], want_ok)
 
         # Custom checker syntax error, missing check(), per-item exception, and raw fd-1 writes.
         checker_cases = [

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ContestDetail, ContestProblem, ContestVerdict, OwnTest, ProblemTests, SessionUser, TestSpec } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
-import { hiddenOutputs } from './acceptance';
 import { CodeField } from './Code';
 import { points } from './Contests';
 import { clock } from './contestTime';
@@ -122,14 +121,13 @@ function ProblemEditor({ path, contestId, problem, student, reload, registerGuar
 	}
 	// A failed save does not stop the submission: the submission carries the code.
 	async function submit() {
-		setBusy(true); setError(''); setVerdict(null);
+		setBusy(true); setError(''); setVerdict(null); setProgress('Проверяем...');
 		const controller = unmount.current;
 		try {
 			if (Date.now() < deadline) await save();
 			if (controller.signal.aborted) return;
-			const sent = latest.current, { inputs } = await api<{ inputs: string[] }>(`${path}/check`, { method: 'POST', signal: controller.signal });
-			const outputs = await hiddenOutputs(sent, spec, inputs, (done, total) => setProgress(`Проверяем: ${done} из ${total}`), controller.signal);
-			const result = await api<ContestVerdict>(`${path}/submissions`, { method: 'POST', body: JSON.stringify({ code: sent, outputs }), signal: controller.signal });
+			const sent = latest.current;
+			const result = await api<ContestVerdict>(`${path}/submit`, { method: 'POST', body: JSON.stringify({ code: sent }), signal: controller.signal });
 			if (controller.signal.aborted) return;
 			setVerdict(result);
 			stored.current = sent; setSaveError(''); setSaveAuth(false); setStatus(latest.current === sent ? 'saved' : 'unsaved');
@@ -151,15 +149,15 @@ function ProblemEditor({ path, contestId, problem, student, reload, registerGuar
 		{editable && <p role="status" aria-label="Состояние сохранения" aria-live="polite">{{ saved: 'Сохранено', saving: 'Сохраняем', unsaved: 'Не сохранено' }[status]}</p>}
 		{(error || saveError) && <p className="error" role="alert">{error || saveError}{saveAuth && <> <a href={loginHref()}>Войти снова</a></>}</p>}
 		{/* A disabled fieldset does not lock the code editor, which is not a form control. */}
-		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable} locked={busy} onChange={change} />
-			{student && <><Runner code={code} tests={tests} live={editable} before={null} after={after} />
-				<section className="card card-pad stack"><h2>Мои тесты</h2><p>Тесты остаются только на этой странице.</p>
-					{own.length > 0 ? <ol className="messages" aria-label="Мои тесты">{own.map((test, index) => <li key={test.id}><strong>Тест {tests.standard.length + index + 1}</strong><span className="prose">Ввод: <code>{test.input}</code></span><button type="button" aria-label={`Удалить тест ${tests.standard.length + index + 1}`} onClick={() => setOwn(own.filter(item => item !== test))} data-tip="Удалить этот тест.">Удалить</button></li>)}</ol> : <p>Своих тестов пока нет.</p>}
-					<form className="stack" onSubmit={event => { event.preventDefault(); setOwn([...own, { id: crypto.randomUUID(), input, createdAt: new Date().toISOString() }]); setInput(''); }}>
-						<label>Ввод<textarea value={input} required maxLength={10_000} rows={placeholder.split('\n').length} placeholder={placeholder} onChange={event => setInput(event.target.value)} /></label>
-						<button data-tip="Добавить ваш тест на этой странице.">Добавить тест</button>
-					</form>
-				</section></>}
+		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable} locked={busy} mode="stdio" onChange={change} />
+			<Runner code={code} tests={tests} live={editable} before={null} after={after} />
+			{student && <section className="card card-pad stack"><h2>Мои тесты</h2><p>Тесты остаются только на этой странице.</p>
+				{own.length > 0 ? <ol className="messages" aria-label="Мои тесты">{own.map((test, index) => <li key={test.id}><strong>Тест {tests.standard.length + index + 1}</strong><span className="prose">Ввод: <code>{test.input}</code></span><button type="button" aria-label={`Удалить тест ${tests.standard.length + index + 1}`} onClick={() => setOwn(own.filter(item => item !== test))} data-tip="Удалить этот тест.">Удалить</button></li>)}</ol> : <p>Своих тестов пока нет.</p>}
+				<form className="stack" onSubmit={event => { event.preventDefault(); setOwn([...own, { id: crypto.randomUUID(), input, createdAt: new Date().toISOString() }]); setInput(''); }}>
+					<label>Ввод<textarea value={input} required maxLength={10_000} rows={placeholder.split('\n').length} placeholder={placeholder} onChange={event => setInput(event.target.value)} /></label>
+					<button data-tip="Добавить ваш тест на этой странице.">Добавить тест</button>
+				</form>
+			</section>}
 		</fieldset>
 		<section className="card card-pad stack"><h2>Отправки</h2>{problem.submissions.length ? <ol className="messages" aria-label="Отправки">{problem.submissions.map((item, index) => <li key={index} className={item.verdict === 'accepted' ? 'pass' : 'fail'}>{new Date(item.createdAt).toLocaleTimeString('ru-RU')} {verdictText(item)}</li>)}</ol> : <p>Отправок пока нет.</p>}</section>
 	</div>;

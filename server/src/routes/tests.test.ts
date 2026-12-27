@@ -1,0 +1,616 @@
+import { Hono } from 'hono';
+import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
+import type { AppContext, AppEnv, ContentProblem, ContentSetTask, ContentStore, DbPool, RunnerClient } from '../context.ts';
+import { HttpError } from '../errors.ts';
+import { extractExampleOutputs, jsonToPythonLiteral } from './leetcodeCache.ts';
+import { computeGame } from './reviews.ts';
+import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
+import { registerTestRoutes, STDIN_SKELETON } from './tests.ts';
+import { htmlText, problemCanonicalUrl } from './text-utils.ts';
+
+const PROBLEM_ID = '11111111-1111-4111-8111-111111111111';
+const ATTEMPT_ID = '22222222-2222-4222-8222-222222222222';
+const APPROACH_ID = '33333333-3333-4333-8333-333333333333';
+const TEST_ID = '44444444-4444-4444-8444-444444444444';
+const CONTEST_ID = '55555555-5555-4555-8555-555555555555';
+
+type QueryHandler = (sql: string, values?: unknown[]) => { rows: unknown[]; rowCount?: number };
+
+function makeDb(handler: QueryHandler): DbPool {
+	const query: DbPool['query'] = async <T extends QueryResultRow = QueryResultRow>(
+		sql: string,
+		values?: unknown[],
+	): Promise<QueryResult<T>> => {
+		const res = handler(sql, values);
+		return {
+			rows: res.rows as T[],
+			rowCount: res.rowCount ?? res.rows.length,
+		} as QueryResult<T>;
+	};
+	const client = { query } as unknown as PoolClient;
+	return {
+		query,
+		tx: async fn => fn(client),
+		txReadOnly: async fn => fn(client),
+		ping: async () => {},
+		close: async () => {},
+	};
+}
+
+function makeApp(ctx: AppContext, role: Role = 'student') {
+	const app = new Hono<AppEnv>();
+	app.onError((err, c) => {
+		if (err instanceof HttpError) {
+			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
+		}
+		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
+	});
+	const user: SessionUser = { role, username: role === 'parent' ? 'dad' : 'kid' };
+	app.use('*', async (c, next) => {
+		c.set('ctx', ctx);
+		c.set('user', user);
+		await next();
+	});
+	registerTestRoutes(app);
+	return app;
+}
+
+function makeContent(opts: {
+	problems?: ContentProblem[];
+	setTasks?: Map<string, ContentSetTask>;
+	editorials?: Map<string, Editorial>;
+} = {}): ContentStore {
+	const problems = opts.problems ?? [];
+	const bySlug = new Map(problems.map(p => [p.slug, p]));
+	const setTasks = opts.setTasks ?? new Map<string, ContentSetTask>();
+	const editorials = opts.editorials ?? new Map<string, Editorial>();
+	const polenoBySlug = new Map(
+		problems
+			.filter(p => p.pools.includes('poleno'))
+			.map(p => [
+				p.slug,
+				{
+					slug: p.slug,
+					letter: 'A',
+					title: p.title,
+					rating: 1500,
+					ratingBand: 'hard' as const,
+					difficulty: 'hard' as const,
+					topics: p.topics,
+					source: 'Olympiad',
+					statement: p.statementHtml,
+					ignoreCase: false,
+					checker: p.spec.checker,
+					checkerCode: p.checkerCode,
+					examples: p.tests.examples.map(e => ({ input: e.input, output: e.expected })),
+					tests: p.tests.hidden.map(h => ({ input: h.input, output: h.expected })),
+					starterCode: p.starterCode,
+					spec: p.spec,
+					editorial: p.editorial,
+				},
+			]),
+	);
+	return {
+		problems,
+		problemsBySlug: bySlug,
+		sets: [],
+		setsBySlug: new Map(),
+		decks: [],
+		decksBySlug: new Map(),
+		bank: [],
+		bankBySlug: new Map(),
+		poleno: [],
+		polenoBySlug,
+		topics: { topics: [], contextualAliases: [] },
+		glossary: { entries: [], auditTerms: [] },
+		dictationVocabulary: [],
+		getProblem: slug => bySlug.get(slug),
+		getSet: () => undefined,
+		getChapter: () => undefined,
+		getSetTask: slug => setTasks.get(slug),
+		getChaptersOf: () => [],
+		getEditorial: slug => editorials.get(slug),
+		normalizeTopic: v => v,
+		normalizeTopics: v => [...v],
+	};
+}
+
+function makeCtx(db: DbPool, content: ContentStore, runner?: RunnerClient, leetcode?: AppContext['leetcode']): AppContext {
+	return {
+		db,
+		content,
+		runner:
+			runner ??
+			({
+				run: vi.fn(),
+				reference: vi.fn(),
+				check: vi.fn(),
+				lint: vi.fn(),
+				format: vi.fn(),
+				complete: vi.fn(),
+			} as unknown as RunnerClient),
+		origin: 'http://localhost',
+		cookieName: 'sid',
+		accounts: null,
+		logins: { allow: () => true },
+		leetcode: leetcode ?? null,
+		ai: null,
+		activeTutorTasks: new Set(),
+		tutorLocks: new Set(),
+		thinkingEveryMs: 10_000,
+		now: () => new Date('2026-10-12T10:00:00.000Z'),
+		randomInt: () => 0,
+	};
+}
+
+describe('text-utils zero-regex helpers', () => {
+	it.each([
+		{ name: 'script removed', html: '<p>a</p><script>x()</script>', want: 'a' },
+		{ name: 'sup becomes grouped power', html: '10<sup>4</sup>', want: '10^(4)' },
+		{ name: 'sum in exponent stays grouped', html: '2<sup>n + 1</sup> − 1', want: '2^(n + 1) − 1' },
+		{ name: 'entities decoded', html: 'a &lt; b &amp;&amp; c', want: 'a < b && c' },
+		{ name: 'heading marked', html: '<h2>Base case</h2>', want: '## Base case' },
+		{ name: 'code indentation kept', html: '<pre>if x:\n    y</pre>', want: 'if x:\n    y' },
+		{
+			name: 'leetcode statement text',
+			html: '<p>Find <code>nums[i] + nums[j] == target</code>.</p>\n<pre>\n<strong>Input:</strong> nums = [3,3], target = 6\n</pre>\n<ul><li><code>2 &lt;= nums.length</code></li></ul>',
+			want: 'Find nums[i] + nums[j] == target.\nInput: nums = [3,3], target = 6\n2 <= nums.length',
+		},
+	])('htmlText: $name', ({ html, want }) => {
+		expect(htmlText(html)).toBe(want);
+	});
+
+	it('converts JSON literals outside strings and extracts LeetCode outputs', () => {
+		expect(jsonToPythonLiteral('["true", true, false, null]')).toBe('["true", True, False, None]');
+		const html =
+			'<pre>\n<strong>Input:</strong> x\n<strong>Output:</strong> [true,false]\n<strong>Explanation:</strong> Output: ignored.\n</pre>\n' +
+			'<p><strong>Output: </strong><span class="example-io">&quot;ok&quot;</span></p>';
+		expect(extractExampleOutputs(html)).toEqual(['[True,False]', '"ok"']);
+		expect(problemCanonicalUrl('cf-101-a')).toBe('https://codeforces.com/problemset/problem/101/A');
+		expect(problemCanonicalUrl('two-sum')).toBe('https://leetcode.com/problems/two-sum/');
+	});
+});
+
+describe('tests, own-tests, expected, statement, runs, and workspace routes', () => {
+	it('computes expected answers server-side for set problems and returns nulls for non-set problems', async () => {
+		const setProblem = {
+			slug: 'two-sum-ii',
+			pools: ['set'] as const,
+			spec: { mode: 'call' as const, method: 'twoSum' },
+			referenceCode: 'class Solution:\n    def twoSum(self, a, t): return [1, 2]',
+			starterCode: 'class Solution:\n    pass',
+			tests: { examples: [], standard: [], hidden: [] },
+		} as unknown as ContentProblem;
+		const contestProblem = {
+			slug: 'cf-1-a',
+			pools: ['contest'] as const,
+			spec: { mode: 'stdio' as const },
+			referenceCode: 'print(4)',
+			starterCode: '',
+			tests: { examples: [], standard: [], hidden: [] },
+		} as unknown as ContentProblem;
+
+		const reference = vi.fn(async () => ({
+			results: [
+				{ expected: '[1, 2]', validationError: null, error: null },
+				{ expected: null, validationError: 'constraints' as const, error: { message: 'bad', line: null } },
+				{ expected: null, validationError: 'input' as const, error: { message: 'bad', line: null } },
+				{ expected: 'x'.repeat(100_001), validationError: null, error: null },
+			],
+		})) as unknown as RunnerClient['reference'];
+
+		let activeSlug = 'two-sum-ii';
+		const db = makeDb(sql => {
+			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: activeSlug }] };
+			return { rows: [] };
+		});
+		const app = makeApp(
+			makeCtx(db, makeContent({ problems: [setProblem, contestProblem] }), { reference } as unknown as RunnerClient),
+			'parent',
+		);
+
+		const resSet = await app.request(`/problems/${PROBLEM_ID}/tests/expected`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ inputs: ['[[2,7],9]', '[[3,1],4]', '[[1]]', '[[0],0]'] }),
+		});
+		expect(resSet.status).toBe(200);
+		expect(await resSet.json()).toEqual({
+			expected: [{ value: '[1, 2]' }, { error: 'constraints' }, { error: 'input' }, { error: 'size' }],
+		});
+
+		activeSlug = 'cf-1-a';
+		const resBank = await app.request(`/problems/${PROBLEM_ID}/tests/expected`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ inputs: ['2 3'] }),
+		});
+		expect(resBank.status).toBe(200);
+		expect(await resBank.json()).toEqual({ expected: [null] });
+		expect(reference).toHaveBeenCalledTimes(1);
+	});
+
+	it('dual-writes own tests to scoped_own_tests and problem_tests and enforces 20-test cap', async () => {
+		const executedSql: string[] = [];
+		let currentCount = 0;
+		const db = makeDb(sql => {
+			executedSql.push(sql);
+			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: 'cf-1-a' }] };
+			if (sql.includes('SELECT count(*)::int AS cnt')) return { rows: [{ cnt: currentCount }] };
+			if (sql.includes('DELETE FROM')) return { rows: [], rowCount: 1 };
+			return { rows: [], rowCount: 1 };
+		});
+		const app = makeApp(makeCtx(db, makeContent()), 'parent');
+
+		const created = await app.request(`/problems/${PROBLEM_ID}/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '2 3' }),
+		});
+		expect(created.status).toBe(201);
+		expect(executedSql.some(s => s.includes('INSERT INTO scoped_own_tests'))).toBe(true);
+		expect(executedSql.some(s => s.includes('INSERT INTO problem_tests'))).toBe(true);
+
+		currentCount = 20;
+		const capped = await app.request(`/problems/${PROBLEM_ID}/tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '4 5' }),
+		});
+		expect(capped.status).toBe(409);
+		expect(await capped.json()).toMatchObject({ error: { code: 'too_many_tests' } });
+
+		const deleted = await app.request(`/problems/${PROBLEM_ID}/own-tests/${TEST_ID}`, { method: 'DELETE' });
+		expect(deleted.status).toBe(204);
+	});
+
+	it('serves GET /statement with editorial only for set tasks', async () => {
+		const editorial: Editorial = { html: '<p>Разбор</p>', figures: [] };
+		const setTasks = new Map<string, ContentSetTask>([
+			[
+				'two-sum-ii',
+				{
+					slug: 'two-sum-ii',
+					label: 'LeetCode 167',
+					url: 'https://leetcode.com/problems/two-sum-ii/',
+					title: 'Two Sum II',
+					difficulty: 'medium',
+					topics: ['Two Pointers'],
+					note: '',
+					statement: '<p>Set statement</p>',
+					tests: { mode: 'call', method: 'twoSum', cases: [] },
+				},
+			],
+		]);
+		let slug = 'two-sum-ii';
+		const db = makeDb(sql => {
+			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug }] };
+			return { rows: [] };
+		});
+		const app = makeApp(
+			makeCtx(db, makeContent({ setTasks, editorials: new Map([['two-sum-ii', editorial], ['cf-1-a', editorial]]) })),
+		);
+
+		const setRes = await app.request(`/problems/${PROBLEM_ID}/statement`);
+		expect(setRes.status).toBe(200);
+		expect(await setRes.json()).toEqual({ html: '<p>Set statement</p>', text: null, editorial });
+
+		slug = 'cf-1-a';
+		const cfRes = await app.request(`/problems/${PROBLEM_ID}/statement`);
+		expect(cfRes.status).toBe(200);
+		expect(await cfRes.json()).toEqual({ html: null, text: null, editorial: null });
+	});
+
+	it('enforces student role on POST /runs and inserts first-try badge on clean pass', async () => {
+		const queries: string[] = [];
+		const db = makeDb(sql => {
+			queries.push(sql);
+			return { rows: [], rowCount: 1 };
+		});
+		const body = {
+			attemptId: ATTEMPT_ID,
+			approachId: APPROACH_ID,
+			codeHash: 'a'.repeat(64),
+			passed: 3,
+			total: 3,
+			runOn: '2026-10-12',
+		};
+
+		const parentApp = makeApp(makeCtx(db, makeContent()), 'parent');
+		const parentRes = await parentApp.request(`/problems/${PROBLEM_ID}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(body),
+		});
+		expect(parentRes.status).toBe(403);
+
+		const studentApp = makeApp(makeCtx(db, makeContent()), 'student');
+		const okRes = await studentApp.request(`/problems/${PROBLEM_ID}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(body),
+		});
+		expect(okRes.status).toBe(201);
+		expect(queries.some(s => s.includes("SELECT 'first-try'"))).toBe(true);
+	});
+
+	it('serves unified workspace GET and scoped own tests for contest and poleno scopes', async () => {
+		const polenoProblem = {
+			slug: 'ro26-1a',
+			title: 'Садовник',
+			pools: ['poleno'] as const,
+			topics: ['Matrix'],
+			spec: { mode: 'stdio' as const, checker: 'ro26-1a' },
+			statementHtml: '<p>stmt</p>',
+			editorial: { html: '<p>ed</p>', figures: [] },
+			starterCode: STDIN_SKELETON,
+			referenceCode: '',
+			checkerCode: 'def check(i, e, o): return True',
+			tests: { examples: [{ input: '1\n', expected: 'YES\n' }], standard: [], hidden: [] },
+		} as unknown as ContentProblem;
+
+		const db = makeDb(sql => {
+			if (sql.includes('FROM contest_problems')) return { rows: [{ slug: 'cf-101-a' }] };
+			if (sql.includes('FROM scoped_own_tests WHERE scope')) {
+				return { rows: [{ id: TEST_ID, input: 'custom', created_at: '2026-10-12T10:00:00.000Z' }] };
+			}
+			return { rows: [], rowCount: 1 };
+		});
+		const app = makeApp(makeCtx(db, makeContent({ problems: [polenoProblem] })));
+
+		const polenoRes = await app.request('/workspace/poleno/ro26-1a');
+		expect(polenoRes.status).toBe(200);
+		expect(await polenoRes.json()).toMatchObject({
+			scope: 'poleno',
+			ref: 'ro26-1a',
+			spec: { mode: 'stdio', checker: 'ro26-1a' },
+			own: [{ id: TEST_ID, input: 'custom', createdAt: '2026-10-12T10:00:00.000Z' }],
+		});
+
+		const contestAdd = await app.request(`/workspace/contest/${CONTEST_ID}:1/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '10 4' }),
+		});
+		expect(contestAdd.status).toBe(201);
+
+		const contestDel = await app.request(`/workspace/contest/${CONTEST_ID}:1/own-tests/${TEST_ID}`, {
+			method: 'DELETE',
+		});
+		expect(contestDel.status).toBe(204);
+
+		// Parent cannot mutate contest or poleno workspace own tests, while problem own tests stay allowed.
+		const parentDb = makeDb(sql => {
+			if (sql.includes('FROM contest_problems')) return { rows: [{ slug: 'cf-101-a' }] };
+			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: 'two-sum' }] };
+			if (sql.includes('SELECT id FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID }] };
+			return { rows: [], rowCount: 1 };
+		});
+		const parentApp = makeApp(makeCtx(parentDb, makeContent({ problems: [polenoProblem] })), 'parent');
+
+		const parentContestPost = await parentApp.request(`/workspace/contest/${CONTEST_ID}:1/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '10 4' }),
+		});
+		expect(parentContestPost.status).toBe(403);
+
+		const parentContestDel = await parentApp.request(`/workspace/contest/${CONTEST_ID}:1/own-tests/${TEST_ID}`, {
+			method: 'DELETE',
+		});
+		expect(parentContestDel.status).toBe(403);
+
+		const parentPolenoPost = await parentApp.request('/workspace/poleno/ro26-1a/own-tests', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '1\n1 1\n0\n' }),
+		});
+		expect(parentPolenoPost.status).toBe(403);
+
+		const parentPolenoDel = await parentApp.request(`/workspace/poleno/ro26-1a/own-tests/${TEST_ID}`, {
+			method: 'DELETE',
+		});
+		expect(parentPolenoDel.status).toBe(403);
+
+		const parentProblemPost = await parentApp.request(`/workspace/problem/${PROBLEM_ID}/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '[[1,2], 3]' }),
+		});
+		expect(parentProblemPost.status).toBe(201);
+
+		const parentProblemDel = await parentApp.request(`/workspace/problem/${PROBLEM_ID}/own-tests/${TEST_ID}`, {
+			method: 'DELETE',
+		});
+		expect(parentProblemDel.status).toBe(204);
+	});
+});
+
+describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
+	let schemaDb: TestSchemaDb;
+
+	beforeEach(async () => {
+		schemaDb = await createTestSchemaDb();
+	});
+
+	afterEach(async () => {
+		await schemaDb.cleanup();
+	});
+
+	it('exercises scoped_own_tests, problem_tests UNION dedup, contest/poleno workspaces, and first-try badge on real PostgreSQL', async () => {
+		const now = '2026-10-12T12:00:00.000Z';
+		const prob1 = '11111111-1111-4111-8111-111111111101';
+		const prob2 = '11111111-1111-4111-8111-111111111102';
+		const prob3 = '11111111-1111-4111-8111-111111111103';
+		const attempt1 = '22222222-2222-4222-8222-222222222201';
+		const attempt2 = '22222222-2222-4222-8222-222222222202';
+		const attempt3 = '22222222-2222-4222-8222-222222222203';
+		const legacyTestId = '44444444-4444-4444-8444-444444444401';
+		const contestId = '55555555-5555-4555-8555-555555555501';
+
+		for (const [id, slug, title] of [
+			[prob1, 'two-sum', 'Two Sum'],
+			[prob2, 'three-sum', '3Sum'],
+			[prob3, 'four-sum', '4Sum'],
+		] as const) {
+			await schemaDb.db.query(
+				`INSERT INTO problems (id, slug, number, title, difficulty, topics, summary, search_text, created_at, updated_at)
+				 VALUES ($1, $2, 1, $3, 'easy', ARRAY['Arrays'], 'Sum', 'sum', $4, $4)`,
+				[id, slug, title, now],
+			);
+		}
+		for (const [aid, pid] of [
+			[attempt1, prob1],
+			[attempt2, prob2],
+			[attempt3, prob3],
+		] as const) {
+			await schemaDb.db.query(
+				`INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at)
+				 VALUES ($1, $2, 'draft', '{"notes":"","approaches":[]}', '', 'not_submitted', 'needs_practice', $3, $3)`,
+				[aid, pid, now],
+			);
+		}
+		// Seed a legacy problem_tests row plus matching backfilled scoped_own_tests row to test UNION deduplication.
+		await schemaDb.db.query(
+			`INSERT INTO problem_tests (id, problem_id, input, created_at) VALUES ($1, $2, '[1,2]\n3', $3)`,
+			[legacyTestId, prob1, '2026-10-12T09:00:00.000Z'],
+		);
+		await schemaDb.db.query(
+			`INSERT INTO scoped_own_tests (id, scope, ref, input, created_at) VALUES ($1, 'problem', $2, '[1,2]\n3', $3)`,
+			[legacyTestId, prob1, '2026-10-12T09:00:00.000Z'],
+		);
+		await schemaDb.db.query('INSERT INTO contests (id, started_at, ends_at) VALUES ($1, $2, $3)', [
+			contestId,
+			'2026-10-12T11:00:00.000Z',
+			'2026-10-12T12:30:00.000Z',
+		]);
+		await schemaDb.db.query(
+			`INSERT INTO contest_problems (contest_id, position, slug, title, rating, topic, difficulty, points)
+			 VALUES ($1, 1, 'cf-101-a', 'CF 101A', 800, 'Math', 'easy', 3)`,
+			[contestId],
+		);
+
+		const polenoProblem = {
+			slug: 'ro26-1a',
+			title: 'Садовник с Марса',
+			pools: ['poleno'] as const,
+			topics: ['Matrix'],
+			spec: { mode: 'stdio' as const, checker: 'ro26-1a' },
+			statementHtml: '<p>Условие</p>',
+			starterCode: 'print("YES")\n',
+			referenceCode: '',
+			checkerCode: 'def check(i, e, o): return True',
+			tests: { examples: [{ input: '1\n1 1\n0\n', expected: 'YES\n1 1\n1 1\n' }], standard: [], hidden: [] },
+			editorial: { html: '<p>Разбор</p>', figures: [] } as Editorial,
+		} as unknown as ContentProblem;
+
+		const ctx = makeCtx(schemaDb.db, makeContent({ problems: [polenoProblem] }));
+		const app = makeApp(ctx, 'student');
+
+		// Problem own-tests: POST -> GET returns deduplicated legacy + new test -> DELETE removes new test.
+		const addProb = await app.request(`/problems/${prob1}/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '[2,7]\n9' }),
+		});
+		expect(addProb.status).toBe(201);
+		const createdProbTest = (await addProb.json()) as { id: string; input: string };
+		const listProb = await app.request(`/problems/${prob1}/tests`);
+		expect(listProb.status).toBe(200);
+		const probBody = (await listProb.json()) as { own: { id: string; input: string }[] };
+		expect(probBody.own.map(t => t.id)).toEqual([legacyTestId, createdProbTest.id]);
+
+		expect((await app.request(`/problems/${prob1}/own-tests/${createdProbTest.id}`, { method: 'DELETE' })).status).toBe(204);
+		const listAfterDel = (await (await app.request(`/problems/${prob1}/tests`)).json()) as { own: { id: string }[] };
+		expect(listAfterDel.own.map(t => t.id)).toEqual([legacyTestId]);
+
+		// Contest workspace own-tests persisted in scoped_own_tests.
+		const addContest = await app.request(`/workspace/contest/${contestId}:1/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '10 4\n' }),
+		});
+		expect(addContest.status).toBe(201);
+		const createdContestTest = (await addContest.json()) as { id: string };
+		const getContestWs = await app.request(`/workspace/contest/${contestId}:1`);
+		expect(getContestWs.status).toBe(200);
+		expect(await getContestWs.json()).toMatchObject({
+			scope: 'contest',
+			own: [{ id: createdContestTest.id, input: '10 4\n' }],
+		});
+		expect(
+			(await app.request(`/workspace/contest/${contestId}:1/own-tests/${createdContestTest.id}`, { method: 'DELETE' })).status,
+		).toBe(204);
+
+		// Poleno workspace own-tests persisted in scoped_own_tests.
+		const addPoleno = await app.request('/workspace/poleno/ro26-1a/own-tests', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '1\n2 2\n0 0\n0 0\n' }),
+		});
+		expect(addPoleno.status).toBe(201);
+		const createdPolenoTest = (await addPoleno.json()) as { id: string };
+		const getPolenoWs = await app.request('/workspace/poleno/ro26-1a');
+		expect(getPolenoWs.status).toBe(200);
+		expect(await getPolenoWs.json()).toMatchObject({
+			scope: 'poleno',
+			own: [{ id: createdPolenoTest.id, input: '1\n2 2\n0 0\n0 0\n' }],
+		});
+		expect(
+			(await app.request(`/workspace/poleno/ro26-1a/own-tests/${createdPolenoTest.id}`, { method: 'DELETE' })).status,
+		).toBe(204);
+
+		// Test-runs: failed run or zero-total run first does NOT award first-try; clean full pass on prob1 DOES award first-try.
+		const codeHash = 'a'.repeat(64);
+		const failRun = await app.request(`/problems/${prob2}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt2, approachId: APPROACH_ID, codeHash, passed: 1, total: 3, runOn: '2026-10-12' }),
+		});
+		expect(failRun.status).toBe(201);
+		const secondPass = await app.request(`/problems/${prob2}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt2, approachId: APPROACH_ID, codeHash, passed: 3, total: 3, runOn: '2026-10-12' }),
+		});
+		expect(secondPass.status).toBe(201);
+
+		const zeroTotalRun = await app.request(`/problems/${prob3}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt3, approachId: APPROACH_ID, codeHash, passed: 0, total: 0, runOn: '2026-10-12' }),
+		});
+		expect(zeroTotalRun.status).toBe(201);
+		const passAfterZero = await app.request(`/problems/${prob3}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt3, approachId: APPROACH_ID, codeHash, passed: 2, total: 2, runOn: '2026-10-12' }),
+		});
+		expect(passAfterZero.status).toBe(201);
+
+		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([]);
+		const beforeCleanPass = await computeGame(ctx, schemaDb.db);
+		expect(beforeCleanPass.game.badges.find(b => b.id === 'first-try')?.earned).toBe(false);
+		expect(beforeCleanPass.missing).not.toContain('first-try');
+
+		const firstTryPass = await app.request(`/problems/${prob1}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt1, approachId: APPROACH_ID, codeHash, passed: 4, total: 4, runOn: '2026-10-12' }),
+		});
+		expect(firstTryPass.status).toBe(201);
+		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([{ id: 'first-try' }]);
+		// Clear earned_badges so computeGame must derive first-try from test_runs rather than stored rows.
+		await schemaDb.db.query("DELETE FROM earned_badges WHERE id = 'first-try'");
+		const afterCleanPass = await computeGame(ctx, schemaDb.db);
+		expect(afterCleanPass.game.badges.find(b => b.id === 'first-try')?.earned).toBe(true);
+		expect(afterCleanPass.missing).toContain('first-try');
+
+		// GET /problems/:id/runs returns the persisted latest run.
+		const getRuns = await app.request(`/problems/${prob1}/runs?attemptId=${attempt1}`);
+		expect(getRuns.status).toBe(200);
+		expect(await getRuns.json()).toEqual([{ approachId: APPROACH_ID, passed: 4, total: 4, codeHash, createdAt: '2026-10-12T10:00:00.000Z' }]);
+	});
+});
