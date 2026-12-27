@@ -36,11 +36,10 @@ import {
 	parseStrictObject,
 	parseText,
 	PROBLEM_COLUMNS,
-	problemUrl,
 	SOLVED_SQL,
-	taskLabel,
 } from './problems.ts';
 import type { ProblemRow } from './problems.ts';
+import { problemCanonicalUrl, taskLabel } from './text-utils.ts';
 
 const REVIEW_COLUMNS = 'id, problem_id, result, note, reviewed_on::text AS reviewed_on, next_review_date::text AS next_review_date, created_at';
 
@@ -312,7 +311,7 @@ export async function recallPicks(
 				if (!row || row.skip) continue;
 				const num = row.number === null ? null : Number(row.number);
 				const pick: RecallPick = {
-					url: problemUrl(slug),
+					url: problemCanonicalUrl(slug),
 					...(num !== null ? { number: num } : {}),
 					title: row.title,
 					difficulty: row.difficulty,
@@ -477,7 +476,7 @@ function gameOf(t: GameTotals): Game {
 	};
 }
 
-async function acceptedSetSlugs(ctx: AppContext, q: QueryExecutor): Promise<Set<string>> {
+export async function acceptedSetSlugs(ctx: AppContext, q: QueryExecutor): Promise<Set<string>> {
 	const allSlugs: string[] = [];
 	for (const set of ctx.content.sets) {
 		for (const chapter of set.chapters) {
@@ -513,7 +512,13 @@ export async function computeGame(
 		     + (SELECT coalesce(sum(best), 0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed GROUP BY deck) decks) AS cards,
 		   (SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed = total AND total > 0) AS passed_tests,
 		   (SELECT coalesce(sum(least(fails, 3)), 0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed < total GROUP BY problem_id, run_on) days) AS failed_runs,
-		   (SELECT count(*) FROM test_runs r WHERE r.passed = r.total AND r.total > 0 AND r.created_at = (SELECT min(created_at) FROM test_runs WHERE problem_id = r.problem_id)) AS first_try,
+		   (SELECT count(*) FROM test_runs r
+		     WHERE r.passed = r.total AND r.total > 0
+		       AND NOT EXISTS (
+		         SELECT 1 FROM test_runs o
+		         WHERE o.problem_id = r.problem_id
+		           AND (o.created_at < r.created_at OR (o.created_at = r.created_at AND o.id <> r.id AND o.passed < o.total))
+		       )) AS first_try,
 		   count(*) FILTER (WHERE p.slug LIKE 'cf-%') AS codeforces
 		 FROM problems p
 		 WHERE ${SOLVED_SQL}`,

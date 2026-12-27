@@ -1,9 +1,10 @@
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
-import type { AppEnv, ContentStore, RunnerCheckItem, RunnerTestSpec } from '../context.ts';
+import type { AppEnv, ContentStore, RunnerTestSpec } from '../context.ts';
 import { invalidInput } from '../errors.ts';
 import { readJsonBody } from '../http.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
+import { checkRunOutputs } from './judge-cases.ts';
 
 export interface PythonRunResult {
 	ok: boolean | null;
@@ -115,32 +116,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 			wrapRunnerError(err, signal);
 		}
 
-		const checkIndices: number[] = [];
-		const checkItems: RunnerCheckItem[] = [];
-		for (let i = 0; i < runResp.results.length && i < body.inputs.length; i++) {
-			const entry = runResp.results[i];
-			const expected = body.inputs[i].expected;
-			if (expected !== null && !entry.timedOut && entry.error === null) {
-				checkIndices.push(i);
-				checkItems.push({ input: body.inputs[i].input, expected, output: entry.output });
-			}
-		}
-
-		const checkedByIndex = new Map<number, { ok: boolean; error?: string }>();
-		if (checkItems.length > 0) {
-			let checkResp: Awaited<ReturnType<typeof ctx.runner.check>>;
-			try {
-				checkResp = await ctx.runner.check(
-					checkerCode !== undefined ? { spec, items: checkItems, checkerCode } : { spec, items: checkItems },
-					signal,
-				);
-			} catch (err) {
-				wrapRunnerError(err, signal);
-			}
-			for (let j = 0; j < checkIndices.length && j < checkResp.results.length; j++) {
-				checkedByIndex.set(checkIndices[j], checkResp.results[j]);
-			}
-		}
+		const checkedByIndex = await checkRunOutputs(ctx, spec, body.inputs, runResp.results, checkerCode, signal);
 
 		const results: PythonRunResult[] = [];
 		for (let i = 0; i < runResp.results.length && i < body.inputs.length; i++) {

@@ -8,7 +8,7 @@ on:
       - 'docs/**'
       - 'infra/terraform/**'
       - '.github/workflows/terraform.yml'
-      - '**/*.md'
+      - '*.md'
       - 'LICENSE'
   workflow_dispatch:
 
@@ -131,6 +131,13 @@ jobs:
             --project "${PROJECT_ID}" \
             --region "${REGION}" \
             --format 'value(status.url)')"
+          case "${runner_url}" in
+            https://*) ;;
+            *)
+              echo "::error::Failed to resolve HTTPS status.url for ${RUNNER_SERVICE_NAME}." >&2
+              exit 1
+              ;;
+          esac
           gcloud run services update "${SERVICE_NAME}" \
             --project "${PROJECT_ID}" \
             --region "${REGION}" \

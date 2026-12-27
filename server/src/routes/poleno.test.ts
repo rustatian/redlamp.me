@@ -126,7 +126,11 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	return app;
 }
 
-function makeCtx(db: DbPool, runner?: RunnerClient): AppContext {
+function makeCtx(
+	db: DbPool,
+	runner?: RunnerClient,
+	now: () => Date = () => new Date('2026-11-20T12:00:00.000Z'),
+): AppContext {
 	return {
 		db,
 		content: makeContent(),
@@ -149,7 +153,7 @@ function makeCtx(db: DbPool, runner?: RunnerClient): AppContext {
 		activeTutorTasks: new Set(),
 		tutorLocks: new Set(),
 		thinkingEveryMs: 10_000,
-		now: () => new Date('2026-11-20T12:00:00.000Z'),
+		now,
 		randomInt: () => 0,
 	};
 }
@@ -299,6 +303,7 @@ describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
 
 	it('persists poleno_code upserts and repeat accepted poleno_submissions on real PostgreSQL', async () => {
 		let ok = false;
+		let now = new Date('2026-11-20T12:00:00.000Z');
 		const runner = {
 			run: vi.fn(async () => ({
 				results: [
@@ -308,7 +313,7 @@ describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
 			})),
 			check: vi.fn(async () => ({ results: [{ ok }, { ok: true }] })),
 		} as unknown as RunnerClient;
-		const app = makeApp(makeCtx(schemaDb.db, runner), 'student');
+		const app = makeApp(makeCtx(schemaDb.db, runner, () => now), 'student');
 
 		// Upsert code twice in poleno_code.
 		expect(
@@ -320,6 +325,7 @@ describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
 				})
 			).status,
 		).toBe(204);
+		now = new Date('2026-11-20T12:00:10.000Z');
 		expect(
 			(
 				await app.request('/poleno/ro26-1a/code', {
@@ -330,7 +336,8 @@ describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
 			).status,
 		).toBe(204);
 
-		// Wrong submission, then accepted submission, then repeat accepted submission all persist.
+		// Wrong submission, then accepted submission, then repeat accepted submission all persist in timestamp order.
+		now = new Date('2026-11-20T12:01:00.000Z');
 		const wrongRes = await app.request('/poleno/ro26-1a/submit', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -340,6 +347,7 @@ describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
 		expect(await wrongRes.json()).toMatchObject({ verdict: 'wrong', test: 1 });
 
 		ok = true;
+		now = new Date('2026-11-20T12:02:00.000Z');
 		const acc1 = await app.request('/poleno/ro26-1a/submit', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -348,6 +356,7 @@ describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
 		expect(acc1.status).toBe(201);
 		expect(await acc1.json()).toMatchObject({ verdict: 'accepted', test: null });
 
+		now = new Date('2026-11-20T12:03:00.000Z');
 		const acc2 = await app.request('/poleno/ro26-1a/submit', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },

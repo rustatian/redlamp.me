@@ -13,13 +13,13 @@ import type { AppContext, AppEnv, ContentDeck, QueryExecutor } from '../context.
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
 import { formatTs, readJsonBody } from '../http.ts';
 import {
-	collapseWhitespace,
 	methodNotAllowed,
 	parseSafeInteger,
 	parseStrictObject,
 	parseText,
 } from './problems.ts';
 import { refreshBadges } from './reviews.ts';
+import { squashSpaces } from './text-utils.ts';
 
 const COOLDOWN_MS = 3_600_000;
 
@@ -79,7 +79,7 @@ export async function loadQuizDecks(ctx: AppContext, q: QueryExecutor): Promise<
 }
 
 function normalizeShortAnswer(value: string): string {
-	return collapseWhitespace(value.toLowerCase());
+	return squashSpaces(value.toLowerCase());
 }
 
 function gradeCard(card: Card, raw: unknown): QuizCardResult {

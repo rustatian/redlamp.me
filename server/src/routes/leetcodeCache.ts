@@ -131,11 +131,6 @@ interface Parse5Node {
 	childNodes?: Parse5Node[];
 }
 
-/** Convert LeetCode HTML statement into plain text with Markdown headings and superscripts. */
-export function htmlToPlainText(html: string): string {
-	return htmlText(html);
-}
-
 function collectRawText(node: Parse5Node, out: string[]): void {
 	const name = node.nodeName.toLowerCase();
 	if (name === '#text') {
@@ -247,7 +242,7 @@ export async function fetchLeetCodeMeta(
 	}
 	const content = question.content ?? '';
 	if (question.content !== null) {
-		entry.statementText = htmlToPlainText(content);
+		entry.statementText = htmlText(content);
 	}
 	if (question.metaData.trim().length === 0) {
 		return entry;

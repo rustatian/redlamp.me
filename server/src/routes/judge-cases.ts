@@ -1,9 +1,52 @@
 import { z } from 'zod';
 import type { ContestVerdict } from '../../../shared/leetcode.ts';
-import type { AppContext, RunnerCheckItem, RunnerTestSpec } from '../context.ts';
+import type { AppContext, RunnerCheckItem, RunnerRunItem, RunnerTestSpec } from '../context.ts';
 import { cutPreview } from '../http.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
 import { formatRunnerError } from './text-utils.ts';
+
+export interface CheckableInput {
+	input: string;
+	expected: string | null;
+}
+
+/** Check non-errored, non-timed-out runner outputs that have expected answers in one /check call. */
+export async function checkRunOutputs(
+	ctx: AppContext,
+	spec: RunnerTestSpec,
+	inputs: readonly CheckableInput[],
+	runResults: readonly RunnerRunItem[],
+	checkerCode?: string,
+	signal?: AbortSignal,
+): Promise<Map<number, { ok: boolean; error?: string }>> {
+	const checkIndices: number[] = [];
+	const checkItems: RunnerCheckItem[] = [];
+	for (let i = 0; i < runResults.length && i < inputs.length; i++) {
+		const entry = runResults[i];
+		const expected = inputs[i].expected;
+		if (expected !== null && !entry.timedOut && entry.error === null) {
+			checkIndices.push(i);
+			checkItems.push({ input: inputs[i].input, expected, output: entry.output });
+		}
+	}
+
+	const checkedByIndex = new Map<number, { ok: boolean; error?: string }>();
+	if (checkItems.length === 0) return checkedByIndex;
+
+	let checkResp: Awaited<ReturnType<typeof ctx.runner.check>>;
+	try {
+		checkResp = await ctx.runner.check(
+			checkerCode !== undefined ? { spec, items: checkItems, checkerCode } : { spec, items: checkItems },
+			signal,
+		);
+	} catch (err) {
+		wrapRunnerError(err, signal);
+	}
+	for (let j = 0; j < checkIndices.length && j < checkResp.results.length; j++) {
+		checkedByIndex.set(checkIndices[j], checkResp.results[j]);
+	}
+	return checkedByIndex;
+}
 
 export const MAX_CODE_BODY_BYTES = 1_048_576;
 export const MAX_CODE_CHARS = 100_000;
@@ -71,37 +114,14 @@ export async function judgeHiddenCases(
 		wrapRunnerError(err, signal);
 	}
 
-	const checkIndices: number[] = [];
-	const checkItems: RunnerCheckItem[] = [];
-	for (let i = 0; i < runResp.results.length && i < params.cases.length; i++) {
-		const entry = runResp.results[i];
-		if (!entry.timedOut && entry.error === null) {
-			checkIndices.push(i);
-			checkItems.push({
-				input: params.cases[i].input,
-				expected: params.cases[i].expected,
-				output: entry.output,
-			});
-		}
-	}
-
-	const checkedByIndex = new Map<number, { ok: boolean; error?: string }>();
-	if (checkItems.length > 0) {
-		let checkResp: Awaited<ReturnType<typeof ctx.runner.check>>;
-		try {
-			checkResp = await ctx.runner.check(
-				params.checkerCode !== undefined
-					? { spec: params.spec, items: checkItems, checkerCode: params.checkerCode }
-					: { spec: params.spec, items: checkItems },
-				signal,
-			);
-		} catch (err) {
-			wrapRunnerError(err, signal);
-		}
-		for (let j = 0; j < checkIndices.length && j < checkResp.results.length; j++) {
-			checkedByIndex.set(checkIndices[j], checkResp.results[j]);
-		}
-	}
+	const checkedByIndex = await checkRunOutputs(
+		ctx,
+		params.spec,
+		params.cases,
+		runResp.results,
+		params.checkerCode,
+		signal,
+	);
 
 	for (let i = 0; i < params.cases.length; i++) {
 		const tc = params.cases[i];

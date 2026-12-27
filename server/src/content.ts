@@ -23,7 +23,7 @@ import {
 	type TestSpec as SchemaTestSpec,
 } from '../../shared/schemas.ts';
 import { bankDifficulty, bankPoints } from './routes/contest-score.ts';
-import { problemCanonicalUrl, squashSpaces } from './routes/text-utils.ts';
+import { problemCanonicalUrl, squashSpaces, taskLabel } from './routes/text-utils.ts';
 import type {
 	ContentBankProblem,
 	ContentChapter,
@@ -57,19 +57,6 @@ const BASE_DICTATION_TERMS = [
 function readJsonFile<T>(filePath: string, parse: (raw: unknown) => T): T {
 	const raw = JSON.parse(readFileSync(filePath, 'utf8')) as unknown;
 	return parse(raw);
-}
-
-function formatProblemLabel(slug: string, number: number | null): string {
-	if (slug.startsWith('cf-')) {
-		const rest = slug.slice(3);
-		const dash = rest.indexOf('-');
-		const compact = dash >= 0 ? `${rest.slice(0, dash)}${rest.slice(dash + 1)}` : rest;
-		return `Codeforces ${compact.toUpperCase()}`;
-	}
-	if (number !== null && number !== 0) {
-		return `LeetCode ${number}`;
-	}
-	return 'LeetCode';
 }
 
 function toWebFigures(figures: readonly SchemaFigure[]): WebFigure[] {
@@ -283,7 +270,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 			source: pJson.source,
 			url,
 			number,
-			label: formatProblemLabel(pJson.slug, number),
+			label: taskLabel(pJson.slug, number),
 			pools: [...pJson.pools],
 			difficulty: pJson.difficulty,
 			rating: pJson.rating ?? null,

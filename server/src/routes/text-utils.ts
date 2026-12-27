@@ -105,30 +105,43 @@ export function formatRunnerError(error: { message: string; line: number | null 
 	return error.line != null && error.line > 0 ? `Строка ${error.line}: ${error.message}` : error.message;
 }
 
+/** Parse a Codeforces slug (cf-<contest>-<index>) into its contest ID and lowercase problem index. */
+export function parseCodeforcesSlug(slug: string): { contest: string; index: string } | null {
+	if (!slug.startsWith('cf-')) return null;
+	const rest = slug.slice(3);
+	const dash = rest.indexOf('-');
+	if (dash <= 0) return null;
+	const contest = rest.slice(0, dash);
+	const index = rest.slice(dash + 1);
+	for (let i = 0; i < contest.length; i++) {
+		if (!isAsciiDigit(contest.charCodeAt(i))) return null;
+	}
+	const validIndex =
+		(index.length === 1 && isAsciiLower(index.charCodeAt(0))) ||
+		(index.length === 2 && isAsciiLower(index.charCodeAt(0)) && isAsciiDigit(index.charCodeAt(1)));
+	if (!validIndex) return null;
+	return { contest, index };
+}
+
 /** Return the canonical LeetCode or Codeforces URL for a problem slug. */
 export function problemCanonicalUrl(slug: string): string {
-	if (slug.startsWith('cf-')) {
-		const rest = slug.slice(3);
-		const dash = rest.indexOf('-');
-		if (dash > 0) {
-			const contest = rest.slice(0, dash);
-			const index = rest.slice(dash + 1);
-			let contestDigits = true;
-			for (let i = 0; i < contest.length; i++) {
-				if (!isAsciiDigit(contest.charCodeAt(i))) {
-					contestDigits = false;
-					break;
-				}
-			}
-			const validIndex =
-				(index.length === 1 && isAsciiLower(index.charCodeAt(0))) ||
-				(index.length === 2 && isAsciiLower(index.charCodeAt(0)) && isAsciiDigit(index.charCodeAt(1)));
-			if (contestDigits && validIndex) {
-				return `https://codeforces.com/problemset/problem/${contest}/${index.toUpperCase()}`;
-			}
-		}
+	const cf = parseCodeforcesSlug(slug);
+	if (cf) {
+		return `https://codeforces.com/problemset/problem/${cf.contest}/${cf.index.toUpperCase()}`;
 	}
 	return `https://leetcode.com/problems/${slug}/`;
+}
+
+/** Return the short display label for a problem slug and optional LeetCode number. */
+export function taskLabel(slug: string, number: number | null | undefined): string {
+	const cf = parseCodeforcesSlug(slug);
+	if (cf) {
+		return `Codeforces ${cf.contest}${cf.index.toUpperCase()}`;
+	}
+	if (number !== null && number !== undefined && number !== 0) {
+		return `LeetCode ${String(number)}`;
+	}
+	return 'LeetCode';
 }
 
 function replaceNbsp(value: string): string {

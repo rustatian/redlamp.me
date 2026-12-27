@@ -26,10 +26,11 @@ import type {
 } from '../context.ts';
 import { HttpError } from '../errors.ts';
 import { registerAttemptsRoutes } from './attempts.ts';
-import { collapseWhitespace, problemUrl, registerProblemsRoutes, taskLabel } from './problems.ts';
+import { registerProblemsRoutes } from './problems.ts';
 import { registerQuizRoutes } from './quiz.ts';
 import { registerReviewsRoutes } from './reviews.ts';
 import { registerSetsRoutes } from './sets.ts';
+import { problemCanonicalUrl, squashSpaces, taskLabel } from './text-utils.ts';
 
 export interface ErrorResponseBody {
 	error: {
@@ -77,7 +78,7 @@ export function buildTopicNormalizer(topicsFile: TopicsFile): {
 	}));
 
 	const normalizeTopic = (value: string, slug = ''): string => {
-		const name = collapseWhitespace(value.normalize('NFC'));
+		const name = squashSpaces(value.normalize('NFC'));
 		const key = name.toLowerCase();
 		for (const rule of contextual) {
 			if (rule.alias === key && rule.slugs.has(slug)) {
@@ -153,7 +154,7 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			const tasks: ContentSetTask[] = (cIn.tasks ?? []).map(t => {
 				const task: ContentSetTask = {
 					slug: t.slug,
-					url: problemUrl(t.slug),
+					url: problemCanonicalUrl(t.slug),
 					...(t.number !== undefined ? { number: t.number } : {}),
 					title: t.title,
 					difficulty: t.difficulty,

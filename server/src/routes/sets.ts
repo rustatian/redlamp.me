@@ -11,6 +11,7 @@ import { notFound, requireRole } from '../errors.ts';
 import { assertUuid } from '../http.ts';
 import { getProblem, methodNotAllowed, SOLVED_SQL } from './problems.ts';
 import { loadQuizDecks } from './quiz.ts';
+import { acceptedSetSlugs } from './reviews.ts';
 
 function parseChapterNumber(raw: string): number | null {
 	if (raw.length !== 1 && raw.length !== 2) return null;
@@ -25,24 +26,7 @@ function parseChapterNumber(raw: string): number | null {
 
 async function listSets(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
-	const allSlugs: string[] = [];
-	for (const set of ctx.content.sets) {
-		for (const chapter of set.chapters) {
-			for (const task of chapter.tasks) {
-				allSlugs.push(task.slug);
-			}
-		}
-	}
-	const acceptedSet = new Set<string>();
-	if (allSlugs.length > 0) {
-		const res = await ctx.db.query<{ slug: string }>(
-			`SELECT p.slug FROM problems p WHERE p.slug = ANY($1::text[]) AND ${SOLVED_SQL}`,
-			[allSlugs],
-		);
-		for (const row of res.rows) {
-			acceptedSet.add(row.slug);
-		}
-	}
+	const acceptedSet = await acceptedSetSlugs(ctx, ctx.db);
 
 	const summaries: LearningSetSummary[] = ctx.content.sets.map(set => {
 		let taskCount = 0;

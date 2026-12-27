@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
 import type { Context, Hono } from 'hono';
-import type {
-	Acceptance,
-	Approach,
-	Attempt,
-	AttemptDocument,
-	AttemptSummary,
-	Understanding,
+import {
+	newApproach,
+	type Acceptance,
+	type Approach,
+	type Attempt,
+	type AttemptDocument,
+	type AttemptSummary,
+	type Understanding,
 } from '../../../shared/leetcode.ts';
 import type { AppEnv, QueryExecutor } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
@@ -143,21 +144,6 @@ function attemptSearch(doc: AttemptDocument): string {
 	return normalizeSearchText(parts.join(' '));
 }
 
-function emptyApproach(): Approach {
-	return {
-		id: crypto.randomUUID(),
-		label: '',
-		idea: '',
-		correctness: '',
-		timeComplexity: '',
-		spaceComplexity: '',
-		edgeCases: '',
-		mistakes: '',
-		language: '',
-		code: '',
-	};
-}
-
 async function listAttempts(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const problemId = assertUuid(c.req.param('id') ?? '');
@@ -192,7 +178,7 @@ async function startAttempt(c: Context<AppEnv>): Promise<Response> {
 
 	const body = await readJsonBody(c);
 	const data = parseStrictObject(body, ['copyAttemptId']);
-	let doc: AttemptDocument = { notes: '', approaches: [emptyApproach()] };
+	let doc: AttemptDocument = { notes: '', approaches: [newApproach()] };
 	let acceptance: Acceptance = 'not_submitted';
 	let understanding: Understanding = 'needs_practice';
 

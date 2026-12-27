@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Page, Problem, ProblemDetails } from '../../../shared/leetcode.ts';
-import { getLeetCodeMeta, htmlToPlainText, jsonToPythonLiteral, readLeetCodeCache } from './leetcodeCache.ts';
-import { problemSlug, problemUrl, taskLabel, validateTopics } from './problems.ts';
+import { getLeetCodeMeta, jsonToPythonLiteral, readLeetCodeCache } from './leetcodeCache.ts';
+import { problemSlug, validateTopics } from './problems.ts';
+import { htmlText, problemCanonicalUrl, taskLabel } from './text-utils.ts';
 import {
 	createMockLeetCode,
 	createTestContentStore,
@@ -51,7 +52,7 @@ describe('problems pure helpers', () => {
 		for (const [url, expectedSlug, expectedUrl] of validCases) {
 			const slug = problemSlug(url);
 			expect(slug).toBe(expectedSlug);
-			expect(problemUrl(slug)).toBe(expectedUrl);
+			expect(problemCanonicalUrl(slug)).toBe(expectedUrl);
 		}
 
 		const invalidUrls = [
@@ -104,7 +105,7 @@ describe('problems pure helpers', () => {
 			'[[True,False,None],"true false null"]',
 		);
 		expect(
-			htmlToPlainText(
+			htmlText(
 				'<script>evil()</script><style>a{}</style><h2>Title</h2><p>Find <code>a &lt; b</code> for 10<sup>5</sup>.</p>',
 			),
 		).toBe('## Title\nFind a < b for 10^(5).');

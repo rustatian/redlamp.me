@@ -17,9 +17,7 @@ import {
 	parsePagination,
 	readJsonBody,
 } from '../http.ts';
-import { problemCanonicalUrl, squashSpaces } from './text-utils.ts';
-
-export { problemCanonicalUrl as problemUrl, squashSpaces as collapseWhitespace };
+import { problemCanonicalUrl } from './text-utils.ts';
 
 export const SOLVED_SQL =
 	"EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.acceptance='accepted')";
@@ -60,10 +58,6 @@ function isAsciiDigit(code: number): boolean {
 
 function isAsciiLetter(code: number): boolean {
 	return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
-}
-
-function isAsciiLowerLetter(code: number): boolean {
-	return code >= 97 && code <= 122;
 }
 
 function isAllAsciiDigits(value: string): boolean {
@@ -150,32 +144,6 @@ export function problemSlug(value: unknown): string {
 		return `cf-${contest}-${index.toLowerCase()}`;
 	}
 	throw invalidUrl();
-}
-
-function parseCodeforcesSlug(slug: string): { contest: string; index: string } | null {
-	if (!slug.startsWith('cf-')) return null;
-	const rest = slug.slice(3);
-	const dash = rest.indexOf('-');
-	if (dash <= 0) return null;
-	const contest = rest.slice(0, dash);
-	const index = rest.slice(dash + 1);
-	if (!isAllAsciiDigits(contest)) return null;
-	if (index.length !== 1 && index.length !== 2) return null;
-	if (!isAsciiLowerLetter(index.charCodeAt(0))) return null;
-	if (index.length === 2 && !isAsciiDigit(index.charCodeAt(1))) return null;
-	return { contest, index };
-}
-
-/** Return the short display label for a problem slug and optional number. */
-export function taskLabel(slug: string, number: number | null | undefined): string {
-	const cf = parseCodeforcesSlug(slug);
-	if (cf) {
-		return `Codeforces ${cf.contest}${cf.index.toUpperCase()}`;
-	}
-	if (number !== null && number !== undefined && number !== 0) {
-		return `LeetCode ${String(number)}`;
-	}
-	return 'LeetCode';
 }
 
 /** Return a 405 Method Not Allowed handler with the Allow header set. */

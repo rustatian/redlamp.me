@@ -5,6 +5,7 @@ import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentProblem, ContentSetTask, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
 import { extractExampleOutputs, jsonToPythonLiteral } from './leetcodeCache.ts';
+import { computeGame } from './reviews.ts';
 import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 import { registerTestRoutes, STDIN_SKELETON } from './tests.ts';
 import { htmlText, problemCanonicalUrl } from './text-utils.ts';
@@ -501,7 +502,8 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 			editorial: { html: '<p>Разбор</p>', figures: [] } as Editorial,
 		} as unknown as ContentProblem;
 
-		const app = makeApp(makeCtx(schemaDb.db, makeContent({ problems: [polenoProblem] })), 'student');
+		const ctx = makeCtx(schemaDb.db, makeContent({ problems: [polenoProblem] }));
+		const app = makeApp(ctx, 'student');
 
 		// Problem own-tests: POST -> GET returns deduplicated legacy + new test -> DELETE removes new test.
 		const addProb = await app.request(`/problems/${prob1}/own-tests`, {
@@ -571,6 +573,9 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		});
 		expect(secondPass.status).toBe(201);
 		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([]);
+		const beforeCleanPass = await computeGame(ctx, schemaDb.db);
+		expect(beforeCleanPass.game.badges.find(b => b.id === 'first-try')?.earned).toBe(false);
+		expect(beforeCleanPass.missing).not.toContain('first-try');
 
 		const firstTryPass = await app.request(`/problems/${prob1}/runs`, {
 			method: 'POST',
@@ -579,6 +584,8 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		});
 		expect(firstTryPass.status).toBe(201);
 		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([{ id: 'first-try' }]);
+		const afterCleanPass = await computeGame(ctx, schemaDb.db);
+		expect(afterCleanPass.game.badges.find(b => b.id === 'first-try')?.earned).toBe(true);
 
 		// GET /problems/:id/runs returns the persisted latest run.
 		const getRuns = await app.request(`/problems/${prob1}/runs?attemptId=${attempt1}`);

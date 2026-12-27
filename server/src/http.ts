@@ -89,11 +89,6 @@ export function formatDate(value: Date | string): string {
 	return value.toISOString().slice(0, 10);
 }
 
-export function formatDatePtr(value: Date | string | null | undefined): string | null {
-	if (value === null || value === undefined) return null;
-	return formatDate(value);
-}
-
 /** Truncate a UTF-16 string to at most max code units, matching Go head(). */
 export function truncateUtf16(value: string, max: number): { text: string; truncated: boolean } {
 	if (value.length <= max) {
