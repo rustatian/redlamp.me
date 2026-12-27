@@ -1,12 +1,24 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { claimPolenoEditor, clearPolenoRecoveryIfOwned, isPolenoEditorSuperseded, polenoRecoveryKey, readPolenoRecovery, releasePolenoEditor, writePolenoRecovery } from './Poleno';
+import {
+	claimCodeEditor,
+	clearCodeRecoveryIfOwned,
+	codeRecoveryKey,
+	isCodeEditorSuperseded,
+	readCodeRecovery,
+	releaseCodeEditor,
+	writeCodeRecovery,
+} from './useCodeDraft';
 
 function createStorage() {
 	const store = new Map<string, string>();
 	return {
 		getItem: (key: string) => store.get(key) ?? null,
-		setItem: (key: string, value: string) => { store.set(key, value); },
-		removeItem: (key: string) => { store.delete(key); },
+		setItem: (key: string, value: string) => {
+			store.set(key, value);
+		},
+		removeItem: (key: string) => {
+			store.delete(key);
+		},
 	};
 }
 
@@ -23,11 +35,11 @@ afterEach(() => {
 });
 
 it('builds user-scoped recovery keys under leetcode:draft:<username>:', () => {
-	const key = polenoRecoveryKey('student-1', 'ro26-1a');
+	const key = codeRecoveryKey('student-1', 'poleno', 'ro26-1a');
 	expect(key).toBe('leetcode:draft:student-1:poleno:ro26-1a');
 	expect(key.startsWith('leetcode:draft:student-1:')).toBe(true);
-	expect(polenoRecoveryKey('student-2', 'ro26-1a')).not.toBe(key);
-	expect(polenoRecoveryKey('student-1', 'ro26-1b')).not.toBe(key);
+	expect(codeRecoveryKey('student-2', 'poleno', 'ro26-1a')).not.toBe(key);
+	expect(codeRecoveryKey('student-1', 'poleno', 'ro26-1b')).not.toBe(key);
 });
 
 it.each([
@@ -40,35 +52,39 @@ it.each([
 	{ name: 'equal code clears storage', raw: JSON.stringify({ code: 'server', base: 'old', token: 't1' }), serverCode: 'server', want: null, keep: false },
 	{ name: 'matching base restores draft', raw: JSON.stringify({ code: 'draft', base: 'server', token: 't1' }), serverCode: 'server', want: { kind: 'restored', code: 'draft' }, keep: true },
 	{ name: 'mismatched base marks draft stale', raw: JSON.stringify({ code: 'draft', base: 'old', token: 't1' }), serverCode: 'server', want: { kind: 'stale', code: 'draft' }, keep: true },
-])('readPolenoRecovery: $name', ({ raw, serverCode, want, keep }) => {
-	const key = polenoRecoveryKey('alice', 'ro26-1a');
+])('readCodeRecovery: $name', ({ raw, serverCode, want, keep }) => {
+	const key = codeRecoveryKey('alice', 'poleno', 'ro26-1a');
 	if (raw !== null) storage.setItem(key, raw);
-	expect(readPolenoRecovery(key, serverCode)).toEqual(want);
+	expect(readCodeRecovery(key, serverCode)).toEqual(want);
 	expect(storage.getItem(key) !== null).toBe(keep);
 });
 
-it('readPolenoRecovery returns null when storage throws', () => {
+it('readCodeRecovery returns null when storage throws', () => {
 	vi.stubGlobal('sessionStorage', {
-		getItem: () => { throw new Error('denied'); },
+		getItem: () => {
+			throw new Error('denied');
+		},
 		setItem: () => {},
 		removeItem: () => {},
 	});
-	expect(readPolenoRecovery(polenoRecoveryKey('alice', 'ro26-1a'), 'server')).toBeNull();
+	expect(readCodeRecovery(codeRecoveryKey('alice', 'poleno', 'ro26-1a'), 'server')).toBeNull();
 });
 
-it('writePolenoRecovery stores code, base, and token as JSON', () => {
-	const key = polenoRecoveryKey('alice', 'ro26-1a');
-	writePolenoRecovery(key, 'draft', 'server', 'tok-1');
+it('writeCodeRecovery stores code, base, and token as JSON', () => {
+	const key = codeRecoveryKey('alice', 'poleno', 'ro26-1a');
+	writeCodeRecovery(key, 'draft', 'server', 'tok-1');
 	expect(JSON.parse(storage.getItem(key)!)).toEqual({ code: 'draft', base: 'server', token: 'tok-1' });
 });
 
-it('writePolenoRecovery ignores storage write errors', () => {
+it('writeCodeRecovery ignores storage write errors', () => {
 	vi.stubGlobal('sessionStorage', {
 		getItem: () => null,
-		setItem: () => { throw new Error('quota'); },
+		setItem: () => {
+			throw new Error('quota');
+		},
 		removeItem: () => {},
 	});
-	expect(() => writePolenoRecovery(polenoRecoveryKey('alice', 'ro26-1a'), 'draft', 'server', 'tok-1')).not.toThrow();
+	expect(() => writeCodeRecovery(codeRecoveryKey('alice', 'poleno', 'ro26-1a'), 'draft', 'server', 'tok-1')).not.toThrow();
 });
 
 it.each([
@@ -76,10 +92,10 @@ it.each([
 	{ name: 'foreign token preserves entry', raw: JSON.stringify({ code: 'draft', base: 'server', token: 'tok-2' }), token: 'tok-1', keep: true },
 	{ name: 'corrupt entry is preserved', raw: '{bad', token: 'tok-1', keep: true },
 	{ name: 'missing entry is a no-op', raw: null, token: 'tok-1', keep: false },
-])('clearPolenoRecoveryIfOwned: $name', ({ raw, token, keep }) => {
-	const key = polenoRecoveryKey('alice', 'ro26-1a');
+])('clearCodeRecoveryIfOwned: $name', ({ raw, token, keep }) => {
+	const key = codeRecoveryKey('alice', 'poleno', 'ro26-1a');
 	if (raw !== null) storage.setItem(key, raw);
-	clearPolenoRecoveryIfOwned(key, token);
+	clearCodeRecoveryIfOwned(key, token);
 	expect(storage.getItem(key) !== null).toBe(keep);
 	if (keep) expect(storage.getItem(key)).toBe(raw);
 });
@@ -89,8 +105,8 @@ it.each([
 		name: 'active owner is not superseded',
 		run: (key: string) => {
 			const c1 = new AbortController();
-			claimPolenoEditor(key, 'tok-1', () => c1.abort());
-			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal) };
+			claimCodeEditor(key, 'tok-1', () => c1.abort());
+			return { firstAborted: c1.signal.aborted, firstSuperseded: isCodeEditorSuperseded(key, 'tok-1', c1.signal) };
 		},
 		want: { firstAborted: false, firstSuperseded: false },
 	},
@@ -99,9 +115,13 @@ it.each([
 		run: (key: string) => {
 			const c1 = new AbortController();
 			const c2 = new AbortController();
-			claimPolenoEditor(key, 'tok-1', () => c1.abort());
-			claimPolenoEditor(key, 'tok-2', () => c2.abort());
-			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal) };
+			claimCodeEditor(key, 'tok-1', () => c1.abort());
+			claimCodeEditor(key, 'tok-2', () => c2.abort());
+			return {
+				firstAborted: c1.signal.aborted,
+				firstSuperseded: isCodeEditorSuperseded(key, 'tok-1', c1.signal),
+				secondSuperseded: isCodeEditorSuperseded(key, 'tok-2', c2.signal),
+			};
 		},
 		want: { firstAborted: true, firstSuperseded: true, secondSuperseded: false },
 	},
@@ -110,10 +130,14 @@ it.each([
 		run: (key: string) => {
 			const c1 = new AbortController();
 			const c2 = new AbortController();
-			claimPolenoEditor(key, 'tok-1', () => c1.abort());
-			claimPolenoEditor(key, 'tok-2', () => c2.abort());
-			releasePolenoEditor(key, 'tok-2');
-			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal) };
+			claimCodeEditor(key, 'tok-1', () => c1.abort());
+			claimCodeEditor(key, 'tok-2', () => c2.abort());
+			releaseCodeEditor(key, 'tok-2');
+			return {
+				firstAborted: c1.signal.aborted,
+				firstSuperseded: isCodeEditorSuperseded(key, 'tok-1', c1.signal),
+				secondSuperseded: isCodeEditorSuperseded(key, 'tok-2', c2.signal),
+			};
 		},
 		want: { firstAborted: true, firstSuperseded: true, secondSuperseded: false },
 	},
@@ -122,10 +146,15 @@ it.each([
 		run: (key: string) => {
 			const c1 = new AbortController();
 			const c3 = new AbortController();
-			claimPolenoEditor(key, 'tok-1', () => c1.abort());
-			releasePolenoEditor(key, 'tok-1');
-			claimPolenoEditor(key, 'tok-3', () => c3.abort());
-			return { firstAborted: c1.signal.aborted, firstSuperseded: isPolenoEditorSuperseded(key, 'tok-1', c1.signal), thirdAborted: c3.signal.aborted, thirdSuperseded: isPolenoEditorSuperseded(key, 'tok-3', c3.signal) };
+			claimCodeEditor(key, 'tok-1', () => c1.abort());
+			releaseCodeEditor(key, 'tok-1');
+			claimCodeEditor(key, 'tok-3', () => c3.abort());
+			return {
+				firstAborted: c1.signal.aborted,
+				firstSuperseded: isCodeEditorSuperseded(key, 'tok-1', c1.signal),
+				thirdAborted: c3.signal.aborted,
+				thirdSuperseded: isCodeEditorSuperseded(key, 'tok-3', c3.signal),
+			};
 		},
 		want: { firstAborted: false, firstSuperseded: true, thirdAborted: false, thirdSuperseded: false },
 	},
@@ -135,21 +164,27 @@ it.each([
 			const c1 = new AbortController();
 			const c2 = new AbortController();
 			const c3 = new AbortController();
-			claimPolenoEditor(key, 'tok-1', () => c1.abort());
-			claimPolenoEditor(key, 'tok-2', () => c2.abort());
-			releasePolenoEditor(key, 'tok-1');
-			claimPolenoEditor(key, 'tok-3', () => c3.abort());
-			return { firstAborted: c1.signal.aborted, secondAborted: c2.signal.aborted, secondSuperseded: isPolenoEditorSuperseded(key, 'tok-2', c2.signal), thirdAborted: c3.signal.aborted, thirdSuperseded: isPolenoEditorSuperseded(key, 'tok-3', c3.signal) };
+			claimCodeEditor(key, 'tok-1', () => c1.abort());
+			claimCodeEditor(key, 'tok-2', () => c2.abort());
+			releaseCodeEditor(key, 'tok-1');
+			claimCodeEditor(key, 'tok-3', () => c3.abort());
+			return {
+				firstAborted: c1.signal.aborted,
+				secondAborted: c2.signal.aborted,
+				secondSuperseded: isCodeEditorSuperseded(key, 'tok-2', c2.signal),
+				thirdAborted: c3.signal.aborted,
+				thirdSuperseded: isCodeEditorSuperseded(key, 'tok-3', c3.signal),
+			};
 		},
 		want: { firstAborted: true, secondAborted: true, secondSuperseded: true, thirdAborted: false, thirdSuperseded: false },
 	},
 ])('editor ownership: $name', ({ name, run, want }) => {
-	const key = polenoRecoveryKey('alice', `ownership-${name}`);
+	const key = codeRecoveryKey('alice', 'poleno', `ownership-${name}`);
 	try {
 		expect(run(key)).toEqual(want);
 	} finally {
-		releasePolenoEditor(key, 'tok-1');
-		releasePolenoEditor(key, 'tok-2');
-		releasePolenoEditor(key, 'tok-3');
+		releaseCodeEditor(key, 'tok-1');
+		releaseCodeEditor(key, 'tok-2');
+		releaseCodeEditor(key, 'tok-3');
 	}
 });

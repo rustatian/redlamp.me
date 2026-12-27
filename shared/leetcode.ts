@@ -182,6 +182,9 @@ export interface OwnTest { id: string; input: string; createdAt: string }
 // The answer of the reference solution to an own test: null when the task has no reference.
 export type Expected = { value: string } | { error: 'constraints' | 'input' | 'size' } | null;
 export interface ProblemTests { spec: TestSpec | null; source: 'set' | 'leetcode' | 'none'; standard: TestCase[]; own: OwnTest[]; skeleton: string }
+export type WorkspaceScope = 'problem' | 'contest' | 'poleno';
+export interface WorkspaceTests extends ProblemTests { scope: WorkspaceScope; ref: string }
+export interface ProblemStatement { html: string | null; text: string | null; editorial: Editorial | null; hints?: string[] }
 export type Judgement = { verdict: 'accepted'; failed: null } | { verdict: 'wrong' | 'timeout' | 'error'; failed: { index: number; input: string; expected: string; output: string } };
 export interface TestRun { approachId: string; passed: number; total: number; codeHash: string; createdAt: string }
 export interface SetTask { url: string; number?: number; title: string; difficulty: Difficulty; topics: string[]; note: string; statement?: string; tests?: TaskTests }
@@ -219,6 +222,13 @@ export interface Dashboard {
 	dueReviews: Problem[];
 	recallPicks: Omit<SetTaskRow, 'accepted'>[];
 }
+export interface TodayResponse {
+	dashboard: Dashboard;
+	game: Game;
+	activeContest: ContestClock | null;
+	sets: LearningSetSummary[];
+	decks: QuizDeck[];
+}
 export type TutorKind = 'problem' | 'set';
 export interface TutorMessage { id: string; author: 'student' | 'assistant'; body: string; quote: string | null; createdAt: string }
 // thinking is the sign that the model works and has no new text yet.
@@ -235,14 +245,15 @@ export interface ContestProblemRow { position: number; title: string; difficulty
 export interface ContestDetail extends ContestSummary { now: string; problems: ContestProblemRow[] }
 // test is the 1-based number of the failed test. error is the message of an error verdict, else null.
 export interface ContestVerdict { verdict: 'accepted' | 'wrong' | 'timeout' | 'error'; test: number | null; error: string | null }
+export type SubmissionItem = ContestVerdict & { createdAt: string; code?: string };
 // statement is null for a problem that is not in the bank. url and editorial are null while the contest is active.
-export interface ContestProblem { position: number; title: string; difficulty: Difficulty; points: number; topic: string; source?: string; statement: string | null; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: (ContestVerdict & { createdAt: string })[]; url: string | null; editorial: Editorial | null; endsAt: string; now: string }
+export interface ContestProblem { position: number; title: string; difficulty: Difficulty; points: number; topic: string; source?: string; statement: string | null; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; url: string | null; editorial: Editorial | null; endsAt: string; now: string }
 // used is true when an earlier contest included the problem. /contests/bank omits library problems.
 export interface BankEntry { slug: string; rating: number; topics: string[]; difficulty: Difficulty; points: number; used: boolean }
 export interface PolenoProblemRow { slug: string; letter: string; title: string; difficulty: Difficulty; topics: string[]; solved: boolean; wrong: number }
 export interface PolenoTour { slug: string; title: string; problems: PolenoProblemRow[] }
 export interface PolenoList { tours: PolenoTour[] }
-export interface PolenoProblem { slug: string; letter: string; title: string; difficulty: Difficulty; topics: string[]; source: string; statement: string; ignoreCase: boolean; checker?: string; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: (ContestVerdict & { createdAt: string })[]; editorial: Editorial | null }
+export interface PolenoProblem { slug: string; letter: string; title: string; difficulty: Difficulty; topics: string[]; source: string; statement: string; ignoreCase: boolean; checker?: string; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; editorial: Editorial | null }
 export function newApproach(): Approach {
 	return { id: crypto.randomUUID(), label: '', idea: '', correctness: '', timeComplexity: '', spaceComplexity: '', edgeCases: '', mistakes: '', language: '', code: '' };
 }

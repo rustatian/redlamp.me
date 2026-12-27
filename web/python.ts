@@ -68,6 +68,7 @@ export async function checkCode(code: string, mode: PythonMode = 'call', signal?
 	return value.diagnostics.map(item => ({
 		line: item.line,
 		column: item.column,
+		code: item.code,
 		message: diagnosticText(item.line, item.code, item.message),
 	}));
 }

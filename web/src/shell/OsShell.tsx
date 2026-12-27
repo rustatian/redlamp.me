@@ -1,6 +1,24 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { App as NotebookApp } from '../../App';
-import { go } from '../../navigate';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createBrowserRouter, Outlet, RouterProvider, useLocation, useNavigate, useOutletContext } from 'react-router';
+import {
+	AuthenticatedNotebookLayout,
+	ContestProblemRoute,
+	ContestRoute,
+	ContestsRoute,
+	LoginRoute,
+	NotebookShellRoute,
+	PolenoProblemRoute,
+	PolenoRoute,
+	ProblemsRoute,
+	ProblemWorkspaceRoute,
+	QuizRoute,
+	ReviewRoute,
+	SetProblemRoute,
+	SetsRoute,
+	TodayRoute,
+} from '../../App';
+import { queryClient } from '../../query';
 import { DesktopHome } from '../apps/DesktopHome';
 import { NotFoundPage } from '../apps/NotFoundPage';
 import { OsAppearanceProvider, useOsAppearance } from './OsAppearanceContext';
@@ -14,6 +32,13 @@ import { WindowOverlay } from './WindowOverlay';
 
 const WordLadderTool = lazy(() => import('../apps/tools/WordLadderTool'));
 const PrimeFactorizationTool = lazy(() => import('../apps/tools/PrimeFactorizationTool'));
+
+interface ShellOutletContext {
+	navigateSpa: (href: string) => void;
+	openFloatingWindow: (id: FloatingWindowId) => void;
+}
+
+const popLeaveGuardRef: { current: (() => void) | null } = { current: null };
 
 function routeAttr(route: OsRoute): string {
 	switch (route.kind) {
@@ -30,13 +55,29 @@ function routeAttr(route: OsRoute): string {
 	}
 }
 
-function OsShellContent({
-	route,
-	pathname,
-}: {
-	route: OsRoute;
-	pathname: string;
-}) {
+function DesktopRoute() {
+	const { navigateSpa, openFloatingWindow } = useOutletContext<ShellOutletContext>();
+	return <DesktopHome onNavigate={navigateSpa} onOpenWindow={openFloatingWindow} />;
+}
+
+function WordLadderRoute() {
+	return (
+		<Suspense fallback={null}>
+			<WordLadderTool />
+		</Suspense>
+	);
+}
+
+function PrimeFactorizationRoute() {
+	return (
+		<Suspense fallback={null}>
+			<PrimeFactorizationTool />
+		</Suspense>
+	);
+}
+
+function OsShellChrome({ route }: { route: OsRoute }) {
+	const navigate = useNavigate();
 	const { liveStatus } = useOsAppearance();
 	const { confirmLeave, clearLeaveGuard } = useSession();
 	const { deactivateFloatingWindows, openWindow } = useWindowManager();
@@ -47,24 +88,31 @@ function OsShellContent({
 		document.title = routeTitle(route);
 	}, [route]);
 
-	const navigateSpa = useCallback(async (href: string) => {
-		const url = new URL(href, location.origin);
-		if (url.origin !== location.origin) return;
-		if (url.pathname === '/leetcode/login') {
-			clearLeaveGuard();
-		} else {
-			const allowed = await confirmLeave();
-			if (!allowed) return;
-		}
-		setStartOpen(false);
-		deactivateFloatingWindows();
-		go(url.pathname + url.search);
-	}, [clearLeaveGuard, confirmLeave, deactivateFloatingWindows]);
+	const navigateSpa = useCallback(
+		async (href: string) => {
+			const url = new URL(href, window.location.origin);
+			if (url.origin !== window.location.origin) return;
+			if (url.pathname === '/leetcode/login') {
+				clearLeaveGuard();
+			} else {
+				const allowed = await confirmLeave();
+				if (!allowed) return;
+			}
+			setStartOpen(false);
+			deactivateFloatingWindows();
+			void navigate(url.pathname + url.search);
+			window.scrollTo(0, 0);
+		},
+		[clearLeaveGuard, confirmLeave, deactivateFloatingWindows, navigate],
+	);
 
-	const openFloatingWindow = useCallback((id: FloatingWindowId) => {
-		setStartOpen(false);
-		openWindow(id);
-	}, [openWindow]);
+	const openFloatingWindow = useCallback(
+		(id: FloatingWindowId) => {
+			setStartOpen(false);
+			openWindow(id);
+		},
+		[openWindow],
+	);
 
 	// Single SPA click interceptor for internal links across Desktop, Tools, 404, Taskbar, and Notebook.
 	useEffect(() => {
@@ -86,7 +134,7 @@ function OsShellContent({
 				return;
 			}
 			const url = new URL(anchor.href);
-			if (url.origin !== location.origin || !isSpaRoutePath(url.pathname)) return;
+			if (url.origin !== window.location.origin || !isSpaRoutePath(url.pathname)) return;
 			event.preventDefault();
 			void navigateSpa(url.pathname + url.search);
 		};
@@ -96,52 +144,26 @@ function OsShellContent({
 
 	const closeStart = useCallback(() => setStartOpen(false), []);
 	const toggleStart = useCallback(() => setStartOpen(prev => !prev), []);
+	const triggerNavigate = useCallback(
+		(href: string) => {
+			void navigateSpa(href);
+		},
+		[navigateSpa],
+	);
 
 	return (
 		<div className="os-root" data-route={routeAttr(route)}>
-			{route.kind === 'desktop' && (
-				<DesktopHome
-					onNavigate={href => { void navigateSpa(href); }}
-					onOpenWindow={openFloatingWindow}
-				/>
-			)}
-
-			{route.kind === 'word-ladder' && (
-				<Suspense fallback={null}>
-					<WordLadderTool />
-				</Suspense>
-			)}
-
-			{route.kind === 'prime-factorization' && (
-				<Suspense fallback={null}>
-					<PrimeFactorizationTool />
-				</Suspense>
-			)}
-
-			{(route.kind === 'notebook' || route.kind === 'notebook-login') && (
-				<div className="notebook-root">
-					<NotebookApp pathname={pathname} />
-				</div>
-			)}
-
-			{route.kind === 'not-found' && <NotFoundPage />}
-
-			<WindowOverlay />
+			<Outlet context={{ navigateSpa: triggerNavigate, openFloatingWindow } satisfies ShellOutletContext} />
 
 			<StartMenu
 				open={startOpen}
 				onClose={closeStart}
-				onNavigate={href => { void navigateSpa(href); }}
+				onNavigate={triggerNavigate}
 				onOpenWindow={openFloatingWindow}
 				startBtnRef={startBtnRef}
 			/>
 
-			<Taskbar
-				route={route}
-				startOpen={startOpen}
-				onToggleStart={toggleStart}
-				startBtnRef={startBtnRef}
-			/>
+			<Taskbar route={route} startOpen={startOpen} onToggleStart={toggleStart} startBtnRef={startBtnRef} />
 
 			<span className="sr-only" id="live-status" aria-live="polite">
 				{liveStatus}
@@ -150,50 +172,76 @@ function OsShellContent({
 	);
 }
 
-function PopstateBridge({
-	onPop,
-}: {
-	onPop: () => void;
-}) {
-	const { flushLeaveGuard } = useSession();
-
-	useEffect(() => {
-		const popped = () => {
-			flushLeaveGuard();
-			onPop();
-		};
-		window.addEventListener('popstate', popped);
-		return () => window.removeEventListener('popstate', popped);
-	}, [flushLeaveGuard, onPop]);
-
-	return null;
-}
-
-export function OsShell() {
-	const [pathname, setPathname] = useState(() => location.pathname);
-	const [visit, setVisit] = useState(0);
-
-	const bumpVisit = useCallback(() => {
-		setPathname(location.pathname);
-		setVisit(v => v + 1);
-	}, []);
-
-	const route = parseOsRoute(pathname);
+function OsShellLayout() {
+	const location = useLocation();
+	const route = parseOsRoute(location.pathname);
 
 	return (
-		<WinampProvider>
-			<OsAppearanceProvider>
-				<SessionProvider
-					routeKind={route.kind}
-					pathname={pathname}
-					visit={visit}
-				>
-					<PopstateBridge onPop={bumpVisit} />
+		<SessionProvider routeKind={route.kind} popFlushRef={popLeaveGuardRef}>
+			<OsShellChrome route={route} />
+		</SessionProvider>
+	);
+}
+
+const router = createBrowserRouter([
+	{
+		path: '/',
+		Component: OsShellLayout,
+		children: [
+			{ index: true, Component: DesktopRoute },
+			{ path: 'tools/word-ladder', Component: WordLadderRoute },
+			{ path: 'tools/prime-factorization', Component: PrimeFactorizationRoute },
+			{
+				path: 'leetcode',
+				Component: NotebookShellRoute,
+				children: [
+					{ path: 'login', Component: LoginRoute },
+					{
+						Component: AuthenticatedNotebookLayout,
+						children: [
+							{ index: true, Component: TodayRoute },
+							{ path: 'problems', Component: ProblemsRoute },
+							{ path: 'problems/:id', Component: ProblemWorkspaceRoute },
+							{ path: 'problems/:id/review', Component: ReviewRoute },
+							{ path: 'contests', Component: ContestsRoute },
+							{ path: 'contests/:id', Component: ContestRoute },
+							{ path: 'contests/:id/:position', Component: ContestProblemRoute },
+							{ path: 'poleno', Component: PolenoRoute },
+							{ path: 'poleno/:slug', Component: PolenoProblemRoute },
+							{ path: 'sets', Component: SetsRoute },
+							{ path: 'sets/:slug', Component: SetsRoute },
+							{ path: 'sets/:slug/:chapter', Component: SetsRoute },
+							{ path: 'sets/:slug/problems/:taskSlug', Component: SetProblemRoute },
+							{ path: 'quiz', Component: QuizRoute },
+							{ path: 'quiz/:slug', Component: QuizRoute },
+							{ path: '*', Component: TodayRoute },
+						],
+					},
+				],
+			},
+			{ path: '*', Component: NotFoundPage },
+		],
+	},
+]);
+
+// Flush active editor leave guard synchronously on browser Back/Forward before leaving route unmounts.
+router.subscribe(state => {
+	if (state.historyAction === 'POP') {
+		popLeaveGuardRef.current?.();
+	}
+});
+
+export function OsShell() {
+	return (
+		<QueryClientProvider client={queryClient}>
+			<WinampProvider>
+				<OsAppearanceProvider>
 					<WindowManagerProvider>
-						<OsShellContent route={route} pathname={pathname} />
+						<RouterProvider router={router} />
+						<WindowOverlay />
 					</WindowManagerProvider>
-				</SessionProvider>
-			</OsAppearanceProvider>
-		</WinampProvider>
+				</OsAppearanceProvider>
+			</WinampProvider>
+		</QueryClientProvider>
 	);
 }

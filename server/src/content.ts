@@ -255,10 +255,10 @@ export function loadContentStore(contentDir: string): ContentStore {
 
 		const number = pJson.source.kind === 'leetcode' ? (pJson.source.number ?? null) : null;
 		const url = pJson.source.url ?? problemCanonicalUrl(pJson.slug);
-		const getStatementHtml = lazyString(() => renderMarkdownToHtml(statementMd));
+		const getStatementHtml = lazyString(() => renderMarkdownToHtml(statementMd, { glossary: glossary.entries }));
 		const editorialCredit = pJson.editorialCredit;
 		const getEditorialHtml = lazyString(() => {
-			const body = renderMarkdownToHtml(editorialMd);
+			const body = renderMarkdownToHtml(editorialMd, { glossary: glossary.entries });
 			if (!editorialCredit) return body;
 			const creditHtml = `<p class="small">${escapeHtml(editorialCredit)}</p>`;
 			return body ? `${body}\n${creditHtml}` : creditHtml;
@@ -327,7 +327,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 			const figs = readJsonFile(path.join(dir, ch.figures), raw => FiguresFileSchema.parse(raw));
 			const quiz = readJsonFile(path.join(dir, ch.quiz), raw => QuizSchema.parse(raw));
 			const exercises = quiz.exercises ?? [];
-			const getLessonHtml = lazyString(() => renderMarkdownToHtml(lessonMd, { exercises }));
+			const getLessonHtml = lazyString(() => renderMarkdownToHtml(lessonMd, { exercises, glossary: glossary.entries }));
 			const webFigures = toWebFigures(figs);
 			const cards = quiz.cards.map(toWebCard);
 			const deckSlug = `${setJson.slug}-${ch.number}`;

@@ -51,8 +51,8 @@ describe('python HTTP client', () => {
 			signal: controller.signal,
 		});
 		expect(diagnostics).toEqual([
-			{ line: 2, column: 9, message: 'Строка 2: неизвестное имя `nums2`.' },
-			{ line: 3, column: 1, message: "Строка 3: ошибка синтаксиса. expected ':'" },
+			{ line: 2, column: 9, code: 'F821', message: 'Строка 2: неизвестное имя `nums2`.' },
+			{ line: 3, column: 1, code: null, message: "Строка 3: ошибка синтаксиса. expected ':'" },
 		]);
 	});
 

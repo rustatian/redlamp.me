@@ -295,12 +295,12 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 
 		const setRes = await app.request(`/problems/${PROBLEM_ID}/statement`);
 		expect(setRes.status).toBe(200);
-		expect(await setRes.json()).toEqual({ html: '<p>Set statement</p>', text: null, editorial });
+		expect(await setRes.json()).toEqual({ html: '<p>Set statement</p>', text: null, editorial, hints: [] });
 
 		slug = 'cf-1-a';
 		const cfRes = await app.request(`/problems/${PROBLEM_ID}/statement`);
 		expect(cfRes.status).toBe(200);
-		expect(await cfRes.json()).toEqual({ html: null, text: null, editorial: null });
+		expect(await cfRes.json()).toEqual({ html: null, text: null, editorial: null, hints: [] });
 	});
 
 	it('enforces student role on POST /runs and inserts first-try badge on clean pass', async () => {

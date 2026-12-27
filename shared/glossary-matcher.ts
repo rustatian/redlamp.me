@@ -35,7 +35,7 @@ export interface GlossaryData {
 	readonly auditTerms: readonly AuditTerm[];
 }
 
-export type GlossaryPart = string | { term: string; tip: string };
+export type GlossaryPart = string | { term: string; tip: string; index: number };
 
 export interface TextSpan {
 	from: number;
@@ -483,7 +483,7 @@ export function splitTermsTyped(
 	let at = 0;
 	for (const { from, to, index } of found) {
 		if (from > at) parts.push(text.slice(at, from));
-		parts.push({ term: text.slice(from, to), tip: entries[index].tip });
+		parts.push({ term: text.slice(from, to), tip: entries[index].tip, index });
 		at = to;
 	}
 	if (at < text.length) parts.push(text.slice(at));

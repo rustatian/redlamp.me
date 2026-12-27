@@ -7,7 +7,7 @@ async function answer(page: Page, number: number, value: string, short = false, 
 	if (!short) {
 		await page.getByRole('button', { name: value, exact: true }).click();
 	} else {
-		await page.getByLabel('Ваш ответ').fill(value);
+		await page.getByLabel('Твой ответ').fill(value);
 		await page.getByRole('button', { name: 'Ответить', exact: true }).click();
 	}
 	await expect(page.locator('.quiz-feedback')).toContainText('Как прийти к ответу');
@@ -42,7 +42,7 @@ test('passes a deck with 7 of 8 and waits an hour for the next attempt', async (
 	await answer(page, 8, '504', false, true); // pc1-order-matters
 	await expect(page.getByRole('heading', { name: 'Верных ответов: 7 из 8. Квиз засчитан.', exact: true })).toBeVisible();
 	const sum = page.getByRole('article').filter({ hasText: 'В столовой 3 супа' });
-	await expect(sum).toContainText('Ваш ответ: 24');
+	await expect(sum).toContainText('Твой ответ: 24');
 	await expect(sum).toContainText('Правильный ответ: 20');
 	await expect(sum).toContainText('Product Rule: суп и второе дают 3 · 4 = 12, второе и десерт дают 4 · 2 = 8. Sum Rule: 12 + 8 = 20.');
 	await expect(page.getByRole('article')).toHaveCount(8);
@@ -78,7 +78,7 @@ test('a failed attempt shows all cards with answers and reasoning and gives no X
 	await page.getByRole('button', { name: 'Дальше', exact: true }).click();
 	await answer(page, 2, '24'); // wrong
 	await expect(page.getByText('Карточка 3 из 8', { exact: true })).toBeVisible();
-	await page.getByLabel('Ваш ответ').fill('  ');
+	await page.getByLabel('Твой ответ').fill('  ');
 	await expect(page.getByRole('button', { name: 'Ответить', exact: true })).toBeDisabled();
 	await answer(page, 3, '48', true);
 	await answer(page, 4, '1', true); // wrong
@@ -90,7 +90,7 @@ test('a failed attempt shows all cards with answers and reasoning and gives no X
 	await expect(page.getByRole('article')).toHaveCount(8);
 	const sum = page.getByRole('article').filter({ hasText: 'В столовой 3 супа' });
 	await expect(sum).toBeVisible();
-	await expect(sum).toContainText('Ваш ответ: 24');
+	await expect(sum).toContainText('Твой ответ: 24');
 	await expect(sum).toContainText('Правильный ответ: 20');
 	await expect(sum).toContainText('Product Rule: суп и второе дают 3 · 4 = 12');
 	await page.getByRole('link', { name: 'Сегодня', exact: true }).click();

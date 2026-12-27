@@ -1,15 +1,26 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type MutableRefObject,
+	type ReactNode,
+} from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router';
 import type { ContestClock, SessionUser } from '../../../shared/leetcode';
 import { api, ApiError, message } from '../../api';
 import { remaining } from '../../contestTime';
-import { go } from '../../navigate';
-import type { LeaveGuard } from '../../useDraft';
-import { loginHref } from '../../useResource';
+import { loginHref, queryKeys } from '../../query';
+import type { LeaveGuard } from '../../useCodeDraft';
+import { parseNotebookRoute } from './router';
 
 export interface SessionContextValue {
 	user: SessionUser | null;
 	sessionError: string;
-	visit: number;
 	contest: ContestClock | null;
 	contestLeft: number;
 	setAuthenticatedUser: (next: SessionUser | null) => void;
@@ -34,20 +45,21 @@ function readEmbeddedSession(): SessionUser | null {
 
 export function SessionProvider({
 	routeKind,
-	pathname,
-	visit,
+	popFlushRef,
 	children,
 }: {
 	routeKind: string;
-	pathname: string;
-	visit: number;
+	popFlushRef: MutableRefObject<(() => void) | null>;
 	children: ReactNode;
 }) {
+	const location = useLocation();
+	const navigate = useNavigate();
+	const qc = useQueryClient();
+
 	const [user, setUser] = useState<SessionUser | null>(readEmbeddedSession);
 	const userRef = useRef<SessionUser | null>(user);
 	userRef.current = user;
 	const [sessionError, setSessionError] = useState('');
-	const [contest, setContest] = useState<ContestClock | null>(null);
 	const [contestLeft, setContestLeft] = useState(0);
 
 	const leaveGuardRef = useRef<LeaveGuard | null>(null);
@@ -68,19 +80,31 @@ export function SessionProvider({
 		void leaveGuardRef.current?.flush();
 	}, []);
 
-	const confirmLeave = useCallback(async (promptMessage = 'Удалить несохранённую работу и уйти с этой страницы?'): Promise<boolean> => {
-		const seq = ++navSeqRef.current;
-		const guard = leaveGuardRef.current;
-		if (!guard) return true;
-		const saved = await guard.flush();
-		if (seq !== navSeqRef.current) return false;
-		if (saved) return true;
-		if (!confirm(promptMessage)) return false;
-		if (seq !== navSeqRef.current) return false;
-		leaveGuardRef.current?.discard();
-		leaveGuardRef.current = null;
-		return true;
-	}, []);
+	useEffect(() => {
+		popFlushRef.current = flushLeaveGuard;
+		return () => {
+			if (popFlushRef.current === flushLeaveGuard) {
+				popFlushRef.current = null;
+			}
+		};
+	}, [popFlushRef, flushLeaveGuard]);
+
+	const confirmLeave = useCallback(
+		async (promptMessage = 'Удалить несохранённую работу и уйти с этой страницы?'): Promise<boolean> => {
+			const seq = ++navSeqRef.current;
+			const guard = leaveGuardRef.current;
+			if (!guard) return true;
+			const saved = await guard.flush();
+			if (seq !== navSeqRef.current) return false;
+			if (saved) return true;
+			if (!confirm(promptMessage)) return false;
+			if (seq !== navSeqRef.current) return false;
+			leaveGuardRef.current?.discard();
+			leaveGuardRef.current = null;
+			return true;
+		},
+		[],
+	);
 
 	const setAuthenticatedUser = useCallback((next: SessionUser | null) => {
 		sessionSeqRef.current += 1;
@@ -88,7 +112,6 @@ export function SessionProvider({
 		setSessionError('');
 		setUser(next);
 		if (!next) {
-			setContest(null);
 			setContestLeft(0);
 		}
 	}, []);
@@ -107,22 +130,24 @@ export function SessionProvider({
 			userRef.current = null;
 			setUser(null);
 			if (err instanceof ApiError && err.status === 401) {
-				if (location.pathname !== '/leetcode/login') {
-					go(loginHref(), true);
+				qc.clear();
+				if (window.location.pathname !== '/leetcode/login') {
+					void navigate(loginHref(window.location.pathname, window.location.search), { replace: true });
+					window.scrollTo(0, 0);
 				}
 				return null;
 			}
 			setSessionError(message(err));
 			return null;
 		}
-	}, []);
+	}, [navigate, qc]);
 
 	// When navigating into /leetcode/* client-side without an active user, check /leetcode/api/session once.
 	useEffect(() => {
 		if (routeKind !== 'notebook') return;
 		if (user !== null) return;
 		void ensureSession();
-	}, [routeKind, pathname, visit, user, ensureSession]);
+	}, [routeKind, location.pathname, location.key, user, ensureSession]);
 
 	// Revalidate session on bfcache restore while inside Notebook.
 	useEffect(() => {
@@ -140,32 +165,28 @@ export function SessionProvider({
 		return () => window.removeEventListener('pageshow', onPageShow);
 	}, [routeKind, ensureSession]);
 
-	// Poll active contest only while signed in (zero 401 calls on public Desktop or Tools).
+	// Today populates activeContest via GET /today; other signed-in routes query /contests/active directly.
+	const isToday = routeKind === 'notebook' && parseNotebookRoute(location.pathname).screen === 'today';
+	const activeContestQuery = useQuery({
+		queryKey: queryKeys.contests.active,
+		queryFn: ({ signal }) => api<ContestClock | null>('/contests/active', { signal }).catch(() => null),
+		enabled: Boolean(user) && !isToday,
+	});
+	const contest = user ? (activeContestQuery.data ?? null) : null;
+
+	// Refresh active contest on route transitions outside Today while signed in.
 	useEffect(() => {
-		if (!user) {
-			setContest(null);
-			setContestLeft(0);
-			return;
-		}
-		const controller = new AbortController();
-		api<ContestClock | null>('/contests/active', { signal: controller.signal })
-			.then(data => {
-				if (!controller.signal.aborted) setContest(data);
-			})
-			.catch(() => {
-				if (!controller.signal.aborted) setContest(null);
-			});
-		return () => controller.abort();
-	}, [user, visit]);
+		if (!user || isToday) return;
+		void qc.invalidateQueries({ queryKey: queryKeys.contests.active });
+	}, [user, isToday, location.key, qc]);
 
 	useEffect(() => {
 		if (!contest) {
 			setContestLeft(0);
 			return;
 		}
-		const { endsAt, now, id } = contest;
+		const { endsAt, now } = contest;
 		const fetchedAt = Date.now();
-		const contestPage = `/leetcode/contests/${id}`;
 		let timer = 0;
 
 		const tick = () => {
@@ -173,16 +194,15 @@ export function SessionProvider({
 			setContestLeft(seconds);
 			if (seconds > 0) return;
 			window.clearInterval(timer);
-			setContest(null);
-			if (location.pathname === contestPage || location.pathname === '/leetcode/contests') {
-				go(location.pathname, true);
-			}
+			qc.setQueryData(queryKeys.contests.active, null);
+			void qc.invalidateQueries({ queryKey: queryKeys.contests.all });
+			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		};
 
 		timer = window.setInterval(tick, 1000);
 		tick();
 		return () => window.clearInterval(timer);
-	}, [contest]);
+	}, [contest, qc]);
 
 	const logout = useCallback(async () => {
 		try {
@@ -203,38 +223,41 @@ export function SessionProvider({
 				}
 			}
 			leaveGuardRef.current = null;
+			qc.clear();
 			setAuthenticatedUser(null);
-			go('/leetcode/login', true);
+			void navigate('/leetcode/login', { replace: true });
+			window.scrollTo(0, 0);
 		} catch (err) {
 			setSessionError(message(err));
 		}
-	}, [confirmLeave, setAuthenticatedUser, user?.username]);
+	}, [confirmLeave, navigate, qc, setAuthenticatedUser, user?.username]);
 
-	const value = useMemo<SessionContextValue>(() => ({
-		user,
-		sessionError,
-		visit,
-		contest,
-		contestLeft,
-		setAuthenticatedUser,
-		logout,
-		registerLeaveGuard,
-		confirmLeave,
-		clearLeaveGuard,
-		flushLeaveGuard,
-	}), [
-		user,
-		sessionError,
-		visit,
-		contest,
-		contestLeft,
-		setAuthenticatedUser,
-		logout,
-		registerLeaveGuard,
-		confirmLeave,
-		clearLeaveGuard,
-		flushLeaveGuard,
-	]);
+	const value = useMemo<SessionContextValue>(
+		() => ({
+			user,
+			sessionError,
+			contest,
+			contestLeft,
+			setAuthenticatedUser,
+			logout,
+			registerLeaveGuard,
+			confirmLeave,
+			clearLeaveGuard,
+			flushLeaveGuard,
+		}),
+		[
+			user,
+			sessionError,
+			contest,
+			contestLeft,
+			setAuthenticatedUser,
+			logout,
+			registerLeaveGuard,
+			confirmLeave,
+			clearLeaveGuard,
+			flushLeaveGuard,
+		],
+	);
 
 	return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

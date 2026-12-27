@@ -1,13 +1,43 @@
-import hljs from 'highlight.js/lib/core';
-import plaintext from 'highlight.js/lib/languages/plaintext';
-import python from 'highlight.js/lib/languages/python';
+import { pythonLanguage } from '@codemirror/lang-python';
+import { classHighlighter, highlightCode } from '@lezer/highlight';
 
-hljs.registerLanguage('plaintext', plaintext);
-hljs.registerLanguage('python', python);
-const plain = hljs.getLanguage('plaintext');
+const PLAINTEXT_ALIASES = new Set(['plaintext', 'text', 'txt']);
 
-// Lessons, quizzes, and tutor answers use Python or plain text. Plaintext aliases stay unhighlighted; all other tags highlight as Python.
+function escapeHtml(value: string): string {
+	let out = '';
+	for (let i = 0; i < value.length; i++) {
+		const ch = value[i];
+		if (ch === '&') out += '&amp;';
+		else if (ch === '<') out += '&lt;';
+		else if (ch === '>') out += '&gt;';
+		else if (ch === '"') out += '&quot;';
+		else out += ch;
+	}
+	return out;
+}
+
+// Lessons, quizzes, and tutor answers use Python or plain text. Plaintext aliases stay unhighlighted; all other tags highlight with Lezer Python.
 export function highlight(language: string, code: string): { language: 'plaintext' | 'python'; html: string } {
-	const name = hljs.getLanguage(language.trim().toLowerCase()) === plain ? 'plaintext' : 'python';
-	return { language: name, html: hljs.highlight(code, { language: name }).value };
+	const name = language.trim().toLowerCase();
+	if (PLAINTEXT_ALIASES.has(name)) {
+		return { language: 'plaintext', html: escapeHtml(code) };
+	}
+	if (code.length === 0) {
+		return { language: 'python', html: '' };
+	}
+	const tree = pythonLanguage.parser.parse(code);
+	let html = '';
+	highlightCode(
+		code,
+		tree,
+		classHighlighter,
+		(text, classes) => {
+			const escaped = escapeHtml(text);
+			html += classes ? `<span class="${classes}">${escaped}</span>` : escaped;
+		},
+		() => {
+			html += '\n';
+		},
+	);
+	return { language: 'python', html };
 }

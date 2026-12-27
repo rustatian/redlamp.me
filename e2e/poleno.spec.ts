@@ -114,7 +114,7 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	await expect(page.getByText('Пройдено 2 из 2', { exact: true })).toBeVisible({ timeout: 60_000 });
 	const test3 = page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem', { name: 'Тест 3' });
 	await expect(test3).toContainText('без проверки');
-	const yourAnswer = test3.locator('span.prose', { hasText: 'Ваш ответ:' });
+	const yourAnswer = test3.locator('span.prose', { hasText: 'Твой ответ:' });
 	await expect(yourAnswer).toContainText('YES');
 	await expect(yourAnswer).toContainText('2 2');
 

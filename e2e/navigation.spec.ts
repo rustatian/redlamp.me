@@ -17,7 +17,7 @@ test('changes the page without a reload and keeps the history', async ({ page, n
 	await page.goBack();
 	await expect(page.getByRole('heading', { level: 1, name: 'Задачи' })).toBeVisible();
 	await page.goBack();
-	await expect(page.getByRole('heading', { level: 1, name: 'Стройте понимание, задача за задачей.' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Строй понимание, задача за задачей.' })).toBeVisible();
 	await page.goForward();
 	await expect(page.getByRole('heading', { level: 1, name: 'Задачи' })).toBeVisible();
 	expect(await page.evaluate(() => (window as Marked).kept)).toBe(true);

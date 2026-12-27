@@ -31,7 +31,7 @@ test('streams an answer, then shows the stored turn', async ({ page, notebook, d
 	const panel = page.getByRole('dialog', { name: 'ИИ-репетитор' }), input = panel.getByRole('textbox', { name: 'Сообщение' });
 	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 	await expect(input).toBeFocused();
-	await expect(panel.getByText('Спросите об этой странице. Репетитор даёт подсказки, а не полные решения.', { exact: true })).toBeVisible();
+	await expect(panel.getByText('Спроси об этой странице. Репетитор даёт подсказки, а не полные решения.', { exact: true })).toBeVisible();
 	await expect(panel.getByText('Отвечает Gemini от Google. Родитель не может читать этот чат.', { exact: true })).toBeVisible();
 	await input.fill('Where do I start?');
 	await panel.getByRole('button', { name: 'Отправить', exact: true }).click();
@@ -39,7 +39,7 @@ test('streams an answer, then shows the stored turn', async ({ page, notebook, d
 	await expect(panel.getByRole('status')).toHaveText('Репетитор пишет.');
 	release();
 	await expect(messages(page)).toHaveCount(2);
-	await expect(messages(page).nth(0)).toContainText('Вы');
+	await expect(messages(page).nth(0)).toContainText('Ты');
 	await expect(messages(page).nth(0)).toContainText('Where do I start?');
 	await expect(messages(page).nth(1)).toContainText('Репетитор');
 	await expect(messages(page).nth(1)).toContainText('Look at the smallest input.');
@@ -69,7 +69,7 @@ for (const row of flushes) {
 		await panel.getByRole('textbox', { name: 'Сообщение' }).press('Control+Enter');
 		await expect(panel.getByRole('status')).toHaveText('Репетитор ответил.');
 		expect(idea).toBe(row.idea);
-		await expect(page.getByRole('alert').filter({ hasText: 'Запрос не выполнен. Попробуйте снова.' })).toHaveCount(row.draftErrors);
+		await expect(page.getByRole('alert').filter({ hasText: 'Запрос не выполнен. Попробуй снова.' })).toHaveCount(row.draftErrors);
 	});
 }
 
@@ -78,7 +78,7 @@ test('evaluates the saved code with the evaluate flag', async ({ page, notebook,
 	await onSend(page, async route => {
 		body = route.request().postDataJSON();
 		code = JSON.parse((await db.query<{ document: string }>('SELECT document FROM attempts WHERE id=$1', [notebook.attempt.id])).rows[0].document).approaches[0].code;
-		await addMessages(db, 'problem', notebook.problem.id, [{ author: 'student', body: 'Оцените моё решение.' }, { author: 'assistant', body: 'Оценка: 2/10.' }]);
+		await addMessages(db, 'problem', notebook.problem.id, [{ author: 'student', body: 'Оцени моё решение.' }, { author: 'assistant', body: 'Оценка: 2/10.' }]);
 		await route.fulfill({ contentType: 'text/event-stream', body: sse({ delta: 'Оценка: 2/10.' }, { done: true }) });
 	});
 	const evaluate = page.getByRole('button', { name: 'Оценить решение с ИИ', exact: true });
@@ -87,7 +87,7 @@ test('evaluates the saved code with the evaluate flag', async ({ page, notebook,
 	await evaluate.click();
 	await expect(page.getByRole('dialog', { name: 'ИИ-репетитор' }).getByRole('status')).toHaveText('Репетитор ответил.');
 	await expect(messages(page).nth(1)).toContainText('Оценка: 2/10.');
-	expect(body).toEqual({ kind: 'problem', id: notebook.problem.id, message: 'Оцените моё решение.', quote: null, evaluate: true });
+	expect(body).toEqual({ kind: 'problem', id: notebook.problem.id, message: 'Оцени моё решение.', quote: null, evaluate: true });
 	expect(code).toBe('print(1)\n');
 });
 
@@ -193,7 +193,7 @@ test('draws three diagrams and keeps HTML as text', async ({ page, notebook, db 
 const failures = [
 	{ name: 'keeps the text after an error event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }, { error: { code: 'ai_usage_limit', message: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' } }), alert: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' },
 	{ name: 'keeps the text after a JSON error before the stream', status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'setup_required', message: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' } }), alert: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' },
-	{ name: 'keeps the text after a stream that ends with no done event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }), alert: 'Ответ прервался. Отправьте сообщение ещё раз.' },
+	{ name: 'keeps the text after a stream that ends with no done event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }), alert: 'Ответ прервался. Отправь сообщение ещё раз.' },
 ];
 for (const row of failures) {
 	test(row.name, async ({ page, notebook }) => {
@@ -278,7 +278,7 @@ const placements = [
 	{ name: 'shows no AI button to the parent on the problem page', role: 'parent', path: (problemId: string) => `/leetcode/problems/${problemId}`, heading: 'Two Sum' },
 	{ name: 'shows no AI button to the parent on the set page', role: 'parent', path: () => setPath, heading: 'Permutations и Combinations' },
 	{ name: 'shows no AI button to the parent on the chapter page', role: 'parent', path: () => chapterPath, heading: 'Глава 2. Backtracking: Subsets, Permutations, Combinations' },
-	{ name: 'shows no AI button on Today', role: 'student', path: () => '/leetcode', heading: 'Стройте понимание, задача за задачей.' },
+	{ name: 'shows no AI button on Today', role: 'student', path: () => '/leetcode', heading: 'Строй понимание, задача за задачей.' },
 	{ name: 'shows no AI button on the problem list', role: 'student', path: () => '/leetcode/problems', heading: 'Задачи' },
 	{ name: 'shows no AI button on the recall page', role: 'student', path: (problemId: string) => `/leetcode/problems/${problemId}/review`, heading: 'Two Sum' },
 ] as const;
@@ -344,7 +344,7 @@ for (const row of explains) {
 		await onSend(page, async route => {
 			const body = route.request().postDataJSON() as { quote: string };
 			bodies.push(body);
-			await addMessages(db, 'set', 'permutations-and-combinations', [{ author: 'student', body: 'Объясните эту часть.', quote: body.quote }, { author: 'assistant', body: 'Each call adds one value.' }]);
+			await addMessages(db, 'set', 'permutations-and-combinations', [{ author: 'student', body: 'Объясни эту часть.', quote: body.quote }, { author: 'assistant', body: 'Each call adds one value.' }]);
 			await route.fulfill({ contentType: 'text/event-stream', body: sse({ done: true }) });
 		});
 		await page.goto(chapterPath);
@@ -354,7 +354,7 @@ for (const row of explains) {
 		await expect(panel).toBeVisible();
 		await expect(panel.getByRole('status')).toHaveText('Репетитор ответил.');
 		await expect(messages(page).nth(0).locator('blockquote')).toHaveText(undo);
-		expect(bodies).toEqual([{ kind: 'set', id: 'permutations-and-combinations', message: 'Объясните эту часть.', quote: undo }]);
+		expect(bodies).toEqual([{ kind: 'set', id: 'permutations-and-combinations', message: 'Объясни эту часть.', quote: undo }]);
 		await expect(explain(page)).toBeHidden();
 	});
 }
@@ -482,7 +482,7 @@ test('renders CSP-safe KaTeX in lesson quotes while keeping unsafe quote macros 
 		});
 	});
 	await addMessages(db, 'set', 'permutations-and-combinations', [
-		{ author: 'student', body: 'Объясните эту часть.', quote: 'Всего \\(C_n^k\\) способов.' },
+		{ author: 'student', body: 'Объясни эту часть.', quote: 'Всего \\(C_n^k\\) способов.' },
 		{
 			author: 'assistant',
 			body: [

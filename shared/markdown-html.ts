@@ -3,7 +3,8 @@
 // preserving KaTeX \(...\) and \[...\] delimiters for client-side CSSOM rendering.
 
 import * as parse5 from 'parse5';
-import { parseMarkdown, type MarkdownNode } from './markdown.ts';
+import { splitTermsTyped, type GlossaryEntry } from './glossary-matcher.ts';
+import { parseMarkdown, splitMathSegments, type MarkdownNode } from './markdown.ts';
 import type { InlineExercise } from './schemas.ts';
 
 const ALLOWED_RAW_HTML_TAGS = new Set([
@@ -27,9 +28,32 @@ const ALLOWED_RAW_HTML_TAGS = new Set([
 
 const ALLOWED_RAW_HTML_ATTRS = new Set(['scope', 'colspan', 'rowspan']);
 
+const VOID_HTML_TAGS = new Set([
+	'area',
+	'base',
+	'br',
+	'col',
+	'embed',
+	'hr',
+	'img',
+	'input',
+	'link',
+	'meta',
+	'param',
+	'source',
+	'track',
+	'wbr',
+]);
+
+const GLOSSARY_SKIP_TAGS = new Set(['pre', 'code', 'a', 'summary', 'dfn']);
+
+export const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
+
 interface Parse5HtmlNode {
 	nodeName?: string;
 	tagName?: string;
+	value?: string;
+	data?: string;
 	attrs?: { name: string; value: string }[];
 	childNodes?: Parse5HtmlNode[];
 }
@@ -91,6 +115,7 @@ export function validateMarkdownHtmlSafety(tree: MarkdownNode, label: string): s
 
 export interface RenderMarkdownOptions {
 	exercises?: readonly InlineExercise[];
+	glossary?: readonly GlossaryEntry[];
 }
 
 interface MarkdownRenderNode extends MarkdownNode {
@@ -313,6 +338,84 @@ function renderBlocks(nodes: readonly MarkdownRenderNode[], exercisesById: Map<s
 	return parts.join('\n');
 }
 
+function hasSkipClass(attrs: readonly { name: string; value: string }[] | undefined): boolean {
+	if (!attrs) return false;
+	for (const attr of attrs) {
+		if (attr.name !== 'class') continue;
+		for (const token of attr.value.split(' ')) {
+			if (token === 'term' || token === 'katex') return true;
+		}
+	}
+	return false;
+}
+
+function renderGlossaryText(text: string, entries: readonly GlossaryEntry[], seen: Set<number>): string {
+	const segments = splitMathSegments(text);
+	if (segments.some(seg => seg.kind === 'error')) {
+		return escapeHtml(text);
+	}
+	let out = '';
+	for (const seg of segments) {
+		if (seg.kind === 'math') {
+			out += seg.displayMode ? `\\[${escapeHtml(seg.tex)}\\]` : `\\(${escapeHtml(seg.tex)}\\)`;
+			continue;
+		}
+		if (seg.kind !== 'text') continue;
+		for (const part of splitTermsTyped(seg.value, entries, seen)) {
+			if (typeof part === 'string') {
+				out += escapeHtml(part);
+			} else {
+				out += `<dfn class="term" tabindex="0" data-tip="${escapeAttr(part.tip)}" aria-describedby="term-tip-${part.index}">${escapeHtml(part.term)}</dfn>`;
+			}
+		}
+	}
+	return out;
+}
+
+function serializeWithGlossary(
+	node: Parse5HtmlNode,
+	entries: readonly GlossaryEntry[],
+	seen: Set<number>,
+	skip: boolean,
+): string {
+	if (node.nodeName === '#text') {
+		const raw = node.value ?? '';
+		return skip ? escapeHtml(raw) : renderGlossaryText(raw, entries, seen);
+	}
+	if (node.nodeName === '#comment') {
+		return `<!--${node.data ?? ''}-->`;
+	}
+	if (node.tagName) {
+		const tag = node.tagName.toLowerCase();
+		let attrs = '';
+		for (const attr of node.attrs ?? []) {
+			attrs += ` ${attr.name}="${escapeAttr(attr.value)}"`;
+		}
+		if (VOID_HTML_TAGS.has(tag)) {
+			return `<${tag}${attrs}>`;
+		}
+		const childSkip = skip || GLOSSARY_SKIP_TAGS.has(tag) || hasSkipClass(node.attrs);
+		let inner = '';
+		for (const child of node.childNodes ?? []) {
+			inner += serializeWithGlossary(child, entries, seen, childSkip);
+		}
+		return `<${tag}${attrs}>${inner}</${tag}>`;
+	}
+	let inner = '';
+	for (const child of node.childNodes ?? []) {
+		inner += serializeWithGlossary(child, entries, seen, skip);
+	}
+	return inner;
+}
+
+/** Pre-mark the first prose use of each glossary entry in rendered HTML without touching code, links, summaries, or KaTeX math. */
+export function markGlossaryInHtml(html: string, entries: readonly GlossaryEntry[]): string {
+	if (html.length === 0 || entries.length === 0) return html;
+	const fragment = parse5.parseFragment(html) as unknown as Parse5HtmlNode;
+	const seen = new Set<number>();
+	return `${serializeWithGlossary(fragment, entries, seen, false)}${GLOSSARY_MARKED_COMMENT}`;
+}
+
 /** Render repository Markdown AST to HTML with directives, exercises, figures, and KaTeX delimiters intact. */
 export function renderMarkdownTreeToHtml(tree: MarkdownNode, options: RenderMarkdownOptions = {}): string {
 	if (tree.mathErrors && tree.mathErrors.length > 0) {
@@ -322,7 +425,8 @@ export function renderMarkdownTreeToHtml(tree: MarkdownNode, options: RenderMark
 	for (const ex of options.exercises ?? []) {
 		exercisesById.set(ex.id, ex);
 	}
-	return renderBlocks((tree.children ?? []) as MarkdownRenderNode[], exercisesById);
+	const html = renderBlocks((tree.children ?? []) as MarkdownRenderNode[], exercisesById);
+	return options.glossary && options.glossary.length > 0 ? markGlossaryInHtml(html, options.glossary) : html;
 }
 
 /** Parse and render repository Markdown source to HTML. */

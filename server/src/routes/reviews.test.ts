@@ -186,6 +186,8 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 		expect(today1.dashboard.topics).toEqual([{ topic: 'Hash Table', solved: 1, independent: 1 }]);
 		expect(today1.game.xp).toBe(30);
 		expect(today1.activeContest).toBeNull();
+		expect(Array.isArray(today1.sets)).toBe(true);
+		expect(Array.isArray(today1.decks)).toBe(true);
 		expect((await schemaDb.db.query('SELECT id FROM earned_badges')).rows).toHaveLength(0);
 
 		// With active contest -> activeContest carries id, endsAt, and server now.

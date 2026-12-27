@@ -66,7 +66,7 @@ test('recovers after the same account signs in', async ({ page, db, notebook }) 
 	await page.getByLabel('Основная идея', { exact: true }).fill('Keep this unsaved explanation');
 	await db.query("DELETE FROM sessions WHERE role='student'");
 	await page.clock.runFor(1_600);
-	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveText('Войдите, чтобы сохранить');
+	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveText('Войди, чтобы сохранить');
 	await page.getByRole('button', { name: 'Войти снова' }).click();
 	await page.getByLabel('Имя пользователя').fill('student-test');
 	await page.getByLabel('Пароль').fill('student-test-password-01');
@@ -521,8 +521,8 @@ test('keeps the starter code when Ctrl+Z undoes more than the typed text', async
 });
 
 const solved = [
-	{ name: 'refuses Решено for the untouched starter code', time: '', typed: '', result: 'Добавьте объяснение, заметки или код перед отправкой.' },
-	{ name: 'refuses Решено for the starter code with only a time estimate', time: 'O(n)', typed: '', result: 'Добавьте объяснение, заметки или код перед отправкой.' },
+	{ name: 'refuses Решено for the untouched starter code', time: '', typed: '', result: 'Добавь объяснение, заметки или код перед отправкой.' },
+	{ name: 'refuses Решено for the starter code with only a time estimate', time: 'O(n)', typed: '', result: 'Добавь объяснение, заметки или код перед отправкой.' },
 	{ name: 'accepts Решено after an edit of the starter code', time: '', typed: 'return [0, 1]', result: 'Попытка сохранена.' },
 ];
 for (const row of solved) {
@@ -605,7 +605,7 @@ test('keeps the recursion limit of the tests after a member completion', async (
 	await page.keyboard.press('Escape');
 	await code.fill('def depth(n):\n    return 0 if n == 0 else 1 + depth(n - 1)\nprint(depth(int(input())))\n');
 	await page.getByRole('button', { name: 'Запустить тесты', exact: true }).click();
-	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem')).toHaveText(['Тест 1: ✗ Ввод: 1500 Верный ответ: 1500 Строка 2: RecursionError: maximum recursion depth exceeded'], { useInnerText: true, timeout: 30_000 });
+	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem')).toHaveText([/^Тест 1: ✗\s+\d+ мс\s+Ввод: 1500\s+Верный ответ: 1500\s+Строка 2: RecursionError: maximum recursion depth exceeded\s*$/], { useInnerText: true, timeout: 30_000 });
 });
 
 test('closes the list and leaves the code field with Escape and then Tab', async ({ page, notebook }) => {
@@ -659,7 +659,7 @@ test('keeps the typing during a test run and completes without blocking on the r
 	await page.keyboard.type('heapq.heap');
 	await expect.poll(() => lines(code)).toEqual(['import heapq', 'while True:', '    pass', 'heapq.heap']);
 	await expect(run).toBeDisabled();
-	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem')).toHaveText(['Тест 1: ✗ Ввод: 1 Верный ответ: 1 Превышено время (2 с)'], { useInnerText: true, timeout: 30_000 });
+	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem')).toHaveText([/^Тест 1: ✗\s+\d+ мс\s+Ввод: 1\s+Верный ответ: 1\s+Превышено время \(2 с\)\s*$/], { useInnerText: true, timeout: 30_000 });
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	await page.keyboard.type('p');
 	await expect(names(page).first()).toHaveText('heappop', { timeout: 30_000 });

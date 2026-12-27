@@ -1,18 +1,21 @@
 import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Brain, CalendarCheck, CodeXml, FlameKindling, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
-import type { Game, SessionUser } from '../shared/leetcode';
-import { recordVisit } from './api';
+import { Outlet, useLocation, useOutletContext } from 'react-router';
+import type { Game, SessionUser, TodayResponse } from '../shared/leetcode';
+import { api, recordVisit } from './api';
 import { clock } from './contestTime';
 import { SidebarHoliday } from './Holiday';
-import { useResource } from './useResource';
+import { queryKeys } from './query';
 import { useOsAppearance } from './src/shell/OsAppearanceContext';
 import { parseNotebookRoute } from './src/shell/router';
 import { useSession } from './src/shell/SessionContext';
+import type { LeaveGuard } from './useCodeDraft';
 
 const Login = lazy(() => import('./Login').then(m => ({ default: m.Login })));
 const Today = lazy(() => import('./Today').then(m => ({ default: m.Today })));
 const Problems = lazy(() => import('./Problems').then(m => ({ default: m.Problems })));
-const Workspace = lazy(() => import('./Workspace').then(m => ({ default: m.Workspace })));
+const ProblemWorkspace = lazy(() => import('./ProblemWorkspace').then(m => ({ default: m.ProblemWorkspace })));
 const Contests = lazy(() => import('./Contests').then(m => ({ default: m.Contests })));
 const ContestPage = lazy(() => import('./Contest').then(m => ({ default: m.ContestPage })));
 const ContestProblemPage = lazy(() => import('./Contest').then(m => ({ default: m.ContestProblemPage })));
@@ -23,6 +26,16 @@ const SetProblem = lazy(() => import('./Sets').then(m => ({ default: m.SetProble
 const Quiz = lazy(() => import('./Quiz').then(m => ({ default: m.Quiz })));
 const Review = lazy(() => import('./Review').then(m => ({ default: m.Review })));
 const TermTips = lazy(() => import('./Terms').then(m => ({ default: m.TermTips })));
+
+interface NotebookOutletContext {
+	user: SessionUser;
+	game: Game | null;
+	registerLeaveGuard: (guard: LeaveGuard | null) => void;
+}
+
+function useNotebookContext(): NotebookOutletContext {
+	return useOutletContext<NotebookOutletContext>();
+}
 
 export function Layout({
 	user,
@@ -52,22 +65,24 @@ export function Layout({
 
 	return (
 		<div className="app">
-			<a className="skip-link" href="#main">К содержимому</a>
+			<a className="skip-link" href="#main">
+				К содержимому
+			</a>
 			<aside className="sidebar">
 				<a className="logo" href="/leetcode">
-					<span className="logo-mark" aria-hidden="true">r.</span>
+					<span className="logo-mark" aria-hidden="true">
+						r.
+					</span>
 					<span>
-						<strong>redlamp <span className="version">{__APP_VERSION__}</span></strong>
+						<strong>
+							redlamp <span className="version">{__APP_VERSION__}</span>
+						</strong>
 						<small>Тетрадь LeetCode</small>
 					</span>
 				</a>
 				<nav aria-label="Тетрадь">
 					{navigation.map(({ path, label, Icon }) => (
-						<a
-							key={path}
-							href={`/leetcode${path}`}
-							aria-current={pathname === `/leetcode${path}` ? 'page' : undefined}
-						>
+						<a key={path} href={`/leetcode${path}`} aria-current={pathname === `/leetcode${path}` ? 'page' : undefined}>
 							<Icon size={18} />
 							{label}
 						</a>
@@ -85,7 +100,9 @@ export function Layout({
 						{contest && contestLeft > 0 ? (
 							<a className="contest-clock" href={`/leetcode/contests/${contest.id}`}>
 								<Skull size={14} aria-hidden="true" />
-								<span role="timer" aria-label="До конца контеста">{clock(contestLeft)}</span>
+								<span role="timer" aria-label="До конца контеста">
+									{clock(contestLeft)}
+								</span>
 							</a>
 						) : null}
 						{game && (
@@ -108,7 +125,9 @@ export function Layout({
 							{dark ? <Sun size={18} /> : <Moon size={18} />}
 						</button>
 						<div className="user">
-							<span className="avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span>
+							<span className="avatar" aria-hidden="true">
+								{user.username[0].toUpperCase()}
+							</span>
 							<span>
 								<strong>{user.username}</strong>
 								<small>{user.role === 'parent' ? 'Родитель' : 'Ученик'}</small>
@@ -128,27 +147,59 @@ export function Layout({
 	);
 }
 
-export function App({ pathname = location.pathname }: { pathname?: string }) {
-	const { user, sessionError, visit, logout, registerLeaveGuard } = useSession();
-	const activeNotebook = Boolean(user) && pathname !== '/leetcode/login';
-	const { data: game, setData: setGame } = useResource<Game>(activeNotebook ? '/game' : null, visit);
+export function NotebookShellRoute() {
+	return (
+		<div className="notebook-root">
+			<Outlet />
+		</div>
+	);
+}
+
+export function LoginRoute() {
+	return (
+		<Suspense
+			fallback={
+				<main>
+					<p role="status">Открываем тетрадь...</p>
+				</main>
+			}
+		>
+			<Login />
+		</Suspense>
+	);
+}
+
+export function AuthenticatedNotebookLayout() {
+	const location = useLocation();
+	const qc = useQueryClient();
+	const { user, sessionError, logout, registerLeaveGuard } = useSession();
+
+	const parsed = parseNotebookRoute(location.pathname);
+	const isToday = parsed.screen === 'today';
+
+	// Today populates queryKeys.game in a single GET /today round-trip; other screens fetch /game directly.
+	const gameQuery = useQuery({
+		queryKey: queryKeys.game,
+		queryFn: ({ signal }) => api<Game>('/game', { signal }),
+		enabled: Boolean(user) && !isToday,
+	});
+	const game = gameQuery.data ?? null;
 
 	useEffect(() => {
-		if (!activeNotebook || user?.role !== 'student') return;
+		if (!user || user.role !== 'student') return;
 		let active = true;
 		void recordVisit(user.username).then(updated => {
-			if (active && updated) setGame(updated);
+			if (!active || !updated) return;
+			qc.setQueryData(queryKeys.game, updated);
+			qc.setQueriesData<TodayResponse>({ queryKey: queryKeys.today.all }, prev =>
+				prev ? { ...prev, game: updated } : prev,
+			);
 		});
-		return () => { active = false; };
-	}, [activeNotebook, user?.role, user?.username, visit, setGame]);
+		return () => {
+			active = false;
+		};
+	}, [user?.role, user?.username, location.key, qc]);
 
-	if (pathname === '/leetcode/login') {
-		return (
-			<Suspense fallback={<main><p role="status">Открываем тетрадь...</p></main>}>
-				<Login />
-			</Suspense>
-		);
-	}
 	if (!user) {
 		return (
 			<main>
@@ -157,53 +208,101 @@ export function App({ pathname = location.pathname }: { pathname?: string }) {
 		);
 	}
 
-	const parsed = parseNotebookRoute(pathname);
-	let screen: ReactNode;
-	switch (parsed.screen) {
-		case 'problems':
-			screen = <Problems user={user} />;
-			break;
-		case 'contests':
-			screen = <Contests user={user} />;
-			break;
-		case 'contest':
-			screen = <ContestPage id={parsed.id} />;
-			break;
-		case 'contest-problem':
-			screen = <ContestProblemPage id={parsed.id} position={parsed.position} user={user} registerGuard={registerLeaveGuard} />;
-			break;
-		case 'poleno':
-			screen = <Poleno />;
-			break;
-		case 'poleno-problem':
-			screen = <PolenoProblemPage slug={parsed.slug} user={user} registerGuard={registerLeaveGuard} />;
-			break;
-		case 'workspace':
-			screen = <Workspace problemId={parsed.id} user={user} registerGuard={registerLeaveGuard} />;
-			break;
-		case 'sets':
-			screen = <Sets slug={parsed.slug} chapter={parsed.chapter} user={user} />;
-			break;
-		case 'set-problem':
-			screen = <SetProblem slug={parsed.slug} taskSlug={parsed.taskSlug} />;
-			break;
-		case 'quiz':
-			screen = <Quiz slug={parsed.slug} user={user} />;
-			break;
-		case 'review':
-			screen = <Review id={parsed.id} user={user} />;
-			break;
-		case 'today':
-			screen = <Today user={user} game={game} />;
-			break;
-	}
-
 	return (
-		<Layout user={user} pathname={pathname} game={game} logout={() => { void logout(); }}>
-			{sessionError && <p className="error" role="alert">{sessionError}</p>}
+		<Layout user={user} pathname={location.pathname} game={game} logout={() => void logout()}>
+			{sessionError && (
+				<p className="error" role="alert">
+					{sessionError}
+				</p>
+			)}
 			<Suspense fallback={<p role="status">Открываем...</p>}>
-				<Fragment key={visit}>{screen}</Fragment>
+				<Fragment key={location.key}>
+					<Outlet context={{ user, game, registerLeaveGuard } satisfies NotebookOutletContext} />
+				</Fragment>
 			</Suspense>
 		</Layout>
 	);
+}
+
+export function TodayRoute() {
+	const { user, game } = useNotebookContext();
+	return <Today user={user} game={game} />;
+}
+
+export function ProblemsRoute() {
+	const { user } = useNotebookContext();
+	return <Problems user={user} />;
+}
+
+export function ProblemWorkspaceRoute() {
+	const location = useLocation();
+	const { user, game, registerLeaveGuard } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'workspace') return <Today user={user} game={game} />;
+	return <ProblemWorkspace mode="practice" problemId={parsed.id} user={user} registerGuard={registerLeaveGuard} />;
+}
+
+export function ReviewRoute() {
+	const location = useLocation();
+	const { user, game } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'review') return <Today user={user} game={game} />;
+	return <Review id={parsed.id} user={user} />;
+}
+
+export function ContestsRoute() {
+	const { user } = useNotebookContext();
+	return <Contests user={user} />;
+}
+
+export function ContestRoute() {
+	const location = useLocation();
+	const { user, game } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'contest') return <Today user={user} game={game} />;
+	return <ContestPage id={parsed.id} />;
+}
+
+export function ContestProblemRoute() {
+	const location = useLocation();
+	const { user, game, registerLeaveGuard } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'contest-problem') return <Today user={user} game={game} />;
+	return <ContestProblemPage id={parsed.id} position={parsed.position} user={user} registerGuard={registerLeaveGuard} />;
+}
+
+export function PolenoRoute() {
+	return <Poleno />;
+}
+
+export function PolenoProblemRoute() {
+	const location = useLocation();
+	const { user, game, registerLeaveGuard } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'poleno-problem') return <Today user={user} game={game} />;
+	return <PolenoProblemPage slug={parsed.slug} user={user} registerGuard={registerLeaveGuard} />;
+}
+
+export function SetsRoute() {
+	const location = useLocation();
+	const { user, game } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'sets') return <Today user={user} game={game} />;
+	return <Sets slug={parsed.slug} chapter={parsed.chapter} user={user} />;
+}
+
+export function SetProblemRoute() {
+	const location = useLocation();
+	const { user, game } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'set-problem') return <Today user={user} game={game} />;
+	return <SetProblem slug={parsed.slug} taskSlug={parsed.taskSlug} />;
+}
+
+export function QuizRoute() {
+	const location = useLocation();
+	const { user, game } = useNotebookContext();
+	const parsed = parseNotebookRoute(location.pathname);
+	if (parsed.screen !== 'quiz') return <Today user={user} game={game} />;
+	return <Quiz slug={parsed.slug} user={user} />;
 }

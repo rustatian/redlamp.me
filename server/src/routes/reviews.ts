@@ -12,6 +12,7 @@ import type {
 	Problem,
 	Revision,
 	SetTaskRow,
+	TodayResponse,
 	Understanding,
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentSetTask, QueryExecutor } from '../context.ts';
@@ -39,6 +40,8 @@ import {
 	SOLVED_SQL,
 } from './problems.ts';
 import type { ProblemRow } from './problems.ts';
+import { loadQuizDecks } from './quiz.ts';
+import { loadSetSummaries } from './sets.ts';
 import { problemCanonicalUrl, taskLabel } from './text-utils.ts';
 
 const REVIEW_COLUMNS = 'id, problem_id, result, note, reviewed_on::text AS reviewed_on, next_review_date::text AS next_review_date, created_at';
@@ -82,11 +85,7 @@ export interface SpreadProblem {
 	progressVersion: number;
 }
 
-export interface TodayResponse {
-	dashboard: Dashboard;
-	game: Game;
-	activeContest: ContestClock | null;
-}
+export type { TodayResponse };
 
 interface ReviewRow {
 	id: string;
@@ -613,7 +612,9 @@ async function handleToday(c: Context<AppEnv>): Promise<Response> {
 			contestRes.rows.length > 0
 				? { id: contestRes.rows[0].id, endsAt: formatTs(contestRes.rows[0].ends_at), now: nowIso }
 				: null;
-		return { dashboard, game, activeContest };
+		const sets = await loadSetSummaries(ctx, tx);
+		const decks = await loadQuizDecks(ctx, tx);
+		return { dashboard, game, activeContest, sets, decks };
 	});
 	return c.json(payload, 200);
 }

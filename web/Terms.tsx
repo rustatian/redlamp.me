@@ -1,32 +1,62 @@
-import { glossary, splitTerms, type Part } from '../shared/glossary';
+import rawGlossary from '../content/glossary.json';
+import { splitTermsTyped, type GlossaryData, type GlossaryPart } from '../shared/glossary-matcher';
 
-// A term shows its tip on hover, on keyboard focus and after a tap (.term in web/style.css). Screen readers get the tip as the description from TermTips.
-// aria-describedby can point to a hidden element: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby
+const glossaryEntries = (rawGlossary as unknown as GlossaryData).entries;
+
+// A term shows its tip on hover, on keyboard focus, and after a tap (.term in web/style.css).
+// Screen readers read the tip from the hidden TermTips element through aria-describedby.
 const tipId = (index: number) => `term-tip-${index}`;
 
-// Each text marks its own first uses, so a summary and the lesson below it both show the tip.
+// Marks the first use of each glossary term in small client-side text (summaries, quiz cards, and hints).
 export function Terms({ text }: { text: string }) {
-	return splitTerms(text).map((part, i) => typeof part === 'string' ? part : <dfn key={i} className="term" tabIndex={0} data-tip={glossary[part.index].tip} aria-describedby={tipId(part.index)}>{part.term}</dfn>);
+	return splitTermsTyped(text, glossaryEntries).map((part, i) =>
+		typeof part === 'string' ? (
+			part
+		) : (
+			<dfn key={i} className="term" tabIndex={0} data-tip={part.tip} aria-describedby={tipId(part.index)}>
+				{part.term}
+			</dfn>
+		),
+	);
 }
 
 export function TermTips() {
-	return <div hidden>{glossary.map((entry, index) => <span key={index} id={tipId(index)}>{entry.tip}</span>)}</div>;
+	return (
+		<div hidden>
+			{glossaryEntries.map((entry, index) => (
+				<span key={entry.id} id={tipId(index)}>
+					{entry.tip}
+				</span>
+			))}
+		</div>
+	);
 }
 
-// Marks the first use of each glossary word in the lesson HTML. Code and rendered math stay plain, and a focusable word is invalid inside a link or a summary.
-// The pass runs before React draws the figures and the samples, so it sees only the lesson HTML.
+// Fallback DOM pass for raw HTML fragments that did not go through compile-time pre-marking.
 export function markTerms(root: HTMLElement) {
-	const seen = new Set<number>(), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts: Text[] = [];
-	for (let n; (n = walker.nextNode() as Text | null);) if (!n.parentElement!.closest('pre,code,a,summary,.katex,.term,dfn')) texts.push(n);
+	const seen = new Set<number>();
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	const texts: Text[] = [];
+	for (let node; (node = walker.nextNode() as Text | null); ) {
+		if (!node.parentElement!.closest('pre,code,a,summary,.katex,.term,dfn')) {
+			texts.push(node);
+		}
+	}
 	for (const text of texts) {
-		const parts = splitTerms(text.data, seen);
-		if (parts.some(part => typeof part !== 'string')) text.replaceWith(...parts.map(part => typeof part === 'string' ? part : dfn(part)));
+		const parts = splitTermsTyped(text.data, glossaryEntries, seen);
+		if (parts.some(part => typeof part !== 'string')) {
+			text.replaceWith(...parts.map(part => (typeof part === 'string' ? part : createTermNode(part))));
+		}
 	}
 }
 
-function dfn({ term, index }: Exclude<Part, string>) {
-	const element = Object.assign(document.createElement('dfn'), { className: 'term', tabIndex: 0, textContent: term });
-	element.dataset.tip = glossary[index].tip;
+function createTermNode({ term, tip, index }: Exclude<GlossaryPart, string>) {
+	const element = Object.assign(document.createElement('dfn'), {
+		className: 'term',
+		tabIndex: 0,
+		textContent: term,
+	});
+	element.dataset.tip = tip;
 	element.setAttribute('aria-describedby', tipId(index));
 	return element;
 }
