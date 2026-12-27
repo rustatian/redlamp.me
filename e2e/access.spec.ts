@@ -34,15 +34,20 @@ for (const row of returns) {
 	});
 }
 
-const statuses = [
-	{ name: 'public site is open', path: '/', status: 200 },
-	{ name: 'notebook script is open', path: '/leetcode/assets/main.js', status: 200 },
-];
-for (const row of statuses) {
-	test(row.name, async ({ request }) => {
-		expect((await request.get(row.path)).status()).toBe(row.status);
-	});
-}
+test('public site and SPA bundle asset are open with immutable caching', async ({ request }) => {
+	const home = await request.get('/');
+	expect(home.status()).toBe(200);
+	expect(home.headers()['x-frame-options']).toBe('DENY');
+	const html = await home.text();
+	const marker = 'src="/assets/';
+	const start = html.indexOf(marker);
+	expect(start).toBeGreaterThan(-1);
+	const end = html.indexOf('"', start + 5);
+	const scriptPath = html.slice(start + 5, end);
+	const asset = await request.get(scriptPath);
+	expect(asset.status()).toBe(200);
+	expect(asset.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+});
 
 const aliases = [
 	{ name: 'notebook slash', path: '/leetcode/' },

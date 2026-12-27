@@ -1,23 +1,11 @@
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isIP } from 'node:net';
 import path from 'node:path';
 
-/**
- * Exact inline theme bootstrap script embedded by backend/internal/site/assets/theme-init.js.
- * SITE_CSP hashes this string at startup so static templates and response headers match.
- */
-export const INLINE_THEME_SCRIPT =
-	"try{var d=document.documentElement.dataset,t='';try{t=localStorage.getItem('leetcode:appearance')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.theme=t;var h='';try{h=localStorage.getItem('redlamp:holiday')}catch(e){}if(h!=='on'&&h!=='off'){var n=new Date(),m=n.getMonth(),k=n.getDate();h=(m===11&&k>=15)||(m===0&&k<=15)?'on':'off'}d.holiday=h}catch(e){}";
-
-const THEME_SCRIPT_HASH = createHash('sha256').update(INLINE_THEME_SCRIPT, 'utf8').digest('base64');
-
-export const SITE_CSP =
-	`default-src 'self'; script-src 'self' 'sha256-${THEME_SCRIPT_HASH}'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'self'; frame-ancestors 'self'; style-src 'self'`;
+export const SVG_CSP =
+	"default-src 'self'; script-src 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'";
 
 const MIME_TYPES: Record<string, string> = {
-	'.html': 'text/html; charset=utf-8',
-	'.htm': 'text/html; charset=utf-8',
 	'.css': 'text/css; charset=utf-8',
 	'.js': 'text/javascript; charset=utf-8',
 	'.mjs': 'text/javascript; charset=utf-8',
@@ -40,6 +28,19 @@ const MIME_TYPES: Record<string, string> = {
 	'.webmanifest': 'application/manifest+json; charset=utf-8',
 	'.map': 'application/json; charset=utf-8',
 };
+
+const ROOT_STATIC_FILES = new Set([
+	'/favicon.svg',
+	'/favicon.ico',
+	'/robots.txt',
+	'/sitemap.xml',
+]);
+
+/** Return true when pathname addresses a non-HTML static asset served from dist/. */
+export function isStaticAssetPath(pathname: string): boolean {
+	if (pathname.startsWith('/assets/') || pathname.startsWith('/music/')) return true;
+	return ROOT_STATIC_FILES.has(pathname);
+}
 
 function stripPortFromHost(hostHeader: string): string {
 	let value = hostHeader.trim();
@@ -101,19 +102,7 @@ function setAssetHeaders(headers: Headers, cacheControl: string): void {
 
 function setSvgSecurityHeaders(headers: Headers): void {
 	headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-	headers.set('Content-Security-Policy', SITE_CSP);
-}
-
-export function setSiteSecurityHeaders(headers: Headers): void {
-	headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-	headers.set('X-Content-Type-Options', 'nosniff');
-	headers.set('X-Frame-Options', 'SAMEORIGIN');
-	headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-	headers.set('Content-Security-Policy', SITE_CSP);
-	headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-	headers.set('Permissions-Policy', 'geolocation=(), microphone=(self), camera=()');
-	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-	headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+	headers.set('Content-Security-Policy', SVG_CSP);
 }
 
 function parseByteRange(rangeHeader: string, size: number): { start: number; end: number } | 'unsatisfiable' | null {
@@ -155,8 +144,8 @@ export interface StaticHandler {
 }
 
 /**
- * Create a static file handler with clean URLs, custom 404.html,
- * path confinement, security headers, and byte ranges.
+ * Serve static non-HTML assets from dist/ with path confinement,
+ * immutable Vite chunk caching, audio byte ranges, and SVG-only CSP.
  */
 export function createStaticHandler(dir: string): StaticHandler {
 	const rootReal = realpathSync(dir);
@@ -183,19 +172,12 @@ export function createStaticHandler(dir: string): StaticHandler {
 		}
 	};
 
-	const notFoundEntry = resolveContainedFile('404.html');
-	const notFoundBody = notFoundEntry ? readFileSync(notFoundEntry.filePath) : null;
-
-	const serveNotFound = (method: string): Response => {
+	const serveAssetNotFound = (method: string): Response => {
 		const headers = new Headers();
-		setSiteSecurityHeaders(headers);
-		if (!notFoundBody) {
-			headers.set('Content-Type', 'text/plain; charset=utf-8');
-			return new Response(method === 'HEAD' ? null : '404 page not found\n', { status: 404, headers });
-		}
-		headers.set('Content-Type', 'text/html; charset=utf-8');
-		headers.set('Content-Length', String(notFoundBody.byteLength));
-		return new Response(method === 'HEAD' ? null : notFoundBody, { status: 404, headers });
+		headers.set('Content-Type', 'text/plain; charset=utf-8');
+		headers.set('Cache-Control', 'no-store');
+		headers.set('X-Content-Type-Options', 'nosniff');
+		return new Response(method === 'HEAD' ? null : '404 not found\n', { status: 404, headers });
 	};
 
 	return {
@@ -212,43 +194,34 @@ export function createStaticHandler(dir: string): StaticHandler {
 			try {
 				decodedPath = decodeURIComponent(pathname);
 			} catch {
-				return serveNotFound(method);
+				return serveAssetNotFound(method);
 			}
 
-			const hasTrailingSlash = decodedPath.endsWith('/');
 			const cleaned = path.posix.normalize(`/${decodedPath}`);
-			let rel = cleaned.startsWith('/') ? cleaned.slice(1) : cleaned;
-			if (rel === '') {
-				rel = 'index.html';
-			} else if (hasTrailingSlash) {
-				rel = `${rel}/index.html`;
-			} else if (path.posix.extname(rel) === '') {
-				rel = `${rel}.html`;
+			const rel = cleaned.startsWith('/') ? cleaned.slice(1) : cleaned;
+			if (!rel || rel.endsWith('.html') || rel.endsWith('.htm')) {
+				return serveAssetNotFound(method);
 			}
 
 			const entry = resolveContainedFile(rel);
 			if (!entry) {
-				return serveNotFound(method);
+				return serveAssetNotFound(method);
 			}
 
 			const ext = path.posix.extname(rel).toLowerCase();
 			const headers = new Headers();
-			let assetCache = '';
-			if (cleaned.startsWith('/assets/')) {
-				assetCache = 'public, max-age=31536000, immutable';
-			} else if (cleaned.startsWith('/leetcode/assets/')) {
+			let assetCache = 'public, max-age=86400';
+			if (cleaned.startsWith('/assets/katex/')) {
 				assetCache = 'public, max-age=0, must-revalidate';
+			} else if (cleaned.startsWith('/assets/')) {
+				assetCache = 'public, max-age=31536000, immutable';
 			} else if (cleaned.startsWith('/music/')) {
 				assetCache = 'public, max-age=86400';
 			}
 
-			if (assetCache) {
-				setAssetHeaders(headers, assetCache);
-				if (ext === '.svg') {
-					setSvgSecurityHeaders(headers);
-				}
-			} else {
-				setSiteSecurityHeaders(headers);
+			setAssetHeaders(headers, assetCache);
+			if (ext === '.svg') {
+				setSvgSecurityHeaders(headers);
 			}
 
 			const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';

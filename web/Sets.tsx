@@ -99,7 +99,7 @@ export function Lesson({ html, figures, ref }: { html: string; figures?: Figure[
 			setExercises([...root.querySelectorAll<HTMLElement>('[data-exercise]')]);
 		};
 		// The math renders first, so markTerms can skip it. React draws the figures and the samples after the render, so the math pass does not touch their text.
-		if (/\\[([]/.test(html)) void import('/leetcode/assets/math.js').then(math => { if (current) return math.renderMath(root); }).catch(() => {}).finally(finish);
+		if (html.includes('\\(') || html.includes('\\[')) void import('./math').then(math => { if (current) return math.renderMath(root); }).catch(() => {}).finally(finish);
 		else finish();
 		return () => { current = false; };
 	}, [html, figures]);

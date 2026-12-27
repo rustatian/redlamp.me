@@ -1,6 +1,20 @@
 export type Role = 'parent' | 'student';
 export interface SessionUser { role: Role; username: string }
 export interface Page<T> { items: T[]; nextOffset: number | null }
+export type NotebookRoute =
+	| { screen: 'today' }
+	| { screen: 'problems' }
+	| { screen: 'workspace'; id: string }
+	| { screen: 'review'; id: string }
+	| { screen: 'contests' }
+	| { screen: 'contest'; id: string }
+	| { screen: 'contest-problem'; id: string; position: number }
+	| { screen: 'poleno' }
+	| { screen: 'poleno-problem'; slug: string }
+	| { screen: 'sets'; slug?: string; chapter?: number }
+	| { screen: 'set-problem'; slug: string; taskSlug: string }
+	| { screen: 'quiz'; slug?: string };
+
 function isLowerDashAlnum(value: string): boolean {
 	if (value.length === 0) return false;
 	for (let i = 0; i < value.length; i++) {
@@ -21,46 +35,91 @@ function isLowerUuidSegment(value: string): boolean {
 	return true;
 }
 
-function isChapterIndex(value: string): boolean {
-	if (value.length !== 1 && value.length !== 2) return false;
+function parseChapterIndex(value: string): number | null {
+	if (value.length !== 1 && value.length !== 2) return null;
 	const first = value.charCodeAt(0);
-	if (first < 49 || first > 57) return false;
+	if (first < 49 || first > 57) return null;
 	if (value.length === 2) {
 		const second = value.charCodeAt(1);
-		if (second < 48 || second > 57) return false;
+		if (second < 48 || second > 57) return null;
 	}
-	return true;
+	return Number(value);
+}
+
+function parseContestPosition(value: string): number | null {
+	if (value.length !== 1) return null;
+	const c = value.charCodeAt(0);
+	if (c < 49 || c > 52) return null;
+	return c - 48;
+}
+
+/** Parse a notebook pathname into a typed route, or null when invalid. */
+export function parseNotebookRouteStrict(pathname: string): NotebookRoute | null {
+	if (pathname === '/leetcode') return { screen: 'today' };
+	if (!pathname.startsWith('/leetcode/')) return null;
+	const parts = pathname.slice('/leetcode/'.length).split('/');
+	const section = parts[0];
+
+	if (section === 'problems') {
+		if (parts.length === 1) return { screen: 'problems' };
+		if (parts.length === 2 && isLowerUuidSegment(parts[1])) {
+			return { screen: 'workspace', id: parts[1] };
+		}
+		if (parts.length === 3 && isLowerUuidSegment(parts[1]) && parts[2] === 'review') {
+			return { screen: 'review', id: parts[1] };
+		}
+		return null;
+	}
+
+	if (section === 'sets') {
+		if (parts.length === 1) return { screen: 'sets' };
+		if (parts.length === 2 && isLowerDashAlnum(parts[1])) {
+			return { screen: 'sets', slug: parts[1] };
+		}
+		if (parts.length === 3 && isLowerDashAlnum(parts[1])) {
+			const chapter = parseChapterIndex(parts[2]);
+			if (chapter !== null) return { screen: 'sets', slug: parts[1], chapter };
+		}
+		if (parts.length === 4 && isLowerDashAlnum(parts[1]) && parts[2] === 'problems' && isLowerDashAlnum(parts[3])) {
+			return { screen: 'set-problem', slug: parts[1], taskSlug: parts[3] };
+		}
+		return null;
+	}
+
+	if (section === 'quiz') {
+		if (parts.length === 1) return { screen: 'quiz' };
+		if (parts.length === 2 && isLowerDashAlnum(parts[1])) {
+			return { screen: 'quiz', slug: parts[1] };
+		}
+		return null;
+	}
+
+	if (section === 'contests') {
+		if (parts.length === 1) return { screen: 'contests' };
+		if (parts.length === 2 && isLowerUuidSegment(parts[1])) {
+			return { screen: 'contest', id: parts[1] };
+		}
+		if (parts.length === 3 && isLowerUuidSegment(parts[1])) {
+			const position = parseContestPosition(parts[2]);
+			if (position !== null) return { screen: 'contest-problem', id: parts[1], position };
+		}
+		return null;
+	}
+
+	if (section === 'poleno') {
+		if (parts.length === 1) return { screen: 'poleno' };
+		if (parts.length === 2 && isLowerDashAlnum(parts[1])) {
+			return { screen: 'poleno-problem', slug: parts[1] };
+		}
+		return null;
+	}
+
+	return null;
 }
 
 /** Return true when pathname matches a valid notebook client route. */
 export function isNotebookPagePath(pathname: string): boolean {
-	if (pathname === '/leetcode') return true;
-	if (!pathname.startsWith('/leetcode/')) return false;
-	const parts = pathname.slice('/leetcode/'.length).split('/');
-	const section = parts[0];
-	if (section === 'problems') {
-		if (parts.length === 1) return true;
-		if (parts.length === 2) return isLowerUuidSegment(parts[1]);
-		return parts.length === 3 && isLowerUuidSegment(parts[1]) && parts[2] === 'review';
-	}
-	if (section === 'sets') {
-		if (parts.length === 1) return true;
-		if (parts.length === 2) return isLowerDashAlnum(parts[1]);
-		if (parts.length === 3) return isLowerDashAlnum(parts[1]) && isChapterIndex(parts[2]);
-		return parts.length === 4 && isLowerDashAlnum(parts[1]) && parts[2] === 'problems' && isLowerDashAlnum(parts[3]);
-	}
-	if (section === 'quiz') {
-		return parts.length === 1 || (parts.length === 2 && isLowerDashAlnum(parts[1]));
-	}
-	if (section === 'contests') {
-		if (parts.length === 1) return true;
-		if (parts.length === 2) return isLowerUuidSegment(parts[1]);
-		return parts.length === 3 && isLowerUuidSegment(parts[1]) && parts[2].length === 1 && parts[2] >= '1' && parts[2] <= '4';
-	}
-	if (section === 'poleno') {
-		return parts.length === 1 || (parts.length === 2 && isLowerDashAlnum(parts[1]));
-	}
-	return false;
+	return parseNotebookRouteStrict(pathname) !== null;
 }
 export type Acceptance = 'not_submitted' | 'not_accepted' | 'accepted';
 export type Understanding = 'needs_practice' | 'with_help' | 'independent';

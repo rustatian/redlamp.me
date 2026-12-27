@@ -82,7 +82,7 @@ test('switches tracks with playlist and transport buttons and toggles playlist a
 	expect(await audit.violations()).toEqual([]);
 });
 
-test('keeps playing when minimized while using LeetCode and stops when closed', async ({ page }) => {
+test('keeps playing when minimized across Desktop, Tools, LeetCode login and logout, and stops when closed', async ({ page }) => {
 	const { win, audio, audit } = await openWinampUnderCSP(page);
 	const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
 
@@ -91,19 +91,28 @@ test('keeps playing when minimized while using LeetCode and stops when closed', 
 
 	await win.locator('.w95-titlebar button[data-win-action="minimize"]').click();
 	await expect(win).toHaveAttribute('data-minimized', 'true');
+	await expect(page.locator('.taskbar-winamp-pill')).toBeVisible();
 	expect(await paused()).toBe(false);
 
-	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
-	const frame = page.frameLocator('#win-leetcode iframe');
-	await frame.getByLabel('Имя пользователя').fill('student-test');
-	await frame.getByLabel('Пароль').fill('student-test-password-01');
-	await frame.getByRole('button', { name: 'Войти', exact: true }).click();
-	await expect(frame.getByRole('button', { name: 'Выйти' })).toBeVisible();
-	await expect(frame.locator('.music-players')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Word Ladder', exact: true }).click();
+	await expect(page).toHaveURL('/tools/word-ladder');
 	expect(await paused()).toBe(false);
 
-	await frame.getByRole('button', { name: 'Выйти', exact: true }).click();
-	await expect(frame.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
+	await page.locator('#start-btn').click();
+	await page.locator('#start-menu').getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
+	await expect(page).toHaveURL('/leetcode/login?return=%2Fleetcode');
+	await expect(page.locator('iframe')).toHaveCount(0);
+	expect(await paused()).toBe(false);
+
+	await page.getByLabel('Имя пользователя').fill('student-test');
+	await page.getByLabel('Пароль').fill('student-test-password-01');
+	await page.getByRole('button', { name: 'Войти', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
+	await expect(page.locator('.music-players')).toHaveCount(0);
+	expect(await paused()).toBe(false);
+
+	await page.getByRole('button', { name: 'Выйти', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
 	expect(await paused()).toBe(false);
 
 	await page.locator('#taskbar-tasks button[data-task-window="win-winamp"]').click();

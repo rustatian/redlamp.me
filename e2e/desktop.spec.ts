@@ -9,6 +9,7 @@ test('desktop shell renders under server CSP with zero scrollbars and clean init
 	const icons = page.locator('.desktop-icons button[data-desktop-icon] > span');
 	await expect(icons).toHaveText(['Тетрадь LeetCode', 'Word Ladder', 'Простые множители', 'Winamp', 'Игры', 'Сапёр', 'Косынка', 'SkiFree', 'Поход за хлебом']);
 	await expect(page.locator('.w95-window[data-open="true"]')).toHaveCount(0);
+	await expect(page.locator('iframe')).toHaveCount(0);
 	expect(await page.evaluate(() => ({
 		noXScroll: document.documentElement.scrollWidth <= window.innerWidth,
 		noYScroll: document.documentElement.scrollHeight <= window.innerHeight,
@@ -18,31 +19,29 @@ test('desktop shell renders under server CSP with zero scrollbars and clean init
 	expect(await audit.violations()).toEqual([]);
 });
 
-test('clicking LeetCode icon opens password-protected app in a maximized window and syncs themes', async ({ page }) => {
+test('clicking LeetCode icon navigates to Notebook without iframes and syncs themes', async ({ page }) => {
 	const audit = await watchSiteCSP(page);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
-	const win = page.locator('#win-leetcode');
-	await expect(win).toHaveAttribute('data-open', 'true');
-	await expect(win).toHaveAttribute('data-maximized', 'true');
-	await expect(win.getByRole('link', { name: 'Открыть Тетрадь LeetCode в полной вкладке', exact: true })).toHaveAttribute('href', '/leetcode');
+	await expect(page).toHaveURL('/leetcode/login?return=%2Fleetcode');
+	await expect(page.locator('iframe')).toHaveCount(0);
 
-	const frame = page.frameLocator('#win-leetcode iframe');
-	await expect(frame.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
-	await expect(frame.locator('html')).toHaveAttribute('data-appearance', 'light');
+	await expect(page.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-	await frame.getByLabel('Имя пользователя').fill('student-test');
-	await frame.getByLabel('Пароль').fill('student-test-password-01');
-	await frame.getByRole('button', { name: 'Войти', exact: true }).click();
-	await expect(frame.getByRole('button', { name: 'Выйти' })).toBeVisible();
-	await expect(frame.locator('html')).toHaveAttribute('data-appearance', 'light');
+	await page.getByLabel('Имя пользователя').fill('student-test');
+	await page.getByLabel('Пароль').fill('student-test-password-01');
+	await page.getByRole('button', { name: 'Войти', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
 
 	await page.locator('.tray-theme-btn').click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-	await expect(frame.locator('html')).toHaveAttribute('data-appearance', 'dark');
+	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
 
-	await frame.getByRole('button', { name: 'Светлая тема', exact: true }).click();
-	await expect(frame.locator('html')).toHaveAttribute('data-appearance', 'light');
+	await page.getByRole('button', { name: 'Светлая тема', exact: true }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
 	audit.assertHeaders();
@@ -52,20 +51,18 @@ test('clicking LeetCode icon opens password-protected app in a maximized window 
 
 const toolCases = [
 	{
-		name: 'Word Ladder window builds graph and finds BFS path under server CSP',
+		name: 'Word Ladder route builds graph and finds BFS path under server CSP',
 		icon: 'Word Ladder',
-		winId: 'win-wordladder',
-		popoutHref: '/word_ladder_visualizer',
+		routeUrl: '/tools/word-ladder',
 		actionButton: 'Короткий набор',
 		runButton: '▶ Запустить BFS',
 		resultSelector: '#resultBox .path-step',
 		expectedTexts: ['hit', 'hot', 'dot', 'dog', 'cog'],
 	},
 	{
-		name: 'Prime Factorization window factors 360 under server CSP',
+		name: 'Prime Factorization route factors 360 under server CSP',
 		icon: 'Простые множители',
-		winId: 'win-prime',
-		popoutHref: '/mathtools/primefactorization',
+		routeUrl: '/tools/prime-factorization',
 		actionButton: '360',
 		runButton: null as string | null,
 		resultSelector: '#operationCounts td',
@@ -78,17 +75,14 @@ for (const row of toolCases) {
 		const audit = await watchSiteCSP(page);
 		await page.goto('/');
 		await page.getByRole('button', { name: row.icon, exact: true }).click();
-		const win = page.locator(`#${row.winId}`);
-		await expect(win).toHaveAttribute('data-open', 'true');
-		await expect(win.locator('.w95-win-controls a')).toHaveAttribute('href', row.popoutHref);
-		const frame = page.frameLocator(`#${row.winId} iframe`);
-		await frame.getByRole('button', { name: row.actionButton, exact: true }).click();
-		if (row.runButton) await frame.getByRole('button', { name: row.runButton, exact: true }).click();
-		await expect(frame.locator(row.resultSelector)).toHaveText(row.expectedTexts);
+		await expect(page).toHaveURL(row.routeUrl);
+		await expect(page.locator('iframe')).toHaveCount(0);
+		await page.getByRole('button', { name: row.actionButton, exact: true }).click();
+		if (row.runButton) await page.getByRole('button', { name: row.runButton, exact: true }).click();
+		await expect(page.locator(row.resultSelector)).toHaveText(row.expectedTexts);
 		audit.assertHeaders();
 		expect(audit.pageErrors).toEqual([]);
 		expect(await audit.violations()).toEqual([]);
-		expect(await audit.violations(`#${row.winId} iframe`)).toEqual([]);
 	});
 }
 
@@ -279,7 +273,7 @@ test('404 page renders Russian Win95 dialog under server CSP with desktop link',
 	expect(await audit.violations()).toEqual([]);
 });
 
-test('New Year decorations render under server CSP, respond to tree and snowman clicks, and persist toggle across reload and iframe', async ({ page }) => {
+test('New Year decorations render under server CSP, respond to tree and snowman clicks, and persist toggle across reload and Notebook', async ({ page }) => {
 	const audit = await watchSiteCSP(page);
 	await page.clock.setFixedTime(new Date(2026, 11, 26, 12, 0, 0));
 	await page.goto('/');
@@ -305,19 +299,17 @@ test('New Year decorations render under server CSP, respond to tree and snowman 
 	await expect(snowman).toHaveAttribute('data-waving', 'true');
 
 	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
-	const frame = page.frameLocator('#win-leetcode iframe');
-	await expect(frame.locator('.login-garland')).toBeVisible();
+	await expect(page.locator('.login-garland')).toBeVisible();
 
 	await page.locator('#tray-holiday-btn').click();
 	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'off');
 	await expect(page.locator('#tray-holiday-btn')).toHaveAttribute('aria-pressed', 'false');
-	await expect(page.locator('#ny-scene')).toBeHidden();
-	await expect(page.locator('#snow-canvas')).toBeHidden();
-	await expect(frame.locator('.login-garland')).toBeHidden();
+	await expect(page.locator('.login-garland')).toBeHidden();
 
-	await page.reload();
+	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'off');
 	await expect(page.locator('#ny-scene')).toBeHidden();
+	await expect(page.locator('#snow-canvas')).toBeHidden();
 
 	await page.locator('#tray-holiday-btn').click();
 	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'on');
@@ -340,19 +332,17 @@ test('New Year decorations default to off outside December 15 through January 15
 	await expect(page.locator('#snow-canvas')).toBeHidden();
 
 	await page.getByRole('button', { name: 'Тетрадь LeetCode', exact: true }).click();
-	const frame = page.frameLocator('#win-leetcode iframe');
-	await expect(frame.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
-	await expect(frame.locator('html')).toHaveAttribute('data-holiday', 'off');
-	await expect(frame.locator('.login-garland')).toHaveCount(1);
-	await expect(frame.locator('.login-garland')).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'off');
+	await expect(page.locator('.login-garland')).toHaveCount(1);
+	await expect(page.locator('.login-garland')).toBeHidden();
 
 	await page.locator('#tray-holiday-btn').click();
 	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'on');
 	await expect(page.locator('#tray-holiday-btn')).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('#ny-scene')).toBeVisible();
-	await expect(frame.locator('.login-garland')).toBeVisible();
+	await expect(page.locator('.login-garland')).toBeVisible();
 
-	await page.reload();
+	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-holiday', 'on');
 	await expect(page.locator('#ny-scene')).toBeVisible();
 
@@ -361,18 +351,18 @@ test('New Year decorations default to off outside December 15 through January 15
 	expect(await audit.violations()).toEqual([]);
 });
 
-test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect ratios, and BreadRun level reset', async ({ page }) => {
+test('handles Solitaire blur drag cleanup over tools, SkiFree/BreadRun maximized aspect ratios, and BreadRun level reset', async ({ page }) => {
 	const audit = await watchSiteCSP(page);
 	await page.goto('/');
 
-	// 1. Solitaire drag cleanup on window blur keeps .app-iframe clickable.
+	// 1. Float Solitaire over Word Ladder and verify blur drag cleanup keeps underlying controls clickable.
 	await page.getByRole('button', { name: 'Word Ladder', exact: true }).click();
-	const wordLadderWin = page.locator('#win-wordladder');
-	await expect(wordLadderWin).toHaveAttribute('data-open', 'true');
-	const wordLadderFrame = page.frameLocator('#win-wordladder iframe');
-	await expect(wordLadderFrame.getByRole('button', { name: 'Короткий набор', exact: true })).toBeVisible();
+	await expect(page).toHaveURL('/tools/word-ladder');
+	await expect(page.getByRole('button', { name: 'Короткий набор', exact: true })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Косынка', exact: true }).click();
+	await page.locator('#start-btn').click();
+	await page.locator('[data-submenu-toggle="programs-sub"]').click();
+	await page.locator('#programs-sub').getByRole('button', { name: 'Косынка', exact: true }).click();
 	const solWin = page.locator('#win-solitaire');
 	await expect(solWin).toHaveAttribute('data-open', 'true');
 	const faceUpCard = solWin.locator('.sol-card[data-face="up"]').first();
@@ -386,20 +376,21 @@ test('handles Solitaire blur drag cleanup, SkiFree/BreadRun maximized aspect rat
 	await page.mouse.move(cardBox.x + cardBox.width / 2 + 24, cardBox.y + cardBox.height / 2 + 24, { steps: 3 });
 	await expect(page.locator('body')).toHaveAttribute('data-dragging', 'true');
 	await expect(page.locator('.sol-drag-ghost')).toHaveCount(1);
-	await expect(wordLadderWin.locator('.app-iframe')).toHaveCSS('pointer-events', 'none');
 
 	await page.evaluate(() => window.dispatchEvent(new Event('blur')));
 	await expect(page.locator('body')).not.toHaveAttribute('data-dragging', 'true');
 	await expect(page.locator('.sol-drag-ghost')).toHaveCount(0);
-	await expect(wordLadderWin.locator('.app-iframe')).not.toHaveCSS('pointer-events', 'none');
 	await page.mouse.up();
 
 	await solWin.locator('button[data-win-action="close"]').click();
-	await wordLadderFrame.getByRole('button', { name: 'Короткий набор', exact: true }).click();
-	await wordLadderFrame.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
-	await expect(wordLadderFrame.locator('#resultBox .path-step')).toHaveText(['hit', 'hot', 'dot', 'dog', 'cog']);
-	expect(await audit.violations('#win-wordladder iframe')).toEqual([]);
-	await wordLadderWin.locator('button[data-win-action="close"]').click();
+	await page.getByRole('button', { name: 'Короткий набор', exact: true }).click();
+	await page.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
+	await expect(page.locator('#resultBox .path-step')).toHaveText(['hit', 'hot', 'dot', 'dog', 'cog']);
+
+	// Return to Desktop via Start menu.
+	await page.locator('#start-btn').click();
+	await page.locator('#start-menu').getByRole('button', { name: 'Рабочий стол', exact: true }).click();
+	await expect(page).toHaveURL('/');
 
 	// 2. Maximizing SkiFree and BreadRun preserves canvas aspect ratio without letterbox mismatch.
 	const assertMaximizedCanvasAspect = async (iconName: string, winId: string, stageSel: string, canvasSel: string, aspectW: number, aspectH: number) => {

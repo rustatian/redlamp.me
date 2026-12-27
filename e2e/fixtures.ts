@@ -144,31 +144,50 @@ export type CSPViolation = { directive: string; blocked: string; file: string };
 
 export async function watchSiteCSP(page: Page) {
 	const pageErrors: string[] = [];
-	const documentCSPs: { path: string; csp: string | undefined }[] = [];
+	const violations: CSPViolation[] = [];
+	const documentHeaders: { path: string; csp: string | undefined; xfo: string | undefined }[] = [];
 	page.on('pageerror', err => pageErrors.push(err.message));
 	page.on('response', res => {
 		if (res.request().resourceType() !== 'document') return;
+		const status = res.status();
+		if (status >= 300 && status < 400) return;
 		const { pathname } = new URL(res.url());
-		if (pathname === '/leetcode' || pathname.startsWith('/leetcode/')) return;
-		documentCSPs.push({ path: pathname, csp: res.headers()['content-security-policy'] });
-	});
-	await page.addInitScript(() => {
-		const w = window as Window & { __cspViolations?: CSPViolation[] };
-		w.__cspViolations = [];
-		document.addEventListener('securitypolicyviolation', event => {
-			w.__cspViolations!.push({ directive: event.violatedDirective, blocked: event.blockedURI, file: event.sourceFile });
+		documentHeaders.push({
+			path: pathname,
+			csp: res.headers()['content-security-policy'],
+			xfo: res.headers()['x-frame-options'],
 		});
 	});
+	const bindingName = `__redlampRecordCsp_${randomBytes(6).toString('hex')}`;
+	await page.exposeFunction(bindingName, (violation: CSPViolation) => {
+		violations.push(violation);
+	});
+	await page.addInitScript(fnName => {
+		document.addEventListener('securitypolicyviolation', event => {
+			const record = (window as unknown as Record<string, ((v: CSPViolation) => void) | undefined>)[fnName];
+			if (record) {
+				record({
+					directive: event.violatedDirective,
+					blocked: event.blockedURI,
+					file: event.sourceFile,
+				});
+			}
+		});
+	}, bindingName);
 	return {
 		pageErrors,
-		violations: (frameSelector?: string) => (frameSelector ? page.frameLocator(frameSelector).locator('html') : page.locator('html')).evaluate(() => {
-			return (window as Window & { __cspViolations?: CSPViolation[] }).__cspViolations ?? [];
-		}),
+		violations: async () => {
+			await page.evaluate(() => {});
+			return [...violations];
+		},
 		assertHeaders: () => {
-			expect(documentCSPs.length).toBeGreaterThan(0);
-			for (const entry of documentCSPs) {
+			expect(documentHeaders.length).toBeGreaterThan(0);
+			for (const entry of documentHeaders) {
 				expect(entry.csp, `Content-Security-Policy header on ${entry.path}`).toContain("default-src 'self'");
+				expect(entry.csp, `Content-Security-Policy header on ${entry.path}`).toContain("frame-src 'none'");
+				expect(entry.csp, `Content-Security-Policy header on ${entry.path}`).toContain("frame-ancestors 'none'");
 				expect(entry.csp, `Content-Security-Policy header on ${entry.path}`).not.toContain('fonts.googleapis');
+				expect(entry.xfo, `X-Frame-Options header on ${entry.path}`).toBe('DENY');
 			}
 		},
 	};

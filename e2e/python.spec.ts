@@ -8,7 +8,8 @@ test('lints Python through the server runner with zero browser WASM under the pa
 	page.on('response', response => { if (response.ok()) loaded.push(new URL(response.url()).pathname); });
 	await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
 	const shell = await page.goto(`/leetcode/problems/${notebook.problem.id}`);
-	expect(shell!.headers()['content-security-policy']).toMatch(/^default-src 'self'; script-src 'self'; style-src 'self' 'nonce-[A-Za-z0-9+/]{22}=='; connect-src 'self'; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'$/);
+	expect(shell!.headers()['content-security-policy']).toMatch(/^default-src 'self'; script-src 'self' 'nonce-([A-Za-z0-9+/]{22}==)'; style-src 'self' 'nonce-\1'; img-src 'self'; media-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'$/);
+	expect(shell!.headers()['x-frame-options']).toBe('DENY');
 	await page.getByLabel('Код решения', { exact: true }).fill('class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        return nums2\n');
 	await expect(page.getByRole('list', { name: 'Замечания к коду' }).getByRole('listitem')).toHaveText(['Строка 3: неизвестное имя `nums2`.'], { timeout: 30_000 });
 	expect(loaded).toContain('/leetcode/api/python/lint');

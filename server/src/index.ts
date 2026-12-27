@@ -16,6 +16,7 @@ import type { AppContext } from './context.ts';
 import { openCloudSql, openDatabaseUrl, type ManagedDbPool } from './db.ts';
 import { createLeetCodeClient } from './leetcode.ts';
 import { createRunnerClient } from './runnerClient.ts';
+import { createShellRenderer } from './shell.ts';
 import { createStaticHandler } from './static.ts';
 
 function logJson(severity: 'INFO' | 'WARNING' | 'ERROR', message: string, fields: Record<string, unknown> = {}): void {
@@ -149,6 +150,7 @@ async function run(): Promise<void> {
 		await pingWithRetry(() => pool.ping(), 5, 200);
 		const content = loadContentStore(contentDir);
 		const staticHandler = assetsDir ? createStaticHandler(assetsDir) : null;
+		const shellRenderer = createShellRenderer(assetsDir || undefined);
 		const accounts = parseAccounts(process.env.LEETCODE_ACCOUNTS ?? '');
 		if (!accounts) {
 			logJson('WARNING', 'the accounts secret is not valid, so sign-in is not available');
@@ -176,6 +178,7 @@ async function run(): Promise<void> {
 		const app = createApp({
 			ctx,
 			staticHandler,
+			shellRenderer,
 			getRemoteAddr: c => {
 				const env = c.env as Partial<HttpBindings> | undefined;
 				return env?.incoming?.socket?.remoteAddress;
