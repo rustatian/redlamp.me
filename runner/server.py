@@ -482,6 +482,32 @@ def _kill_process_group(pid: int) -> None:
         os.killpg(pid, signal.SIGKILL)
 
 
+def _contains_surrogate(obj: Any) -> bool:
+    stack: list[Any] = [obj]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, str):
+            try:
+                cur.encode("utf-8")
+            except UnicodeEncodeError:
+                return True
+        elif isinstance(cur, list):
+            stack.extend(cur)
+        elif isinstance(cur, dict):
+            for key, val in cur.items():
+                stack.append(key)
+                stack.append(val)
+    return False
+
+
+def _loads_strict_json(raw_bytes: bytes) -> Any:
+    raw_text = raw_bytes.decode("utf-8")
+    decoded = json.loads(raw_text)
+    if "\\u" in raw_text and _contains_surrogate(decoded):
+        raise ValueError("JSON contains lone UTF-16 surrogate")
+    return decoded
+
+
 def _error_response(
     message: str,
     status: int = HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -916,7 +942,7 @@ class RunnerService:
             return outcome
         if outcome.returncode == 0 and outcome.stdout:
             try:
-                decoded = json.loads(outcome.stdout.decode("utf-8"))
+                decoded = _loads_strict_json(outcome.stdout)
             except (UnicodeDecodeError, ValueError, RecursionError):
                 return WorkerInvalidJson(elapsed_ms=outcome.elapsed_ms)
             if isinstance(decoded, dict):
@@ -1356,7 +1382,7 @@ class RunnerService:
         if outcome.returncode not in (0, 1):
             return _error_response(self._process_crash_message(outcome))
         try:
-            raw_items = json.loads(outcome.stdout.decode("utf-8")) if outcome.stdout else []
+            raw_items = _loads_strict_json(outcome.stdout) if outcome.stdout else []
         except (UnicodeDecodeError, ValueError, RecursionError):
             return _error_response("invalid ruff JSON output")
 
@@ -1522,7 +1548,7 @@ class RunnerRequestHandler(BaseHTTPRequestHandler):
         if len(raw_body) != content_len:
             return ValidationError("incomplete request body")
         try:
-            decoded = json.loads(raw_body.decode("utf-8"))
+            decoded = _loads_strict_json(raw_body)
         except (UnicodeDecodeError, ValueError, RecursionError):
             return ValidationError("invalid JSON body")
         if not isinstance(decoded, dict):

@@ -199,6 +199,7 @@ class RunnerServerTest(unittest.TestCase):
             ("invalid JSON", "POST", "/format", b"{not-json", 400),
             ("oversized int JSON", "POST", "/run", b'{"a":' + b"9" * 5000 + b"}", 400),
             ("deeply nested JSON", "POST", "/run", b"[" * 150_000 + b"]" * 150_000, 400),
+            ("lone surrogate JSON", "POST", "/format", b'{"code": "\\ud800"}', 400),
             ("non-object JSON", "POST", "/format", b"[1, 2]", 400),
             ("missing field", "POST", "/lint", b'{"code": "x = 1"}', 400),
             ("bad mode", "POST", "/lint", b'{"code": "x = 1", "mode": "other"}', 400),
@@ -506,6 +507,7 @@ class RunnerServerTest(unittest.TestCase):
         for label, payload_expr in (
             ("oversized int", 'b\'{"a":\' + b"9" * 5000 + b"}"'),
             ("deep nesting", 'b"[" * 150_000 + b"]" * 150_000'),
+            ("lone surrogate", 'b\'{"output": "\\\\ud800", "stdout": "", "error": null, "ms": 0}\''),
         ):
             with self.subTest(f"forged json {label}"):
                 forged_json_code = (

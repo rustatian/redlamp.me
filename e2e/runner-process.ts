@@ -1,5 +1,4 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import net from 'node:net';
 import path from 'node:path';
 
 export interface RunnerProcessOptions {
@@ -53,25 +52,25 @@ function resolvePythonBin(explicit?: string): string {
 	throw new Error('Python 3.12+ binary was not found for runner/server.py');
 }
 
-function allocateFreePort(): Promise<number> {
-	return new Promise((resolve, reject) => {
-		const server = net.createServer();
-		server.unref();
-		server.on('error', reject);
-		server.listen(0, '127.0.0.1', () => {
-			const addr = server.address();
-			if (!addr || typeof addr === 'string') {
-				server.close();
-				reject(new Error('Failed to allocate loopback port'));
-				return;
-			}
-			const { port } = addr;
-			server.close(err => {
-				if (err) reject(err);
-				else resolve(port);
-			});
-		});
-	});
+function extractBoundPort(logText: string): number | null {
+	const marker = 'listening on 127.0.0.1:';
+	const idx = logText.indexOf(marker);
+	if (idx < 0) return null;
+	const rest = logText.slice(idx + marker.length);
+	const spaceIdx = rest.indexOf(' ');
+	const nlIdx = rest.indexOf('\n');
+	const endIdx =
+		spaceIdx >= 0 && nlIdx >= 0 ? Math.min(spaceIdx, nlIdx) : Math.max(spaceIdx, nlIdx);
+	if (endIdx <= 0) return null;
+	const portPart = rest.slice(0, endIdx).trim();
+	if (portPart.length === 0) return null;
+	for (let i = 0; i < portPart.length; i++) {
+		const code = portPart.charCodeAt(i);
+		if (code < 48 || code > 57) return null;
+	}
+	const port = Number(portPart);
+	if (!Number.isInteger(port) || port <= 0 || port > 65535) return null;
+	return port;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -110,10 +109,8 @@ export async function startRunnerProcess(options: RunnerProcessOptions = {}): Pr
 	const serverPath = options.serverPath ?? path.resolve(import.meta.dirname, '..', 'runner', 'server.py');
 	const startupTimeoutMs = options.startupTimeoutMs ?? DEFAULT_STARTUP_TIMEOUT_MS;
 	const stopTimeoutMs = options.stopTimeoutMs ?? DEFAULT_STOP_TIMEOUT_MS;
-	const port = await allocateFreePort();
-	const url = `http://127.0.0.1:${port}`;
 
-	const child = spawn(pythonBin, ['-I', '-B', serverPath, '--listen', `127.0.0.1:${port}`], {
+	const child = spawn(pythonBin, ['-I', '-B', serverPath, '--listen', '127.0.0.1:0'], {
 		stdio: ['ignore', 'ignore', 'pipe'],
 	});
 
@@ -156,19 +153,27 @@ export async function startRunnerProcess(options: RunnerProcessOptions = {}): Pr
 		}
 	};
 
+	let port = 0;
 	const deadline = Date.now() + startupTimeoutMs;
 	while (Date.now() < deadline) {
 		checkChildAlive();
-		try {
-			const remainingMs = Math.max(100, deadline - Date.now());
-			const resp = await fetch(`${url}/live`, { signal: AbortSignal.timeout(remainingMs) });
-			if (resp.status === 200 && (await resp.text()) === 'ok') {
+		if (port === 0) {
+			const bound = extractBoundPort(stderrLog);
+			if (bound !== null) port = bound;
+		}
+		if (port > 0) {
+			const url = `http://127.0.0.1:${port}`;
+			try {
+				const remainingMs = Math.max(100, deadline - Date.now());
+				const resp = await fetch(`${url}/live`, { signal: AbortSignal.timeout(remainingMs) });
+				if (resp.status === 200 && (await resp.text()) === 'ok') {
+					checkChildAlive();
+					return { url, port, stop };
+				}
+			} catch (err) {
 				checkChildAlive();
-				return { url, port, stop };
+				void err;
 			}
-		} catch (err) {
-			checkChildAlive();
-			void err;
 		}
 		await sleep(POLL_INTERVAL_MS);
 	}
