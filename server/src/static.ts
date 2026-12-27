@@ -155,8 +155,8 @@ export interface StaticHandler {
 }
 
 /**
- * Create a static file handler matching backend/internal/site/handler.go:
- * clean URLs, custom 404.html, path confinement, security headers, and byte ranges.
+ * Create a static file handler with clean URLs, custom 404.html,
+ * path confinement, security headers, and byte ranges.
  */
 export function createStaticHandler(dir: string): StaticHandler {
 	const rootReal = realpathSync(dir);
