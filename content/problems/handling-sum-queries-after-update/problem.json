@@ -24,7 +24,7 @@
     "time": "O(n + q log n) - тип 1 работает за O(log n), типы 2 и 3 за O(1)",
     "memory": "O(n) для списков ones, seg_len и flip"
   },
-  "complexityNote": "Храните в итеративном Lazy Segment Tree число единиц ones[v], длину узла seg_len[v] и отложенный бит flip[v]. Запрос типа 1 инвертирует [l, r + 1) за O(log n), тип 2 прибавляет ones[1] · p к скалярной сумме sum2 за O(1), тип 3 добавляет sum2 в ответ. Время: O(n + q log n). Память: O(n).",
+  "complexityNote": "Храни в итеративном Lazy Segment Tree число единиц ones[v], длину узла seg_len[v] и отложенный бит flip[v]. Запрос типа 1 инвертирует [l, r + 1) за O(log n), тип 2 прибавляет ones[1] · p к скалярной сумме sum2 за O(1), тип 3 добавляет sum2 в ответ. Время: O(n + q log n). Память: O(n).",
   "spec": {
     "mode": "call",
     "method": "handleQuery"

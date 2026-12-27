@@ -25,7 +25,7 @@
     "time": "O(n · P), где \\(P \\le 1000\\) и \\(n \\le 20\\)",
     "memory": "O(P) для таблицы dp"
   },
-  "complexityNote": "Из P + N = total и P − N = target получаем P = (total + target) / 2. Посчитайте число способов набрать сумму P обратным циклом 0/1 Knapsack (обратный цикл автоматически удваивает ответы на нулях). Время: O(n · P). Память: O(P).",
+  "complexityNote": "Из P + N = total и P − N = target получаем P = (total + target) / 2. Посчитай число способов набрать сумму P обратным циклом 0/1 Knapsack (обратный цикл автоматически удваивает ответы на нулях). Время: O(n · P). Память: O(P).",
   "spec": {
     "mode": "call",
     "method": "findTargetSumWays"

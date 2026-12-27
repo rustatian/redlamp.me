@@ -1,10 +1,10 @@
 Дано целое положительное число `n`. Сначала есть Matrix целых чисел `mat` размера `n × n` с **номерами с 0**, заполненная нулями.
 
-Также дан двумерный Array целых чисел `queries`. Для каждого <code>queries[i] = [row1<sub>i</sub>, col1<sub>i</sub>, row2<sub>i</sub>, col2<sub>i</sub>]</code> выполните такую операцию:
+Также дан двумерный Array целых чисел `queries`. Для каждого <code>queries[i] = [row1<sub>i</sub>, col1<sub>i</sub>, row2<sub>i</sub>, col2<sub>i</sub>]</code> выполни такую операцию:
 
-- Прибавьте `1` к **каждому элементу** прямоугольной части Matrix с **левым верхним** углом <code>(row1<sub>i</sub>, col1<sub>i</sub>)</code> и **правым нижним** углом <code>(row2<sub>i</sub>, col2<sub>i</sub>)</code>. То есть прибавьте `1` к `mat[x][y]` для всех <code>row1<sub>i</sub> ≤ x ≤ row2<sub>i</sub></code> и <code>col1<sub>i</sub> ≤ y ≤ col2<sub>i</sub></code>.
+- Прибавь `1` к **каждому элементу** прямоугольной части Matrix с **левым верхним** углом <code>(row1<sub>i</sub>, col1<sub>i</sub>)</code> и **правым нижним** углом <code>(row2<sub>i</sub>, col2<sub>i</sub>)</code>. То есть прибавь `1` к `mat[x][y]` для всех <code>row1<sub>i</sub> ≤ x ≤ row2<sub>i</sub></code> и <code>col1<sub>i</sub> ≤ y ≤ col2<sub>i</sub></code>.
 
-Верните *Matrix* `mat` *после выполнения всех запросов*.
+Верни *Matrix* `mat` *после выполнения всех запросов*.
 
 Метод класса `Solution`: `def rangeAddQueries(self, n: int, queries: list[list[int]]) -> list[list[int]]`.
 

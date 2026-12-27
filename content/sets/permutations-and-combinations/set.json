@@ -3,7 +3,7 @@
   "order": 2,
   "group": "Комбинаторика",
   "title": "Permutations и Combinations",
-  "summary": "Вы учитесь считать варианты: Permutations, Combinations и Subsets. Затем Backtracking строит ответы, убирает повторы и применяет Pruning. Считаем операции, дополнительную память и размер ответа.",
+  "summary": "Ты учишься считать варианты: Permutations, Combinations и Subsets. Затем Backtracking строит ответы, убирает повторы и применяет Pruning. Считаем операции, дополнительную память и размер ответа.",
   "topics": [
     "Combinatorics",
     "Recursion",

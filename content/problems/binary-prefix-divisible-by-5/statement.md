@@ -4,7 +4,7 @@
 
 - Например, если `nums = [1,0,1]`, то <code>x<sub>0</sub> = 1</code>, <code>x<sub>1</sub> = 2</code> и <code>x<sub>2</sub> = 5</code>.
 
-Верните Array значений bool `answer`, где `answer[i]` равно `True`, если <code>x<sub>i</sub></code> делится на `5`.
+Верни Array значений bool `answer`, где `answer[i]` равно `True`, если <code>x<sub>i</sub></code> делится на `5`.
 
 Метод класса `Solution`: `def prefixesDivBy5(self, nums: list[int]) -> list[bool]`.
 

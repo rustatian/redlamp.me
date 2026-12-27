@@ -26,7 +26,7 @@
     "time": "O(n log U), где \\(U = \\max(\\text{nums}) - \\min(\\text{nums}) \\le 10^6\\) (не больше \\(20\\) итераций поиска по \\(n\\) элементам)",
     "memory": "O(n) для списка пар (или O(1), если индексировать напрямую по range(len(nums)))"
   },
-  "complexityNote": "Взвешенная сумма f(x) = Σ cost[i] · |x − nums[i]| выпукла (сумма выпуклых модулей). Ищите минимум целочисленным Binary Search на [min(nums)..max(nums)] по условию f(mid) ≤ f(mid + 1). Время: O(n log U), где U = max − min ≤ 10⁶. Память: O(1).",
+  "complexityNote": "Взвешенная сумма f(x) = Σ cost[i] · |x − nums[i]| выпукла (сумма выпуклых модулей). Ищи минимум целочисленным Binary Search на [min(nums)..max(nums)] по условию f(mid) ≤ f(mid + 1). Время: O(n log U), где U = max − min ≤ 10⁶. Память: O(1).",
   "spec": {
     "mode": "call",
     "method": "minCost"

@@ -25,7 +25,7 @@
     "time": "O(n log M), где \\(M = \\max(\\text{instructions}) \\le 10^5\\)",
     "memory": "O(M) для списка tree"
   },
-  "complexityNote": "Храните частоты уже вставленных значений в итеративном Segment Tree суммы по 1..max(instructions). Для очередного x сумма на [1, x) даёт число строго меньших, а сумма на [x + 1, max + 1) - число строго больших. Время: O(n log M). Память: O(M).",
+  "complexityNote": "Храни частоты уже вставленных значений в итеративном Segment Tree суммы по 1..max(instructions). Для очередного x сумма на [1, x) даёт число строго меньших, а сумма на [x + 1, max + 1) - число строго больших. Время: O(n log M). Память: O(M).",
   "spec": {
     "mode": "call",
     "method": "createSortedArray"
