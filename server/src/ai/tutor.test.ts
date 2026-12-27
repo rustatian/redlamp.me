@@ -522,6 +522,68 @@ describe('tutor routes', () => {
 		}
 	});
 
+	it('logs single-line JSON errors and emits ai_interrupted when turn storage fails', async () => {
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const db: DbPool = {
+				...makeDb(() => ({ rows: [] })),
+				tx: async () => {
+					throw new Error('db write failed\ndetail');
+				},
+			};
+			const ai = makeMockAi(async () =>
+				yieldChunks([
+					{
+						candidates: [
+							{
+								content: { role: 'model', parts: [{ text: 'Answer' }] },
+								finishReason: FinishReason.STOP,
+							},
+						],
+					},
+				]),
+			);
+			const ctx = makeCtx(db, ai);
+			const app = makeApp(ctx);
+			const res = await app.request('/tutor/messages', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ kind: 'set', id: SET_SLUG, message: 'Save fail', quote: null }),
+			});
+			expect(res.status).toBe(200);
+			const events = parseSse(await res.text());
+			await Promise.all([...ctx.activeTutorTasks]);
+			expect(events).toContainEqual({ delta: 'Answer' });
+			expect(events.some(ev => 'done' in ev)).toBe(false);
+			expect(events[events.length - 1]).toMatchObject({ error: { code: 'ai_interrupted' } });
+			expect(ctx.tutorLocks.size).toBe(0);
+			expect(ctx.activeTutorTasks.size).toBe(0);
+
+			expect(errSpy).toHaveBeenCalledTimes(2);
+			expect(errSpy.mock.calls[0]).toHaveLength(1);
+			expect(errSpy.mock.calls[1]).toHaveLength(1);
+			const dbLog = String(errSpy.mock.calls[0][0]);
+			const failLog = String(errSpy.mock.calls[1][0]);
+			expect(dbLog).not.toContain('\n');
+			expect(failLog).not.toContain('\n');
+			expect(JSON.parse(dbLog)).toEqual({
+				severity: 'ERROR',
+				message: 'tutor turn is not stored',
+				err: 'db write failed\ndetail',
+			});
+			expect(JSON.parse(failLog)).toEqual({
+				severity: 'ERROR',
+				message: 'tutor answer failed',
+				code: 'ai_interrupted',
+				finish: 'STOP',
+				blocked: '',
+				err: '',
+			});
+		} finally {
+			errSpy.mockRestore();
+		}
+	});
+
 	it('paginates GET /tutor/messages and drops leading model turns from Vertex AI history', async () => {
 		let capturedContents: { role?: string; parts?: { text?: string }[] }[] = [];
 		const db = makeDb(sql => {
