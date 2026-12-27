@@ -289,7 +289,7 @@ class TestSetNegativeConstraintFixtures(unittest.TestCase):
         ("out of range course in course-schedule", "course-schedule", "[2,[[2,0]]]"),
         ("self prerequisite in course-schedule-ii", "course-schedule-ii", "[2,[[0,0]]]"),
         ("duplicate prerequisite in course-schedule-ii", "course-schedule-ii", "[2,[[1,0],[1,0]]]"),
-        ("self loop in is-graph-bipartite", "is-graph-bipartite", "[[[0]]]"),
+        ("self loop in is-graph-bipartite", "is-graph-bipartite", "[[[0],[]]]"),
         ("asymmetric adjacency in is-graph-bipartite", "is-graph-bipartite", "[[[1],[]]]"),
         ("unsorted neighbors in find-eventual-safe-states", "find-eventual-safe-states", "[[[2,1],[],[]]]"),
         ("duplicate neighbor in find-eventual-safe-states", "find-eventual-safe-states", "[[[1,1],[]]]"),

@@ -6,7 +6,6 @@ import type {
 	Editorial,
 	Figure as WebFigure,
 	FigureRow as WebFigureRow,
-	TestSpec as WebTestSpec,
 } from '../../shared/leetcode.ts';
 import { escapeHtml, renderMarkdownToHtml } from '../../shared/markdown-html.ts';
 import {
@@ -20,7 +19,6 @@ import {
 	TourSchema,
 	type Figure as SchemaFigure,
 	type QuizCard as SchemaQuizCard,
-	type TestSpec as SchemaTestSpec,
 } from '../../shared/schemas.ts';
 import { bankDifficulty, bankPoints } from './routes/contest-score.ts';
 import { problemCanonicalUrl, squashSpaces, taskLabel } from './routes/text-utils.ts';
@@ -118,23 +116,6 @@ function toWebCard(card: SchemaQuizCard): WebCard {
 		explain: card.explain,
 		...(card.commonMistakes ? { commonMistakes: { ...card.commonMistakes } } : {}),
 		wrongHint: card.wrongHint,
-	};
-}
-
-function toWebTestSpec(spec: SchemaTestSpec): WebTestSpec {
-	if (spec.mode === 'call') {
-		return {
-			mode: 'call',
-			method: spec.method,
-			...(spec.check ? { check: spec.check } : {}),
-			...(spec.order ? { order: spec.order } : {}),
-			...(spec.checker ? { checker: spec.checker } : {}),
-		};
-	}
-	return {
-		mode: 'stdio',
-		...(spec.ignoreCase ? { ignoreCase: spec.ignoreCase } : {}),
-		...(spec.checker ? { checker: spec.checker } : {}),
 	};
 }
 
@@ -358,7 +339,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 						return problem.statementHtml;
 					},
 					tests: {
-						...toWebTestSpec(problem.spec),
+						...problem.spec,
 						cases: problem.tests.standard.map(tc => ({ input: tc.input, expected: tc.expected })),
 					},
 				};

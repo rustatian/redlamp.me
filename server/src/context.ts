@@ -48,19 +48,7 @@ export interface LeetCodeClient {
 	singleflight<T>(key: string, fn: () => Promise<T>, signal?: AbortSignal): Promise<T>;
 }
 
-export type RunnerTestSpec =
-	| {
-		mode: 'call';
-		method: string;
-		check?: 'return' | 'arg0' | 'prefix';
-		order?: 'exact' | 'any' | 'any-nested';
-		checker?: string;
-	}
-	| {
-		mode: 'stdio';
-		ignoreCase?: boolean;
-		checker?: string;
-	};
+export type RunnerTestSpec = WebTestSpec;
 
 export interface RunnerRunError {
 	message: string;

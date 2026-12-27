@@ -269,6 +269,71 @@ describe('1-step server-side judging routes', () => {
 		expect(refreshBadges).toHaveBeenCalledTimes(1);
 	});
 
+	it('forwards checkerCode during POST /problems/:id/judge for call-mode set problem with custom checker', async () => {
+		const courseProblem = {
+			slug: 'course-schedule-ii',
+			title: 'Course Schedule II',
+			pools: ['set'] as const,
+			topics: ['Graph Theory'],
+			spec: { mode: 'call' as const, method: 'findOrder', checker: 'course-schedule-ii' },
+			referenceCode: 'class Solution:\n    def findOrder(self, n, p): return [0, 1, 2, 3]',
+			hasGenerator: true,
+			checkerCode: 'def check(i, e, o): return o == "[0, 2, 1, 3]"',
+			tests: { examples: [], standard: [], hidden: [] },
+		} as unknown as ContentProblem;
+
+		const db = makeDb(sql => {
+			if (sql.includes('SELECT id, slug FROM problems')) return { rows: [{ id: PROBLEM_ID, slug: courseProblem.slug }] };
+			if (sql.includes('SELECT id, problem_id, state')) return { rows: [makeAttemptRow()] };
+			if (sql.includes('UPDATE attempts')) {
+				return {
+					rows: [
+						makeAttemptRow({
+							state: 'saved',
+							acceptance: 'accepted',
+							understanding: 'independent',
+							version: 2,
+							saved_at: '2026-10-12T12:00:00.000Z',
+						}),
+					],
+				};
+			}
+			return { rows: [], rowCount: 1 };
+		});
+
+		const reference = vi.fn(async () => ({
+			cases: [{ input: '[4,[[1,0],[2,0],[3,1],[3,2]]]', expected: '[0, 1, 2, 3]' }],
+		})) as unknown as RunnerClient['reference'];
+		const run = vi.fn(async () => ({
+			results: [{ output: '[0, 2, 1, 3]', stdout: '', error: null, ms: 3 }],
+		}));
+		const check = vi.fn(async () => ({ results: [{ ok: true }] }));
+
+		const app = makeApp(makeCtx(db, makeContent([courseProblem]), { reference, run, check } as unknown as RunnerClient));
+		const res = await app.request(`/problems/${PROBLEM_ID}/judge`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: ATTEMPT_ID, version: 1, code: 'pass' }),
+		});
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ verdict: 'accepted', failed: null });
+		expect(check).toHaveBeenCalledWith(
+			{
+				spec: courseProblem.spec,
+				items: [
+					{
+						input: '[4,[[1,0],[2,0],[3,1],[3,2]]]',
+						expected: '[0, 1, 2, 3]',
+						output: '[0, 2, 1, 3]',
+					},
+				],
+				checkerCode: courseProblem.checkerCode,
+			},
+			expect.any(AbortSignal),
+		);
+	});
+
 	it.each([
 		{
 			name: 'wrong answer on second test',

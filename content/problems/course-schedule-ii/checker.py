@@ -6,20 +6,42 @@ import ast
 from typing import Any
 
 
-def _parse_literal(text: str) -> tuple[bool, Any]:
+class _ParseOk:
+    __slots__ = ("value",)
+
+    def __init__(self, value: Any) -> None:
+        self.value = value
+
+
+class _ParseError:
+    __slots__ = ("message",)
+
+    def __init__(self, message: str) -> None:
+        self.message = message
+
+
+def _parse_literal(text: str) -> _ParseOk | _ParseError:
     try:
-        return True, ast.literal_eval(text)
-    except Exception:
-        return False, None
+        return _ParseOk(ast.literal_eval(text))
+    except (SyntaxError, ValueError, TypeError, MemoryError, RecursionError) as exc:
+        return _ParseError(str(exc))
 
 
 def check(raw_input: str, expected: str, output: str) -> bool:
     """Verify that output is either [] (when impossible) or a valid topological course order."""
-    ok_in, args = _parse_literal(raw_input)
-    ok_want, want = _parse_literal(expected)
-    ok_got, got = _parse_literal(output)
-    if not (ok_in and ok_want and ok_got):
+    parsed_in = _parse_literal(raw_input)
+    parsed_want = _parse_literal(expected)
+    parsed_got = _parse_literal(output)
+    if not (
+        isinstance(parsed_in, _ParseOk)
+        and isinstance(parsed_want, _ParseOk)
+        and isinstance(parsed_got, _ParseOk)
+    ):
         return False
+
+    args = parsed_in.value
+    want = parsed_want.value
+    got = parsed_got.value
     if not isinstance(args, (list, tuple)) or len(args) != 2:
         return False
     num_courses, prerequisites = args[0], args[1]

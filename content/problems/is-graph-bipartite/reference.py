@@ -42,7 +42,7 @@ def validate(raw_input: str) -> None:
 
 
 def generate_hidden(seed: int) -> list[str]:
-    from gen import Between, Calls, Mulberry32, Shuffle
+    from gen import Calls, Mulberry32, Shuffle
 
     random = Mulberry32(seed)
 
