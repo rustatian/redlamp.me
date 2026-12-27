@@ -211,7 +211,9 @@ export function createStaticHandler(dir: string): StaticHandler {
 			const ext = path.posix.extname(rel).toLowerCase();
 			const headers = new Headers();
 			let assetCache = 'public, max-age=86400';
-			if (cleaned.startsWith('/assets/')) {
+			if (cleaned.startsWith('/assets/katex/')) {
+				assetCache = 'public, max-age=0, must-revalidate';
+			} else if (cleaned.startsWith('/assets/')) {
 				assetCache = 'public, max-age=31536000, immutable';
 			} else if (cleaned.startsWith('/music/')) {
 				assetCache = 'public, max-age=86400';

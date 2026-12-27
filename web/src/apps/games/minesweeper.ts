@@ -367,7 +367,7 @@ function writeBest(diff: string, seconds: number): void {
 
 export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	const ac = new AbortController();
-	const signal = api.signal ? AbortSignal.any([ac.signal, api.signal]) : ac.signal;
+	const { signal } = ac;
 
 	let state = createGame('beginner');
 	let elapsed = 0;
@@ -654,11 +654,6 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 		ac.abort();
 		container.textContent = '';
 	};
-
-	signal.addEventListener('abort', () => {
-		stopTimer();
-		unsubVisibility();
-	}, { once: true });
 
 	rebuildGrid();
 	return { dispose };

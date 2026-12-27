@@ -38,7 +38,7 @@ function OsShellContent({
 	pathname: string;
 }) {
 	const { liveStatus } = useOsAppearance();
-	const { confirmLeave } = useSession();
+	const { confirmLeave, clearLeaveGuard } = useSession();
 	const { deactivateFloatingWindows, openWindow } = useWindowManager();
 	const [startOpen, setStartOpen] = useState(false);
 	const startBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -50,12 +50,16 @@ function OsShellContent({
 	const navigateSpa = useCallback(async (href: string) => {
 		const url = new URL(href, location.origin);
 		if (url.origin !== location.origin) return;
-		const allowed = await confirmLeave();
-		if (!allowed) return;
+		if (url.pathname === '/leetcode/login') {
+			clearLeaveGuard();
+		} else {
+			const allowed = await confirmLeave();
+			if (!allowed) return;
+		}
 		setStartOpen(false);
 		deactivateFloatingWindows();
 		go(url.pathname + url.search);
-	}, [confirmLeave, deactivateFloatingWindows]);
+	}, [clearLeaveGuard, confirmLeave, deactivateFloatingWindows]);
 
 	const openFloatingWindow = useCallback((id: FloatingWindowId) => {
 		setStartOpen(false);
@@ -183,7 +187,6 @@ export function OsShell() {
 					routeKind={route.kind}
 					pathname={pathname}
 					visit={visit}
-					bumpVisit={bumpVisit}
 				>
 					<PopstateBridge onPop={bumpVisit} />
 					<WindowManagerProvider>

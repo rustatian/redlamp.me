@@ -13,12 +13,11 @@ export interface SessionContextValue {
 	contest: ContestClock | null;
 	contestLeft: number;
 	setAuthenticatedUser: (next: SessionUser | null) => void;
-	ensureSession: (redirectOn401?: boolean) => Promise<SessionUser | null>;
 	logout: () => Promise<void>;
 	registerLeaveGuard: (guard: LeaveGuard | null) => void;
 	confirmLeave: (promptMessage?: string) => Promise<boolean>;
+	clearLeaveGuard: () => void;
 	flushLeaveGuard: () => void;
-	bumpVisit: () => void;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -37,16 +36,16 @@ export function SessionProvider({
 	routeKind,
 	pathname,
 	visit,
-	bumpVisit,
 	children,
 }: {
 	routeKind: string;
 	pathname: string;
 	visit: number;
-	bumpVisit: () => void;
 	children: ReactNode;
 }) {
 	const [user, setUser] = useState<SessionUser | null>(readEmbeddedSession);
+	const userRef = useRef<SessionUser | null>(user);
+	userRef.current = user;
 	const [sessionError, setSessionError] = useState('');
 	const [contest, setContest] = useState<ContestClock | null>(null);
 	const [contestLeft, setContestLeft] = useState(0);
@@ -57,6 +56,11 @@ export function SessionProvider({
 
 	const registerLeaveGuard = useCallback((guard: LeaveGuard | null) => {
 		leaveGuardRef.current = guard;
+	}, []);
+
+	const clearLeaveGuard = useCallback(() => {
+		navSeqRef.current += 1;
+		leaveGuardRef.current = null;
 	}, []);
 
 	const flushLeaveGuard = useCallback(() => {
@@ -74,11 +78,13 @@ export function SessionProvider({
 		if (!confirm(promptMessage)) return false;
 		if (seq !== navSeqRef.current) return false;
 		leaveGuardRef.current?.discard();
+		leaveGuardRef.current = null;
 		return true;
 	}, []);
 
 	const setAuthenticatedUser = useCallback((next: SessionUser | null) => {
 		sessionSeqRef.current += 1;
+		userRef.current = next;
 		setSessionError('');
 		setUser(next);
 		if (!next) {
@@ -87,19 +93,21 @@ export function SessionProvider({
 		}
 	}, []);
 
-	const ensureSession = useCallback(async (redirectOn401 = true): Promise<SessionUser | null> => {
+	const ensureSession = useCallback(async (): Promise<SessionUser | null> => {
 		const seq = ++sessionSeqRef.current;
 		setSessionError('');
 		try {
 			const loaded = await api<SessionUser>('/session');
 			if (seq !== sessionSeqRef.current) return null;
+			userRef.current = loaded;
 			setUser(loaded);
 			return loaded;
 		} catch (err) {
 			if (seq !== sessionSeqRef.current) return null;
+			userRef.current = null;
 			setUser(null);
 			if (err instanceof ApiError && err.status === 401) {
-				if (redirectOn401 && location.pathname !== '/leetcode/login') {
+				if (location.pathname !== '/leetcode/login') {
 					go(loginHref(), true);
 				}
 				return null;
@@ -113,7 +121,7 @@ export function SessionProvider({
 	useEffect(() => {
 		if (routeKind !== 'notebook') return;
 		if (user !== null) return;
-		void ensureSession(true);
+		void ensureSession();
 	}, [routeKind, pathname, visit, user, ensureSession]);
 
 	// Revalidate session on bfcache restore while inside Notebook.
@@ -121,8 +129,12 @@ export function SessionProvider({
 		if (routeKind !== 'notebook') return;
 		const onPageShow = (event: PageTransitionEvent) => {
 			if (!event.persisted) return;
-			setUser(null);
-			void ensureSession(true);
+			if (userRef.current !== null) {
+				userRef.current = null;
+				setUser(null);
+			} else {
+				void ensureSession();
+			}
 		};
 		window.addEventListener('pageshow', onPageShow);
 		return () => window.removeEventListener('pageshow', onPageShow);
@@ -205,12 +217,11 @@ export function SessionProvider({
 		contest,
 		contestLeft,
 		setAuthenticatedUser,
-		ensureSession,
 		logout,
 		registerLeaveGuard,
 		confirmLeave,
+		clearLeaveGuard,
 		flushLeaveGuard,
-		bumpVisit,
 	}), [
 		user,
 		sessionError,
@@ -218,12 +229,11 @@ export function SessionProvider({
 		contest,
 		contestLeft,
 		setAuthenticatedUser,
-		ensureSession,
 		logout,
 		registerLeaveGuard,
 		confirmLeave,
+		clearLeaveGuard,
 		flushLeaveGuard,
-		bumpVisit,
 	]);
 
 	return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

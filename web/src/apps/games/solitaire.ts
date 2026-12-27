@@ -348,7 +348,7 @@ interface Selection {
 
 export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	const ac = new AbortController();
-	const signal = api.signal ? AbortSignal.any([ac.signal, api.signal]) : ac.signal;
+	const { signal } = ac;
 
 	let drawCount: 1 | 3 = 1;
 	let state = dealGame({ drawCount });
@@ -951,14 +951,6 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 		ac.abort();
 		container.textContent = '';
 	};
-
-	signal.addEventListener('abort', () => {
-		activeDragCleanup?.();
-		renderAc.abort();
-		stopTimers();
-		stopCascade();
-		unsubVisibility();
-	}, { once: true });
 
 	render();
 	return { dispose };

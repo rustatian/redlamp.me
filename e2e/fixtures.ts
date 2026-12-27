@@ -144,6 +144,7 @@ export type CSPViolation = { directive: string; blocked: string; file: string };
 
 export async function watchSiteCSP(page: Page) {
 	const pageErrors: string[] = [];
+	const violations: CSPViolation[] = [];
 	const documentHeaders: { path: string; csp: string | undefined; xfo: string | undefined }[] = [];
 	page.on('pageerror', err => pageErrors.push(err.message));
 	page.on('response', res => {
@@ -157,18 +158,28 @@ export async function watchSiteCSP(page: Page) {
 			xfo: res.headers()['x-frame-options'],
 		});
 	});
-	await page.addInitScript(() => {
-		const w = window as Window & { __cspViolations?: CSPViolation[] };
-		w.__cspViolations = [];
-		document.addEventListener('securitypolicyviolation', event => {
-			w.__cspViolations!.push({ directive: event.violatedDirective, blocked: event.blockedURI, file: event.sourceFile });
-		});
+	const bindingName = `__redlampRecordCsp_${randomBytes(6).toString('hex')}`;
+	await page.exposeFunction(bindingName, (violation: CSPViolation) => {
+		violations.push(violation);
 	});
+	await page.addInitScript(fnName => {
+		document.addEventListener('securitypolicyviolation', event => {
+			const record = (window as unknown as Record<string, ((v: CSPViolation) => void) | undefined>)[fnName];
+			if (record) {
+				record({
+					directive: event.violatedDirective,
+					blocked: event.blockedURI,
+					file: event.sourceFile,
+				});
+			}
+		});
+	}, bindingName);
 	return {
 		pageErrors,
-		violations: () => page.locator('html').evaluate(() => {
-			return (window as Window & { __cspViolations?: CSPViolation[] }).__cspViolations ?? [];
-		}),
+		violations: async () => {
+			await page.evaluate(() => {});
+			return [...violations];
+		},
 		assertHeaders: () => {
 			expect(documentHeaders.length).toBeGreaterThan(0);
 			for (const entry of documentHeaders) {

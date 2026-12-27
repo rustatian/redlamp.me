@@ -3,9 +3,9 @@ import { Brain, CalendarCheck, CodeXml, FlameKindling, GraduationCap, LogOut, Mo
 import type { Game, SessionUser } from '../shared/leetcode';
 import { recordVisit } from './api';
 import { clock } from './contestTime';
-import { SidebarHoliday, useHolidaySync } from './Holiday';
-import { useAppearance } from './useAppearance';
+import { SidebarHoliday } from './Holiday';
 import { useResource } from './useResource';
+import { useOsAppearance } from './src/shell/OsAppearanceContext';
 import { parseNotebookRoute } from './src/shell/router';
 import { useSession } from './src/shell/SessionContext';
 
@@ -37,9 +37,9 @@ export function Layout({
 	children: ReactNode;
 	logout: () => void;
 }) {
-	const [dark, appearance] = useAppearance();
+	const { theme, toggleTheme } = useOsAppearance();
+	const dark = theme === 'dark';
 	const { contest, contestLeft } = useSession();
-	useHolidaySync();
 
 	const navigation = [
 		{ path: '', label: 'Сегодня', Icon: CalendarCheck },
@@ -101,7 +101,7 @@ export function Layout({
 						)}
 						<button
 							className="icon-button"
-							onClick={appearance}
+							onClick={toggleTheme}
 							aria-label={dark ? 'Светлая тема' : 'Тёмная тема'}
 							data-tip={dark ? 'Включить светлую тему.' : 'Включить тёмную тему.'}
 						>

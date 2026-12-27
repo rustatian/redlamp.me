@@ -1,17 +1,14 @@
 import { useState, type SubmitEvent } from 'react';
 import { isNotebookPagePath, type SessionUser } from '../shared/leetcode';
 import { api, message } from './api';
-import { LoginGarland, useHolidaySync } from './Holiday';
+import { LoginGarland } from './Holiday';
 import { go } from './navigate';
-import { useAppearance } from './useAppearance';
 import { useSession } from './src/shell/SessionContext';
 
 export function Login() {
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState(false);
 	const { setAuthenticatedUser } = useSession();
-	useHolidaySync();
-	useAppearance();
 
 	async function submit(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();

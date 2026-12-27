@@ -384,7 +384,7 @@ function writeBest(meters: number): void {
 
 export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	const ac = new AbortController();
-	const signal = api.signal ? AbortSignal.any([ac.signal, api.signal]) : ac.signal;
+	const { signal } = ac;
 
 	let state = createState();
 	let bestMeters = readBest();
@@ -739,11 +739,6 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 		ac.abort();
 		container.textContent = '';
 	};
-
-	signal.addEventListener('abort', () => {
-		stopLoop();
-		unsubVisibility();
-	}, { once: true });
 
 	resetRun();
 	return { dispose };

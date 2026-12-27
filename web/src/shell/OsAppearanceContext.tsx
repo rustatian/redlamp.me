@@ -131,7 +131,3 @@ export function useOsAppearance(): OsAppearanceContextValue {
 	if (!ctx) throw new Error('useOsAppearance requires OsAppearanceProvider');
 	return ctx;
 }
-
-export function useOptionalOsAppearance(): OsAppearanceContextValue | null {
-	return useContext(OsAppearanceContext);
-}

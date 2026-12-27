@@ -105,20 +105,19 @@ function WindowTitleIcon({ id }: { id: FloatingWindowId }) {
 function FloatingWindowFrame({
 	id,
 	className,
-	titleOverride,
 	extraDataAttrs,
 	renderTitlebar,
 	children,
 }: {
 	id: FloatingWindowId;
 	className: string;
-	titleOverride?: string;
 	extraDataAttrs?: Record<string, string>;
 	renderTitlebar?: (dragHandlers: {
 		onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
 		onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => void;
 		onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => void;
 		onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => void;
+		onLostPointerCapture: (event: React.PointerEvent<HTMLDivElement>) => void;
 		onDoubleClick: (event: React.MouseEvent<HTMLDivElement>) => void;
 	}) => ReactNode;
 	children: ReactNode;
@@ -144,6 +143,21 @@ function FloatingWindowFrame({
 		left: number;
 		top: number;
 	} | null>(null);
+
+	const clearPointerInteraction = useCallback(() => {
+		if (!dragRef.current && !resizeRef.current) return;
+		dragRef.current = null;
+		resizeRef.current = null;
+		delete document.body.dataset.dragging;
+	}, []);
+
+	useEffect(() => {
+		window.addEventListener('blur', clearPointerInteraction);
+		return () => {
+			window.removeEventListener('blur', clearPointerInteraction);
+			clearPointerInteraction();
+		};
+	}, [clearPointerInteraction]);
 
 	const setRef = useCallback((el: HTMLElement | null) => {
 		sectionRef.current = el;
@@ -171,7 +185,11 @@ function FloatingWindowFrame({
 			origTop: rect.top - layerRect.top,
 			width: rect.width,
 		};
-		event.currentTarget.setPointerCapture(event.pointerId);
+		try {
+			event.currentTarget.setPointerCapture(event.pointerId);
+		} catch {
+			/* Synthetic pointer events may have no active pointer id. */
+		}
 	};
 
 	const onDragMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -191,8 +209,12 @@ function FloatingWindowFrame({
 	const onDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
 		const drag = dragRef.current;
 		if (!drag || event.pointerId !== drag.pointerId) return;
-		if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-			event.currentTarget.releasePointerCapture(event.pointerId);
+		if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+			try {
+				event.currentTarget.releasePointerCapture(event.pointerId);
+			} catch {
+				/* Capture may already have been released. */
+			}
 		}
 		delete document.body.dataset.dragging;
 		dragRef.current = null;
@@ -224,7 +246,11 @@ function FloatingWindowFrame({
 			left: rect.left - layerRect.left,
 			top: rect.top - layerRect.top,
 		};
-		event.currentTarget.setPointerCapture(event.pointerId);
+		try {
+			event.currentTarget.setPointerCapture(event.pointerId);
+		} catch {
+			/* Synthetic pointer events may have no active pointer id. */
+		}
 	};
 
 	const onResizeMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -243,8 +269,12 @@ function FloatingWindowFrame({
 	const onResizeEnd = (event: React.PointerEvent<HTMLDivElement>) => {
 		const resize = resizeRef.current;
 		if (!resize || event.pointerId !== resize.pointerId) return;
-		if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-			event.currentTarget.releasePointerCapture(event.pointerId);
+		if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+			try {
+				event.currentTarget.releasePointerCapture(event.pointerId);
+			} catch {
+				/* Capture may already have been released. */
+			}
 		}
 		delete document.body.dataset.dragging;
 		resizeRef.current = null;
@@ -255,6 +285,7 @@ function FloatingWindowFrame({
 		onPointerMove: onDragMove,
 		onPointerUp: onDragEnd,
 		onPointerCancel: onDragEnd,
+		onLostPointerCapture: onDragEnd,
 		onDoubleClick: onTitleDoubleClick,
 	};
 
@@ -282,7 +313,7 @@ function FloatingWindowFrame({
 				<div className="w95-titlebar" data-drag-handle {...dragHandlers}>
 					<div className="w95-title-left">
 						<WindowTitleIcon id={id} />
-						<span className="w95-title-text">{titleOverride ?? spec.titleText}</span>
+						<span className="w95-title-text">{spec.titleText}</span>
 					</div>
 					<div className="w95-win-controls">
 						{id !== 'win-about' && (
@@ -334,6 +365,7 @@ function FloatingWindowFrame({
 					onPointerMove={onResizeMove}
 					onPointerUp={onResizeEnd}
 					onPointerCancel={onResizeEnd}
+					onLostPointerCapture={onResizeEnd}
 				/>
 			)}
 		</section>
@@ -351,7 +383,6 @@ function GameWindow({ id }: { id: GameWindowId }) {
 	const handleRef = useRef<GameHandle | null>(null);
 	const visListenersRef = useRef(new Set<(visible: boolean) => void>());
 	const [status, setStatus] = useState(GAME_INITIAL_STATUS[id]);
-	const [titleOverride, setTitleOverride] = useState<string | undefined>(undefined);
 
 	const visible = state.open && !state.minimized;
 
@@ -363,7 +394,6 @@ function GameWindow({ id }: { id: GameWindowId }) {
 			handleRef.current = null;
 			if (mountRef.current) mountRef.current.textContent = '';
 			setStatus(GAME_INITIAL_STATUS[id]);
-			setTitleOverride(undefined);
 			return;
 		}
 
@@ -380,7 +410,6 @@ function GameWindow({ id }: { id: GameWindowId }) {
 
 				const api: GameMountApi = {
 					setStatus: text => setStatus(text),
-					setTitle: text => setTitleOverride(text),
 					fitWindow: () => {
 						window.requestAnimationFrame(() => clampWindow(id));
 					},
@@ -434,7 +463,7 @@ function GameWindow({ id }: { id: GameWindowId }) {
 	}, [state.open, visible]);
 
 	return (
-		<FloatingWindowFrame id={id} className={GAME_CLASS[id]} titleOverride={titleOverride}>
+		<FloatingWindowFrame id={id} className={GAME_CLASS[id]}>
 			<div ref={mountRef} className="game-host" data-game-mount />
 			<div className="w95-statusbar tabular">
 				<span className="status-cell status-grow" data-game-status>

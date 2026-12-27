@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { SessionUser } from '../../shared/leetcode.ts';
+import { ROUTE_TITLES } from '../../shared/routes.ts';
 import { INLINE_THEME_SCRIPT } from '../../shared/theme-bootstrap.ts';
 
 function encodeSafeJson(value: unknown): string {
@@ -51,7 +52,7 @@ interface PageMeta {
 function resolvePageMeta(pathname: string, status: number, forceNoindex?: boolean): PageMeta {
 	if (pathname === '/leetcode' || pathname.startsWith('/leetcode/')) {
 		return {
-			title: 'Тетрадь LeetCode | redlamp',
+			title: ROUTE_TITLES.notebook,
 			description: 'Тетрадь LeetCode на redlamp.me.',
 			canonicalPath: null,
 			noindex: true,
@@ -60,7 +61,7 @@ function resolvePageMeta(pathname: string, status: number, forceNoindex?: boolea
 	}
 	if (status === 404 || pathname === '/404') {
 		return {
-			title: '404 - Страница не найдена | redlamp.me',
+			title: ROUTE_TITLES.notFound,
 			description: 'Запрошенная страница на redlamp.me не найдена.',
 			canonicalPath: null,
 			noindex: true,
@@ -69,7 +70,7 @@ function resolvePageMeta(pathname: string, status: number, forceNoindex?: boolea
 	}
 	if (pathname === '/tools/word-ladder') {
 		return {
-			title: 'Word Ladder: Graph и BFS',
+			title: ROUTE_TITLES.wordLadder,
 			description: 'Интерактивный визуализатор Graph и Breadth-First Search (BFS) для задачи Word Ladder.',
 			canonicalPath: '/tools/word-ladder',
 			noindex: Boolean(forceNoindex),
@@ -78,7 +79,7 @@ function resolvePageMeta(pathname: string, status: number, forceNoindex?: boolea
 	}
 	if (pathname === '/tools/prime-factorization') {
 		return {
-			title: 'Prime Factorization: Trial Division',
+			title: ROUTE_TITLES.primeFactorization,
 			description: 'Интерактивное разложение целого числа на простые множители методом Trial Division.',
 			canonicalPath: '/tools/prime-factorization',
 			noindex: Boolean(forceNoindex),
@@ -86,7 +87,7 @@ function resolvePageMeta(pathname: string, status: number, forceNoindex?: boolea
 		};
 	}
 	return {
-		title: 'redlamp.me - REDLAMP 95',
+		title: ROUTE_TITLES.desktop,
 		description: 'Рабочий стол redlamp.me с Тетрадью LeetCode, визуализаторами алгоритмов, Winamp и классическими играми.',
 		canonicalPath: '/',
 		noindex: Boolean(forceNoindex),

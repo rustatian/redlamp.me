@@ -334,12 +334,11 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 		if (!spec.resizable) return;
 		topZRef.current += 1;
 		const nextZ = topZRef.current;
-		let becomingRestored = false;
+		const becomingRestored = windowsRef.current[id].maximized;
 
 		setWindows(prev => {
 			const current = prev[id];
 			const nextMax = !current.maximized;
-			becomingRestored = !nextMax;
 			const next = { ...prev };
 			for (const otherId of FLOATING_WINDOW_IDS) {
 				const st = prev[otherId];

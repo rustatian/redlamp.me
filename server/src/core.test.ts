@@ -322,7 +322,7 @@ function getSharedContent(): ReturnType<typeof loadContentStore> {
 
 describe('static handler, shell, and app probes', () => {
 	const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-static-'));
-	mkdirSync(path.join(tmpDir, 'assets'), { recursive: true });
+	mkdirSync(path.join(tmpDir, 'assets', 'katex', 'fonts'), { recursive: true });
 	mkdirSync(path.join(tmpDir, 'music'), { recursive: true });
 	writeFileSync(
 		path.join(tmpDir, 'index.html'),
@@ -331,6 +331,8 @@ describe('static handler, shell, and app probes', () => {
 	writeFileSync(path.join(tmpDir, 'favicon.svg'), '<svg></svg>');
 	writeFileSync(path.join(tmpDir, 'assets', 'main-abc.js'), 'console.log("ok");');
 	writeFileSync(path.join(tmpDir, 'assets', 'icon.svg'), '<svg></svg>');
+	writeFileSync(path.join(tmpDir, 'assets', 'katex', 'katex.min.css'), '.katex{}');
+	writeFileSync(path.join(tmpDir, 'assets', 'katex', 'fonts', 'KaTeX_Main-Regular.woff2'), 'wOF2');
 	writeFileSync(path.join(tmpDir, 'music', 'track.mp3'), '0123456789');
 
 	afterAll(() => {
@@ -349,6 +351,20 @@ describe('static handler, shell, and app probes', () => {
 		expect(svg.status).toBe(200);
 		expect(svg.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
 		expect(svg.headers.get('content-security-policy')).toBe(SVG_CSP);
+
+		const katexCss = handler.serve(
+			new Request('https://redlamp.me/assets/katex/katex.min.css'),
+			'/assets/katex/katex.min.css',
+		);
+		expect(katexCss.status).toBe(200);
+		expect(katexCss.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+
+		const katexFont = handler.serve(
+			new Request('https://redlamp.me/assets/katex/fonts/KaTeX_Main-Regular.woff2'),
+			'/assets/katex/fonts/KaTeX_Main-Regular.woff2',
+		);
+		expect(katexFont.status).toBe(200);
+		expect(katexFont.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
 
 		const mp3 = handler.serve(
 			new Request('https://redlamp.me/music/track.mp3', { headers: { Range: 'bytes=2-5' } }),
@@ -381,18 +397,41 @@ describe('static handler, shell, and app probes', () => {
 	});
 
 	it('renders fresh per-request CSP nonces with frame-src none and X-Frame-Options DENY', async () => {
-		const renderer = createShellRenderer(tmpDir);
+		const repoRoot = path.resolve(import.meta.dirname, '..', '..');
+		const renderer = createShellRenderer(repoRoot);
 		const res1 = renderer.render({ pathname: '/', origin: 'https://redlamp.me', method: 'GET' });
 		const res2 = renderer.render({ pathname: '/', origin: 'https://redlamp.me', method: 'GET' });
-		expect(res1.headers.get('content-security-policy')).not.toBe(res2.headers.get('content-security-policy'));
-		expect(res1.headers.get('content-security-policy')).toContain("frame-src 'none'");
-		expect(res1.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+		const csp1 = res1.headers.get('content-security-policy') ?? '';
+		const csp2 = res2.headers.get('content-security-policy') ?? '';
+		expect(csp1).not.toBe(csp2);
+		expect(csp1).toContain("frame-src 'none'");
+		expect(csp1).toContain("frame-ancestors 'none'");
 		expect(res1.headers.get('x-frame-options')).toBe('DENY');
 		expect(res1.headers.get('cache-control')).toBe('private, no-store');
 		expect(res1.headers.get('permissions-policy')).toBe('geolocation=(), microphone=(self), camera=()');
+
+		const noncePrefix = "script-src 'self' 'nonce-";
+		const nonceStart = csp1.indexOf(noncePrefix);
+		expect(nonceStart).toBeGreaterThan(-1);
+		const nonceEnd = csp1.indexOf("'", nonceStart + noncePrefix.length);
+		const nonce = csp1.slice(nonceStart + noncePrefix.length, nonceEnd);
+		expect(Buffer.from(nonce, 'base64').byteLength).toBe(16);
+		expect(csp1).toContain(`style-src 'self' 'nonce-${nonce}'`);
+
 		const homeHtml = await res1.text();
-		expect(homeHtml).toContain(INLINE_THEME_SCRIPT);
+		expect(homeHtml).toContain(`<meta name="csp-nonce" nonce="${nonce}" />`);
+		expect(homeHtml).toContain(`<script nonce="${nonce}">${INLINE_THEME_SCRIPT}</script>`);
 		expect(homeHtml).toContain('<link rel="canonical" href="https://redlamp.me/" />');
+		for (const marker of [
+			'__CSP_NONCE__',
+			'__PAGE_TITLE__',
+			'__PAGE_DESCRIPTION__',
+			'<!--__HEAD_META__-->',
+			'__INLINE_THEME_SCRIPT__',
+			'<!--__SESSION_SCRIPT__-->',
+		]) {
+			expect(homeHtml).not.toContain(marker);
+		}
 
 		const authed = renderer.render({
 			pathname: '/leetcode',

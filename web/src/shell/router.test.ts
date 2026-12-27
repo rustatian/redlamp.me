@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { isNotebookPagePath, parseNotebookRouteStrict } from '../../../shared/leetcode';
+import { ROUTE_TITLES } from '../../../shared/routes';
 import { isSpaRoutePath, parseNotebookRoute, parseOsRoute, routeTaskInfo, routeTitle } from './router';
 
 describe('OS and Notebook route parsing', () => {
@@ -49,6 +51,19 @@ describe('OS and Notebook route parsing', () => {
 			expect(parseNotebookRoute(tc.path)).toEqual(tc.want);
 		});
 	}
+
+	it('shares route titles and strict notebook path validation across server and client', () => {
+		expect(routeTitle({ kind: 'notebook' })).toBe(ROUTE_TITLES.notebook);
+		expect(routeTitle({ kind: 'notebook-login' })).toBe(ROUTE_TITLES.notebook);
+		expect(isNotebookPagePath('/leetcode/problems')).toBe(true);
+		expect(isNotebookPagePath('/leetcode/missing')).toBe(false);
+		expect(parseNotebookRouteStrict('/leetcode/missing')).toBeNull();
+		expect(parseNotebookRouteStrict(`/leetcode/contests/${uuid}/3`)).toEqual({
+			screen: 'contest-problem',
+			id: uuid,
+			position: 3,
+		});
+	});
 
 	it('classifies SPA navigation paths and taskbar route info cleanly', () => {
 		expect(isSpaRoutePath('/')).toBe(true);

@@ -251,17 +251,42 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on submit'
 	await expect(code.locator('.cm-line')).toHaveText(['print("INFLIGHT")', '']);
 
 	// HTTP 401 from POST /submit displays the Войти снова link inside the submit error alert.
+	await page.route('**/leetcode/api/poleno/ro26-1a/code', route => route.fulfill({
+		status: 401,
+		contentType: 'application/json',
+		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войдите снова.' } }),
+	}));
 	await page.route('**/leetcode/api/poleno/ro26-1a/submit', route => route.fulfill({
 		status: 401,
 		contentType: 'application/json',
 		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войдите снова.' } }),
 	}));
+	await code.fill('print("RELOGIN_KEEP")\n');
 	await page.getByRole('button', { name: 'Отправить', exact: true }).click();
 	const alert = page.getByRole('alert');
 	await expect(alert).toContainText('Войдите снова.');
-	await expect(alert.getByRole('link', { name: 'Войти снова' })).toBeVisible();
+	const reloginLink = alert.getByRole('link', { name: 'Войти снова' });
+	await expect(reloginLink).toBeVisible();
 
-	// Logout clears Poleno recovery keys under leetcode:draft:<username>:.
+	// Clicking Войти снова navigates to /leetcode/login without discarding sessionStorage recovery.
+	let sawDialog = false;
+	const onDialog = (dialog: { dismiss: () => Promise<void> }) => {
+		sawDialog = true;
+		void dialog.dismiss();
+	};
+	page.on('dialog', onDialog);
+	await reloginLink.click();
+	await expect(page).toHaveURL(/\/leetcode\/login\?return=%2Fleetcode%2Fpoleno%2Fro26-1a$/);
+	page.off('dialog', onDialog);
+	expect(sawDialog).toBe(false);
+	const keptAfterRelogin = await page.evaluate(key => sessionStorage.getItem(key), recoveryKey);
+	expect(keptAfterRelogin).toContain('RELOGIN_KEEP');
+
+	// Return after unrouting 401 and confirm logout clears Poleno recovery keys under leetcode:draft:<username>:.
+	await page.unroute('**/leetcode/api/poleno/ro26-1a/code');
+	await page.unroute('**/leetcode/api/poleno/ro26-1a/submit');
+	await page.goto('/leetcode/poleno/ro26-1a');
+	await expect(code.locator('.cm-line')).toHaveText(['print("RELOGIN_KEEP")', '']);
 	await seedRecovery(page, recoveryKey, 'print("LOGOUT")\n', 'print("INFLIGHT")\n', 'old-session-4');
 	await page.getByRole('button', { name: 'Выйти', exact: true }).click();
 	await expect(page).toHaveURL(/\/leetcode\/login$/);

@@ -21,8 +21,6 @@ import {
 } from './breadrun-sim';
 import type { GameHandle, GameMountApi } from './types';
 
-export { advance, createPainter, createRun, retry };
-
 interface SongPattern {
 	bpm: number;
 	kicks: string;
@@ -324,7 +322,7 @@ const keyActions: Record<string, TapAction> = {
 
 export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	const ac = new AbortController();
-	const signal = api.signal ? AbortSignal.any([ac.signal, api.signal]) : ac.signal;
+	const { signal } = ac;
 	let disposed = false;
 
 	api.windowEl.dataset.winterArt = winterArtUrl;
@@ -730,16 +728,6 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 		ac.abort();
 		container.textContent = '';
 	};
-
-	signal.addEventListener('abort', () => {
-		if (!disposed) {
-			disposed = true;
-			cancelAnimationFrame(raf);
-			raf = 0;
-			unsubVisibility();
-			audio.dispose();
-		}
-	}, { once: true });
 
 	const atlas = new Image();
 	const photo = new Image();
