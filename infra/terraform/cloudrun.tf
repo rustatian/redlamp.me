@@ -11,7 +11,7 @@ resource "google_cloud_run_v2_service" "api" {
 
     scaling {
       min_instance_count = 0
-      max_instance_count = 5
+      max_instance_count = 1
     }
 
     vpc_access {
@@ -35,7 +35,7 @@ resource "google_cloud_run_v2_service" "api" {
           cpu    = "1"
           memory = "512Mi"
         }
-        cpu_idle          = true
+        cpu_idle          = false
         startup_cpu_boost = true
       }
 
@@ -67,6 +67,16 @@ resource "google_cloud_run_v2_service" "api" {
       env {
         name  = "VERTEX_LOCATION"
         value = var.vertex_location
+      }
+
+      env {
+        name  = "RUNNER_URL"
+        value = google_cloud_run_v2_service.runner.uri
+      }
+
+      env {
+        name  = "CONTENT_DIR"
+        value = "/srv/content"
       }
 
       env {
@@ -124,7 +134,7 @@ resource "google_cloud_run_v2_service" "api" {
   ]
 }
 
-# Public website and static assets are served unauthenticated by Cloud Run; notebook routes enforce session auth in Go.
+# Public website and static assets are served unauthenticated by Cloud Run; notebook routes enforce session auth in Node.js.
 resource "google_cloud_run_v2_service_iam_member" "public" {
   project  = google_cloud_run_v2_service.api.project
   location = google_cloud_run_v2_service.api.location
@@ -242,7 +252,7 @@ resource "google_cloud_run_v2_job" "migrate" {
 
       containers {
         image   = var.container_image
-        command = ["/srv/migrate"]
+        command = ["node", "/srv/server/migrate.mjs"]
 
         resources {
           limits = {

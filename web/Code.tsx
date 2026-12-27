@@ -7,7 +7,7 @@ import { getIndentUnit, indentUnit, syntaxHighlighting } from '@codemirror/langu
 import { localCompletionSource, python } from '@codemirror/lang-python';
 import { classHighlighter } from '@lezer/highlight';
 import { highlight } from './highlight';
-import { completeCode, formatCode, pythonWords } from './python';
+import { completeCode, formatCode, pythonWords, type PythonMode } from './python';
 import { message } from './api';
 
 // highlight.js escapes the code and emits only span elements, so its output is safe to insert as HTML.
@@ -22,26 +22,31 @@ const name = /[\w\xa1-\uffff]*/, member = /\.[\w\xa1-\uffff]*/, prose = ['String
 // A source with no result runs again after each letter, and the open list is disabled until it answers. So a source keeps an empty result while the student types a name for the other sources.
 const empty = (context: CompletionContext) => ({ from: context.matchBefore(name)!.from, options: [], validFor: name });
 const localSource: CompletionSource = context => context.matchBefore(member) ? empty(context) : localCompletionSource(context);
-// The keywords, the built-in names and the names of the prelude come from Python once.
-let words: Promise<CompletionSource> | null = null;
-const wordSource: CompletionSource = context => context.matchBefore(member) ? empty(context) : (words ??= pythonWords().then(completeFromList)).then(source => source(context), () => { words = null; return null; });
-// jedi completes at the start of the name, so the list keeps all members while the student types the name. jedi counts the column in code points.
-const memberSource: CompletionSource = async context => {
-	if (!context.matchBefore(member)) return empty(context);
-	const from = context.matchBefore(name)!.from, line = context.state.doc.lineAt(from);
-	const names = await completeCode(context.state.doc.toString(), line.number, [...line.text.slice(0, from - line.from)].length).catch(() => null);
-	return names && { from, options: names.map(label => ({ label })), validFor: name };
-};
-const completion = [
-	// This keymap comes before the keymap of autocompletion(). Enter after a name typed in full closes the list, so the Enter of the editor adds a new line. Escape closes the list and goes on to the Escape binding of the editor, so Escape and then Tab moves the focus out also while a list shows or loads.
-	Prec.highest(keymap.of([
-		{ key: 'Tab', run: acceptCompletion },
-		{ key: 'Enter', run: view => { const head = view.state.selection.main.head, word = view.state.wordAt(head); if (word && view.state.sliceDoc(word.from, head) === selectedCompletion(view.state)?.label) closeCompletion(view); return false; } },
-		{ key: 'Escape', run: view => { closeCompletion(view); return false; } },
-	])),
-	autocompletion({ override: [localSource, ifNotIn(prose, wordSource), ifNotIn(prose, memberSource)] }),
-	EditorState.phrases.of({ Completions: 'Подсказки' }),
-];
+// The keywords, built-in names, and prelude names are static and resolve immediately.
+const wordCompletion = completeFromList(pythonWords());
+const wordSource: CompletionSource = context => context.matchBefore(member) ? empty(context) : wordCompletion(context);
+
+// Jedi completes at the start of the name, so the list keeps all members while the student types the name. Jedi counts the column in code points.
+function makeCompletion(getMode: () => PythonMode) {
+	const memberSource: CompletionSource = async context => {
+		if (!context.matchBefore(member)) return empty(context);
+		const from = context.matchBefore(name)!.from, line = context.state.doc.lineAt(from);
+		const controller = new AbortController();
+		context.addEventListener('abort', () => controller.abort());
+		const names = await completeCode(context.state.doc.toString(), line.number, [...line.text.slice(0, from - line.from)].length, getMode(), controller.signal).catch(() => null);
+		return !context.aborted && names ? { from, options: names.map(label => ({ label })), validFor: name } : null;
+	};
+	return [
+		// This keymap comes before the keymap of autocompletion(). Enter after a name typed in full closes the list, so the Enter of the editor adds a new line. Escape closes the list and goes on to the Escape binding of the editor, so Escape and then Tab moves the focus out also while a list shows or loads.
+		Prec.highest(keymap.of([
+			{ key: 'Tab', run: acceptCompletion },
+			{ key: 'Enter', run: view => { const head = view.state.selection.main.head, word = view.state.wordAt(head); if (word && view.state.sliceDoc(word.from, head) === selectedCompletion(view.state)?.label) closeCompletion(view); return false; } },
+			{ key: 'Escape', run: view => { closeCompletion(view); return false; } },
+		])),
+		autocompletion({ override: [localSource, ifNotIn(prose, wordSource), ifNotIn(prose, memberSource)] }),
+		EditorState.phrases.of({ Completions: 'Подсказки' }),
+	];
+}
 
 // Tab over several lines indents them. Otherwise Tab replaces each selection with spaces up to the next stop of the indent unit.
 const tab = ({ state, dispatch }: EditorView) => {
@@ -56,23 +61,30 @@ const tab = ({ state, dispatch }: EditorView) => {
 };
 
 // A read-only field keeps a Tab stop, and the commands of a read-only state do not catch Tab. A locked field is out of the Tab order, as a disabled control. The hint stays while the field is locked.
-const access = (readOnly: boolean, locked: boolean) => [EditorState.readOnly.of(readOnly || locked), EditorView.editable.of(!readOnly && !locked), EditorView.contentAttributes.of(readOnly ? { tabindex: '0' } : { 'aria-describedby': hint }), readOnly || locked ? [] : completion];
+const access = (readOnly: boolean, locked: boolean, completion: ReturnType<typeof makeCompletion>) => [EditorState.readOnly.of(readOnly || locked), EditorView.editable.of(!readOnly && !locked), EditorView.contentAttributes.of(readOnly ? { tabindex: '0' } : { 'aria-describedby': hint }), readOnly || locked ? [] : completion];
 
 // Python 3.14 raises TabError for a tab under a block with 4 spaces, so Tab inserts spaces up to the next stop of 4 columns and Shift+Tab removes 4 spaces. Escape and then Tab moves the focus out: https://codemirror.net/examples/tab/
-export function CodeField({ value, readOnly, locked = false, onChange }: { value: string; readOnly: boolean; locked?: boolean; onChange: (value: string) => void }) {
-	const parent = useRef<HTMLDivElement>(null), change = useRef(onChange), view = useRef<EditorView>(null);
+export function CodeField({ value, readOnly, locked = false, mode = 'call', onChange }: { value: string; readOnly: boolean; locked?: boolean; mode?: PythonMode; onChange: (value: string) => void }) {
+	const parent = useRef<HTMLDivElement>(null), change = useRef(onChange), view = useRef<EditorView>(null), modeRef = useRef<PythonMode>(mode);
+	const formatController = useRef<AbortController | null>(null);
+	const completionExt = useRef<ReturnType<typeof makeCompletion> | null>(null);
+	completionExt.current ??= makeCompletion(() => modeRef.current);
 	const [pending, setPending] = useState(false), [error, setError] = useState('');
 	change.current = onChange;
+	modeRef.current = mode;
 	async function format() {
 		const editor = view.current;
 		if (!editor || editor.state.readOnly || pending) return;
 		const code = editor.state.doc.toString(), current = () => view.current === editor && !editor.state.readOnly && editor.state.doc.toString() === code;
+		formatController.current?.abort();
+		const controller = new AbortController();
+		formatController.current = controller;
 		setPending(true); setError('');
 		try {
-			const formatted = await formatCode(code);
+			const formatted = await formatCode(code, controller.signal);
 			// Formatting is one undo step: https://codemirror.net/docs/ref/#commands.isolateHistory
-			if (current() && formatted !== code) editor.dispatch({ changes: { from: 0, to: code.length, insert: formatted }, annotations: isolateHistory.of('full') });
-		} catch (error) { if (current()) setError(message(error)); }
+			if (!controller.signal.aborted && current() && formatted !== code) editor.dispatch({ changes: { from: 0, to: code.length, insert: formatted }, annotations: isolateHistory.of('full') });
+		} catch (error) { if (!controller.signal.aborted && current()) setError(message(error)); }
 		finally { if (view.current === editor) setPending(false); }
 	}
 	useEffect(() => {
@@ -88,10 +100,10 @@ export function CodeField({ value, readOnly, locked = false, onChange }: { value
 				if (update.docChanged) setError('');
 				if (update.transactions.some(tr => tr.docChanged && !tr.annotation(Transaction.remote))) change.current(update.state.doc.toString());
 			}),
-			lock.of(access(readOnly, locked)),
+			lock.of(access(readOnly, locked, completionExt.current!)),
 		] }) });
 		view.current = editor;
-		return () => { view.current = null; editor.destroy(); };
+		return () => { formatController.current?.abort(); view.current = null; editor.destroy(); };
 	}, []);
 	// A value from outside starts a new undo history, so Ctrl+Z does not undo it. A history field that a transaction adds also records the changes of that transaction, so the field comes back in a second transaction.
 	useEffect(() => {
@@ -100,6 +112,6 @@ export function CodeField({ value, readOnly, locked = false, onChange }: { value
 		editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value }, effects: past.reconfigure([]), annotations: Transaction.remote.of(true) });
 		editor.dispatch({ effects: past.reconfigure(history()) });
 	}, [value]);
-	useEffect(() => { view.current!.dispatch({ effects: lock.reconfigure(access(readOnly, locked)) }); }, [readOnly, locked]);
+	useEffect(() => { view.current!.dispatch({ effects: lock.reconfigure(access(readOnly, locked, completionExt.current!)) }); }, [readOnly, locked]);
 	return <><div className="row">Код решения{!readOnly && <button type="button" disabled={locked || pending} onClick={() => void format()} data-tip="Расставить пробелы и переносы строк в коде по единым правилам.">Форматировать</button>}{(pending || error) && <p role="status">{pending ? 'Форматируем...' : error}</p>}</div><div ref={parent} className="code-field" />{!readOnly && <small id={hint}>Tab или Enter при открытом списке: вставить выбранное имя. Tab: вставить пробелы. Tab при нескольких выделенных строках: сдвинуть их вправо. Shift+Tab: сдвинуть влево. Esc и сразу Tab: выйти из поля.</small>}</>;
 }

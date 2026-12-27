@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 import { expect, it } from 'vitest';
 import { glossary, splitTerms } from '../shared/glossary';
-import content from '../backend/internal/sets/settest/sets.json';
+import { extractProseSegments, parseMarkdown } from '../shared/markdown';
+import type { ProblemJson, QuizJson, SetJson } from '../shared/schemas';
 
 // Shows each term as [word]. The texts are the text nodes of one page and share seen, so a word marked in an earlier text stays plain in a later one.
 function marked(texts: string[]) {
@@ -95,38 +96,61 @@ it.each([
 	expect(marked(texts)).toEqual(expected);
 });
 
-// The learning sets are Go code. The file sets.json has their text for the checks of this file.
-const sets = content as unknown as { slug: string; summary: string; chapters: { summary: string; lesson: string; tasks: { title: string; statement?: string; note: string }[]; cards: { id: string; prompt: string; options?: string[]; explain: string; optionExplains?: string[]; commonMistakes?: Record<string, string>; wrongHint?: string }[] }[] }[];
+const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
+const lessonFiles = import.meta.glob<string>('../content/sets/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
+const quizFiles = import.meta.glob<QuizJson>('../content/sets/*/chapters/*-quiz.json', { import: 'default', eager: true });
+const problemFiles = import.meta.glob<ProblemJson>('../content/problems/*/problem.json', { import: 'default', eager: true });
+const statementFiles = import.meta.glob<string>('../content/problems/*/statement.md', { query: '?raw', import: 'default', eager: true });
+const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial.md', { query: '?raw', import: 'default', eager: true });
+
+const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
+
+function markdownProse(md: string): string {
+	return extractProseSegments(parseMarkdown(md)).map(segment => segment.text).join('\n');
+}
+
+function slugFromProblemPath(filePath: string): string {
+	const parts = filePath.split('/');
+	return parts[parts.length - 2];
+}
 
 // The hard words that need a tip in shared/glossary.ts. The list also has words that no set uses yet, so a new set with such a word fails until the word gets a tip.
 // An English name of a data structure is a word of its own: heapq, dequeue, collections.deque, deque(...) and deque.popleft are code.
 const hardWord = /(?<!\p{L})(?:инвариант|O\(|log|метод|(?<![\d_.])(?:(?:heap|deque|queue|stack|array|string|substring|binary\s+string|subset|permutation|combination|anagram|palindrome|bitmask|superset\s+bitmask|connected\s+component|clique)s?|kadane|monotonic|priority|hash\s+table|binary\s+tree|minimum\s+spanning\s+tree|spanning\s+tree|spanning\s+forest|MST|union\s+find|binary\s+lifting|KMP|prefix\s+function|rolling\s+hash|prefix\s+hash|prefix\s+parity|suffix\s+minimum|SOS\s+DP|inclusion-exclusion|linear\s+span|catalan\s+numbers?|inverse\s+ackermann\s+function|segment\s+tree|tree\s+knapsack|square\s+root\s+decomposition|lazy\s+propagation|meet-in-the-middle|XOR\s+basis|two\s+pointers|linear\s+scan|binary\s+search|lower\s+bound|upper\s+bound|ternary\s+search|modular\s+arithmetic|binary\s+exponentiation|repeated\s+multiplication|trial\s+division|sieve\s+of\s+eratosthenes|pascal's\s+triangle|stars\s+and\s+bars|sliding\s+window|dynamic\s+programming|brute\s+force|prefix\s+product|difference\s+array|submatri(?:x|ces)|matri(?:x|ces)|backtracking|recursion|pruning|factorial|sorting|timsort|merge|greedy|simulation|quickselect|next\s+combination|pyodide|cpython|josephus|IndexError|KeyError|TypeError|StopIteration|RecursionError|FIFO|Counter|float|leaf\s+peeling|graph\s+в\s+форме\s+звезды|graph\s+с\s+цикл(?:ом|ами)|DFS|BFS|(?-i:AND|OR|XOR)|bisect(?:_left|_right)?|divmod|isqrt|gcd|list\s+comprehensions?|generator\s+expressions?)(?![\p{L}\d_(]|\.\p{L})|монотонн|выпукл|невозраст|медиан|жадн|моделир|кортеж|рекурс|перебор\p{L}*\s+с\s+возврат|отсеч|трассир|подмассив|подпоследовательн|анаграмм|палиндром|лексикограф|ленив|индекс|срез(?:а|у|ом|е|ы|ов|ам|ами|ах)?(?!\p{L})|факториал|перестановк|подмножеств|(?:под)?ма(?:ск(?:а|и|е|у|ой|ою|ам|ами|ах)|сок)(?!\p{L})|скользящ|ASCII|регистр|слияни|32-бит|64-бит|бит(?:ов\p{L}*|а|у|ом|е|ы|ам|ами|ах)?(?!\p{L})|вес\p{L}*\s+бит(?:а|ов)(?!\p{L})|двоичн|перевод(?:а|у|ом|е|ы|ов|ам|ами|ах)?\s+строки(?!\p{L})|слагаем|префикс|суффикс|включени\p{L}*\s+и\s+исключени|линейн|переполн|амортиз|асимптот|ожидаем|худш\p{L}*\s+случа|мемоиз|итератор|компаратор|эвристик|коллизи|логарифм|треугольн\p{L}*\s+чис|повёрнут|граф|бинарн|ключ\p{L}*\s+словар|сч[её]тчик|показател(?:ь|я|ю|ем|е|и|ей|ям|ями|ях)(?!\p{L})|период\p{L}*\s+остатк|прост(?:ой|ого|ому|ым|ом|ые|ых|ыми)\s+(?:множител|модул(?:ь|я|ю|ем|е|и|ей|ям|ями|ях)(?!\p{L}))|модул(?:ь|я|ю|ем|е|и|ей|ям|ями|ях)\s+разност(?:и|ей)(?!\p{L})|модул(?:ь|я|ю|ем|е|и|ей|ям|ями|ях)\s+чис(?:ла|ел)(?!\p{L})|составн|целочисленн\p{L}*\s+делени|нов\p{L}*\s+частот\p{L}*\s+букв|класс\p{L}*\s+остатк|обратн\p{L}*\s+элемент|мал\p{L}*\s+теорем|математическ\p{L}*\s+ожидани|наименьш\p{L}*\s+общ\p{L}*\s+кратн(?:ое|ого|ому|ым|ом|ые|ых|ыми)(?!\p{L})|наибольш\p{L}*\s+общ\p{L}*\s+делител(?:ь|я|ю|ем|е|и|ей|ям|ями|ях)(?!\p{L})|расширенн\p{L}*\s+алгоритм\p{L}*\s+евклид\p{L}*|алгоритм\p{L}*\s+евклид\p{L}*|связн|двудольн|пет(?:л|ел)|кратн\p{L}*\s+р[её]б|кратн(?:ое|ого|ому|ым|ом|ые|ых|ыми)(?!\p{L})|поддерев|диаметр|кор(?:ень|н(?:я|ю|ем|е|и|ей|ям|ями|ях))\s+(?:tree|дерев(?:а|ьев))(?![\p{L}\p{N}_(]|\.\p{L})|центр(?:а|у|ом|е|ы|ов|ам|ами|ах)?\s+(?:tree|дерев(?:а|ьев))(?![\p{L}\p{N}_(]|\.\p{L})|степен\p{L}*\s+вершин(?:ы)?(?!\p{L})|флаг\p{L}*\s+(?:[01](?!\d)|р[её]бер|выбора)(?!\p{L})|(?:сосед(?:а|у|ом|е|и|ей|ям|ями|ях)?|дет(?:и|ей|ям|ьми|ях)|реб[её]н(?:ок|к(?:а|у|ом|е)))-лист(?:а|у|ом|е|ья|ьев|ьям|ьями|ьях)?(?!\p{L})|лист\p{L}*\s+(?:(?:её\s+)?поддерев|в\s+поддерев)|от\s+корня\s+(?:до\s+листа|к\s+листу)(?!\p{L})|глубин\p{L}*\s+вершин(?:ы)?(?!\p{L})|раскра(?:ск|сок)|баланс\p{L}*\s+поддерев|значени\p{L}*\s+предк(?:а|ов)(?!\p{L})|родител\p{L}*\s+вершин(?:ы)?(?!\p{L})|округл\p{L}*\s+вверх|внутренн\p{L}*\s+вершин\p{L}*\s+пут(?:и|ей)(?!\p{L})|сжати\p{L}*\s+пут(?:и|ей)(?!\p{L})|развил(?:к|ок)|сло\p{L}*\s+расстояни|спис(?:ок|к\p{L}*)\s+соседей|ветв\p{L}*\s+в\s+вершине(?!\p{L})|(?:дет(?:и|ей|ям|ьми|ях)|реб[её]н(?:ок|к\p{L}*))\s+вершин(?:ы)?(?!\p{L})|цепоч(?:к\p{L}*|ек)\s+от\s+корня(?!\p{L})|ссыл(?:к\p{L}*|ок)\s+на\s+(?:строк[уи]|веса?)(?!\p{L})|кадр\p{L}*\s+вызов(?:а|ов)?(?!\p{L}))/giu;
 // The hard words of the text that no match of the patterns covers.
 const untipped = (text: string, patterns: RegExp[]) => [...text.matchAll(hardWord)].filter(word => !patterns.some(pattern => [...text.matchAll(pattern)].some(match => match.index <= word.index && word.index < match.index + match[0].length))).map(word => word[0]);
-// Code and math are not prose. The text of the other tags stays.
-const prose = (html: string) => html.replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, ' ').replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g, ' ').replace(/<[^>]+>/g, '');
 it.each(sets.map(item => ({ name: item.slug, item })))('$name hard words have a tip', ({ item }) => {
 	const patterns = glossary.map(entry => entry.pattern);
-	const texts = [['summary', item.summary], ...item.chapters.flatMap((chapter, index) => [
-		[`chapter ${index + 1} summary`, chapter.summary], [`chapter ${index + 1} lesson`, prose(chapter.lesson)],
-		...chapter.tasks.flatMap(task => [[`${task.title} statement`, prose(task.statement ?? '')], [`${task.title} note`, task.note]]),
-		...chapter.cards.flatMap(card => [
-			[`${card.id} prompt`, card.prompt],
-			...(card.options ?? []).map((text, idx) => [`${card.id} option ${idx}`, text]),
-			[`${card.id} explain`, card.explain],
-			...(card.optionExplains ?? []).flatMap((text, idx) => text ? [[`${card.id} optionExplain ${idx}`, text]] : []),
-			...Object.entries(card.commonMistakes ?? {}).map(([wrong, text]) => [`${card.id} commonMistake ${wrong}`, text]),
-			...(card.wrongHint ? [[`${card.id} wrongHint`, card.wrongHint]] : []),
-		]),
-	])];
+	const texts: [string, string][] = [['summary', item.summary], ...item.chapters.flatMap((chapter): [string, string][] => {
+		const lessonMd = lessonFiles[`../content/sets/${item.slug}/${chapter.file}`];
+		const quiz = quizFiles[`../content/sets/${item.slug}/${chapter.quiz}`];
+		return [
+			[`chapter ${chapter.number} summary`, chapter.summary],
+			[`chapter ${chapter.number} lesson`, markdownProse(lessonMd)],
+			...chapter.tasks.flatMap((slug): [string, string][] => {
+				const problem = problemFiles[`../content/problems/${slug}/problem.json`];
+				const statementMd = statementFiles[`../content/problems/${slug}/statement.md`] ?? '';
+				return [
+					[`${problem.title} statement`, markdownProse(statementMd)],
+					[`${problem.title} note`, problem.complexityNote ?? problem.teaser],
+				];
+			}),
+			...quiz.cards.flatMap((card): [string, string][] => [
+				[`${card.id} prompt`, card.prompt],
+				...(card.type === 'short' ? [] : card.options.map((text, idx): [string, string] => [`${card.id} option ${idx}`, text])),
+				[`${card.id} explain`, card.explain],
+				...(card.type === 'short' ? [] : card.optionExplains.flatMap((text, idx): [string, string][] => text ? [[`${card.id} optionExplain ${idx}`, text]] : [])),
+				...(card.type === 'short' ? Object.entries(card.commonMistakes ?? {}).map(([wrong, text]): [string, string] => [`${card.id} commonMistake ${wrong}`, text]) : []),
+				...(card.type === 'short' && card.wrongHint ? [[`${card.id} wrongHint`, card.wrongHint] as [string, string]] : []),
+			]),
+		];
+	})];
 	expect(texts.flatMap(([place, text]) => untipped(text, patterns).map(word => `${place}: ${word}`))).toEqual([]);
 });
 
-// The Editorials are repository files in backend/internal/editorials.
-const editorials = import.meta.glob<string>('../backend/internal/editorials/*.html', { query: '?raw', import: 'default', eager: true });
 // The title holds the whole slug: vitest cuts a long $name.
-it.each(Object.entries(editorials).map(([file, html]) => [`${file.replace(/^.*\/|\.html$/g, '')} hard words have a tip`, html]))('%s', (_, html) => {
-	expect(untipped(prose(html), glossary.map(entry => entry.pattern))).toEqual([]);
+it.each(Object.entries(editorialFiles).map(([file, md]) => [`${slugFromProblemPath(file)} hard words have a tip`, md] as const))('%s', (_, md) => {
+	expect(untipped(markdownProse(md), glossary.map(entry => entry.pattern))).toEqual([]);
 });
 
 it('each tip is plain', () => {

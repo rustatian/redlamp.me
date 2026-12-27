@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { NOTEBOOK_PAGE } from '../shared/leetcode';
+import { isNotebookPagePath } from '../shared/leetcode';
 import { api, message } from './api';
 import { LoginGarland, useHolidaySync } from './Holiday';
 import { useAppearance } from './useAppearance';
@@ -16,7 +16,7 @@ export function Login() {
 		try {
 			await api('/session', { method: 'POST', body: JSON.stringify({ username: String(form.get('username')).trim(), password: form.get('password') }) });
 			const target = new URL(new URLSearchParams(location.search).get('return') ?? '', location.origin);
-			location.replace(NOTEBOOK_PAGE.test(target.pathname) ? target.pathname + target.search : '/leetcode');
+			location.replace(isNotebookPagePath(target.pathname) ? target.pathname + target.search : '/leetcode');
 		} catch (error) { setError(message(error)); setBusy(false); }
 	}
 	return <main className="login"><div className="logo"><span className="logo-mark" aria-hidden="true">r.</span><strong>redlamp</strong></div><LoginGarland /><div><h1>Тетрадь LeetCode</h1><p>Войдите, чтобы продолжить обучение.</p></div><form className="stack" onSubmit={submit}>

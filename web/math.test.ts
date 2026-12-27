@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { expect, it } from 'vitest';
-import content from '../backend/internal/sets/settest/sets.json';
+import { parseMarkdown, validateKatexInMarkdown } from '../shared/markdown';
+import type { SetJson } from '../shared/schemas';
 import { MATH_PATTERN, formulaProblem, prepareSafeMath } from './math';
 
 const unpaired = 'a delimiter without its pair', styled = 'a style attribute', untrusted = 'a command that needs the trust option';
@@ -43,15 +44,27 @@ it.each([
 	expect(mathProblems(html)).toEqual(expected);
 });
 
-// The learning sets are Go code. The file sets.json has their text. The Editorials are repository files in backend/internal/editorials.
-const sets = content as unknown as { slug: string; chapters: { lesson: string }[] }[];
-const editorials = import.meta.glob<string>('../backend/internal/editorials/*.html', { query: '?raw', import: 'default', eager: true });
+const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
+const lessonFiles = import.meta.glob<string>('../content/sets/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
+const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial.md', { query: '?raw', import: 'default', eager: true });
+
+function problemSlugFromEditorialPath(filePath: string): string {
+	const parts = filePath.split('/');
+	return parts[parts.length - 2];
+}
+
+const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
+
 // The title holds the whole name: vitest cuts a long $name.
 it.each([
-	...sets.flatMap(set => set.chapters.map((chapter, index) => [`${set.slug} chapter ${index + 1} formulas render`, chapter.lesson])),
-	...Object.entries(editorials).map(([file, html]) => [`${file.replace(/^.*\/|\.html$/g, '')} formulas render`, html]),
-])('%s', (_, html) => {
-	expect(mathProblems(html)).toEqual([]);
+	...sets.flatMap(set => set.chapters.map(chapter => {
+		const md = lessonFiles[`../content/sets/${set.slug}/${chapter.file}`];
+		return [`${set.slug} chapter ${chapter.number} formulas render`, md] as const;
+	})),
+	...Object.entries(editorialFiles).map(([file, md]) => [`${problemSlugFromEditorialPath(file)} formulas render`, md] as const),
+])('%s', (label, md) => {
+	expect(md).toBeDefined();
+	expect(validateKatexInMarkdown(parseMarkdown(md), label)).toEqual([]);
 });
 
 it.each([
@@ -120,6 +133,6 @@ it.each([
 });
 
 it('keeps tutor-prompt.txt configured for plain-text math in live AI replies', async () => {
-	const prompt = (await import('../backend/internal/notebook/tutor-prompt.txt?raw')).default;
+	const prompt = (await import('../server/src/ai/prompts/tutor-prompt.txt?raw')).default;
 	expect(prompt).toContain('Do not use headings, tables, links, images, HTML, or LaTeX. Write math as plain text');
 });

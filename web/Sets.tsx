@@ -83,7 +83,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 	</div>;
 }
 
-// The lesson HTML is repository content: backend/internal/sets/<set>/chapter<N>.html. Each figure draws into its placeholder <figure data-figure="id">.
+// The lesson HTML comes from repository content: content/sets/<set>/chapters/*.md. Each figure draws into its placeholder <figure data-figure="id">.
 // Each Python sample without the class no-run gets a run button and an output inside its <pre>. The first use of each glossary word gets its tip. KaTeX renders the formulas \( \) and \[ \].
 export function Lesson({ html, figures, ref }: { html: string; figures?: Figure[]; ref: RefObject<HTMLElement | null> }) {
 	const [slots, setSlots] = useState<[Figure, Element][]>([]), [samples, setSamples] = useState<[string, Element][]>([]), [exercises, setExercises] = useState<HTMLElement[]>([]);
@@ -147,6 +147,6 @@ function Sample({ code }: { code: string }) {
 	}
 	return <span className="sample">
 		<output>{result && <>{previewText(result.output)}{result.error ? <span className="error">{result.error.line ? `Строка ${result.error.line}: ` : ''}{result.error.message}</span> : !result.output && 'Программа ничего не напечатала.'}</>}</output>
-		<button type="button" disabled={busy} onClick={() => void run()} data-tip="Выполнить этот код в браузере и показать, что он печатает.">{busy ? 'Запускаем…' : 'Запустить'}</button>
+		<button type="button" disabled={busy} onClick={() => void run()} data-tip="Выполнить этот код и показать, что он печатает.">{busy ? 'Запускаем…' : 'Запустить'}</button>
 	</span>;
 }

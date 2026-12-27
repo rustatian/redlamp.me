@@ -2,15 +2,16 @@
 
 The private notebook at `https://redlamp.me/leetcode` supports one parent and one student. Use LeetCode for code runs and submissions. Use this notebook for explanations, saved attempts, learning sets, timed contests, and review reminders.
 
-The notebook server is a Go program in `backend/`. In production, it runs in one Cloud Run container on Google Cloud and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18. The web client uses React, Node.js 26, and pnpm.
+The notebook server is a Node.js 26 and Hono program in `server/`. In production, it runs in one Fedora 45 Cloud Run container on Google Cloud, calls the sandboxed `redlamp-runner` Cloud Run service for Python execution and tooling, and keeps its data in Cloud SQL for PostgreSQL 18. A local server also uses PostgreSQL 18 and a local `runner/server.py` process. The web client uses React, Node.js 26, and pnpm.
 
 ## Local setup
 
 Install these tools:
 
 - Node.js 26 and pnpm 10.34.10.
-- Go, the version in `backend/go.mod`.
-- Docker, for PostgreSQL.
+- Python 3.14 and Ruff 0.17.8, for `runner/server.py` and content checks.
+- Go, the version in `backend/go.mod`, for `backend/cmd/sitegen`.
+- Docker, for PostgreSQL and container builds.
 - golangci-lint 2.15.0, for the Go lint check.
 
 Install the pinned dependencies in the repository root:
@@ -33,22 +34,16 @@ export TEST_DATABASE_URL='postgres://postgres:test@127.0.0.1:54329/postgres?sslm
 
 ### Start a local server
 
-Build the site. The build copies the public site files from `public/` to `dist/` and writes the notebook assets to `dist/leetcode/assets/`.
+Build the site and the server bundles. The build copies the public site files from `public/` to `dist/`, writes the notebook assets to `dist/leetcode/assets/`, and writes the Node.js server bundles to `server/dist/`.
 
 ```bash
 pnpm run build
 ```
 
-Run the next commands in `backend/`:
+Apply the migrations from the repository root:
 
 ```bash
-cd backend
-```
-
-Apply the migrations:
-
-```bash
-go run ./cmd/migrate -database-url "$TEST_DATABASE_URL"
+node server/dist/migrate.mjs --database-url "$TEST_DATABASE_URL"
 ```
 
 The tests make their own schemas in the same database. The local server keeps its data in the schema `public`.
@@ -56,20 +51,26 @@ The tests make their own schemas in the same database. The local server keeps it
 Generate the two accounts in an interactive terminal. Replace the example usernames with two distinct names. The first name is the parent, and the second name is the student. Use 3-40 letters, digits, dots, dashes, or underscores.
 
 ```bash
-export LEETCODE_ACCOUNTS="$(go run ./cmd/credentials parent-name student-name)"
+set -lx LEETCODE_ACCOUNTS (node server/src/credentials.ts parent-name student-name)
 ```
 
-The command writes two generated 24-character passwords to the terminal. Save them in a password manager. Standard output contains only the usernames and the password digests, so the variable gets no password. This digest format requires the generated high-entropy passwords. If the variable does not have two valid accounts, the server starts without sign-in and answers "Аккаунты тетради не настроены."
+The command writes two generated 24-character passwords to the terminal. Save them in a password manager. Standard output contains only the usernames and `scrypt$` password digests, so the variable gets no password. The server also accepts legacy 64-character hex SHA-256 digests during rotation. If the variable does not have two valid accounts, the server starts without sign-in and answers "Аккаунты тетради не настроены."
+
+Start the local Python runner in a second terminal:
+
+```bash
+python3.14 -I -B runner/server.py --listen 127.0.0.1:8090
+```
 
 Start the server:
 
 ```bash
-PUBLIC_ORIGIN=http://localhost:8787 go run ./cmd/api -listen localhost:8787 -database-url "$TEST_DATABASE_URL" -assets ../dist
+env PUBLIC_ORIGIN=http://localhost:8787 RUNNER_URL=http://127.0.0.1:8090 node server/dist/index.mjs --listen localhost:8787 --database-url "$TEST_DATABASE_URL" --assets dist --content content
 ```
 
 Open `http://localhost:8787/leetcode`. Use the origin of `PUBLIC_ORIGIN` in the browser, because the server refuses a change from another origin. `PUBLIC_ORIGIN` must be an origin in lower case without a path, for example `https://redlamp.me` or `http://localhost:8787`. If it has another form, the server does not start. For `http://localhost` and `http://127.0.0.1`, the server uses a separate session cookie without the `Secure` attribute.
 
-The server serves the files of `dist/` and does not watch them. Run `pnpm run build` again after a change in `web/`, `shared/`, or `public/`. Restart the server after a change in `backend/`.
+The server serves the files of `dist/` and loads `content/` at startup. Run `pnpm run build` again after a change in `web/`, `shared/`, `public/`, or `server/`, and restart the server.
 
 A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Without `VERTEX_PROJECT`, dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." See [AI tutor](#ai-tutor).
 
@@ -78,8 +79,8 @@ A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a 
 - Add a LeetCode problem. Paste its URL in **Add a problem**. The notebook fills the number, title, difficulty, and topics from LeetCode. If LeetCode does not answer, enter them yourself.
 - As the student, start a draft. A draft can hold one or more approaches. The editor autosaves changed content. On a task of a learning set, use **Отправить**: the server checks the code on hidden tests and accepts the attempt when all tests pass. On another problem, use **Решено** to save the attempt as accepted.
 - The understanding of an accepted attempt is automatic: "independent" when the student did not write to the tutor about the problem, else "with help". Both roles can use **Нужно потренироваться**. It sets the understanding "needs practice" and a random review date from 15 to 45 days after today.
-- Below **Solution code** of a Python approach, the notebook checks the student's draft code while he types. Ruff and the Python compiler report the problems with their line numbers. **Run tests** runs the code in the browser with Pyodide against the tests of the problem. Each test has 2 seconds. The code is not sent to LeetCode or Codeforces.
-- In the code editor, a list of names opens while the student types. It shows the Python keywords, the built-in names, the names that a solution can use without an import, such as `heapq` and `List`, and the names of the code. After a dot, for example `heapq.` or `q.`, [jedi](https://jedi.readthedocs.io/) in the Pyodide worker gives the members. The browser loads jedi on the first completion after a dot. Tab or Enter inserts the selected name. Enter after a name that is typed in full adds a new line. Escape closes the list, and Ctrl+Space opens it. Ctrl+Space without a dot shows the names without jedi.
+- Below **Solution code** of a Python approach, the notebook checks the draft code while the student types through `/leetcode/api/python/lint`. Ruff and Python 3.14 on `redlamp-runner` report problems with their line numbers. **Run tests** runs the code on `redlamp-runner` through `/leetcode/api/python/run` for both student and parent roles. Each test has 2 seconds. The code is not sent to LeetCode or Codeforces.
+- In the code editor, a list of names opens while the student types. It shows the Python keywords, the built-in names, the names that a solution can use without an import, such as `heapq` and `List`, and the names of the code. After a dot, for example `heapq.` or `q.`, [jedi](https://jedi.readthedocs.io/) on `redlamp-runner` gives the members through `/leetcode/api/python/complete`. Tab or Enter inserts the selected name. Enter after a name that is typed in full adds a new line. Escape closes the list, and Ctrl+Space opens it. Ctrl+Space without a dot shows the names without a network round-trip.
 - Both roles can add up to 20 own tests to a problem in **My tests**. An own test has only the input. **Run tests** runs them after the standard tests.
 - A task of a learning set has a reference solution on the server. The reference solution gives the correct answer of each own test. The result of a test shows the correct answer and the answer of the student. The result is green when the two answers are the same and red when they are different. An input outside the constraints of the task gets a note and no check. A problem outside the sets has no reference solution, so its own tests show only the answer of the student.
 - A task of a learning set has its standard tests in the set. For another LeetCode problem, the standard tests are the examples of the statement from LeetCode. A problem with a `TreeNode`, a `ListNode` or a class to design has no runner. A Codeforces problem outside the sets has only own tests.
@@ -162,7 +163,7 @@ To add a chapter to a published set:
 - The contest page shows the score and the problems with the position, the title, the difficulty, the points, the state and the number of wrong submissions. After the end, it also shows the finish time and the rating change.
 - A problem page has two panes. The left pane has the Russian statement and the source attribution (for Codeforces problems: "Источник: Codeforces, набор open-r1/codeforces (CC BY 4.0)", or the problem's `source` field for Olympiad batches). The right pane has the code editor, **Запустить тесты**, **Мои тесты** and the submissions. **Запустить тесты** runs the examples of the statement and the own tests in the browser. An own test shows only the output of the student. The own tests stay only on the page, and the notebook does not save them. The contest pages have no notes, no AI tutor and no AI evaluation.
 - The editor saves the code on the server 1.5 seconds after the last change and when the student opens another page of the notebook. A reload keeps the code. The page shows the save state: **Сохранено**, **Сохраняем** or **Не сохранено**.
-- **Отправить** checks the code on the hidden tests. The hidden tests are the official tests of the dataset: 5 to 16 for each problem, each input and output at most 4096 bytes. The browser gets the hidden inputs from the server and runs the code on them in Pyodide, with 3 seconds for each test. The run stops at the first timeout or error. Then the browser sends the outputs and the code to the server. The server compares each output with the official answer as a list of words: the spaces and the line breaks between the words have no effect. When the statement lets the answer use any letter case, the comparison also ignores the letter case.
+- **Отправить** checks the code on the hidden tests in one server-side step. The hidden tests are the official tests of the dataset: 5 to 16 for each problem, each input and output at most 4096 bytes. The server sends the code and hidden inputs to `redlamp-runner` with 3 seconds for each test and stops at the first timeout or error, then compares outputs with `redlamp-runner` `/check`. Hidden inputs and expected answers never leave the server.
 - The verdict shows only the verdict and the number of the failed test. It never shows a hidden input or a hidden answer. The first accepted submission solves the problem, and its code becomes read-only. The server refuses the next submissions of a solved problem.
 
 | Verdict | Cause |
@@ -268,8 +269,8 @@ The batch tooling is not in the repository. A new batch must meet these rules:
 - Each problem page (`/leetcode/poleno/<slug>`) reuses shared UI components (`Panes`, `CodeField`, `Runner`, `EditorialPanel`) with **Запустить тесты**, **Мои тесты**, **Отправить**, and **Отправки**, without a timer or rating.
 - The button **Показать разбор** is available immediately for both student and parent, including before solving. The code editor stays editable after an accepted submission so the student can refine a solution.
 - Code autosaves in PostgreSQL table `poleno_code`, and submissions persist in `poleno_submissions`. The parent role is read-only.
-- Tour content lives in `backend/internal/poleno/tours-NNN.json` (embedded by `backend/internal/poleno/poleno.go`). A problem with more than one valid output sets `checker` to a function registered in `backend/internal/poleno/checkers.go`, shared by server grading and `TestEditorialSolutions`. Each problem with a custom checker also registers a browser-side checker in `shared/answers.ts` (for example, `checkGardenerMars`). `web/Poleno.tsx` passes that checker to `Runner` for visible example runs, and `web/answers.test.ts` tests it.
-- Every **Полено** problem requires an Editorial in `backend/internal/editorials/<slug>.{html,json}`. Run `go test ./internal/notebook -run TestPoleno`, `go test ./internal/notebook -run TestEditorialContent`, `go test -count=1 -run TestEditorialSolutions ./internal/editorials`, `go test ./internal/poleno/...`, and `go test ./internal/db/...` in `backend/`. The database tests need `TEST_DATABASE_URL`.
+- Tour content lives in `content/tours/*.json` and `content/problems/<slug>/`. A problem with more than one valid output sets `spec.checker` in `problem.json` and provides `checker.py` in the problem directory, executed on `redlamp-runner` `/check` for both visible runs and submissions.
+- Every **Полено** problem requires an Editorial in `content/problems/<slug>/editorial.md` and `figures.json`. Run `pnpm run check:content` from the repository root to verify all schemas, editorials, custom checkers, and Python 3.14 solutions.
 
 ## Editorials
 
@@ -303,9 +304,9 @@ Each question of the student goes to Vertex AI under the Google Cloud project of
 
 The notebook has no usage cap. The parent sets spend caps or quotas in Google Cloud Billing and IAM.
 
-The tutor gives hints. It does not write the solution, also when the student asks for it. For a new question about how to solve a problem, it asks one guiding question. When the student asks for more help, it names the idea, then gives the key step on a small example, and then names the parts of the function. When the student asks it to check the code, it tells about one bug in each answer and gives a small input that shows the bug. It does not write the corrected code. The rules are in `backend/internal/notebook/tutor-prompt.txt`.
+The tutor gives hints. It does not write the solution, also when the student asks for it. For a new question about how to solve a problem, it asks one guiding question. When the student asks for more help, it names the idea, then gives the key step on a small example, and then names the parts of the function. When the student asks it to check the code, it tells about one bug in each answer and gives a small input that shows the bug. It does not write the corrected code. The rules are in `server/src/ai/prompts/tutor-prompt.txt`.
 
-On a problem page with code, **Оценить решение с ИИ** asks the tutor for an evaluation of the code and the notes of the student. The answer ends with a score from 1 to 10. The rules of the evaluation are in `backend/internal/notebook/evaluate-prompt.txt`.
+On a problem page with code, **Оценить решение с ИИ** asks the tutor for an evaluation of the code and the notes of the student. The answer ends with a score from 1 to 10. The rules of the evaluation are in `server/src/ai/prompts/evaluate-prompt.txt`.
 
 Each problem and set has one chat. The student selects **Спросить ИИ** on these pages. On a screen of 1400 px and wider, the chat panel stays open beside the page, also on the next page. On a smaller screen, the panel opens over the page. Ctrl+Enter or Cmd+Enter sends the message. On a chapter page, the student can also select text in the lesson and choose **Объяснить с ИИ**. See [Learning sets](#learning-sets).
 
@@ -378,20 +379,20 @@ The production infrastructure runs in Google Cloud project `redlamp-me` in `euro
 | Network | `infra/terraform/network.tf` | Custom VPC `redlamp-vpc`, Direct VPC Egress subnet `redlamp-run` (`10.10.0.0/26`), runner subnet `redlamp-runner` (`10.10.0.64/26`, `private_ip_google_access = false`), egress deny firewall `redlamp-runner-deny-egress`, Private Service Access `/24` peering for Cloud SQL |
 | Database | `infra/terraform/database.tf` | Cloud SQL instance `redlamp-pg18` (`POSTGRES_18`, `db-f1-micro`, `ENTERPRISE`, Private IP only, `ENCRYPTED_ONLY` TLS, `cloudsql.iam_authentication = on`, deletion protection, 35 daily backups, 7-day PITR), IAM DB users `redlamp-migrate@redlamp-me.iam` and `redlamp-api@redlamp-me.iam` |
 | IAM and GitHub WIF | `infra/terraform/iam.tf` | Service accounts `redlamp-api`, `redlamp-migrate`, `redlamp-runner` (zero project IAM roles), and `redlamp-deploy`, scoped IAM bindings including `roles/run.invoker` on `redlamp-runner` strictly for `redlamp-api`, Workload Identity Pool `github-actions` / provider `github` limited to `rustatian/redlamp.me` on `refs/heads/main` |
-| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `5` instances, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run service `redlamp-runner` (`EXECUTION_ENVIRONMENT_GEN2`, `1` to `3` instances, `max_instance_request_concurrency = 1`, `120s` timeout, `1` vCPU, `1Gi`, `/live` probes, `ALL_TRAFFIC` VPC egress via `redlamp-runner`), Cloud Run job `redlamp-migrate` (`/srv/migrate`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
+| Compute and edge | `infra/terraform/cloudrun.tf` | Cloud Run service `redlamp-api` (`0` to `1` instance, `cpu_idle = false`, `600s` timeout, `1` vCPU, `512Mi`, `/ready` and `/live` probes), Cloud Run service `redlamp-runner` (`EXECUTION_ENVIRONMENT_GEN2`, `1` to `3` instances, `max_instance_request_concurrency = 1`, `120s` timeout, `1` vCPU, `1Gi`, `/live` probes, `ALL_TRAFFIC` VPC egress via `redlamp-runner`), Cloud Run job `redlamp-migrate` (`node /srv/server/migrate.mjs`), conditional Domain Mappings for `redlamp.me` and `www.redlamp.me` |
 | DNS and DNSSEC | `infra/terraform/dns.tf` | Cloud DNS zone `redlamp-me` with DNSSEC (`ecdsap256sha256`, `nsec3`), `TXT` SPF (`v=spf1 -all`), `_dmarc` reject policy, conditional apex `A`/`AAAA` and `www` `CNAME` records |
 | Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and `redlamp-api` and `redlamp-runner` Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
 
-The Go container serves both the HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging via `slog`.
+The Fedora 45 Node.js 26 container serves both the Hono HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging to stderr.
 
-The Cloud Run service receives `CLOUDSQL_INSTANCE`, `CLOUDSQL_USER`, `CLOUDSQL_DATABASE`, `PUBLIC_ORIGIN`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, and `LEETCODE_ACCOUNTS` (mounted from Secret Manager version `latest`). The migration job `redlamp-migrate` connects with IAM user `redlamp-migrate@redlamp-me.iam`, applies embedded SQL files from `backend/migrations/`, and uses `CLOUDSQL_APP_ROLE` to grant DML-only privileges to `redlamp-api@redlamp-me.iam` while revoking access to `schema_migrations`.
+The Cloud Run service receives `CLOUDSQL_INSTANCE`, `CLOUDSQL_USER`, `CLOUDSQL_DATABASE`, `PUBLIC_ORIGIN`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, `RUNNER_URL`, `CONTENT_DIR`, and `LEETCODE_ACCOUNTS` (mounted from Secret Manager version `latest`). The migration job `redlamp-migrate` connects with IAM user `redlamp-migrate@redlamp-me.iam`, applies SQL files from `server/migrations/`, and uses `CLOUDSQL_APP_ROLE` to grant DML-only privileges to `redlamp-api@redlamp-me.iam` while revoking access to `schema_migrations`.
 
 ### Secrets
 
-The accounts secret lives in Secret Manager secret `leetcode-accounts`. Run `go run ./cmd/credentials` in `backend/` inside an interactive terminal so passwords print only to the terminal while JSON flows to standard output:
+The accounts secret lives in Secret Manager secret `leetcode-accounts`. Run `node server/src/credentials.ts` inside an interactive terminal so passwords print only to the terminal while JSON flows to standard output:
 
 ```bash
-go run ./cmd/credentials parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
+node server/src/credentials.ts parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
 ```
 
 Save the generated passwords in a password manager. Because `redlamp-api` reads `LEETCODE_ACCOUNTS` from Secret Manager version `latest` when a container starts, create a new revision after changing the secret so active instances reload it.
@@ -424,18 +425,19 @@ After [First deploy](#first-deploy), a push to `main` (excluding docs-only and T
 
 1. The workflow calls `.github/workflows/backend.yml` and `.github/workflows/checks.yml`, and runs the `deploy` job only when both pass.
 2. The `deploy` job authenticates to Google Cloud via OIDC Workload Identity Federation as `redlamp-deploy@redlamp-me.iam.gserviceaccount.com`.
-3. It builds the multi-stage distroless image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`), and builds the Fedora 45 runner image from [runner/Dockerfile](../runner/Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:<sha>` and `:latest`).
-4. It updates Cloud Run job `redlamp-migrate` to that exact pushed digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `backend/migrations/` run before new application traffic starts.
-5. It updates Cloud Run service `redlamp-api` to the exact same digest, updates Cloud Run service `redlamp-runner` to the pushed runner digest when the service is provisioned, and verifies HTTP 200 responses from `redlamp-api` `/live` and `/ready`.
+3. It builds the multi-stage Fedora 45 image from [Dockerfile](../Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/app:<sha>`), and builds the Fedora 45 runner image from [runner/Dockerfile](../runner/Dockerfile) and pushes it to Artifact Registry (`europe-west4-docker.pkg.dev/redlamp-me/redlamp/runner:<sha>` and `:latest`).
+4. It updates Cloud Run service `redlamp-runner` to the pushed runner digest before updating the API.
+5. It updates Cloud Run job `redlamp-migrate` to the pushed app digest and runs `gcloud run jobs execute redlamp-migrate --wait`. The migrations in `server/migrations/` run before new application traffic starts.
+6. It updates Cloud Run service `redlamp-api` to the exact same digest and verifies HTTP 200 responses from `redlamp-api` `/live` and `/ready`.
 
 After a deploy, check sign-in, sign-out, and a normal draft save on `https://redlamp.me/leetcode`. Server logs appear as structured JSON in Cloud Logging for service `redlamp-api`.
 
 ## Credential rotation
 
-Generate new credentials for both accounts and add a new Secret Manager version. Run this command in `backend/`, in an interactive terminal, with the intended usernames:
+Generate new credentials for both accounts and add a new Secret Manager version. Run this command from the repository root, in an interactive terminal, with the intended usernames:
 
 ```bash
-go run ./cmd/credentials parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
+node server/src/credentials.ts parent-name student-name | gcloud secrets versions add leetcode-accounts --project=redlamp-me --data-file=-
 ```
 
 Save the new passwords that the command shows on the terminal. Changing an account username or password digest invalidates its existing sessions. Force a new Cloud Run revision so running containers load the new `latest` secret version immediately:
@@ -444,7 +446,7 @@ Save the new passwords that the command shows on the terminal. Changing an accou
 gcloud run services update redlamp-api --project=redlamp-me --region=europe-west4 --update-labels="secret-rotated=$(date -u +%Y%m%d%H%M%S)"
 ```
 
-For a local server, set `LEETCODE_ACCOUNTS` to the standard output of `go run ./cmd/credentials parent-name student-name`, as in [Local setup](#local-setup), and restart the server.
+For a local server, set `LEETCODE_ACCOUNTS` to the standard output of `node server/src/credentials.ts parent-name student-name`, as in [Local setup](#local-setup), and restart the server.
 
 ## Backup and recovery
 
@@ -470,7 +472,7 @@ pnpm run typecheck
 pnpm run test
 ```
 
-`pnpm run test` builds the site, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, and `scripts/` (the `scripts/` runner helper test requires Python 3.12+ on `PATH` or `RUNNER_PYTHON`).
+`pnpm run test` builds the site and server bundles, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, `scripts/`, and `server/`.
 
 Run the unified content checks (requires Python 3.14 on `PATH`) from the repository root:
 
@@ -490,7 +492,7 @@ terraform -chdir=infra/terraform fmt -check -recursive
 terraform -chdir=infra/terraform init -backend=false && terraform -chdir=infra/terraform validate
 ```
 
-Run the Go checks in `backend/`:
+Run the Go checks for `sitegen` and desktop assets in `backend/`:
 
 ```bash
 go vet ./...
@@ -504,12 +506,10 @@ go test ./...
 golangci-lint run ./...
 ```
 
-Without `TEST_DATABASE_URL`, `go test` skips the database tests. When the variable `CI` is set, a missing `TEST_DATABASE_URL` fails them.
-
-`TestEditorialSolutions` runs the Editorial solutions with `python3`. Use Python 3.14, the version of Pyodide 314.0.8 in the browser. Without `python3` the check skips, and with the variable `CI` it fails. To run only this check:
+Run the server integration tests with PostgreSQL 18 from the repository root:
 
 ```bash
-go test -count=1 -run TestEditorialSolutions ./internal/editorials
+pnpm exec vitest run server
 ```
 
 Run the browser tests in the repository root. Install Chromium for Playwright one time:
@@ -524,8 +524,8 @@ Then run the tests:
 pnpm run test:browser
 ```
 
-`pnpm run test:browser` builds the site, builds the Go commands `api` and `migrate` to `.playwright/bin/`, and runs the Playwright tests in Chromium. Each test starts its own Go server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
+`pnpm run test:browser` builds the site and server bundles (`server/dist/`), starts one shared local `runner/server.py` process (unless `RUNNER_URL` is set), and runs the Playwright tests in Chromium. Each test starts its own Node.js server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
-The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, the Fedora 45 runner sandbox tests in the job `runner`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `shared/answers.cases.json`, `web/harness.py`, or the workflow file, and when called by `Deploy`. The job `go` runs the Go checks with `-skip TestEditorialSolutions`, and the job `editorials` runs `TestEditorialSolutions` with Python 3.14. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
+The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, the Fedora 45 runner sandbox tests in the job `runner`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `server/`, `shared/`, `content/`, or the workflow file, and when called by `Deploy`. The job `go` checks `backend/cmd/sitegen` and `backend/internal/site`, and the job `server` runs `pnpm exec vitest run server` against PostgreSQL 18. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 
 The notebook assets in `/leetcode/assets/` are public. The server checks the session before it serves notebook data, lessons, or the application shell.

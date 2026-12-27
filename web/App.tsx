@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Brain, CalendarCheck, CodeXml, FlameKindling, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
-import { NOTEBOOK_PAGE, type ContestClock, type Game, type SessionUser } from '../shared/leetcode';
+import { isNotebookPagePath, type ContestClock, type Game, type SessionUser } from '../shared/leetcode';
 import { api, ApiError, message, recordVisit } from './api';
 import { clock, remaining } from './contestTime';
 import { go } from './navigate';
@@ -79,7 +79,7 @@ export function App() {
 			const anchor = event.target.closest('a');
 			if (!(anchor instanceof HTMLAnchorElement) || !anchor.hasAttribute('href') || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target || anchor.hasAttribute('download') || anchor.hash) return;
 			const url = new URL(anchor.href);
-			if (url.origin !== location.origin || !NOTEBOOK_PAGE.test(url.pathname)) return;
+			if (url.origin !== location.origin || !isNotebookPagePath(url.pathname)) return;
 			event.preventDefault();
 			const seq = ++navSeq;
 			if (guard.current && !(await guard.current.flush())) {

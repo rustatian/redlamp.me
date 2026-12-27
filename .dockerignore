@@ -10,8 +10,10 @@
 .env*
 *.log
 *.md
+!content/**/*.md
 backend/bin
 dist
+server/dist
 docs
 e2e
 infra

@@ -10,7 +10,6 @@ import { CodeField } from './Code';
 import { Tutor } from './Tutor';
 import { Dictation } from './Dictation';
 import { Failure, OwnTests, Runner } from './Runner';
-import { checkAcceptance } from './acceptance';
 import { localDate } from '../shared/dates';
 
 export const understandingLabels = { needs_practice: 'Нужно потренироваться', with_help: 'Решил с подсказкой', independent: 'Решил сам' };
@@ -47,7 +46,7 @@ export function AttemptContent({ value, change, locked, chapter, problemId, test
 		<div className="editor-grid"><label>Время<input value={approach.timeComplexity} readOnly={!change} onChange={event => update({ timeComplexity: event.target.value })} /></label><label>Память<input value={approach.spaceComplexity} readOnly={!change} onChange={event => update({ spaceComplexity: event.target.value })} /></label></div>
 	</div>;
 	const copy = <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(approach.code); setCopyState('Код скопирован.'); } catch { setCopyState('Выделите и скопируйте код вручную.'); } }} data-tip="Скопировать код решения в буфер обмена.">Скопировать код</button>, after = <>{actions}{copyState && <p role="status">{copyState}</p>}</>;
-	const code = <div className="stack"><CodeField value={approach.code} readOnly={!change} locked={locked} onChange={code => update({ code, language: 'python3' })} />{verdict}
+	const code = <div className="stack"><CodeField value={approach.code} readOnly={!change} locked={locked} mode={tests?.spec?.mode} onChange={code => update({ code, language: 'python3' })} />{verdict}
 		{problemId ? <Runner problemId={problemId} code={approach.code} tests={tests} live={Boolean(change)} latest={runs?.find(run => run.approachId === approach.id)} record={record && (run => record(approach.id, run))} before={copy} after={after} /> : <div className="row">{copy}{after}</div>}{children}</div>;
 	return <div className="stack"><Panes left={chapter ?? notes} right={code} />{chapter && notes}</div>;
 }
@@ -87,14 +86,19 @@ export function DraftEditor({ initial, user, registerGuard, saved, chapter, onHa
 		catch (error) { setError(message(error)); } finally { setBusy(false); }
 	}
 	async function send() {
-		setBusy(true); setError(''); setJudgement(null);
+		setBusy(true); setError(''); setJudgement(null); setProgress('Проверяем...');
 		const controller = unmount.current;
 		try {
 			const persisted = await draft.flush();
 			if (!persisted || controller.signal.aborted) return;
-			const result = await checkAcceptance(persisted, tests.data!.spec!, (done, total) => setProgress(`Проверяем: ${done} из ${total}`), controller.signal);
+			type JudgeResponse = { verdict: 'accepted'; failed: null; attempt: Attempt } | Exclude<Judgement, { failed: null }>;
+			const result = await api<JudgeResponse>(`/problems/${initial.problemId}/judge`, {
+				method: 'POST',
+				body: JSON.stringify({ attemptId: persisted.id, version: persisted.version, code: persisted.document.approaches[0].code }),
+				signal: controller.signal,
+			});
 			if (controller.signal.aborted) return;
-			if ('failed' in result) setJudgement(result); else await saved(result, 'judge');
+			if (result.failed) setJudgement(result); else await saved(result.attempt, 'judge');
 		} catch (error) { if (!controller.signal.aborted) setError(message(error)); } finally { if (!controller.signal.aborted) { setBusy(false); setProgress(''); } }
 	}
 	async function record(approachId: string, run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) { await api(`/problems/${initial.problemId}/runs`, { method: 'POST', body: JSON.stringify({ attemptId: initial.id, approachId, ...run, runOn: localDate() }) }); runs.reload(); }
