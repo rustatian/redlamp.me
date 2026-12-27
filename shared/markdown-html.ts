@@ -102,7 +102,7 @@ interface MarkdownRenderNode extends MarkdownNode {
 	align?: (('left' | 'right' | 'center' | null)[] | null);
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
 	let out = '';
 	for (let i = 0; i < value.length; i++) {
 		const ch = value[i];

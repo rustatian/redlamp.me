@@ -505,6 +505,10 @@ describe('content store loading', () => {
 		expect(store.getSet('two-pointers')?.chapters[0].lessonHtml).toContain('<p class="lead">');
 		expect(store.getSet('complexity')?.chapters[0].lessonHtml).toContain('data-exercise="scan-count"');
 		expect(store.getProblem('cf-750-a')?.statementHtml).toContain('20:00');
+		expect(store.getEditorial('cf-1742-a')?.html).toContain(
+			'<p class="small">Разбор основан на разборе задачи с Codeforces из набора open-r1/codeforces (CC BY 4.0).</p>',
+		);
+		expect(store.getEditorial('3sum')?.html).not.toContain('<p class="small">');
 		expect(store.getEditorial('3sum')?.figures[0].frames[0].rows[0].pointers).toEqual({ i: 0, l: 1, r: 5 });
 	}, 30_000);
 });

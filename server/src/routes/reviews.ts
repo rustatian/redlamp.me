@@ -517,7 +517,7 @@ export async function computeGame(
 		       AND NOT EXISTS (
 		         SELECT 1 FROM test_runs o
 		         WHERE o.problem_id = r.problem_id
-		           AND (o.created_at < r.created_at OR (o.created_at = r.created_at AND o.id <> r.id AND o.passed < o.total))
+		           AND (o.created_at < r.created_at OR (o.created_at = r.created_at AND o.id <> r.id AND (o.passed < o.total OR o.total = 0)))
 		       )) AS first_try,
 		   count(*) FILTER (WHERE p.slug LIKE 'cf-%') AS codeforces
 		 FROM problems p

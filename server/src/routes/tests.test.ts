@@ -443,14 +443,17 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		const now = '2026-10-12T12:00:00.000Z';
 		const prob1 = '11111111-1111-4111-8111-111111111101';
 		const prob2 = '11111111-1111-4111-8111-111111111102';
+		const prob3 = '11111111-1111-4111-8111-111111111103';
 		const attempt1 = '22222222-2222-4222-8222-222222222201';
 		const attempt2 = '22222222-2222-4222-8222-222222222202';
+		const attempt3 = '22222222-2222-4222-8222-222222222203';
 		const legacyTestId = '44444444-4444-4444-8444-444444444401';
 		const contestId = '55555555-5555-4555-8555-555555555501';
 
 		for (const [id, slug, title] of [
 			[prob1, 'two-sum', 'Two Sum'],
 			[prob2, 'three-sum', '3Sum'],
+			[prob3, 'four-sum', '4Sum'],
 		] as const) {
 			await schemaDb.db.query(
 				`INSERT INTO problems (id, slug, number, title, difficulty, topics, summary, search_text, created_at, updated_at)
@@ -461,6 +464,7 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		for (const [aid, pid] of [
 			[attempt1, prob1],
 			[attempt2, prob2],
+			[attempt3, prob3],
 		] as const) {
 			await schemaDb.db.query(
 				`INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at)
@@ -558,7 +562,7 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 			(await app.request(`/workspace/poleno/ro26-1a/own-tests/${createdPolenoTest.id}`, { method: 'DELETE' })).status,
 		).toBe(204);
 
-		// Test-runs: failed run first on prob2 does NOT award first-try; clean full pass on prob1 DOES award first-try.
+		// Test-runs: failed run or zero-total run first does NOT award first-try; clean full pass on prob1 DOES award first-try.
 		const codeHash = 'a'.repeat(64);
 		const failRun = await app.request(`/problems/${prob2}/runs`, {
 			method: 'POST',
@@ -572,6 +576,20 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 			body: JSON.stringify({ attemptId: attempt2, approachId: APPROACH_ID, codeHash, passed: 3, total: 3, runOn: '2026-10-12' }),
 		});
 		expect(secondPass.status).toBe(201);
+
+		const zeroTotalRun = await app.request(`/problems/${prob3}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt3, approachId: APPROACH_ID, codeHash, passed: 0, total: 0, runOn: '2026-10-12' }),
+		});
+		expect(zeroTotalRun.status).toBe(201);
+		const passAfterZero = await app.request(`/problems/${prob3}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: attempt3, approachId: APPROACH_ID, codeHash, passed: 2, total: 2, runOn: '2026-10-12' }),
+		});
+		expect(passAfterZero.status).toBe(201);
+
 		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([]);
 		const beforeCleanPass = await computeGame(ctx, schemaDb.db);
 		expect(beforeCleanPass.game.badges.find(b => b.id === 'first-try')?.earned).toBe(false);
@@ -584,8 +602,11 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		});
 		expect(firstTryPass.status).toBe(201);
 		expect((await schemaDb.db.query("SELECT id FROM earned_badges WHERE id = 'first-try'")).rows).toEqual([{ id: 'first-try' }]);
+		// Clear earned_badges so computeGame must derive first-try from test_runs rather than stored rows.
+		await schemaDb.db.query("DELETE FROM earned_badges WHERE id = 'first-try'");
 		const afterCleanPass = await computeGame(ctx, schemaDb.db);
 		expect(afterCleanPass.game.badges.find(b => b.id === 'first-try')?.earned).toBe(true);
+		expect(afterCleanPass.missing).toContain('first-try');
 
 		// GET /problems/:id/runs returns the persisted latest run.
 		const getRuns = await app.request(`/problems/${prob1}/runs?attemptId=${attempt1}`);

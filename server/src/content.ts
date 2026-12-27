@@ -8,7 +8,7 @@ import type {
 	FigureRow as WebFigureRow,
 	TestSpec as WebTestSpec,
 } from '../../shared/leetcode.ts';
-import { renderMarkdownToHtml } from '../../shared/markdown-html.ts';
+import { escapeHtml, renderMarkdownToHtml } from '../../shared/markdown-html.ts';
 import {
 	FiguresFileSchema,
 	GlossarySchema,
@@ -256,7 +256,13 @@ export function loadContentStore(contentDir: string): ContentStore {
 		const number = pJson.source.kind === 'leetcode' ? (pJson.source.number ?? null) : null;
 		const url = pJson.source.url ?? problemCanonicalUrl(pJson.slug);
 		const getStatementHtml = lazyString(() => renderMarkdownToHtml(statementMd));
-		const getEditorialHtml = lazyString(() => renderMarkdownToHtml(editorialMd));
+		const editorialCredit = pJson.editorialCredit;
+		const getEditorialHtml = lazyString(() => {
+			const body = renderMarkdownToHtml(editorialMd);
+			if (!editorialCredit) return body;
+			const creditHtml = `<p class="small">${escapeHtml(editorialCredit)}</p>`;
+			return body ? `${body}\n${creditHtml}` : creditHtml;
+		});
 		const editorial: Editorial = {
 			get html() {
 				return getEditorialHtml();
