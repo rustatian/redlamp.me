@@ -13,6 +13,7 @@ import pathlib
 import selectors
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -138,21 +139,6 @@ class WorkerJsonOk:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkerTimedOut:
-    elapsed_ms: int
-
-
-@dataclass(frozen=True, slots=True)
-class WorkerOutputExceeded:
-    elapsed_ms: int
-
-
-@dataclass(frozen=True, slots=True)
-class WorkerShuttingDown:
-    pass
-
-
-@dataclass(frozen=True, slots=True)
 class WorkerInvalidJson:
     elapsed_ms: int
 
@@ -163,14 +149,15 @@ class WorkerCrashed:
     elapsed_ms: int
 
 
-type WorkerJsonOutcome = (
+type WorkerFinishedOutcome = (
     WorkerJsonOk
-    | WorkerTimedOut
-    | WorkerOutputExceeded
-    | WorkerShuttingDown
+    | SubprocessTimedOut
+    | SubprocessOutputExceeded
     | WorkerInvalidJson
     | WorkerCrashed
 )
+
+type WorkerJsonOutcome = WorkerFinishedOutcome | SubprocessShuttingDown
 
 
 @dataclass(frozen=True, slots=True)
@@ -495,13 +482,47 @@ def _kill_process_group(pid: int) -> None:
         os.killpg(pid, signal.SIGKILL)
 
 
-def _harden_shared_tmp_dirs() -> None:
+def _shutdown_response() -> HttpJsonResponse:
+    return HttpJsonResponse(
+        status=HTTPStatus.SERVICE_UNAVAILABLE,
+        payload={"error": "server shutting down"},
+    )
+
+
+def _harden_shared_tmp_dirs(paths: tuple[str, ...] = SHARED_TMP_DIRS) -> None:
     """Restrict shared writable directories so UID 65534 cannot persist files outside its work dir."""
-    for raw_path in SHARED_TMP_DIRS:
+    for raw_path in paths:
         target = pathlib.Path(raw_path)
-        if target.exists() and not target.is_symlink() and target.is_dir():
-            with suppress(OSError):
-                os.chmod(target, 0o755)
+        try:
+            st = target.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise RuntimeError(f"cannot stat shared directory {raw_path}: {exc}") from exc
+        if not stat.S_ISDIR(st.st_mode):
+            continue
+        try:
+            os.chmod(target, 0o755)
+        except OSError as exc:
+            if exc.errno in (errno.ENOENT, errno.EROFS):
+                continue
+            raise RuntimeError(f"cannot harden shared directory {raw_path}: {exc}") from exc
+        try:
+            after = target.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise RuntimeError(f"cannot verify shared directory {raw_path}: {exc}") from exc
+        if not stat.S_ISDIR(after.st_mode):
+            continue
+        world_writable = bool(after.st_mode & 0o002)
+        owner_nobody_writable = after.st_uid == NOBODY_UID and bool(after.st_mode & 0o200)
+        group_nobody_writable = after.st_gid == NOBODY_GID and bool(after.st_mode & 0o020)
+        if world_writable or owner_nobody_writable or group_nobody_writable:
+            raise RuntimeError(
+                f"shared directory {raw_path} remains writable by nobody "
+                f"(mode={oct(after.st_mode & 0o7777)}, uid={after.st_uid}, gid={after.st_gid})"
+            )
 
 
 def _sweep_nobody_processes(timeout_sec: float = NOBODY_SWEEP_TIMEOUT_SEC) -> None:
@@ -876,22 +897,18 @@ class RunnerService:
         outcome: SubprocessOutcome,
         timeout_sec: float,
     ) -> WorkerJsonOutcome:
-        if isinstance(outcome, SubprocessShuttingDown):
-            return WorkerShuttingDown()
-        if isinstance(outcome, SubprocessTimedOut):
-            return WorkerTimedOut(elapsed_ms=outcome.elapsed_ms)
-        if isinstance(outcome, SubprocessOutputExceeded):
-            return WorkerOutputExceeded(elapsed_ms=outcome.elapsed_ms)
+        if not isinstance(outcome, SubprocessCompleted):
+            return outcome
         if outcome.returncode == 0 and outcome.stdout:
             try:
                 decoded = json.loads(outcome.stdout.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
+            except (UnicodeDecodeError, ValueError, RecursionError):
                 return WorkerInvalidJson(elapsed_ms=outcome.elapsed_ms)
             if isinstance(decoded, dict):
                 return WorkerJsonOk(data=decoded, elapsed_ms=outcome.elapsed_ms)
             return WorkerInvalidJson(elapsed_ms=outcome.elapsed_ms)
         if outcome.returncode == -signal.SIGXCPU:
-            return WorkerTimedOut(elapsed_ms=round(timeout_sec * 1000))
+            return SubprocessTimedOut(elapsed_ms=round(timeout_sec * 1000))
         return WorkerCrashed(
             message=self._process_crash_message(outcome),
             elapsed_ms=outcome.elapsed_ms,
@@ -916,17 +933,14 @@ class RunnerService:
         decoded = self._decode_worker_json(outcome, timeout_sec)
         if isinstance(decoded, WorkerJsonOk):
             return ParseOk(decoded.data)
-        if isinstance(decoded, WorkerShuttingDown):
-            return HttpJsonResponse(
-                status=HTTPStatus.SERVICE_UNAVAILABLE,
-                payload={"error": "server shutting down"},
-            )
-        if isinstance(decoded, WorkerTimedOut):
+        if isinstance(decoded, SubprocessShuttingDown):
+            return _shutdown_response()
+        if isinstance(decoded, SubprocessTimedOut):
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
                 payload={"error": f"{op_name} timed out"},
             )
-        if isinstance(decoded, WorkerOutputExceeded):
+        if isinstance(decoded, SubprocessOutputExceeded):
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
                 payload={"error": f"{op_name} output exceeded size limit"},
@@ -948,6 +962,8 @@ class RunnerService:
         code: str,
         op_name: str,
     ) -> ParseOk[SubprocessCompleted] | HttpJsonResponse:
+        if self._shutdown_event.is_set():
+            return _shutdown_response()
         if self._config.ruff_bin is None:
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -971,10 +987,7 @@ class RunnerService:
             extra_env={"RAYON_NUM_THREADS": "1"},
         )
         if isinstance(outcome, SubprocessShuttingDown):
-            return HttpJsonResponse(
-                status=HTTPStatus.SERVICE_UNAVAILABLE,
-                payload={"error": "server shutting down"},
-            )
+            return _shutdown_response()
         if isinstance(outcome, SubprocessTimedOut):
             return HttpJsonResponse(
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -1039,10 +1052,7 @@ class RunnerService:
         results: list[dict[str, Any]] = []
         for raw_input in req.inputs:
             if self._shutdown_event.is_set():
-                return HttpJsonResponse(
-                    status=HTTPStatus.SERVICE_UNAVAILABLE,
-                    payload={"error": "server shutting down"},
-                )
+                return _shutdown_response()
             remaining = request_deadline - time.monotonic()
             if remaining <= 0:
                 results.append(
@@ -1064,11 +1074,8 @@ class RunnerService:
                 max_stdout_bytes=MAX_IPC_STDOUT_BYTES,
             )
             decoded = self._decode_worker_json(outcome, case_timeout)
-            if isinstance(decoded, WorkerShuttingDown):
-                return HttpJsonResponse(
-                    status=HTTPStatus.SERVICE_UNAVAILABLE,
-                    payload={"error": "server shutting down"},
-                )
+            if isinstance(decoded, SubprocessShuttingDown):
+                return _shutdown_response()
             entry = self._build_run_entry(decoded, case_timeout)
             results.append(entry)
             if req.stop_on_error and (entry["error"] is not None or entry.get("timedOut")):
@@ -1077,10 +1084,10 @@ class RunnerService:
 
     def _build_run_entry(
         self,
-        decoded: WorkerJsonOutcome,
+        decoded: WorkerFinishedOutcome,
         timeout_sec: float,
     ) -> dict[str, Any]:
-        if isinstance(decoded, WorkerTimedOut):
+        if isinstance(decoded, SubprocessTimedOut):
             return {
                 "output": "",
                 "stdout": "",
@@ -1088,7 +1095,7 @@ class RunnerService:
                 "ms": decoded.elapsed_ms,
                 "timedOut": True,
             }
-        if isinstance(decoded, WorkerOutputExceeded):
+        if isinstance(decoded, SubprocessOutputExceeded):
             return {
                 "output": "",
                 "stdout": "",
@@ -1134,12 +1141,11 @@ class RunnerService:
                     "error": err_res.value,
                     "ms": ms,
                 }
-        elapsed_ms = decoded.elapsed_ms if isinstance(decoded, (WorkerJsonOk, WorkerInvalidJson)) else 0
         return {
             "output": "",
             "stdout": "",
             "error": {"message": "Некорректный ответ процесса", "line": None},
-            "ms": elapsed_ms,
+            "ms": decoded.elapsed_ms,
         }
 
     def _eval_reference_input(
@@ -1166,19 +1172,16 @@ class RunnerService:
             max_stdout_bytes=MAX_IPC_STDOUT_BYTES,
         )
         decoded = self._decode_worker_json(outcome, timeout_sec)
-        if isinstance(decoded, WorkerShuttingDown):
-            return HttpJsonResponse(
-                status=HTTPStatus.SERVICE_UNAVAILABLE,
-                payload={"error": "server shutting down"},
-            )
-        if isinstance(decoded, WorkerTimedOut):
+        if isinstance(decoded, SubprocessShuttingDown):
+            return _shutdown_response()
+        if isinstance(decoded, SubprocessTimedOut):
             return {
                 "expected": None,
                 "validationError": None,
                 "error": _timeout_error(timeout_sec),
                 "timedOut": True,
             }
-        if isinstance(decoded, WorkerOutputExceeded):
+        if isinstance(decoded, SubprocessOutputExceeded):
             return {
                 "expected": None,
                 "validationError": "size",
@@ -1223,10 +1226,7 @@ class RunnerService:
             results: list[dict[str, Any]] = []
             for raw_input in req.inputs:
                 if self._shutdown_event.is_set():
-                    return HttpJsonResponse(
-                        status=HTTPStatus.SERVICE_UNAVAILABLE,
-                        payload={"error": "server shutting down"},
-                    )
+                    return _shutdown_response()
                 remaining = request_deadline - time.monotonic()
                 if remaining <= 0:
                     results.append(
@@ -1251,10 +1251,7 @@ class RunnerService:
             return HttpJsonResponse(status=HTTPStatus.OK, payload={"results": results})
 
         if self._shutdown_event.is_set():
-            return HttpJsonResponse(
-                status=HTTPStatus.SERVICE_UNAVAILABLE,
-                payload={"error": "server shutting down"},
-            )
+            return _shutdown_response()
         gen_timeout = min(max(req.timeout_sec, DEFAULT_GEN_TIMEOUT_SEC), MAX_REQUEST_BUDGET_SEC)
         extra_args = ["--mode", "reference", "--action", "generate", "--timeout", str(gen_timeout)]
         if self._config.lib_dir is not None:
@@ -1300,10 +1297,7 @@ class RunnerService:
         cases: list[dict[str, str]] = []
         for idx, raw_input in enumerate(generated_inputs):
             if self._shutdown_event.is_set():
-                return HttpJsonResponse(
-                    status=HTTPStatus.SERVICE_UNAVAILABLE,
-                    payload={"error": "server shutting down"},
-                )
+                return _shutdown_response()
             remaining = request_deadline - time.monotonic()
             if remaining <= 0:
                 return HttpJsonResponse(
@@ -1737,21 +1731,33 @@ def main(argv: list[str] | None = None) -> int:
         _harden_shared_tmp_dirs()
     service = RunnerService(config)
     server = RunnerHTTPServer((config.host, config.port), service)
-    stopping = threading.Event()
+    wake_r, wake_w = os.pipe()
+    os.set_blocking(wake_w, False)
+
+    def _shutdown_worker() -> None:
+        while True:
+            try:
+                data = os.read(wake_r, 64)
+            except InterruptedError:
+                continue
+            except OSError:
+                return
+            if not data:
+                return
+            if b"\x01" in data:
+                service.begin_shutdown()
+                server.shutdown()
+                return
+
+    shutdown_thread = threading.Thread(target=_shutdown_worker, daemon=True)
+    shutdown_thread.start()
 
     def _request_shutdown(_signum: int, _frame: Any) -> None:
-        if stopping.is_set():
-            return
-        stopping.set()
+        with suppress(OSError):
+            os.write(wake_w, b"\x01")
 
-        def _stop() -> None:
-            service.begin_shutdown()
-            server.shutdown()
-
-        threading.Thread(target=_stop, daemon=True).start()
-
-    signal.signal(signal.SIGTERM, _request_shutdown)
-    signal.signal(signal.SIGINT, _request_shutdown)
+    prev_sigterm = signal.signal(signal.SIGTERM, _request_shutdown)
+    prev_sigint = signal.signal(signal.SIGINT, _request_shutdown)
 
     bound_host, bound_port = server.server_address[:2]
     LOGGER.info(
@@ -1764,6 +1770,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         server.serve_forever(poll_interval=0.2)
     finally:
+        signal.signal(signal.SIGTERM, prev_sigterm)
+        signal.signal(signal.SIGINT, prev_sigint)
+        with suppress(OSError):
+            os.close(wake_w)
+        shutdown_thread.join(timeout=5.0)
+        if not shutdown_thread.is_alive():
+            with suppress(OSError):
+                os.close(wake_r)
         service.begin_shutdown()
         server.server_close()
         service.finalize_shutdown()

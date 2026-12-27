@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+import errno
 import http.client
 import importlib.util
 import json
 import os
 import pathlib
+import platform
 import shutil
 import signal
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from typing import Any
+from unittest import mock
 
 REQUIRE_PY314 = os.environ.get("RUNNER_REQUIRE_PY314") == "1"
 REQUIRE_SANDBOX = os.environ.get("RUNNER_REQUIRE_SANDBOX") == "1"
@@ -494,6 +498,36 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNotNone(row["error"])
         self.assertIn("1000000", row["error"]["message"])
 
+        # 4. Oversized integer literals (>4300 digits) and deeply nested JSON on result_fd
+        # trigger real ValueError and RecursionError in Python 3.14 json.loads and must return
+        # a structured malformed-response error rather than crashing the handler.
+        for label, payload_expr in (
+            ("oversized int", 'b\'{"a":\' + b"9" * 5000 + b"}"'),
+            ("deep nesting", 'b"[" * 150_000 + b"]" * 150_000'),
+        ):
+            with self.subTest(f"forged json {label}"):
+                forged_json_code = (
+                    "import os\n"
+                    f"payload = {payload_expr}\n"
+                    "for fd in range(3, 10):\n"
+                    "    try:\n"
+                    "        view = memoryview(payload)\n"
+                    "        while view:\n"
+                    "            view = view[os.write(fd, view):]\n"
+                    "        break\n"
+                    "    except OSError:\n"
+                    "        pass\n"
+                    "os._exit(0)\n"
+                )
+                status, data = self._post_json(
+                    "/run",
+                    {"code": forged_json_code, "spec": {"mode": "stdio"}, "inputs": [""]},
+                )
+                self.assertEqual(status, 200)
+                row = data["results"][0]
+                self.assertEqual(row["output"], "")
+                self.assertEqual(row["error"], {"message": "Некорректный ответ процесса", "line": None})
+
     def test_run_timeout_kills_process_group(self) -> None:
         # Place pid_file inside a dedicated directory writable by nobody when root.
         pid_dir = pathlib.Path(tempfile.mkdtemp(prefix="runner-pgid-dir-"))
@@ -651,20 +685,20 @@ class RunnerServerTest(unittest.TestCase):
 
         # 3. /tmp, /var/tmp, and /dev/shm are non-world-writable (0755) so nobody cannot persist files.
         for shared_path in ("/tmp/runner_escape.txt", "/var/tmp/runner_escape.txt", "/dev/shm/runner_escape.txt"):
-            if pathlib.Path(shared_path).parent.is_dir():
-                with self.subTest(f"non-writable {shared_path}"):
-                    status, data = self._post_json(
-                        "/run",
-                        {
-                            "code": f"open({shared_path!r}, 'w').write('x')\n",
-                            "spec": {"mode": "stdio"},
-                            "inputs": [""],
-                        },
-                    )
-                    self.assertEqual(status, 200)
-                    err = data["results"][0]["error"]
-                    self.assertIsNotNone(err)
-                    self.assertIn("PermissionError", err["message"])
+            with self.subTest(f"non-writable {shared_path}"):
+                self.assertTrue(pathlib.Path(shared_path).parent.is_dir())
+                status, data = self._post_json(
+                    "/run",
+                    {
+                        "code": f"open({shared_path!r}, 'w').write('x')\n",
+                        "spec": {"mode": "stdio"},
+                        "inputs": [""],
+                    },
+                )
+                self.assertEqual(status, 200)
+                err = data["results"][0]["error"]
+                self.assertIsNotNone(err)
+                self.assertIn("PermissionError", err["message"])
 
         # 4. Seccomp blocks both os.setsid() and os.setpgid(0, 0) in forked children.
         setsid_code = (
@@ -715,7 +749,7 @@ class RunnerServerTest(unittest.TestCase):
             "        ctypes.set_errno(0)\n"
             "        rc = libc.syscall(*args)\n"
             "        err = ctypes.get_errno()\n"
-            "        results.append('BLOCKED' if rc == -1 and err in (errno.EPERM, errno.ENOSYS) else f'ALLOWED({rc},{err})')\n"
+            "        results.append('BLOCKED' if rc == -1 and err == errno.EPERM else f'ALLOWED({rc},{err})')\n"
             "print(' '.join(results))\n"
         )
         status, data = self._post_json(
@@ -724,8 +758,9 @@ class RunnerServerTest(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertIsNone(data["results"][0]["error"])
+        expected_count = 6 if platform.machine().lower() in ("x86_64", "amd64") else 4
         tokens = data["results"][0]["output"].strip().split()
-        self.assertTrue(len(tokens) >= 4 and all(tok == "BLOCKED" for tok in tokens), f"unexpected seccomp output: {tokens}")
+        self.assertEqual(tokens, ["BLOCKED"] * expected_count)
 
         # 6. Memory bomb (500 MiB) is rejected by RLIMIT_AS=384MiB.
         status, data = self._post_json(
@@ -1166,6 +1201,181 @@ class RunnerServerTest(unittest.TestCase):
         )
         self.assertEqual(complete_resp.status, 500)
         self.assertIn("error", complete_resp.payload)
+
+    def test_harden_shared_tmp_dirs_fails_closed(self) -> None:
+        server_mod = _load_module_from_path("_test_server_harden", SERVER_PATH)
+        tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix="runner-harden-test-"))
+        try:
+            os.chmod(tmp_dir, 0o1777)
+            server_mod._harden_shared_tmp_dirs((str(tmp_dir),))
+            self.assertEqual(tmp_dir.lstat().st_mode & 0o7777, 0o755)
+
+            # Missing paths and EROFS mounts succeed cleanly.
+            missing = str(tmp_dir / "missing")
+            server_mod._harden_shared_tmp_dirs((missing,))
+            with mock.patch.object(
+                server_mod.os,
+                "chmod",
+                side_effect=OSError(errno.EROFS, "Read-only file system"),
+            ):
+                server_mod._harden_shared_tmp_dirs((str(tmp_dir),))
+
+            # EPERM on chmod must fail closed with RuntimeError.
+            with (
+                mock.patch.object(
+                    server_mod.os,
+                    "chmod",
+                    side_effect=PermissionError(errno.EPERM, "Operation not permitted"),
+                ),
+                self.assertRaises(RuntimeError),
+            ):
+                server_mod._harden_shared_tmp_dirs((str(tmp_dir),))
+
+            # A directory that remains world-writable after chmod must fail closed.
+            os.chmod(tmp_dir, 0o1777)
+            with (
+                mock.patch.object(server_mod.os, "chmod", return_value=None),
+                self.assertRaises(RuntimeError),
+            ):
+                server_mod._harden_shared_tmp_dirs((str(tmp_dir),))
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    def test_shutdown_returns_503_and_aborts_inflight(self) -> None:
+        server_mod = _load_module_from_path("_test_server_shutdown", SERVER_PATH)
+        cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=sys.executable,
+            ruff_bin=server_mod._resolve_ruff_bin(),
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=server_mod._resolve_deps_dir(),
+            drop_privs=IS_LINUX_ROOT,
+            python_ld_library_path=server_mod._resolve_python_ld_library_path(sys.executable),
+            tmp_root=server_mod._resolve_tmp_root(IS_LINUX_ROOT),
+        )
+
+        # 1. After begin_shutdown(), every endpoint returns HTTP 503 without spawning a subprocess.
+        stopped_svc = server_mod.RunnerService(cfg)
+        stopped_svc.begin_shutdown()
+        with mock.patch.object(
+            server_mod.subprocess,
+            "Popen",
+            side_effect=AssertionError("subprocess spawned after shutdown"),
+        ):
+            responses = [
+                ("run", stopped_svc.handle_run(
+                    server_mod.RunRequest(
+                        code="print(1)\n",
+                        spec={"mode": "stdio"},
+                        inputs=("",),
+                        timeout_sec=2.0,
+                        stop_on_error=False,
+                    )
+                )),
+                ("reference-inputs", stopped_svc.handle_reference(
+                    server_mod.ReferenceInputsRequest(
+                        reference_code="print(1)\n",
+                        spec={"mode": "stdio"},
+                        inputs=("",),
+                        validate=False,
+                        timeout_sec=2.0,
+                    )
+                )),
+                ("reference-seed", stopped_svc.handle_reference(
+                    server_mod.ReferenceGenerateRequest(
+                        reference_code="def generate_hidden(seed): return ['']\n",
+                        spec={"mode": "stdio"},
+                        seed=1,
+                        timeout_sec=2.0,
+                    )
+                )),
+                ("check", stopped_svc.handle_check(
+                    server_mod.CheckRequest(
+                        spec={"mode": "stdio"},
+                        items=(server_mod.CheckItem(raw_input="", expected="1", output="1"),),
+                        checker_code=None,
+                    )
+                )),
+                ("lint", stopped_svc.handle_lint(
+                    server_mod.LintRequest(code="x = 1\n", mode="stdio")
+                )),
+                ("format", stopped_svc.handle_format(
+                    server_mod.FormatRequest(code="x = 1\n")
+                )),
+                ("complete", stopped_svc.handle_complete(
+                    server_mod.CompleteRequest(code="x.", line=1, column=2, mode="stdio")
+                )),
+            ]
+        for label, resp in responses:
+            with self.subTest(f"post-shutdown {label}"):
+                self.assertEqual(resp.status, 503)
+                self.assertEqual(resp.payload, {"error": "server shutting down"})
+
+        # 2. Mid-request begin_shutdown() aborts the active child and skips subsequent inputs.
+        for kind in ("run", "reference"):
+            with self.subTest(f"inflight shutdown {kind}"):
+                marker_dir = pathlib.Path(tempfile.mkdtemp(prefix=f"runner-sd-{kind}-"))
+                os.chmod(marker_dir, 0o777)
+                started_log = marker_dir / "started.log"
+                try:
+                    svc = server_mod.RunnerService(cfg)
+                    code = (
+                        "import sys, time\n"
+                        "val = sys.stdin.read().strip()\n"
+                        f"with open({str(started_log)!r}, 'a', encoding='utf-8') as fh:\n"
+                        "    fh.write(val + '\\n')\n"
+                        "    fh.flush()\n"
+                        "time.sleep(30)\n"
+                    )
+                    holder: dict[str, Any] = {}
+
+                    def _worker(
+                        active_svc: Any = svc,
+                        src: str = code,
+                        mode_kind: str = kind,
+                        out: dict[str, Any] = holder,
+                    ) -> None:
+                        if mode_kind == "run":
+                            out["resp"] = active_svc.handle_run(
+                                server_mod.RunRequest(
+                                    code=src,
+                                    spec={"mode": "stdio"},
+                                    inputs=("first", "second", "third"),
+                                    timeout_sec=10.0,
+                                    stop_on_error=False,
+                                )
+                            )
+                        else:
+                            out["resp"] = active_svc.handle_reference(
+                                server_mod.ReferenceInputsRequest(
+                                    reference_code=src,
+                                    spec={"mode": "stdio"},
+                                    inputs=("first", "second", "third"),
+                                    validate=False,
+                                    timeout_sec=10.0,
+                                )
+                            )
+
+                    t0 = time.monotonic()
+                    thread = threading.Thread(target=_worker)
+                    thread.start()
+                    wait_deadline = time.monotonic() + 5.0
+                    while time.monotonic() < wait_deadline and not started_log.is_file():
+                        time.sleep(0.02)
+                    self.assertTrue(started_log.is_file(), "first input subprocess did not start")
+                    svc.begin_shutdown()
+                    thread.join(timeout=5.0)
+                    elapsed = time.monotonic() - t0
+                    self.assertFalse(thread.is_alive(), "handler thread did not exit on shutdown")
+                    self.assertLess(elapsed, 5.0)
+                    resp = holder["resp"]
+                    self.assertEqual(resp.status, 503)
+                    self.assertEqual(resp.payload, {"error": "server shutting down"})
+                    self.assertEqual(started_log.read_text(encoding="utf-8").splitlines(), ["first"])
+                finally:
+                    shutil.rmtree(marker_dir, ignore_errors=True)
 
     @unittest.skipUnless(_jedi_available() or REQUIRE_SANDBOX, "jedi not installed in local Python")
     def test_complete_jedi(self) -> None:

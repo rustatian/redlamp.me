@@ -91,35 +91,26 @@ def _build_seccomp_program(arch: str) -> list[tuple[int, int, int, int]]:
     # struct seccomp_data layout: nr at byte 0, arch at byte 4, args[0] at byte 16.
     # Reject foreign audit architectures, x32 syscalls on x86_64, setsid, and setpgid with EPERM.
     # For SYS_socket, allow only AF_UNIX and reject all other address families with EACCES.
-    if block_x32:
-        return [
-            (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 4),                # 0: load arch
-            (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 8, audit_arch),      # 1: foreign -> 10 (EPERM)
-            (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 0),                # 2: load nr
-            (_BPF_JMP | _BPF_JGE | _BPF_K, 6, 0, _X32_SYSCALL_BIT),  # 3: x32 -> 10 (EPERM)
-            (_BPF_JMP | _BPF_JEQ | _BPF_K, 5, 0, nr_setsid),       # 4: setsid -> 10 (EPERM)
-            (_BPF_JMP | _BPF_JEQ | _BPF_K, 4, 0, nr_setpgid),      # 5: setpgid -> 10 (EPERM)
-            (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 2, nr_socket),       # 6: non-socket -> 9 (ALLOW)
-            (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 16),               # 7: load socket domain
-            (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 2, _AF_UNIX),        # 8: AF_UNIX -> 9, else -> 11
-            (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ALLOW),         # 9: ALLOW
-            (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ERRNO | _EPERM),   # 10: EPERM
-            (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ERRNO | _EACCES),  # 11: EACCES
-        ]
-
-    return [
-        (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 4),                # 0: load arch
-        (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 7, audit_arch),      # 1: foreign -> 9 (EPERM)
-        (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 0),                # 2: load nr
-        (_BPF_JMP | _BPF_JEQ | _BPF_K, 5, 0, nr_setsid),       # 3: setsid -> 9 (EPERM)
-        (_BPF_JMP | _BPF_JEQ | _BPF_K, 4, 0, nr_setpgid),      # 4: setpgid -> 9 (EPERM)
-        (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 2, nr_socket),       # 5: non-socket -> 8 (ALLOW)
-        (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 16),               # 6: load socket domain
-        (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 2, _AF_UNIX),        # 7: AF_UNIX -> 8, else -> 10
-        (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ALLOW),         # 8: ALLOW
-        (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ERRNO | _EPERM),   # 9: EPERM
-        (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ERRNO | _EACCES),  # 10: EACCES
+    prog: list[tuple[int, int, int, int]] = [
+        (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 4),  # load arch
+        (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 8 if block_x32 else 7, audit_arch),  # foreign -> EPERM
+        (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 0),  # load nr
     ]
+    if block_x32:
+        prog.append((_BPF_JMP | _BPF_JGE | _BPF_K, 6, 0, _X32_SYSCALL_BIT))  # x32 -> EPERM
+    prog.extend(
+        [
+            (_BPF_JMP | _BPF_JEQ | _BPF_K, 5, 0, nr_setsid),  # setsid -> EPERM
+            (_BPF_JMP | _BPF_JEQ | _BPF_K, 4, 0, nr_setpgid),  # setpgid -> EPERM
+            (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 2, nr_socket),  # non-socket -> ALLOW
+            (_BPF_LD | _BPF_W | _BPF_ABS, 0, 0, 16),  # load socket domain
+            (_BPF_JMP | _BPF_JEQ | _BPF_K, 0, 2, _AF_UNIX),  # AF_UNIX -> ALLOW, else -> EACCES
+            (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ALLOW),  # ALLOW
+            (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ERRNO | _EPERM),  # EPERM
+            (_BPF_RET | _BPF_K, 0, 0, _SECCOMP_RET_ERRNO | _EACCES),  # EACCES
+        ]
+    )
+    return prog
 
 
 def install_seccomp_sandbox() -> None:
