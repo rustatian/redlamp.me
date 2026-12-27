@@ -1,3 +1,4 @@
+import type { Request } from '@playwright/test';
 import { test, expect, signIn } from './fixtures';
 
 const twoSumCall = 'class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n';
@@ -228,9 +229,10 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 	const runGate = new Promise<void>(resolve => {
 		openRunGate = resolve;
 	});
+	let gatedLintRequest: Request | null = null;
 	let abortedLint = false;
-	const onRequestFailed = (request: { url: () => string; failure: () => { errorText: string } | null }) => {
-		if (request.url().includes('/leetcode/api/python/lint') && request.failure()?.errorText.includes('ERR_ABORTED')) {
+	const onRequestFailed = (request: Request) => {
+		if (request === gatedLintRequest && request.failure()?.errorText.includes('ERR_ABORTED')) {
 			abortedLint = true;
 		}
 	};
@@ -242,6 +244,7 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 		}
 		const payload = route.request().postDataJSON() as { code?: string } | null;
 		if (lintGateOpen && (payload?.code?.includes('# edit') ?? false)) {
+			gatedLintRequest = route.request();
 			openLintStarted();
 			await lintGate;
 		}
@@ -278,6 +281,7 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 		await page.keyboard.press('ControlOrMeta+End');
 		await page.keyboard.type('# edit\n');
 		await lintStarted;
+		expect(abortedLint).toBe(false);
 		await page.keyboard.press('Control+Enter');
 		await runStarted;
 		lintGateOpen = false;

@@ -214,11 +214,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 			)}
 			<section className="card card-pad stack">
 				<h2>История повторений</h2>
-				{history.error && (
-					<p className="error" role="alert">
-						{message(history.error)}
-					</p>
-				)}
+				<QueryErrorBanner error={history.error} />
 				{history.data?.items.map(review => (
 					<article key={review.id}>
 						<strong>

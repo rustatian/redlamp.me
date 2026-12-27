@@ -22,8 +22,8 @@ import { CodeField } from '../Code';
 import { Dictation } from '../Dictation';
 import { Materials } from '../Materials';
 import { difficultyLabels, ProblemForm } from '../Problems';
-import { isUnauthorized, loginHref, queryKeys } from '../query';
-import { QueryErrorBanner, QueryLoading } from '../QueryBanner';
+import { queryKeys } from '../query';
+import { pickQueryError, QueryErrorBanner, QueryLoading } from '../QueryBanner';
 import { Failure, OwnTests, Runner } from '../Runner';
 import { EditorialPanel, Lesson } from '../Sets';
 import { Tutor } from '../Tutor';
@@ -591,7 +591,7 @@ function SavedAttemptsDiff({ problemId, saved }: { problemId: string; saved: rea
 							))}
 						</select>
 					</label>
-					<QueryErrorBanner error={currentAttempt.error ?? previousAttempt.error} />
+					<QueryErrorBanner error={pickQueryError(currentAttempt.error, previousAttempt.error)} />
 					{currentAttempt.data && previousAttempt.data ? (
 						<AttemptDiff previous={previousAttempt.data} current={currentAttempt.data} />
 					) : (
@@ -655,7 +655,7 @@ export function PracticeWorkspace({
 	const [editing, setEditing] = useState(false);
 	const [hasCode, setHasCode] = useState(false);
 	const [notice, setNotice] = useState<ReactNode>('');
-	const [error, setError] = useState('');
+	const [error, setError] = useState<unknown>(null);
 	const guard = useRef<LeaveGuard | null>(null);
 	const article = useRef<HTMLElement>(null);
 	const statementRoot = useRef<HTMLElement>(null);
@@ -685,7 +685,7 @@ export function PracticeWorkspace({
 				if (err instanceof ApiError && err.fields?.attemptId) {
 					setWork(err.fields.attemptId);
 				} else {
-					setError(message(err));
+					setError(err);
 				}
 			} finally {
 				openingRef.current = false;
@@ -721,7 +721,7 @@ export function PracticeWorkspace({
 	async function archive() {
 		if (guard.current && !(await guard.current.flush())) return;
 		if (!confirm('Отправить задачу в архив? Её можно вернуть позже.')) return;
-		setError('');
+		setError(null);
 		try {
 			await api(`/problems/${id}/archive`, {
 				method: 'POST',
@@ -731,12 +731,12 @@ export function PracticeWorkspace({
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		} catch (err) {
-			setError(message(err));
+			setError(err);
 		}
 	}
 
 	async function restore() {
-		setError('');
+		setError(null);
 		try {
 			await api(`/problems/${id}/restore`, {
 				method: 'POST',
@@ -746,7 +746,7 @@ export function PracticeWorkspace({
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		} catch (err) {
-			setError(message(err));
+			setError(err);
 		}
 	}
 
@@ -822,17 +822,7 @@ export function PracticeWorkspace({
 					</button>
 				)}
 			</div>
-			{(error || loadError) && (
-				<p className="error" role="alert">
-					{error || message(loadError)}
-					{isUnauthorized(loadError) && (
-						<>
-							{' '}
-							<a href={loginHref()}>Войти снова</a>
-						</>
-					)}
-				</p>
-			)}
+			<QueryErrorBanner error={pickQueryError(error, loadError)} />
 			{current.data ? (
 				<DraftEditor
 					key={`${current.data.id}:${current.data.state}`}

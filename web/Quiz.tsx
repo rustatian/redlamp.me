@@ -4,7 +4,7 @@ import type { Card, QuizAnswerResponse, QuizAttempt, QuizCard, QuizCardResult, Q
 import { api, ApiError, message } from './api';
 import { Code } from './Code';
 import { queryKeys } from './query';
-import { QueryErrorBanner, QueryLoading } from './QueryBanner';
+import { pickQueryError, QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { Terms } from './Terms';
 import { plural } from './text';
 
@@ -80,7 +80,7 @@ function CardList({ slug }: { slug: string }) {
 		queryKey: queryKeys.quiz.cards(slug),
 		queryFn: ({ signal }) => api<Card[]>(`/quiz/${slug}/cards`, { signal }),
 	});
-	const err = round.error ?? cards.error;
+	const err = pickQueryError(round.error, cards.error);
 	if (!round.data || !cards.data) {
 		return <QueryLoading error={err} loadingText="Открываем колоду..." />;
 	}

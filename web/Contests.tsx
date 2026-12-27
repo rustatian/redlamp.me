@@ -3,12 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Skull } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { BankEntry, ContestDetail, ContestList, SessionUser } from '../shared/leetcode';
-import { api, message } from './api';
+import { api } from './api';
 import { draw, freeDifficulties, type Picked } from './contestDraw';
 import { clock } from './contestTime';
 import { difficultyLabels } from './Problems';
 import { queryKeys } from './query';
-import { QueryErrorBanner, QueryLoading } from './QueryBanner';
+import { pickQueryError, QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { plural } from './text';
 
 export const points = (count: number) => plural(count, ['очко', 'очка', 'очков']);
@@ -169,7 +169,7 @@ function Setup({ close }: { close: () => void }) {
 		queryFn: ({ signal }) => api<{ topics: string[]; problems: BankEntry[] }>('/contests/bank', { signal }),
 	});
 	const [picked, setPicked] = useState<Picked[]>([]);
-	const [error, setError] = useState('');
+	const [error, setError] = useState<unknown>(null);
 	const [busy, setBusy] = useState(false);
 	const bank = index.data?.problems ?? [];
 
@@ -180,7 +180,7 @@ function Setup({ close }: { close: () => void }) {
 
 	async function start() {
 		setBusy(true);
-		setError('');
+		setError(null);
 		// The server gives the positions in list order, so position 1 is the easiest problem.
 		const order = Object.keys(difficultyLabels);
 		const sorted = [...picked].sort((a, b) => order.indexOf(a.difficulty) - order.indexOf(b.difficulty));
@@ -195,12 +195,10 @@ function Setup({ close }: { close: () => void }) {
 			void navigate(`/leetcode/contests/${contest.id}`);
 			window.scrollTo(0, 0);
 		} catch (err) {
-			setError(message(err));
+			setError(err);
 			setBusy(false);
 		}
 	}
-
-	const bankError = index.error ? message(index.error) : '';
 
 	return (
 		<div className="stack">
@@ -208,11 +206,7 @@ function Setup({ close }: { close: () => void }) {
 			<p>
 				Каждое нажатие на тему добавляет случайную задачу. В контесте до 4 задач: 1 лёгкая, 2 средние и 1 сложная. Контест длится 90 минут, остановить его нельзя.
 			</p>
-			{(error || bankError) && (
-				<p className="error" role="alert">
-					{error || bankError}
-				</p>
-			)}
+			<QueryErrorBanner error={pickQueryError(error, index.error)} />
 			{index.data ? (
 				<div className="topics" role="group" aria-label="Темы">
 					{index.data.topics.map(topic => {
@@ -230,7 +224,7 @@ function Setup({ close }: { close: () => void }) {
 					})}
 				</div>
 			) : (
-				!bankError && <p role="status">Открываем банк задач...</p>
+				!index.error && <p role="status">Открываем банк задач...</p>
 			)}
 			<h3>Задачи: {picked.length} из 4</h3>
 			{picked.length ? (

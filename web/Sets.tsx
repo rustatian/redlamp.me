@@ -10,8 +10,8 @@ import { highlight } from './highlight';
 import { addProblem, lectureProgress } from './lectures';
 import { difficultyLabels } from './Problems';
 import { runTests, type RunResult } from './python';
-import { isUnauthorized, queryKeys } from './query';
-import { QueryErrorBanner, QueryLoading } from './QueryBanner';
+import { queryKeys } from './query';
+import { pickQueryError, QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { deckStatus } from './Quiz';
 import { markTerms, Terms } from './Terms';
 import { previewText } from './text';
@@ -48,7 +48,7 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 		queryKey: queryKeys.sets.detail(slug),
 		queryFn: ({ signal }) => api<LearningSetDetails>(`/sets/${slug}`, { signal }),
 	});
-	const [error, setError] = useState('');
+	const [error, setError] = useState<unknown>(null);
 	const task = details.data?.chapters.flatMap(chapter => chapter.tasks).find(item => item.slug === taskSlug);
 
 	useEffect(() => {
@@ -63,7 +63,7 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 				window.scrollTo(0, 0);
 			},
 			err => {
-				if (current) setError(message(err));
+				if (current) setError(err);
 			},
 		);
 		return () => {
@@ -71,8 +71,8 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 		};
 	}, [task, navigate, qc, slug]);
 
-	if (error) return <p role="alert">{error}</p>;
-	if (details.error) return <QueryErrorBanner error={details.error} />;
+	const activeError = pickQueryError(error, details.error);
+	if (activeError) return <QueryErrorBanner error={activeError} />;
 	if (details.data && !task) return <p role="alert">Такой задачи в наборе нет.</p>;
 	return <p role="status">Открываем задачу...</p>;
 }
@@ -102,7 +102,7 @@ function SetList() {
 		queryFn: ({ signal }) => api<QuizDeck[]>('/quiz', { signal }),
 	});
 	const { passed, done, current } = lectureProgress(sets.data ?? null, decks.data ?? null);
-	const err = sets.error ?? decks.error;
+	const err = pickQueryError(sets.error, decks.error);
 
 	return (
 		<div className="stack">
@@ -231,11 +231,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 			</p>
 		);
 	}
-	const chapterError = isUnauthorized(details.error)
-		? details.error
-		: isUnauthorized(lesson.error)
-			? lesson.error
-			: (details.error ?? lesson.error);
+	const chapterError = pickQueryError(details.error, lesson.error);
 	return (
 		<div className="stack">
 			<div className="heading">

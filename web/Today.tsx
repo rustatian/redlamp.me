@@ -6,8 +6,8 @@ import { localDate } from '../shared/dates';
 import type { BadgeId, Dashboard, Distribution, Game, SessionUser, TodayResponse } from '../shared/leetcode';
 import { api, message } from './api';
 import { addProblem, lectureProgress } from './lectures';
-import { isUnauthorized, loginHref, queryKeys } from './query';
-import { QueryErrorBanner } from './QueryBanner';
+import { queryKeys } from './query';
+import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { plural } from './text';
 
 const badgeText: Record<BadgeId, [string, string]> = {
@@ -93,19 +93,15 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 
 	const payload = todayQuery.data;
 	if (!payload) {
-		const errorText = todayQuery.error ? message(todayQuery.error) : '';
 		return (
 			<div className="stack">
 				<h1>Сегодня</h1>
-				<p role="status">{errorText || 'Открываем обзор обучения...'}</p>
-				{todayQuery.error &&
-					(isUnauthorized(todayQuery.error) ? (
-						<a href={loginHref()}>Войти снова</a>
-					) : (
-						<button onClick={() => void todayQuery.refetch()} data-tip="Загрузить обзор снова.">
-							Попробовать снова
-						</button>
-					))}
+				<QueryLoading
+					error={todayQuery.error}
+					loadingText="Открываем обзор обучения..."
+					onRetry={() => void todayQuery.refetch()}
+					retryTip="Загрузить обзор снова."
+				/>
 			</div>
 		);
 	}

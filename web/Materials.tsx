@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChapterRef, LearningSet, LearningSetSummary, SessionUser } from '../shared/leetcode';
-import { api, message } from './api';
+import { api } from './api';
 import { queryKeys } from './query';
+import { pickQueryError, QueryErrorBanner } from './QueryBanner';
 
 type Links = { chapters: ChapterRef[]; sets: Pick<LearningSet, 'slug' | 'title'>[] };
 
@@ -20,37 +21,31 @@ export function Materials({ problemId, user }: { problemId: string; user: Sessio
 		queryFn: ({ signal }) => api<LearningSetSummary[]>('/sets', { signal }),
 		enabled: editable,
 	});
-	const [error, setError] = useState('');
+	const [error, setError] = useState<unknown>(null);
 	const [busy, setBusy] = useState(false);
 
 	async function change(slug: string, method: string) {
 		setBusy(true);
-		setError('');
+		setError(null);
 		try {
 			await api(`${path}/sets/${slug}`, { method });
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.sets(problemId) });
 			void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		} catch (err) {
-			setError(message(err));
+			setError(err);
 		} finally {
 			setBusy(false);
 		}
 	}
 
 	const options = sets.data?.filter(s => !links.data?.sets.some(link => link.slug === s.slug)) ?? [];
-	const linksError = links.error ? message(links.error) : '';
-	const setsError = sets.error ? message(sets.error) : '';
 
 	return (
 		<section className="card card-pad stack">
 			<h2>Материалы</h2>
 			{links.data?.sets.length === 0 && chapters?.length === 0 && <p>Материалов пока нет.</p>}
-			{(error || linksError || setsError) && (
-				<p className="error" role="alert">
-					{error || linksError || setsError}
-				</p>
-			)}
+			<QueryErrorBanner error={pickQueryError(error, links.error, sets.error)} />
 			{chapters?.map(c => (
 				<div className="row" key={`${c.set}/${c.number}`}>
 					<a href={`/leetcode/sets/${c.set}/${c.number}`}>

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Attempt, AttemptSummary, Page } from '../../shared/leetcode';
 import { api } from '../api';
 import { queryKeys } from '../query';
-import { QueryErrorBanner } from '../QueryBanner';
+import { pickQueryError, QueryErrorBanner } from '../QueryBanner';
 import { AttemptContent } from './PracticeWorkspace';
 import { AttemptDiff } from './WorkspaceShared';
 
@@ -37,7 +37,7 @@ export function ReviewSavedWork({ problemId }: { problemId: string }) {
 
 	return (
 		<div className="stack">
-			<QueryErrorBanner error={attempts.error ?? work.error ?? previousWork.error} />
+			<QueryErrorBanner error={pickQueryError(attempts.error, work.error, previousWork.error)} />
 			{!saved ? (
 				!attempts.error && <p role="status">Загружаем сохранённые попытки...</p>
 			) : saved.length === 0 ? (
