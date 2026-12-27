@@ -77,6 +77,17 @@ export function Contests({ user }: { user: SessionUser }) {
 					</div>
 				))}
 			</div>
+			{contestsQuery.error && (
+				<p className="error" role="alert">
+					{message(contestsQuery.error)}
+					{isUnauthorized(contestsQuery.error) && (
+						<>
+							{' '}
+							<a href={loginHref()}>Войти снова</a>
+						</>
+					)}
+				</p>
+			)}
 			<section className="card">
 				<header className="card-head">
 					<h2>Законченные контесты</h2>

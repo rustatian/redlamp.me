@@ -4,6 +4,7 @@ import {
 	clearCodeRecoveryIfOwned,
 	codeRecoveryKey,
 	isCodeEditorSuperseded,
+	readAttemptRecovery,
 	readCodeRecovery,
 	releaseCodeEditor,
 	writeCodeRecovery,
@@ -187,4 +188,81 @@ it.each([
 		releaseCodeEditor(key, 'tok-2');
 		releaseCodeEditor(key, 'tok-3');
 	}
+});
+
+const emptyAttemptDoc = {
+	document: {
+		notes: '',
+		approaches: [
+			{
+				id: 'a1',
+				label: 'Main',
+				idea: '',
+				correctness: '',
+				timeComplexity: '',
+				spaceComplexity: '',
+				edgeCases: '',
+				mistakes: '',
+				language: 'python3',
+				code: '',
+			},
+		],
+	},
+};
+
+const unsavedAttemptDoc = {
+	document: {
+		notes: 'unsaved note',
+		approaches: [{ ...emptyAttemptDoc.document.approaches[0], code: 'return 42\n' }],
+	},
+};
+
+it.each([
+	{
+		name: 'returns stored unsaved attempt synchronously for student',
+		enabled: true,
+		raw: JSON.stringify({ attemptId: 'att-1', baseVersion: 1, value: unsavedAttemptDoc, editedAt: '2026-01-01T00:00:00Z' }),
+		wantRecovered: true,
+		wantError: false,
+		keep: true,
+	},
+	{
+		name: 'returns stored recovery from a previous attempt id',
+		enabled: true,
+		raw: JSON.stringify({ attemptId: 'att-old', baseVersion: 1, value: emptyAttemptDoc, editedAt: '2026-01-01T00:00:00Z' }),
+		wantRecovered: true,
+		wantError: false,
+		keep: true,
+	},
+	{
+		name: 'clears identical stored attempt',
+		enabled: true,
+		raw: JSON.stringify({ attemptId: 'att-1', baseVersion: 1, value: emptyAttemptDoc, editedAt: '2026-01-01T00:00:00Z' }),
+		wantRecovered: false,
+		wantError: false,
+		keep: false,
+	},
+	{
+		name: 'ignores recovery when disabled for parent role',
+		enabled: false,
+		raw: JSON.stringify({ attemptId: 'att-1', baseVersion: 1, value: unsavedAttemptDoc, editedAt: '2026-01-01T00:00:00Z' }),
+		wantRecovered: false,
+		wantError: false,
+		keep: true,
+	},
+	{
+		name: 'reports storageError on corrupt JSON without throwing',
+		enabled: true,
+		raw: '{corrupt',
+		wantRecovered: false,
+		wantError: true,
+		keep: true,
+	},
+])('readAttemptRecovery: $name', ({ enabled, raw, wantRecovered, wantError, keep }) => {
+	const key = 'leetcode:draft:alice:prob-1';
+	storage.setItem(key, raw);
+	const result = readAttemptRecovery(enabled, key, 'att-1', JSON.stringify(emptyAttemptDoc));
+	expect(result.recovery !== null).toBe(wantRecovered);
+	expect(result.storageError.length > 0).toBe(wantError);
+	expect(storage.getItem(key) !== null).toBe(keep);
 });

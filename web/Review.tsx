@@ -142,6 +142,17 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 					Открыть задачу
 				</a>
 			</div>
+			{problem.error && (
+				<p className="error" role="alert">
+					{message(problem.error)}
+					{isUnauthorized(problem.error) && (
+						<>
+							{' '}
+							<a href={loginHref()}>Войти снова</a>
+						</>
+					)}
+				</p>
+			)}
 			{!pick && <p className="prose">{record.summary}</p>}
 			<section className="card card-pad stack">
 				<h2>Объясни, прежде чем смотреть.</h2>

@@ -79,7 +79,7 @@ function PrimeFactorizationRoute() {
 function OsShellChrome({ route }: { route: OsRoute }) {
 	const navigate = useNavigate();
 	const { liveStatus } = useOsAppearance();
-	const { confirmLeave, clearLeaveGuard } = useSession();
+	const { confirmLeave, clearLeaveGuard, setAuthenticatedUser } = useSession();
 	const { deactivateFloatingWindows, openWindow } = useWindowManager();
 	const [startOpen, setStartOpen] = useState(false);
 	const startBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -94,6 +94,7 @@ function OsShellChrome({ route }: { route: OsRoute }) {
 			if (url.origin !== window.location.origin) return;
 			if (url.pathname === '/leetcode/login') {
 				clearLeaveGuard();
+				setAuthenticatedUser(null);
 			} else {
 				const allowed = await confirmLeave();
 				if (!allowed) return;
@@ -103,7 +104,7 @@ function OsShellChrome({ route }: { route: OsRoute }) {
 			void navigate(url.pathname + url.search);
 			window.scrollTo(0, 0);
 		},
-		[clearLeaveGuard, confirmLeave, deactivateFloatingWindows, navigate],
+		[clearLeaveGuard, confirmLeave, deactivateFloatingWindows, navigate, setAuthenticatedUser],
 	);
 
 	const openFloatingWindow = useCallback(

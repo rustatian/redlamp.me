@@ -208,38 +208,92 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 	await expect(page.locator('.code-field .cm-lintRange')).toHaveCount(1);
 	expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
 
-	// Alt+Shift+F formats code and Ctrl+Enter runs visible tests immediately.
-	let lintCallsDuringRun = 0;
+	// Alt+Shift+F formats code, and Ctrl+Enter aborts in-flight lint and pauses new lint while /python/run is active.
 	let runActive = false;
+	let lintCallsDuringRun = 0;
+	let lintGateOpen = false;
+	let openLintStarted!: () => void;
+	const lintStarted = new Promise<void>(resolve => {
+		openLintStarted = resolve;
+	});
+	let openLintGate!: () => void;
+	const lintGate = new Promise<void>(resolve => {
+		openLintGate = resolve;
+	});
+	let openRunStarted!: () => void;
+	const runStarted = new Promise<void>(resolve => {
+		openRunStarted = resolve;
+	});
+	let openRunGate!: () => void;
+	const runGate = new Promise<void>(resolve => {
+		openRunGate = resolve;
+	});
+	let abortedLint = false;
+	const onRequestFailed = (request: { url: () => string; failure: () => { errorText: string } | null }) => {
+		if (request.url().includes('/leetcode/api/python/lint') && request.failure()?.errorText.includes('ERR_ABORTED')) {
+			abortedLint = true;
+		}
+	};
+	page.on('requestfailed', onRequestFailed);
+
 	await page.route('**/leetcode/api/python/lint', async route => {
-		if (runActive) lintCallsDuringRun += 1;
-		await route.continue();
+		if (runActive) {
+			lintCallsDuringRun += 1;
+		}
+		if (lintGateOpen) {
+			openLintStarted();
+			await lintGate;
+		}
+		await route.continue().catch(() => {});
 	});
 	await page.route('**/leetcode/api/python/run', async route => {
 		runActive = true;
+		openRunStarted();
 		try {
-			await route.continue();
+			const response = await route.fetch();
+			await runGate;
+			await route.fulfill({ response });
 		} finally {
 			runActive = false;
 		}
 	});
 
-	await code.focus();
-	await page.keyboard.press('ControlOrMeta+A');
-	await page.keyboard.press('Backspace');
-	await code.fill('class Solution:\n    def twoSum(self,nums,target):\n        return [1,0]\n');
-	await code.focus();
-	await page.keyboard.press('Alt+Shift+KeyF');
-	await expect.poll(async () => code.locator('.cm-line').allTextContents(), { timeout: 30_000 }).toEqual([
-		'class Solution:',
-		'    def twoSum(self, nums, target):',
-		'        return [1, 0]',
-		'',
-	]);
+	try {
+		await code.focus();
+		await page.keyboard.press('ControlOrMeta+A');
+		await page.keyboard.press('Backspace');
+		await code.fill('class Solution:\n    def twoSum(self,nums,target):\n        return [1,0]\n');
+		await code.focus();
+		await page.keyboard.press('Alt+Shift+KeyF');
+		await expect.poll(async () => code.locator('.cm-line').allTextContents(), { timeout: 30_000 }).toEqual([
+			'class Solution:',
+			'    def twoSum(self, nums, target):',
+			'        return [1, 0]',
+			'',
+		]);
 
-	await page.keyboard.press('Control+Enter');
-	await expect(page.getByText('Пройдено 1 из 1', { exact: true })).toBeVisible({ timeout: 30_000 });
-	expect(lintCallsDuringRun).toBe(0);
+		// Trigger a fresh edit so debounced /python/lint starts and stays in-flight, then cancel it with Ctrl+Enter.
+		lintGateOpen = true;
+		await page.keyboard.press('ControlOrMeta+End');
+		await page.keyboard.type('# edit\n');
+		await lintStarted;
+		await page.keyboard.press('Control+Enter');
+		await runStarted;
+		// Keep /python/run gated longer than the 400 ms lint debounce after an edit during the run.
+		await page.keyboard.type('# during run\n');
+		await page.waitForTimeout(600);
+		expect(lintCallsDuringRun).toBe(0);
+		openRunGate();
+		openLintGate();
+		await expect(page.getByText('Пройдено 1 из 1', { exact: true })).toBeVisible({ timeout: 30_000 });
+		await expect.poll(() => abortedLint).toBe(true);
+	} finally {
+		openLintGate();
+		openRunGate();
+		page.off('requestfailed', onRequestFailed);
+		await page.unroute('**/leetcode/api/python/lint');
+		await page.unroute('**/leetcode/api/python/run');
+	}
 
 	// Scratchpad executes code on custom input without checking against expected output.
 	await page.locator('details.scratchpad summary').click();
@@ -266,4 +320,68 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 	);
 	await page.reload();
 	await expect(page.getByRole('note', { name: 'Правила проверки' })).toContainText('Регистр букв в ответе не важен');
+});
+
+test('preserves unsaved sessionStorage draft when returning to cached tests with starter skeleton', async ({ page, notebook }) => {
+	const skeleton = 'class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        pass\n';
+	await page.route('**/leetcode/api/problems/*/tests', route =>
+		route.fulfill({
+			json: {
+				spec: { mode: 'call', method: 'twoSum' },
+				source: 'set',
+				standard: [],
+				own: [],
+				skeleton,
+			},
+		}),
+	);
+	await page.route(`**/leetcode/api/problems/${notebook.problem.id}/attempts/${notebook.attempt.id}`, route =>
+		route.request().method() === 'PUT' ? route.fulfill({ status: 500 }) : route.fallback(),
+	);
+
+	// Open via Problems list so browser Back returns client-side while QueryClient keeps tests.data cached.
+	await page.goto('/leetcode/problems');
+	await page.getByRole('link', { name: notebook.problem.title }).first().click();
+	await expect.poll(async () => page.getByLabel('Код решения', { exact: true }).locator('.cm-line').allTextContents()).toEqual(
+		skeleton.split('\n'),
+	);
+
+	// Edit notes and code while PUT fails, keeping unsaved work in sessionStorage while server code remains empty.
+	await page.getByLabel('Общие заметки', { exact: true }).fill('keep my note');
+	await page.getByLabel('Код решения', { exact: true }).fill('return [0, 1]\n');
+	await expect
+		.poll(async () =>
+			page.evaluate(id => sessionStorage.getItem(`leetcode:draft:student-test:${id}`)?.includes('keep my note') ?? false, notebook.problem.id),
+		)
+		.toBe(true);
+
+	// Navigate away via Back (keeping QueryClient cache and sessionStorage recovery), then return to the problem.
+	await page.goBack();
+	await expect(page).toHaveURL('/leetcode/problems');
+	await page.unroute(`**/leetcode/api/problems/${notebook.problem.id}/attempts/${notebook.attempt.id}`);
+	await page.getByRole('link', { name: notebook.problem.title }).first().click();
+
+	const recoveryBanner = page.getByRole('region', { name: 'Копия для восстановления' });
+	await expect(recoveryBanner).toBeVisible();
+	await recoveryBanner.getByRole('button', { name: 'Восстановить несохранённую работу', exact: true }).click();
+	await expect(page.getByLabel('Общие заметки', { exact: true })).toHaveValue('keep my note');
+	await expect(page.getByLabel('Код решения', { exact: true }).locator('.cm-line')).toHaveText(['return [0, 1]', '']);
+});
+
+test('clears QueryClient cache when opening /leetcode/login so Back cannot reveal stale private data', async ({ page, db }) => {
+	await signIn(page, 'student');
+	await page.goto('/leetcode/poleno');
+	await expect(page.getByRole('heading', { level: 1, name: 'Полено' })).toBeVisible();
+
+	// Expire session server-side, revisit cached Poleno (401 banner appears), follow Войти снова, and press Back.
+	await db.query("DELETE FROM sessions WHERE role='student'");
+	await page.getByRole('navigation', { name: 'Тетрадь' }).getByRole('link', { name: 'Задачи', exact: true }).click();
+	await page.getByRole('navigation', { name: 'Тетрадь' }).getByRole('link', { name: 'Полено', exact: true }).click();
+	await expect(page.getByRole('link', { name: 'Войти снова', exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Войти снова', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeVisible();
+
+	await page.goBack();
+	await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Полено' })).toHaveCount(0);
 });

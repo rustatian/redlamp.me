@@ -28,7 +28,6 @@ export interface SessionContextValue {
 	registerLeaveGuard: (guard: LeaveGuard | null) => void;
 	confirmLeave: (promptMessage?: string) => Promise<boolean>;
 	clearLeaveGuard: () => void;
-	flushLeaveGuard: () => void;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -106,15 +105,19 @@ export function SessionProvider({
 		[],
 	);
 
-	const setAuthenticatedUser = useCallback((next: SessionUser | null) => {
-		sessionSeqRef.current += 1;
-		userRef.current = next;
-		setSessionError('');
-		setUser(next);
-		if (!next) {
-			setContestLeft(0);
-		}
-	}, []);
+	const setAuthenticatedUser = useCallback(
+		(next: SessionUser | null) => {
+			sessionSeqRef.current += 1;
+			userRef.current = next;
+			setSessionError('');
+			setUser(next);
+			if (!next) {
+				qc.clear();
+				setContestLeft(0);
+			}
+		},
+		[qc],
+	);
 
 	const ensureSession = useCallback(async (): Promise<SessionUser | null> => {
 		const seq = ++sessionSeqRef.current;
@@ -243,7 +246,6 @@ export function SessionProvider({
 			registerLeaveGuard,
 			confirmLeave,
 			clearLeaveGuard,
-			flushLeaveGuard,
 		}),
 		[
 			user,
@@ -255,7 +257,6 @@ export function SessionProvider({
 			registerLeaveGuard,
 			confirmLeave,
 			clearLeaveGuard,
-			flushLeaveGuard,
 		],
 	);
 

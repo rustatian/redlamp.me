@@ -206,6 +206,12 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 			{details.error && (
 				<p className="error" role="alert">
 					{message(details.error)}
+					{isUnauthorized(details.error) && (
+						<>
+							{' '}
+							<a href={loginHref()}>Войти снова</a>
+						</>
+					)}
 				</p>
 			)}
 			<p>Иди по порядку: каждая глава опирается на предыдущую.</p>
@@ -295,6 +301,12 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 			{(details.error || lesson.error) && (
 				<p className="error" role="alert">
 					{message(details.error ?? lesson.error)}
+					{(isUnauthorized(details.error) || isUnauthorized(lesson.error)) && (
+						<>
+							{' '}
+							<a href={loginHref()}>Войти снова</a>
+						</>
+					)}
 				</p>
 			)}
 			{chapter.prerequisites.length > 0 && (

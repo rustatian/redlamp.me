@@ -4,6 +4,12 @@ import { diffInline, diffLines } from './diff';
 describe('diffLines', () => {
 	it.each([
 		{
+			name: 'both empty strings produce empty diff',
+			before: '',
+			after: '',
+			want: [],
+		},
+		{
 			name: 'identical multi-line code',
 			before: 'a = 1\nb = 2',
 			after: 'a = 1\nb = 2',
@@ -21,6 +27,36 @@ describe('diffLines', () => {
 				{ kind: 'del', text: 'return a', oldLine: 2, newLine: null },
 				{ kind: 'add', text: 'return a + 1', oldLine: null, newLine: 2 },
 				{ kind: 'same', text: '# end', oldLine: 3, newLine: 3 },
+			],
+		},
+		{
+			name: 'multi-line LCS preserves unchanged inner lines across interleaved edits',
+			before: 'head\nold1\nkeep1\nold2\nkeep2\nold3\ntail',
+			after: 'head\nnew1\nkeep1\nnew2a\nnew2b\nkeep2\ntail',
+			want: [
+				{ kind: 'same', text: 'head', oldLine: 1, newLine: 1 },
+				{ kind: 'del', text: 'old1', oldLine: 2, newLine: null },
+				{ kind: 'add', text: 'new1', oldLine: null, newLine: 2 },
+				{ kind: 'same', text: 'keep1', oldLine: 3, newLine: 3 },
+				{ kind: 'del', text: 'old2', oldLine: 4, newLine: null },
+				{ kind: 'add', text: 'new2a', oldLine: null, newLine: 4 },
+				{ kind: 'add', text: 'new2b', oldLine: null, newLine: 5 },
+				{ kind: 'same', text: 'keep2', oldLine: 5, newLine: 6 },
+				{ kind: 'del', text: 'old3', oldLine: 6, newLine: null },
+				{ kind: 'same', text: 'tail', oldLine: 7, newLine: 7 },
+			],
+		},
+		{
+			name: 'multi-line LCS exercises both DP backtrack branches',
+			before: 'x\na\nb\nc\ny',
+			after: 'x\nb\nd\ny',
+			want: [
+				{ kind: 'same', text: 'x', oldLine: 1, newLine: 1 },
+				{ kind: 'del', text: 'a', oldLine: 2, newLine: null },
+				{ kind: 'same', text: 'b', oldLine: 3, newLine: 2 },
+				{ kind: 'del', text: 'c', oldLine: 4, newLine: null },
+				{ kind: 'add', text: 'd', oldLine: null, newLine: 3 },
+				{ kind: 'same', text: 'y', oldLine: 5, newLine: 4 },
 			],
 		},
 		{
@@ -51,34 +87,87 @@ describe('diffLines', () => {
 	])('$name', ({ before, after, want }) => {
 		expect(diffLines(before, after)).toEqual(want);
 	});
+
+	it('falls back to block del-then-add above 400 changed middle lines while preserving prefix and suffix line numbers', () => {
+		const midCount = 401;
+		const beforeLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => `old_${i}`), 'suffix'];
+		const afterLines = ['prefix', ...Array.from({ length: midCount }, (_, i) => `new_${i}`), 'suffix'];
+		const result = diffLines(beforeLines.join('\n'), afterLines.join('\n'));
+
+		expect(result.length).toBe(1 + midCount + midCount + 1);
+		expect(result[0]).toEqual({ kind: 'same', text: 'prefix', oldLine: 1, newLine: 1 });
+		expect(result[1]).toEqual({ kind: 'del', text: 'old_0', oldLine: 2, newLine: null });
+		expect(result[midCount]).toEqual({ kind: 'del', text: `old_${midCount - 1}`, oldLine: midCount + 1, newLine: null });
+		expect(result[midCount + 1]).toEqual({ kind: 'add', text: 'new_0', oldLine: null, newLine: 2 });
+		expect(result[2 * midCount]).toEqual({ kind: 'add', text: `new_${midCount - 1}`, oldLine: null, newLine: midCount + 1 });
+		expect(result[result.length - 1]).toEqual({ kind: 'same', text: 'suffix', oldLine: midCount + 2, newLine: midCount + 2 });
+	});
 });
 
 describe('diffInline', () => {
-	it('splits single-line values into common prefix, changed middle, and common suffix', () => {
-		expect(diffInline('[1, 0]', '[0, 1]')).toEqual({
-			mode: 'inline',
-			prefix: '[',
-			expectedMid: '1, 0',
-			actualMid: '0, 1',
-			suffix: ']',
-		});
-		expect(diffInline('abc', 'abXc')).toEqual({
-			mode: 'inline',
-			prefix: 'ab',
-			expectedMid: '',
-			actualMid: 'X',
-			suffix: 'c',
-		});
-	});
-
-	it('switches to line mode for multi-line expected or actual outputs', () => {
-		expect(diffInline('YES\n1 2', 'YES\n2 1')).toEqual({
-			mode: 'lines',
-			lines: [
-				{ kind: 'same', text: 'YES', oldLine: 1, newLine: 1 },
-				{ kind: 'del', text: '1 2', oldLine: 2, newLine: null },
-				{ kind: 'add', text: '2 1', oldLine: null, newLine: 2 },
-			],
-		});
+	it.each([
+		{
+			name: 'single-line mismatch splits prefix, changed middle, and suffix',
+			expected: '[1, 0]',
+			actual: '[0, 1]',
+			want: { mode: 'inline', prefix: '[', expectedMid: '1, 0', actualMid: '0, 1', suffix: ']' },
+		},
+		{
+			name: 'single-line insertion',
+			expected: 'abc',
+			actual: 'abXc',
+			want: { mode: 'inline', prefix: 'ab', expectedMid: '', actualMid: 'X', suffix: 'c' },
+		},
+		{
+			name: 'identical single-line strings',
+			expected: 'exact',
+			actual: 'exact',
+			want: { mode: 'inline', prefix: 'exact', expectedMid: '', actualMid: '', suffix: '' },
+		},
+		{
+			name: 'both empty strings',
+			expected: '',
+			actual: '',
+			want: { mode: 'inline', prefix: '', expectedMid: '', actualMid: '', suffix: '' },
+		},
+		{
+			name: 'multi-line on both sides uses line mode',
+			expected: 'YES\n1 2',
+			actual: 'YES\n2 1',
+			want: {
+				mode: 'lines',
+				lines: [
+					{ kind: 'same', text: 'YES', oldLine: 1, newLine: 1 },
+					{ kind: 'del', text: '1 2', oldLine: 2, newLine: null },
+					{ kind: 'add', text: '2 1', oldLine: null, newLine: 2 },
+				],
+			},
+		},
+		{
+			name: 'newline only in expected switches to line mode',
+			expected: 'a\nb',
+			actual: 'a',
+			want: {
+				mode: 'lines',
+				lines: [
+					{ kind: 'same', text: 'a', oldLine: 1, newLine: 1 },
+					{ kind: 'del', text: 'b', oldLine: 2, newLine: null },
+				],
+			},
+		},
+		{
+			name: 'newline only in actual switches to line mode',
+			expected: 'a',
+			actual: 'a\nb',
+			want: {
+				mode: 'lines',
+				lines: [
+					{ kind: 'same', text: 'a', oldLine: 1, newLine: 1 },
+					{ kind: 'add', text: 'b', oldLine: null, newLine: 2 },
+				],
+			},
+		},
+	])('$name', ({ expected, actual, want }) => {
+		expect(diffInline(expected, actual)).toEqual(want);
 	});
 });

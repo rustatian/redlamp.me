@@ -1,12 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ContestDetail, SessionUser } from '../shared/leetcode';
+import type { ContestDetail } from '../shared/leetcode';
 import { api, message } from './api';
-import { points } from './Contests';
 import { clock } from './contestTime';
 import { difficultyLabels } from './Problems';
-import { ProblemWorkspace } from './ProblemWorkspace';
 import { isUnauthorized, loginHref, queryKeys } from './query';
-import type { RegisterGuard } from './useCodeDraft';
 
 // The topbar clock shows the time left. At the end SessionContext invalidates contest queries so results appear immediately.
 export function ContestPage({ id }: { id: string }) {
@@ -53,6 +50,17 @@ export function ContestPage({ id }: { id: string }) {
 					<p>{data.active ? 'Контест идёт.' : 'Контест закончился.'}</p>
 				</div>
 			</div>
+			{error && (
+				<p className="error" role="alert">
+					{message(error)}
+					{isUnauthorized(error) && (
+						<>
+							{' '}
+							<a href={loginHref()}>Войти снова</a>
+						</>
+					)}
+				</p>
+			)}
 			<div className="stats">
 				{stats.map(item => (
 					<div className="stat" key={item.label}>
@@ -99,27 +107,3 @@ export function ContestPage({ id }: { id: string }) {
 		</div>
 	);
 }
-
-export function ContestProblemPage({
-	id,
-	position,
-	user,
-	registerGuard,
-}: {
-	id: string;
-	position: number;
-	user: SessionUser;
-	registerGuard: RegisterGuard;
-}) {
-	return (
-		<ProblemWorkspace
-			mode="contest"
-			contestId={id}
-			position={position}
-			user={user}
-			registerGuard={registerGuard}
-		/>
-	);
-}
-
-export { points };

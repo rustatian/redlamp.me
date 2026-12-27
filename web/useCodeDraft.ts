@@ -347,35 +347,70 @@ export function useCodeDraft({
 	};
 }
 
-type AttemptRecovery = { attemptId: string; baseVersion: number; value: DraftValue; editedAt: string };
+export type AttemptRecovery = { attemptId: string; baseVersion: number; value: DraftValue; editedAt: string };
 function attemptContent(attempt: DraftValue): DraftValue {
 	return { document: attempt.document };
 }
 
+/** Reads and validates any pending sessionStorage recovery synchronously before first render. */
+export function readAttemptRecovery(
+	enabledForStudent: boolean,
+	key: string,
+	initialId: string,
+	acknowledgedJson: string,
+): { recovery: AttemptRecovery | null; storageError: string } {
+	if (!enabledForStudent) return { recovery: null, storageError: '' };
+	try {
+		const raw = sessionStorage.getItem(key);
+		if (!raw) return { recovery: null, storageError: '' };
+		const saved = JSON.parse(raw) as AttemptRecovery | null;
+		if (
+			saved?.value?.document?.approaches &&
+			(saved.attemptId !== initialId || JSON.stringify(saved.value) !== acknowledgedJson)
+		) {
+			return { recovery: saved, storageError: '' };
+		}
+		if (saved) {
+			sessionStorage.removeItem(key);
+		}
+		return { recovery: null, storageError: '' };
+	} catch {
+		return {
+			recovery: null,
+			storageError: 'Не удалось прочитать копию для восстановления. Не закрывай эту страницу или скопируй работу.',
+		};
+	}
+}
+
 /** Structured attempt autosave with versioned 409 conflict handling, max-wait timer, and session recovery for Practice mode. */
 export function useAttemptDraft(initial: Attempt, user: SessionUser) {
+	const enabled = user.role === 'student' && initial.state === 'draft';
+	const key = `leetcode:draft:${user.username}:${initial.problemId}`;
+	const path = `/problems/${initial.problemId}/attempts/${initial.id}`;
+
 	const [value, setValue] = useState(() => attemptContent(initial));
+	const initialJson = useRef<string | null>(null);
+	initialJson.current ??= JSON.stringify(value);
+	const [initialRecovery] = useState(() =>
+		readAttemptRecovery(user.role === 'student', key, initial.id, initialJson.current!),
+	);
 	const [status, setStatus] = useState<'saved' | 'saving' | 'unsaved' | 'conflict' | 'login_required'>('saved');
 	const [error, setError] = useState('');
-	const [storageError, setStorageError] = useState('');
-	const [recovery, setRecovery] = useState<AttemptRecovery | null>(null);
+	const [storageError, setStorageError] = useState(initialRecovery.storageError);
+	const [recovery, setRecovery] = useState<AttemptRecovery | null>(initialRecovery.recovery);
 	const [conflict, setConflict] = useState<Attempt | null>(null);
 
 	const latest = useRef(value);
 	const confirmed = useRef(initial);
-	const acknowledged = useRef(JSON.stringify(value));
+	const acknowledged = useRef(initialJson.current);
 	const pending = useRef<Promise<Attempt | null> | null>(null);
 	const blocked = useRef('');
 	const lost = useRef<string | null>(null);
 	const alive = useRef(true);
 	const leaving = useRef(false);
-	const recovering = useRef(false);
+	const recovering = useRef(Boolean(initialRecovery.recovery));
 	const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const maximum = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-	const enabled = user.role === 'student' && initial.state === 'draft';
-	const key = `leetcode:draft:${user.username}:${initial.problemId}`;
-	const path = `/problems/${initial.problemId}/attempts/${initial.id}`;
 
 	function dirty() {
 		return JSON.stringify(latest.current) !== acknowledged.current;
@@ -570,22 +605,6 @@ export function useAttemptDraft(initial: Attempt, user: SessionUser) {
 
 	useEffect(() => {
 		alive.current = true;
-		if (user.role === 'student') {
-			try {
-				const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as AttemptRecovery | null;
-				if (
-					saved?.value?.document?.approaches &&
-					(saved.attemptId !== initial.id || JSON.stringify(saved.value) !== acknowledged.current)
-				) {
-					setRecovery(saved);
-					recovering.current = true;
-				} else if (saved) {
-					removeRecovery();
-				}
-			} catch {
-				setStorageError('Не удалось прочитать копию для восстановления. Не закрывай эту страницу или скопируй работу.');
-			}
-		}
 		function beforeUnload(event: BeforeUnloadEvent) {
 			if (!leaving.current && (dirty() || recovering.current)) event.preventDefault();
 		}

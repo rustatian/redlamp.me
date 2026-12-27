@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { PolenoList, SessionUser } from '../shared/leetcode';
+import type { PolenoList } from '../shared/leetcode';
 import { api, message } from './api';
 import { difficultyLabels } from './Problems';
-import { ProblemWorkspace } from './ProblemWorkspace';
 import { isUnauthorized, loginHref, queryKeys } from './query';
-import type { RegisterGuard } from './useCodeDraft';
 
 export function Poleno() {
 	const { data, error } = useQuery({
@@ -35,6 +33,17 @@ export function Poleno() {
 					<p>Задачи олимпиад для спокойной практики. Разбор можно открыть в любой момент.</p>
 				</div>
 			</div>
+			{error && (
+				<p className="error" role="alert">
+					{message(error)}
+					{isUnauthorized(error) && (
+						<>
+							{' '}
+							<a href={loginHref()}>Войти снова</a>
+						</>
+					)}
+				</p>
+			)}
 			{data.tours.map(tour => {
 				const headingId = `poleno-tour-${tour.slug}`;
 				return (
@@ -83,16 +92,4 @@ export function Poleno() {
 			})}
 		</div>
 	);
-}
-
-export function PolenoProblemPage({
-	slug,
-	user,
-	registerGuard,
-}: {
-	slug: string;
-	user: SessionUser;
-	registerGuard: RegisterGuard;
-}) {
-	return <ProblemWorkspace mode="olympiad" slug={slug} user={user} registerGuard={registerGuard} />;
 }

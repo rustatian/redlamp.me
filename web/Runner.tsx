@@ -95,7 +95,7 @@ export function usePythonLint({
 }
 
 /** Deterministic contract badges rendered directly from typed problem.spec fields. */
-export function SpecNotices({ spec }: { spec?: TestSpec | null }) {
+function SpecNotices({ spec }: { spec?: TestSpec | null }) {
 	if (!spec) return null;
 	const notices: string[] = [];
 	if (spec.mode === 'call' && (spec.order === 'any' || spec.order === 'any-nested')) {
@@ -163,13 +163,12 @@ export function Runner({
 	problemId,
 	code,
 	tests,
-	live,
 	latest,
 	record,
 	checker,
 	before,
 	after,
-	diagnostics,
+	diagnostics = [],
 	onStartRun,
 	onEndRun,
 	registerRun,
@@ -177,7 +176,6 @@ export function Runner({
 	problemId?: string;
 	code: string;
 	tests?: ProblemTests;
-	live: boolean;
 	latest?: TestRun;
 	record?: (run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) => Promise<void>;
 	checker?: string;
@@ -201,14 +199,7 @@ export function Runner({
 	const total = ran.filter(item => item.expected !== null).length;
 	const activeRun = useRef<AbortController | null>(null);
 	const activeScratch = useRef<AbortController | null>(null);
-
-	const internalLint = usePythonLint({
-		code,
-		live: live && diagnostics === undefined,
-		mode: tests?.spec?.mode ?? 'call',
-		paused: busy || scratchBusy,
-	});
-	const shownDiagnostics = diagnostics ?? internalLint.diagnostics;
+	const shownDiagnostics = diagnostics;
 
 	useEffect(
 		() => () => {
@@ -235,7 +226,6 @@ export function Runner({
 		activeRun.current?.abort();
 		const controller = new AbortController();
 		activeRun.current = controller;
-		internalLint.cancel();
 		onStartRun?.();
 		setBusy(true);
 		setError('');
@@ -277,12 +267,13 @@ export function Runner({
 		} catch (err) {
 			if (!controller.signal.aborted) setError(message(err));
 		} finally {
-			if (!controller.signal.aborted) {
+			if (activeRun.current === controller) {
+				activeRun.current = null;
 				setBusy(false);
-				onEndRun?.();
 			}
+			onEndRun?.();
 		}
-	}, [tests, code, problemId, checker, record, internalLint, onStartRun, onEndRun]);
+	}, [tests, code, problemId, checker, record, onStartRun, onEndRun]);
 
 	useEffect(() => {
 		if (!registerRun) return;
@@ -295,7 +286,6 @@ export function Runner({
 		activeScratch.current?.abort();
 		const controller = new AbortController();
 		activeScratch.current = controller;
-		internalLint.cancel();
 		onStartRun?.();
 		setScratchBusy(true);
 		setScratchError('');
@@ -316,10 +306,11 @@ export function Runner({
 		} catch (err) {
 			if (!controller.signal.aborted) setScratchError(message(err));
 		} finally {
-			if (!controller.signal.aborted) {
+			if (activeScratch.current === controller) {
+				activeScratch.current = null;
 				setScratchBusy(false);
-				onEndRun?.();
 			}
+			onEndRun?.();
 		}
 	}
 

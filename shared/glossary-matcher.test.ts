@@ -54,7 +54,7 @@ function extractProse(html: string): string {
 	return parts.join(' ');
 }
 
-describe('splitTermsTyped unit parity with web/glossary.test.ts', () => {
+describe('splitTermsTyped unit matching', () => {
 	it.each([
 		{ name: 'inflected form gets the tip', texts: ['Держите по инварианту.'], expected: ['Держите по [инварианту].'] },
 		{ name: 'only the first match of a word', texts: ['Инвариант и снова инвариант.'], expected: ['[Инвариант] и снова инвариант.'] },
