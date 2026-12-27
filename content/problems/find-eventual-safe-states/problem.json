@@ -26,7 +26,7 @@
     "time": "O(V + E) в худшем случае, где V = len(graph) и E - суммарное число рёбер: обратный Graph строится за O(V + E), каждая безопасная вершина входит в Deque один раз",
     "memory": "O(V + E) в худшем случае для обратного списка соседей rev, outdeg, safe и Deque"
   },
-  "complexityNote": "Обратный алгоритм Кана (Topological Sort): разверни рёбра в rev, запиши outdeg[v] = len(graph[v]) и положи тупики (outdeg == 0) в Deque. Снимая безопасную вершину, уменьшай outdeg предшественников в rev и добавляй обнулившихся. Верни индексы с safe[v] == True. Время: O(V + E). Память: O(V + E).",
+  "complexityNote": "Обратный алгоритм Кана (Topological Sort): разверни рёбра в rev, запиши outdeg[v] = len(graph[v]) и положи тупики (outdeg == 0) в Deque. Снимая безопасную вершину, уменьшай outdeg предшественников в rev и добавляй обнулившихся. Верни индексы с safe[v] == True. V - число вершин, E - число рёбер. Время: O(V + E). Память: O(V + E).",
   "spec": {
     "mode": "call",
     "method": "eventualSafeNodes"

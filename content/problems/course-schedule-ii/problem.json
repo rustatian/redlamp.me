@@ -24,9 +24,9 @@
   ],
   "complexity": {
     "time": "O(V + E) в худшем случае, где V = numCourses и E = len(prerequisites): каждый курс входит в Deque не более одного раза и каждое ребро уменьшает indeg ровно один раз",
-    "memory": "O(V + E) в худшем случае для списка соседей adj, счётчиков indeg, Deque и ответа order"
+    "memory": "O(V + E) в худшем случае для списка соседей adj, счётчиков indeg и Deque; ответ order занимает O(V) отдельно"
   },
-  "complexityNote": "Алгоритм Кана (Topological Sort) по ориентированным рёбрам b -> a. Положи все вершины с indeg == 0 в Deque, снимая вершину уменьшай indeg соседей и добавляй обнулившихся. Верни order, если len(order) == numCourses, иначе []. Время: O(V + E). Память: O(V + E).",
+  "complexityNote": "Алгоритм Кана (Topological Sort) по ориентированным рёбрам b -> a. Положи все вершины с indeg == 0 в Deque, снимая вершину уменьшай indeg соседей и добавляй обнулившихся. Верни order, если len(order) == numCourses, иначе []. V - число курсов, E - число зависимостей. Время: O(V + E). Память: O(V + E) (без ответа order O(V)).",
   "spec": {
     "mode": "call",
     "method": "findOrder",

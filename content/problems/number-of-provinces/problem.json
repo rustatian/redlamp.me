@@ -26,7 +26,7 @@
     "time": "O(n²) в худшем случае: каждый из n городов входит в Stack ровно один раз и просматривает свою строку длины n в Matrix isConnected",
     "memory": "O(n) в худшем случае для списка seen и Stack"
   },
-  "complexityNote": "Подсчёт Connected Components по квадратной Matrix isConnected. Внешний цикл по всем городам запускает итеративный DFS со Stack от каждого непосещённого города и просматривает строку isConnected[v]. Время: O(n²). Память: O(n) для seen и Stack.",
+  "complexityNote": "Подсчёт Connected Components по квадратной Matrix isConnected. Внешний цикл по всем городам запускает итеративный DFS со Stack от каждого непосещённого города и просматривает строку isConnected[v]. n - число городов. Время: O(n²). Память: O(n) для seen и Stack.",
   "spec": {
     "mode": "call",
     "method": "findCircleNum"

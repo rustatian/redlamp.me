@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import pathlib
 import sys
 import unittest
@@ -409,6 +410,39 @@ class TestCourseScheduleIIChecker(unittest.TestCase):
         for name, raw_in, want, got, ok in cases:
             with self.subTest(name=name):
                 self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestGraphHiddenPayloadBudget(unittest.TestCase):
+    """Ensures generated hidden test suites stay below runner MAX_BODY_BYTES (2 MiB)."""
+
+    RUNNER_MAX_BODY_BYTES = 2 * 1024 * 1024
+    GRAPH_SLUGS = (
+        "number-of-islands",
+        "rotting-oranges",
+        "shortest-path-in-binary-matrix",
+        "word-ladder",
+        "keys-and-rooms",
+        "number-of-provinces",
+        "course-schedule",
+        "course-schedule-ii",
+        "is-graph-bipartite",
+        "find-eventual-safe-states",
+    )
+
+    def test_graph_hidden_suites_fit_runner_body_limit(self) -> None:
+        max_code = "x" * 100_000
+        for slug in self.GRAPH_SLUGS:
+            ref_path = CONTENT_DIR / "problems" / slug / "reference.py"
+            mod = _load_module(ref_path, f"payload_{slug.replace('-', '_')}")
+            for seed in (1, 0xFFFFFFFF):
+                cases = mod.generate_hidden(seed)
+                run_body = json.dumps({"code": max_code, "inputs": cases}).encode("utf-8")
+                check_body = json.dumps(
+                    {"items": [{"input": raw, "expected": "0", "output": "0"} for raw in cases]}
+                ).encode("utf-8")
+                with self.subTest(slug=slug, seed=seed):
+                    self.assertLess(len(run_body), self.RUNNER_MAX_BODY_BYTES)
+                    self.assertLess(len(check_body), self.RUNNER_MAX_BODY_BYTES)
 
 
 class TestGenHelpers(unittest.TestCase):

@@ -72,11 +72,11 @@ def generate_hidden(seed: int) -> list[str]:
         ["1" if (r + c) % 2 == 0 else "0" for c in range(20)]
         for r in range(20)
     ]
-    all_land = [["1"] * 300 for _ in range(300)]
-    all_water = [["0"] * 300 for _ in range(300)]
+    all_land = [["1"] * 120 for _ in range(120)]
+    all_water = [["0"] * 120 for _ in range(120)]
     big_checker = [
-        ["1" if (r + c) % 2 == 0 else "0" for c in range(300)]
-        for r in range(300)
+        ["1" if (r + c) % 2 == 0 else "0" for c in range(120)]
+        for r in range(120)
     ]
 
     cases = [
