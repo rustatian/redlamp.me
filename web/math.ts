@@ -9,7 +9,7 @@ function loadCss() {
 	return (css ??= new Promise((resolve, reject) => {
 		const link = document.createElement('link');
 		link.rel = 'stylesheet';
-		link.href = '/leetcode/assets/katex/katex.min.css';
+		link.href = '/assets/katex/katex.min.css';
 		link.onload = resolve;
 		link.onerror = error => {
 			css = null;

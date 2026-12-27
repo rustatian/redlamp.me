@@ -13,7 +13,7 @@ server/dist/
 __pycache__/
 *.pyc
 
-# Browser tests: the Go commands, the results and the report
+# Browser tests: results and report
 .playwright/
 
 # Terraform working directory, state files, plans, and local variable files

@@ -1,7 +1,17 @@
-// scripts/build.ts builds web/math.ts to /leetcode/assets/math.js. TypeScript reads a name that starts with / as a file path, so this declaration is a pattern.
-declare module '*/assets/math.js' {
-	export function renderMath(root: HTMLElement): Promise<void>;
-	export function renderSafeMath(root: HTMLElement, text: string, current?: () => boolean): Promise<void>;
-}
-// scripts/build.ts sets the version from package.json.
+// Vite injects __APP_VERSION__ from package.json at build time.
 declare const __APP_VERSION__: string;
+
+declare module '*.png' {
+	const src: string;
+	export default src;
+}
+
+declare module '*.jpg' {
+	const src: string;
+	export default src;
+}
+
+declare module '*.svg' {
+	const src: string;
+	export default src;
+}

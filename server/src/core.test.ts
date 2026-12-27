@@ -1,7 +1,8 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { INLINE_THEME_SCRIPT } from '../../shared/theme-bootstrap.ts';
 import { createApp } from './app.ts';
 import {
 	cookieNameForOrigin,
@@ -21,8 +22,8 @@ import { createLeetCodeClient } from './leetcode.ts';
 import { applyMigrations, isValidAppRole, resolveMigrationsDir } from './migrate.ts';
 import { createTestSchemaDb, TEST_DB_URL } from './routes/test-helpers.ts';
 import { createRunnerClient } from './runnerClient.ts';
-import { renderShellResponse } from './shell.ts';
-import { buildWwwRedirect, createStaticHandler, INLINE_THEME_SCRIPT, SITE_CSP } from './static.ts';
+import { createShellRenderer } from './shell.ts';
+import { buildWwwRedirect, createStaticHandler, SVG_CSP } from './static.ts';
 
 function mockDb(pingImpl: () => Promise<void> = async () => {}): DbPool {
 	return {
@@ -323,37 +324,31 @@ describe('static handler, shell, and app probes', () => {
 	const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-static-'));
 	mkdirSync(path.join(tmpDir, 'assets'), { recursive: true });
 	mkdirSync(path.join(tmpDir, 'music'), { recursive: true });
-	writeFileSync(path.join(tmpDir, 'index.html'), '<h1>Home</h1>');
-	writeFileSync(path.join(tmpDir, '404.html'), '<h1>Not Found</h1>');
-	writeFileSync(path.join(tmpDir, 'assets', 'favicon.svg'), '<svg></svg>');
+	writeFileSync(
+		path.join(tmpDir, 'index.html'),
+		'<!doctype html><html lang="ru"><head><title>__PAGE_TITLE__</title><meta name="description" content="__PAGE_DESCRIPTION__"><!--__HEAD_META__--><meta name="csp-nonce" nonce="__CSP_NONCE__"><script nonce="__CSP_NONCE__">__INLINE_THEME_SCRIPT__</script><!--__SESSION_SCRIPT__--></head><body><div id="root"></div><script type="module" src="/assets/main-abc.js"></script></body></html>',
+	);
+	writeFileSync(path.join(tmpDir, 'favicon.svg'), '<svg></svg>');
+	writeFileSync(path.join(tmpDir, 'assets', 'main-abc.js'), 'console.log("ok");');
+	writeFileSync(path.join(tmpDir, 'assets', 'icon.svg'), '<svg></svg>');
 	writeFileSync(path.join(tmpDir, 'music', 'track.mp3'), '0123456789');
 
 	afterAll(() => {
 		rmSync(tmpDir, { recursive: true, force: true });
 	});
 
-	it('keeps INLINE_THEME_SCRIPT aligned with backend/internal/site/assets/theme-init.js', () => {
-		const filePath = path.resolve(import.meta.dirname, '..', '..', 'backend', 'internal', 'site', 'assets', 'theme-init.js');
-		const raw = readFileSync(filePath, 'utf8').trim();
-		expect(INLINE_THEME_SCRIPT).toBe(raw);
-		expect(SITE_CSP).toContain("'sha256-");
-	});
-
-	it('serves clean URLs, custom 404, music headers, byte ranges, and SVG CSP', async () => {
+	it('serves immutable Vite assets, music headers with byte ranges, and strict SVG-only CSP', async () => {
 		const handler = createStaticHandler(tmpDir);
-		const home = handler.serve(new Request('https://redlamp.me/'), '/');
-		expect(home.status).toBe(200);
-		expect(home.headers.get('content-security-policy')).toBe(SITE_CSP);
-		expect(await home.text()).toBe('<h1>Home</h1>');
 
-		const missing = handler.serve(new Request('https://redlamp.me/missing'), '/missing');
-		expect(missing.status).toBe(404);
-		expect(await missing.text()).toBe('<h1>Not Found</h1>');
+		const js = handler.serve(new Request('https://redlamp.me/assets/main-abc.js'), '/assets/main-abc.js');
+		expect(js.status).toBe(200);
+		expect(js.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+		expect(js.headers.get('content-security-policy')).toBeNull();
 
-		const svg = handler.serve(new Request('https://redlamp.me/assets/favicon.svg'), '/assets/favicon.svg');
+		const svg = handler.serve(new Request('https://redlamp.me/assets/icon.svg'), '/assets/icon.svg');
 		expect(svg.status).toBe(200);
 		expect(svg.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
-		expect(svg.headers.get('content-security-policy')).toBe(SITE_CSP);
+		expect(svg.headers.get('content-security-policy')).toBe(SVG_CSP);
 
 		const mp3 = handler.serve(
 			new Request('https://redlamp.me/music/track.mp3', { headers: { Range: 'bytes=2-5' } }),
@@ -362,7 +357,15 @@ describe('static handler, shell, and app probes', () => {
 		expect(mp3.status).toBe(206);
 		expect(mp3.headers.get('cache-control')).toBe('public, max-age=86400');
 		expect(mp3.headers.get('content-range')).toBe('bytes 2-5/10');
+		expect(mp3.headers.get('content-security-policy')).toBeNull();
 		expect(await mp3.text()).toBe('2345');
+
+		const missingAsset = handler.serve(new Request('https://redlamp.me/assets/nope.js'), '/assets/nope.js');
+		expect(missingAsset.status).toBe(404);
+		expect(missingAsset.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+
+		const htmlBlocked = handler.serve(new Request('https://redlamp.me/index.html'), '/index.html');
+		expect(htmlBlocked.status).toBe(404);
 	});
 
 	it('redirects www subdomain to apex origin', () => {
@@ -377,15 +380,31 @@ describe('static handler, shell, and app probes', () => {
 		expect(buildWwwRedirect('http://localhost:8787', new Request('http://www.localhost:8787/'))).toBeNull();
 	});
 
-	it('renders fresh CSP nonces in shell HTML', async () => {
-		const res1 = renderShellResponse({ role: 'student', username: 'kid' }, 'GET');
-		const res2 = renderShellResponse({ role: 'student', username: 'kid' }, 'GET');
+	it('renders fresh per-request CSP nonces with frame-src none and X-Frame-Options DENY', async () => {
+		const renderer = createShellRenderer(tmpDir);
+		const res1 = renderer.render({ pathname: '/', origin: 'https://redlamp.me', method: 'GET' });
+		const res2 = renderer.render({ pathname: '/', origin: 'https://redlamp.me', method: 'GET' });
 		expect(res1.headers.get('content-security-policy')).not.toBe(res2.headers.get('content-security-policy'));
-		const body = await res1.text();
+		expect(res1.headers.get('content-security-policy')).toContain("frame-src 'none'");
+		expect(res1.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+		expect(res1.headers.get('x-frame-options')).toBe('DENY');
+		expect(res1.headers.get('cache-control')).toBe('private, no-store');
+		expect(res1.headers.get('permissions-policy')).toBe('geolocation=(), microphone=(self), camera=()');
+		const homeHtml = await res1.text();
+		expect(homeHtml).toContain(INLINE_THEME_SCRIPT);
+		expect(homeHtml).toContain('<link rel="canonical" href="https://redlamp.me/" />');
+
+		const authed = renderer.render({
+			pathname: '/leetcode',
+			method: 'GET',
+			user: { role: 'student', username: 'kid' },
+		});
+		const body = await authed.text();
 		expect(body).toContain('<script id="session" type="application/json">{"role":"student","username":"kid"}</script>');
+		expect(authed.headers.get('x-frame-options')).toBe('DENY');
 	});
 
-	it('serves /live, /ready, CSRF Origin checks, and login shell via createApp', async () => {
+	it('serves SPA routes, 301 legacy redirects, /live, /ready, CSRF checks, and login shell via createApp', async () => {
 		const content = getSharedContent();
 		const ctx: AppContext = {
 			db: mockDb(),
@@ -403,7 +422,11 @@ describe('static handler, shell, and app probes', () => {
 			now: () => new Date('2026-10-07T12:00:00.000Z'),
 			randomInt: () => 0,
 		};
-		const app = createApp({ ctx, staticHandler: createStaticHandler(tmpDir) });
+		const app = createApp({
+			ctx,
+			staticHandler: createStaticHandler(tmpDir),
+			shellRenderer: createShellRenderer(tmpDir),
+		});
 
 		const live = await app.request('https://redlamp.me/live');
 		expect(live.status).toBe(200);
@@ -412,17 +435,50 @@ describe('static handler, shell, and app probes', () => {
 		const ready = await app.request('https://redlamp.me/ready');
 		expect(ready.status).toBe(200);
 
+		const home = await app.request('https://redlamp.me/');
+		expect(home.status).toBe(200);
+		expect(home.headers.get('x-frame-options')).toBe('DENY');
+		expect(home.headers.get('content-security-policy')).toContain("frame-src 'none'");
+
+		const tool = await app.request('https://redlamp.me/tools/word-ladder');
+		expect(tool.status).toBe(200);
+		expect(await tool.text()).toContain('Word Ladder: Graph и BFS');
+
+		const legacyCases: [string, string][] = [
+			['/index.html', '/'],
+			['/word_ladder_visualizer', '/tools/word-ladder'],
+			['/word-ladder.html', '/tools/word-ladder'],
+			['/tools/word-ladder.html?q=1', '/tools/word-ladder?q=1'],
+			['/mathtools/primefactorization', '/tools/prime-factorization'],
+			['/prime-factorization.html', '/tools/prime-factorization'],
+			['/tools/prime-factorization.html', '/tools/prime-factorization'],
+		];
+		for (const [from, to] of legacyCases) {
+			const res = await app.request(`https://redlamp.me${from}`);
+			expect(res.status, `legacy redirect for ${from}`).toBe(301);
+			expect(res.headers.get('location')).toBe(to);
+		}
+
+		const page404 = await app.request('https://redlamp.me/404');
+		expect(page404.status).toBe(200);
+		expect(page404.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+
+		const missing = await app.request('https://redlamp.me/nonexistent-page');
+		expect(missing.status).toBe(404);
+		expect(missing.headers.get('content-security-policy')).toContain("frame-src 'none'");
+
 		const csrf = await app.request('https://redlamp.me/leetcode/api/session', {
 			method: 'POST',
 			headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
 			body: '{}',
 		});
 		expect(csrf.status).toBe(403);
-		expect(csrf.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+		expect(csrf.headers.get('x-frame-options')).toBe('DENY');
 
 		const login = await app.request('https://redlamp.me/leetcode/login');
 		expect(login.status).toBe(200);
 		expect(login.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+		expect(login.headers.get('x-frame-options')).toBe('DENY');
 
 		const parentHash = sha256Hex('parent-secret');
 		const studentHash = sha256Hex('student-secret');
@@ -446,7 +502,25 @@ describe('static handler, shell, and app probes', () => {
 				return { rows: [] as T[], rowCount: 0, command: '', oid: 0, fields: [] };
 			},
 		};
-		const authedApp = createApp({ ctx: { ...ctx, db: authDb, accounts }, staticHandler: createStaticHandler(tmpDir) });
+		const authedApp = createApp({
+			ctx: { ...ctx, db: authDb, accounts },
+			staticHandler: createStaticHandler(tmpDir),
+			shellRenderer: createShellRenderer(tmpDir),
+		});
+		const unauthNotebook = await authedApp.request('https://redlamp.me/leetcode/problems?due=2026-10-07');
+		expect(unauthNotebook.status).toBe(302);
+		expect(unauthNotebook.headers.get('location')).toBe('/leetcode/login?return=%2Fleetcode%2Fproblems%3Fdue%3D2026-10-07');
+		expect(unauthNotebook.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+		expect(unauthNotebook.headers.get('x-frame-options')).toBe('DENY');
+
+		const authedNotebook = await authedApp.request('https://redlamp.me/leetcode/problems', {
+			headers: { Cookie: `${SITE_COOKIE}=${token}` },
+		});
+		expect(authedNotebook.status).toBe(200);
+		expect(authedNotebook.headers.get('x-frame-options')).toBe('DENY');
+		expect(authedNotebook.headers.get('content-security-policy')).toContain("frame-src 'none'");
+		expect(await authedNotebook.text()).toContain('"username":"student-user"');
+
 		const methodErr = await authedApp.request('https://redlamp.me/leetcode/api/sets', {
 			method: 'POST',
 			headers: {
@@ -485,7 +559,7 @@ describe('static handler, shell, and app probes', () => {
 		});
 		const abortRes = await abortApp.fetch(abortReq);
 		expect(abortRes.status).toBe(499);
-		expect(abortRes.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+		expect(abortRes.headers.get('x-frame-options')).toBe('DENY');
 		expect(errorLogs).toEqual([]);
 	}, 30_000);
 });

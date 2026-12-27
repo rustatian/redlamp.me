@@ -9,7 +9,7 @@ const tex = (formula: Element) => { const source = formula.querySelector('annota
 export function watchSelection(root: RefObject<HTMLElement | null>, explain: (text: string) => void): () => void {
 	const button = Object.assign(document.createElement('button'), { type: 'button', className: 'primary lesson-ai', hidden: true, ariaKeyShortcuts: 'Control+Enter Meta+Enter', textContent: 'Объяснить с ИИ' });
 	button.dataset.tip = 'Попросить ИИ объяснить выделенный текст (Ctrl+Enter).';
-	document.body.append(button);
+	(document.querySelector('.notebook-root') ?? document.body).append(button);
 	let picked = '', pressing = false;
 	const hide = () => { button.hidden = true; picked = ''; };
 	const send = () => { if (picked) explain(picked); hide(); };
@@ -22,7 +22,7 @@ export function watchSelection(root: RefObject<HTMLElement | null>, explain: (te
 		picked = text.slice(0, 2000);
 		const r = sel!.getRangeAt(0).getBoundingClientRect(), gap = matchMedia('(pointer: coarse)').matches ? 32 : 8;
 		button.hidden = false;
-		button.style.top = `${Math.max(8, Math.min(r.bottom + gap, innerHeight - button.offsetHeight - 8)) + scrollY}px`;
+		button.style.top = `${Math.max(8, Math.min(r.bottom + gap, innerHeight - 38 - button.offsetHeight - 8)) + scrollY}px`;
 		button.style.left = `${Math.max(8, Math.min(r.left, innerWidth - button.offsetWidth - 8)) + scrollX}px`;
 	};
 	button.addEventListener('mousedown', e => e.preventDefault()); // Keep the selection visible.

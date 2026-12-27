@@ -15,8 +15,8 @@ import { registerReviewsRoutes } from './routes/reviews.ts';
 import { registerSetsRoutes } from './routes/sets.ts';
 import { registerSubmissionRoutes } from './routes/submissions.ts';
 import { registerTestRoutes } from './routes/tests.ts';
-import { renderShellResponse } from './shell.ts';
-import { buildWwwRedirect, type StaticHandler } from './static.ts';
+import { createShellRenderer, type ShellRenderer } from './shell.ts';
+import { buildWwwRedirect, isStaticAssetPath, type StaticHandler } from './static.ts';
 
 export function registerAllApiRoutes(api: Hono<AppEnv>): void {
 	registerProblemsRoutes(api);
@@ -36,6 +36,7 @@ export function registerAllApiRoutes(api: Hono<AppEnv>): void {
 export interface CreateAppOptions {
 	ctx: AppContext;
 	staticHandler?: StaticHandler | null;
+	shellRenderer?: ShellRenderer;
 	registerApiRoutes?: (api: Hono<AppEnv>) => void;
 	getRemoteAddr?: (c: Context<AppEnv>) => string | undefined;
 	onErrorLog?: (method: string, path: string, err: unknown) => void;
@@ -45,13 +46,40 @@ const NOTEBOOK_SECURITY_HEADERS: readonly [string, string][] = [
 	['Cache-Control', 'private, no-store'],
 	['Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload'],
 	['X-Content-Type-Options', 'nosniff'],
-	['X-Frame-Options', 'SAMEORIGIN'],
+	['X-Frame-Options', 'DENY'],
 	['X-Robots-Tag', 'noindex, nofollow'],
 	['Referrer-Policy', 'no-referrer'],
 	['Permissions-Policy', 'geolocation=(), microphone=(self), camera=()'],
 	['Cross-Origin-Opener-Policy', 'same-origin'],
 	['Cross-Origin-Resource-Policy', 'same-origin'],
 ];
+
+const LEGACY_REDIRECTS = new Map<string, string>([
+	['/index.html', '/'],
+	['/404.html', '/404'],
+	['/word_ladder_visualizer', '/tools/word-ladder'],
+	['/word_ladder_visualizer/', '/tools/word-ladder'],
+	['/word_ladder_visualizer.html', '/tools/word-ladder'],
+	['/word-ladder', '/tools/word-ladder'],
+	['/word-ladder/', '/tools/word-ladder'],
+	['/word-ladder.html', '/tools/word-ladder'],
+	['/tools/word-ladder/', '/tools/word-ladder'],
+	['/tools/word-ladder.html', '/tools/word-ladder'],
+	['/mathtools/primefactorization', '/tools/prime-factorization'],
+	['/mathtools/primefactorization/', '/tools/prime-factorization'],
+	['/mathtools/primefactorization.html', '/tools/prime-factorization'],
+	['/prime-factorization', '/tools/prime-factorization'],
+	['/prime-factorization/', '/tools/prime-factorization'],
+	['/prime-factorization.html', '/tools/prime-factorization'],
+	['/tools/prime-factorization/', '/tools/prime-factorization'],
+	['/tools/prime-factorization.html', '/tools/prime-factorization'],
+]);
+
+const PUBLIC_SPA_ROUTES = new Set([
+	'/',
+	'/tools/word-ladder',
+	'/tools/prime-factorization',
+]);
 
 function isNotebookPath(pathname: string): boolean {
 	return pathname === '/leetcode' || pathname === '/leetcode.html' || pathname.startsWith('/leetcode/');
@@ -176,6 +204,7 @@ function withNotebookHeaders(res: Response): Response {
 
 export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 	const { ctx, staticHandler, registerApiRoutes, getRemoteAddr, onErrorLog } = options;
+	const shell = options.shellRenderer ?? createShellRenderer();
 	const app = new Hono<AppEnv>();
 
 	app.all('/live', c => {
@@ -205,26 +234,57 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		}
 	});
 
-	// Redirect www subdomain before static and notebook routing.
+	// Redirect www subdomain, handle legacy redirects, static assets, and public SPA shell routes.
 	app.use('*', async (c, next) => {
 		const redirect = buildWwwRedirect(ctx.origin, c.req.raw);
 		if (redirect) return redirect;
 
-		const pathname = new URL(c.req.url).pathname;
-		if (!isNotebookPath(pathname) || pathname.startsWith('/leetcode/assets/')) {
+		const url = new URL(c.req.url);
+		const pathname = url.pathname;
+		const method = c.req.method;
+
+		// Legacy public URL redirects (301 permanent).
+		const legacyTarget = LEGACY_REDIRECTS.get(pathname);
+		if (legacyTarget) {
+			if (method !== 'GET' && method !== 'HEAD') {
+				return writeProbeResponse(method, 405, 'method not allowed\n', 'GET, HEAD');
+			}
+			const headers = new Headers();
+			headers.set('Location', legacyTarget + url.search);
+			headers.set('Cache-Control', 'public, max-age=3600');
+			headers.set('X-Content-Type-Options', 'nosniff');
+			return new Response(null, { status: 301, headers });
+		}
+
+		// Static assets (/assets/*, /music/*, /favicon.svg, etc.).
+		if (isStaticAssetPath(pathname)) {
 			if (staticHandler) {
 				return staticHandler.serve(c.req.raw, pathname);
 			}
-			return new Response(c.req.method === 'HEAD' ? null : '404 page not found\n', {
+			return new Response(method === 'HEAD' ? null : '404 not found\n', {
 				status: 404,
-				headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+				headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
 			});
+		}
+
+		// Non-notebook public SPA HTML routes and 404 shell.
+		if (!isNotebookPath(pathname)) {
+			if (method !== 'GET' && method !== 'HEAD') {
+				return writeProbeResponse(method, 405, 'method not allowed\n', 'GET, HEAD');
+			}
+			if (PUBLIC_SPA_ROUTES.has(pathname)) {
+				return shell.render({ pathname, origin: ctx.origin, method, status: 200, user: null, noindex: false });
+			}
+			if (pathname === '/404') {
+				return shell.render({ pathname: '/404', origin: ctx.origin, method, status: 200, user: null, noindex: true });
+			}
+			return shell.render({ pathname, origin: ctx.origin, method, status: 404, user: null, noindex: true });
 		}
 
 		c.set('ctx', ctx);
 		setNotebookHeadersOnContext(c);
 
-		const isRead = c.req.method === 'GET' || c.req.method === 'HEAD';
+		const isRead = method === 'GET' || method === 'HEAD';
 		if (!isRead && c.req.header('origin') !== ctx.origin) {
 			throw new HttpError(403, 'forbidden', 'Отправляйте изменения со страницы тетради.');
 		}
@@ -239,7 +299,16 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
 			throw methodNotAllowedError(['GET', 'HEAD']);
 		}
-		return withNotebookHeaders(renderShellResponse(null, c.req.method));
+		return withNotebookHeaders(
+			shell.render({
+				pathname: '/leetcode/login',
+				origin: ctx.origin,
+				method: c.req.method,
+				status: 200,
+				user: null,
+				noindex: true,
+			}),
+		);
 	});
 
 	// Authenticated API routes under /leetcode/api/*
@@ -280,7 +349,16 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		if (canonical !== pathname) {
 			return withNotebookHeaders(new Response(null, { status: 302, headers: { Location: canonical + search } }));
 		}
-		return withNotebookHeaders(renderShellResponse(user, method));
+		return withNotebookHeaders(
+			shell.render({
+				pathname: canonical,
+				origin: ctx.origin,
+				method,
+				status: 200,
+				user,
+				noindex: true,
+			}),
+		);
 	};
 
 	app.all('/leetcode', handleNotebookPage);

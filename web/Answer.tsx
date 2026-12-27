@@ -5,13 +5,13 @@ import { Code } from './Code';
 // Renders lesson quote text with lazy CSP-validated KaTeX formulas. Plain quotes skip loading the math bundle.
 export function QuoteText({ text, render = true }: { text: string; render?: boolean }) {
 	const ref = useRef<HTMLSpanElement>(null);
-	const hasMath = render && /\\[([]/.test(text);
+	const hasMath = render && (text.includes('\\(') || text.includes('\\['));
 	useEffect(() => {
 		const el = ref.current;
 		if (!el || !hasMath) return;
 		el.textContent = text;
 		let active = true;
-		void import('/leetcode/assets/math.js')
+		void import('./math')
 			.then(math => { if (active) return math.renderSafeMath(el, text, () => active); })
 			.catch(() => { if (active) el.textContent = text; });
 		return () => { active = false; };

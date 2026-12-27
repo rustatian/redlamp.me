@@ -1,0 +1,239 @@
+/* Unified REDLAMP OS design tokens covering Light, Dark, and Seasonal Holiday modes. */
+
+@font-face {
+	font-family: 'JetBrains Mono';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 800;
+	src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+	font-family: 'JetBrains Mono';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 800;
+	src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-cyrillic-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+	font-family: 'JetBrains Mono Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 800;
+	src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+	font-family: 'JetBrains Mono Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 800;
+	src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-cyrillic-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+:root {
+	color-scheme: light dark;
+	--font-ui: 'Segoe UI', Tahoma, system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+	--sans: Tahoma, Verdana, 'Segoe UI', sans-serif;
+	--mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+	--taskbar-h: 38px;
+	--raised: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite);
+	--sunken: inset 1px 1px var(--shade), inset -1px -1px var(--hi), inset 2px 2px var(--dark), inset -2px -2px var(--lite);
+}
+
+/* Classic Windows 95 (Light) */
+:root,
+:root[data-theme='light'],
+:root[data-appearance='light'] {
+	color-scheme: light;
+	--desktop: #008080;
+	--desktop-ink: #ffffff;
+	--chrome: #c0c0c0;
+	--chrome-hi: #ffffff;
+	--chrome-mid: #dfdfdf;
+	--chrome-sh: #808080;
+	--chrome-dk: #0a0a0a;
+
+	--title-start: #000080;
+	--title-end: #1084d0;
+	--title-ink: #ffffff;
+	--title-inactive-start: #808080;
+	--title-inactive-end: #b5b5b5;
+	--title-inactive-ink: #dfdfdf;
+
+	--paper: #ffffff;
+	--face: #c0c0c0;
+	--field: #ffffff;
+	--ink: #0a0a0a;
+	--ink-muted: #464646;
+	--ink-disabled: #6d6d6d;
+	--muted: #464646;
+	--disabled: #6d6d6d;
+	--hover: #dfdfdf;
+	--hi: #ffffff;
+	--lite: #dfdfdf;
+	--shade: #808080;
+	--dark: #0a0a0a;
+	--link: #000080;
+	--accent: #000080;
+	--accent-hover: #1084d0;
+	--accent-ink: #ffffff;
+	--accent-text: #000080;
+	--title: linear-gradient(90deg, #000080, #1084d0);
+	--rule-bg: #eaf1fb;
+	--red: #a00000;
+	--red-bg: #ffe0e0;
+	--amber: #6b4400;
+	--amber-bg: #fff2c2;
+	--green: #006b1a;
+	--green-bg: #e0ffe0;
+	--code: #0b0e14;
+	--code-text: #d4dbe6;
+	--tip: #ffffe1;
+
+	/* Algorithm tools light palette (high contrast, crisp dark canvas for graph readability) */
+	--tool-bg: #f4f5f8;
+	--tool-surface: #ffffff;
+	--tool-border: #c5cad6;
+	--tool-text: #141824;
+	--tool-muted: #4c5368;
+	--tool-accent: #4c3fd6;
+	--tool-accent-text: #3d31b8;
+	--tool-accent2: #e27832;
+	--tool-green: #0d7a42;
+	--tool-red: #c42346;
+	--tool-node-border: #8d95ad;
+	--tool-canvas-bg: #0e0e12;
+
+	/* Seasonal New Year tokens */
+	--ny-drift-back: #c4e4f2;
+	--ny-drift-front: #eef8ff;
+	--ny-drift-rim: #ffffff;
+	--ny-shadow: rgba(14, 58, 72, 0.24);
+	--ny-snow-icon: #0b5ea8;
+	--sh-sky: #006970;
+}
+
+/* Classic Dark Slate 95 (Dark) */
+:root[data-theme='dark'],
+:root[data-appearance='dark'] {
+	color-scheme: dark;
+	--desktop: #13282a;
+	--desktop-ink: #eef2f5;
+	--chrome: #2b2f36;
+	--chrome-hi: #4f5663;
+	--chrome-mid: #3a404b;
+	--chrome-sh: #1a1d22;
+	--chrome-dk: #07080a;
+
+	--title-start: #142f63;
+	--title-end: #24518c;
+	--title-ink: #f4f7fb;
+	--title-inactive-start: #373c46;
+	--title-inactive-end: #49505e;
+	--title-inactive-ink: #b2bac7;
+
+	--paper: #171a20;
+	--face: #2b2f36;
+	--field: #171a20;
+	--ink: #e8ecf2;
+	--ink-muted: #9ea7b5;
+	--ink-disabled: #757f8f;
+	--muted: #9ea7b5;
+	--disabled: #757f8f;
+	--hover: #3a404b;
+	--hi: #4f5663;
+	--lite: #3a404b;
+	--shade: #1a1d22;
+	--dark: #07080a;
+	--link: #8bb8f0;
+	--accent: #142f63;
+	--accent-hover: #24518c;
+	--accent-ink: #f4f7fb;
+	--accent-text: #8bb8f0;
+	--title: linear-gradient(90deg, #142f63, #24518c);
+	--rule-bg: #1c273a;
+	--red: #ff8a80;
+	--red-bg: #3d1f1f;
+	--amber: #ffd27a;
+	--amber-bg: #3a3018;
+	--green: #7ee08a;
+	--green-bg: #1f3d24;
+	--code: #0b0e14;
+	--code-text: #d4dbe6;
+	--tip: #232833;
+
+	/* Algorithm tools dark palette */
+	--tool-bg: #0e0e12;
+	--tool-surface: #16161e;
+	--tool-border: #2a2a38;
+	--tool-text: #e0e0f0;
+	--tool-muted: #aaaac4;
+	--tool-accent: #7c6af7;
+	--tool-accent-text: #b8b0f7;
+	--tool-accent2: #f7a26a;
+	--tool-green: #5cf7a2;
+	--tool-red: #f75c7c;
+	--tool-node-border: #3a3a5c;
+	--tool-canvas-bg: #0e0e12;
+
+	/* Seasonal New Year tokens */
+	--ny-drift-back: #1f3c47;
+	--ny-drift-front: #8fb4c9;
+	--ny-drift-rim: #d7ecf8;
+	--ny-shadow: rgba(5, 14, 20, 0.42);
+	--ny-snow-icon: #7dd3fc;
+	--sh-sky: #132b38;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	width: 100%;
+	min-height: 100%;
+}
+
+body {
+	color: var(--ink);
+	background-color: var(--desktop);
+}
+
+body[data-dragging='true'],
+body[data-dragging='true'] * {
+	user-select: none !important;
+	-webkit-user-select: none !important;
+}
+
+.tabular {
+	font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+:root[data-holiday='off'] .ny-scene,
+:root[data-holiday='off'] .snow-canvas,
+:root[data-holiday='off'] .sidebar-holiday,
+:root[data-holiday='off'] .login-garland {
+	display: none;
+}

@@ -578,7 +578,8 @@ for (const row of mathPages) {
 		await expect(root.locator('.term')).toHaveText(['log']);
 		await expect(root.locator('.katex .term')).toHaveCount(0);
 		await page.evaluate(async () => { await document.fonts.ready; });
-		expect(loaded).toEqual(expect.arrayContaining(['/leetcode/assets/math.js', '/leetcode/assets/katex/katex.min.css', '/leetcode/assets/katex/fonts/KaTeX_Main-Regular.woff2', '/leetcode/assets/katex/fonts/KaTeX_Math-Italic.woff2']));
+		expect(loaded).toEqual(expect.arrayContaining(['/assets/katex/katex.min.css', '/assets/katex/fonts/KaTeX_Main-Regular.woff2', '/assets/katex/fonts/KaTeX_Math-Italic.woff2']));
+		expect(loaded.some(item => item.startsWith('/assets/math-') && item.endsWith('.js'))).toBe(true);
 		expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
 	});
 }
@@ -591,8 +592,8 @@ test('loads no math files for a lesson without a formula', async ({ page }) => {
 	await page.goto(chapterPath);
 	await expect(page.locator('article.lesson #s3')).toHaveText('3. Recursion и Call Stack');
 	await expect(page.locator('article.lesson .term').first()).toBeVisible();
-	expect(requests).toContain('/leetcode/assets/main.js');
-	expect(requests.filter(path => path === '/leetcode/assets/math.js' || path.startsWith('/leetcode/assets/katex/'))).toEqual([]);
+	expect(requests.some(item => item.startsWith('/assets/index-') && item.endsWith('.js'))).toBe(true);
+	expect(requests.filter(item => item.startsWith('/assets/math-') || item.startsWith('/assets/katex/'))).toEqual([]);
 });
 
 test('fits the set pages at the mobile width', async ({ page }, testInfo) => {

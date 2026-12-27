@@ -19,16 +19,12 @@ it.each([
 });
 
 it.each([
-	{ name: 'defaults to on during holiday season when storage is unset', stored: null, parentMode: undefined, date: new Date(2026, 11, 26), expected: 'on' },
-	{ name: 'defaults to off outside holiday season when storage is unset', stored: null, parentMode: undefined, date: new Date(2026, 6, 1), expected: 'off' },
-	{ name: 'honors explicit on outside holiday season', stored: 'on', parentMode: 'off', date: new Date(2026, 6, 1), expected: 'on' },
-	{ name: 'honors explicit off inside holiday season', stored: 'off', parentMode: 'on', date: new Date(2026, 11, 26), expected: 'off' },
-	{ name: 'inherits parent frame holiday dataset when storage is unset', stored: null, parentMode: 'on', date: new Date(2026, 6, 1), expected: 'on' },
-	{ name: 'falls back to seasonal default when storage has an invalid value', stored: 'invalid', parentMode: undefined, date: new Date(2026, 6, 1), expected: 'off' },
-])('readHolidayMode: $name', ({ stored, parentMode, date, expected }) => {
+	{ name: 'defaults to on during holiday season when storage is unset', stored: null, date: new Date(2026, 11, 26), expected: 'on' },
+	{ name: 'defaults to off outside holiday season when storage is unset', stored: null, date: new Date(2026, 6, 1), expected: 'off' },
+	{ name: 'honors explicit on outside holiday season', stored: 'on', date: new Date(2026, 6, 1), expected: 'on' },
+	{ name: 'honors explicit off inside holiday season', stored: 'off', date: new Date(2026, 11, 26), expected: 'off' },
+	{ name: 'falls back to seasonal default when storage has an invalid value', stored: 'invalid', date: new Date(2026, 6, 1), expected: 'off' },
+])('readHolidayMode: $name', ({ stored, date, expected }) => {
 	vi.stubGlobal('localStorage', { getItem: () => stored });
-	const win = {} as { parent: unknown };
-	win.parent = parentMode === undefined ? win : { document: { documentElement: { dataset: { holiday: parentMode } } } };
-	vi.stubGlobal('window', win);
 	expect(readHolidayMode(date)).toBe(expected);
 });

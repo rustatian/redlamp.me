@@ -1,12 +1,5 @@
 # syntax=docker/dockerfile:1
 
-FROM docker.io/library/golang:1.27.5-bookworm AS sitegen-builder
-WORKDIR /src/backend
-COPY backend/go.mod ./
-COPY backend/cmd/sitegen ./cmd/sitegen
-COPY backend/internal/site ./internal/site
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sitegen ./cmd/sitegen
-
 FROM registry.fedoraproject.org/fedora:45@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e AS app-builder
 RUN dnf install -y --setopt=install_weak_deps=0 nodejs26 nodejs26-bin nodejs26-npm nodejs26-npm-bin \
     && dnf clean all
@@ -16,14 +9,13 @@ COPY server/package.json ./server/package.json
 RUN pm="$(node -p 'const pm = require("./package.json").packageManager; if (!/^pnpm@\d+\.\d+\.\d+$/.test(pm)) throw new Error("invalid packageManager"); pm')" \
     && npm install -g --ignore-scripts --no-audit --no-fund "${pm}"
 RUN pnpm install --frozen-lockfile
-COPY --from=sitegen-builder /out/sitegen /usr/local/bin/sitegen
-COPY tsconfig.json ./
+COPY index.html vite.config.ts tsconfig.json ./
 COPY web ./web
 COPY shared ./shared
 COPY scripts ./scripts
 COPY public ./public
 COPY server ./server
-RUN SITEGEN_BIN=/usr/local/bin/sitegen pnpm run build \
+RUN pnpm run build \
     && pnpm --filter server deploy --prod /out/server
 
 FROM registry.fedoraproject.org/fedora-minimal:45@sha256:6f7506893065b70369572a457429ebdd2d95c112d570d8d13d7f512bf03d3468

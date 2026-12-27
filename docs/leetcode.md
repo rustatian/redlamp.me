@@ -10,9 +10,7 @@ Install these tools:
 
 - Node.js 26 and pnpm 10.34.10.
 - Python 3.14 and Ruff 0.17.8, for `runner/server.py` and content checks.
-- Go, the version in `backend/go.mod`, for `backend/cmd/sitegen`.
 - Docker, for PostgreSQL and container builds.
-- golangci-lint 2.15.0, for the Go lint check.
 
 Install the pinned dependencies in the repository root:
 
@@ -34,7 +32,7 @@ export TEST_DATABASE_URL='postgres://postgres:test@127.0.0.1:54329/postgres?sslm
 
 ### Start a local server
 
-Build the site and the server bundles. The build copies the public site files from `public/` to `dist/`, writes the notebook assets to `dist/leetcode/assets/`, and writes the Node.js server bundles to `server/dist/`.
+Build the Vite SPA and the server bundles. The build writes the unified One REDLAMP OS client into `dist/` (with hashed bundles in `dist/assets/`, KaTeX files in `dist/assets/katex/`, and static files from `public/` such as `public/music/` and `public/favicon.svg`), and writes the Node.js server bundles to `server/dist/`.
 
 ```bash
 pnpm run build
@@ -347,7 +345,7 @@ The production infrastructure runs in Google Cloud project `redlamp-me` in `euro
 | DNS and DNSSEC | `infra/terraform/dns.tf` | Cloud DNS zone `redlamp-me` with DNSSEC (`ecdsap256sha256`, `nsec3`), `TXT` SPF (`v=spf1 -all`), `_dmarc` reject policy, conditional apex `A`/`AAAA` and `www` `CNAME` records |
 | Observability | `infra/terraform/observability.tf` | `_Default` log bucket 30-day retention, metric `redlamp_notebook_503`, alert policies for notebook 503 errors and `redlamp-api` and `redlamp-runner` Cloud Run 5xx responses, PLN monthly budget alert (`monthly_budget_pln`, thresholds at 50 %, 90 %, and 100 %) |
 
-The Fedora 45 Node.js 26 container serves both the Hono HTTP API and built `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, extensionless `.html` routes, custom `404.html`, `Cache-Control`, runtime-hashed `'self'` CSP, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging to stderr.
+The Fedora 45 Node.js 26 container serves both the Hono HTTP API and the built Vite SPA in `dist/`. It handles `www.redlamp.me` redirects to `https://redlamp.me`, 301 legacy route redirects, per-request 128-bit `csp-nonce` HTML shell rendering with `frame-src 'none'` and `X-Frame-Options: DENY`, immutable caching on `/assets/*`, `/live`, `/ready` (with startup retry over Direct VPC Egress), `X-Forwarded-For` rate limiting (10 sign-in attempts per 60 seconds), and structured JSON logging to stderr.
 
 The Cloud Run service receives `CLOUDSQL_INSTANCE`, `CLOUDSQL_USER`, `CLOUDSQL_DATABASE`, `PUBLIC_ORIGIN`, `VERTEX_PROJECT`, `VERTEX_LOCATION`, `RUNNER_URL`, `CONTENT_DIR`, and `LEETCODE_ACCOUNTS` (mounted from Secret Manager version `latest`). The migration job `redlamp-migrate` connects with IAM user `redlamp-migrate@redlamp-me.iam`, applies SQL files from `server/migrations/`, and uses `CLOUDSQL_APP_ROLE` to grant DML-only privileges to `redlamp-api@redlamp-me.iam` while revoking access to `schema_migrations`.
 
@@ -436,7 +434,7 @@ pnpm run typecheck
 pnpm run test
 ```
 
-`pnpm run test` builds the site and server bundles, runs the desktop asset unit tests in `backend/internal/site/`, and then runs the Vitest tests in `web/`, `shared/`, `scripts/`, and `server/`.
+`pnpm run test` builds the SPA and server bundles and runs the Vitest tests in `web/`, `shared/`, `scripts/`, and `server/`, including desktop, Winamp, holiday snow, router, and game unit tests.
 
 Run the unified content checks (requires Python 3.14 on `PATH`) from the repository root:
 
@@ -454,20 +452,6 @@ terraform -chdir=infra/terraform fmt -check -recursive
 
 ```bash
 terraform -chdir=infra/terraform init -backend=false && terraform -chdir=infra/terraform validate
-```
-
-Run the Go checks for `sitegen` and desktop assets in `backend/`:
-
-```bash
-go vet ./...
-```
-
-```bash
-go test ./...
-```
-
-```bash
-golangci-lint run ./...
 ```
 
 Run the server integration tests with PostgreSQL 18 from the repository root:
@@ -490,6 +474,6 @@ pnpm run test:browser
 
 `pnpm run test:browser` builds the site and server bundles (`server/dist/`), starts one shared local `runner/server.py` process (unless `RUNNER_URL` is set), and runs the Playwright tests in Chromium. Each test starts its own Node.js server with a new schema in the database of `TEST_DATABASE_URL`. These servers have no tutor key and no speech service, and they cannot reach leetcode.com. The report is in `.playwright/report/`. The results, with the screenshots of failed tests, are in `.playwright/results/`.
 
-The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, the Fedora 45 runner sandbox tests in the job `runner`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `backend/`, `server/`, `shared/`, `content/`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `vitest.config.ts`, or the workflow file, and when called by `Deploy`. The job `go` checks `backend/cmd/sitegen` and `backend/internal/site`, and the job `server` runs `pnpm exec vitest run server` against PostgreSQL 18. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
+The workflow `Checks` runs the web checks in the job `checks`, the content verification in the job `content`, the Fedora 45 runner sandbox tests in the job `runner`, and the browser tests in the job `browser` on each pull request and when called by `Deploy`. The workflow `Backend` runs on a pull request when a change touches `server/`, `shared/`, `content/`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `vitest.config.ts`, or the workflow file, and when called by `Deploy`. The job `server` runs `pnpm exec vitest run server` against PostgreSQL 18. The workflow `Terraform` runs `terraform fmt -check -recursive` and `terraform validate` when a change touches `infra/terraform/` or the workflow file.
 
-The notebook assets in `/leetcode/assets/` are public. The server checks the session before it serves notebook data, lessons, or the application shell.
+The static bundle files in `/assets/` and audio files in `/music/` are public. The server checks the session before it serves notebook data, lessons, or an authenticated `/leetcode/*` page.
