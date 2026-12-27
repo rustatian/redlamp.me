@@ -15,7 +15,8 @@
   "topics": [
     "Depth-First Search",
     "Graph Theory",
-    "Tree"
+    "Tree",
+    "Breadth-First Search"
   ],
   "teaser": "В компании работают n сотрудников, которые пронумерованы от 1 до n.",
   "hints": [],

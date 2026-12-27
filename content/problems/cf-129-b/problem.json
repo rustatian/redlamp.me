@@ -16,7 +16,8 @@
     "Brute Force",
     "Depth-First Search",
     "Graph Theory",
-    "Implementation"
+    "Implementation",
+    "Breadth-First Search"
   ],
   "teaser": "Анна и Мария руководят математическим кружком для младших школьников.",
   "hints": [],

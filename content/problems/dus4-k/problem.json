@@ -14,7 +14,8 @@
   "topics": [
     "Tree",
     "Dynamic Programming",
-    "Depth-First Search"
+    "Depth-First Search",
+    "Breadth-First Search"
   ],
   "teaser": "Дано Tree на n вершин с корнем в вершине 1.",
   "hints": [],

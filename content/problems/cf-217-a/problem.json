@@ -16,7 +16,8 @@
     "Brute Force",
     "Depth-First Search",
     "Union Find",
-    "Graph Theory"
+    "Graph Theory",
+    "Breadth-First Search"
   ],
   "teaser": "Байтек учится кататься на коньках.",
   "hints": [],
