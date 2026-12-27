@@ -2,7 +2,7 @@
 
 FROM docker.io/library/golang:1.27.5-bookworm AS sitegen-builder
 WORKDIR /src/backend
-COPY backend/go.mod backend/go.sum ./
+COPY backend/go.mod ./
 COPY backend/cmd/sitegen ./cmd/sitegen
 COPY backend/internal/site ./internal/site
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sitegen ./cmd/sitegen
