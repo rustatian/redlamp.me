@@ -271,24 +271,25 @@ for (const row of formats) {
 	});
 }
 
-// Hold the real worker's format response while other messages continue.
+// Hold the real server format response while other requests continue.
 async function holdFormat(page: Page) {
-	return page.evaluateHandle(() => {
-		const gate = { held: false, release: () => {} }, NativeWorker = Worker;
-		window.Worker = class extends NativeWorker {
-			constructor(url: string | URL, options?: WorkerOptions) {
-				super(url, options);
-				const formats = new Set<number>(), post = this.postMessage.bind(this);
-				this.postMessage = data => { if (data.type === 'format') formats.add(data.id); post(data); };
-				this.addEventListener('message', event => {
-					if (!formats.delete(event.data.id)) return;
-					event.stopImmediatePropagation(); gate.held = true;
-					gate.release = () => { gate.held = false; this.dispatchEvent(new MessageEvent('message', { data: event.data })); };
-				});
-			}
-		};
-		return gate;
+	let release!: () => void;
+	let held = false;
+	const gate = new Promise<void>(resolve => { release = resolve; });
+	await page.route('**/leetcode/api/python/format', async route => {
+		const response = await route.fetch();
+		held = true;
+		await gate;
+		await route.fulfill({ response }).catch(() => {});
 	});
+	return {
+		isHeld: () => held,
+		release: async () => {
+			held = false;
+			release();
+			await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+		},
+	};
 }
 
 const delayedFormats = [
@@ -302,10 +303,10 @@ for (const row of delayedFormats) {
 		const gate = await holdFormat(page), code = page.getByLabel('Код решения', { exact: true });
 		await code.fill(row.source);
 		await page.getByRole('button', { name: 'Форматировать', exact: true }).click();
-		await expect.poll(() => gate.evaluate(gate => gate.held), { timeout: 30_000 }).toBe(true);
+		await expect.poll(() => gate.isHeld(), { timeout: 30_000 }).toBe(true);
 		if (row.edit !== null) await code.fill(row.edit);
 		else { await code.focus(); await page.keyboard.press('Home'); }
-		await gate.evaluate(async gate => { gate.release(); await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); });
+		await gate.release();
 		await expect(page.getByRole('button', { name: 'Форматировать', exact: true })).toBeEnabled();
 		await expect.poll(() => lines(code)).toEqual(row.expected.split('\n'));
 		await expect(page.getByText(/^Не удалось отформатировать/)).toHaveCount(0);
@@ -346,13 +347,13 @@ for (const row of [
 		});
 		await code.fill('x=1');
 		await page.getByRole('button', { name: 'Форматировать', exact: true }).click();
-		await expect.poll(() => gate.evaluate(gate => gate.held), { timeout: 30_000 }).toBe(true);
+		await expect.poll(() => gate.isHeld(), { timeout: 30_000 }).toBe(true);
 		await page.getByRole('button', { name: 'Решено', exact: true }).click();
 		if (row.replaced) {
 			await expect(page.getByText('Попытка сохранена.', { exact: true })).toBeVisible();
 			await code.fill(row.expected);
 		} else { await solving; await expect(code).not.toBeEditable(); }
-		await gate.evaluate(async gate => { gate.release(); await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); });
+		await gate.release();
 		await expect(page.getByText('Форматируем...', { exact: true })).toHaveCount(0);
 		await expect.poll(() => lines(code)).toEqual([row.expected]);
 		if (!row.replaced) { release(); await expect(page.getByRole('alert')).toContainText('Save refused for this check.'); }
@@ -372,11 +373,11 @@ test('keeps formatting through a pending autosave', async ({ page, notebook }) =
 	await code.fill('x=1');
 	await saving;
 	await format.click();
-	await expect.poll(() => gate.evaluate(gate => gate.held), { timeout: 30_000 }).toBe(true);
+	await expect.poll(() => gate.isHeld(), { timeout: 30_000 }).toBe(true);
 	await expect(format).toBeDisabled();
 	await expect(page.getByText('Форматируем...', { exact: true })).toBeVisible();
 	await expect(code).toBeEditable();
-	await gate.evaluate(gate => gate.release());
+	await gate.release();
 	await expect(format).toBeEnabled();
 	await expect.poll(() => lines(code)).toEqual(['x = 1', '']);
 	release();
@@ -591,13 +592,14 @@ for (const row of accepts) {
 	});
 }
 
-// jedi sets the recursion limit to 3000 when it loads, and the tests run with the default limit 1000: https://docs.python.org/3.14/library/sys.html#sys.setrecursionlimit
+// Jedi sets the recursion limit to 3000 when it loads, and tests run in isolated processes with the default limit 1000: https://docs.python.org/3.14/library/sys.html#sys.setrecursionlimit
 test('keeps the recursion limit of the tests after a member completion', async ({ page, notebook }) => {
 	test.slow();
 	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'stdio' }, source: 'set', standard: [{ input: '1500', expected: '1500' }], own: [] } }));
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	const code = page.getByLabel('Код решения', { exact: true });
-	await code.fill('');
+	await code.fill('import heapq\n');
+	await page.keyboard.press('ControlOrMeta+End');
 	await page.keyboard.type('heapq.');
 	await expect(names(page, 'heappush')).toBeVisible({ timeout: 30_000 });
 	await page.keyboard.press('Escape');
@@ -645,22 +647,20 @@ test('offers no names in a read-only code field', async ({ page, notebook }) => 
 	await expect(names(page)).toHaveCount(0);
 });
 
-test('keeps the typing during a test run and shows no error when the run stops the completion', async ({ page, notebook }) => {
+test('keeps the typing during a test run and completes without blocking on the runner', async ({ page, notebook }) => {
 	test.slow();
 	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'stdio' }, source: 'set', standard: [{ input: '1', expected: '1' }], own: [] } }));
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	const code = page.getByLabel('Код решения', { exact: true }), run = page.getByRole('button', { name: 'Запустить тесты', exact: true });
-	await code.fill('while True:\n    pass\n');
+	await code.fill('import heapq\nwhile True:\n    pass\n');
 	await run.click();
 	await code.focus();
 	await page.keyboard.press('ControlOrMeta+End');
 	await page.keyboard.type('heapq.heap');
-	await expect.poll(() => lines(code)).toEqual(['while True:', '    pass', 'heapq.heap']);
+	await expect.poll(() => lines(code)).toEqual(['import heapq', 'while True:', '    pass', 'heapq.heap']);
 	await expect(run).toBeDisabled();
 	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem')).toHaveText(['Тест 1: ✗ Ввод: 1 Верный ответ: 1 Превышено время (2 с)'], { useInnerText: true, timeout: 30_000 });
 	await expect(page.getByRole('alert')).toHaveCount(0);
-	// The completion waits behind the endless run, and the stop of the worker drops it. A completion between the check and the run of a test shows the list and uses the time of the test.
-	await expect(names(page)).toHaveCount(0);
 	await page.keyboard.type('p');
 	await expect(names(page).first()).toHaveText('heappop', { timeout: 30_000 });
 });

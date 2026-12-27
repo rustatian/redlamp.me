@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { checkGardenerMars } from '../shared/answers';
 import type { ContestVerdict, OwnTest, PolenoList, PolenoProblem, ProblemTests, SessionUser, TestSpec } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
-import { hiddenOutputs } from './acceptance';
 import { CodeField } from './Code';
 import { difficultyLabels } from './Problems';
 import { failures, Runner } from './Runner';
@@ -258,14 +256,13 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 		applyChange(value);
 	}
 	async function submit() {
-		setBusy(true); setError(''); setSubmitAuth(false); setVerdict(null);
+		setBusy(true); setError(''); setSubmitAuth(false); setVerdict(null); setProgress('Проверяем...');
 		const controller = submitController.current;
 		try {
 			await save();
 			if (controller.signal.aborted) return;
-			const sent = latest.current, { inputs } = await api<{ inputs: string[] }>(`${path}/check`, { method: 'POST', signal: controller.signal });
-			const outputs = await hiddenOutputs(sent, spec, inputs, (done, total) => setProgress(`Проверяем: ${done} из ${total}`), controller.signal);
-			const result = await api<SubmissionItem>(`${path}/submissions`, { method: 'POST', body: JSON.stringify({ code: sent, outputs }), signal: controller.signal });
+			const sent = latest.current;
+			const result = await api<SubmissionItem>(`${path}/submit`, { method: 'POST', body: JSON.stringify({ code: sent }), signal: controller.signal });
 			if (controller.signal.aborted) return;
 			stored.current = sent;
 			if (latest.current === sent) clearPolenoRecoveryIfOwned(recoveryKey, editorToken.current);
@@ -289,15 +286,15 @@ function PolenoEditor({ path, problem, username, student, registerGuard }: { pat
 		{editable && recovered && <div className="row" role="status"><p>Восстановлена несохранённая копия кода.</p><button type="button" disabled={busy || status === 'saving'} onClick={resetRecovery} data-tip="Удалить восстановленную копию и вернуть код с сервера.">Сбросить копию</button></div>}
 		{editable && staleRecovery !== null && <div className="row" role="status"><p>Найдена устаревшая несохранённая копия кода. Код на сервере изменился.</p><button type="button" disabled={busy || status === 'saving'} onClick={restoreStale} data-tip="Заменить код в редакторе на сохранённую в браузере копию.">Восстановить копию</button><button type="button" disabled={busy || status === 'saving'} onClick={resetRecovery} data-tip="Удалить устаревшую копию и оставить код с сервера.">Сбросить копию</button></div>}
 		{(error || saveError) && <p className="error" role="alert">{error || saveError}{(error ? submitAuth : saveAuth) && <> <a href={loginHref()}>Войти снова</a></>}</p>}
-		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable || staleRecovery !== null} locked={busy} onChange={change} />
-			{student && <><Runner code={code} tests={tests} live={editable} check={problem.checker === 'ro26-1a' ? checkGardenerMars : undefined} before={null} after={after} />
-				<section className="card card-pad stack"><h2>Мои тесты</h2><p>Тесты остаются только на этой странице.</p>
-					{own.length > 0 ? <ol className="messages" aria-label="Мои тесты">{own.map((test, index) => <li key={test.id}><strong>Тест {tests.standard.length + index + 1}</strong><span className="prose">Ввод: <code>{test.input}</code></span><button type="button" aria-label={`Удалить тест ${tests.standard.length + index + 1}`} onClick={() => setOwn(own.filter(item => item !== test))} data-tip="Удалить этот тест.">Удалить</button></li>)}</ol> : <p>Своих тестов пока нет.</p>}
-					<form className="stack" onSubmit={event => { event.preventDefault(); setOwn([...own, { id: crypto.randomUUID(), input, createdAt: new Date().toISOString() }]); setInput(''); }}>
-						<label>Ввод<textarea value={input} required maxLength={10_000} rows={placeholder.split('\n').length} placeholder={placeholder} onChange={event => setInput(event.target.value)} /></label>
-						<button data-tip="Добавить ваш тест на этой странице.">Добавить тест</button>
-					</form>
-				</section></>}
+		<fieldset disabled={busy} className="stack"><CodeField value={code} readOnly={!editable || staleRecovery !== null} locked={busy} mode="stdio" onChange={change} />
+			<Runner code={code} tests={tests} live={editable} checker={problem.checker} before={null} after={after} />
+			{student && <section className="card card-pad stack"><h2>Мои тесты</h2><p>Тесты остаются только на этой странице.</p>
+				{own.length > 0 ? <ol className="messages" aria-label="Мои тесты">{own.map((test, index) => <li key={test.id}><strong>Тест {tests.standard.length + index + 1}</strong><span className="prose">Ввод: <code>{test.input}</code></span><button type="button" aria-label={`Удалить тест ${tests.standard.length + index + 1}`} onClick={() => setOwn(own.filter(item => item !== test))} data-tip="Удалить этот тест.">Удалить</button></li>)}</ol> : <p>Своих тестов пока нет.</p>}
+				<form className="stack" onSubmit={event => { event.preventDefault(); setOwn([...own, { id: crypto.randomUUID(), input, createdAt: new Date().toISOString() }]); setInput(''); }}>
+					<label>Ввод<textarea value={input} required maxLength={10_000} rows={placeholder.split('\n').length} placeholder={placeholder} onChange={event => setInput(event.target.value)} /></label>
+					<button data-tip="Добавить ваш тест на этой странице.">Добавить тест</button>
+				</form>
+			</section>}
 		</fieldset>
 		<section className="card card-pad stack"><h2>Отправки</h2>{submissions.length ? <ol className="messages" aria-label="Отправки">{submissions.map((item, index) => <li key={index} className={item.verdict === 'accepted' ? 'pass' : 'fail'}>{new Date(item.createdAt).toLocaleTimeString('ru-RU')} {verdictText(item)}</li>)}</ol> : <p>Отправок пока нет.</p>}</section>
 	</div>;

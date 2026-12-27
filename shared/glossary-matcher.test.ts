@@ -2,7 +2,6 @@
 import * as parse5 from 'parse5';
 import { describe, expect, it } from 'vitest';
 import rawGlossary from '../content/glossary.json';
-import content from '../backend/internal/sets/settest/sets.json';
 import {
 	findRuleMatches,
 	findUntippedTerms,
@@ -13,6 +12,8 @@ import {
 	type GlossaryData,
 } from './glossary-matcher';
 import { stripMathFromText } from './markdown';
+import { renderMarkdownToHtml } from './markdown-html';
+import type { ProblemJson, QuizJson, SetJson } from './schemas';
 
 const glossaryData = rawGlossary as unknown as GlossaryData;
 const { entries, auditTerms } = glossaryData;
@@ -208,72 +209,70 @@ describe('matcher edge cases and character helpers', () => {
 	});
 });
 
-interface SetContent {
-	slug: string;
-	summary: string;
-	chapters: {
-		summary: string;
-		lesson: string;
-		tasks: { title: string; statement?: string; note: string }[];
-		cards: {
-			id: string;
-			prompt: string;
-			options?: string[];
-			explain: string;
-			optionExplains?: string[];
-			commonMistakes?: Record<string, string>;
-			wrongHint?: string;
-		}[];
-	}[];
-}
+const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
+const chapterFiles = import.meta.glob<string>('../content/sets/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
+const quizFiles = import.meta.glob<QuizJson>('../content/sets/*/chapters/*-quiz.json', { import: 'default', eager: true });
+const problemFiles = import.meta.glob<ProblemJson>('../content/problems/*/problem.json', { import: 'default', eager: true });
+const statementFiles = import.meta.glob<string>('../content/problems/*/statement.md', { query: '?raw', import: 'default', eager: true });
+const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial.md', { query: '?raw', import: 'default', eager: true });
 
-const sets = content as unknown as SetContent[];
+const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
 
 describe('corpus parity across all 13 learning sets', () => {
 	it.each(sets.map(item => ({ name: item.slug, item })))('$name has 0 untipped hard words', ({ item }) => {
 		const texts: [string, string][] = [
 			['summary', item.summary],
-			...item.chapters.flatMap((chapter, index): [string, string][] => [
-				[`chapter ${index + 1} summary`, chapter.summary],
-				[`chapter ${index + 1} lesson`, extractProse(chapter.lesson)],
-				...chapter.tasks.flatMap((task): [string, string][] => [
-					[`${task.title} statement`, extractProse(task.statement ?? '')],
-					[`${task.title} note`, task.note],
-				]),
-				...chapter.cards.flatMap((card): [string, string][] => [
-					[`${card.id} prompt`, card.prompt],
-					...(card.options ?? []).map((text, idx): [string, string] => [`${card.id} option ${idx}`, text]),
-					[`${card.id} explain`, card.explain],
-					...(card.optionExplains ?? []).flatMap((text, idx): [string, string][] =>
-						text ? [[`${card.id} optionExplain ${idx}`, text]] : [],
-					),
-					...Object.entries(card.commonMistakes ?? {}).map(
-						([wrong, text]): [string, string] => [`${card.id} commonMistake ${wrong}`, text],
-					),
-					...(card.wrongHint ? [[`${card.id} wrongHint`, card.wrongHint] as [string, string]] : []),
-				]),
-			]),
+			...item.chapters.flatMap((chapter): [string, string][] => {
+				const lessonMd = chapterFiles[`../content/sets/${item.slug}/${chapter.file}`] ?? '';
+				const quiz = quizFiles[`../content/sets/${item.slug}/${chapter.quiz}`];
+				const lessonHtml = renderMarkdownToHtml(lessonMd, { exercises: quiz?.exercises ?? [] });
+				return [
+					[`chapter ${chapter.number} summary`, chapter.summary],
+					[`chapter ${chapter.number} lesson`, extractProse(lessonHtml)],
+					...chapter.tasks.flatMap((taskSlug): [string, string][] => {
+						const prob = problemFiles[`../content/problems/${taskSlug}/problem.json`];
+						const stmtMd = statementFiles[`../content/problems/${taskSlug}/statement.md`] ?? '';
+						return [
+							[`${prob?.title ?? taskSlug} statement`, extractProse(renderMarkdownToHtml(stmtMd))],
+							[`${prob?.title ?? taskSlug} note`, prob?.complexityNote ?? prob?.teaser ?? ''],
+						];
+					}),
+					...(quiz?.cards ?? []).flatMap((card): [string, string][] => [
+						[`${card.id} prompt`, card.prompt],
+						...(card.type !== 'short'
+							? card.options.map((text, idx): [string, string] => [`${card.id} option ${idx}`, text])
+							: []),
+						[`${card.id} explain`, card.explain],
+						...(card.type !== 'short'
+							? card.optionExplains.flatMap((text, idx): [string, string][] =>
+								text ? [[`${card.id} optionExplain ${idx}`, text]] : [],
+							)
+							: []),
+						...(card.type === 'short'
+							? Object.entries(card.commonMistakes ?? {}).map(
+								([wrong, text]): [string, string] => [`${card.id} commonMistake ${wrong}`, text],
+							)
+							: []),
+						...(card.type === 'short' && card.wrongHint ? [[`${card.id} wrongHint`, card.wrongHint] as [string, string]] : []),
+					]),
+				];
+			}),
 		];
 		const failures = texts.flatMap(([place, text]) =>
 			findUntippedTerms(text, auditTerms, entries).map(word => `${place}: ${word}`),
 		);
 		expect(failures).toEqual([]);
-	});
+	}, 15_000);
 
 	it('every editorial has 0 untipped hard words', () => {
-		const editorials = import.meta.glob<string>('../backend/internal/editorials/*.html', {
-			query: '?raw',
-			import: 'default',
-			eager: true,
-		});
 		const failures: string[] = [];
-		for (const [file, html] of Object.entries(editorials)) {
-			const untipped = findUntippedTerms(extractProse(html), auditTerms, entries);
+		for (const [file, md] of Object.entries(editorialFiles)) {
+			const untipped = findUntippedTerms(extractProse(renderMarkdownToHtml(md)), auditTerms, entries);
 			for (const word of untipped) failures.push(`${file}: ${word}`);
 		}
-		expect(Object.keys(editorials).length).toBeGreaterThan(0);
+		expect(Object.keys(editorialFiles).length).toBe(508);
 		expect(failures).toEqual([]);
-	});
+	}, 30_000);
 
 	it('every glossary tip has no en-dash or em-dash and passes self-coverage', () => {
 		const badTips = entries

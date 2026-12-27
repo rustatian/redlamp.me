@@ -39,7 +39,7 @@ def _locate_paths() -> tuple[pathlib.Path, pathlib.Path, pathlib.Path, pathlib.P
     return (
         repo_root / "runner" / "server.py",
         repo_root / "content" / "_lib",
-        repo_root / "shared" / "answers.cases.json",
+        repo_root / "runner" / "answers.cases.json",
         repo_root / "content" / "problems",
     )
 

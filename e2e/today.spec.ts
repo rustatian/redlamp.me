@@ -1,9 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test, expect, signIn } from './fixtures';
 import { localDate } from '../shared/dates';
-import type { LearningSet } from '../shared/leetcode';
+import type { SetJson } from '../shared/schemas';
 
-const content = JSON.parse(readFileSync('backend/internal/sets/settest/sets.json', 'utf8')) as LearningSet[];
+const content = readdirSync('content/sets')
+	.map(slug => JSON.parse(readFileSync(path.join('content', 'sets', slug, 'set.json'), 'utf8')) as SetJson)
+	.sort((a, b) => a.order - b.order);
 
 test('counts each solved problem once across legacy Hash Table topics', async ({ page, db }) => {
 	const problems = [

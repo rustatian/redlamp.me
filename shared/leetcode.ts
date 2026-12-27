@@ -1,7 +1,67 @@
 export type Role = 'parent' | 'student';
 export interface SessionUser { role: Role; username: string }
 export interface Page<T> { items: T[]; nextOffset: number | null }
-export const NOTEBOOK_PAGE = /^\/leetcode(?:\/problems(?:\/[a-f0-9-]{36}(?:\/review)?)?|\/sets(?:\/[a-z0-9-]+(?:\/(?:[1-9][0-9]?|problems\/[a-z0-9-]+))?)?|\/quiz(?:\/[a-z0-9-]+)?|\/contests(?:\/[a-f0-9-]{36}(?:\/[1-4])?)?|\/poleno(?:\/[a-z0-9-]+)?)?$/;
+function isLowerDashAlnum(value: string): boolean {
+	if (value.length === 0) return false;
+	for (let i = 0; i < value.length; i++) {
+		const c = value.charCodeAt(i);
+		const ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 45;
+		if (!ok) return false;
+	}
+	return true;
+}
+
+function isLowerUuidSegment(value: string): boolean {
+	if (value.length !== 36) return false;
+	for (let i = 0; i < 36; i++) {
+		const c = value.charCodeAt(i);
+		const ok = (c >= 97 && c <= 102) || (c >= 48 && c <= 57) || c === 45;
+		if (!ok) return false;
+	}
+	return true;
+}
+
+function isChapterIndex(value: string): boolean {
+	if (value.length !== 1 && value.length !== 2) return false;
+	const first = value.charCodeAt(0);
+	if (first < 49 || first > 57) return false;
+	if (value.length === 2) {
+		const second = value.charCodeAt(1);
+		if (second < 48 || second > 57) return false;
+	}
+	return true;
+}
+
+/** Return true when pathname matches a valid notebook client route. */
+export function isNotebookPagePath(pathname: string): boolean {
+	if (pathname === '/leetcode') return true;
+	if (!pathname.startsWith('/leetcode/')) return false;
+	const parts = pathname.slice('/leetcode/'.length).split('/');
+	const section = parts[0];
+	if (section === 'problems') {
+		if (parts.length === 1) return true;
+		if (parts.length === 2) return isLowerUuidSegment(parts[1]);
+		return parts.length === 3 && isLowerUuidSegment(parts[1]) && parts[2] === 'review';
+	}
+	if (section === 'sets') {
+		if (parts.length === 1) return true;
+		if (parts.length === 2) return isLowerDashAlnum(parts[1]);
+		if (parts.length === 3) return isLowerDashAlnum(parts[1]) && isChapterIndex(parts[2]);
+		return parts.length === 4 && isLowerDashAlnum(parts[1]) && parts[2] === 'problems' && isLowerDashAlnum(parts[3]);
+	}
+	if (section === 'quiz') {
+		return parts.length === 1 || (parts.length === 2 && isLowerDashAlnum(parts[1]));
+	}
+	if (section === 'contests') {
+		if (parts.length === 1) return true;
+		if (parts.length === 2) return isLowerUuidSegment(parts[1]);
+		return parts.length === 3 && isLowerUuidSegment(parts[1]) && parts[2].length === 1 && parts[2] >= '1' && parts[2] <= '4';
+	}
+	if (section === 'poleno') {
+		return parts.length === 1 || (parts.length === 2 && isLowerDashAlnum(parts[1]));
+	}
+	return false;
+}
 export type Acceptance = 'not_submitted' | 'not_accepted' | 'accepted';
 export type Understanding = 'needs_practice' | 'with_help' | 'independent';
 export type Difficulty = 'easy' | 'medium' | 'hard';

@@ -9,9 +9,9 @@
 		"check:content": "node scripts/check-content.ts",
 		"test": "pnpm run build && node --test backend/internal/site/games_test.mjs backend/internal/site/breadrun_test.mjs backend/internal/site/winamp_test.mjs backend/internal/site/snow_test.mjs && vitest run",
 		"test:browser": "pnpm run build && playwright test",
-		"typecheck": "tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
-		"lint": "oxlint web shared scripts e2e",
-		"lint:fix": "oxlint --fix web shared scripts e2e"
+		"typecheck": "tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p server/tsconfig.json",
+		"lint": "oxlint web shared scripts e2e server",
+		"lint:fix": "oxlint --fix web shared scripts e2e server"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.1",
@@ -32,7 +32,6 @@
 		]
 	},
 	"dependencies": {
-		"@astral-sh/ruff-wasm-web": "^0.17.8",
 		"@codemirror/autocomplete": "^6.20.4",
 		"@codemirror/commands": "^6.11.2",
 		"@codemirror/lang-python": "^6.2.1",
@@ -45,7 +44,6 @@
 		"katex": "^0.19.1",
 		"lucide-react": "^1.94.0",
 		"parse5": "^8.1.1",
-		"pyodide": "^314.0.8",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"remark-directive": "^4.0.0",

@@ -33,14 +33,21 @@ import {
 	type BaselineFile,
 	type Figure,
 	type GlossaryFile,
+	type ProblemJson,
 	type QuizCard,
 	type QuizJson,
 	type SetChapter,
 	type SetJson,
 	type TestCase,
+	type TestsFile,
 	type TourJson,
 } from '../shared/schemas.ts';
-import { verifyGoldenParity, type LoadedProblem } from './check-content-parity.ts';
+
+interface LoadedProblem {
+	json: ProblemJson;
+	tests: TestsFile;
+	editorialProse: string;
+}
 
 interface GateErrors {
 	'1-schema-and-parity': string[];
@@ -187,7 +194,6 @@ const cliArgs = new Set(process.argv.slice(2));
 const updateBaseline = cliArgs.has('--update-baseline');
 const allowIncrease = cliArgs.has('--allow-increase');
 const skipExec = cliArgs.has('--skip-exec');
-const skipParity = cliArgs.has('--skip-parity');
 const isCi = Boolean(process.env.CI && process.env.CI !== '0' && process.env.CI !== 'false');
 
 function assert(cond: boolean, errors: string[], msg: string): void {
@@ -1159,10 +1165,6 @@ function main(): void {
 		console.error('FAIL: --skip-exec is not allowed when CI is set');
 		process.exit(1);
 	}
-	if (isCi && skipParity) {
-		console.error('FAIL: --skip-parity is not allowed when CI is set');
-		process.exit(1);
-	}
 
 	const gates: GateErrors = {
 		'1-schema-and-parity': [],
@@ -1189,7 +1191,7 @@ function main(): void {
 	const canonicalTopics = validateTopics(gates);
 	const glossary = validateGlossary(gates, actualBaseline);
 	const { problemsBySlug, pythonTasks } = validateProblems(canonicalTopics, glossary, gates, actualBaseline);
-	const { sets, quizzesByDeck, lessonFiguresByDeck, totalCards, totalLessonFigures } = validateSets(
+	const { sets, quizzesByDeck, totalCards, totalLessonFigures } = validateSets(
 		canonicalTopics,
 		glossary,
 		problemsBySlug,
@@ -1198,17 +1200,11 @@ function main(): void {
 	);
 	const tours = validateTours(problemsBySlug, gates);
 
-	if (!skipParity) {
-		verifyGoldenParity(
-			repoRoot,
-			sets,
-			quizzesByDeck,
-			lessonFiguresByDeck,
-			problemsBySlug,
-			tours,
-			gates['1-schema-and-parity'],
-		);
-	}
+	const bankCount = [...problemsBySlug.values()].filter(p => p.json.pools.includes('contest')).length;
+	assert(quizzesByDeck.size === 48, gates['1-schema-and-parity'], `expected 48 quiz decks, found ${quizzesByDeck.size}`);
+	assert(totalCards === 376, gates['1-schema-and-parity'], `expected 376 quiz cards, found ${totalCards}`);
+	assert(totalLessonFigures === 117, gates['1-schema-and-parity'], `expected 117 lesson figures, found ${totalLessonFigures}`);
+	assert(bankCount === 298, gates['1-schema-and-parity'], `expected 298 bank problems, found ${bankCount}`);
 
 	const pyStats = runPythonChecks(pythonTasks, gates);
 	const sortedActual = evaluateBaseline(actualBaseline, gates);
@@ -1226,7 +1222,6 @@ function main(): void {
 	);
 
 	const skippedGates = new Set<GateName>();
-	if (skipParity) skippedGates.add('1-schema-and-parity');
 	if (skipExec) {
 		skippedGates.add('4-starter-code');
 		skippedGates.add('8-python-3.14-exec');

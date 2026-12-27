@@ -1,0 +1,336 @@
+import crypto from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Dashboard, Distribution, Game, Page, Problem, Revision } from '../../../shared/leetcode.ts';
+import { addCalendarDays, BADGE_IDS, spreadDays } from './reviews.ts';
+import type { TodayResponse } from './reviews.ts';
+import { createTestHarness, createTestSchemaDb, readError, TEST_DB_URL } from './test-helpers.ts';
+import type { TestSchemaDb } from './test-helpers.ts';
+
+describe('reviews pure date and spread helpers', () => {
+	it('adds calendar days across month, leap-day, and year boundaries', () => {
+		expect(addCalendarDays('2026-01-31', 1)).toBe('2026-02-01');
+		expect(addCalendarDays('2028-02-28', 1)).toBe('2028-02-29');
+		expect(addCalendarDays('2026-12-29', 7)).toBe('2027-01-05');
+		expect(addCalendarDays('2026-03-07', 3)).toBe('2026-03-10');
+	});
+
+	it('spreads problems across [today+1, today+30] while keeping in-window dates', () => {
+		const first = () => 0;
+		const last = (count: number) => count - 1;
+		expect(
+			Object.fromEntries(spreadDays('2026-10-07', [{ id: 'p0', nextReviewDate: null, progressVersion: 1 }], first)),
+		).toEqual({ p0: '2026-10-08' });
+		expect(
+			Object.fromEntries(spreadDays('2026-10-07', [{ id: 'p0', nextReviewDate: null, progressVersion: 1 }], last)),
+		).toEqual({ p0: '2026-11-06' });
+		expect(
+			Object.fromEntries(
+				spreadDays(
+					'2026-10-07',
+					[
+						{ id: 'kept', nextReviewDate: '2026-10-08', progressVersion: 1 },
+						{ id: 'new', nextReviewDate: null, progressVersion: 1 },
+					],
+					first,
+				),
+			),
+		).toEqual({ new: '2026-10-09' });
+		expect(
+			Object.fromEntries(
+				spreadDays('2026-10-07', [{ id: 'today', nextReviewDate: '2026-10-07', progressVersion: 1 }], first),
+			),
+		).toEqual({ today: '2026-10-08' });
+	});
+
+	it('enforces method allowlists and student-only access on POST /visit', async () => {
+		const h = createTestHarness();
+		const parentVisit = await h.req('/visit', { method: 'POST', role: 'parent' });
+		expect(parentVisit.status).toBe(403);
+		expect((await readError(parentVisit)).code).toBe('forbidden');
+
+		const getVisit = await h.req('/visit', { method: 'GET' });
+		expect(getVisit.status).toBe(405);
+		expect(getVisit.headers.get('allow')).toBe('POST');
+
+		const badDashboard = await h.req('/dashboard?today=2026-02-30');
+		expect(badDashboard.status).toBe(400);
+
+		const badToday = await h.req('/today?today=');
+		expect(badToday.status).toBe(400);
+	});
+});
+
+describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recallPicks Postgres integration', () => {
+	let schemaDb: TestSchemaDb;
+
+	beforeEach(async () => {
+		schemaDb = await createTestSchemaDb();
+	});
+
+	afterEach(async () => {
+		await schemaDb.cleanup();
+	});
+
+	async function seedProblem(
+		slug: string,
+		opts: {
+			title?: string;
+			difficulty?: string;
+			topics?: string[];
+			understanding?: string;
+			due?: string | null;
+			archived?: boolean;
+			attempt?: { state: string; acceptance: string; understanding: string; savedAt?: string | null };
+		} = {},
+	): Promise<string> {
+		const id = crypto.randomUUID();
+		await schemaDb.db.query(
+			`INSERT INTO problems (id, slug, title, difficulty, topics, summary, search_text, understanding, next_review_date, archived_at, created_at, updated_at)
+			 VALUES ($1, $2, $3, $4, $5, 'Summary', '', $6, $7, $8, 'now', 'now')`,
+			[
+				id,
+				slug,
+				opts.title ?? slug,
+				opts.difficulty ?? 'medium',
+				opts.topics ?? [],
+				opts.understanding ?? 'needs_practice',
+				opts.due ?? null,
+				opts.archived ? 'now' : null,
+			],
+		);
+		if (opts.attempt) {
+			await schemaDb.db.query(
+				`INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, saved_at, created_at, updated_at)
+				 VALUES ($1, $2, $3, '{}', '', $4, $5, $6, 'now', 'now')`,
+				[
+					crypto.randomUUID(),
+					id,
+					opts.attempt.state,
+					opts.attempt.acceptance,
+					opts.attempt.understanding,
+					opts.attempt.savedAt ?? null,
+				],
+			);
+		}
+		return id;
+	}
+
+	it('keeps GET /game strictly read-only, counts legacy card_answers XP, and records visits only via POST /visit', async () => {
+		const fixedNow = new Date('2026-10-10T12:00:00.000Z');
+		const h = createTestHarness({ db: schemaDb.db, now: () => fixedNow });
+
+		// Seed 6 prior visit days (2026-10-04 .. 2026-10-09), 50 legacy card_answers, and 1 accepted hard CF problem.
+		for (let d = 4; d <= 9; d++) {
+			await schemaDb.db.query('INSERT INTO visits (day) VALUES ($1)', [`2026-10-0${String(d)}`]);
+		}
+		for (let i = 0; i < 50; i++) {
+			const day = addCalendarDays('2026-01-01', i);
+			await schemaDb.db.query(
+				"INSERT INTO card_answers (id, card_id, correct, interval_days, answered_on, next_date, created_at) VALUES ($1, 'pc1-c1', true, 3, $2, $2, 'now')",
+				[crypto.randomUUID(), day],
+			);
+		}
+		await seedProblem('cf-1538-c', {
+			difficulty: 'hard',
+			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-10-10T10:00:00.000Z' },
+		});
+
+		// GET /game returns computed XP (40 hard + 10 independent + 100 cards = 150) and earned badges WITHOUT writing DB!
+		const gameRes = await h.req('/game');
+		expect(gameRes.status).toBe(200);
+		const game = (await gameRes.json()) as Game;
+		expect(game.xp).toBe(150);
+		expect(game.level).toBe(2);
+		expect(game.levelXp).toBe(100);
+		expect(game.nextLevelXp).toBe(300);
+		expect(game.badges.map(b => b.id)).toEqual([...BADGE_IDS]);
+		const earnedIds = game.badges.filter(b => b.earned).map(b => b.id);
+		expect(earnedIds).toEqual(['first-accept', 'first-hard', 'fifty-cards', 'first-codeforces']);
+
+		// Verify strictly zero DB writes from GET /game.
+		expect((await schemaDb.db.query('SELECT id FROM earned_badges')).rows).toHaveLength(0);
+		expect((await schemaDb.db.query('SELECT day FROM visits')).rows).toHaveLength(6);
+
+		// Student POST /visit records today (7th consecutive day), unlocks week-no-miss, and persists earned_badges.
+		const visit1 = await h.req('/visit', { method: 'POST' });
+		expect(visit1.status).toBe(200);
+		const visitedGame = (await visit1.json()) as Game;
+		expect(visitedGame.badges.find(b => b.id === 'week-no-miss')?.earned).toBe(true);
+		const persistedBadges = (await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id')).rows.map(
+			r => r.id,
+		);
+		expect(persistedBadges).toContain('week-no-miss');
+		expect(persistedBadges).toContain('fifty-cards');
+		expect(persistedBadges).not.toContain('level-five');
+
+		// Repeat POST /visit on same UTC day returns 204 No Content.
+		const visit2 = await h.req('/visit', { method: 'POST' });
+		expect(visit2.status).toBe(204);
+	});
+
+	it('serves unified GET /today combining dashboard, game, and active contest clock without writing DB', async () => {
+		const fixedNow = new Date('2026-10-11T10:00:00.000Z');
+		const h = createTestHarness({ db: schemaDb.db, now: () => fixedNow });
+		await seedProblem('one', {
+			topics: ['HashTable', 'Хеш-таблица'],
+			understanding: 'independent',
+			due: '2026-10-11',
+			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent' },
+		});
+
+		// Without active contest -> activeContest is null.
+		const res1 = await h.req('/today?today=2026-10-11');
+		expect(res1.status).toBe(200);
+		const today1 = (await res1.json()) as TodayResponse;
+		expect(today1.dashboard.counts).toEqual({ recorded: 1, solved: 1, independent: 1, dueReviews: 1 });
+		expect(today1.dashboard.topics).toEqual([{ topic: 'Hash Table', solved: 1, independent: 1 }]);
+		expect(today1.game.xp).toBe(30);
+		expect(today1.activeContest).toBeNull();
+		expect((await schemaDb.db.query('SELECT id FROM earned_badges')).rows).toHaveLength(0);
+
+		// With active contest -> activeContest carries id, endsAt, and server now.
+		const contestId = crypto.randomUUID();
+		await schemaDb.db.query(
+			"INSERT INTO contests (id, started_at, ends_at) VALUES ($1, '2026-10-11T09:30:00.000Z', '2026-10-11T11:00:00.000Z')",
+			[contestId],
+		);
+		const res2 = await h.req('/today?today=2026-10-11');
+		expect(res2.status).toBe(200);
+		const today2 = (await res2.json()) as TodayResponse;
+		expect(today2.activeContest).toEqual({
+			id: contestId,
+			endsAt: '2026-10-11T11:00:00.000Z',
+			now: '2026-10-11T10:00:00.000Z',
+		});
+	});
+
+	it('produces deterministic daily recallPicks and excludes due, archived, and reviewed-today problems', async () => {
+		const h = createTestHarness({ db: schemaDb.db });
+		const xorId = await seedProblem('sum-of-all-subset-xor-totals', { topics: ['Хеш-таблица', 'HashTable'] });
+		await seedProblem('letter-case-permutation', { due: '2026-10-11' });
+		const phoneId = await seedProblem('letter-combinations-of-a-phone-number', {});
+		await schemaDb.db.query(
+			"INSERT INTO reviews (id, problem_id, result, note, reviewed_on, created_at) VALUES ($1, $2, 'with_help', '', '2026-10-11', 'now')",
+			[crypto.randomUUID(), phoneId],
+		);
+
+		const d1 = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
+		const d2 = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
+		expect(d1.recallPicks.map(p => p.slug)).toEqual(d2.recallPicks.map(p => p.slug));
+		// 3 from two-pointers + 1 eligible manual slug (xorId); due and reviewed-today manual slugs are excluded.
+		expect(d1.recallPicks).toHaveLength(4);
+		const xorPick = d1.recallPicks.find(p => p.slug === 'sum-of-all-subset-xor-totals');
+		expect(xorPick?.problemId).toBe(xorId);
+		expect(xorPick?.topics).toEqual(['Hash Table']);
+	});
+
+	it('records reviews with progressVersion locking, practice scheduling, and 30-day distribution', async () => {
+		const h = createTestHarness({ db: schemaDb.db, randomInt: () => 0 });
+		const id = await seedProblem('two-sum', {
+			understanding: 'independent',
+			due: '2026-10-07',
+			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent' },
+		});
+
+		// Parent cannot create a review (403).
+		const parentRev = await h.req(`/problems/${id}/reviews`, {
+			method: 'POST',
+			role: 'parent',
+			body: { version: 1, result: 'with_help', note: '', reviewedOn: '2026-10-07', nextReviewDate: '2026-10-10' },
+		});
+		expect(parentRev.status).toBe(403);
+
+		// Student review succeeds (201) and increments progressVersion.
+		const rev1 = await h.req(`/problems/${id}/reviews`, {
+			method: 'POST',
+			body: { version: 1, result: 'needs_practice', note: '  Missed invariant  ', reviewedOn: '2026-10-07', nextReviewDate: '2026-10-08' },
+		});
+		expect(rev1.status).toBe(201);
+		const createdRev = (await rev1.json()) as Revision;
+		expect(createdRev.note).toBe('Missed invariant');
+		expect(createdRev.nextReviewDate).toBe('2026-10-08');
+
+		// Stale progressVersion fails with 409 conflict.
+		const revStale = await h.req(`/problems/${id}/reviews`, {
+			method: 'POST',
+			body: { version: 1, result: 'with_help', note: '', reviewedOn: '2026-10-07', nextReviewDate: null },
+		});
+		expect(revStale.status).toBe(409);
+		expect((await readError(revStale)).code).toBe('conflict');
+
+		// GET reviews returns paginated history.
+		const revList = (await (await h.req(`/problems/${id}/reviews`)).json()) as Page<Revision>;
+		expect(revList.items).toHaveLength(1);
+
+		// Both roles can schedule practice in [today + 15, today + 45].
+		const practice = await h.req(`/problems/${id}/practice`, {
+			method: 'POST',
+			role: 'parent',
+			body: { today: '2026-10-07' },
+		});
+		expect(practice.status).toBe(200);
+		expect(await practice.json()).toEqual({ nextReviewDate: '2026-10-22' });
+
+		// Distribute moves out-of-window accepted problem into [today + 1, today + 30].
+		await schemaDb.db.query("UPDATE problems SET next_review_date = '2026-10-07' WHERE id = $1", [id]);
+		const distRes = await h.req('/reviews/distribute', {
+			method: 'POST',
+			role: 'parent',
+			body: { today: '2026-10-07' },
+		});
+		expect(distRes.status).toBe(200);
+		expect((await distRes.json()) as Distribution).toEqual({
+			count: 1,
+			from: '2026-10-08',
+			to: '2026-10-08',
+		});
+
+		const updatedProb = (await (await h.req(`/problems/${id}`)).json()) as Problem;
+		expect(updatedProb.nextReviewDate).toBe('2026-10-08');
+	});
+
+	it('persists ten-recalls and independent-five badges on review and computes failed-run cap and level-five cleanly', async () => {
+		const h = createTestHarness({ db: schemaDb.db });
+		for (let i = 0; i < 4; i++) {
+			await seedProblem(`ind-${String(i)}`, {
+				difficulty: 'easy',
+				attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent' },
+			});
+		}
+		const targetId = await seedProblem('target-recall', {
+			difficulty: 'easy',
+			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'with_help' },
+		});
+		for (let d = 1; d <= 9; d++) {
+			await schemaDb.db.query(
+				"INSERT INTO reviews (id, problem_id, result, note, reviewed_on, created_at) VALUES ($1, $2, 'with_help', '', $3, 'now')",
+				[crypto.randomUUID(), targetId, `2026-09-0${String(d)}`],
+			);
+		}
+		const revRes = await h.req(`/problems/${targetId}/reviews`, {
+			method: 'POST',
+			body: { version: 1, result: 'independent', note: '', reviewedOn: '2026-09-10', nextReviewDate: null },
+		});
+		expect(revRes.status).toBe(201);
+		const stored = (await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id')).rows.map(
+			r => r.id,
+		);
+		expect(stored).toEqual(['first-accept', 'independent-five', 'ten-recalls']);
+
+		// Four failed test runs on the same day cap XP deduction at 3 (-6 XP).
+		const attemptId = crypto.randomUUID();
+		await schemaDb.db.query(
+			"INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at) VALUES ($1,$2,'draft','{}','','not_submitted','needs_practice','now','now')",
+			[attemptId, targetId],
+		);
+		for (let i = 0; i < 4; i++) {
+			await schemaDb.db.query(
+				"INSERT INTO test_runs (id, problem_id, attempt_id, approach_id, code_hash, passed, total, run_on, created_at) VALUES ($1,$2,$3,'00000000-0000-4000-8000-000000000001','hash',4,5,'2026-10-01',$4)",
+				[crypto.randomUUID(), targetId, attemptId, `2026-10-01T12:00:00.00${String(i)}Z`],
+			);
+		}
+		const game = (await (await h.req('/game')).json()) as Game;
+		// 5 easy accepted (50) + 5 independent (50) + 10 recalls (50) - 6 failed runs cap = 144 XP.
+		expect(game.xp).toBe(144);
+	});
+});

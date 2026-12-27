@@ -1,7 +1,7 @@
 import { test, expect, signIn } from './fixtures';
 import { sha256, type Problem, type TestCase, type TestSpec } from '../shared/leetcode';
 
-test('loads Python and Ruff from the notebook assets under the page CSP', async ({ page, notebook, baseURL }) => {
+test('lints Python through the server runner with zero browser WASM under the page CSP', async ({ page, notebook, baseURL }) => {
 	test.slow();
 	const requests: string[] = [], loaded: string[] = [];
 	page.on('request', request => requests.push(request.url()));
@@ -11,18 +11,28 @@ test('loads Python and Ruff from the notebook assets under the page CSP', async 
 	expect(shell!.headers()['content-security-policy']).toMatch(/^default-src 'self'; script-src 'self'; style-src 'self' 'nonce-[A-Za-z0-9+/]{22}=='; connect-src 'self'; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'$/);
 	await page.getByLabel('Код решения', { exact: true }).fill('class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        return nums2\n');
 	await expect(page.getByRole('list', { name: 'Замечания к коду' }).getByRole('listitem')).toHaveText(['Строка 3: неизвестное имя `nums2`.'], { timeout: 30_000 });
-	expect(loaded).toEqual(expect.arrayContaining(['/leetcode/assets/python.worker.js', '/leetcode/assets/pyodide/pyodide.asm.mjs', '/leetcode/assets/pyodide/pyodide.asm.wasm', '/leetcode/assets/pyodide/python_stdlib.zip', '/leetcode/assets/pyodide/pyodide-lock.json', '/leetcode/assets/ruff/ruff_wasm_bg.wasm']));
+	expect(loaded).toContain('/leetcode/api/python/lint');
+	expect(loaded.filter(pathname => pathname.includes('pyodide') || pathname.includes('ruff') || pathname.includes('python.worker') || pathname.endsWith('.wasm'))).toEqual([]);
 	expect(requests.filter(url => new URL(url).origin !== new URL(baseURL!).origin)).toEqual([]);
 	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
 });
 
-test('shows no run button to the parent on the student code', async ({ page, notebook }) => {
-	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own: [] } }));
+test('allows the parent to run student code on visible tests without recording runs or exposing student controls', async ({ page, notebook, db }) => {
+	test.slow();
+	await page.getByLabel('Код решения', { exact: true }).fill(`${twoSum}        return [0, 1]\n`);
+	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveText('Сохранено');
+	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own: [], skeleton: '' } }));
 	await signIn(page, 'parent');
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	await expect(page.getByRole('heading', { name: 'Мои тесты', exact: true })).toBeVisible();
-	await expect(page.getByLabel('Код решения', { exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Запустить тесты', exact: true })).toHaveCount(0);
+	await expect(page.getByLabel('Код решения', { exact: true })).not.toBeEditable();
+	await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Форматировать', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Спросить ИИ', exact: true })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Запустить тесты', exact: true }).click();
+	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem')).toHaveText(['Тест 1: ✓ Ввод: [[2, 7, 11, 15], 9] Верный ответ: [0, 1] Ваш ответ: [0, 1]'], { useInnerText: true, timeout: 30_000 });
+	await expect(page.getByText(/^Пройдено/)).toHaveText('Пройдено 1 из 1');
+	expect((await db.query('SELECT count(*)::int AS count FROM test_runs')).rows).toEqual([{ count: 0 }]);
 });
 
 const examples: { name: string; spec: TestSpec; standard: TestCase[]; placeholder: string; rows: number }[] = [
@@ -58,7 +68,7 @@ const runs: { name: string; spec: TestSpec; code: string; cases: TestCase[]; res
 	{ name: 'compares the return value', spec: { mode: 'call', method: 'twoSum' }, code: `${twoSum}        return [0, 1]\n`, cases: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }, { input: '[[3, 3], 6]', expected: '[1, 0]' }, { input: '[[1, 2], 3]', expected: null }], results: ['Тест 1: ✓ Ввод: [[2, 7, 11, 15], 9] Верный ответ: [0, 1] Ваш ответ: [0, 1]', 'Тест 2: ✗ Ввод: [[3, 3], 6] Верный ответ: [1, 0] Ваш ответ: [0, 1]', 'Тест 3: без проверки Ввод: [[1, 2], 3] Ваш ответ: [0, 1]'], summary: 'Пройдено 1 из 2', diagnostics: [] },
 	{ name: 'accepts a tuple for a list', spec: { mode: 'call', method: 'twoSum' }, code: `${twoSum}        return 0, 1\n`, cases: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], results: ['Тест 1: ✓ Ввод: [[2, 7, 11, 15], 9] Верный ответ: [0, 1] Ваш ответ: (0, 1)'], summary: 'Пройдено 1 из 1', diagnostics: [] },
 	{ name: 'accepts inner tuples in any order', spec: { mode: 'call', method: 'permute', order: 'any' }, code: 'class Solution:\n    def permute(self, nums: List[int]) -> List[List[int]]:\n        return list(itertools.permutations(nums))\n', cases: [{ input: '[[1, 2]]', expected: '[[2, 1], [1, 2]]' }], results: ['Тест 1: ✓ Ввод: [[1, 2]] Верный ответ: [[2, 1], [1, 2]] Ваш ответ: [(1, 2), (2, 1)]'], summary: 'Пройдено 1 из 1', diagnostics: [] },
-	{ name: 'shows why the expected value does not parse', spec: { mode: 'call', method: 'containsDuplicate' }, code: 'class Solution:\n    def containsDuplicate(self, nums: List[int]) -> bool:\n        return len(set(nums)) < len(nums)\n', cases: [{ input: '[[1, 2, 1]]', expected: 'true' }], results: ["Тест 1: ✗ Ввод: [[1, 2, 1]] Верный ответ: true Ваш ответ: True ValueError: malformed node or string on line 1: Name(id='true', ctx=Load())"], summary: 'Пройдено 0 из 1', diagnostics: [] },
+	{ name: 'rejects an unparseable expected literal', spec: { mode: 'call', method: 'containsDuplicate' }, code: 'class Solution:\n    def containsDuplicate(self, nums: List[int]) -> bool:\n        return len(set(nums)) < len(nums)\n', cases: [{ input: '[[1, 2, 1]]', expected: 'true' }], results: ['Тест 1: ✗ Ввод: [[1, 2, 1]] Верный ответ: true Ваш ответ: True'], summary: 'Пройдено 0 из 1', diagnostics: [] },
 	{ name: 'keeps execution errors before expected-value validation', spec: { mode: 'call', method: 'solve' }, code: "class Solution:\n    def solve(self):\n        raise ValueError('bad')\n", cases: [{ input: '[]', expected: 'true' }, { input: '[]', expected: null }], results: ['Тест 1: ✗ Ввод: [] Верный ответ: true Строка 3: ValueError: bad', 'Тест 2: без проверки Ввод: [] Строка 3: ValueError: bad'], summary: 'Пройдено 0 из 1', diagnostics: [] },
 	{ name: 'compares the first argument after an in-place change', spec: { mode: 'call', method: 'moveZeroes', check: 'arg0' }, code: 'class Solution:\n    def moveZeroes(self, nums: List[int]) -> None:\n        nums.sort(key=lambda x: x == 0)\n', cases: [{ input: '[[0, 1, 0, 3, 12]]', expected: '[1, 3, 12, 0, 0]' }], results: ['Тест 1: ✓ Ввод: [[0, 1, 0, 3, 12]] Верный ответ: [1, 3, 12, 0, 0] Ваш ответ: [1, 3, 12, 0, 0]'], summary: 'Пройдено 1 из 1', diagnostics: [] },
 	{ name: 'compares the prefix of the returned length', spec: { mode: 'call', method: 'removeDuplicates', check: 'prefix' }, code: 'class Solution:\n    def removeDuplicates(self, nums: List[int]) -> int:\n        k = len(set(nums))\n        nums[:k] = sorted(set(nums))\n        return k\n', cases: [{ input: '[[1, 1, 2]]', expected: '[1, 2]' }], results: ['Тест 1: ✓ Ввод: [[1, 1, 2]] Верный ответ: [1, 2] Ваш ответ: [1, 2]'], summary: 'Пройдено 1 из 1', diagnostics: [] },
