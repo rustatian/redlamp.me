@@ -482,11 +482,26 @@ def _kill_process_group(pid: int) -> None:
         os.killpg(pid, signal.SIGKILL)
 
 
+def _error_response(
+    message: str,
+    status: int = HTTPStatus.INTERNAL_SERVER_ERROR,
+) -> HttpJsonResponse:
+    return HttpJsonResponse(status=status, payload={"error": message})
+
+
 def _shutdown_response() -> HttpJsonResponse:
-    return HttpJsonResponse(
-        status=HTTPStatus.SERVICE_UNAVAILABLE,
-        payload={"error": "server shutting down"},
-    )
+    return _error_response("server shutting down", status=HTTPStatus.SERVICE_UNAVAILABLE)
+
+
+def _subprocess_error_response(
+    outcome: SubprocessShuttingDown | SubprocessTimedOut | SubprocessOutputExceeded,
+    op_name: str,
+) -> HttpJsonResponse:
+    if isinstance(outcome, SubprocessShuttingDown):
+        return _shutdown_response()
+    if isinstance(outcome, SubprocessTimedOut):
+        return _error_response(f"{op_name} timed out")
+    return _error_response(f"{op_name} output exceeded size limit")
 
 
 def _harden_shared_tmp_dirs(paths: tuple[str, ...] = SHARED_TMP_DIRS) -> None:
@@ -494,7 +509,7 @@ def _harden_shared_tmp_dirs(paths: tuple[str, ...] = SHARED_TMP_DIRS) -> None:
     for raw_path in paths:
         target = pathlib.Path(raw_path)
         try:
-            st = target.lstat()
+            st = target.stat()
         except FileNotFoundError:
             continue
         except OSError as exc:
@@ -508,7 +523,7 @@ def _harden_shared_tmp_dirs(paths: tuple[str, ...] = SHARED_TMP_DIRS) -> None:
                 continue
             raise RuntimeError(f"cannot harden shared directory {raw_path}: {exc}") from exc
         try:
-            after = target.lstat()
+            after = target.stat()
         except FileNotFoundError:
             continue
         except OSError as exc:
@@ -933,27 +948,13 @@ class RunnerService:
         decoded = self._decode_worker_json(outcome, timeout_sec)
         if isinstance(decoded, WorkerJsonOk):
             return ParseOk(decoded.data)
-        if isinstance(decoded, SubprocessShuttingDown):
-            return _shutdown_response()
-        if isinstance(decoded, SubprocessTimedOut):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": f"{op_name} timed out"},
-            )
-        if isinstance(decoded, SubprocessOutputExceeded):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": f"{op_name} output exceeded size limit"},
-            )
+        if isinstance(
+            decoded, (SubprocessShuttingDown, SubprocessTimedOut, SubprocessOutputExceeded)
+        ):
+            return _subprocess_error_response(decoded, op_name)
         if isinstance(decoded, WorkerInvalidJson):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": f"invalid {op_name} response"},
-            )
-        return HttpJsonResponse(
-            status=HTTPStatus.INTERNAL_SERVER_ERROR,
-            payload={"error": decoded.message},
-        )
+            return _error_response(f"invalid {op_name} response")
+        return _error_response(decoded.message)
 
     def _run_ruff(
         self,
@@ -965,10 +966,7 @@ class RunnerService:
         if self._shutdown_event.is_set():
             return _shutdown_response()
         if self._config.ruff_bin is None:
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": "ruff binary is not available"},
-            )
+            return _error_response("ruff binary is not available")
         cmd = [
             self._config.ruff_bin,
             subcommand,
@@ -986,19 +984,9 @@ class RunnerService:
             max_stdout_bytes=MAX_TOOL_STDOUT_BYTES,
             extra_env={"RAYON_NUM_THREADS": "1"},
         )
-        if isinstance(outcome, SubprocessShuttingDown):
-            return _shutdown_response()
-        if isinstance(outcome, SubprocessTimedOut):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": f"{op_name} timed out"},
-            )
-        if isinstance(outcome, SubprocessOutputExceeded):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": f"{op_name} output exceeded size limit"},
-            )
-        return ParseOk(outcome)
+        if isinstance(outcome, SubprocessCompleted):
+            return ParseOk(outcome)
+        return _subprocess_error_response(outcome, op_name)
 
     def _run_syntax_check(self, code: str) -> ParseOk[list[dict[str, Any]]] | HttpJsonResponse:
         res = self._run_python_worker_json(
@@ -1013,25 +1001,16 @@ class RunnerService:
             return res
         raw_diags = res.value.get("diagnostics")
         if not isinstance(raw_diags, list):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": "invalid syntax check response"},
-            )
+            return _error_response("invalid syntax check response")
         cleaned: list[dict[str, Any]] = []
         for item in raw_diags:
             if not isinstance(item, dict):
-                return HttpJsonResponse(
-                    status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                    payload={"error": "invalid syntax check response"},
-                )
+                return _error_response("invalid syntax check response")
             line = item.get("line")
             column = item.get("column")
             message = item.get("message")
             if not (_is_strict_int(line) and _is_strict_int(column) and isinstance(message, str)):
-                return HttpJsonResponse(
-                    status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                    payload={"error": "invalid syntax check response"},
-                )
+                return _error_response("invalid syntax check response")
             cleaned.append(
                 {"line": line, "column": column, "code": None, "message": message}
             )
@@ -1278,20 +1257,18 @@ class RunnerService:
                 if isinstance(err_obj, dict) and isinstance(err_obj.get("message"), str)
                 else "generate_hidden failed"
             )
-            return HttpJsonResponse(status=HTTPStatus.UNPROCESSABLE_ENTITY, payload={"error": msg})
+            return _error_response(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
 
         generated_inputs = gen_data["inputs"]
         if len(generated_inputs) > MAX_INPUT_ITEMS:
-            return HttpJsonResponse(
+            return _error_response(
+                f"generate_hidden returned {len(generated_inputs)} inputs, limit is {MAX_INPUT_ITEMS}",
                 status=HTTPStatus.UNPROCESSABLE_ENTITY,
-                payload={
-                    "error": f"generate_hidden returned {len(generated_inputs)} inputs, limit is {MAX_INPUT_ITEMS}"
-                },
             )
         if not all(isinstance(item, str) for item in generated_inputs):
-            return HttpJsonResponse(
+            return _error_response(
+                "generate_hidden(seed) must return a list of strings",
                 status=HTTPStatus.UNPROCESSABLE_ENTITY,
-                payload={"error": "generate_hidden(seed) must return a list of strings"},
             )
 
         cases: list[dict[str, str]] = []
@@ -1300,9 +1277,9 @@ class RunnerService:
                 return _shutdown_response()
             remaining = request_deadline - time.monotonic()
             if remaining <= 0:
-                return HttpJsonResponse(
+                return _error_response(
+                    "reference generation exceeded request time budget",
                     status=HTTPStatus.GATEWAY_TIMEOUT,
-                    payload={"error": "reference generation exceeded request time budget"},
                 )
             eval_res = self._eval_reference_input(
                 req.reference_code,
@@ -1320,9 +1297,9 @@ class RunnerService:
                     if isinstance(err_obj, dict)
                     else "reference evaluation failed"
                 )
-                return HttpJsonResponse(
+                return _error_response(
+                    f"case {idx + 1}: {detail}",
                     status=HTTPStatus.UNPROCESSABLE_ENTITY,
-                    payload={"error": f"case {idx + 1}: {detail}"},
                 )
             cases.append({"input": raw_input, "expected": eval_res["expected"]})
         return HttpJsonResponse(status=HTTPStatus.OK, payload={"cases": cases})
@@ -1354,23 +1331,14 @@ class RunnerService:
             return res
         raw_results = res.value.get("results")
         if not isinstance(raw_results, list) or len(raw_results) != len(req.items):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": "invalid check response"},
-            )
+            return _error_response("invalid check response")
         validated: list[dict[str, Any]] = []
         for entry in raw_results:
             if not isinstance(entry, dict) or not isinstance(entry.get("ok"), bool):
-                return HttpJsonResponse(
-                    status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                    payload={"error": "invalid check response"},
-                )
+                return _error_response("invalid check response")
             item_err = entry.get("error")
             if item_err is not None and not isinstance(item_err, str):
-                return HttpJsonResponse(
-                    status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                    payload={"error": "invalid check response"},
-                )
+                return _error_response("invalid check response")
             if item_err is not None:
                 validated.append({"ok": entry["ok"], "error": item_err})
             else:
@@ -1386,17 +1354,11 @@ class RunnerService:
             return ruff_res
         outcome = ruff_res.value
         if outcome.returncode not in (0, 1):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": self._process_crash_message(outcome)},
-            )
+            return _error_response(self._process_crash_message(outcome))
         try:
             raw_items = json.loads(outcome.stdout.decode("utf-8")) if outcome.stdout else []
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": "invalid ruff JSON output"},
-            )
+        except (UnicodeDecodeError, ValueError, RecursionError):
+            return _error_response("invalid ruff JSON output")
 
         found: list[dict[str, Any]] = []
         for item in raw_items:
@@ -1433,10 +1395,7 @@ class RunnerService:
                 payload={"code": formatted, "line": None},
             )
         if outcome.returncode != 2:
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": self._process_crash_message(outcome)},
-            )
+            return _error_response(self._process_crash_message(outcome))
         syntax_res = self._run_syntax_check(req.code)
         if isinstance(syntax_res, HttpJsonResponse):
             return syntax_res
@@ -1448,10 +1407,7 @@ class RunnerService:
         stderr_text = outcome.stderr.decode("utf-8", errors="replace")
         if "Failed to parse" in stderr_text:
             return HttpJsonResponse(status=HTTPStatus.OK, payload={"code": None, "line": None})
-        return HttpJsonResponse(
-            status=HTTPStatus.INTERNAL_SERVER_ERROR,
-            payload={"error": self._process_crash_message(outcome)},
-        )
+        return _error_response(self._process_crash_message(outcome))
 
     def handle_complete(self, req: CompleteRequest) -> HttpJsonResponse:
         extra_args = ["--timeout", str(DEFAULT_TOOL_TIMEOUT_SEC)]
@@ -1474,10 +1430,7 @@ class RunnerService:
             return res
         raw_names = res.value.get("names")
         if not isinstance(raw_names, list) or not all(isinstance(name, str) for name in raw_names):
-            return HttpJsonResponse(
-                status=HTTPStatus.INTERNAL_SERVER_ERROR,
-                payload={"error": "invalid complete response"},
-            )
+            return _error_response("invalid complete response")
         return HttpJsonResponse(status=HTTPStatus.OK, payload={"names": raw_names})
 
 
@@ -1570,7 +1523,7 @@ class RunnerRequestHandler(BaseHTTPRequestHandler):
             return ValidationError("incomplete request body")
         try:
             decoded = json.loads(raw_body.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (UnicodeDecodeError, ValueError, RecursionError):
             return ValidationError("invalid JSON body")
         if not isinstance(decoded, dict):
             return ValidationError("JSON body must be an object")

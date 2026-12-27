@@ -197,6 +197,8 @@ class RunnerServerTest(unittest.TestCase):
             ("POST GET-only route", "POST", "/live", b"{}", 405),
             ("DELETE route", "DELETE", "/live", None, 405),
             ("invalid JSON", "POST", "/format", b"{not-json", 400),
+            ("oversized int JSON", "POST", "/run", b'{"a":' + b"9" * 5000 + b"}", 400),
+            ("deeply nested JSON", "POST", "/run", b"[" * 150_000 + b"]" * 150_000, 400),
             ("non-object JSON", "POST", "/format", b"[1, 2]", 400),
             ("missing field", "POST", "/lint", b'{"code": "x = 1"}', 400),
             ("bad mode", "POST", "/lint", b'{"code": "x = 1", "mode": "other"}', 400),
@@ -1238,6 +1240,27 @@ class RunnerServerTest(unittest.TestCase):
                 self.assertRaises(RuntimeError),
             ):
                 server_mod._harden_shared_tmp_dirs((str(tmp_dir),))
+
+            # A symlinked shared directory (for example /dev/shm -> /run/shm) must harden its
+            # target directory and fail closed if the target cannot be hardened.
+            real_target = tmp_dir / "real_shm"
+            real_target.mkdir()
+            os.chmod(real_target, 0o1777)
+            link_path = tmp_dir / "shm_link"
+            os.symlink(real_target, link_path)
+            server_mod._harden_shared_tmp_dirs((str(link_path),))
+            self.assertEqual(real_target.stat().st_mode & 0o7777, 0o755)
+
+            os.chmod(real_target, 0o1777)
+            with (
+                mock.patch.object(
+                    server_mod.os,
+                    "chmod",
+                    side_effect=PermissionError(errno.EPERM, "Operation not permitted"),
+                ),
+                self.assertRaises(RuntimeError),
+            ):
+                server_mod._harden_shared_tmp_dirs((str(link_path),))
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
@@ -1358,22 +1381,39 @@ class RunnerServerTest(unittest.TestCase):
                                 )
                             )
 
-                    t0 = time.monotonic()
                     thread = threading.Thread(target=_worker)
                     thread.start()
-                    wait_deadline = time.monotonic() + 5.0
-                    while time.monotonic() < wait_deadline and not started_log.is_file():
-                        time.sleep(0.02)
-                    self.assertTrue(started_log.is_file(), "first input subprocess did not start")
-                    svc.begin_shutdown()
-                    thread.join(timeout=5.0)
-                    elapsed = time.monotonic() - t0
-                    self.assertFalse(thread.is_alive(), "handler thread did not exit on shutdown")
-                    self.assertLess(elapsed, 5.0)
-                    resp = holder["resp"]
-                    self.assertEqual(resp.status, 503)
-                    self.assertEqual(resp.payload, {"error": "server shutting down"})
-                    self.assertEqual(started_log.read_text(encoding="utf-8").splitlines(), ["first"])
+                    try:
+                        wait_deadline = time.monotonic() + 5.0
+                        started_lines: list[str] = []
+                        while time.monotonic() < wait_deadline:
+                            if started_log.is_file():
+                                started_lines = started_log.read_text(encoding="utf-8").splitlines()
+                                if started_lines == ["first"]:
+                                    break
+                            time.sleep(0.02)
+                        self.assertEqual(
+                            started_lines,
+                            ["first"],
+                            "first input subprocess did not flush marker",
+                        )
+                        shutdown_t0 = time.monotonic()
+                        svc.begin_shutdown()
+                        thread.join(timeout=5.0)
+                        elapsed = time.monotonic() - shutdown_t0
+                        self.assertFalse(thread.is_alive(), "handler thread did not exit on shutdown")
+                        self.assertLess(elapsed, 5.0)
+                        resp = holder["resp"]
+                        self.assertEqual(resp.status, 503)
+                        self.assertEqual(resp.payload, {"error": "server shutting down"})
+                        self.assertEqual(
+                            started_log.read_text(encoding="utf-8").splitlines(),
+                            ["first"],
+                        )
+                    finally:
+                        svc.begin_shutdown()
+                        thread.join(timeout=5.0)
+                        svc.finalize_shutdown()
                 finally:
                     shutil.rmtree(marker_dir, ignore_errors=True)
 
