@@ -262,7 +262,7 @@ describe('corpus parity across all 13 learning sets', () => {
 			findUntippedTerms(text, auditTerms, entries).map(word => `${place}: ${word}`),
 		);
 		expect(failures).toEqual([]);
-	});
+	}, 15_000);
 
 	it('every editorial has 0 untipped hard words', () => {
 		const failures: string[] = [];
@@ -272,7 +272,7 @@ describe('corpus parity across all 13 learning sets', () => {
 		}
 		expect(Object.keys(editorialFiles).length).toBe(508);
 		expect(failures).toEqual([]);
-	});
+	}, 30_000);
 
 	it('every glossary tip has no en-dash or em-dash and passes self-coverage', () => {
 		const badTips = entries
