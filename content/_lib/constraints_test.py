@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import pathlib
@@ -432,14 +433,41 @@ class TestGraphHiddenPayloadBudget(unittest.TestCase):
     def test_graph_hidden_suites_fit_runner_body_limit(self) -> None:
         max_code = "x" * 100_000
         for slug in self.GRAPH_SLUGS:
-            ref_path = CONTENT_DIR / "problems" / slug / "reference.py"
-            mod = _load_module(ref_path, f"payload_{slug.replace('-', '_')}")
+            problem_dir = CONTENT_DIR / "problems" / slug
+            problem = json.loads((problem_dir / "problem.json").read_text(encoding="utf-8"))
+            spec = problem["spec"]
+            self.assertEqual(spec["mode"], "call")
+            self.assertEqual(spec.get("check", "return"), "return")
+            method_name = spec["method"]
+            checker_code = (
+                (problem_dir / "checker.py").read_text(encoding="utf-8")
+                if spec.get("checker")
+                else None
+            )
+            mod = _load_module(
+                problem_dir / "reference.py",
+                f"payload_{slug.replace('-', '_')}",
+            )
             for seed in (1, 0xFFFFFFFF):
                 cases = mod.generate_hidden(seed)
-                run_body = json.dumps({"code": max_code, "inputs": cases}).encode("utf-8")
-                check_body = json.dumps(
-                    {"items": [{"input": raw, "expected": "0", "output": "0"} for raw in cases]}
+                run_body = json.dumps(
+                    {
+                        "code": max_code,
+                        "spec": spec,
+                        "inputs": cases,
+                        "timeoutSec": 3,
+                        "stopOnError": True,
+                    }
                 ).encode("utf-8")
+                items = []
+                for raw in cases:
+                    args = ast.literal_eval(raw)
+                    expected = repr(getattr(mod.Solution(), method_name)(*args))
+                    items.append({"input": raw, "expected": expected, "output": expected})
+                check_payload: dict[str, object] = {"spec": spec, "items": items}
+                if checker_code is not None:
+                    check_payload["checkerCode"] = checker_code
+                check_body = json.dumps(check_payload).encode("utf-8")
                 with self.subTest(slug=slug, seed=seed):
                     self.assertLess(len(run_body), self.RUNNER_MAX_BODY_BYTES)
                     self.assertLess(len(check_body), self.RUNNER_MAX_BODY_BYTES)
