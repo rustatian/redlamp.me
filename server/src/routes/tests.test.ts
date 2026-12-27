@@ -232,6 +232,50 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		expect(reference).toHaveBeenCalledTimes(1);
 	});
 
+	it('forwards spec.checker for call-mode learning set tasks in GET /problems/:id/tests', async () => {
+		const setProblem = {
+			slug: 'course-schedule-ii',
+			pools: ['set'] as const,
+			spec: { mode: 'call' as const, method: 'findOrder', checker: 'course-schedule-ii' },
+			referenceCode: 'class Solution:\n    def findOrder(self, n, p): return []',
+			starterCode: 'class Solution:\n    def findOrder(self, numCourses: int, prerequisites: list[list[int]]) -> list[int]:\n        pass\n',
+			checkerCode: 'def check(i, e, o): return True',
+			tests: { examples: [], standard: [{ input: '[2,[[1,0]]]', expected: '[0, 1]' }], hidden: [] },
+		} as unknown as ContentProblem;
+		const setTask = {
+			slug: 'course-schedule-ii',
+			label: 'LeetCode 210',
+			url: 'https://leetcode.com/problems/course-schedule-ii/',
+			number: 210,
+			title: 'Course Schedule II',
+			difficulty: 'medium' as const,
+			topics: ['Graph Theory'],
+			note: 'Kahn',
+			statement: '<p>stmt</p>',
+			tests: {
+				mode: 'call' as const,
+				method: 'findOrder',
+				checker: 'course-schedule-ii',
+				cases: [{ input: '[2,[[1,0]]]', expected: '[0, 1]' }],
+			},
+		} as unknown as ContentSetTask;
+
+		const db = makeDb(sql => {
+			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: 'course-schedule-ii' }] };
+			return { rows: [] };
+		});
+		const app = makeApp(
+			makeCtx(db, makeContent({ problems: [setProblem], setTasks: new Map([['course-schedule-ii', setTask]]) })),
+			'student',
+		);
+
+		const res = await app.request(`/problems/${PROBLEM_ID}/tests`);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { spec: { mode: string; method: string; checker?: string }; source: string };
+		expect(body.source).toBe('set');
+		expect(body.spec).toEqual({ mode: 'call', method: 'findOrder', checker: 'course-schedule-ii' });
+	});
+
 	it('dual-writes own tests to scoped_own_tests and problem_tests and enforces 20-test cap', async () => {
 		const executedSql: string[] = [];
 		let currentCount = 0;

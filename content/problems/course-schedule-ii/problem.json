@@ -1,0 +1,35 @@
+{
+  "slug": "course-schedule-ii",
+  "title": "Course Schedule II",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/course-schedule-ii/",
+    "number": 210
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Depth-First Search",
+    "Breadth-First Search",
+    "Graph Theory",
+    "Queue"
+  ],
+  "teaser": "Заданы зависимости между курсами. Найди один из допустимых порядков прохождения всех курсов или верни пустой список, если это невозможно.",
+  "hints": [
+    "Для пары [a, b] курс b должен идти раньше курса a: добавь ребро b -> a в список соседей adj[b] и увеличь входящую степень indeg[a].",
+    "Положи в Deque все курсы, у которых indeg == 0: их можно пройти прямо сейчас.",
+    "Снимая курс v из Deque, записывай его в ответ order и уменьшай indeg[u] у всех его соседей; как только indeg[u] становится 0, добавляй u в Deque. В конце верни order, если его длина равна numCourses, иначе []."
+  ],
+  "complexity": {
+    "time": "O(V + E) в худшем случае, где V = numCourses и E = len(prerequisites): каждый курс входит в Deque не более одного раза и каждое ребро уменьшает indeg ровно один раз",
+    "memory": "O(V + E) в худшем случае для списка соседей adj, счётчиков indeg, Deque и ответа order"
+  },
+  "complexityNote": "Алгоритм Кана (Topological Sort) по ориентированным рёбрам b -> a. Положи все вершины с indeg == 0 в Deque, снимая вершину уменьшай indeg соседей и добавляй обнулившихся. Верни order, если len(order) == numCourses, иначе []. Время: O(V + E). Память: O(V + E).",
+  "spec": {
+    "mode": "call",
+    "method": "findOrder",
+    "checker": "course-schedule-ii"
+  }
+}

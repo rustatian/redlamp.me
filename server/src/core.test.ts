@@ -604,14 +604,25 @@ describe('static handler, shell, and app probes', () => {
 });
 
 describe('content store loading', () => {
-	it('loads all 508 problems, 13 sets, 48 decks, 298 bank problems, and 2 Poleno tours', () => {
+	it('loads all 518 problems, 14 sets, 51 decks, 298 bank problems, and 2 Poleno tours', () => {
 		const store = getSharedContent();
-		expect(store.problems.length).toBe(508);
-		expect(store.sets.length).toBe(13);
-		expect(store.decks.length).toBe(48);
+		expect(store.problems.length).toBe(518);
+		expect(store.sets.length).toBe(14);
+		expect(store.decks.length).toBe(51);
 		expect(store.bank.length).toBe(298);
 		expect(store.poleno.length).toBe(2);
 		expect(store.polenoBySlug.get('ro26-1a')?.checkerCode).toBeTruthy();
+		expect(store.getSet('graphs')?.order).toBe(14);
+		expect(store.getSet('graphs')?.chapters[0].links.some(l => l.url === 'https://redlamp.me/tools/word-ladder')).toBe(
+			true,
+		);
+		expect(
+			store.getSet('modular-arithmetic')?.chapters[2].links.some(
+				l => l.url === 'https://redlamp.me/tools/prime-factorization',
+			),
+		).toBe(true);
+		expect(store.getProblem('course-schedule-ii')?.checkerCode).toBeTruthy();
+		expect(store.getSetTask('course-schedule-ii')?.tests.checker).toBe('course-schedule-ii');
 		expect(store.normalizeTopic('Хеш-таблица')).toBe('Hash Table');
 		expect(store.normalizeTopic('перебор', 'n-queens')).toBe('Backtracking');
 		expect(store.normalizeTopic('сортировка подсчётом', 'top-k-frequent-words')).toBe('Bucket Sort');

@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "input": "[\"hit\",\"cog\",[\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]]",
+      "expected": "5"
+    },
+    {
+      "input": "[\"hit\",\"cog\",[\"hot\",\"dot\",\"dog\",\"lot\",\"log\"]]",
+      "expected": "0"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"hit\",\"cog\",[\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]]",
+      "expected": "5"
+    },
+    {
+      "input": "[\"hit\",\"cog\",[\"hot\",\"dot\",\"dog\",\"lot\",\"log\"]]",
+      "expected": "0"
+    },
+    {
+      "input": "[\"a\",\"c\",[\"a\",\"b\",\"c\"]]",
+      "expected": "2"
+    },
+    {
+      "input": "[\"cat\",\"dog\",[\"cot\",\"cog\",\"dog\",\"cat\"]]",
+      "expected": "4"
+    },
+    {
+      "input": "[\"red\",\"tax\",[\"ted\",\"tex\",\"red\",\"tax\",\"tad\",\"den\",\"rex\",\"pee\"]]",
+      "expected": "4"
+    },
+    {
+      "input": "[\"hot\",\"dog\",[\"hot\",\"dog\"]]",
+      "expected": "0"
+    }
+  ],
+  "hidden": []
+}

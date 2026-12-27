@@ -1,0 +1,33 @@
+{
+  "slug": "is-graph-bipartite",
+  "title": "Is Graph Bipartite?",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/is-graph-bipartite/",
+    "number": 785
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Depth-First Search",
+    "Breadth-First Search",
+    "Graph Theory"
+  ],
+  "teaser": "Дан неориентированный Graph в виде списка соседей. Проверь, можно ли разделить его вершины на два лагеря так, чтобы каждое ребро соединяло вершины из разных лагерей.",
+  "hints": [
+    "Заведи список цветов color = [-1] * n, где -1 означает неокрашенную вершину, а 0 и 1 - два лагеря.",
+    "В Graph может быть несколько несвязных частей, поэтому оберни BFS в цикл `for start in range(n):` для каждой вершины с color[start] == -1.",
+    "Снимая вершину v из Deque, крась неокрашенных соседей в `1 - color[v]`; если встретился сосед с тем же цветом (`color[u] == color[v]`), сразу верни False."
+  ],
+  "complexity": {
+    "time": "O(V + E) в худшем случае: каждая вершина окрашивается один раз и каждое ребро проверяется не более двух раз",
+    "memory": "O(V) в худшем случае для списка цветов color и Deque"
+  },
+  "complexityNote": "Проверка на двудольный Graph 2-раскраской через BFS с Deque во внешнем цикле по всем Connected Components. Сосед получает цвет 1 - color[v]; совпадение color[u] == color[v] доказывает наличие нечётного цикла. Время: O(V + E). Память: O(V).",
+  "spec": {
+    "mode": "call",
+    "method": "isBipartite"
+  }
+}

@@ -1,4 +1,4 @@
-"""Parallel zero-regex Python 3.14 verifier for Gate 4 (starter.py AST) and Gate 8 (508/508 execution)."""
+"""Parallel zero-regex Python 3.14 verifier for Gate 4 (starter.py AST) and Gate 8 (518/518 execution)."""
 
 from __future__ import annotations
 

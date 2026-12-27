@@ -177,6 +177,11 @@
           "title": "Factorial и обратные Factorial",
           "url": "https://usaco.guide/gold/combo",
           "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Разложение на простые множители",
+          "url": "https://redlamp.me/tools/prime-factorization",
+          "source": "redlamp.me"
         }
       ]
     },

@@ -152,6 +152,15 @@ const expectedSamples = [
 	{ name: 'range-queries/chapter3 sample 1', output: '4 4 4\n' },
 	{ name: 'range-queries/chapter3 sample 2', output: '2 0\n' },
 	{ name: 'range-queries/chapter3 sample 3', output: '[3, 1, 4, 0]\n' },
+	{ name: 'graphs/chapter1 sample 1', output: '[[1, 2], [0, 2, 3], [0, 1], [1, 4], [3]]\n[2, 3, 2, 2, 1]\n' },
+	{ name: 'graphs/chapter1 sample 2', output: '[0, 1, 2, 3, 4]\n[0, 1, 1, 2, 3]\n' },
+	{ name: 'graphs/chapter1 sample 3', output: '[[0, 1, 2], [1, 2, -1], [-1, 3, 4]]\n' },
+	{ name: 'graphs/chapter2 sample 1', output: '3 [0, 0, 0, 1, 1, 2]\n' },
+	{ name: 'graphs/chapter2 sample 2', output: 'False\nTrue\n' },
+	{ name: 'graphs/chapter2 sample 3', output: 'False\nTrue\n' },
+	{ name: 'graphs/chapter3 sample 1', output: '[0, 1, 2, 3]\n[]\n' },
+	{ name: 'graphs/chapter3 sample 2', output: '[2, 4, 5, 6]\n' },
+	{ name: 'graphs/chapter3 sample 3', output: 'True\nFalse\n' },
 	{ name: 'starter code of a Codeforces task', output: '0\n0\n' },
 ];
 

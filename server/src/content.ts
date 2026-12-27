@@ -128,11 +128,13 @@ function toWebTestSpec(spec: SchemaTestSpec): WebTestSpec {
 			method: spec.method,
 			...(spec.check ? { check: spec.check } : {}),
 			...(spec.order ? { order: spec.order } : {}),
+			...(spec.checker ? { checker: spec.checker } : {}),
 		};
 	}
 	return {
 		mode: 'stdio',
 		...(spec.ignoreCase ? { ignoreCase: spec.ignoreCase } : {}),
+		...(spec.checker ? { checker: spec.checker } : {}),
 	};
 }
 

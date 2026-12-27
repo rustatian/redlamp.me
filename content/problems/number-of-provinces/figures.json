@@ -1,0 +1,66 @@
+[
+  {
+    "id": "provinces-dfs",
+    "title": "Поиск провинций по Matrix для 4 городов (0-1-3 и отдельный 2)",
+    "frames": [
+      {
+        "caption": "start = 0: provinces = 1, seen[0] = True. Из строки 0 находим соседа 1 и кладём в Stack.",
+        "rows": [
+          {
+            "label": "город",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "label": "seen",
+            "cells": ["T", "T", "F", "F"],
+            "marked": [0, 1]
+          },
+          {
+            "label": "Stack",
+            "cells": [1],
+            "marked": [0]
+          }
+        ]
+      },
+      {
+        "caption": "Снимаем 1: из строки 1 находим соседа 3, ставим seen[3] = True. После 3 первая провинция {0, 1, 3} завершена.",
+        "rows": [
+          {
+            "label": "город",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "label": "seen",
+            "cells": ["T", "T", "F", "T"],
+            "marked": [3]
+          },
+          {
+            "label": "Stack",
+            "cells": [3],
+            "marked": [0]
+          }
+        ]
+      },
+      {
+        "caption": "start = 1 пропущен; start = 2 не посещён: provinces = 2, помечаем 2. Итого 2 провинции.",
+        "rows": [
+          {
+            "label": "город",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "label": "seen",
+            "cells": ["T", "T", "T", "T"],
+            "marked": [2],
+            "dimmed": [0, 1, 3]
+          },
+          {
+            "label": "провинция",
+            "cells": [1, 1, 2, 1],
+            "marked": [2]
+          }
+        ]
+      }
+    ]
+  }
+]
