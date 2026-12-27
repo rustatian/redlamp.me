@@ -489,23 +489,37 @@ describe('tutor routes', () => {
 	});
 
 	it('emits thinking heartbeat then SSE unavailable error when upstream stalls before 503', async () => {
-		const db = makeDb(() => ({ rows: [] }));
-		const ai = makeMockAi(async () => {
-			await new Promise(resolve => setTimeout(resolve, 40));
-			throw new ApiError({ status: 503, message: '{"error":{"status":"UNAVAILABLE"}}' });
-		});
-		const ctx = makeCtx(db, ai, 15);
-		const app = makeApp(ctx);
-		const res = await app.request('/tutor/messages', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ kind: 'set', id: SET_SLUG, message: 'Wait', quote: null }),
-		});
-		expect(res.status).toBe(200);
-		const events = parseSse(await res.text());
-		expect(events[0]).toEqual({ thinking: true });
-		expect(events[events.length - 1]).toMatchObject({ error: { code: 'ai_unavailable' } });
-		expect(ctx.tutorLocks.size).toBe(0);
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const db = makeDb(() => ({ rows: [] }));
+			const ai = makeMockAi(async () => {
+				await new Promise(resolve => setTimeout(resolve, 40));
+				throw new ApiError({ status: 503, message: '{"error":{"status":"UNAVAILABLE"}}' });
+			});
+			const ctx = makeCtx(db, ai, 15);
+			const app = makeApp(ctx);
+			const res = await app.request('/tutor/messages', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ kind: 'set', id: SET_SLUG, message: 'Wait', quote: null }),
+			});
+			expect(res.status).toBe(200);
+			const events = parseSse(await res.text());
+			expect(events[0]).toEqual({ thinking: true });
+			expect(events[events.length - 1]).toMatchObject({ error: { code: 'ai_unavailable' } });
+			expect(ctx.tutorLocks.size).toBe(0);
+			expect(errSpy).toHaveBeenCalledTimes(1);
+			expect(errSpy.mock.calls[0]).toHaveLength(1);
+			const line = String(errSpy.mock.calls[0][0]);
+			expect(line).not.toContain('\n');
+			expect(JSON.parse(line)).toMatchObject({
+				severity: 'ERROR',
+				message: 'tutor answer failed',
+				code: 'ai_unavailable',
+			});
+		} finally {
+			errSpy.mockRestore();
+		}
 	});
 
 	it('paginates GET /tutor/messages and drops leading model turns from Vertex AI history', async () => {

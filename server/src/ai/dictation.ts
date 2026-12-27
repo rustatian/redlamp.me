@@ -88,7 +88,13 @@ export function registerDictationRoutes(api: Hono<AppEnv>): void {
 			if (c.req.raw.signal.aborted) {
 				return new Response(null, { status: STATUS_CLIENT_CLOSED });
 			}
-			console.error('dictation failed', err);
+			console.error(
+				JSON.stringify({
+					severity: 'ERROR',
+					message: 'dictation failed',
+					err: err instanceof Error ? err.message : String(err),
+				}),
+			);
 			throw dictationUnavailable();
 		}
 	});

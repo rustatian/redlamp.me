@@ -121,13 +121,27 @@ describe('dictation route', () => {
 				}),
 			},
 		} as unknown as GoogleGenAI;
-		const failApp = makeApp(makeCtx(failingAi), 'student');
-		const failRes = await failApp.request('/dictation', {
-			method: 'POST',
-			headers: { 'Content-Type': 'audio/webm' },
-			body: new Uint8Array([1, 2, 3]),
-		});
-		expect(failRes.status).toBe(503);
-		expect(await failRes.json()).toMatchObject({ error: { code: 'dictation_unavailable' } });
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const failApp = makeApp(makeCtx(failingAi), 'student');
+			const failRes = await failApp.request('/dictation', {
+				method: 'POST',
+				headers: { 'Content-Type': 'audio/webm' },
+				body: new Uint8Array([1, 2, 3]),
+			});
+			expect(failRes.status).toBe(503);
+			expect(await failRes.json()).toMatchObject({ error: { code: 'dictation_unavailable' } });
+			expect(errSpy).toHaveBeenCalledTimes(1);
+			expect(errSpy.mock.calls[0]).toHaveLength(1);
+			const line = String(errSpy.mock.calls[0][0]);
+			expect(line).not.toContain('\n');
+			expect(JSON.parse(line)).toEqual({
+				severity: 'ERROR',
+				message: 'dictation failed',
+				err: 'upstream 503',
+			});
+		} finally {
+			errSpy.mockRestore();
+		}
 	});
 });

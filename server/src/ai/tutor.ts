@@ -582,7 +582,13 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 						closeSse();
 						return;
 					} catch (dbErr) {
-						console.error('tutor turn is not stored', dbErr);
+						console.error(
+							JSON.stringify({
+								severity: 'ERROR',
+								message: 'tutor turn is not stored',
+								err: dbErr instanceof Error ? dbErr.message : String(dbErr),
+							}),
+						);
 						failure = tutorInterrupted();
 					}
 				} else if (asApiError(streamErr) !== null || (streamErr !== null && !opened)) {
@@ -593,12 +599,16 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 					failure = tutorInterrupted();
 				}
 
-				console.error('tutor answer failed', {
-					code: failure.code,
-					finish: finishReason ?? '',
-					blocked: blockedReason ?? '',
-					err: streamErr,
-				});
+				console.error(
+					JSON.stringify({
+						severity: 'ERROR',
+						message: 'tutor answer failed',
+						code: failure.code,
+						finish: finishReason ?? '',
+						blocked: blockedReason ?? '',
+						err: streamErr === null ? '' : streamErr instanceof Error ? streamErr.message : String(streamErr),
+					}),
+				);
 
 				if (!sseStarted) {
 					resolveStart({ kind: 'pre_stream_error', error: failure });
