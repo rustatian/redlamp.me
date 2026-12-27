@@ -22,7 +22,7 @@ var embedded embed.FS
 var rawInlineThemeScript string
 
 // InlineThemeScript resolves light/dark and seasonal holiday state before first paint.
-// ContentSecurityPolicy hashes this script at startup so responses stay aligned.
+// server/src/static.ts SITE_CSP hashes this script at startup so responses stay aligned.
 var InlineThemeScript = strings.TrimSpace(rawInlineThemeScript)
 
 // Options configures a static desktop build.
