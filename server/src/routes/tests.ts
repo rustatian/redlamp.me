@@ -16,7 +16,7 @@ import { getLeetCodeMeta } from './leetcodeCache.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
 
 export const STDIN_SKELETON =
-	'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитайте ответ и верните его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
+	'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитай ответ и верни его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
 export const SOLUTION_SKELETON = 'class Solution:\n    pass';
 
 const MAX_OWN_TESTS = 20;
@@ -124,7 +124,7 @@ async function addProblemOwnTest(ctx: AppContext, problemId: string, input: stri
 			[problemId, problemId],
 		);
 		if ((countRes.rows[0]?.cnt ?? 0) >= MAX_OWN_TESTS) {
-			throw conflict('too_many_tests', 'У задачи уже 20 своих тестов. Удалите лишний тест.');
+			throw conflict('too_many_tests', 'У задачи уже 20 своих тестов. Удали лишний тест.');
 		}
 		await tx.query(
 			"INSERT INTO scoped_own_tests (id, scope, ref, input, created_at) VALUES ($1, 'problem', $2, $3, $4)",
@@ -180,7 +180,7 @@ async function resolveWorkspaceTarget(
 > {
 	const parsedScope = WorkspaceScopeSchema.safeParse(scopeRaw);
 	if (!parsedScope.success) {
-		throw invalidInput('Выберите допустимое значение.');
+		throw invalidInput('Выбери допустимое значение.');
 	}
 	const scope = parsedScope.data;
 	if (scope === 'problem') {
@@ -228,7 +228,7 @@ async function addScopedOwnTest(
 			[created.id, scope, ref, created.input, created.createdAt, MAX_OWN_TESTS],
 		);
 		if ((res.rowCount ?? 0) === 0) {
-			throw conflict('too_many_tests', 'У задачи уже 20 своих тестов. Удалите лишний тест.');
+			throw conflict('too_many_tests', 'У задачи уже 20 своих тестов. Удали лишний тест.');
 		}
 	});
 	return created;
@@ -350,7 +350,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c);
 		const parsed = OwnTestBodySchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте текстовые поля.');
+			throw invalidInput('Проверь текстовые поля.');
 		}
 		const created = await addProblemOwnTest(ctx, problem.id, parsed.data.input);
 		return c.json(created, 201);
@@ -374,7 +374,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c, MAX_EXPECTED_BODY_BYTES);
 		const parsed = ExpectedInputsSchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		const expected = await computeExpectedAnswers(ctx, problem.slug, parsed.data.inputs, c.req.raw.signal);
 		return c.json({ expected }, 200);
@@ -440,11 +440,11 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c);
 		const parsed = TestRunBodySchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		const runOn = assertCalendarDate(parsed.data.runOn);
 		if (runOn === null) {
-			throw invalidInput('Укажите правильную дату.');
+			throw invalidInput('Укажи правильную дату.');
 		}
 		const createdAt = formatTs(ctx.now());
 		const runValue: TestRun = {
@@ -551,7 +551,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c);
 		const parsed = OwnTestBodySchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте текстовые поля.');
+			throw invalidInput('Проверь текстовые поля.');
 		}
 		const created =
 			target.scope === 'problem'

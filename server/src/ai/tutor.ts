@@ -61,19 +61,19 @@ function tutorUnavailable(): HttpError {
 	return new HttpError(
 		503,
 		'ai_unavailable',
-		'ИИ-репетитор сейчас недоступен. Попробуйте снова через несколько минут.',
+		'ИИ-репетитор сейчас недоступен. Попробуй снова через несколько минут.',
 	);
 }
 
 function tutorInterrupted(): HttpError {
-	return new HttpError(502, 'ai_interrupted', 'Ответ прервался. Отправьте сообщение ещё раз.');
+	return new HttpError(502, 'ai_interrupted', 'Ответ прервался. Отправь сообщение ещё раз.');
 }
 
 function tutorSetup(): HttpError {
 	return new HttpError(
 		503,
 		'setup_required',
-		'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.',
+		'ИИ-репетитор не настроен. Попроси родителя проверить настройки доступа.',
 	);
 }
 
@@ -81,7 +81,7 @@ function tutorRefused(): HttpError {
 	return new HttpError(
 		502,
 		'ai_refused',
-		'ИИ-репетитор не может ответить на это сообщение. Измените вопрос и отправьте его снова.',
+		'ИИ-репетитор не может ответить на это сообщение. Измени вопрос и отправь его снова.',
 	);
 }
 
@@ -127,7 +127,7 @@ export function tutorFailure(err: unknown): HttpError {
 	}
 	const { status, grpcStatus } = apiErr;
 	if (status === 429 || grpcStatus === 'RESOURCE_EXHAUSTED') {
-		return new HttpError(429, 'ai_usage_limit', 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.');
+		return new HttpError(429, 'ai_usage_limit', 'Лимит запросов к ИИ-репетитору исчерпан. Попробуй позже.');
 	}
 	if (status === 401 || status === 403 || grpcStatus === 'UNAUTHENTICATED' || grpcStatus === 'PERMISSION_DENIED') {
 		return tutorSetup();
@@ -135,7 +135,7 @@ export function tutorFailure(err: unknown): HttpError {
 	if (status >= 500 || grpcStatus === 'INTERNAL' || grpcStatus === 'UNAVAILABLE' || grpcStatus === 'DEADLINE_EXCEEDED') {
 		return tutorUnavailable();
 	}
-	return new HttpError(502, 'ai_failed', 'ИИ-репетитор сейчас не может ответить. Попробуйте снова.');
+	return new HttpError(502, 'ai_failed', 'ИИ-репетитор сейчас не может ответить. Попробуй снова.');
 }
 
 function isTutorRefusal(reason: string | undefined): boolean {
@@ -314,16 +314,16 @@ async function loadTutorHistory(ctx: AppContext, kind: TutorKind, id: string): P
 
 function parseThread(kindRaw: unknown, idRaw: unknown): { kind: TutorKind; id: string } {
 	if (kindRaw !== 'problem' && kindRaw !== 'set') {
-		throw invalidInput('Выберите допустимое значение.');
+		throw invalidInput('Выбери допустимое значение.');
 	}
 	if (typeof idRaw !== 'string') {
-		throw invalidInput(kindRaw === 'problem' ? 'Неверный идентификатор записи.' : 'Проверьте текстовые поля.');
+		throw invalidInput(kindRaw === 'problem' ? 'Неверный идентификатор записи.' : 'Проверь текстовые поля.');
 	}
 	if (kindRaw === 'problem') {
 		return { kind: 'problem', id: assertUuid(idRaw) };
 	}
 	if (idRaw.length > MAX_SET_SLUG_CHARS) {
-		throw invalidInput('Проверьте текстовые поля.');
+		throw invalidInput('Проверь текстовые поля.');
 	}
 	return { kind: 'set', id: idRaw };
 }
@@ -409,7 +409,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c);
 		const parsed = TutorAskSchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		const { kind, id, message, quote, evaluate } = parsed.data;
 		if (!ctx.ai) {
@@ -418,7 +418,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 
 		const lockKey = `${kind}:${id}`;
 		if (ctx.tutorLocks.has(lockKey)) {
-			throw conflict('tutor_busy', 'ИИ-репетитор уже отвечает. Дождитесь окончания ответа.');
+			throw conflict('tutor_busy', 'ИИ-репетитор уже отвечает. Дождись окончания ответа.');
 		}
 		ctx.tutorLocks.add(lockKey);
 

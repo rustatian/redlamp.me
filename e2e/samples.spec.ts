@@ -193,7 +193,7 @@ const lessons = content.flatMap(set => set.chapters.flatMap(chapter => {
 	}));
 }));
 // The starter code of a Codeforces task is a function for one test, called once for each test. The placeholder returns 0.
-const starter = 'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитайте ответ и верните его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
+const starter = 'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитай ответ и верни его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
 const samples = [...lessons, { name: 'starter code of a Codeforces task', code: starter, input: '2\n3\n1 2 3\n1\n5\n' }];
 
 async function runSample(code: string, input = ''): Promise<string> {

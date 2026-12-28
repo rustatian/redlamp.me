@@ -73,7 +73,7 @@ export function WinampWindow({ open, onFitWindow }: { open: boolean; onFitWindow
 								<button
 									type="button"
 									className="wa-time-btn tabular"
-									title="Нажмите, чтобы переключить прошедшее / оставшееся время"
+									title="Нажми, чтобы переключить прошедшее / оставшееся время"
 									aria-label="Время трека"
 									onClick={wa.toggleRemainingTime}
 								>

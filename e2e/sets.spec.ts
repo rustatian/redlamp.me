@@ -680,12 +680,12 @@ test('shows a failed Python run under a sample', async ({ page }) => {
 	await lessonCode(page, ['<pre><code class="language-python">print(1)</code></pre>']);
 	await page.route('**/leetcode/api/python/run', route => route.fulfill({
 		status: 503,
-		json: { error: { code: 'runner_unavailable', message: 'Сервис запуска Python сейчас недоступен. Попробуйте позже.' } },
+		json: { error: { code: 'runner_unavailable', message: 'Сервис запуска Python сейчас недоступен. Попробуй позже.' } },
 	}));
 	await page.goto(chapterPath);
 	const sample = page.locator('article.lesson pre');
 	await sample.getByRole('button', { name: 'Запустить', exact: true }).click();
-	await expect(sample.getByRole('status')).toHaveText('Сервис запуска Python сейчас недоступен. Попробуйте позже.');
+	await expect(sample.getByRole('status')).toHaveText('Сервис запуска Python сейчас недоступен. Попробуй позже.');
 	await expect(sample.getByRole('button', { name: 'Запустить', exact: true })).toBeEnabled();
 });
 

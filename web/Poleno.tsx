@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { PolenoList } from '../shared/leetcode';
 import { api } from './api';
-import { difficultyLabels } from './Problems';
+import { contestDifficultyLabels } from './Problems';
 import { queryKeys } from './query';
 import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 
@@ -52,7 +52,7 @@ export function Poleno() {
 												{p.letter}. <a href={`/leetcode/poleno/${p.slug}`}>{p.title}</a>
 											</td>
 											<td>
-												<span className={`tag ${p.difficulty}`}>{difficultyLabels[p.difficulty]}</span>
+												<span className={`tag ${p.difficulty}`}>{contestDifficultyLabels[p.difficulty]}</span>
 											</td>
 											<td>
 												<div className="tags">

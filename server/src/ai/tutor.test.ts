@@ -192,6 +192,12 @@ async function* yieldChunks(chunks: Partial<GenerateContentResponse>[]): AsyncGe
 }
 
 describe('tutor context and prompts', () => {
+	it('instructs informal Russian address in both tutor and evaluate prompts', () => {
+		for (const prompt of [TUTOR_PROMPT, EVALUATE_PROMPT]) {
+			expect(prompt).toContain('Address the student informally using «ты» (never formal «вы»).');
+		}
+	});
+
 	it('selects matching h2 section by quote and keeps outline', () => {
 		const out = lessonText(SAMPLE_SET.chapters[1].lessonHtml, 'Call Stack  хранит\nнезавершённые вызовы.');
 		expect(out).toContain('Lesson outline:\n## 1. Выбор\n## 2. Call Stack');

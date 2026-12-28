@@ -502,7 +502,7 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 			ctx.strokeRect(46, VIEW_H - 64, VIEW_W - 92, 44);
 			ctx.fillStyle = '#000080';
 			ctx.font = 'bold 13px monospace';
-			ctx.fillText('Нажмите ↓ / стрелки или кликните по склону', 74, VIEW_H - 44);
+			ctx.fillText('Нажми ↓ / стрелки или кликни по склону', 74, VIEW_H - 44);
 			ctx.fillStyle = '#0a0a0a';
 			ctx.font = '12px monospace';
 			ctx.fillText('Пробел - прыжок | F - ускорение (уйти от Йети на 2000 м)', 58, VIEW_H - 28);
@@ -512,7 +512,7 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 			ctx.strokeRect(10, 8, 266, 26);
 			ctx.fillStyle = '#b00020';
 			ctx.font = 'bold 12px monospace';
-			ctx.fillText('ПОГОНЯ ЙЕТИ! Нажмите F для ускорения!', 18, 25);
+			ctx.fillText('ПОГОНЯ ЙЕТИ! Нажми F для ускорения!', 18, 25);
 		} else if (state.status === 'eaten') {
 			ctx.fillStyle = '#c0c0c0';
 			ctx.fillRect(110, 150, 340, 100);
@@ -526,7 +526,7 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 			ctx.font = 'bold 13px monospace';
 			ctx.fillText(`Путь: ${dist} м · Стиль: ${state.style}`, 132, 200);
 			ctx.font = '12px monospace';
-			ctx.fillText('Нажмите Enter или «Новый спуск»', 132, 226);
+			ctx.fillText('Нажми Enter или «Новый спуск»', 132, 226);
 		} else if (state.status === 'paused') {
 			ctx.fillStyle = 'rgba(192, 192, 192, 0.94)';
 			ctx.fillRect(190, 175, 180, 54);

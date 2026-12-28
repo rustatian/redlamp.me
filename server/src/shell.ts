@@ -36,7 +36,7 @@ const FALLBACK_TEMPLATE = [
 	'</head>',
 	'<body>',
 	'<div id="root"></div>',
-	'<noscript>Включите JavaScript, чтобы пользоваться redlamp.me.</noscript>',
+	'<noscript>Включи JavaScript, чтобы пользоваться redlamp.me.</noscript>',
 	'</body>',
 	'</html>',
 ].join('\n');

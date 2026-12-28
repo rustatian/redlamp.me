@@ -67,7 +67,7 @@ export function isCalendarDate(value: string): boolean {
 export function assertCalendarDate(value: string | null): string | null {
 	if (value === null) return null;
 	if (!isCalendarDate(value)) {
-		throw invalidInput('Укажите правильную дату.');
+		throw invalidInput('Укажи правильную дату.');
 	}
 	return value;
 }
@@ -164,7 +164,7 @@ export function parseMediaType(header: string | null): string {
 /** Read and decode a JSON request body with strict Content-Type and byte cap checks. */
 export async function readJsonBody(c: Context, maxBytes = DEFAULT_MAX_JSON_BYTES): Promise<unknown> {
 	if (parseMediaType(c.req.header('content-type') ?? null) !== 'application/json') {
-		throw invalidInput('Отправьте запрос в формате JSON.');
+		throw invalidInput('Отправь запрос в формате JSON.');
 	}
 	const raw = await readBodyBytes(c.req.raw, maxBytes);
 	let decodedText: string;
@@ -189,17 +189,17 @@ export function parseQueryInteger(
 ): number {
 	const raw = query.get(name);
 	if (raw === null) return fallback;
-	if (raw.length === 0) throw invalidInput('Проверьте числовые поля.');
+	if (raw.length === 0) throw invalidInput('Проверь числовые поля.');
 	const start = raw.charCodeAt(0) === 45 ? 1 : 0;
-	if (start >= raw.length) throw invalidInput('Проверьте числовые поля.');
+	if (start >= raw.length) throw invalidInput('Проверь числовые поля.');
 	for (let i = start; i < raw.length; i++) {
 		if (!isAsciiDigit(raw.charCodeAt(i))) {
-			throw invalidInput('Проверьте числовые поля.');
+			throw invalidInput('Проверь числовые поля.');
 		}
 	}
 	const n = Number(raw);
 	if (!Number.isSafeInteger(n) || n < min || n > max) {
-		throw invalidInput('Проверьте числовые поля.');
+		throw invalidInput('Проверь числовые поля.');
 	}
 	return n;
 }

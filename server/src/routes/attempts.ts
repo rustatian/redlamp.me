@@ -98,7 +98,7 @@ function validateDocument(value: unknown): AttemptDocument {
 	const fields = parseStrictObject(value, ['notes', 'approaches']);
 	const notes = parseText(fields.notes, MAX_DOCUMENT_BYTES, false);
 	if (!Array.isArray(fields.approaches) || fields.approaches.length < 1 || fields.approaches.length > 8) {
-		throw invalidInput('Укажите от одного до восьми подходов.');
+		throw invalidInput('Укажи от одного до восьми подходов.');
 	}
 	const seenIds = new Set<string>();
 	const approaches: Approach[] = [];
@@ -227,14 +227,14 @@ async function startAttempt(c: Context<AppEnv>): Promise<Response> {
 			throw new HttpError(
 				409,
 				'draft_exists',
-				'Откройте текущий черновик, прежде чем начинать новую попытку.',
+				'Открой текущий черновик, прежде чем начинать новую попытку.',
 				{ attemptId: existing.rows[0].id },
 			);
 		}
 		throw new HttpError(
 			409,
 			'draft_exists',
-			'Откройте текущий черновик, прежде чем начинать новую попытку.',
+			'Открой текущий черновик, прежде чем начинать новую попытку.',
 		);
 	});
 	return c.json(created, 201);
@@ -283,7 +283,7 @@ async function updateDraft(c: Context<AppEnv>): Promise<Response> {
 		c,
 		problemId,
 		attemptId,
-		'Этот черновик изменился. Сравните свою работу с сохранённой копией.',
+		'Этот черновик изменился. Сравни свою работу с сохранённой копией.',
 		false,
 		"UPDATE attempts SET document = $1, search_text = $2, version = version + 1, updated_at = $3 WHERE id = $4 AND problem_id = $5 AND state = 'draft' AND version = $6",
 		[stored, attemptSearch(doc), now, attemptId, problemId, version],
@@ -304,7 +304,7 @@ async function saveDraft(c: Context<AppEnv>): Promise<Response> {
 		c,
 		problemId,
 		attemptId,
-		'Эта запись изменилась. Обновите страницу и повторите.',
+		'Эта запись изменилась. Обнови страницу и повтори.',
 		true,
 		"UPDATE attempts SET state = 'saved', version = version + 1, saved_at = $1, updated_at = $1 WHERE id = $2 AND problem_id = $3 AND state = 'draft' AND version = $4",
 		[now, attemptId, problemId, version],

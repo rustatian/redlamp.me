@@ -172,7 +172,7 @@ function formatErrorResponse(
 		failure = new HttpError(
 			503,
 			'unavailable',
-			'Тетрадь недоступна. Сохраните работу и попробуйте снова.',
+			'Тетрадь недоступна. Сохрани работу и попробуй снова.',
 		);
 	}
 
@@ -286,7 +286,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 
 		const isRead = method === 'GET' || method === 'HEAD';
 		if (!isRead && c.req.header('origin') !== ctx.origin) {
-			throw new HttpError(403, 'forbidden', 'Отправляйте изменения со страницы тетради.');
+			throw new HttpError(403, 'forbidden', 'Отправляй изменения со страницы тетради.');
 		}
 		await next();
 		// Ensure custom Response objects returned by routes also carry notebook security headers.
@@ -316,7 +316,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 	api.use('*', async (c, next) => {
 		const user = await readSession(ctx, c.req.raw);
 		if (!user) {
-			throw new HttpError(401, 'unauthorized', 'Войдите, чтобы продолжить.');
+			throw new HttpError(401, 'unauthorized', 'Войди, чтобы продолжить.');
 		}
 		c.set('user', user);
 		await next();

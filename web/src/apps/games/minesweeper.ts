@@ -472,7 +472,7 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 		if (state.status === 'won') {
 			api.setStatus(`Победа (${spec.label}) за ${elapsed} с!${bestText}`);
 		} else if (state.status === 'lost') {
-			api.setStatus(`Мина! Нажмите на смайлик, чтобы начать заново.${bestText}`);
+			api.setStatus(`Мина! Нажми на смайлик, чтобы начать заново.${bestText}`);
 		} else {
 			api.setStatus(`${spec.label} (${spec.cols}×${spec.rows}, мин: ${spec.mines})${bestText}`);
 		}

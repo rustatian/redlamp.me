@@ -777,7 +777,7 @@ export default function HolidayScene() {
 		}, 900);
 		const rect = el.getBoundingClientRect();
 		snowRef.current?.burst(rect.left + rect.width * 0.56, rect.top + rect.height * 0.24);
-		announce('Снеговик машет вам!');
+		announce('Снеговик машет тебе!');
 	};
 
 	const cycleTree = () => {
@@ -864,8 +864,8 @@ export default function HolidayScene() {
 					className="ny-prop ny-snowman"
 					id="ny-snowman"
 					data-waving={waving ? 'true' : 'false'}
-					aria-label="Снеговик: нажмите, чтобы он помахал и подбросил снежок"
-					title="Снеговик · нажмите, чтобы помахать!"
+					aria-label="Снеговик: нажми, чтобы он помахал и подбросил снежок"
+					title="Снеговик · нажми, чтобы помахать!"
 					onClick={event => waveSnowman(event.currentTarget)}
 				>
 					<svg viewBox="0 0 36 48" className="ny-snowman-svg" shapeRendering="crispEdges" aria-hidden="true">
@@ -1088,8 +1088,8 @@ export default function HolidayScene() {
 					className="ny-prop ny-tree"
 					id="ny-tree"
 					data-lights={treeMode}
-					aria-label="Новогодняя ёлка: нажмите, чтобы переключить режим огоньков"
-					title="Новогодняя ёлка · нажмите, чтобы переключить огоньки"
+					aria-label="Новогодняя ёлка: нажми, чтобы переключить режим огоньков"
+					title="Новогодняя ёлка · нажми, чтобы переключить огоньки"
 					onClick={cycleTree}
 				>
 					<svg viewBox="0 0 48 62" className="ny-tree-svg" shapeRendering="crispEdges" aria-hidden="true">

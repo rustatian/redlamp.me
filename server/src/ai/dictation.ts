@@ -13,7 +13,7 @@ function dictationUnavailable(): HttpError {
 	return new HttpError(
 		503,
 		'dictation_unavailable',
-		'Распознавание речи сейчас недоступно. Попробуйте позже.',
+		'Распознавание речи сейчас недоступно. Попробуй позже.',
 	);
 }
 
@@ -65,11 +65,11 @@ export function registerDictationRoutes(api: Hono<AppEnv>): void {
 
 		const mediaType = parseMediaType(c.req.header('content-type') ?? null);
 		if (mediaType !== 'audio/webm') {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		const audio = await readBodyBytes(c.req.raw, MAX_DICTATION_BYTES);
 		if (audio.byteLength === 0) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		if (!ctx.ai) {
 			throw dictationUnavailable();

@@ -477,7 +477,7 @@ export default function WordLadderTool() {
 									type="text"
 									id="newWord"
 									aria-label="Новое слово"
-									placeholder="Введите слово"
+									placeholder="Введи слово"
 									maxLength={12}
 									value={newWord}
 									onChange={event => setNewWord(event.currentTarget.value)}
@@ -596,7 +596,7 @@ export default function WordLadderTool() {
 						<div className="empty-state" id="emptyState" hidden={words.length > 0}>
 							<div className="big">⬡</div>
 							<p>
-								Добавьте слова для построения Graph.
+								Добавь слова для построения Graph.
 								<br />
 								Одно ребро означает замену одной буквы.
 							</p>
@@ -679,7 +679,7 @@ export default function WordLadderTool() {
 							</p>
 							<table id="bfsCounts">
 								<caption id="bfsCaption">
-									{bfsCounts ? 'Последний поиск' : 'Запустите BFS для текущего набора'}
+									{bfsCounts ? 'Последний поиск' : 'Запусти BFS для текущего набора'}
 								</caption>
 								<tbody>
 									{bfsCounts && (

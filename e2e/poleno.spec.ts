@@ -254,17 +254,17 @@ test('ro26-1a handles matching recovery, stale recovery, and HTTP 401 on submit'
 	await page.route('**/leetcode/api/poleno/ro26-1a/code', route => route.fulfill({
 		status: 401,
 		contentType: 'application/json',
-		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войдите снова.' } }),
+		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войди снова.' } }),
 	}));
 	await page.route('**/leetcode/api/poleno/ro26-1a/submit', route => route.fulfill({
 		status: 401,
 		contentType: 'application/json',
-		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войдите снова.' } }),
+		body: JSON.stringify({ error: { code: 'unauthorized', message: 'Войди снова.' } }),
 	}));
 	await code.fill('print("RELOGIN_KEEP")\n');
 	await page.getByRole('button', { name: 'Отправить', exact: true }).click();
 	const alert = page.getByRole('alert');
-	await expect(alert).toContainText('Войдите снова.');
+	await expect(alert).toContainText('Войди снова.');
 	const reloginLink = alert.getByRole('link', { name: 'Войти снова' });
 	await expect(reloginLink).toBeVisible();
 

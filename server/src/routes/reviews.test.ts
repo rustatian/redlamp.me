@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { QueryResult, QueryResultRow } from 'pg';
 import type { Dashboard, Distribution, Game, Page, Problem, Revision } from '../../../shared/leetcode.ts';
-import { addCalendarDays, BADGE_IDS, spreadDays } from './reviews.ts';
+import type { QueryExecutor } from '../context.ts';
+import { loadContentStore, resolveContentDir } from '../content.ts';
+import { addCalendarDays, BADGE_IDS, recallPicks, spreadDays } from './reviews.ts';
 import type { TodayResponse } from './reviews.ts';
 import { createTestHarness, createTestSchemaDb, readError, TEST_DB_URL } from './test-helpers.ts';
 import type { TestSchemaDb } from './test-helpers.ts';
@@ -58,6 +61,49 @@ describe('reviews pure date and spread helpers', () => {
 		const badToday = await h.req('/today?today=');
 		expect(badToday.status).toBe(400);
 	});
+
+	it('derives dynamic recallPicks across all 14 loaded content sets including graphs', async () => {
+		const realStore = loadContentStore(resolveContentDir());
+		expect(realStore.sets).toHaveLength(14);
+		expect(realStore.getSet('graphs')).toBeDefined();
+
+		const slugToSet = new Map<string, string>();
+		const setsWithTasks = new Set<string>();
+		for (const set of realStore.sets) {
+			for (const ch of set.chapters) {
+				for (const task of ch.tasks) {
+					slugToSet.set(task.slug, set.slug);
+					setsWithTasks.add(set.slug);
+				}
+			}
+		}
+		expect(setsWithTasks.size).toBe(13);
+		expect(setsWithTasks.has('graphs')).toBe(true);
+
+		const emptyExecutor: QueryExecutor = {
+			query: async <T extends QueryResultRow = QueryResultRow>() => ({ rows: [], rowCount: 0 } as unknown as QueryResult<T>),
+		};
+		const h = createTestHarness({ content: realStore });
+		const singleDay = await recallPicks(h.ctx, emptyExecutor, '2026-10-11');
+		expect(singleDay).toHaveLength(5);
+		expect(new Set(singleDay.map(p => slugToSet.get(p.slug))).size).toBe(5);
+		for (const pick of singleDay) {
+			expect('statement' in pick).toBe(false);
+			expect('tests' in pick).toBe(false);
+		}
+
+		const coveredSets = new Set<string>();
+		for (let i = 0; i < 45; i++) {
+			const day = addCalendarDays('2026-10-01', i);
+			const picks = await recallPicks(h.ctx, emptyExecutor, day);
+			expect(picks).toHaveLength(5);
+			for (const pick of picks) {
+				const setSlug = slugToSet.get(pick.slug);
+				if (setSlug) coveredSets.add(setSlug);
+			}
+		}
+		expect([...coveredSets].sort()).toEqual([...setsWithTasks].sort());
+	}, 30_000);
 });
 
 describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recallPicks Postgres integration', () => {
@@ -215,6 +261,7 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 		const h = createTestHarness({ db: schemaDb.db });
 		const xorId = await seedProblem('sum-of-all-subset-xor-totals', { topics: ['Хеш-таблица', 'HashTable'] });
 		await seedProblem('letter-case-permutation', { due: '2026-10-11' });
+		await seedProblem('valid-palindrome', { archived: true });
 		const phoneId = await seedProblem('letter-combinations-of-a-phone-number', {});
 		await schemaDb.db.query(
 			"INSERT INTO reviews (id, problem_id, result, note, reviewed_on, created_at) VALUES ($1, $2, 'with_help', '', '2026-10-11', 'now')",
@@ -224,11 +271,38 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 		const d1 = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
 		const d2 = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
 		expect(d1.recallPicks.map(p => p.slug)).toEqual(d2.recallPicks.map(p => p.slug));
-		// 3 from two-pointers + 1 eligible manual slug (xorId); due and reviewed-today manual slugs are excluded.
-		expect(d1.recallPicks).toHaveLength(4);
+		// 1 eligible library problem (xorId) + 4 remaining unseen set tasks = 5 picks; due, archived set task, and reviewed-today are excluded.
+		expect(d1.recallPicks).toHaveLength(5);
+		expect(d1.recallPicks.map(p => p.slug)).not.toContain('letter-case-permutation');
+		expect(d1.recallPicks.map(p => p.slug)).not.toContain('valid-palindrome');
+		expect(d1.recallPicks.map(p => p.slug)).not.toContain('letter-combinations-of-a-phone-number');
 		const xorPick = d1.recallPicks.find(p => p.slug === 'sum-of-all-subset-xor-totals');
 		expect(xorPick?.problemId).toBe(xorId);
 		expect(xorPick?.topics).toEqual(['Hash Table']);
+	});
+
+	it('prioritizes recallPicks by needs_practice, with_help, oldest independent, then unseen set tasks', async () => {
+		const h = createTestHarness({ db: schemaDb.db });
+		await seedProblem('ind-new', {
+			understanding: 'independent',
+			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-10-10T12:00:00.000Z' },
+		});
+		await seedProblem('ind-old', {
+			understanding: 'independent',
+			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-08-01T12:00:00.000Z' },
+		});
+		await seedProblem('help-one', { understanding: 'with_help' });
+		await seedProblem('practice-one', { understanding: 'needs_practice' });
+
+		const d = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
+		expect(d.recallPicks).toHaveLength(5);
+		expect(d.recallPicks.slice(0, 4).map(p => p.slug)).toEqual([
+			'practice-one',
+			'help-one',
+			'ind-old',
+			'ind-new',
+		]);
+		expect(d.recallPicks[4].problemId).toBeNull();
 	});
 
 	it('records reviews with progressVersion locking, practice scheduling, and 30-day distribution', async () => {

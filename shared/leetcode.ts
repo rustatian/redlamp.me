@@ -124,6 +124,7 @@ export function isNotebookPagePath(pathname: string): boolean {
 export type Acceptance = 'not_submitted' | 'not_accepted' | 'accepted';
 export type Understanding = 'needs_practice' | 'with_help' | 'independent';
 export type Difficulty = 'easy' | 'medium' | 'hard';
+export type ContestDifficulty = Difficulty | 'olympiad';
 export interface ProblemInput {
 	url: string;
 	number: number | null;
@@ -241,19 +242,19 @@ export interface ContestSummary { id: string; startedAt: string; endsAt: string;
 export interface ContestClock { id: string; endsAt: string; now: string }
 export interface ContestList { rating: number; bestRating: number; best: ContestSummary | null; active: ContestClock | null; items: ContestSummary[] }
 // rating is null while the contest is active. wrong counts the wrong submissions before the first accepted one, acceptedSeconds is the time from the start to it.
-export interface ContestProblemRow { position: number; title: string; difficulty: Difficulty; points: number; topic: string; rating: number | null; solved: boolean; wrong: number; acceptedSeconds: number | null }
+export interface ContestProblemRow { position: number; title: string; difficulty: ContestDifficulty; points: number; topic: string; rating: number | null; solved: boolean; wrong: number; acceptedSeconds: number | null }
 export interface ContestDetail extends ContestSummary { now: string; problems: ContestProblemRow[] }
 // test is the 1-based number of the failed test. error is the message of an error verdict, else null.
 export interface ContestVerdict { verdict: 'accepted' | 'wrong' | 'timeout' | 'error'; test: number | null; error: string | null }
 export type SubmissionItem = ContestVerdict & { createdAt: string; code?: string };
 // statement is null for a problem that is not in the bank. url and editorial are null while the contest is active.
-export interface ContestProblem { position: number; title: string; difficulty: Difficulty; points: number; topic: string; source?: string; statement: string | null; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; url: string | null; editorial: Editorial | null; endsAt: string; now: string }
+export interface ContestProblem { position: number; title: string; difficulty: ContestDifficulty; points: number; topic: string; source?: string; statement: string | null; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; url: string | null; editorial: Editorial | null; endsAt: string; now: string }
 // used is true when an earlier contest included the problem. /contests/bank omits library problems.
-export interface BankEntry { slug: string; rating: number; topics: string[]; difficulty: Difficulty; points: number; used: boolean }
-export interface PolenoProblemRow { slug: string; letter: string; title: string; difficulty: Difficulty; topics: string[]; solved: boolean; wrong: number }
+export interface BankEntry { slug: string; rating: number; topics: string[]; difficulty: ContestDifficulty; points: number; used: boolean }
+export interface PolenoProblemRow { slug: string; letter: string; title: string; difficulty: ContestDifficulty; topics: string[]; solved: boolean; wrong: number }
 export interface PolenoTour { slug: string; title: string; problems: PolenoProblemRow[] }
 export interface PolenoList { tours: PolenoTour[] }
-export interface PolenoProblem { slug: string; letter: string; title: string; difficulty: Difficulty; topics: string[]; source: string; statement: string; ignoreCase: boolean; checker?: string; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; editorial: Editorial | null }
+export interface PolenoProblem { slug: string; letter: string; title: string; difficulty: ContestDifficulty; topics: string[]; source: string; statement: string; ignoreCase: boolean; checker?: string; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; editorial: Editorial | null }
 export function newApproach(): Approach {
 	return { id: crypto.randomUUID(), label: '', idea: '', correctness: '', timeComplexity: '', spaceComplexity: '', edgeCases: '', mistakes: '', language: '', code: '' };
 }

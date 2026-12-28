@@ -5,11 +5,11 @@ import type {
 	BankEntry,
 	ContestClock,
 	ContestDetail,
+	ContestDifficulty,
 	ContestList,
 	ContestProblemRow,
 	ContestSummary,
 	ContestVerdict,
-	Difficulty,
 	Editorial,
 	SessionUser,
 } from '../../../shared/leetcode.ts';
@@ -39,7 +39,7 @@ export type ContestSubmissionItem = ContestVerdict & { createdAt: string; code: 
 export interface ContestProblemResponse {
 	position: number;
 	title: string;
-	difficulty: Difficulty;
+	difficulty: ContestDifficulty;
 	points: number;
 	topic: string;
 	source?: string;
@@ -65,6 +65,7 @@ const StartContestSchema = z.strictObject({
 		)
 		.min(1)
 		.max(4),
+	olympiad: z.boolean().optional(),
 });
 
 interface LoadedContest extends ContestDetail {
@@ -126,7 +127,7 @@ async function readContests(
 			title: string;
 			rating: string | number;
 			topic: string;
-			difficulty: Difficulty;
+			difficulty: ContestDifficulty;
 			points: string | number;
 		}>(
 			'SELECT contest_id, position, title, rating, topic, difficulty, points FROM contest_problems ORDER BY contest_id, position',
@@ -375,26 +376,31 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c);
 		const parsed = StartContestSchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Выберите от 1 до 4 задач.');
+			throw invalidInput('Выбери от 1 до 4 задач.');
 		}
-		const free: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 1 };
-		const picks: { problem: ContentBankProblem; topic: string; difficulty: Difficulty }[] = [];
+		const olympiad = parsed.data.olympiad === true;
+		const free: Record<ContestDifficulty, number> = olympiad
+			? { easy: 1, medium: 2, hard: 0, olympiad: 1 }
+			: { easy: 1, medium: 2, hard: 1, olympiad: 0 };
+		const picks: { problem: ContentBankProblem; topic: string; difficulty: ContestDifficulty }[] = [];
 		const seenSlugs = new Set<string>();
 		for (const item of parsed.data.problems) {
 			const bankProblem = ctx.content.bankBySlug.get(item.slug);
 			if (!bankProblem || !bankProblem.topics.includes(item.topic) || seenSlugs.has(item.slug)) {
-				throw invalidInput('Выберите каждую задачу из банка один раз и с её темой.');
+				throw invalidInput('Выбери каждую задачу из банка один раз и с её темой.');
 			}
 			const difficulty = bankDifficulty(bankProblem.rating);
 			if (difficulty === '') {
-				throw invalidInput('Выберите каждую задачу из банка один раз и с её темой.');
+				throw invalidInput('Выбери каждую задачу из банка один раз и с её темой.');
 			}
 			free[difficulty]--;
 			if (free[difficulty] < 0) {
 				throw new HttpError(
 					400,
 					'contest_slots',
-					'В контесте не больше 1 лёгкой, 2 средних и 1 сложной задачи.',
+					olympiad
+						? 'В олимпиадном контесте не больше 1 лёгкой, 2 средних и 1 олимпиадной задачи.'
+						: 'В контесте не больше 1 лёгкой, 2 средних и 1 сложной задачи.',
 				);
 			}
 			seenSlugs.add(item.slug);
@@ -506,7 +512,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 			ends_at: Date | string;
 			slug: string;
 			title: string;
-			difficulty: Difficulty;
+			difficulty: ContestDifficulty;
 			points: string | number;
 			topic: string;
 			code: string;
@@ -603,7 +609,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = CodeBodySchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте текстовые поля.');
+			throw invalidInput('Проверь текстовые поля.');
 		}
 
 		await ctx.db.tx(async tx => {
@@ -632,7 +638,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = CodeBodySchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте текстовые поля.');
+			throw invalidInput('Проверь текстовые поля.');
 		}
 		const result = await submitContestSolution(ctx, user, id, position, parsed.data.code, c.req.raw.signal);
 		return c.json(result, 201);

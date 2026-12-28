@@ -18,7 +18,7 @@ async function addContest(db: Client, startedAt: number, solvedAfter?: number) {
 // The rating starts at 800. One solved 800 problem: E = 0.5, so the change is round(32 × 0.5) = +16. Easy points: 3. Finish: the accepted submission 10 minutes after the start.
 const finishedRow = [/Лучший$/, '1 из 1', '3', '10:00', '+16', '816'];
 
-test('the skull window closes with Нет and the setup starts a contest', async ({ page }) => {
+test('the skull window closes with Нет and the setup starts a standard contest calibrated to 1200-1500 hard', async ({ page, db }) => {
 	await signIn(page);
 	await page.goto('/leetcode/contests');
 	const start = page.getByRole('button', { name: 'В мясорубку', exact: true });
@@ -29,13 +29,15 @@ test('the skull window closes with Нет and the setup starts a contest', async
 	await start.click();
 	await page.getByRole('button', { name: 'Да', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Выбор задач' }), topics = dialog.getByRole('group', { name: 'Темы' }), topic = topics.getByRole('button', { name: /^Implementation x\d$/ });
+	// Olympiad-only topics stay disabled until Olympiad mode is enabled.
+	await expect(topics.getByRole('button', { name: /^Meet-in-the-Middle x0$/ })).toBeDisabled();
 	await topic.click();
 	await expect(topic).toHaveText('Implementation x1');
 	await expect(dialog.getByRole('listitem')).toHaveCount(1);
 	await dialog.getByRole('button', { name: 'Убрать задачу 1: Implementation', exact: true }).click();
 	await expect(topic).toHaveText('Implementation x0');
 	await expect(dialog.getByRole('listitem')).toHaveCount(0);
-	// Implementation has problems of each difficulty, so 4 presses fill the 4 places: 1 easy, 2 medium and 1 hard.
+	// Implementation has problems of each difficulty, so 4 presses fill the 4 places: 1 easy, 2 medium and 1 hard (1200-1500).
 	for (let i = 0; i < 4; i++) await topic.click();
 	await expect(topic).toHaveText('Implementation x4');
 	await expect(topics.getByRole('button', { disabled: false })).toHaveCount(0);
@@ -43,7 +45,61 @@ test('the skull window closes with Нет and the setup starts a contest', async
 	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
 	await expect(page.getByRole('timer')).toHaveText(/^(89|90):\d\d$/);
 	// The setup sends the picks from the easiest, so position 1 is the easy problem.
-	await expect(page.getByRole('table').getByText(/^(Легко|Средне|Сложно)$/)).toHaveText(['Легко', 'Средне', 'Средне', 'Сложно']);
+	await expect(page.getByRole('table').getByText(/^(Легко|Средне|Сложно|Олимпиадная)$/)).toHaveText(['Легко', 'Средне', 'Средне', 'Сложно']);
+	const createdId = new URL(page.url()).pathname.split('/').at(-1)!;
+	const { rows } = await db.query<{ rating: string | number; difficulty: string; points: string | number }>(
+		'SELECT rating, difficulty, points FROM contest_problems WHERE contest_id = $1 ORDER BY position',
+		[createdId],
+	);
+	expect(rows.map(r => r.difficulty)).toEqual(['easy', 'medium', 'medium', 'hard']);
+	expect(rows.map(r => Number(r.points))).toEqual([3, 4, 4, 6]);
+	expect(Number(rows[3].rating)).toBeGreaterThanOrEqual(1200);
+	expect(Number(rows[3].rating)).toBeLessThanOrEqual(1500);
+});
+
+test('opt-in Olympiad mode draws a 1600-2500 olympiad problem worth 8 points and shows its badge to student and parent', async ({ page, db }) => {
+	await signIn(page);
+	await page.goto('/leetcode/contests');
+	await page.getByRole('button', { name: 'В мясорубку', exact: true }).click();
+	await page.getByRole('button', { name: 'Да', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Выбор задач' });
+	const topics = dialog.getByRole('group', { name: 'Темы' });
+	const toggle = dialog.getByRole('checkbox', { name: /Олимпиадный режим/ });
+	const topic = topics.getByRole('button', { name: /^Implementation x\d$/ });
+	await expect(toggle).not.toBeChecked();
+	// Picking 4 standard problems and switching to Olympiad mode drops only the incompatible hard pick.
+	for (let i = 0; i < 4; i++) await topic.click();
+	await expect(dialog.getByRole('listitem')).toHaveCount(4);
+	await toggle.check();
+	await expect(toggle).toBeChecked();
+	await expect(dialog.getByRole('listitem')).toHaveCount(3);
+	await topic.click();
+	await expect(topic).toHaveText('Implementation x4');
+	await expect(dialog.getByRole('listitem')).toHaveCount(4);
+	await expect(dialog.getByText('Олимпиадная', { exact: true })).toBeVisible();
+	await expect(dialog.getByText('8 очков', { exact: true })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Начать', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
+	await expect(page.getByRole('table').getByText(/^(Легко|Средне|Сложно|Олимпиадная)$/)).toHaveText(['Легко', 'Средне', 'Средне', 'Олимпиадная']);
+	const createdId = new URL(page.url()).pathname.split('/').at(-1)!;
+	const { rows } = await db.query<{ rating: string | number; difficulty: string; points: string | number }>(
+		'SELECT rating, difficulty, points FROM contest_problems WHERE contest_id = $1 ORDER BY position',
+		[createdId],
+	);
+	expect(rows.map(r => r.difficulty)).toEqual(['easy', 'medium', 'medium', 'olympiad']);
+	expect(rows.map(r => Number(r.points))).toEqual([3, 4, 4, 8]);
+	expect(Number(rows[3].rating)).toBeGreaterThanOrEqual(1600);
+	expect(Number(rows[3].rating)).toBeLessThanOrEqual(2500);
+	await page.goto(`/leetcode/contests/${createdId}/4`);
+	await expect(page.getByText('Олимпиадная', { exact: true })).toBeVisible();
+	await expect(page.getByText('8 очков', { exact: true })).toBeVisible();
+
+	await signIn(page, 'parent');
+	await page.goto(`/leetcode/contests/${createdId}`);
+	await expect(page.getByRole('table').getByText('Олимпиадная', { exact: true })).toBeVisible();
+	await page.goto(`/leetcode/contests/${createdId}/4`);
+	await expect(page.getByText('Олимпиадная', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0);
 });
 
 test('a wrong submission shows only the test number, a right one is accepted', async ({ page, db }) => {
@@ -271,21 +327,25 @@ test('a problem from an earlier contest can be drawn again when no unseen proble
 	await page.getByRole('button', { name: 'Да', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Выбор задач' });
 	const topic = dialog.getByRole('group', { name: 'Темы' }).getByRole('button', { name: /^Range Minimum\/Maximum Query x\d$/ });
+	await expect(topic).toBeDisabled();
+	await dialog.getByRole('checkbox', { name: /Олимпиадный режим/ }).check();
 	await expect(topic).toBeEnabled();
 	await topic.click();
 	await expect(topic).toHaveText('Range Minimum/Maximum Query x1');
 	await dialog.getByRole('button', { name: 'Начать', exact: true }).click();
 	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
 	const createdId = new URL(page.url()).pathname.split('/').at(-1)!;
-	const { rows } = await db.query<{ slug: string }>('SELECT slug FROM contest_problems WHERE contest_id = $1 ORDER BY position', [createdId]);
+	const { rows } = await db.query<{ slug: string; difficulty: string; points: string | number }>('SELECT slug, difficulty, points FROM contest_problems WHERE contest_id = $1 ORDER BY position', [createdId]);
 	expect(rows).toHaveLength(1);
 	expect(entries.map(p => p.slug)).toContain(rows[0].slug);
+	expect(rows[0].difficulty).toBe('olympiad');
+	expect(Number(rows[0].points)).toBe(8);
 	await page.goto(`/leetcode/contests/${createdId}/1`);
 	await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Показать разбор', exact: true })).toHaveCount(0);
 });
 
-test('Meet-in-the-Middle can be picked in the setup and a finished cf-888-e shows its Codeforces source and editorial', async ({ page, db }) => {
+test('Meet-in-the-Middle requires Olympiad mode in the setup and a finished cf-888-e shows its Codeforces source and editorial', async ({ page, db }) => {
 	await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
 	await signIn(page);
 	await page.goto('/leetcode/contests');
@@ -293,6 +353,8 @@ test('Meet-in-the-Middle can be picked in the setup and a finished cf-888-e show
 	await page.getByRole('button', { name: 'Да', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Выбор задач' });
 	const topic = dialog.getByRole('group', { name: 'Темы' }).getByRole('button', { name: /^Meet-in-the-Middle x\d$/ });
+	await expect(topic).toBeDisabled();
+	await dialog.getByRole('checkbox', { name: /Олимпиадный режим/ }).check();
 	await expect(topic).toBeEnabled();
 	await expect(topic).toHaveText('Meet-in-the-Middle x0');
 	await topic.click();
@@ -301,9 +363,11 @@ test('Meet-in-the-Middle can be picked in the setup and a finished cf-888-e show
 	await dialog.getByRole('button', { name: 'Начать', exact: true }).click();
 	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
 	const createdId = new URL(page.url()).pathname.split('/').at(-1)!;
-	const { rows } = await db.query<{ slug: string }>('SELECT slug FROM contest_problems WHERE contest_id = $1 ORDER BY position', [createdId]);
+	const { rows } = await db.query<{ slug: string; difficulty: string; points: string | number }>('SELECT slug, difficulty, points FROM contest_problems WHERE contest_id = $1 ORDER BY position', [createdId]);
 	expect(rows).toHaveLength(1);
 	expect(['cf-888-e', 'cf-525-e', 'cf-799-d', 'cf-1767-e']).toContain(rows[0].slug);
+	expect(rows[0].difficulty).toBe('olympiad');
+	expect(Number(rows[0].points)).toBe(8);
 
 	const finishedId = crypto.randomUUID(), startedAt = Date.now() - 120 * minute;
 	await db.query('INSERT INTO contests (id,started_at,ends_at) VALUES ($1,$2,$3)', [finishedId, iso(startedAt), iso(startedAt + 90 * minute)]);

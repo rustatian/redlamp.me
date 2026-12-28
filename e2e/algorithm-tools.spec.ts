@@ -84,9 +84,9 @@ for (const c of factorCases) {
 }
 
 const invalidCases = [
-	{ name: 'empty input', value: '', message: 'Введите число.' },
-	{ name: 'below the lower bound', value: '1', message: 'Введите целое число ≥ 2.' },
-	{ name: 'fraction', value: '2.5', message: 'Введите целое число ≥ 2.' },
+	{ name: 'empty input', value: '', message: 'Введи число.' },
+	{ name: 'below the lower bound', value: '1', message: 'Введи целое число ≥ 2.' },
+	{ name: 'fraction', value: '2.5', message: 'Введи целое число ≥ 2.' },
 	{ name: 'above the upper bound', value: '1000000000000', message: 'Число слишком велико' },
 ];
 

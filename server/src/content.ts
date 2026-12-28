@@ -404,7 +404,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 		if (p.rating === null || p.ratingBand === null) {
 			throw new Error(`contest problem "${p.slug}" is missing rating or ratingBand`);
 		}
-		const difficulty = bankDifficulty(p.rating) || 'hard';
+		const difficulty = bankDifficulty(p.rating) || p.ratingBand;
 		const entry: ContentBankProblem = {
 			slug: p.slug,
 			title: p.title,
@@ -453,7 +453,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 				title: p.title,
 				rating: p.rating,
 				ratingBand: p.ratingBand,
-				difficulty: bankDifficulty(p.rating) || 'hard',
+				difficulty: bankDifficulty(p.rating) || p.ratingBand,
 				topics: [...p.topics],
 				source: p.source.attribution ?? tour.source,
 				get statement() {

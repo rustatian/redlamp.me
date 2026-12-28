@@ -70,7 +70,7 @@ Open `http://localhost:8787/leetcode`. Use the origin of `PUBLIC_ORIGIN` in the 
 
 The server serves the files of `dist/` and loads `content/` at startup. Run `pnpm run build` again after a change in `web/`, `shared/`, `public/`, or `server/`, and restart the server.
 
-A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Without `VERTEX_PROJECT`, dictation answers "Распознавание речи сейчас недоступно. Попробуйте позже." See [AI tutor](#ai-tutor).
+A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a Google Cloud project with Application Default Credentials (`gcloud auth application-default login`). Set `VERTEX_PROJECT` (and optionally `VERTEX_LOCATION`, default `eu`) before you start the server. Without `VERTEX_PROJECT`, dictation answers "Распознавание речи сейчас недоступно. Попробуй позже." See [AI tutor](#ai-tutor).
 
 ## Use the notebook
 
@@ -87,7 +87,7 @@ A local server enables dictation and the AI tutor when `VERTEX_PROJECT` names a 
 - The parent can link learning sets to problems in **Materials**. **Materials** also shows the set chapters that contain the problem.
 - A task of a learning set can have an Editorial: its solutions with their explanations and figures. Then the problem page shows **Показать разбор** under the statement. The press opens the panel **Разбор**, and **Скрыть разбор** closes it. Both roles see the button. See [Editorials](#editorials).
 - Use **Recall this problem** to practise before revealing saved work. Record the result. Choose the next review date. When revealing saved work, use **Старые попытки** and **Новые попытки** to page through the saved attempts.
-- **Today** also shows random recall picks from the library: three problems of the Two Pointers set and two problems from the saved permutations list. The picks change every day. A pick that you recall today leaves the list. The recall page of a pick does not show the summary or the saved work. Use **Start a new attempt** to solve the problem again. If the problem has a draft, the button saves the draft as an attempt and starts a new empty draft. This save does not change the understanding of the problem.
+- **Today** also shows up to five daily recall picks derived dynamically from saved library problems and all loaded learning sets (`content/sets/`). The server prioritizes saved problems in `needs_practice`, then `with_help`, then the oldest `independent` problems, and fills any remaining slots with deterministic set-diverse picks across all learning sets. The picks change every day. A pick that you recall today, archive, or already have due leaves the list. The recall page of a pick does not show the summary or the saved work. Use **Start a new attempt** to solve the problem again. If the problem has a draft, the button saves the draft as an attempt and starts a new empty draft. This save does not change the understanding of the problem.
 - **Archive problem** moves a problem to **Archived problems** in the library. **Restore problem** returns it.
 - As the student, use **Голосовой ввод** (the microphone button) to dictate Russian text into a notes field, the review note, the tutor message, or the problem description. Select the button again to stop. A recording stops after 100 seconds. The notebook puts the text at the cursor, or at the end when you did not select a position in the field. The browser sends recorded WebM audio to the server, which sends it to Vertex AI model `gemini-3.5-transcribe` with Russian language hints and does not store the audio.
 - If a save fails, keep the page open. Use **Retry save** or **Copy unsaved work**. Reload recovery is available in the same tab when browser session storage works. Conflicting edits require an explicit choice of the server copy.
@@ -127,14 +127,15 @@ To add a chapter to a published set, append the new chapter files under `content
 
 - The **Мясорубка** page shows the rating, the best rating, the score and the finish time of the best contest, and the number of finished contests. The table **Законченные контесты** shows the finished contests, newest first: the date, the solved problems of the total, the score, the finish time, the rating change and the rating after the contest. The best contest has the mark **Лучший**. A higher score is better. For the same score, the shorter finish time is better.
 - As the student, use **В мясорубку** to start a contest. The window asks "Готов умереть?". **Нет** or Escape closes the window. **Да** opens the setup. The parent sees the page without this button, and the server refuses a start by the parent. While a contest is active, the page shows **Идёт контест** in place of the button. This link opens the active contest.
-- The setup shows one button for each topic of the bank. Each press adds a random problem of that topic. A bank problem is eligible when it is not in the library and is not already chosen for this contest. An eligible problem is unseen when no earlier contest included it. The notebook selects unseen problems first. It selects a random free difficulty that has an unseen problem of the topic, with equal chance for each difficulty. Then it selects a random unseen problem of that difficulty. When no free difficulty has an unseen problem of the topic, the notebook selects a random free difficulty with an eligible problem. Then it selects a random eligible problem of that difficulty. The counter **xN** of a topic button shows the number of chosen problems from that topic. A topic button is not available when no difficulty with a free place has an eligible problem of the topic.
+- The setup shows one button for each topic of the bank and a toggle for **Олимпиадный режим**. Standard mode (default) uses 1 easy (800), 2 medium (900 to 1100), and 1 hard problem (1200 to 1500). Enabling **Олимпиадный режим** replaces the hard slot with 1 olympiad problem (1600 to 2500, 8 points) and sends `olympiad: true` on `POST /leetcode/api/contests`. Each press adds a random problem of that topic. A bank problem is eligible when it is not in the library and is not already chosen for this contest. An eligible problem is unseen when no earlier contest included it. The notebook selects unseen problems first. It selects a random free difficulty that has an unseen problem of the topic, with equal chance for each difficulty. Then it selects a random unseen problem of that difficulty. When no free difficulty has an unseen problem of the topic, the notebook selects a random free difficulty with an eligible problem. Then it selects a random eligible problem of that difficulty. The counter **xN** of a topic button shows the number of chosen problems from that topic. A topic button is not available when no difficulty with a free place has an eligible problem of the topic.
 - The list of the chosen problems shows the topic, the difficulty and the points of each problem, but not the title. **Убрать** removes a problem and frees its place. **Начать** starts the contest. It needs 1 to 4 problems. **Закрыть** closes the window and discards the choice.
 
 | Difficulty | Rating | Places in a contest | Points |
 |---|---|---|---|
 | easy | 800 | 1 | 3 |
 | medium | 900, 1000, 1100 | 2 | 4 |
-| hard | 1200 to 2500 | 1 | 6 |
+| hard | 1200 to 1500 | 1 (default mode) | 6 |
+| olympiad | 1600 to 2500 | 1 (opt-in Olympiad mode) | 8 |
 
 - A contest lasts exactly 90 minutes from its start. Nothing stops, pauses or extends it. Only one contest is active at a time.
 - While a contest is active, the top bar of each notebook page shows the time left as mm:ss and stays on the screen. The clock uses the server time of the response, so a wrong computer clock has no effect. At 00:00, an open contest page or **Мясорубка** page loads again and shows the result.
@@ -173,7 +174,7 @@ The batch tooling is not in the repository. A new batch must meet these rules:
 2. Join the list with `open-r1/codeforces` by the contest and the index. The dataset `id` is `<contest>/<index>`.
 3. Keep a problem only when it meets all of these conditions:
 
-   - The rating is 800 to 2500 in steps of 100 (general Codeforces batches use 800 to 1200; Olympiad and advanced topic batches can use up to 2500 for hard problems).
+   - The rating is 800 to 2500 in steps of 100 (800 is `easy`, 900 to 1100 is `medium`, 1200 to 1500 is `hard`, and 1600 to 2500 is `olympiad`).
    - `generated_checker` is null.
    - `input_mode` is `stdio`.
    - `interaction_format` is empty.
