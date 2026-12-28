@@ -219,7 +219,7 @@ const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial
 
 const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
 
-describe('corpus parity across all 13 learning sets', () => {
+describe('corpus parity across all 14 learning sets', () => {
 	it.each(sets.map(item => ({ name: item.slug, item })))('$name has 0 untipped hard words', ({ item }) => {
 		const texts: [string, string][] = [
 			['summary', item.summary],
@@ -271,7 +271,7 @@ describe('corpus parity across all 13 learning sets', () => {
 			const untipped = findUntippedTerms(extractProse(renderMarkdownToHtml(md)), auditTerms, entries);
 			for (const word of untipped) failures.push(`${file}: ${word}`);
 		}
-		expect(Object.keys(editorialFiles).length).toBe(508);
+		expect(Object.keys(editorialFiles).length).toBe(518);
 		expect(failures).toEqual([]);
 	}, 30_000);
 

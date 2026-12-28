@@ -442,7 +442,7 @@ Run the unified content checks (requires Python 3.14 on `PATH`) from the reposit
 pnpm run check:content
 ```
 
-`pnpm run check:content` validates all schemas, Markdown ASTs, KaTeX CSP safety, glossary coverage, and runs Python 3.14 against all 508 problems, editorial blocks, custom checkers, and negative constraint fixtures.
+`pnpm run check:content` validates all schemas, Markdown ASTs, KaTeX CSP safety, glossary coverage, and runs Python 3.14 against all 518 problems, editorial blocks, custom checkers, and negative constraint fixtures.
 
 Run Terraform formatting and validation checks from the repository root:
 

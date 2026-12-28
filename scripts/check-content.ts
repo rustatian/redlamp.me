@@ -705,9 +705,9 @@ function validateProblems(
 		.map(d => d.name)
 		.sort();
 	assert(
-		problemDirs.length === 508,
+		problemDirs.length === 518,
 		gates['1-schema-and-parity'],
-		`expected 508 problem directories, found ${problemDirs.length}`,
+		`expected 518 problem directories, found ${problemDirs.length}`,
 	);
 
 	const problemsBySlug = new Map<string, LoadedProblem>();
@@ -900,7 +900,7 @@ function validateSets(
 		if (parsed) sets.push(parsed);
 	}
 	sets.sort((a, b) => a.order - b.order);
-	assert(sets.length === 13, gates['1-schema-and-parity'], `expected 13 sets, found ${sets.length}`);
+	assert(sets.length === 14, gates['1-schema-and-parity'], `expected 14 sets, found ${sets.length}`);
 
 	const state: SetValidationState = {
 		validSetTitles: new Set(sets.map(s => s.title)),
@@ -1205,9 +1205,9 @@ function main(): void {
 	const tours = validateTours(problemsBySlug, gates);
 
 	const bankCount = [...problemsBySlug.values()].filter(p => p.json.pools.includes('contest')).length;
-	assert(quizzesByDeck.size === 48, gates['1-schema-and-parity'], `expected 48 quiz decks, found ${quizzesByDeck.size}`);
-	assert(totalCards === 376, gates['1-schema-and-parity'], `expected 376 quiz cards, found ${totalCards}`);
-	assert(totalLessonFigures === 117, gates['1-schema-and-parity'], `expected 117 lesson figures, found ${totalLessonFigures}`);
+	assert(quizzesByDeck.size === 51, gates['1-schema-and-parity'], `expected 51 quiz decks, found ${quizzesByDeck.size}`);
+	assert(totalCards === 397, gates['1-schema-and-parity'], `expected 397 quiz cards, found ${totalCards}`);
+	assert(totalLessonFigures === 126, gates['1-schema-and-parity'], `expected 126 lesson figures, found ${totalLessonFigures}`);
 	assert(bankCount === 298, gates['1-schema-and-parity'], `expected 298 bank problems, found ${bankCount}`);
 
 	const pyStats = runPythonChecks(pythonTasks, gates);

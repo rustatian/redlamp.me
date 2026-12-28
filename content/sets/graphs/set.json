@@ -1,0 +1,180 @@
+{
+  "slug": "graphs",
+  "order": 14,
+  "group": "Graph Theory",
+  "title": "Graph Theory",
+  "summary": "В Tree циклов нет, а в общем Graph дороги могут замыкаться в кольца, вести в одну сторону или распадаться на несколько островов. Ты строишь список соседей и обход по сетке Matrix, находишь кратчайшие пути через BFS, выделяешь Connected Components и циклы через DFS, строишь порядок зависимостей алгоритмом Кана (Topological Sort) и проверяешь двудольный Graph раскраской в два цвета.",
+  "topics": [
+    "Graph Theory",
+    "Breadth-First Search",
+    "Depth-First Search",
+    "Shortest Path",
+    "Queue",
+    "Matrix"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "representation-and-bfs",
+      "title": "Graph: список соседей, сетка и BFS",
+      "summary": "Переходим от Tree к общему Graph с циклами и несколькими частями. Ты хранишь связи в списке соседей и на сетке Matrix, защищаешь обход от циклов через список dist и запускаешь одноисточниковый и многоисточниковый BFS с Deque для поиска кратчайших путей.",
+      "file": "chapters/01-representation-and-bfs.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "heaps-and-queues",
+          "chapter": 1
+        },
+        {
+          "set": "trees",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "number-of-islands",
+        "rotting-oranges",
+        "shortest-path-in-binary-matrix",
+        "word-ladder"
+      ],
+      "links": [
+        {
+          "title": "Визуализатор Word Ladder (BFS по Graph слов)",
+          "url": "https://redlamp.me/tools/word-ladder",
+          "source": "redlamp.me"
+        },
+        {
+          "title": "Способы хранения Graph",
+          "url": "https://ru.algorithmica.org/cs/graph-traversals/storing-graphs/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Обход в ширину (BFS) и кратчайшие пути",
+          "url": "https://ru.algorithmica.org/cs/shortest-paths/bfs/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Breadth-First Search (BFS)",
+          "url": "https://cp-algorithms.com/graph/breadth-first-search.html",
+          "source": "cp-algorithms (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "dfs-components-and-cycles",
+      "title": "DFS, Connected Components и поиск циклов",
+      "summary": "Итеративный DFS со Stack обходит каждую вершину и находит все Connected Components за O(V + E). Разбираем, почему в неориентированном Graph для поиска цикла хватает проверки родителя, а в ориентированном Graph нужны три цвета вершин (0, 1 и 2).",
+      "file": "chapters/02-dfs-components-and-cycles.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "trees",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "keys-and-rooms",
+        "number-of-provinces",
+        "course-schedule"
+      ],
+      "links": [
+        {
+          "title": "Поиск в глубину (DFS) и компоненты связности",
+          "url": "https://ru.algorithmica.org/cs/graph-traversals/dfs/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Поиск цикла в ориентированном Graph",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%98%D1%81%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5_%D0%BE%D0%B1%D1%85%D0%BE%D0%B4%D0%B0_%D0%B2_%D0%B3%D0%BB%D1%83%D0%B1%D0%B8%D0%BD%D1%83_%D0%B4%D0%BB%D1%8F_%D0%BF%D0%BE%D0%B8%D1%81%D0%BA%D0%B0_%D1%86%D0%B8%D0%BA%D0%BB%D0%B0",
+          "source": "Викиконспекты ИТМО"
+        },
+        {
+          "title": "Depth-First Search (DFS)",
+          "url": "https://cp-algorithms.com/graph/depth-first-search.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Graph Traversal (DFS и Connected Components)",
+          "url": "https://usaco.guide/silver/graph-traversal",
+          "source": "USACO Guide (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "topological-sort-and-bipartite",
+      "title": "Topological Sort и двудольный Graph",
+      "summary": "Строим допустимый порядок задач с зависимостями алгоритмом Кана (Topological Sort) по входящим степеням вершин и Deque, а также проверяем двудольный Graph раскраской в два цвета за O(V + E).",
+      "file": "chapters/03-topological-sort-and-bipartite.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "complexity",
+          "chapter": 1
+        },
+        {
+          "set": "complexity",
+          "chapter": 2
+        },
+        {
+          "set": "heaps-and-queues",
+          "chapter": 1
+        },
+        {
+          "set": "trees",
+          "chapter": 1
+        },
+        {
+          "set": "graphs",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "course-schedule-ii",
+        "is-graph-bipartite",
+        "find-eventual-safe-states"
+      ],
+      "links": [
+        {
+          "title": "Topological Sort и алгоритм Кана",
+          "url": "https://ru.algorithmica.org/cs/graph-traversals/topological-sorting/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Проверка Graph на двудольность",
+          "url": "https://cp-algorithms.com/graph/bipartite-check.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Topological Sort",
+          "url": "https://usaco.guide/gold/toposort",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Двудольный Graph: критерий чётных циклов",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%94%D0%B2%D1%83%D0%B4%D0%BE%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5_%D0%B3%D1%80%D0%B0%D1%84%D1%8B_%D0%B8_%D1%80%D0%B0%D1%81%D0%BA%D1%80%D0%B0%D1%81%D0%BA%D0%B0_%D0%B2_2_%D1%86%D0%B2%D0%B5%D1%82%D0%B0",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    }
+  ]
+}

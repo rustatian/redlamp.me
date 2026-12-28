@@ -1,0 +1,67 @@
+[
+  {
+    "id": "word-ladder-bfs",
+    "title": "Волны BFS по шаблонам от 'hit' до 'cog'",
+    "frames": [
+      {
+        "caption": "Слой 1: в Deque слово 'hit' (steps = 1). По шаблону 'h*t' находим соседа 'hot'.",
+        "rows": [
+          {
+            "label": "слово",
+            "cells": ["hit", "hot", "dot", "lot", "dog", "log", "cog"]
+          },
+          {
+            "label": "слой",
+            "cells": [1, 2, "·", "·", "·", "·", "·"],
+            "marked": [0, 1]
+          }
+        ]
+      },
+      {
+        "caption": "Слой 2: снимаем 'hot' (steps = 2). Шаблон '*ot' открывает сразу 'dot' и 'lot' (слой 3) и очищается.",
+        "rows": [
+          {
+            "label": "слово",
+            "cells": ["hit", "hot", "dot", "lot", "dog", "log", "cog"]
+          },
+          {
+            "label": "слой",
+            "cells": [1, 2, 3, 3, "·", "·", "·"],
+            "marked": [2, 3],
+            "dimmed": [0]
+          }
+        ]
+      },
+      {
+        "caption": "Слой 3: 'dot' через 'do*' открывает 'dog' (слой 4), а 'lot' через 'lo*' открывает 'log' (слой 4).",
+        "rows": [
+          {
+            "label": "слово",
+            "cells": ["hit", "hot", "dot", "lot", "dog", "log", "cog"]
+          },
+          {
+            "label": "слой",
+            "cells": [1, 2, 3, 3, 4, 4, "·"],
+            "marked": [4, 5],
+            "dimmed": [0, 1]
+          }
+        ]
+      },
+      {
+        "caption": "Слой 4: 'dog' через '*og' находит финиш 'cog' на слое 5. Возвращаем 5.",
+        "rows": [
+          {
+            "label": "слово",
+            "cells": ["hit", "hot", "dot", "lot", "dog", "log", "cog"]
+          },
+          {
+            "label": "слой",
+            "cells": [1, 2, 3, 3, 4, 4, 5],
+            "marked": [6],
+            "dimmed": [0, 1, 2, 3]
+          }
+        ]
+      }
+    ]
+  }
+]

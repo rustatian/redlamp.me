@@ -174,6 +174,43 @@ describe('python routes', () => {
 		expect(await badRes.json()).toMatchObject({ error: { code: 'invalid_input' } });
 	});
 
+	it('resolves trusted checkerCode server-side for call-mode set problem spec.checker', async () => {
+		const courseProblem = {
+			slug: 'course-schedule-ii',
+			spec: { mode: 'call' as const, method: 'findOrder', checker: 'course-schedule-ii' },
+			checkerCode: 'def check(i, e, o): return o == "[0, 2, 1, 3]"',
+		} as unknown as ContentProblem;
+		const run = vi.fn(async () => ({
+			results: [{ output: '[0, 2, 1, 3]', stdout: '', error: null, ms: 4 }],
+		}));
+		const check = vi.fn(async () => ({ results: [{ ok: true }] }));
+		const app = makeApp(makeCtx(makeRunner({ run, check }), makeContent([courseProblem])));
+
+		const res = await postJson(app, '/python/run', {
+			code: 'class Solution:\n    def findOrder(self, n, p): return [0, 2, 1, 3]\n',
+			spec: { mode: 'call', method: 'findOrder', checker: 'course-schedule-ii' },
+			inputs: [{ input: '[4,[[1,0],[2,0],[3,1],[3,2]]]', expected: '[0, 1, 2, 3]' }],
+		});
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({
+			results: [{ ok: true, output: '[0, 2, 1, 3]', stdout: '', error: null, ms: 4 }],
+		});
+		expect(check).toHaveBeenCalledWith(
+			{
+				spec: { mode: 'call', method: 'findOrder', checker: 'course-schedule-ii' },
+				items: [
+					{
+						input: '[4,[[1,0],[2,0],[3,1],[3,2]]]',
+						expected: '[0, 1, 2, 3]',
+						output: '[0, 2, 1, 3]',
+					},
+				],
+				checkerCode: 'def check(i, e, o): return o == "[0, 2, 1, 3]"',
+			},
+			expect.any(AbortSignal),
+		);
+	});
+
 	it('short-circuits empty inputs without calling runner', async () => {
 		const run = vi.fn();
 		const app = makeApp(makeCtx(makeRunner({ run })));

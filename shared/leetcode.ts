@@ -176,7 +176,7 @@ export interface TestCase { input: string; expected: string | null }
 // check: 'return' compares the return value, 'arg0' the first argument after the call (in-place tasks), 'prefix' the first argument cut to the returned length (Remove Duplicates).
 // order: 'exact', 'any' (sort the top-level list), 'any-nested' (sort each inner list, then the outer list).
 // stdio: Codeforces style. input is the stdin text, expected the stdout text; compared token by token. ignoreCase follows the task output rule.
-export type TestSpec = { mode: 'call'; method: string; check?: 'return' | 'arg0' | 'prefix'; order?: 'exact' | 'any' | 'any-nested' } | { mode: 'stdio'; ignoreCase?: boolean };
+export type TestSpec = { mode: 'call'; method: string; check?: 'return' | 'arg0' | 'prefix'; order?: 'exact' | 'any' | 'any-nested'; checker?: string } | { mode: 'stdio'; ignoreCase?: boolean; checker?: string };
 export type TaskTests = TestSpec & { cases: TestCase[] };
 export interface OwnTest { id: string; input: string; createdAt: string }
 // The answer of the reference solution to an own test: null when the task has no reference.

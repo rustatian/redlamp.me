@@ -57,13 +57,12 @@ const WorkspaceScopeSchema = z.enum(['problem', 'contest', 'poleno']);
 
 function stripSpec(tests: ContentSetTask['tests']): TestSpec {
 	if (tests.mode === 'call') {
-		const spec: TestSpec = { mode: 'call', method: tests.method };
-		if (tests.check !== undefined) spec.check = tests.check;
-		if (tests.order !== undefined) spec.order = tests.order;
+		const { cases, ...spec } = tests;
+		void cases;
 		return spec;
 	}
-	const spec: TestSpec = { mode: 'stdio' };
-	if (tests.ignoreCase !== undefined) spec.ignoreCase = tests.ignoreCase;
+	const { cases, ...spec } = tests;
+	void cases;
 	return spec;
 }
 

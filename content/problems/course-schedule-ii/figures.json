@@ -1,0 +1,80 @@
+[
+  {
+    "id": "course-order-kahn",
+    "title": "Алгоритм Кана на prerequisites = [[1,0],[2,0],[3,1],[3,2]]",
+    "frames": [
+      {
+        "caption": "Рёбра b -> a: 0 -> 1, 0 -> 2, 1 -> 3, 2 -> 3. Только indeg[0] == 0, поэтому Deque = [0].",
+        "rows": [
+          {
+            "label": "курс",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "label": "indeg",
+            "cells": [0, 1, 1, 2],
+            "marked": [0]
+          },
+          {
+            "label": "order",
+            "cells": ["·", "·", "·", "·"]
+          }
+        ]
+      },
+      {
+        "caption": "Сняли 0 в order[0]: indeg[1] и indeg[2] упали до 0, оба курса вошли в Deque = [1, 2].",
+        "rows": [
+          {
+            "label": "курс",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "label": "indeg",
+            "cells": [0, 0, 0, 2],
+            "marked": [1, 2],
+            "dimmed": [0]
+          },
+          {
+            "label": "order",
+            "cells": [0, "·", "·", "·"],
+            "marked": [0]
+          }
+        ]
+      },
+      {
+        "caption": "Сняли 1 (indeg[3] стал 1), затем сняли 2 (indeg[3] стал 0): теперь Deque = [3].",
+        "rows": [
+          {
+            "label": "курс",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "label": "indeg",
+            "cells": [0, 0, 0, 0],
+            "marked": [3],
+            "dimmed": [0, 1, 2]
+          },
+          {
+            "label": "order",
+            "cells": [0, 1, 2, "·"],
+            "marked": [1, 2]
+          }
+        ]
+      },
+      {
+        "caption": "Сняли 3: order = [0, 1, 2, 3], длина равна 4 == numCourses. Любое ребро b -> a идёт слева направо.",
+        "rows": [
+          {
+            "label": "курс",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "label": "order",
+            "cells": [0, 1, 2, 3],
+            "marked": [3]
+          }
+        ]
+      }
+    ]
+  }
+]

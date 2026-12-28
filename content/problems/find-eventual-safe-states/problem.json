@@ -1,0 +1,34 @@
+{
+  "slug": "find-eventual-safe-states",
+  "title": "Find Eventual Safe States",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/find-eventual-safe-states/",
+    "number": 802
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Depth-First Search",
+    "Breadth-First Search",
+    "Graph Theory",
+    "Queue"
+  ],
+  "teaser": "В ориентированном Graph вершина считается безопасной, если любой путь из неё рано или поздно заканчивается в тупике без выходов. Найди все безопасные вершины по возрастанию.",
+  "hints": [
+    "Тупиковая вершина без исходящих рёбер (outdeg == 0) заведомо безопасна. Все остальные вершины безопасны, только если каждый их переход ведёт в безопасную вершину.",
+    "Построй обратный список соседей rev (если было ребро v -> u, запиши v в rev[u]) и список исходящих степеней outdeg[v] = len(graph[v]).",
+    "Запусти алгоритм Кана с Deque от всех вершин с outdeg == 0: помечай вынутую вершину как safe, уменьшай outdeg у её предшественников в rev и в конце верни все вершины с safe[v] == True по возрастанию."
+  ],
+  "complexity": {
+    "time": "O(V + E) в худшем случае, где V = len(graph) и E - суммарное число рёбер: обратный Graph строится за O(V + E), каждая безопасная вершина входит в Deque один раз",
+    "memory": "O(V + E) в худшем случае для обратного списка соседей rev, outdeg, safe и Deque"
+  },
+  "complexityNote": "Обратный алгоритм Кана (Topological Sort): разверни рёбра в rev, запиши outdeg[v] = len(graph[v]) и положи тупики (outdeg == 0) в Deque. Снимая безопасную вершину, уменьшай outdeg предшественников в rev и добавляй обнулившихся. Верни индексы с safe[v] == True. V - число вершин, E - число рёбер. Время: O(V + E). Память: O(V + E).",
+  "spec": {
+    "mode": "call",
+    "method": "eventualSafeNodes"
+  }
+}

@@ -1151,6 +1151,54 @@ class RunnerServerTest(unittest.TestCase):
                 else:
                     self.assertIn("error", data)
 
+    def test_check_custom_checker_course_schedule_ii_call_mode(self) -> None:
+        # Fail closed (400) when call-mode spec.checker is set without checkerCode.
+        status, err_data = self._post_json(
+            "/check",
+            {
+                "spec": {"mode": "call", "method": "findOrder", "checker": "course-schedule-ii"},
+                "items": [
+                    {
+                        "input": "[4,[[1,0],[2,0],[3,1],[3,2]]]",
+                        "expected": "[0, 1, 2, 3]",
+                        "output": "[0, 2, 1, 3]",
+                    }
+                ],
+            },
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("checkerCode", err_data["error"])
+
+        checker_code = (PROBLEMS_DIR / "course-schedule-ii" / "checker.py").read_text(encoding="utf-8")
+        diamond_in = "[4,[[1,0],[2,0],[3,1],[3,2]]]"
+        diamond_want = "[0, 1, 2, 3]"
+        cycle_in = "[2,[[1,0],[0,1]]]"
+        cycle_want = "[]"
+        cases = [
+            ("canonical order accepted", diamond_in, diamond_want, "[0, 1, 2, 3]", True),
+            ("alternate valid topological order accepted", diamond_in, diamond_want, "[0, 2, 1, 3]", True),
+            ("prerequisite order violation rejected", diamond_in, diamond_want, "[0, 3, 1, 2]", False),
+            ("duplicate course rejected", diamond_in, diamond_want, "[0, 1, 2, 2]", False),
+            ("impossible empty order accepted", cycle_in, cycle_want, "[]", True),
+            ("impossible non-empty order rejected", cycle_in, cycle_want, "[0, 1]", False),
+        ]
+        status, data = self._post_json(
+            "/check",
+            {
+                "spec": {"mode": "call", "method": "findOrder", "checker": "course-schedule-ii"},
+                "checkerCode": checker_code,
+                "items": [
+                    {"input": inp, "expected": want, "output": got}
+                    for _, inp, want, got, _ in cases
+                ],
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(len(data["results"]), len(cases))
+        for (name, _, _, _, want_ok), row in zip(cases, data["results"], strict=True):
+            with self.subTest(case=name):
+                self.assertEqual(row["ok"], want_ok)
+
     def test_lint_call_vs_stdio_and_syntax_dedup(self) -> None:
         call_code = (
             "class Solution:\n"

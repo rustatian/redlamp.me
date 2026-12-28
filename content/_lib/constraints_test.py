@@ -1,8 +1,10 @@
-"""Unit and regression tests for constraints.py, all 77 negative set fixtures, and ro26-1a checker."""
+"""Unit and regression tests for constraints.py, all 97 negative set fixtures, and custom checkers."""
 
 from __future__ import annotations
 
+import ast
 import importlib.util
+import json
 import pathlib
 import sys
 import unittest
@@ -187,7 +189,7 @@ class TestConstraintsPrimitives(unittest.TestCase):
 
 
 class TestSetNegativeConstraintFixtures(unittest.TestCase):
-    """Ports all 77 negative constraint fixtures from backend/internal/notebook/sets_references_test.go."""
+    """Negative constraint fixtures covering bitmasks, greedy, DP, trees, range queries, and graphs."""
 
     FIXTURES: list[tuple[str, str, str]] = [
         # TestBitmaskProblemConstraints (10)
@@ -272,9 +274,30 @@ class TestSetNegativeConstraintFixtures(unittest.TestCase):
         ("value above 1e9 in cf-439-d", "cf-439-d", "1 1\n1\n1000000001\n"),
         ("add cost above 10000 in cf-1355-e", "cf-1355-e", "1 10001 0 0\n5\n"),
         ("negative height in cf-1355-e", "cf-1355-e", "1 1 1 1\n-1\n"),
+        # TestGraphsProblemConstraints (20)
+        ("ragged grid in number-of-islands", "number-of-islands", '[[["1","0"],["1"]]]'),
+        ("invalid cell in number-of-islands", "number-of-islands", '[[["2"]]]'),
+        ("invalid value in rotting-oranges", "rotting-oranges", "[[[3]]]"),
+        ("too tall grid in rotting-oranges", "rotting-oranges", "[[[0],[0],[0],[0],[0],[0],[0],[0],[0],[0],[0]]]"),
+        ("non-square grid in shortest-path-in-binary-matrix", "shortest-path-in-binary-matrix", "[[[0,0]]]"),
+        ("invalid cell in shortest-path-in-binary-matrix", "shortest-path-in-binary-matrix", "[[[2]]]"),
+        ("same begin and end in word-ladder", "word-ladder", '["hit","hit",["hot"]]'),
+        ("duplicate word in word-ladder", "word-ladder", '["hit","cog",["hot","hot"]]'),
+        ("single room in keys-and-rooms", "keys-and-rooms", "[[[]]]"),
+        ("duplicate key in keys-and-rooms", "keys-and-rooms", "[[[1,1],[]]]"),
+        ("asymmetric matrix in number-of-provinces", "number-of-provinces", "[[[1,1],[0,1]]]"),
+        ("zero diagonal in number-of-provinces", "number-of-provinces", "[[[0]]]"),
+        ("duplicate prerequisite in course-schedule", "course-schedule", "[2,[[1,0],[1,0]]]"),
+        ("out of range course in course-schedule", "course-schedule", "[2,[[2,0]]]"),
+        ("self prerequisite in course-schedule-ii", "course-schedule-ii", "[2,[[0,0]]]"),
+        ("duplicate prerequisite in course-schedule-ii", "course-schedule-ii", "[2,[[1,0],[1,0]]]"),
+        ("self loop in is-graph-bipartite", "is-graph-bipartite", "[[[0],[]]]"),
+        ("asymmetric adjacency in is-graph-bipartite", "is-graph-bipartite", "[[[1],[]]]"),
+        ("unsorted neighbors in find-eventual-safe-states", "find-eventual-safe-states", "[[[2,1],[],[]]]"),
+        ("duplicate neighbor in find-eventual-safe-states", "find-eventual-safe-states", "[[[1,1],[]]]"),
     ]
 
-    def test_all_77_negative_fixtures(self) -> None:
+    def test_all_97_negative_fixtures(self) -> None:
         cache: dict[str, object] = {}
         for name, slug, raw_input in self.FIXTURES:
             with self.subTest(name=name, slug=slug):
@@ -351,6 +374,103 @@ class TestRo26Checker(unittest.TestCase):
         for name, raw_in, want, got, ok in cases:
             with self.subTest(name=name):
                 self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestCourseScheduleIIChecker(unittest.TestCase):
+    """Verifies course-schedule-ii custom checker accepts any valid topological order."""
+
+    def test_check_course_schedule_ii(self) -> None:
+        checker_path = CONTENT_DIR / "problems" / "course-schedule-ii" / "checker.py"
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_course_schedule_ii")
+        check = mod.check
+
+        diamond_in = "[4,[[1,0],[2,0],[3,1],[3,2]]]"
+        diamond_want = "[0, 1, 2, 3]"
+        cycle_in = "[2,[[1,0],[0,1]]]"
+        cycle_want = "[]"
+
+        cases = [
+            ("exact canonical order", diamond_in, diamond_want, "[0, 1, 2, 3]", True),
+            ("alternate valid topological order", diamond_in, diamond_want, "[0, 2, 1, 3]", True),
+            ("violates prerequisite order", diamond_in, diamond_want, "[0, 3, 1, 2]", False),
+            ("reversed order rejected", diamond_in, diamond_want, "[3, 2, 1, 0]", False),
+            ("duplicate course rejected", diamond_in, diamond_want, "[0, 1, 2, 2]", False),
+            ("missing course rejected", diamond_in, diamond_want, "[0, 1, 2]", False),
+            ("out of range course rejected", diamond_in, diamond_want, "[0, 1, 2, 4]", False),
+            ("boolean item rejected", "[2,[[1,0]]]", "[0, 1]", "[False, True]", False),
+            ("impossible returns empty list", cycle_in, cycle_want, "[]", True),
+            ("impossible rejects non-empty list", cycle_in, cycle_want, "[0, 1]", False),
+            ("solvable rejects empty list", diamond_in, diamond_want, "[]", False),
+            ("malformed literal rejected", diamond_in, diamond_want, "not a list", False),
+            ("malformed input non-list prerequisites", "[2, 99]", "[0, 1]", "[0, 1]", False),
+            ("malformed input bad pair length", "[2, [[1]]]", "[0, 1]", "[0, 1]", False),
+            ("malformed input out-of-range course in pair", "[2, [[5, 0]]]", "[0, 1]", "[0, 1]", False),
+            ("malformed input bool course in pair", "[2, [[True, 0]]]", "[0, 1]", "[0, 1]", False),
+        ]
+        for name, raw_in, want, got, ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestGraphHiddenPayloadBudget(unittest.TestCase):
+    """Ensures generated hidden test suites stay below runner MAX_BODY_BYTES (2 MiB)."""
+
+    RUNNER_MAX_BODY_BYTES = 2 * 1024 * 1024
+    GRAPH_SLUGS = (
+        "number-of-islands",
+        "rotting-oranges",
+        "shortest-path-in-binary-matrix",
+        "word-ladder",
+        "keys-and-rooms",
+        "number-of-provinces",
+        "course-schedule",
+        "course-schedule-ii",
+        "is-graph-bipartite",
+        "find-eventual-safe-states",
+    )
+
+    def test_graph_hidden_suites_fit_runner_body_limit(self) -> None:
+        max_code = "x" * 100_000
+        for slug in self.GRAPH_SLUGS:
+            problem_dir = CONTENT_DIR / "problems" / slug
+            problem = json.loads((problem_dir / "problem.json").read_text(encoding="utf-8"))
+            spec = problem["spec"]
+            self.assertEqual(spec["mode"], "call")
+            self.assertEqual(spec.get("check", "return"), "return")
+            method_name = spec["method"]
+            checker_code = (
+                (problem_dir / "checker.py").read_text(encoding="utf-8")
+                if spec.get("checker")
+                else None
+            )
+            mod = _load_module(
+                problem_dir / "reference.py",
+                f"payload_{slug.replace('-', '_')}",
+            )
+            for seed in (1, 0xFFFFFFFF):
+                cases = mod.generate_hidden(seed)
+                run_body = json.dumps(
+                    {
+                        "code": max_code,
+                        "spec": spec,
+                        "inputs": cases,
+                        "timeoutSec": 3,
+                        "stopOnError": True,
+                    }
+                ).encode("utf-8")
+                items = []
+                for raw in cases:
+                    args = ast.literal_eval(raw)
+                    expected = repr(getattr(mod.Solution(), method_name)(*args))
+                    items.append({"input": raw, "expected": expected, "output": expected})
+                check_payload: dict[str, object] = {"spec": spec, "items": items}
+                if checker_code is not None:
+                    check_payload["checkerCode"] = checker_code
+                check_body = json.dumps(check_payload).encode("utf-8")
+                with self.subTest(slug=slug, seed=seed):
+                    self.assertLess(len(run_body), self.RUNNER_MAX_BODY_BYTES)
+                    self.assertLess(len(check_body), self.RUNNER_MAX_BODY_BYTES)
 
 
 class TestGenHelpers(unittest.TestCase):
