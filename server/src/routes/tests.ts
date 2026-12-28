@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
-import type { Editorial, Expected, OwnTest, ProblemTests, TestCase, TestRun, TestSpec } from '../../../shared/leetcode.ts';
+import type { Editorial, Expected, OwnTest, ProblemTests, TestCase, TestRun, TestSpec, WorkspaceScope } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentSetTask, RunnerReferenceEvalItem, RunnerTestSpec } from '../context.ts';
 import { conflict, invalidInput, notFound, requireRole } from '../errors.ts';
 import {
@@ -77,25 +77,7 @@ async function findProblemSlug(ctx: AppContext, problemId: string): Promise<{ id
 	return rows[0];
 }
 
-async function listProblemOwnTests(ctx: AppContext, problemId: string): Promise<OwnTest[]> {
-	const { rows } = await ctx.db.query<{ id: string; input: string; created_at: Date | string }>(
-		`SELECT id, input, created_at
-		 FROM (
-			SELECT id, input, created_at FROM scoped_own_tests WHERE scope = 'problem' AND ref = $1
-			UNION
-			SELECT id, input, created_at FROM problem_tests WHERE problem_id = $2
-		 ) own_tests
-		 ORDER BY created_at, id`,
-		[problemId, problemId],
-	);
-	return rows.map(row => ({
-		id: row.id,
-		input: row.input,
-		createdAt: formatTs(row.created_at),
-	}));
-}
-
-async function listScopedOwnTests(ctx: AppContext, scope: 'contest' | 'poleno', ref: string): Promise<OwnTest[]> {
+async function listScopedOwnTests(ctx: AppContext, scope: WorkspaceScope, ref: string): Promise<OwnTest[]> {
 	const { rows } = await ctx.db.query<{ id: string; input: string; created_at: Date | string }>(
 		'SELECT id, input, created_at FROM scoped_own_tests WHERE scope = $1 AND ref = $2 ORDER BY created_at, id',
 		[scope, ref],
@@ -105,54 +87,6 @@ async function listScopedOwnTests(ctx: AppContext, scope: 'contest' | 'poleno', 
 		input: row.input,
 		createdAt: formatTs(row.created_at),
 	}));
-}
-
-async function addProblemOwnTest(ctx: AppContext, problemId: string, input: string): Promise<OwnTest> {
-	const created: OwnTest = {
-		id: crypto.randomUUID(),
-		input,
-		createdAt: formatTs(ctx.now()),
-	};
-	await ctx.db.tx(async tx => {
-		await tx.query('SELECT 1 FROM problems WHERE id = $1 FOR NO KEY UPDATE', [problemId]);
-		const countRes = await tx.query<{ cnt: number }>(
-			`SELECT count(*)::int AS cnt FROM (
-				SELECT id FROM scoped_own_tests WHERE scope = 'problem' AND ref = $1
-				UNION
-				SELECT id FROM problem_tests WHERE problem_id = $2
-			) own_tests`,
-			[problemId, problemId],
-		);
-		if ((countRes.rows[0]?.cnt ?? 0) >= MAX_OWN_TESTS) {
-			throw conflict('too_many_tests', 'У задачи уже 20 своих тестов. Удали лишний тест.');
-		}
-		await tx.query(
-			"INSERT INTO scoped_own_tests (id, scope, ref, input, created_at) VALUES ($1, 'problem', $2, $3, $4)",
-			[created.id, problemId, created.input, created.createdAt],
-		);
-		await tx.query(
-			'INSERT INTO problem_tests (id, problem_id, input, created_at) VALUES ($1, $2, $3, $4)',
-			[created.id, problemId, created.input, created.createdAt],
-		);
-	});
-	return created;
-}
-
-async function deleteProblemOwnTest(ctx: AppContext, problemId: string, testId: string): Promise<void> {
-	assertUuid(testId);
-	await ctx.db.tx(async tx => {
-		const r1 = await tx.query(
-			"DELETE FROM scoped_own_tests WHERE id = $1 AND scope = 'problem' AND ref = $2",
-			[testId, problemId],
-		);
-		const r2 = await tx.query('DELETE FROM problem_tests WHERE id = $1 AND problem_id = $2', [
-			testId,
-			problemId,
-		]);
-		if ((r1.rowCount ?? 0) === 0 && (r2.rowCount ?? 0) === 0) {
-			throw notFound('Такого теста нет.');
-		}
-	});
 }
 
 function parseContestWorkspaceRef(ref: string): { contestId: string; position: number; canonical: string } {
@@ -207,7 +141,7 @@ async function resolveWorkspaceTarget(
 
 async function addScopedOwnTest(
 	ctx: AppContext,
-	scope: 'contest' | 'poleno',
+	scope: WorkspaceScope,
 	ref: string,
 	input: string,
 ): Promise<OwnTest> {
@@ -236,7 +170,7 @@ async function addScopedOwnTest(
 
 async function deleteScopedOwnTest(
 	ctx: AppContext,
-	scope: 'contest' | 'poleno',
+	scope: WorkspaceScope,
 	ref: string,
 	testId: string,
 ): Promise<void> {
@@ -272,7 +206,7 @@ async function buildProblemTests(ctx: AppContext, problemId: string, slug: strin
 		spec = { mode: 'stdio' };
 	}
 
-	const own = await listProblemOwnTests(ctx, problemId);
+	const own = await listScopedOwnTests(ctx, 'problem', problemId);
 
 	let skeleton = '';
 	if (codeforces) {
@@ -352,14 +286,14 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		if (!parsed.success) {
 			throw invalidInput('Проверь текстовые поля.');
 		}
-		const created = await addProblemOwnTest(ctx, problem.id, parsed.data.input);
+		const created = await addScopedOwnTest(ctx, 'problem', problem.id, parsed.data.input);
 		return c.json(created, 201);
 	};
 
 	const handleDeleteProblemOwnTest = async (c: Context<AppEnv>) => {
 		const ctx = c.get('ctx');
 		const problem = await findProblemSlug(ctx, c.req.param('id') ?? '');
-		await deleteProblemOwnTest(ctx, problem.id, c.req.param('testId') ?? '');
+		await deleteScopedOwnTest(ctx, 'problem', problem.id, c.req.param('testId') ?? '');
 		return c.body(null, 204);
 	};
 
@@ -553,10 +487,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		if (!parsed.success) {
 			throw invalidInput('Проверь текстовые поля.');
 		}
-		const created =
-			target.scope === 'problem'
-				? await addProblemOwnTest(ctx, target.ref, parsed.data.input)
-				: await addScopedOwnTest(ctx, target.scope, target.ref, parsed.data.input);
+		const created = await addScopedOwnTest(ctx, target.scope, target.ref, parsed.data.input);
 		return c.json(created, 201);
 	});
 
@@ -566,12 +497,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		if (target.scope !== 'problem') {
 			requireRole(c.get('user'), 'student');
 		}
-		const testId = c.req.param('testId');
-		if (target.scope === 'problem') {
-			await deleteProblemOwnTest(ctx, target.ref, testId);
-		} else {
-			await deleteScopedOwnTest(ctx, target.scope, target.ref, testId);
-		}
+		await deleteScopedOwnTest(ctx, target.scope, target.ref, c.req.param('testId'));
 		return c.body(null, 204);
 	});
 }

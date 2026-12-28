@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -648,7 +648,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 	});
 
 	const testDbUrl = process.env.TEST_DATABASE_URL;
-	it.skipIf(!testDbUrl)('applies migrations 0001..0008, backfills scoped_own_tests, and allows olympiad difficulty', async () => {
+	it.skipIf(!testDbUrl)('applies migrations 0001..0009, backfills scoped_own_tests, and allows olympiad difficulty', async () => {
 		const schema = `test_migrate_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
 		const adminPool = openDatabaseUrl(testDbUrl!);
 		try {
@@ -661,6 +661,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 				const applied = await applyMigrations(pool, migDir);
 				expect(applied).toContain('0001_baseline');
 				expect(applied).toContain('0008_unify_a1');
+				expect(applied).toContain('0009_cleanup');
 
 				// Re-running migrations is idempotent.
 				const second = await applyMigrations(pool, migDir);
@@ -691,6 +692,213 @@ describe('migrate validation and PostgreSQL integration', () => {
 				await pool.close();
 			}
 		} finally {
+			await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+			await adminPool.close();
+		}
+	});
+
+	it.skipIf(!testDbUrl)('upgrades 0001..0008 to 0009_cleanup safely, backfills problem_tests, drops judge_runs, tightens tutor_messages, and preserves problem_tests, sessions, and card_answers', async () => {
+		const schema = `test_migrate_0009_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
+		const migDir = resolveMigrationsDir();
+		const upgradeDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-pre0009-'));
+		const adminPool = openDatabaseUrl(testDbUrl!);
+		try {
+			for (const name of readdirSync(migDir)) {
+				if (name.endsWith('.sql') && name < '0009_') {
+					copyFileSync(path.join(migDir, name), path.join(upgradeDir, name));
+				}
+			}
+
+			await adminPool.query(`CREATE SCHEMA ${schema}`);
+			const parsed = new URL(testDbUrl!);
+			parsed.searchParams.set('options', `-c search_path=${schema}`);
+			const pool = openDatabaseUrl(parsed.toString());
+			try {
+				const preApplied = await applyMigrations(pool, upgradeDir);
+				expect(preApplied).toContain('0008_unify_a1');
+				expect(preApplied).not.toContain('0009_cleanup');
+
+				const now = '2026-10-12T10:00:00.000Z';
+				const problemId = '11111111-1111-4111-8111-111111111111';
+				const existingTestId = '22222222-2222-4222-8222-222222222221';
+				const post0008TestId = '22222222-2222-4222-8222-222222222222';
+				const sessionHash = 'a'.repeat(64);
+				const cardAnswerId = '33333333-3333-4333-8333-333333333331';
+				const problemMsgId = '44444444-4444-4444-8444-444444444441';
+				const setMsgId = '44444444-4444-4444-8444-444444444442';
+				const lessonMsgId = '44444444-4444-4444-8444-444444444443';
+
+				await pool.query(
+					`INSERT INTO problems (id, slug, number, title, difficulty, topics, summary, search_text, created_at, updated_at)
+					 VALUES ($1, 'two-sum', 1, 'Two Sum', 'easy', ARRAY['Array'], 'Sum', 'sum', $2, $2)`,
+					[problemId, now],
+				);
+				await pool.query(
+					'INSERT INTO judge_runs (problem_id, seed, created_at) VALUES ($1, 42, $2)',
+					[problemId, now],
+				);
+				// Seed one row present in both tables and one row written only to problem_tests after 0008.
+				await pool.query(
+					`INSERT INTO problem_tests (id, problem_id, input, created_at) VALUES ($1, $2, 'already-synced', '2026-10-12T08:00:00.000Z')`,
+					[existingTestId, problemId],
+				);
+				await pool.query(
+					`INSERT INTO scoped_own_tests (id, scope, ref, input, created_at) VALUES ($1, 'problem', $2, 'already-synced', '2026-10-12T08:00:00.000Z')`,
+					[existingTestId, problemId],
+				);
+				await pool.query(
+					`INSERT INTO problem_tests (id, problem_id, input, created_at) VALUES ($1, $2, 'written-after-0008', '2026-10-12T09:00:00.000Z')`,
+					[post0008TestId, problemId],
+				);
+				await pool.query(
+					`INSERT INTO sessions (token_hash, role, credential_fingerprint, created_at, expires_at)
+					 VALUES ($1, 'student', 'fp-1', 1700000000000, 1900000000000)`,
+					[sessionHash],
+				);
+				await pool.query(
+					`INSERT INTO card_answers (id, card_id, correct, interval_days, answered_on, next_date, created_at)
+					 VALUES ($1, 'pc1-c1', true, 3, '2026-10-10', '2026-10-13', $2)`,
+					[cardAnswerId, now],
+				);
+				await pool.query(
+					`INSERT INTO tutor_messages (id, context_kind, context_ref, author, body, quote, created_at) VALUES
+					 ($1, 'problem', $4, 'student', 'Problem question', NULL, '2026-10-12T09:01:00.000Z'),
+					 ($2, 'set', 'two-pointers', 'assistant', 'Set answer', NULL, '2026-10-12T09:02:00.000Z'),
+					 ($3, 'lesson', 'legacy-lesson', 'student', 'Legacy lesson note', NULL, '2026-10-12T09:03:00.000Z')`,
+					[problemMsgId, setMsgId, lessonMsgId, problemId],
+				);
+
+				// Apply only 0009_cleanup.sql on top of the seeded 0008 schema so future 0010+ migrations do not interfere.
+				copyFileSync(path.join(migDir, '0009_cleanup.sql'), path.join(upgradeDir, '0009_cleanup.sql'));
+				const upgraded = await applyMigrations(pool, upgradeDir);
+				expect(upgraded).toEqual(['0009_cleanup']);
+
+				// Verify judge_runs is dropped while problem_tests stays present and drained for rollout and rollback safety.
+				const tableState = await pool.query<{
+					judge_runs: string | null;
+					problem_tests: string | null;
+				}>(
+					`SELECT to_regclass(format('%I.judge_runs', current_schema()))::text AS judge_runs,
+					        to_regclass(format('%I.problem_tests', current_schema()))::text AS problem_tests`,
+				);
+				expect(tableState.rows[0].judge_runs).toBeNull();
+				expect(tableState.rows[0].problem_tests).not.toBeNull();
+				expect((await pool.query('SELECT id FROM problem_tests')).rows).toEqual([]);
+
+				// Verify pre-drop backfill preserved both existing and post-0008 problem_tests rows with timestamps and without duplicates.
+				const ownRows = await pool.query<{
+					id: string;
+					scope: string;
+					ref: string;
+					input: string;
+					created_at: Date;
+				}>('SELECT id, scope, ref, input, created_at FROM scoped_own_tests ORDER BY id');
+				expect(
+					ownRows.rows.map(r => ({
+						id: r.id,
+						scope: r.scope,
+						ref: r.ref,
+						input: r.input,
+						createdAt: r.created_at.toISOString(),
+					})),
+				).toEqual([
+					{
+						id: existingTestId,
+						scope: 'problem',
+						ref: problemId,
+						input: 'already-synced',
+						createdAt: '2026-10-12T08:00:00.000Z',
+					},
+					{
+						id: post0008TestId,
+						scope: 'problem',
+						ref: problemId,
+						input: 'written-after-0008',
+						createdAt: '2026-10-12T09:00:00.000Z',
+					},
+				]);
+
+				// Verify legacy tutor_messages rows are removed while valid problem and set rows remain.
+				const tutorRows = await pool.query<{ id: string; context_kind: string; context_ref: string }>(
+					'SELECT id, context_kind, context_ref FROM tutor_messages ORDER BY id',
+				);
+				expect(tutorRows.rows).toEqual([
+					{ id: problemMsgId, context_kind: 'problem', context_ref: problemId },
+					{ id: setMsgId, context_kind: 'set', context_ref: 'two-pointers' },
+				]);
+
+				// Verify tutor_messages_context_kind_check rejects disallowed context_kind values and accepts problem and set.
+				const constraintRow = await pool.query<{ conname: string; def: string }>(
+					`SELECT c.conname, pg_get_constraintdef(c.oid) AS def
+					 FROM pg_constraint c
+					 JOIN pg_class t ON t.oid = c.conrelid
+					 JOIN pg_namespace n ON n.oid = t.relnamespace
+					 WHERE n.nspname = current_schema()
+					   AND t.relname = 'tutor_messages'
+					   AND c.conname = 'tutor_messages_context_kind_check'`,
+				);
+				expect(constraintRow.rows).toHaveLength(1);
+				expect(constraintRow.rows[0].def).not.toContain('lesson');
+
+				for (const badKind of ['lesson', 'review', 'contest', 'poleno', 'global']) {
+					await expect(
+						pool.query(
+							`INSERT INTO tutor_messages (id, context_kind, context_ref, author, body, quote, created_at)
+							 VALUES ($1, $2, 'ref-1', 'student', 'Invalid kind', NULL, $3)`,
+							[crypto.randomUUID(), badKind, now],
+						),
+					).rejects.toMatchObject({ code: '23514', constraint: 'tutor_messages_context_kind_check' });
+				}
+
+				for (const [kind, ref] of [
+					['problem', problemId],
+					['set', 'two-pointers'],
+				] as const) {
+					await pool.query(
+						`INSERT INTO tutor_messages (id, context_kind, context_ref, author, body, quote, created_at)
+						 VALUES ($1, $2, $3, 'student', 'Valid kind', NULL, $4)`,
+						[crypto.randomUUID(), kind, ref, now],
+					);
+				}
+
+				// Verify sessions and card_answers rows remain completely intact.
+				const sessionRows = await pool.query<{ token_hash: string; role: string; credential_fingerprint: string }>(
+					'SELECT token_hash, role, credential_fingerprint FROM sessions',
+				);
+				expect(sessionRows.rows).toEqual([
+					{ token_hash: sessionHash, role: 'student', credential_fingerprint: 'fp-1' },
+				]);
+				const cardRows = await pool.query<{ id: string; card_id: string; correct: boolean; interval_days: number }>(
+					'SELECT id, card_id, correct, interval_days FROM card_answers',
+				);
+				expect(cardRows.rows).toEqual([
+					{ id: cardAnswerId, card_id: 'pc1-c1', correct: true, interval_days: 3 },
+				]);
+
+				// Verify applyMigrations and direct SQL replay of 0009_cleanup.sql are idempotent and do not resurrect deleted own tests.
+				expect(await applyMigrations(pool, upgradeDir)).toEqual([]);
+				await pool.query("DELETE FROM scoped_own_tests WHERE id = $1 AND scope = 'problem' AND ref = $2", [
+					existingTestId,
+					problemId,
+				]);
+				const cleanupSql = readFileSync(path.join(migDir, '0009_cleanup.sql'), 'utf8');
+				await pool.query(cleanupSql);
+				expect((await pool.query<{ id: string }>('SELECT id FROM scoped_own_tests ORDER BY id')).rows).toEqual([
+					{ id: post0008TestId },
+				]);
+				expect((await pool.query('SELECT id FROM problem_tests')).rows).toEqual([]);
+				await pool.query('DROP TABLE problem_tests');
+				await pool.query(cleanupSql);
+				expect((await pool.query<{ id: string }>('SELECT id FROM scoped_own_tests ORDER BY id')).rows).toEqual([
+					{ id: post0008TestId },
+				]);
+				expect((await pool.query('SELECT token_hash FROM sessions')).rows).toHaveLength(1);
+				expect((await pool.query('SELECT id FROM card_answers')).rows).toHaveLength(1);
+			} finally {
+				await pool.close();
+			}
+		} finally {
+			rmSync(upgradeDir, { recursive: true, force: true });
 			await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
 			await adminPool.close();
 		}
