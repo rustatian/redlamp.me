@@ -1,5 +1,7 @@
--- Drop retired judge_runs and problem_tests tables after a final backfill into scoped_own_tests,
+-- Backfill remaining problem_tests rows into scoped_own_tests, drop retired judge_runs,
 -- and restrict tutor_messages.context_kind to active thread kinds ('problem', 'set').
+-- Keep problem_tests present during this deploy so the running API revision stays compatible
+-- during rollout and rollback.
 
 DO $$
 BEGIN
@@ -17,7 +19,6 @@ END
 $$;
 
 DROP TABLE IF EXISTS judge_runs;
-DROP TABLE IF EXISTS problem_tests;
 
 DELETE FROM tutor_messages
 WHERE context_kind NOT IN ('problem', 'set');

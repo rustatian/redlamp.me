@@ -277,16 +277,27 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 	});
 
 	it('reads, writes, and deletes problem own tests strictly in scoped_own_tests and enforces 20-test cap', async () => {
-		const executedSql: string[] = [];
+		const executedQueries: { sql: string; values: unknown[] | undefined }[] = [];
 		let cappedInsert = false;
-		const db = makeDb(sql => {
-			executedSql.push(sql);
+		const db = makeDb((sql, values) => {
+			executedQueries.push({ sql, values });
 			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: 'cf-1-a' }] };
+			if (sql.includes('SELECT id, input, created_at FROM scoped_own_tests')) {
+				return { rows: [{ id: TEST_ID, input: '2 3', created_at: '2026-10-12T10:00:00.000Z' }] };
+			}
 			if (sql.includes('INSERT INTO scoped_own_tests')) return { rows: [], rowCount: cappedInsert ? 0 : 1 };
 			if (sql.includes('DELETE FROM scoped_own_tests')) return { rows: [], rowCount: 1 };
-			return { rows: [], rowCount: 1 };
+			return { rows: [], rowCount: 0 };
 		});
 		const app = makeApp(makeCtx(db, makeContent()), 'parent');
+
+		const listed = await app.request(`/problems/${PROBLEM_ID}/tests`);
+		expect(listed.status).toBe(200);
+		expect(await listed.json()).toMatchObject({
+			own: [{ id: TEST_ID, input: '2 3', createdAt: '2026-10-12T10:00:00.000Z' }],
+		});
+		const selectQuery = executedQueries.find(q => q.sql.includes('SELECT id, input, created_at FROM scoped_own_tests'));
+		expect(selectQuery?.values).toEqual(['problem', PROBLEM_ID]);
 
 		const created = await app.request(`/problems/${PROBLEM_ID}/own-tests`, {
 			method: 'POST',
@@ -294,7 +305,13 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			body: JSON.stringify({ input: '2 3' }),
 		});
 		expect(created.status).toBe(201);
-		expect(executedSql.some(s => s.includes('INSERT INTO scoped_own_tests'))).toBe(true);
+		const insertQueries = () => executedQueries.filter(q => q.sql.includes('INSERT INTO scoped_own_tests'));
+		expect(insertQueries()).toHaveLength(1);
+		expect(insertQueries()[0].sql).toContain('WHERE (SELECT count(*) FROM scoped_own_tests WHERE scope = $2 AND ref = $3) < $6');
+		expect(insertQueries()[0].values?.[1]).toBe('problem');
+		expect(insertQueries()[0].values?.[2]).toBe(PROBLEM_ID);
+		expect(insertQueries()[0].values?.[3]).toBe('2 3');
+		expect(insertQueries()[0].values?.[5]).toBe(20);
 
 		cappedInsert = true;
 		const capped = await app.request(`/problems/${PROBLEM_ID}/tests`, {
@@ -304,12 +321,20 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		});
 		expect(capped.status).toBe(409);
 		expect(await capped.json()).toMatchObject({ error: { code: 'too_many_tests' } });
+		expect(insertQueries()).toHaveLength(2);
+		expect(insertQueries()[1].values?.[1]).toBe('problem');
+		expect(insertQueries()[1].values?.[2]).toBe(PROBLEM_ID);
+		expect(insertQueries()[1].values?.[5]).toBe(20);
 
 		const deleted = await app.request(`/problems/${PROBLEM_ID}/own-tests/${TEST_ID}`, { method: 'DELETE' });
 		expect(deleted.status).toBe(204);
 		const deletedLegacyPath = await app.request(`/problems/${PROBLEM_ID}/tests/${TEST_ID}`, { method: 'DELETE' });
 		expect(deletedLegacyPath.status).toBe(204);
-		expect(executedSql.some(s => s.includes('problem_tests'))).toBe(false);
+		const deleteQueries = executedQueries.filter(q => q.sql.includes('DELETE FROM scoped_own_tests'));
+		expect(deleteQueries).toHaveLength(2);
+		expect(deleteQueries[0].values).toEqual([TEST_ID, 'problem', PROBLEM_ID]);
+		expect(deleteQueries[1].values).toEqual([TEST_ID, 'problem', PROBLEM_ID]);
+		expect(executedQueries.some(q => q.sql.includes('problem_tests'))).toBe(false);
 	});
 
 	it('serves GET /statement with editorial and hints only for set tasks', async () => {

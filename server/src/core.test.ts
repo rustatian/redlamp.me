@@ -697,15 +697,15 @@ describe('migrate validation and PostgreSQL integration', () => {
 		}
 	});
 
-	it.skipIf(!testDbUrl)('upgrades 0001..0008 to 0009_cleanup safely, backfills problem_tests, tightens tutor_messages, and preserves sessions and card_answers', async () => {
+	it.skipIf(!testDbUrl)('upgrades 0001..0008 to 0009_cleanup safely, backfills problem_tests, drops judge_runs, tightens tutor_messages, and preserves problem_tests, sessions, and card_answers', async () => {
 		const schema = `test_migrate_0009_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
 		const migDir = resolveMigrationsDir();
-		const pre0009Dir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-pre0009-'));
+		const upgradeDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-pre0009-'));
 		const adminPool = openDatabaseUrl(testDbUrl!);
 		try {
 			for (const name of readdirSync(migDir)) {
 				if (name.endsWith('.sql') && name < '0009_') {
-					copyFileSync(path.join(migDir, name), path.join(pre0009Dir, name));
+					copyFileSync(path.join(migDir, name), path.join(upgradeDir, name));
 				}
 			}
 
@@ -714,7 +714,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 			parsed.searchParams.set('options', `-c search_path=${schema}`);
 			const pool = openDatabaseUrl(parsed.toString());
 			try {
-				const preApplied = await applyMigrations(pool, pre0009Dir);
+				const preApplied = await applyMigrations(pool, upgradeDir);
 				expect(preApplied).toContain('0008_unify_a1');
 				expect(preApplied).not.toContain('0009_cleanup');
 
@@ -768,21 +768,21 @@ describe('migrate validation and PostgreSQL integration', () => {
 					[problemMsgId, setMsgId, lessonMsgId, problemId],
 				);
 
-				// Apply 0009_cleanup.sql on top of the seeded 0008 schema.
-				const upgraded = await applyMigrations(pool, migDir);
+				// Apply only 0009_cleanup.sql on top of the seeded 0008 schema so future 0010+ migrations do not interfere.
+				copyFileSync(path.join(migDir, '0009_cleanup.sql'), path.join(upgradeDir, '0009_cleanup.sql'));
+				const upgraded = await applyMigrations(pool, upgradeDir);
 				expect(upgraded).toEqual(['0009_cleanup']);
 
-				// Verify judge_runs, problem_tests, and problem_tests_problem are dropped in the current schema.
-				const dropped = await pool.query<{
+				// Verify judge_runs is dropped while problem_tests stays present for zero-downtime rollout compatibility.
+				const tableState = await pool.query<{
 					judge_runs: string | null;
 					problem_tests: string | null;
-					problem_tests_problem: string | null;
 				}>(
 					`SELECT to_regclass(format('%I.judge_runs', current_schema()))::text AS judge_runs,
-					        to_regclass(format('%I.problem_tests', current_schema()))::text AS problem_tests,
-					        to_regclass(format('%I.problem_tests_problem', current_schema()))::text AS problem_tests_problem`,
+					        to_regclass(format('%I.problem_tests', current_schema()))::text AS problem_tests`,
 				);
-				expect(dropped.rows[0]).toEqual({ judge_runs: null, problem_tests: null, problem_tests_problem: null });
+				expect(tableState.rows[0].judge_runs).toBeNull();
+				expect(tableState.rows[0].problem_tests).not.toBeNull();
 
 				// Verify pre-drop backfill preserved both existing and post-0008 problem_tests rows with timestamps and without duplicates.
 				const ownRows = await pool.query<{
@@ -874,9 +874,12 @@ describe('migrate validation and PostgreSQL integration', () => {
 					{ id: cardAnswerId, card_id: 'pc1-c1', correct: true, interval_days: 3 },
 				]);
 
-				// Verify both applyMigrations and direct SQL replay of 0009_cleanup.sql are idempotent.
-				expect(await applyMigrations(pool, migDir)).toEqual([]);
+				// Verify applyMigrations and direct SQL replay of 0009_cleanup.sql are idempotent with and without problem_tests.
+				expect(await applyMigrations(pool, upgradeDir)).toEqual([]);
 				const cleanupSql = readFileSync(path.join(migDir, '0009_cleanup.sql'), 'utf8');
+				await pool.query(cleanupSql);
+				expect((await pool.query('SELECT id FROM scoped_own_tests')).rows).toHaveLength(2);
+				await pool.query('DROP TABLE problem_tests');
 				await pool.query(cleanupSql);
 				expect((await pool.query('SELECT id FROM scoped_own_tests')).rows).toHaveLength(2);
 				expect((await pool.query('SELECT token_hash FROM sessions')).rows).toHaveLength(1);
@@ -885,7 +888,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 				await pool.close();
 			}
 		} finally {
-			rmSync(pre0009Dir, { recursive: true, force: true });
+			rmSync(upgradeDir, { recursive: true, force: true });
 			await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
 			await adminPool.close();
 		}
