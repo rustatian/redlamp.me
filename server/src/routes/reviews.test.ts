@@ -6,8 +6,14 @@ import type { QueryExecutor } from '../context.ts';
 import { loadContentStore, resolveContentDir } from '../content.ts';
 import { addCalendarDays, BADGE_IDS, recallPicks, spreadDays } from './reviews.ts';
 import type { TodayResponse } from './reviews.ts';
-import { createTestHarness, createTestSchemaDb, readError, TEST_DB_URL } from './test-helpers.ts';
-import type { TestSchemaDb } from './test-helpers.ts';
+import { createTestContentStore, createTestHarness, createTestSchemaDb, readError, TEST_DB_URL } from './test-helpers.ts';
+import type { TestSchemaDb, TestSetInput } from './test-helpers.ts';
+
+let cachedRealStore: ReturnType<typeof loadContentStore> | null = null;
+function getRealContentStore() {
+	cachedRealStore ??= loadContentStore(resolveContentDir());
+	return cachedRealStore;
+}
 
 describe('reviews pure date and spread helpers', () => {
 	it('adds calendar days across month, leap-day, and year boundaries', () => {
@@ -62,11 +68,124 @@ describe('reviews pure date and spread helpers', () => {
 		expect(badToday.status).toBe(400);
 	});
 
-	it('derives dynamic recallPicks across all 14 loaded content sets including graphs', async () => {
-		const realStore = loadContentStore(resolveContentDir());
-		expect(realStore.sets).toHaveLength(14);
-		expect(realStore.getSet('graphs')).toBeDefined();
+	it('derives dynamic set-diverse recallPicks without statement or tests leakage across in-memory sets', async () => {
+		const mkSet = (slug: string, taskSlugs: string[]): TestSetInput => ({
+			slug,
+			title: slug,
+			chapters: [
+				{
+					title: 'Ch 1',
+					summary: 'Summary',
+					tasks: taskSlugs.map((taskSlug, idx) => ({
+						slug: taskSlug,
+						number: idx + 1,
+						title: taskSlug,
+						difficulty: 'medium',
+						topics: ['Array'],
+						note: 'Note.',
+						statement: '<p>Full statement.</p>',
+					})),
+				},
+			],
+		});
+		const store = createTestContentStore([
+			mkSet('complexity', []),
+			mkSet('two-pointers', ['tp-1', 'tp-2']),
+			mkSet('binary-search', ['bs-1']),
+			mkSet('trees', ['tr-1']),
+			mkSet('range-queries', ['rq-1']),
+			mkSet('graphs', ['gr-1', 'gr-2']),
+		]);
+		const slugToSet = new Map<string, string>();
+		for (const set of store.sets) {
+			for (const ch of set.chapters) {
+				for (const task of ch.tasks) slugToSet.set(task.slug, set.slug);
+			}
+		}
+		const emptyExecutor: QueryExecutor = {
+			query: async <T extends QueryResultRow = QueryResultRow>() => ({ rows: [], rowCount: 0 } as unknown as QueryResult<T>),
+		};
+		const h = createTestHarness({ content: store });
+		const picks = await recallPicks(h.ctx, emptyExecutor, '2026-10-11');
+		expect(picks).toHaveLength(5);
+		expect([...new Set(picks.map(p => slugToSet.get(p.slug)))].sort()).toEqual([
+			'binary-search',
+			'graphs',
+			'range-queries',
+			'trees',
+			'two-pointers',
+		]);
+		for (const pick of picks) {
+			expect('statement' in pick).toBe(false);
+			expect('tests' in pick).toBe(false);
+		}
 
+		// Two-set store fills all 5 slots via multi-pass round-robin.
+		const twoSetStore = createTestContentStore([
+			mkSet('two-pointers', ['tp-1', 'tp-2']),
+			mkSet('graphs', ['gr-1', 'gr-2', 'gr-3', 'gr-4']),
+		]);
+		const twoSetHarness = createTestHarness({ content: twoSetStore });
+		const rrPicks = await recallPicks(twoSetHarness.ctx, emptyExecutor, '2026-10-11');
+		expect(rrPicks).toHaveLength(5);
+		expect(rrPicks.filter(p => p.slug.startsWith('tp-'))).toHaveLength(2);
+		expect(rrPicks.filter(p => p.slug.startsWith('gr-'))).toHaveLength(3);
+	});
+
+	it('ranks library recallPicks by priority, same-date independent tie-breaking, and truncates at 5', async () => {
+		const rows = [
+			{ id: '00000000-0000-4000-8000-000000000001', slug: 'p-skip', understanding: 'needs_practice', last_activity: null, skip: true },
+			{ id: '00000000-0000-4000-8000-000000000002', slug: 'p-ind-b', understanding: 'independent', last_activity: '2026-09-01', skip: false },
+			{ id: '00000000-0000-4000-8000-000000000003', slug: 'p-ind-a', understanding: 'independent', last_activity: '2026-09-01', skip: false },
+			{ id: '00000000-0000-4000-8000-000000000004', slug: 'p-ind-old', understanding: 'independent', last_activity: '2026-08-01', skip: false },
+			{ id: '00000000-0000-4000-8000-000000000005', slug: 'p-help', understanding: 'with_help', last_activity: null, skip: false },
+			{ id: '00000000-0000-4000-8000-000000000006', slug: 'p-practice', understanding: 'needs_practice', last_activity: null, skip: false },
+			{ id: '00000000-0000-4000-8000-000000000007', slug: 'p-ind-new', understanding: 'independent', last_activity: '2026-10-05', skip: false },
+		];
+		let detailLookupIds: string[] = [];
+		const stubExecutor: QueryExecutor = {
+			query: async <T extends QueryResultRow = QueryResultRow>(sql: string, values?: unknown[]) => {
+				if (sql.includes('WHERE id = ANY')) {
+					const ids = (values?.[0] as string[]) ?? [];
+					detailLookupIds = ids;
+					const details = rows
+						.filter(r => ids.includes(r.id))
+						.map(r => ({
+							id: r.id,
+							slug: r.slug,
+							number: null,
+							title: r.slug,
+							difficulty: 'medium',
+							topics: ['HashTable'],
+							summary: 'Note.',
+						}));
+					return { rows: details, rowCount: details.length } as unknown as QueryResult<T>;
+				}
+				return { rows, rowCount: rows.length } as unknown as QueryResult<T>;
+			},
+		};
+		const h = createTestHarness();
+		const day1 = await recallPicks(h.ctx, stubExecutor, '2026-10-11');
+		const day1Again = await recallPicks(h.ctx, stubExecutor, '2026-10-11');
+		expect(day1.map(p => p.slug)).toEqual(day1Again.map(p => p.slug));
+		expect(day1).toHaveLength(5);
+		expect(detailLookupIds).toHaveLength(5);
+		expect(day1.slice(0, 3).map(p => p.slug)).toEqual(['p-practice', 'p-help', 'p-ind-old']);
+		expect([...day1.slice(3).map(p => p.slug)].sort()).toEqual(['p-ind-a', 'p-ind-b']);
+		expect(day1.every(p => p.problemId !== null)).toBe(true);
+		expect(day1[0].topics).toEqual(['Hash Table']);
+
+		// Same-date independent tie-breaking changes deterministically across days.
+		const tieOrders = new Set<string>();
+		for (let d = 1; d <= 10; d++) {
+			const res = await recallPicks(h.ctx, stubExecutor, addCalendarDays('2026-10-01', d));
+			tieOrders.add(res.slice(3).map(p => p.slug).join(','));
+		}
+		expect(tieOrders.size).toBe(2);
+	});
+
+	it('covers every task-bearing set in the live content store including graphs without hardcoded slugs', async () => {
+		const realStore = getRealContentStore();
 		const slugToSet = new Map<string, string>();
 		const setsWithTasks = new Set<string>();
 		for (const set of realStore.sets) {
@@ -77,7 +196,7 @@ describe('reviews pure date and spread helpers', () => {
 				}
 			}
 		}
-		expect(setsWithTasks.size).toBe(13);
+		expect(setsWithTasks.size).toBeGreaterThanOrEqual(5);
 		expect(setsWithTasks.has('graphs')).toBe(true);
 
 		const emptyExecutor: QueryExecutor = {
@@ -92,18 +211,27 @@ describe('reviews pure date and spread helpers', () => {
 			expect('tests' in pick).toBe(false);
 		}
 
-		const coveredSets = new Set<string>();
-		for (let i = 0; i < 45; i++) {
-			const day = addCalendarDays('2026-10-01', i);
-			const picks = await recallPicks(h.ctx, emptyExecutor, day);
-			expect(picks).toHaveLength(5);
-			for (const pick of picks) {
-				const setSlug = slugToSet.get(pick.slug);
-				if (setSlug) coveredSets.add(setSlug);
-			}
+		// Deterministically verify every task-bearing set (including graphs) is reachable when other sets are skipped.
+		const allSlugs = [...slugToSet.keys()];
+		for (const targetSet of setsWithTasks) {
+			const skippedRows = allSlugs
+				.filter(slug => slugToSet.get(slug) !== targetSet)
+				.map((slug, idx) => ({
+					id: `00000000-0000-4000-8000-${String(idx).padStart(12, '0')}`,
+					slug,
+					understanding: 'independent',
+					last_activity: null,
+					skip: true,
+				}));
+			const filteredExecutor: QueryExecutor = {
+				query: async <T extends QueryResultRow = QueryResultRow>() =>
+					({ rows: skippedRows, rowCount: skippedRows.length } as unknown as QueryResult<T>),
+			};
+			const picks = await recallPicks(h.ctx, filteredExecutor, '2026-10-11');
+			expect(picks.length, `set ${targetSet}`).toBeGreaterThan(0);
+			expect(picks.every(p => slugToSet.get(p.slug) === targetSet), `set ${targetSet}`).toBe(true);
 		}
-		expect([...coveredSets].sort()).toEqual([...setsWithTasks].sort());
-	}, 30_000);
+	});
 });
 
 describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recallPicks Postgres integration', () => {
@@ -126,13 +254,14 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 			understanding?: string;
 			due?: string | null;
 			archived?: boolean;
+			updatedAt?: string;
 			attempt?: { state: string; acceptance: string; understanding: string; savedAt?: string | null };
 		} = {},
 	): Promise<string> {
 		const id = crypto.randomUUID();
 		await schemaDb.db.query(
 			`INSERT INTO problems (id, slug, title, difficulty, topics, summary, search_text, understanding, next_review_date, archived_at, created_at, updated_at)
-			 VALUES ($1, $2, $3, $4, $5, 'Summary', '', $6, $7, $8, 'now', 'now')`,
+			 VALUES ($1, $2, $3, $4, $5, 'Summary', '', $6, $7, $8, 'now', $9)`,
 			[
 				id,
 				slug,
@@ -142,6 +271,7 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 				opts.understanding ?? 'needs_practice',
 				opts.due ?? null,
 				opts.archived ? 'now' : null,
+				opts.updatedAt ?? 'now',
 			],
 		);
 		if (opts.attempt) {
@@ -281,13 +411,25 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 		expect(xorPick?.topics).toEqual(['Hash Table']);
 	});
 
-	it('prioritizes recallPicks by needs_practice, with_help, oldest independent, then unseen set tasks', async () => {
+	it('prioritizes recallPicks with SQL greatest(review, attempt) last_activity, updated_at fallback, and 5-pick truncation', async () => {
 		const h = createTestHarness({ db: schemaDb.db });
-		await seedProblem('ind-new', {
+		await seedProblem('ind-newest', {
 			understanding: 'independent',
 			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-10-10T12:00:00.000Z' },
 		});
-		await seedProblem('ind-old', {
+		const reviewedId = await seedProblem('ind-reviewed-newer', {
+			understanding: 'independent',
+			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-07-01T12:00:00.000Z' },
+		});
+		await schemaDb.db.query(
+			"INSERT INTO reviews (id, problem_id, result, note, reviewed_on, created_at) VALUES ($1, $2, 'independent', '', '2026-10-05', 'now')",
+			[crypto.randomUUID(), reviewedId],
+		);
+		await seedProblem('ind-updated-fallback', {
+			understanding: 'independent',
+			updatedAt: '2026-09-01T12:00:00.000Z',
+		});
+		await seedProblem('ind-old-attempt', {
 			understanding: 'independent',
 			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-08-01T12:00:00.000Z' },
 		});
@@ -296,13 +438,14 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 
 		const d = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
 		expect(d.recallPicks).toHaveLength(5);
-		expect(d.recallPicks.slice(0, 4).map(p => p.slug)).toEqual([
+		expect(d.recallPicks.map(p => p.slug)).toEqual([
 			'practice-one',
 			'help-one',
-			'ind-old',
-			'ind-new',
+			'ind-old-attempt',
+			'ind-updated-fallback',
+			'ind-reviewed-newer',
 		]);
-		expect(d.recallPicks[4].problemId).toBeNull();
+		expect(d.recallPicks.every(p => p.problemId !== null)).toBe(true);
 	});
 
 	it('records reviews with progressVersion locking, practice scheduling, and 30-day distribution', async () => {

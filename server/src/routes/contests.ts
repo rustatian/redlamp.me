@@ -1,17 +1,18 @@
 import crypto from 'node:crypto';
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import type {
-	BankEntry,
-	ContestClock,
-	ContestDetail,
-	ContestDifficulty,
-	ContestList,
-	ContestProblemRow,
-	ContestSummary,
-	ContestVerdict,
-	Editorial,
-	SessionUser,
+import {
+	contestPlaces,
+	type BankEntry,
+	type ContestClock,
+	type ContestDetail,
+	type ContestDifficulty,
+	type ContestList,
+	type ContestProblemRow,
+	type ContestSummary,
+	type ContestVerdict,
+	type Editorial,
+	type SessionUser,
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentBankProblem } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
@@ -379,9 +380,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 			throw invalidInput('Выбери от 1 до 4 задач.');
 		}
 		const olympiad = parsed.data.olympiad === true;
-		const free: Record<ContestDifficulty, number> = olympiad
-			? { easy: 1, medium: 2, hard: 0, olympiad: 1 }
-			: { easy: 1, medium: 2, hard: 1, olympiad: 0 };
+		const free = contestPlaces(olympiad);
 		const picks: { problem: ContentBankProblem; topic: string; difficulty: ContestDifficulty }[] = [];
 		const seenSlugs = new Set<string>();
 		for (const item of parsed.data.problems) {

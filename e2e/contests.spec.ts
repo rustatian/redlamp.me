@@ -78,6 +78,17 @@ test('opt-in Olympiad mode draws a 1600-2500 olympiad problem worth 8 points and
 	await expect(dialog.getByRole('listitem')).toHaveCount(4);
 	await expect(dialog.getByText('Олимпиадная', { exact: true })).toBeVisible();
 	await expect(dialog.getByText('8 очков', { exact: true })).toBeVisible();
+	// Switching back from Olympiad mode to standard drops only the incompatible olympiad pick.
+	await toggle.uncheck();
+	await expect(toggle).not.toBeChecked();
+	await expect(dialog.getByRole('listitem')).toHaveCount(3);
+	await expect(dialog.getByText('Олимпиадная', { exact: true })).toHaveCount(0);
+	await toggle.check();
+	await topic.click();
+	await expect(topic).toHaveText('Implementation x4');
+	await expect(dialog.getByRole('listitem')).toHaveCount(4);
+	await expect(dialog.getByText('Олимпиадная', { exact: true })).toBeVisible();
+	await expect(dialog.getByText('8 очков', { exact: true })).toBeVisible();
 	await dialog.getByRole('button', { name: 'Начать', exact: true }).click();
 	await expect(page).toHaveURL(/\/leetcode\/contests\/[a-f0-9-]{36}$/);
 	await expect(page.getByRole('table').getByText(/^(Легко|Средне|Сложно|Олимпиадная)$/)).toHaveText(['Легко', 'Средне', 'Средне', 'Олимпиадная']);

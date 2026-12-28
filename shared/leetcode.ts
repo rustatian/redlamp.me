@@ -125,6 +125,11 @@ export type Acceptance = 'not_submitted' | 'not_accepted' | 'accepted';
 export type Understanding = 'needs_practice' | 'with_help' | 'independent';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type ContestDifficulty = Difficulty | 'olympiad';
+export function contestPlaces(olympiad = false): Record<ContestDifficulty, number> {
+	return olympiad
+		? { easy: 1, medium: 2, hard: 0, olympiad: 1 }
+		: { easy: 1, medium: 2, hard: 1, olympiad: 0 };
+}
 export interface ProblemInput {
 	url: string;
 	number: number | null;

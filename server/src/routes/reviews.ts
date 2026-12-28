@@ -113,17 +113,22 @@ interface DraftRow {
 	problem_title: string;
 }
 
-interface RecallLibraryRow {
-	slug: string;
+interface RecallCandidateRow {
 	id: string;
+	slug: string;
+	understanding: Understanding;
+	last_activity: string | null;
+	skip: boolean;
+}
+
+interface RecallLibraryDetailRow {
+	id: string;
+	slug: string;
 	number: string | number | null;
 	title: string;
 	difficulty: Problem['difficulty'];
 	topics: string[] | null;
 	summary: string;
-	understanding: Understanding;
-	last_activity: string;
-	skip: boolean;
 }
 
 interface GameTotalsRow {
@@ -248,11 +253,19 @@ function fnv1a32(value: string): number {
 	return hash >>> 0;
 }
 
-function compareByDayHash(today: string, aKey: string, bKey: string): number {
-	const ha = fnv1a32(`${today}:${aKey}`);
-	const hb = fnv1a32(`${today}:${bKey}`);
-	if (ha !== hb) return ha < hb ? -1 : 1;
-	return aKey < bKey ? -1 : aKey > bKey ? 1 : 0;
+interface HashedKey<T> {
+	item: T;
+	key: string;
+	hash: number;
+}
+
+function sortByPrecomputedHash<T>(items: readonly T[], today: string, keyOf: (item: T) => string): T[] {
+	const keyed: HashedKey<T>[] = items.map(item => {
+		const key = keyOf(item);
+		return { item, key, hash: fnv1a32(`${today}:${key}`) };
+	});
+	keyed.sort((a, b) => (a.hash !== b.hash ? (a.hash < b.hash ? -1 : 1) : a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+	return keyed.map(entry => entry.item);
 }
 
 type RecallPick = Omit<SetTaskRow, 'accepted'>;
@@ -266,16 +279,21 @@ export async function recallPicks(
 	q: QueryExecutor,
 	today: string,
 ): Promise<RecallPick[]> {
-	const res = await q.query<RecallLibraryRow>(
-		`SELECT p.slug, p.id, p.number, p.title, p.difficulty, p.topics, p.summary,
-		        p.understanding,
-		        coalesce(
-		          greatest(
-		            (SELECT max(r.reviewed_on) FROM reviews r WHERE r.problem_id = p.id),
-		            (SELECT max((a.saved_at AT TIME ZONE 'UTC')::date) FROM attempts a WHERE a.problem_id = p.id AND a.state = 'saved' AND a.saved_at IS NOT NULL)
-		          ),
-		          (p.updated_at AT TIME ZONE 'UTC')::date
-		        )::text AS last_activity,
+	const scanRes = await q.query<RecallCandidateRow>(
+		`SELECT p.id, p.slug, p.understanding,
+		        CASE
+		          WHEN p.understanding = 'independent'
+		            AND p.archived_at IS NULL
+		            AND (p.next_review_date IS NULL OR p.next_review_date > $1)
+		          THEN coalesce(
+		            greatest(
+		              (SELECT max(r.reviewed_on) FROM reviews r WHERE r.problem_id = p.id),
+		              ((SELECT max(a.saved_at) FROM attempts a WHERE a.problem_id = p.id AND a.state = 'saved' AND a.saved_at IS NOT NULL) AT TIME ZONE 'UTC')::date
+		            ),
+		            (p.updated_at AT TIME ZONE 'UTC')::date
+		          )::text
+		          ELSE NULL
+		        END AS last_activity,
 		        coalesce(
 		          p.archived_at IS NOT NULL
 		          OR p.next_review_date <= $1
@@ -285,83 +303,114 @@ export async function recallPicks(
 		 FROM problems p`,
 		[today],
 	);
-	const library = new Map<string, RecallLibraryRow>();
-	for (const row of res.rows) {
-		library.set(row.slug, row);
+
+	const needsPractice: RecallCandidateRow[] = [];
+	const withHelp: RecallCandidateRow[] = [];
+	const independent: RecallCandidateRow[] = [];
+
+	for (const row of scanRes.rows) {
+		if (row.skip) continue;
+		if (row.understanding === 'needs_practice') {
+			needsPractice.push(row);
+		} else if (row.understanding === 'with_help') {
+			withHelp.push(row);
+		} else {
+			independent.push(row);
+		}
 	}
 
-	const setTaskBySlug = new Map<string, ContentSetTask>();
-	const unseenBySet: { setSlug: string; tasks: ContentSetTask[] }[] = [];
+	const chosenLibrary: RecallCandidateRow[] = [];
+	if (needsPractice.length > 0) {
+		for (const row of sortByPrecomputedHash(needsPractice, today, r => r.slug)) {
+			chosenLibrary.push(row);
+			if (chosenLibrary.length >= RECALL_PICK_COUNT) break;
+		}
+	}
+	if (chosenLibrary.length < RECALL_PICK_COUNT && withHelp.length > 0) {
+		for (const row of sortByPrecomputedHash(withHelp, today, r => r.slug)) {
+			chosenLibrary.push(row);
+			if (chosenLibrary.length >= RECALL_PICK_COUNT) break;
+		}
+	}
+	if (chosenLibrary.length < RECALL_PICK_COUNT && independent.length > 0) {
+		const keyedInd = independent.map(row => ({
+			row,
+			lastActivity: row.last_activity ?? '',
+			hash: fnv1a32(`${today}:${row.slug}`),
+		}));
+		keyedInd.sort((a, b) => {
+			if (a.lastActivity !== b.lastActivity) return a.lastActivity < b.lastActivity ? -1 : 1;
+			if (a.hash !== b.hash) return a.hash < b.hash ? -1 : 1;
+			return a.row.slug < b.row.slug ? -1 : a.row.slug > b.row.slug ? 1 : 0;
+		});
+		for (const entry of keyedInd) {
+			chosenLibrary.push(entry.row);
+			if (chosenLibrary.length >= RECALL_PICK_COUNT) break;
+		}
+	}
+
+	const picks: RecallPick[] = [];
+	if (chosenLibrary.length > 0) {
+		const detailRes = await q.query<RecallLibraryDetailRow>(
+			`SELECT id, slug, number, title, difficulty, topics, summary
+			 FROM problems
+			 WHERE id = ANY($1::uuid[])`,
+			[chosenLibrary.map(row => row.id)],
+		);
+		const detailById = new Map<string, RecallLibraryDetailRow>();
+		for (const detail of detailRes.rows) {
+			detailById.set(detail.id, detail);
+		}
+		for (const chosen of chosenLibrary) {
+			const detail = detailById.get(chosen.id);
+			if (!detail) continue;
+			const setTask = ctx.content.getSetTask(detail.slug);
+			const num = detail.number === null ? (setTask?.number ?? null) : Number(detail.number);
+			picks.push({
+				url: setTask?.url ?? problemCanonicalUrl(detail.slug),
+				...(num !== null ? { number: num } : {}),
+				title: detail.title,
+				difficulty: detail.difficulty,
+				topics: ctx.content.normalizeTopics(detail.topics ?? [], detail.slug),
+				note: detail.summary,
+				slug: detail.slug,
+				label: taskLabel(detail.slug, num),
+				problemId: detail.id,
+			});
+		}
+	}
+
+	if (picks.length >= RECALL_PICK_COUNT) {
+		return picks;
+	}
+
+	const librarySlugs = new Set<string>(scanRes.rows.map(row => row.slug));
+	const seenSetSlugs = new Set<string>();
+	const unseenBySet: { setSlug: string; tasks: ContentSetTask[]; sorted?: ContentSetTask[] }[] = [];
 	for (const set of ctx.content.sets) {
 		const unseenTasks: ContentSetTask[] = [];
 		for (const chapter of set.chapters) {
 			for (const task of chapter.tasks) {
-				if (setTaskBySlug.has(task.slug)) continue;
-				setTaskBySlug.set(task.slug, task);
-				if (!library.has(task.slug)) {
+				if (seenSetSlugs.has(task.slug)) continue;
+				seenSetSlugs.add(task.slug);
+				if (!librarySlugs.has(task.slug)) {
 					unseenTasks.push(task);
 				}
 			}
 		}
 		if (unseenTasks.length > 0) {
-			unseenTasks.sort((a, b) => compareByDayHash(today, a.slug, b.slug));
 			unseenBySet.push({ setSlug: set.slug, tasks: unseenTasks });
 		}
 	}
 
-	const needsPractice: RecallPick[] = [];
-	const withHelp: RecallPick[] = [];
-	const independent: { pick: RecallPick; lastActivity: string }[] = [];
-
-	for (const row of library.values()) {
-		if (row.skip) continue;
-		const setTask = setTaskBySlug.get(row.slug);
-		const num = row.number === null ? (setTask?.number ?? null) : Number(row.number);
-		const pick: RecallPick = {
-			url: setTask?.url ?? problemCanonicalUrl(row.slug),
-			...(num !== null ? { number: num } : {}),
-			title: row.title,
-			difficulty: row.difficulty,
-			topics: ctx.content.normalizeTopics(row.topics ?? [], row.slug),
-			note: row.summary,
-			slug: row.slug,
-			label: taskLabel(row.slug, num),
-			problemId: row.id,
-		};
-		if (row.understanding === 'needs_practice') {
-			needsPractice.push(pick);
-		} else if (row.understanding === 'with_help') {
-			withHelp.push(pick);
-		} else {
-			independent.push({ pick, lastActivity: row.last_activity });
-		}
-	}
-
-	needsPractice.sort((a, b) => compareByDayHash(today, a.slug, b.slug));
-	withHelp.sort((a, b) => compareByDayHash(today, a.slug, b.slug));
-	independent.sort((a, b) =>
-		a.lastActivity < b.lastActivity
-			? -1
-			: a.lastActivity > b.lastActivity
-				? 1
-				: compareByDayHash(today, a.pick.slug, b.pick.slug),
-	);
-
-	const picks: RecallPick[] = [];
-	for (const list of [needsPractice, withHelp, independent.map(item => item.pick)]) {
-		for (const item of list) {
-			if (picks.length >= RECALL_PICK_COUNT) return picks;
-			picks.push(item);
-		}
-	}
-
-	unseenBySet.sort((a, b) => compareByDayHash(today, `set:${a.setSlug}`, `set:${b.setSlug}`));
+	const orderedSets = sortByPrecomputedHash(unseenBySet, today, group => `set:${group.setSlug}`);
 	for (let idx = 0; picks.length < RECALL_PICK_COUNT; idx++) {
 		let added = false;
-		for (const group of unseenBySet) {
+		for (const group of orderedSets) {
 			if (picks.length >= RECALL_PICK_COUNT) break;
-			const task = group.tasks[idx];
-			if (!task) continue;
+			if (idx >= group.tasks.length) continue;
+			group.sorted ??= sortByPrecomputedHash(group.tasks, today, task => task.slug);
+			const task = group.sorted[idx];
 			added = true;
 			picks.push({
 				url: task.url,

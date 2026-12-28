@@ -1,14 +1,6 @@
-import type { BankEntry, ContestDifficulty } from '../shared/leetcode';
+import { contestPlaces, type BankEntry, type ContestDifficulty } from '../shared/leetcode';
 
 export type Picked = { slug: string; topic: string; difficulty: ContestDifficulty; rating: number; points: number };
-
-// The places of a contest for each difficulty, matching the server validation.
-const standardPlaces: Record<ContestDifficulty, number> = { easy: 1, medium: 2, hard: 1, olympiad: 0 };
-const olympiadPlaces: Record<ContestDifficulty, number> = { easy: 1, medium: 2, hard: 0, olympiad: 1 };
-
-export function contestPlaces(olympiad = false): Record<ContestDifficulty, number> {
-	return olympiad ? olympiadPlaces : standardPlaces;
-}
 
 const freeGroups = (bank: BankEntry[], picked: Picked[], topic: string, olympiad = false) => {
 	const places = contestPlaces(olympiad);
