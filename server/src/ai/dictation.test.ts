@@ -110,7 +110,7 @@ describe('dictation route', () => {
 		expect(await missingRes.json()).toEqual({
 			error: {
 				code: 'dictation_unavailable',
-				message: 'Распознавание речи сейчас недоступно. Попробуйте позже.',
+				message: 'Распознавание речи сейчас недоступно. Попробуй позже.',
 			},
 		});
 

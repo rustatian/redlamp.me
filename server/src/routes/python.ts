@@ -71,7 +71,7 @@ async function parseBody<T extends z.ZodType>(c: Context, schema: T, maxBytes: n
 	const raw = await readJsonBody(c, maxBytes);
 	const parsed = schema.safeParse(raw);
 	if (!parsed.success) {
-		throw invalidInput('Проверьте поля запроса.');
+		throw invalidInput('Проверь поля запроса.');
 	}
 	return parsed.data;
 }
@@ -86,7 +86,7 @@ export function resolveCheckerCode(content: ContentStore, checkerName: string | 
 			return problem.checkerCode;
 		}
 	}
-	throw invalidInput('Проверьте поля запроса.');
+	throw invalidInput('Проверь поля запроса.');
 }
 
 /** Register Python runner proxy routes accessible to both student and parent sessions. */

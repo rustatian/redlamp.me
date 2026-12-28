@@ -75,6 +75,57 @@ const BANK: ContentBankProblem[] = [
 		checkerCode: null,
 		editorial: EDITORIAL,
 	},
+	{
+		slug: 'cf-104-c',
+		title: 'Hard One',
+		rating: 1500,
+		ratingBand: 'hard',
+		difficulty: 'hard',
+		points: 6,
+		topics: ['Math'],
+		statement: '<p>Hard</p>',
+		ignoreCase: false,
+		examples: [],
+		tests: [],
+		starterCode: '',
+		spec: { mode: 'stdio' },
+		checkerCode: null,
+		editorial: EDITORIAL,
+	},
+	{
+		slug: 'cf-105-d',
+		title: 'Olympiad One',
+		rating: 1600,
+		ratingBand: 'olympiad',
+		difficulty: 'olympiad',
+		points: 8,
+		topics: ['Meet-in-the-Middle', 'Math'],
+		statement: '<p>Olympiad</p>',
+		ignoreCase: false,
+		examples: [],
+		tests: [{ input: '1\n', output: '1' }],
+		starterCode: '',
+		spec: { mode: 'stdio' },
+		checkerCode: null,
+		editorial: EDITORIAL,
+	},
+	{
+		slug: 'cf-106-e',
+		title: 'Olympiad Two',
+		rating: 2500,
+		ratingBand: 'olympiad',
+		difficulty: 'olympiad',
+		points: 8,
+		topics: ['Meet-in-the-Middle'],
+		statement: '<p>Olympiad 2</p>',
+		ignoreCase: false,
+		examples: [],
+		tests: [],
+		starterCode: '',
+		spec: { mode: 'stdio' },
+		checkerCode: null,
+		editorial: EDITORIAL,
+	},
 ];
 
 function makeDb(handler: (sql: string, values?: unknown[]) => { rows: unknown[]; rowCount?: number }): DbPool {
@@ -226,15 +277,29 @@ describe('contest Elo rating and score math', () => {
 		expect(ratingChange(before, problems)).toBe(want);
 	});
 
-	it('computes ratingHistory and difficulty/points bands', () => {
+	it('computes ratingHistory and calibrated difficulty/points bands', () => {
 		expect(ratingHistory([ratingProblems(true, true, false, false), ratingProblems(false)])).toEqual([830, 813]);
-		expect(bankDifficulty(800)).toBe('easy');
-		expect(bankDifficulty(1000)).toBe('medium');
-		expect(bankDifficulty(1500)).toBe('hard');
-		expect(bankDifficulty(850)).toBe('');
+		const bandCases: { rating: number; want: string }[] = [
+			{ rating: 700, want: '' },
+			{ rating: 800, want: 'easy' },
+			{ rating: 850, want: '' },
+			{ rating: 900, want: 'medium' },
+			{ rating: 1000, want: 'medium' },
+			{ rating: 1100, want: 'medium' },
+			{ rating: 1200, want: 'hard' },
+			{ rating: 1500, want: 'hard' },
+			{ rating: 1600, want: 'olympiad' },
+			{ rating: 2500, want: 'olympiad' },
+			{ rating: 2600, want: '' },
+		];
+		for (const row of bandCases) {
+			expect(bankDifficulty(row.rating)).toBe(row.want);
+		}
 		expect(bankPoints('easy')).toBe(3);
 		expect(bankPoints('medium')).toBe(4);
 		expect(bankPoints('hard')).toBe(6);
+		expect(bankPoints('olympiad')).toBe(8);
+		expect(bankPoints('unknown')).toBe(0);
 	});
 });
 
@@ -293,29 +358,79 @@ describe('contest routes', () => {
 		});
 	});
 
-	it('validates contest start slot limits and parent role guard', async () => {
+	it('validates contest start slot limits across standard and olympiad modes, bank metadata, and parent role guard', async () => {
 		const db = makeDb(() => ({ rows: [], rowCount: 1 }));
 		const parentApp = makeApp(makeCtx(db), 'parent');
-		const parentRes = await parentApp.request('/contests', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ problems: [{ slug: 'cf-101-a', topic: 'Math' }] }),
-		});
-		expect(parentRes.status).toBe(403);
+		for (const olympiad of [false, true]) {
+			const parentRes = await parentApp.request('/contests', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					problems: [{ slug: olympiad ? 'cf-105-d' : 'cf-101-a', topic: 'Math' }],
+					olympiad,
+				}),
+			});
+			expect(parentRes.status).toBe(403);
+		}
 
 		const studentApp = makeApp(makeCtx(db), 'student');
-		const twoEasy = await studentApp.request('/contests', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				problems: [
-					{ slug: 'cf-101-a', topic: 'Math' },
-					{ slug: 'cf-102-a', topic: 'String' },
-				],
-			}),
-		});
-		expect(twoEasy.status).toBe(400);
-		expect(await twoEasy.json()).toMatchObject({ error: { code: 'contest_slots' } });
+		const bankRes = await studentApp.request('/contests/bank');
+		expect(bankRes.status).toBe(200);
+		const bankBody = (await bankRes.json()) as { problems: { slug: string; difficulty: string; points: number }[] };
+		expect(bankBody.problems.find(p => p.slug === 'cf-104-c')).toMatchObject({ difficulty: 'hard', points: 6 });
+		expect(bankBody.problems.find(p => p.slug === 'cf-105-d')).toMatchObject({ difficulty: 'olympiad', points: 8 });
+		expect(bankBody.problems.find(p => p.slug === 'cf-106-e')).toMatchObject({ difficulty: 'olympiad', points: 8 });
+
+		const invalidSlots: { name: string; body: Record<string, unknown> }[] = [
+			{
+				name: 'two easy in standard mode',
+				body: {
+					problems: [
+						{ slug: 'cf-101-a', topic: 'Math' },
+						{ slug: 'cf-102-a', topic: 'String' },
+					],
+				},
+			},
+			{
+				name: 'olympiad problem rejected when olympiad flag is omitted',
+				body: {
+					problems: [{ slug: 'cf-105-d', topic: 'Meet-in-the-Middle' }],
+				},
+			},
+			{
+				name: 'olympiad problem rejected when olympiad is false',
+				body: {
+					problems: [{ slug: 'cf-105-d', topic: 'Meet-in-the-Middle' }],
+					olympiad: false,
+				},
+			},
+			{
+				name: 'hard problem rejected when olympiad is true',
+				body: {
+					problems: [{ slug: 'cf-104-c', topic: 'Math' }],
+					olympiad: true,
+				},
+			},
+			{
+				name: 'two olympiad problems rejected when olympiad is true',
+				body: {
+					problems: [
+						{ slug: 'cf-105-d', topic: 'Meet-in-the-Middle' },
+						{ slug: 'cf-106-e', topic: 'Meet-in-the-Middle' },
+					],
+					olympiad: true,
+				},
+			},
+		];
+		for (const row of invalidSlots) {
+			const res = await studentApp.request('/contests', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(row.body),
+			});
+			expect(res.status, row.name).toBe(400);
+			expect(await res.json(), row.name).toMatchObject({ error: { code: 'contest_slots' } });
+		}
 	});
 
 	it('performs 1-step server-side judging on POST /submit, respects grace window, and hides test data', async () => {
@@ -464,5 +579,60 @@ describe.skipIf(!TEST_DB_URL)('contests routes PostgreSQL integration', () => {
 		});
 		const afterEnd = await app.request(`/contests/${started.id}/problems/1`);
 		expect(await afterEnd.json()).toMatchObject({ solved: true, editorial: EDITORIAL });
+	});
+
+	it('persists opt-in olympiad contests with difficulty olympiad and 8 points and exposes them read-only to parent', async () => {
+		let now = new Date('2026-11-21T12:00:00.000Z');
+		const runner = {
+			run: vi.fn(async () => ({
+				results: [{ output: '1', stdout: '', error: null, ms: 2 }],
+			})),
+			check: vi.fn(async () => ({ results: [{ ok: true }] })),
+		} as unknown as RunnerClient;
+		const studentApp = makeApp(makeCtx(schemaDb.db, runner, () => now), 'student');
+		const parentApp = makeApp(makeCtx(schemaDb.db, runner, () => now), 'parent');
+
+		const startRes = await studentApp.request('/contests', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				problems: [
+					{ slug: 'cf-101-a', topic: 'Math' },
+					{ slug: 'cf-105-d', topic: 'Meet-in-the-Middle' },
+				],
+				olympiad: true,
+			}),
+		});
+		expect(startRes.status).toBe(201);
+		const started = (await startRes.json()) as {
+			id: string;
+			problems: { position: number; difficulty: string; points: number }[];
+		};
+		expect(started.problems).toMatchObject([
+			{ position: 1, difficulty: 'easy', points: 3 },
+			{ position: 2, difficulty: 'olympiad', points: 8 },
+		]);
+
+		now = new Date('2026-11-21T12:20:00.000Z');
+		const subRes = await studentApp.request(`/contests/${started.id}/problems/2/submit`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'print(1)' }),
+		});
+		expect(subRes.status).toBe(201);
+		expect(await subRes.json()).toMatchObject({ verdict: 'accepted' });
+
+		now = new Date('2026-11-21T13:31:00.000Z');
+		const parentDetail = await parentApp.request(`/contests/${started.id}`);
+		expect(parentDetail.status).toBe(200);
+		expect(await parentDetail.json()).toMatchObject({
+			score: 8,
+			solved: 1,
+			total: 2,
+			problems: [
+				{ position: 1, difficulty: 'easy', points: 3, solved: false },
+				{ position: 2, difficulty: 'olympiad', points: 8, solved: true, rating: 1600 },
+			],
+		});
 	});
 });

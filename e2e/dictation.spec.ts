@@ -80,7 +80,7 @@ for (const row of fields) {
 
 const failures = [
 	{ name: 'silence', reply: { json: { text: '' } }, deny: false, alert: 'Речь не распознана. Попробуй ещё раз.' },
-	{ name: 'a failed transcription', reply: { status: 503, json: { error: { code: 'dictation_unavailable', message: 'Распознавание речи сейчас недоступно. Попробуйте позже.' } } }, deny: false, alert: 'Распознавание речи сейчас недоступно. Попробуйте позже.' },
+	{ name: 'a failed transcription', reply: { status: 503, json: { error: { code: 'dictation_unavailable', message: 'Распознавание речи сейчас недоступно. Попробуй позже.' } } }, deny: false, alert: 'Распознавание речи сейчас недоступно. Попробуй позже.' },
 	{ name: 'a blocked microphone', reply: { json: { text: 'Два указателя.' } }, deny: true, alert: 'Разреши доступ к микрофону.' },
 ];
 for (const row of failures) {

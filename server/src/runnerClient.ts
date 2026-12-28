@@ -85,7 +85,7 @@ const CompleteResponseSchema = z.object({
 });
 
 export function runnerUnavailable(): HttpError {
-	return new HttpError(503, 'runner_unavailable', 'Сервис запуска Python сейчас недоступен. Попробуйте позже.');
+	return new HttpError(503, 'runner_unavailable', 'Сервис запуска Python сейчас недоступен. Попробуй позже.');
 }
 
 /** Rethrow HttpError or caller aborts; convert unexpected runner failures into HTTP 503 runner_unavailable. */

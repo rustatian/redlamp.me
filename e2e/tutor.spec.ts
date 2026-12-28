@@ -191,8 +191,8 @@ test('draws three diagrams and keeps HTML as text', async ({ page, notebook, db 
 });
 
 const failures = [
-	{ name: 'keeps the text after an error event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }, { error: { code: 'ai_usage_limit', message: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' } }), alert: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуйте позже.' },
-	{ name: 'keeps the text after a JSON error before the stream', status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'setup_required', message: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' } }), alert: 'ИИ-репетитор не настроен. Попросите родителя проверить настройки доступа.' },
+	{ name: 'keeps the text after an error event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }, { error: { code: 'ai_usage_limit', message: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуй позже.' } }), alert: 'Лимит запросов к ИИ-репетитору исчерпан. Попробуй позже.' },
+	{ name: 'keeps the text after a JSON error before the stream', status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'setup_required', message: 'ИИ-репетитор не настроен. Попроси родителя проверить настройки доступа.' } }), alert: 'ИИ-репетитор не настроен. Попроси родителя проверить настройки доступа.' },
 	{ name: 'keeps the text after a stream that ends with no done event', status: 200, contentType: 'text/event-stream', body: sse({ delta: 'Look' }), alert: 'Ответ прервался. Отправь сообщение ещё раз.' },
 ];
 for (const row of failures) {

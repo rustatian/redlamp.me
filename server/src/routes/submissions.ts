@@ -176,7 +176,7 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = ProblemJudgeSchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		const result = await judgeProblemAttempt(
 			ctx,
@@ -204,17 +204,17 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		}
 		const contentProblem = ctx.content.getProblem(probRes.rows[0].slug);
 		if (contentProblem && contentProblem.pools.includes('set') && contentProblem.hasGenerator) {
-			throw conflict('judged', 'Эту задачу проверяют скрытые тесты. Нажмите «Отправить».');
+			throw conflict('judged', 'Эту задачу проверяют скрытые тесты. Нажми «Отправить».');
 		}
 
 		const raw = await readJsonBody(c);
 		const parsed = ProblemSolvedSchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		const draft = await getAttempt(ctx.db, problemId, parsed.data.attemptId);
 		if (!hasWork(draft.document)) {
-			throw new HttpError(400, 'empty_attempt', 'Добавьте объяснение, заметки или код перед отправкой.');
+			throw new HttpError(400, 'empty_attempt', 'Добавь объяснение, заметки или код перед отправкой.');
 		}
 		const attempt = await acceptAttempt(ctx, problemId, draft.id, draft.version, formatTs(ctx.now()));
 		return c.json(attempt, 200);
@@ -227,7 +227,7 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = UnifiedSubmissionSchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 		const data = parsed.data;
 		if (data.scope === 'problem') {

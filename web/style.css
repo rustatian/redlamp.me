@@ -53,9 +53,11 @@
 .notebook-root small,
 .notebook-root .small { font-size: 12px; }
 .notebook-root label { display: grid; gap: 2px; }
+.notebook-root label.checkbox { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .notebook-root input,
 .notebook-root textarea,
 .notebook-root select { width: 100%; min-width: 0; min-height: 26px; border: 0; border-radius: 0; padding: 3px 6px; background: var(--field); color: var(--ink); box-shadow: var(--sunken); }
+.notebook-root input[type="checkbox"] { width: 15px; height: 15px; min-height: 0; padding: 0; flex-shrink: 0; cursor: pointer; accent-color: var(--accent); }
 .notebook-root textarea { min-height: 64px; resize: vertical; }
 .notebook-root fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 
@@ -140,11 +142,13 @@
 .notebook-root .tag { display: inline-block; padding: 1px 6px; background: var(--face); color: var(--ink); box-shadow: var(--raised); font-size: 11px; line-height: 16px; }
 .notebook-root .tag.easy::first-letter,
 .notebook-root .tag.medium::first-letter,
-.notebook-root .tag.hard::first-letter { text-transform: uppercase; }
+.notebook-root .tag.hard::first-letter,
+.notebook-root .tag.olympiad::first-letter { text-transform: uppercase; }
 .notebook-root .tag.easy,
 .notebook-root .tag.good { background: #9be09b; color: #000; }
 .notebook-root .tag.medium { background: #f0c846; color: #000; }
 .notebook-root .tag.hard { background: #ff9c9c; color: #000; }
+.notebook-root .tag.olympiad { background: #d4b0ff; color: #000; }
 .notebook-root .error,
 .notebook-root .notice { padding: 6px 8px; overflow-wrap: anywhere; border: 1px solid; }
 .notebook-root .error { color: var(--red); background: var(--red-bg); }

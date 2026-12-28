@@ -34,7 +34,7 @@ function loadGameModule(id: GameWindowId): Promise<GameModule> {
 
 const GAME_INITIAL_STATUS: Record<GameWindowId, string> = {
 	'win-minesweeper': 'ЛКМ - открыть · ПКМ - флаг',
-	'win-solitaire': 'Перетаскивайте карты · Двойной клик отправляет в дом',
+	'win-solitaire': 'Перетаскивай карты · Двойной клик отправляет в дом',
 	'win-skifree': 'Стрелки или мышь - ехать · F - ускорение · Пробел - прыжок',
 	'win-breadrun': 'Победи босса и доставь хлеб домой.',
 };
@@ -477,7 +477,7 @@ function GameWindow({ id }: { id: GameWindowId }) {
 function GamesFolderWindow() {
 	const wm = useWindowManager();
 	const [selectedId, setSelectedId] = useState<GameWindowId | null>(null);
-	const [statusText, setStatusText] = useState('Выберите игру и нажмите Enter или дважды кликните');
+	const [statusText, setStatusText] = useState('Выбери игру и нажми Enter или дважды кликни');
 
 	return (
 		<FloatingWindowFrame id="win-games" className="win-games">

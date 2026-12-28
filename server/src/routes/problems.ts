@@ -49,7 +49,7 @@ interface ProblemListRow extends ProblemRow {
 	search_match: boolean;
 }
 
-const INVALID_URL_MESSAGE = 'Укажите ссылку на задачу LeetCode или Codeforces.';
+const INVALID_URL_MESSAGE = 'Укажи ссылку на задачу LeetCode или Codeforces.';
 const DUPLICATE_PROBLEM_MESSAGE = 'Эта задача уже есть в тетради.';
 
 function isAsciiDigit(code: number): boolean {
@@ -156,12 +156,12 @@ export function methodNotAllowed(allowed: readonly string[]): () => never {
 /** Assert that value is a plain JSON object with no keys outside allowedKeys. */
 export function parseStrictObject(value: unknown, allowedKeys: readonly string[]): Record<string, unknown> {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-		throw invalidInput('Проверьте поля запроса.');
+		throw invalidInput('Проверь поля запроса.');
 	}
 	const record = value as Record<string, unknown>;
 	for (const key of Object.keys(record)) {
 		if (!allowedKeys.includes(key)) {
-			throw invalidInput('Проверьте поля запроса.');
+			throw invalidInput('Проверь поля запроса.');
 		}
 	}
 	return record;
@@ -177,14 +177,14 @@ const VersionBodySchema = z.strictObject({
 
 export function parseSafeInteger(value: unknown, min: number, max: number): number {
 	if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
-		throw invalidInput('Проверьте числовые поля.');
+		throw invalidInput('Проверь числовые поля.');
 	}
 	return value;
 }
 
 export function parseText(value: unknown, max: number, required: boolean): string {
 	if (typeof value !== 'string' || value.length > max || (required && value.trim().length === 0)) {
-		throw invalidInput('Проверьте текстовые поля.');
+		throw invalidInput('Проверь текстовые поля.');
 	}
 	return value;
 }
@@ -192,7 +192,7 @@ export function parseText(value: unknown, max: number, required: boolean): strin
 /** Validate up to 12 topic names and normalize them to printable ASCII English topics. */
 export function validateTopics(value: unknown, slug: string, content: ContentStore): string[] {
 	if (!Array.isArray(value) || value.length > 12) {
-		throw invalidInput('Укажите не больше 12 тем.');
+		throw invalidInput('Укажи не больше 12 тем.');
 	}
 	const rawValues: string[] = [];
 	for (const item of value) {
@@ -203,7 +203,7 @@ export function validateTopics(value: unknown, slug: string, content: ContentSto
 		for (let i = 0; i < topic.length; i++) {
 			const code = topic.charCodeAt(i);
 			if (code < 0x20 || code > 0x7e) {
-				throw invalidInput('Укажите название темы на английском языке.');
+				throw invalidInput('Укажи название темы на английском языке.');
 			}
 		}
 	}
@@ -278,7 +278,7 @@ function parseProblemMetadata(data: Record<string, unknown>, content: ContentSto
 	const title = parseText(data.title, 200, true).trim();
 	const diff = DifficultySchema.safeParse(data.difficulty);
 	if (!diff.success) {
-		throw invalidInput('Выберите допустимое значение.');
+		throw invalidInput('Выбери допустимое значение.');
 	}
 	const topics = validateTopics(data.topics, slug, content);
 	const summary = parseText(data.summary, 8000, false).trim();
@@ -305,7 +305,7 @@ async function fetchProblemDetails(
 	signal: AbortSignal,
 ): Promise<ProblemDetails> {
 	if (!ctx.leetcode) {
-		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполните их сами.');
+		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполни их сам.');
 	}
 	let raw: unknown | null;
 	try {
@@ -316,14 +316,14 @@ async function fetchProblemDetails(
 		);
 	} catch (err) {
 		if (signal.aborted) throw err;
-		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполните их сами.');
+		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполни их сам.');
 	}
 	if (raw === null) {
 		throw notFound('На LeetCode нет задачи по этой ссылке.');
 	}
 	const parsed = LeetCodeDetailsPayloadSchema.safeParse(raw);
 	if (!parsed.success) {
-		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполните их сами.');
+		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполни их сам.');
 	}
 	const question = parsed.data;
 	let number: number | null = null;
@@ -364,17 +364,17 @@ async function listProblems(c: Context<AppEnv>): Promise<Response> {
 	const where: string[] = [query.get('archived') === '1' ? 'p.archived_at IS NOT NULL' : 'p.archived_at IS NULL'];
 	if (query.has('difficulty')) {
 		const diff = DifficultySchema.safeParse(query.get('difficulty'));
-		if (!diff.success) throw invalidInput('Выберите допустимое значение.');
+		if (!diff.success) throw invalidInput('Выбери допустимое значение.');
 		where.push(`p.difficulty = ${arg(diff.data)}`);
 	}
 	if (query.has('understanding')) {
 		const und = UnderstandingSchema.safeParse(query.get('understanding'));
-		if (!und.success) throw invalidInput('Выберите допустимое значение.');
+		if (!und.success) throw invalidInput('Выбери допустимое значение.');
 		where.push(`p.understanding = ${arg(und.data)}`);
 	}
 	if (query.has('solved')) {
 		const solved = SolvedFlagSchema.safeParse(query.get('solved'));
-		if (!solved.success) throw invalidInput('Выберите допустимое значение.');
+		if (!solved.success) throw invalidInput('Выбери допустимое значение.');
 		where.push(`${SOLVED_SQL} = ${arg(solved.data === '1')}`);
 	}
 	if (query.has('due')) {
@@ -500,7 +500,7 @@ async function archiveOrRestoreProblem(c: Context<AppEnv>, archive: boolean): Pr
 	const body = await readJsonBody(c);
 	const parsed = VersionBodySchema.safeParse(body);
 	if (!parsed.success) {
-		throw invalidInput('Проверьте поля запроса.');
+		throw invalidInput('Проверь поля запроса.');
 	}
 	const now = formatTs(ctx.now());
 

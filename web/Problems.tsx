@@ -2,14 +2,18 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
-import type { Page, Problem, ProblemDetails, SessionUser } from '../shared/leetcode';
+import type { ContestDifficulty, Difficulty, Page, Problem, ProblemDetails, SessionUser } from '../shared/leetcode';
 import { normalizeTopic } from '../shared/topics';
 import { api, message } from './api';
 import { Dictation } from './Dictation';
 import { queryKeys } from './query';
 import { QueryErrorBanner } from './QueryBanner';
 
-export const difficultyLabels = { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
+export const difficultyLabels: Record<Difficulty, string> = { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
+export const contestDifficultyLabels: Record<ContestDifficulty, string> = {
+	...difficultyLabels,
+	olympiad: 'Олимпиадная',
+};
 
 // Auto-fill works for LeetCode only.
 function isLeetCodeUrl(url: string): boolean {

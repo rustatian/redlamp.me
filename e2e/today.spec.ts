@@ -194,8 +194,8 @@ for (const row of picks) {
 		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [], skeleton: '' } }));
 		const recall = page.getByRole('region', { name: 'Случайное повторение' });
 		await expect(recall.getByRole('article')).toHaveCount(5);
-		await expect(recall.getByRole('link', { name: 'Повторить', exact: true })).toHaveCount(2);
-		await expect(recall.getByRole('button', { name: 'Повторить', exact: true })).toHaveCount(3);
+		await expect(recall.getByRole('link', { name: 'Повторить', exact: true })).toHaveCount(3);
+		await expect(recall.getByRole('button', { name: 'Повторить', exact: true })).toHaveCount(2);
 		await recall.getByRole(row.control, { name: 'Повторить', exact: true }).first().click();
 		await expect(page).toHaveURL(/\/leetcode\/problems\/[a-f0-9-]{36}\/review\?pick=1$/);
 		await expect(page.getByText('Реши задачу заново, не подглядывая в старое решение.', { exact: true })).toBeVisible();

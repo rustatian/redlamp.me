@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import type { Hono } from 'hono';
 import type {
+	ContestDifficulty,
 	ContestVerdict,
-	Difficulty,
 	Editorial,
 	PolenoList,
 	PolenoProblemRow,
@@ -25,7 +25,7 @@ export interface PolenoProblemResponse {
 	slug: string;
 	letter: string;
 	title: string;
-	difficulty: Difficulty;
+	difficulty: ContestDifficulty;
 	topics: string[];
 	source: string;
 	statement: string;
@@ -183,7 +183,7 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = CodeBodySchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте текстовые поля.');
+			throw invalidInput('Проверь текстовые поля.');
 		}
 		const nowText = formatTs(ctx.now());
 		await ctx.db.query(
@@ -203,7 +203,7 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
 		const parsed = CodeBodySchema.safeParse(raw);
 		if (!parsed.success) {
-			throw invalidInput('Проверьте текстовые поля.');
+			throw invalidInput('Проверь текстовые поля.');
 		}
 		const result = await submitPolenoSolution(ctx, user, slug, parsed.data.code, c.req.raw.signal);
 		return c.json(result, 201);

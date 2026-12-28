@@ -30,7 +30,7 @@ export function methodNotAllowedError(allowed: readonly string[]): HttpError {
 	return new HttpError(405, 'method_not_allowed', 'Этот метод недоступен.', undefined, allowed.join(', '));
 }
 
-export function invalidInput(message = 'Проверьте поля запроса.', fields?: Record<string, string>): HttpError {
+export function invalidInput(message = 'Проверь поля запроса.', fields?: Record<string, string>): HttpError {
 	return new HttpError(400, 'invalid_input', message, fields);
 }
 
@@ -38,7 +38,7 @@ export function notFound(message = 'Запись не найдена.'): HttpErr
 	return new HttpError(404, 'not_found', message);
 }
 
-export function conflict(code = 'conflict', message = 'Эта запись изменилась. Обновите страницу и повторите.'): HttpError {
+export function conflict(code = 'conflict', message = 'Эта запись изменилась. Обнови страницу и повтори.'): HttpError {
 	return new HttpError(409, code, message);
 }
 

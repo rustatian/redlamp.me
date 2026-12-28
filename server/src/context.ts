@@ -3,6 +3,7 @@ import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
 import type {
 	Card,
 	ChapterRef,
+	ContestDifficulty,
 	Difficulty,
 	Editorial,
 	Figure,
@@ -213,7 +214,7 @@ export interface ContentBankProblem {
 	title: string;
 	rating: number;
 	ratingBand: RatingBand;
-	difficulty: Difficulty;
+	difficulty: ContestDifficulty;
 	points: number;
 	topics: readonly string[];
 	source?: string;
@@ -233,7 +234,7 @@ export interface ContentPolenoProblem {
 	title: string;
 	rating: number;
 	ratingBand: RatingBand;
-	difficulty: Difficulty;
+	difficulty: ContestDifficulty;
 	topics: readonly string[];
 	source: string;
 	statement: string;

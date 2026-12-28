@@ -65,17 +65,7 @@ export const BADGE_IDS: readonly BadgeId[] = [
 	'level-five',
 ];
 
-const RECALL_POOLS: readonly { count: number; setSlug?: string; slugs?: readonly string[] }[] = [
-	{ count: 3, setSlug: 'two-pointers' },
-	{
-		count: 2,
-		slugs: [
-			'sum-of-all-subset-xor-totals',
-			'letter-case-permutation',
-			'letter-combinations-of-a-phone-number',
-		],
-	},
-];
+const RECALL_PICK_COUNT = 5;
 
 const UnderstandingSchema = z.enum(['needs_practice', 'with_help', 'independent']);
 
@@ -123,15 +113,22 @@ interface DraftRow {
 	problem_title: string;
 }
 
-interface RecallLibraryRow {
-	slug: string;
+interface RecallCandidateRow {
 	id: string;
+	slug: string;
+	understanding: Understanding;
+	last_activity: string | null;
+	skip: boolean;
+}
+
+interface RecallLibraryDetailRow {
+	id: string;
+	slug: string;
 	number: string | number | null;
 	title: string;
 	difficulty: Problem['difficulty'];
 	topics: string[] | null;
 	summary: string;
-	skip: boolean;
 }
 
 interface GameTotalsRow {
@@ -178,7 +175,7 @@ function mapReviewRow(row: ReviewRow): Revision {
 /** Add days to a valid YYYY-MM-DD UTC calendar date. */
 export function addCalendarDays(date: string, days: number): string {
 	if (!isCalendarDate(date)) {
-		throw invalidInput('Укажите правильную дату.');
+		throw invalidInput('Укажи правильную дату.');
 	}
 	const year = Number(date.slice(0, 4));
 	const month = Number(date.slice(5, 7));
@@ -191,7 +188,7 @@ function parseTodayValue(value: unknown): string {
 	const day = parseText(value, 10, true);
 	const checked = assertCalendarDate(day);
 	if (checked === null) {
-		throw invalidInput('Укажите правильную дату.');
+		throw invalidInput('Укажи правильную дату.');
 	}
 	return checked;
 }
@@ -256,90 +253,166 @@ function fnv1a32(value: string): number {
 	return hash >>> 0;
 }
 
+function sortByPrecomputedHash<T>(
+	items: readonly T[],
+	today: string,
+	keyOf: (item: T) => string,
+	primaryKeyOf?: (item: T) => string,
+): T[] {
+	const keyed = items.map(item => {
+		const key = keyOf(item);
+		return { item, key, primary: primaryKeyOf ? primaryKeyOf(item) : '', hash: fnv1a32(`${today}:${key}`) };
+	});
+	keyed.sort((a, b) => {
+		if (a.primary !== b.primary) return a.primary < b.primary ? -1 : 1;
+		if (a.hash !== b.hash) return a.hash < b.hash ? -1 : 1;
+		return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+	});
+	return keyed.map(entry => entry.item);
+}
+
 type RecallPick = Omit<SetTaskRow, 'accepted'>;
 
-/** Select deterministic daily recall picks excluding archived, due, and reviewed-today problems. */
+/**
+ * Select up to 5 deterministic daily recall picks across saved problems and all loaded learning sets.
+ * Excludes archived, due, and reviewed-today problems; prioritizes needs_practice -> with_help -> oldest independent -> unseen set tasks.
+ */
 export async function recallPicks(
 	ctx: AppContext,
 	q: QueryExecutor,
 	today: string,
 ): Promise<RecallPick[]> {
-	const pools: { tasks: (ContentSetTask | null)[]; slugs: string[]; isManual: boolean; count: number }[] = [];
-	const allSlugs: string[] = [];
+	const scanRes = await q.query<RecallCandidateRow>(
+		`SELECT p.id, p.slug, p.understanding,
+		        CASE
+		          WHEN p.understanding = 'independent'
+		            AND p.archived_at IS NULL
+		            AND (p.next_review_date IS NULL OR p.next_review_date > $1)
+		          THEN coalesce(
+		            greatest(
+		              (SELECT max(r.reviewed_on) FROM reviews r WHERE r.problem_id = p.id),
+		              ((SELECT max(a.saved_at) FROM attempts a WHERE a.problem_id = p.id AND a.state = 'saved' AND a.saved_at IS NOT NULL) AT TIME ZONE 'UTC')::date
+		            ),
+		            (p.updated_at AT TIME ZONE 'UTC')::date
+		          )::text
+		          ELSE NULL
+		        END AS last_activity,
+		        coalesce(
+		          p.archived_at IS NOT NULL
+		          OR p.next_review_date <= $1
+		          OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id = p.id AND r.reviewed_on = $1),
+		          false
+		        ) AS skip
+		 FROM problems p`,
+		[today],
+	);
 
-	for (const pool of RECALL_POOLS) {
-		if (pool.setSlug) {
-			const set = ctx.content.getSet(pool.setSlug);
-			const tasks: ContentSetTask[] = set ? set.chapters.flatMap(ch => [...ch.tasks]) : [];
-			const slugs = tasks.map(t => t.slug);
-			allSlugs.push(...slugs);
-			pools.push({ tasks, slugs, isManual: false, count: pool.count });
+	const needsPractice: RecallCandidateRow[] = [];
+	const withHelp: RecallCandidateRow[] = [];
+	const independent: RecallCandidateRow[] = [];
+
+	for (const row of scanRes.rows) {
+		if (row.skip) continue;
+		if (row.understanding === 'needs_practice') {
+			needsPractice.push(row);
+		} else if (row.understanding === 'with_help') {
+			withHelp.push(row);
 		} else {
-			const slugs = [...(pool.slugs ?? [])];
-			allSlugs.push(...slugs);
-			pools.push({ tasks: slugs.map(() => null), slugs, isManual: true, count: pool.count });
+			independent.push(row);
 		}
 	}
 
-	const library = new Map<string, RecallLibraryRow>();
-	if (allSlugs.length > 0) {
-		const res = await q.query<RecallLibraryRow>(
-			`SELECT p.slug, p.id, p.number, p.title, p.difficulty, p.topics, p.summary,
-			        coalesce(
-			          p.archived_at IS NOT NULL
-			          OR p.next_review_date <= $1
-			          OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id = p.id AND r.reviewed_on = $1),
-			          false
-			        ) AS skip
-			 FROM problems p
-			 WHERE p.slug = ANY($2::text[])`,
-			[today, allSlugs],
+	const chosenLibrary: RecallCandidateRow[] = [];
+	const buckets: { rows: RecallCandidateRow[]; primaryKeyOf?: (row: RecallCandidateRow) => string }[] = [
+		{ rows: needsPractice },
+		{ rows: withHelp },
+		{ rows: independent, primaryKeyOf: row => row.last_activity ?? '' },
+	];
+	for (const bucket of buckets) {
+		const remaining = RECALL_PICK_COUNT - chosenLibrary.length;
+		if (remaining <= 0) break;
+		if (bucket.rows.length === 0) continue;
+		chosenLibrary.push(
+			...sortByPrecomputedHash(bucket.rows, today, row => row.slug, bucket.primaryKeyOf).slice(0, remaining),
 		);
-		for (const row of res.rows) {
-			library.set(row.slug, row);
-		}
 	}
 
 	const picks: RecallPick[] = [];
-	for (const pool of pools) {
-		const candidates: RecallPick[] = [];
-		for (let i = 0; i < pool.slugs.length; i++) {
-			const slug = pool.slugs[i];
-			const row = library.get(slug);
-			if (pool.isManual) {
-				if (!row || row.skip) continue;
-				const num = row.number === null ? null : Number(row.number);
-				const pick: RecallPick = {
-					url: problemCanonicalUrl(slug),
-					...(num !== null ? { number: num } : {}),
-					title: row.title,
-					difficulty: row.difficulty,
-					topics: ctx.content.normalizeTopics(row.topics ?? [], slug),
-					note: row.summary,
-					slug,
-					label: taskLabel(slug, num),
-					problemId: row.id,
-				};
-				candidates.push(pick);
-				continue;
-			}
-			const task = pool.tasks[i];
-			if (!task) continue;
-			if (row?.skip) continue;
-			candidates.push({
-				...task,
-				topics: ctx.content.normalizeTopics(task.topics, slug),
-				slug,
-				label: task.label,
-				problemId: row ? row.id : null,
+	if (chosenLibrary.length > 0) {
+		const detailRes = await q.query<RecallLibraryDetailRow>(
+			`SELECT id, slug, number, title, difficulty, topics, summary
+			 FROM problems
+			 WHERE id = ANY($1::uuid[])`,
+			[chosenLibrary.map(row => row.id)],
+		);
+		const detailById = new Map<string, RecallLibraryDetailRow>();
+		for (const detail of detailRes.rows) {
+			detailById.set(detail.id, detail);
+		}
+		for (const chosen of chosenLibrary) {
+			const detail = detailById.get(chosen.id);
+			if (!detail) continue;
+			const setTask = ctx.content.getSetTask(detail.slug);
+			const num = detail.number === null ? (setTask?.number ?? null) : Number(detail.number);
+			picks.push({
+				url: setTask?.url ?? problemCanonicalUrl(detail.slug),
+				...(num !== null ? { number: num } : {}),
+				title: detail.title,
+				difficulty: detail.difficulty,
+				topics: ctx.content.normalizeTopics(detail.topics ?? [], detail.slug),
+				note: detail.summary,
+				slug: detail.slug,
+				label: taskLabel(detail.slug, num),
+				problemId: detail.id,
 			});
 		}
-		candidates.sort((a, b) => {
-			const ha = fnv1a32(`${today}:${a.slug}`);
-			const hb = fnv1a32(`${today}:${b.slug}`);
-			return ha < hb ? -1 : ha > hb ? 1 : 0;
-		});
-		picks.push(...candidates.slice(0, pool.count));
+	}
+
+	if (picks.length >= RECALL_PICK_COUNT) {
+		return picks;
+	}
+
+	const librarySlugs = new Set<string>(scanRes.rows.map(row => row.slug));
+	const seenSetSlugs = new Set<string>();
+	const unseenBySet: { setSlug: string; tasks: ContentSetTask[]; sorted?: ContentSetTask[] }[] = [];
+	for (const set of ctx.content.sets) {
+		const unseenTasks: ContentSetTask[] = [];
+		for (const chapter of set.chapters) {
+			for (const task of chapter.tasks) {
+				if (seenSetSlugs.has(task.slug)) continue;
+				seenSetSlugs.add(task.slug);
+				if (!librarySlugs.has(task.slug)) {
+					unseenTasks.push(task);
+				}
+			}
+		}
+		if (unseenTasks.length > 0) {
+			unseenBySet.push({ setSlug: set.slug, tasks: unseenTasks });
+		}
+	}
+
+	const orderedSets = sortByPrecomputedHash(unseenBySet, today, group => `set:${group.setSlug}`);
+	for (let idx = 0; picks.length < RECALL_PICK_COUNT; idx++) {
+		let added = false;
+		for (const group of orderedSets) {
+			if (picks.length >= RECALL_PICK_COUNT) break;
+			if (idx >= group.tasks.length) continue;
+			group.sorted ??= sortByPrecomputedHash(group.tasks, today, task => task.slug);
+			const task = group.sorted[idx];
+			added = true;
+			picks.push({
+				url: task.url,
+				...(task.number !== undefined ? { number: task.number } : {}),
+				title: task.title,
+				difficulty: task.difficulty,
+				topics: ctx.content.normalizeTopics(task.topics, task.slug),
+				note: task.note,
+				slug: task.slug,
+				label: task.label,
+				problemId: null,
+			});
+		}
+		if (!added) break;
 	}
 	return picks;
 }
@@ -725,17 +798,17 @@ async function handleCreateReview(c: Context<AppEnv>): Promise<Response> {
 	const body = await readJsonBody(c);
 	const data = parseStrictObject(body, ['version', 'result', 'note', 'reviewedOn', 'nextReviewDate']);
 	if (!Object.hasOwn(data, 'nextReviewDate')) {
-		throw invalidInput('Укажите правильную дату.');
+		throw invalidInput('Укажи правильную дату.');
 	}
 	const rawNext = data.nextReviewDate;
 	if (rawNext !== null && typeof rawNext !== 'string') {
-		throw invalidInput('Укажите правильную дату.');
+		throw invalidInput('Укажи правильную дату.');
 	}
 	const nextReviewDate = assertCalendarDate(rawNext);
 	const version = parseSafeInteger(data.version, 1, MAX_SAFE_INTEGER);
 	const resultParsed = UnderstandingSchema.safeParse(data.result);
 	if (!resultParsed.success) {
-		throw invalidInput('Выберите допустимое значение.');
+		throw invalidInput('Выбери допустимое значение.');
 	}
 	const note = parseText(data.note, 8000, false).trim();
 	const reviewedOn = parseTodayValue(data.reviewedOn);

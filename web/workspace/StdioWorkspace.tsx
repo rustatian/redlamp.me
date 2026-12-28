@@ -15,7 +15,7 @@ import type {
 import { api, ApiError, message } from '../api';
 import { CodeField } from '../Code';
 import { points } from '../Contests';
-import { difficultyLabels } from '../Problems';
+import { contestDifficultyLabels } from '../Problems';
 import { loginHref, queryKeys } from '../query';
 import { QueryErrorBanner, QueryLoading } from '../QueryBanner';
 import { OwnTests, Runner } from '../Runner';
@@ -402,7 +402,7 @@ function ContestProblemEditor({
 			headingTitle={`${problem.position}. ${problem.title}`}
 			tags={
 				<>
-					<span className={`tag ${problem.difficulty}`}>{difficultyLabels[problem.difficulty]}</span>
+					<span className={`tag ${problem.difficulty}`}>{contestDifficultyLabels[problem.difficulty]}</span>
 					<span className="small">{points(problem.points)}</span>
 					{solved && <span className="tag good">Решена</span>}
 				</>
@@ -507,7 +507,7 @@ function PolenoProblemEditor({
 			headingTitle={`${problem.letter}. ${problem.title}`}
 			tags={
 				<>
-					<span className={`tag ${problem.difficulty}`}>{difficultyLabels[problem.difficulty]}</span>
+					<span className={`tag ${problem.difficulty}`}>{contestDifficultyLabels[problem.difficulty]}</span>
 					{problem.topics.map(topic => (
 						<span className="tag" key={topic}>
 							{topic}

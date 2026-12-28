@@ -303,7 +303,7 @@ export async function handleSessionRoute(c: Context<AppEnv>, remoteAddr?: string
 		return c.body(null, 204);
 	}
 	if (!user) {
-		throw new HttpError(401, 'unauthorized', 'Войдите, чтобы продолжить.');
+		throw new HttpError(401, 'unauthorized', 'Войди, чтобы продолжить.');
 	}
 	return c.json(user, 200);
 }
@@ -311,16 +311,16 @@ export async function handleSessionRoute(c: Context<AppEnv>, remoteAddr?: string
 async function handleSignIn(c: Context<AppEnv>, ctx: AppContext, remoteAddr?: string): Promise<Response> {
 	const ip = extractClientIp(c.req.raw, remoteAddr);
 	if (!ctx.logins.allow(ip, ctx.now())) {
-		throw new HttpError(429, 'rate_limited', 'Слишком много попыток входа. Попробуйте снова через минуту.');
+		throw new HttpError(429, 'rate_limited', 'Слишком много попыток входа. Попробуй снова через минуту.');
 	}
 	const raw = await readJsonBody(c, 4096);
 	const parsed = SignInSchema.safeParse(raw);
 	if (!parsed.success) {
-		throw invalidInput('Проверьте поля запроса.');
+		throw invalidInput('Проверь поля запроса.');
 	}
 	const { username, password } = parsed.data;
 	if (username.length > 40 || username.trim().length === 0 || password.length > 256) {
-		throw invalidInput('Проверьте текстовые поля.');
+		throw invalidInput('Проверь текстовые поля.');
 	}
 	const accounts = requireConfiguredAccounts(ctx);
 

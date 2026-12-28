@@ -82,12 +82,12 @@ export default function PrimeFactorizationTool() {
 		setErrorMsg('');
 		const raw = rawInput.trim();
 		if (!raw) {
-			setErrorMsg('Введите число.');
+			setErrorMsg('Введи число.');
 			return;
 		}
 		const n = Number(raw);
 		if (!Number.isInteger(n) || n < 2) {
-			setErrorMsg('Введите целое число ≥ 2.');
+			setErrorMsg('Введи целое число ≥ 2.');
 			return;
 		}
 		if (n > 999_999_999_999) {
@@ -135,7 +135,7 @@ export default function PrimeFactorizationTool() {
 			<main className="content">
 				<div className="input-card">
 					<label className="section-label" htmlFor="numInput">
-						Введите число N
+						Введи число N
 					</label>
 					<div className="input-row">
 						<input

@@ -1,4 +1,4 @@
-import type { Difficulty } from '../../../shared/leetcode.ts';
+import type { ContestDifficulty } from '../../../shared/leetcode.ts';
 
 export const START_RATING = 800;
 export const WRONG_PENALTY_MS = 5 * 60 * 1000;
@@ -13,12 +13,13 @@ export interface ProblemResult {
 	wrong: number;
 }
 
-/** Return the contest difficulty band for a bank problem rating. */
-export function bankDifficulty(rating: number): Difficulty | '' {
+/** Return the calibrated contest difficulty band for a bank problem rating. */
+export function bankDifficulty(rating: number): ContestDifficulty | '' {
 	if (!Number.isInteger(rating) || rating % 100 !== 0) return '';
 	if (rating === 800) return 'easy';
 	if (rating >= 900 && rating <= 1100) return 'medium';
-	if (rating >= 1200 && rating <= 2500) return 'hard';
+	if (rating >= 1200 && rating <= 1500) return 'hard';
+	if (rating >= 1600 && rating <= 2500) return 'olympiad';
 	return '';
 }
 
@@ -31,6 +32,8 @@ export function bankPoints(difficulty: string): number {
 			return 4;
 		case 'hard':
 			return 6;
+		case 'olympiad':
+			return 8;
 		default:
 			return 0;
 	}

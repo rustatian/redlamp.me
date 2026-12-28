@@ -638,7 +638,7 @@ export function createTestHarness(opts: TestAppOptions = {}): TestHarness {
 			{
 				error: {
 					code: 'unavailable',
-					message: 'Тетрадь недоступна. Сохраните работу и попробуйте снова.',
+					message: 'Тетрадь недоступна. Сохрани работу и попробуй снова.',
 				},
 			},
 			503,

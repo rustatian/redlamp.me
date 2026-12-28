@@ -67,7 +67,7 @@ describe('problems pure helpers', () => {
 			'',
 		];
 		for (const bad of invalidUrls) {
-			expect(() => problemSlug(bad)).toThrowError('Укажите ссылку на задачу LeetCode или Codeforces.');
+			expect(() => problemSlug(bad)).toThrowError('Укажи ссылку на задачу LeetCode или Codeforces.');
 		}
 		expect(taskLabel('cf-1538-c', null)).toBe('Codeforces 1538C');
 		expect(taskLabel('two-sum', 1)).toBe('LeetCode 1');
@@ -90,13 +90,13 @@ describe('problems pure helpers', () => {
 		]);
 		expect(validateTopics(['Custom Technique'], 'custom-problem', content)).toEqual(['Custom Technique']);
 		expect(() => validateTopics(['Особая тема'], 'two-sum', content)).toThrowError(
-			'Укажите название темы на английском языке.',
+			'Укажи название темы на английском языке.',
 		);
 		expect(() => validateTopics(['Перебор'], '', content)).toThrowError(
-			'Укажите название темы на английском языке.',
+			'Укажи название темы на английском языке.',
 		);
 		expect(() => validateTopics(Array.from({ length: 13 }, () => 'Array'), 'two-sum', content)).toThrowError(
-			'Укажите не больше 12 тем.',
+			'Укажи не больше 12 тем.',
 		);
 	});
 
@@ -406,7 +406,7 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 			expect(res.status).toBe(400);
 			const err = await readError(res);
 			expect(err.code).toBe('invalid_input');
-			expect(err.message).toBe('Укажите название темы на английском языке.');
+			expect(err.message).toBe('Укажи название темы на английском языке.');
 		}
 	});
 });

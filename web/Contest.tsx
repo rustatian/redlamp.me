@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ContestDetail } from '../shared/leetcode';
 import { api } from './api';
 import { clock } from './contestTime';
-import { difficultyLabels } from './Problems';
+import { contestDifficultyLabels } from './Problems';
 import { queryKeys } from './query';
 import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 
@@ -76,7 +76,7 @@ export function ContestPage({ id }: { id: string }) {
 										<a href={`/leetcode/contests/${id}/${p.position}`}>{p.title}</a>
 									</td>
 									<td>
-										<span className={`tag ${p.difficulty}`}>{difficultyLabels[p.difficulty]}</span>
+										<span className={`tag ${p.difficulty}`}>{contestDifficultyLabels[p.difficulty]}</span>
 									</td>
 									<td>{p.points}</td>
 									<td>{p.solved ? <span className="tag good">Решена</span> : 'Не решена'}</td>

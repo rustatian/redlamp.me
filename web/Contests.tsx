@@ -6,7 +6,7 @@ import type { BankEntry, ContestDetail, ContestList, SessionUser } from '../shar
 import { api } from './api';
 import { draw, freeDifficulties, type Picked } from './contestDraw';
 import { clock } from './contestTime';
-import { difficultyLabels } from './Problems';
+import { contestDifficultyLabels } from './Problems';
 import { queryKeys } from './query';
 import { pickQueryError, QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { plural } from './text';
@@ -169,12 +169,19 @@ function Setup({ close }: { close: () => void }) {
 		queryFn: ({ signal }) => api<{ topics: string[]; problems: BankEntry[] }>('/contests/bank', { signal }),
 	});
 	const [picked, setPicked] = useState<Picked[]>([]);
+	const [olympiad, setOlympiad] = useState(false);
 	const [error, setError] = useState<unknown>(null);
 	const [busy, setBusy] = useState(false);
 	const bank = index.data?.problems ?? [];
 
+	function toggleOlympiad(next: boolean) {
+		setOlympiad(next);
+		setError(null);
+		setPicked(prev => prev.filter(p => (next ? p.difficulty !== 'hard' : p.difficulty !== 'olympiad')));
+	}
+
 	function add(topic: string) {
-		const pick = draw(bank, picked, topic, Math.random);
+		const pick = draw(bank, picked, topic, Math.random, olympiad);
 		if (pick) setPicked([...picked, pick]);
 	}
 
@@ -182,12 +189,15 @@ function Setup({ close }: { close: () => void }) {
 		setBusy(true);
 		setError(null);
 		// The server gives the positions in list order, so position 1 is the easiest problem.
-		const order = Object.keys(difficultyLabels);
+		const order = Object.keys(contestDifficultyLabels);
 		const sorted = [...picked].sort((a, b) => order.indexOf(a.difficulty) - order.indexOf(b.difficulty));
 		try {
 			const contest = await api<ContestDetail>('/contests', {
 				method: 'POST',
-				body: JSON.stringify({ problems: sorted.map(({ slug, topic }) => ({ slug, topic })) }),
+				body: JSON.stringify({
+					problems: sorted.map(({ slug, topic }) => ({ slug, topic })),
+					olympiad,
+				}),
 			});
 			void qc.invalidateQueries({ queryKey: queryKeys.contests.all });
 			void qc.invalidateQueries({ queryKey: queryKeys.contests.active });
@@ -204,8 +214,18 @@ function Setup({ close }: { close: () => void }) {
 		<div className="stack">
 			<h2 id="contest-start-title">Выбор задач</h2>
 			<p>
-				Каждое нажатие на тему добавляет случайную задачу. В контесте до 4 задач: 1 лёгкая, 2 средние и 1 сложная. Контест длится 90 минут, остановить его нельзя.
+				{olympiad
+					? 'Каждое нажатие на тему добавляет случайную задачу. В контесте до 4 задач: 1 лёгкая (800), 2 средние (900-1100) и 1 олимпиадная (1600-2500). Контест длится 90 минут, остановить его нельзя.'
+					: 'Каждое нажатие на тему добавляет случайную задачу. В контесте до 4 задач: 1 лёгкая (800), 2 средние (900-1100) и 1 сложная (1200-1500). Контест длится 90 минут, остановить его нельзя.'}
 			</p>
+			<label className="checkbox">
+				<input
+					type="checkbox"
+					checked={olympiad}
+					onChange={event => toggleOlympiad(event.currentTarget.checked)}
+				/>
+				<span>Олимпиадный режим (1600-2500 вместо сложной 1200-1500)</span>
+			</label>
 			<QueryErrorBanner error={pickQueryError(error, index.error)} />
 			{index.data ? (
 				<div className="topics" role="group" aria-label="Темы">
@@ -214,7 +234,7 @@ function Setup({ close }: { close: () => void }) {
 						return (
 							<button
 								key={topic}
-								disabled={!freeDifficulties(bank, picked, topic).length}
+								disabled={!freeDifficulties(bank, picked, topic, olympiad).length}
 								onClick={() => add(topic)}
 								data-tip="Добавить случайную задачу по этой теме."
 							>
@@ -232,7 +252,7 @@ function Setup({ close }: { close: () => void }) {
 					{picked.map((p, i) => (
 						<li className="list-row" key={p.slug}>
 							<span className="grow">{p.topic}</span>
-							<span className={`tag ${p.difficulty}`}>{difficultyLabels[p.difficulty]}</span>
+							<span className={`tag ${p.difficulty}`}>{contestDifficultyLabels[p.difficulty]}</span>
 							<span className="small">{points(p.points)}</span>
 							<button
 								onClick={() => setPicked(picked.filter(item => item !== p))}
