@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import rawGlossary from '../content/glossary.json';
+import type { GlossaryData } from './glossary-matcher.ts';
 import { isNotebookPagePath } from './leetcode.ts';
 import { parseMarkdown } from './markdown.ts';
-import { isSafeHref, renderMarkdownToHtml, validateMarkdownHtmlSafety } from './markdown-html.ts';
+import { GLOSSARY_MARKED_COMMENT, isSafeHref, markGlossaryInHtml, renderMarkdownToHtml, validateMarkdownHtmlSafety } from './markdown-html.ts';
+
+const glossaryEntries = (rawGlossary as unknown as GlossaryData).entries;
 
 describe('renderMarkdownToHtml', () => {
 	it('renders lead, rule, headings with ids, figures, exercises, and math delimiters', () => {
@@ -132,6 +136,40 @@ describe('renderMarkdownToHtml', () => {
 
 		const badLink = parseMarkdown('[click](javascript:alert(1))');
 		expect(validateMarkdownHtmlSafety(badLink, 'bad.md').some(e => e.includes('disallowed link URL'))).toBe(true);
+	});
+
+	it('pre-marks glossary terms at compile time while skipping code, links, summaries, and KaTeX math', () => {
+		const md = [
+			'```python',
+			't = (1, 2) # tuple',
+			'```',
+			'',
+			'<details><summary>Подсказка: tuple</summary><p>Сравните tuple и второй tuple.</p></details>',
+			'',
+			'[tuple в Python](https://docs.python.org/3/)',
+			'',
+			'Сначала \\(\\log_2 8 = 3\\), потом слово log и снова log.',
+		].join('\n');
+
+		const html = renderMarkdownToHtml(md, { glossary: glossaryEntries });
+		expect(html.endsWith(GLOSSARY_MARKED_COMMENT)).toBe(true);
+		expect(html).toContain('<pre><code class="language-python">t = (1, 2) # tuple</code></pre>');
+		expect(html).toContain('<summary>Подсказка: tuple</summary>');
+		expect(html).toContain('<a href="https://docs.python.org/3/">tuple в Python</a>');
+		expect(html).toContain('<p>Сравните <dfn class="term" tabindex="0"');
+		expect(html).toContain('>tuple</dfn> и второй tuple.</p>');
+		expect(html).toContain('Сначала \\(\\log_2 8 = 3\\), потом слово <dfn class="term" tabindex="0"');
+		expect(html).toContain('>log</dfn> и снова log.');
+
+		const direct = markGlossaryInHtml('<p>Инвариант и инвариант.</p>', glossaryEntries);
+		expect(direct).toContain('<dfn class="term" tabindex="0"');
+		expect(direct).toContain('>Инвариант</dfn> и инвариант.');
+
+		const malformed = markGlossaryInHtml('<p>Слово log и \\(unclosed</p><p>Ещё раз log.</p>', glossaryEntries);
+		expect(malformed).toContain('<p>Слово log и \\(unclosed</p>');
+		expect(malformed).not.toContain('Слово <dfn');
+		expect(malformed).toContain('<p>Ещё раз <dfn class="term" tabindex="0"');
+		expect(malformed).toContain('>log</dfn>.</p>');
 	});
 });
 

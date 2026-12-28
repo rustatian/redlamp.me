@@ -2,7 +2,6 @@
 import * as parse5 from 'parse5';
 import { describe, expect, it } from 'vitest';
 import rawGlossary from '../content/glossary.json';
-import { glossary } from './glossary';
 import {
 	findRuleMatches,
 	findUntippedTerms,
@@ -55,7 +54,7 @@ function extractProse(html: string): string {
 	return parts.join(' ');
 }
 
-describe('splitTermsTyped unit parity with web/glossary.test.ts', () => {
+describe('splitTermsTyped unit matching', () => {
 	it.each([
 		{ name: 'inflected form gets the tip', texts: ['Держите по инварианту.'], expected: ['Держите по [инварианту].'] },
 		{ name: 'only the first match of a word', texts: ['Инвариант и снова инвариант.'], expected: ['[Инвариант] и снова инвариант.'] },
@@ -177,17 +176,17 @@ describe('matcher edge cases and character helpers', () => {
 		expect(marked(['İstanbul и инвариант.'])).toEqual(['İstanbul и [инвариант].']);
 	});
 
-	it('returns exact term and tip objects from splitTermsTyped', () => {
+	it('returns exact term, tip, and index objects from splitTermsTyped', () => {
 		const seen = new Set<number>();
 		const parts = splitTermsTyped('Время O(log n).', entries, seen);
 		expect(parts).toEqual([
 			'Время O(',
-			{ term: 'log', tip: entries[0].tip },
+			{ term: 'log', tip: entries[0].tip, index: 0 },
 			' n).',
 		]);
 		expect(splitTermsTyped('Память O(1).', entries, seen)).toEqual([
 			'Память ',
-			{ term: 'O(1)', tip: entries[1].tip },
+			{ term: 'O(1)', tip: entries[1].tip, index: 1 },
 			'.',
 		]);
 	});
@@ -285,10 +284,6 @@ describe('corpus parity across all 14 learning sets', () => {
 			)
 			.map(entry => `${entry.id}: ${entry.tip}`);
 		expect(badTips).toEqual([]);
-	});
-
-	it('content/glossary.json tips match shared/glossary.ts tips in order', () => {
-		expect(entries.map(entry => entry.tip)).toEqual(glossary.map(entry => entry.tip));
 	});
 });
 

@@ -22,10 +22,10 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
 
 export async function apiError(response: Response): Promise<ApiError> {
 	const value = await response.json().catch(() => null);
-	return new ApiError(response.status, value?.error?.code ?? 'request_failed', value?.error?.message ?? 'Запрос не выполнен. Попробуйте снова.', value?.error?.fields);
+	return new ApiError(response.status, value?.error?.code ?? 'request_failed', value?.error?.message ?? 'Запрос не выполнен. Попробуй снова.', value?.error?.fields);
 }
 
-export function message(error: unknown): string { return error instanceof Error ? error.message : 'Запрос не выполнен. Попробуйте снова.'; }
+export function message(error: unknown): string { return error instanceof Error ? error.message : 'Запрос не выполнен. Попробуй снова.'; }
 
 const VISIT_PREFIX = 'leetcode:visit:';
 const pendingVisits = new Map<string, Promise<Game | null>>();

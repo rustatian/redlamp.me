@@ -47,9 +47,9 @@ test('uses the local calendar date near midnight', async ({ browser, baseURL, no
 		await page.clock.install({ time: new Date('2026-10-08T01:00:00Z') });
 		await page.goto('/leetcode/login');
 		await page.getByLabel('Имя пользователя').fill('student-test'); await page.getByLabel('Пароль').fill('student-test-password-01');
-		const dashboard = page.waitForRequest(request => request.url().includes('/api/dashboard'));
+		const todayReq = page.waitForRequest(request => request.url().includes('/api/today'));
 		await page.getByRole('button', { name: 'Войти', exact: true }).click();
-		expect(new URL((await dashboard).url()).searchParams.get('today')).toBe('2026-10-07');
+		expect(new URL((await todayReq).url()).searchParams.get('today')).toBe('2026-10-07');
 		await expect(page.getByRole('link', { name: notebook.problem.title, exact: true }).first()).toBeVisible();
 	} finally { await context.close(); }
 });

@@ -37,7 +37,7 @@
 /* A touch screen keeps the hover after a tap, so only a device that can hover shows the tip on hover. https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/hover */
 .notebook-root [data-tip]:focus-visible::after { visibility: visible; transition: visibility 0s .3s; }
 @media (hover:hover) { .notebook-root [data-tip]:hover::after { visibility: visible; transition: visibility 0s .3s; } }
-/* A word of shared/glossary.ts. A tap on a phone focuses the word, but the focus does not match :focus-visible, so :focus shows its tip. */
+/* A word of shared/glossary-matcher.ts. A tap on a phone focuses the word, but the focus does not match :focus-visible, so :focus shows its tip. */
 .notebook-root .term { font-style: inherit; text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 .notebook-root .term:focus::after { visibility: visible; }
 
@@ -171,12 +171,49 @@
 .notebook-root .code-field .cm-content { min-height: 300px; caret-color: var(--code-text); }
 .notebook-root .code-field .cm-gutters { background: none; border: 0; color: #808080; }
 .notebook-root .code-field .cm-focused { outline: 1px dotted var(--ink); outline-offset: 1px; }
-.notebook-root .code-field .cm-tooltip { background: var(--code); border: 1px solid #808080; }
-.hljs-keyword, .hljs-selector-tag, .hljs-meta, .tok-keyword, .tok-meta { color: #79b8ff; }
-.hljs-string, .hljs-regexp, .tok-string, .tok-string2 { color: #55ff55; }
-.hljs-number, .hljs-literal, .tok-number, .tok-bool { color: #ffff55; }
-.hljs-comment, .tok-comment { color: #aaa; font-style: italic; }
-.hljs-title, .hljs-built_in, .hljs-type, .hljs-attr, .hljs-variable, .tok-definition, .tok-className { color: #55ffff; }
+.notebook-root .code-field .cm-tooltip { background: var(--code); border: 1px solid #808080; color: var(--code-text); }
+.notebook-root .code-field .cm-tooltip-lint { max-width: 440px; font: 12px/1.4 var(--sans); }
+.notebook-root .code-field .cm-diagnostic { padding: 4px 8px; }
+.notebook-root .code-field .cm-diagnostic-error { border-left: 3px solid var(--red); }
+.notebook-root .code-field .cm-diagnostic-warning { border-left: 3px solid var(--amber); }
+.notebook-root .code-field .cm-lintRange,
+.notebook-root .code-field .cm-lintRange-error,
+.notebook-root .code-field .cm-lintRange-warning,
+.notebook-root .code-field .cm-lintRange-info,
+.notebook-root .code-field .cm-lintRange-hint,
+.notebook-root .code-field .cm-lintRange-active { background-image: none; }
+.notebook-root .code-field .cm-lintRange-error { border-bottom: 2px dotted #ff6b6b; }
+.notebook-root .code-field .cm-lintRange-warning { border-bottom: 2px dotted #ffd166; }
+.notebook-root .code-field .cm-lintRange-info,
+.notebook-root .code-field .cm-lintRange-hint { border-bottom: 2px dotted #79b8ff; }
+.tok-keyword, .tok-meta { color: #79b8ff; }
+.tok-string, .tok-string2 { color: #55ff55; }
+.tok-number, .tok-bool, .tok-atom { color: #ffff55; }
+.tok-comment { color: #aaa; font-style: italic; }
+.tok-definition, .tok-className, .tok-propertyName, .tok-typeName { color: #55ffff; }
+.tok-operator { color: #ff99cc; }
+.notebook-root .test-ms { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notebook-root .spec-notices { margin-top: 2px; }
+.notebook-root .test-diff { display: grid; gap: 2px; padding: 4px 6px; background: var(--code); color: var(--code-text); font: 12px/1.45 var(--mono); box-shadow: var(--sunken); overflow-x: auto; }
+.notebook-root .test-diff .diff-row { display: flex; gap: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notebook-root .test-diff .diff-sign { flex-shrink: 0; width: 10px; color: #aaa; user-select: none; }
+.notebook-root .test-diff .diff-del { background: rgba(255, 85, 85, .32); color: #ffd4d4; text-decoration: none; }
+.notebook-root .test-diff .diff-ins { background: rgba(85, 255, 85, .28); color: #d4ffd4; text-decoration: none; }
+.notebook-root .test-diff .diff-row.diff-del { background: rgba(255, 85, 85, .22); }
+.notebook-root .test-diff .diff-row.diff-add { background: rgba(85, 255, 85, .18); }
+.notebook-root .diff-view { overflow-x: auto; }
+.notebook-root .diff-view pre { padding: 6px 0; }
+.notebook-root .diff-line { display: grid; grid-template-columns: 36px 36px 14px minmax(0, 1fr); padding: 0 8px; white-space: pre; }
+.notebook-root .diff-line.diff-del { background: rgba(255, 85, 85, .24); }
+.notebook-root .diff-line.diff-add { background: rgba(85, 255, 85, .2); }
+.notebook-root .diff-gutter { color: #8c8c8c; text-align: right; padding-right: 6px; user-select: none; }
+.notebook-root .diff-sign { color: #b5b5b5; user-select: none; }
+.notebook-root .diff-text { min-width: 0; }
+.notebook-root .hints-panel .hint-item { display: grid; gap: 2px; }
+.notebook-root .submission-toggle { width: 100%; justify-content: space-between; text-align: left; }
+.notebook-root .submission-code { margin-top: 6px; }
+.notebook-root .scratchpad summary { cursor: pointer; font-weight: 700; }
+.notebook-root .scratchpad[open] summary { margin-bottom: 6px; }
 .notebook-root .prose { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
 .notebook-root .quiz-card > .prose:first-child { font-size: 15px; }
 .notebook-root .quiz-card .stack > button { justify-content: start; text-align: left; }

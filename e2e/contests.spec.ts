@@ -175,7 +175,7 @@ test('own tests of a contest problem show only the output', async ({ page, db })
 	await page.getByRole('button', { name: 'Запустить тесты', exact: true }).click();
 	// The 3 examples have an answer. The own test has none, so the count leaves it out.
 	await expect(page.getByText(/^Пройдено/)).toHaveText('Пройдено 3 из 3', { timeout: 30_000 });
-	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem', { name: 'Тест 4' })).toHaveText('Тест 4: без проверки Ввод: 10 4 Ваш ответ: 12', { useInnerText: true });
+	await expect(page.getByRole('list', { name: 'Результаты тестов' }).getByRole('listitem', { name: 'Тест 4' })).toHaveText(/^Тест 4: без проверки\s+\d+ мс\s+Ввод: 10 4\s+Твой ответ: 12\s*$/, { useInnerText: true });
 });
 
 test('navigation from a contest problem flushes code edits before leaving', async ({ page, db }) => {

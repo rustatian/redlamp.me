@@ -310,8 +310,13 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		expect(deleted.status).toBe(204);
 	});
 
-	it('serves GET /statement with editorial only for set tasks', async () => {
+	it('serves GET /statement with editorial and hints only for set tasks', async () => {
 		const editorial: Editorial = { html: '<p>Разбор</p>', figures: [] };
+		const setHints = ['Сдвинь левый или правый указатель.', 'Сумма слишком большая: уменьши правый указатель.'];
+		const problems = [
+			{ slug: 'two-sum-ii', pools: ['set'], hints: setHints },
+			{ slug: 'cf-1-a', pools: ['contest'], hints: ['Не показывать для внешней задачи.'] },
+		] as unknown as ContentProblem[];
 		const setTasks = new Map<string, ContentSetTask>([
 			[
 				'two-sum-ii',
@@ -334,17 +339,27 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			return { rows: [] };
 		});
 		const app = makeApp(
-			makeCtx(db, makeContent({ setTasks, editorials: new Map([['two-sum-ii', editorial], ['cf-1-a', editorial]]) })),
+			makeCtx(
+				db,
+				makeContent({
+					problems,
+					setTasks,
+					editorials: new Map([
+						['two-sum-ii', editorial],
+						['cf-1-a', editorial],
+					]),
+				}),
+			),
 		);
 
 		const setRes = await app.request(`/problems/${PROBLEM_ID}/statement`);
 		expect(setRes.status).toBe(200);
-		expect(await setRes.json()).toEqual({ html: '<p>Set statement</p>', text: null, editorial });
+		expect(await setRes.json()).toEqual({ html: '<p>Set statement</p>', text: null, editorial, hints: setHints });
 
 		slug = 'cf-1-a';
 		const cfRes = await app.request(`/problems/${PROBLEM_ID}/statement`);
 		expect(cfRes.status).toBe(200);
-		expect(await cfRes.json()).toEqual({ html: null, text: null, editorial: null });
+		expect(await cfRes.json()).toEqual({ html: null, text: null, editorial: null, hints: [] });
 	});
 
 	it('enforces student role on POST /runs and inserts first-try badge on clean pass', async () => {

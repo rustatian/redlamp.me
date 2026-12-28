@@ -186,6 +186,13 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 		expect(today1.dashboard.topics).toEqual([{ topic: 'Hash Table', solved: 1, independent: 1 }]);
 		expect(today1.game.xp).toBe(30);
 		expect(today1.activeContest).toBeNull();
+		expect(today1.sets.map(s => s.slug)).toEqual(['complexity', 'permutations-and-combinations', 'two-pointers']);
+		expect(today1.decks.map(d => d.slug)).toEqual([
+			'complexity-1',
+			'permutations-and-combinations-1',
+			'permutations-and-combinations-2',
+			'two-pointers-1',
+		]);
 		expect((await schemaDb.db.query('SELECT id FROM earned_badges')).rows).toHaveLength(0);
 
 		// With active contest -> activeContest carries id, endsAt, and server now.

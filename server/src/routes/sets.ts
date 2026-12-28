@@ -6,7 +6,7 @@ import type {
 	QuizDeck,
 	SetTaskRow,
 } from '../../../shared/leetcode.ts';
-import type { AppEnv } from '../context.ts';
+import type { AppContext, AppEnv, QueryExecutor } from '../context.ts';
 import { notFound, requireRole } from '../errors.ts';
 import { assertUuid } from '../http.ts';
 import { getProblem, methodNotAllowed, SOLVED_SQL } from './problems.ts';
@@ -24,11 +24,10 @@ function parseChapterNumber(raw: string): number | null {
 	return Number(raw);
 }
 
-async function listSets(c: Context<AppEnv>): Promise<Response> {
-	const ctx = c.get('ctx');
-	const acceptedSet = await acceptedSetSlugs(ctx, ctx.db);
+export async function loadSetSummaries(ctx: AppContext, q: QueryExecutor): Promise<LearningSetSummary[]> {
+	const acceptedSet = await acceptedSetSlugs(ctx, q);
 
-	const summaries: LearningSetSummary[] = ctx.content.sets.map(set => {
+	return ctx.content.sets.map(set => {
 		let taskCount = 0;
 		let acceptedCount = 0;
 		for (const chapter of set.chapters) {
@@ -50,6 +49,11 @@ async function listSets(c: Context<AppEnv>): Promise<Response> {
 			acceptedCount,
 		};
 	});
+}
+
+async function listSets(c: Context<AppEnv>): Promise<Response> {
+	const ctx = c.get('ctx');
+	const summaries = await loadSetSummaries(ctx, ctx.db);
 	return c.json(summaries, 200);
 }
 

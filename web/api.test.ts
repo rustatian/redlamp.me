@@ -36,7 +36,7 @@ const errorResponses: { name: string; status: number; body: string; code: string
 		status: 502,
 		body: 'Bad Gateway',
 		code: 'request_failed',
-		message: 'Запрос не выполнен. Попробуйте снова.',
+		message: 'Запрос не выполнен. Попробуй снова.',
 	},
 ];
 it.each(errorResponses)('throws ApiError on $name', async row => {

@@ -355,7 +355,7 @@ test('opens set overview, chapter material, and opens a chapter problem', async 
 	await expect(page.getByRole('button', { name: 'Прочитал главу', exact: true })).toHaveCount(0);
 	await expect(page.locator('main .heading .term')).toHaveText(['Backtracking', 'индексы', 'Call Stack']);
 	await expect(page.locator('article.lesson #s3')).toHaveText('3. Recursion и Call Stack');
-	await expect(page.locator('article.lesson pre code .hljs-keyword').first()).toHaveText('def');
+	await expect(page.locator('article.lesson pre code .tok-keyword').first()).toHaveText('def');
 	const reading = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Где узнать больше', level: 2 }) }), link = reading.getByRole('link', { name: 'Backtracking: первые примеры', exact: true });
 	await expect(reading.getByRole('listitem')).toHaveCount(5);
 	await expect(reading.getByRole('listitem').last()).toHaveText('Стоимость append и pop у list Python docs (англ.)');

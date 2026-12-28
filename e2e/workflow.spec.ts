@@ -45,8 +45,8 @@ test('completes learning with two accounts and a linked set', async ({ page: par
 });
 
 const emptyStates = [
-	{ name: 'empty notebook shows the first-problem prompt', path: '/leetcode', text: 'Ваша первая задача начинается здесь.' },
-	{ name: 'empty library shows the empty library message', path: '/leetcode/problems', text: 'Ничего не найдено. Добавьте задачу или измените фильтры.' },
+	{ name: 'empty notebook shows the first-problem prompt', path: '/leetcode', text: 'Твоя первая задача начинается здесь.' },
+	{ name: 'empty library shows the empty library message', path: '/leetcode/problems', text: 'Ничего не найдено. Добавь задачу или измени фильтры.' },
 ];
 for (const row of emptyStates) {
 	test(row.name, async ({ page }) => {
@@ -111,7 +111,7 @@ test('explains a lesson selection with a touch tap', async ({ browser, baseURL }
 		await passage.selectText();
 		await page.getByRole('button', { name: 'Объяснить с ИИ', exact: true }).tap();
 		await expect(page.getByRole('dialog', { name: 'ИИ-репетитор' })).toBeVisible();
-		await expect.poll(() => body).toEqual({ kind: 'set', id: 'permutations-and-combinations', message: 'Объясните эту часть.', quote });
+		await expect.poll(() => body).toEqual({ kind: 'set', id: 'permutations-and-combinations', message: 'Объясни эту часть.', quote });
 	} finally { await context.close(); }
 });
 

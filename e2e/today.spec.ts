@@ -44,9 +44,9 @@ for (const row of nextSteps) {
 			await db.query("INSERT INTO attempts (id,problem_id,state,document,search_text,acceptance,understanding,created_at,updated_at) VALUES ($1,$2,'draft','{}','','accepted','independent','now','now')", [crypto.randomUUID(), notebook.problem.id]);
 		}
 		await page.goto('/leetcode');
-		await expect(page.getByRole('heading', { name: 'Выберите следующую задачу.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Выбери следующую задачу.' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Открыть библиотеку задач' })).toHaveAttribute('href', '/leetcode/problems');
-		await expect(page.getByRole('heading', { name: 'Ваша первая задача начинается здесь.' })).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Твоя первая задача начинается здесь.' })).toHaveCount(0);
 	});
 }
 
@@ -90,21 +90,26 @@ test('missed visit days incur zero XP penalty', async ({ page, db, notebook }) =
 	await expect(page.getByRole('main').getByRole('progressbar', { name: 'Прогресс до уровня 2', exact: true })).toHaveAttribute('value', '10');
 });
 
-test('updates Today badges when POST /visit completes after initial GET /game', async ({ page, db }) => {
+test('updates Today badges when POST /visit completes after initial GET /today in one round-trip', async ({ page, db }) => {
 	for (let offset = 1; offset <= 6; offset++) {
 		await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - $1::int)", [offset]);
 	}
 
 	let releaseVisit!: () => void;
 	const visitReleased = new Promise<void>(resolve => { releaseVisit = resolve; });
+	let todayRequests = 0;
 	let gameRequests = 0;
 	let visitArrived!: () => void;
 	const visitSeen = new Promise<void>(resolve => { visitArrived = resolve; });
 
-	await page.route('**/leetcode/api/game', async route => {
+	await page.route('**/leetcode/api/today*', async route => {
 		const response = await route.fetch();
-		gameRequests += 1;
+		todayRequests += 1;
 		await route.fulfill({ response });
+	});
+	await page.route('**/leetcode/api/game', async route => {
+		gameRequests += 1;
+		await route.continue();
 	});
 	await page.route('**/leetcode/api/visit', async route => {
 		visitArrived();
@@ -116,12 +121,14 @@ test('updates Today badges when POST /visit completes after initial GET /game', 
 	await visitSeen;
 	const weekBadge = page.getByRole('list', { name: 'Значки' }).getByRole('listitem').filter({ hasText: 'Неделя без пропусков' });
 	await expect(weekBadge).toHaveAttribute('data-earned', 'false');
-	expect(gameRequests).toBe(1);
+	expect(todayRequests).toBe(1);
+	expect(gameRequests).toBe(0);
 
 	releaseVisit();
 	await expect(weekBadge).toHaveAttribute('data-earned', 'true');
 	await expect(weekBadge.getByRole('img', { name: 'Не получен' })).toHaveCount(0);
-	expect(gameRequests).toBe(1);
+	expect(todayRequests).toBe(1);
+	expect(gameRequests).toBe(0);
 });
 
 test('shows the lecture progress card and links to lectures', async ({ page, db }) => {
@@ -191,7 +198,7 @@ for (const row of picks) {
 		await expect(recall.getByRole('button', { name: 'Повторить', exact: true })).toHaveCount(3);
 		await recall.getByRole(row.control, { name: 'Повторить', exact: true }).first().click();
 		await expect(page).toHaveURL(/\/leetcode\/problems\/[a-f0-9-]{36}\/review\?pick=1$/);
-		await expect(page.getByText('Решите задачу заново, не подглядывая в старое решение.', { exact: true })).toBeVisible();
+		await expect(page.getByText('Реши задачу заново, не подглядывая в старое решение.', { exact: true })).toBeVisible();
 		await expect(page.getByText('Saved idea.', { exact: true })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Показать сохранённую работу' })).toHaveCount(0);
 		await page.getByRole('button', { name: 'Начать новую попытку', exact: true }).click();

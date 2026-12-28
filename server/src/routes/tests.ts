@@ -386,18 +386,23 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		let html: string | null = null;
 		let text: string | null = null;
 		let editorial: Editorial | null = null;
+		let hints: string[] = [];
 
 		const setTask = ctx.content.getSetTask(problem.slug);
 		if (setTask && setTask.statement) {
 			html = setTask.statement;
 			editorial = ctx.content.getEditorial(problem.slug) ?? null;
+			const contentProblem = ctx.content.getProblem(problem.slug);
+			if (contentProblem && contentProblem.hints.length > 0) {
+				hints = [...contentProblem.hints];
+			}
 		} else if (!problem.slug.startsWith('cf-')) {
 			const cached = await getLeetCodeMeta(ctx, problem.slug, c.req.raw.signal);
 			if (cached && cached.statementText !== '') {
 				text = cached.statementText;
 			}
 		}
-		return c.json({ html, text, editorial }, 200);
+		return c.json({ html, text, editorial, hints }, 200);
 	});
 
 	api.get('/problems/:id/runs', async c => {

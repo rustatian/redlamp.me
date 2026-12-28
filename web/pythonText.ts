@@ -1,4 +1,4 @@
-export interface Diagnostic { line: number; column: number; message: string }
+export interface Diagnostic { line: number; column: number; code?: string | null; message: string }
 export interface RunResult { ok: boolean | null; output: string; stdout: string; error: { message: string; line: number | null } | null; ms: number; timeout?: true }
 
 const ruffTexts: Record<string, string> = { F821: 'неизвестное имя {}', F841: 'переменная {} не используется', F401: 'импорт {} не используется', F811: 'имя {} определено повторно' };

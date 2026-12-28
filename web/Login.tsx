@@ -1,13 +1,17 @@
 import { useState, type SubmitEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router';
 import { isNotebookPagePath, type SessionUser } from '../shared/leetcode';
 import { api, message } from './api';
 import { LoginGarland } from './Holiday';
-import { go } from './navigate';
 import { useSession } from './src/shell/SessionContext';
 
 export function Login() {
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState(false);
+	const location = useLocation();
+	const navigate = useNavigate();
+	const qc = useQueryClient();
 	const { setAuthenticatedUser } = useSession();
 
 	async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -23,12 +27,12 @@ export function Login() {
 					password: form.get('password'),
 				}),
 			});
+			qc.clear();
 			setAuthenticatedUser(signedIn);
-			const target = new URL(new URLSearchParams(location.search).get('return') ?? '', location.origin);
-			const nextHref = isNotebookPagePath(target.pathname)
-				? target.pathname + target.search
-				: '/leetcode';
-			go(nextHref, true);
+			const target = new URL(new URLSearchParams(location.search).get('return') ?? '', window.location.origin);
+			const nextHref = isNotebookPagePath(target.pathname) ? target.pathname + target.search : '/leetcode';
+			void navigate(nextHref, { replace: true });
+			window.scrollTo(0, 0);
 		} catch (err) {
 			setError(message(err));
 			setBusy(false);
@@ -38,13 +42,15 @@ export function Login() {
 	return (
 		<main className="login">
 			<div className="logo">
-				<span className="logo-mark" aria-hidden="true">r.</span>
+				<span className="logo-mark" aria-hidden="true">
+					r.
+				</span>
 				<strong>redlamp</strong>
 			</div>
 			<LoginGarland />
 			<div>
 				<h1>Тетрадь LeetCode</h1>
-				<p>Войдите, чтобы продолжить обучение.</p>
+				<p>Войди, чтобы продолжить обучение.</p>
 			</div>
 			<form className="stack" onSubmit={submit}>
 				<label>
@@ -55,7 +61,11 @@ export function Login() {
 					Пароль
 					<input name="password" type="password" autoComplete="current-password" required maxLength={256} />
 				</label>
-				{error && <p className="error" role="alert">{error}</p>}
+				{error && (
+					<p className="error" role="alert">
+						{error}
+					</p>
+				)}
 				<button className="primary" disabled={busy} data-tip="Войти с этим именем пользователя и паролем.">
 					Войти
 				</button>
