@@ -914,6 +914,9 @@ describe('migrate validation and PostgreSQL integration', () => {
 		// Use a mixed-case schema name so the test proves that 0010 quotes current_schema() correctly.
 		const schema = `Test_Drop_0010_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
 		const schemaIdent = escapeIdentifier(schema);
+		// Put a decoy schema with its own problem_tests table later on search_path so the test proves that 0010 touches only current_schema().
+		const decoyIdent = escapeIdentifier(`Decoy_Drop_0010_${Date.now()}_${Math.floor(Math.random() * 100_000)}`);
+		const decoyTestId = '22222222-2222-4222-8222-222222222225';
 		const migDir = resolveMigrationsDir();
 		const upgradeDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-pre0010-'));
 		const adminPool = openDatabaseUrl(testDbUrl!);
@@ -925,8 +928,11 @@ describe('migrate validation and PostgreSQL integration', () => {
 			}
 
 			await adminPool.query(`CREATE SCHEMA ${schemaIdent}`);
+			await adminPool.query(`CREATE SCHEMA ${decoyIdent}`);
+			await adminPool.query(`CREATE TABLE ${decoyIdent}.problem_tests (id uuid PRIMARY KEY, input text NOT NULL)`);
+			await adminPool.query(`INSERT INTO ${decoyIdent}.problem_tests (id, input) VALUES ($1, 'decoy')`, [decoyTestId]);
 			const parsed = new URL(testDbUrl!);
-			parsed.searchParams.set('options', `-c search_path=${schemaIdent}`);
+			parsed.searchParams.set('options', `-c search_path=${schemaIdent},${decoyIdent}`);
 			const pool = openDatabaseUrl(parsed.toString());
 			try {
 				const currentSchema = await pool.query<{ schema: string }>('SELECT current_schema() AS schema');
@@ -994,6 +1000,10 @@ describe('migrate validation and PostgreSQL integration', () => {
 						 WHERE t.typnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema()) AND left(t.typname, 13) = 'problem_tests'`,
 					);
 					expect(leftovers.rows).toEqual([]);
+					const decoyRows = await adminPool.query<{ id: string; input: string }>(
+						`SELECT id, input FROM ${decoyIdent}.problem_tests`,
+					);
+					expect(decoyRows.rows).toEqual([{ id: decoyTestId, input: 'decoy' }]);
 
 					// The late row keeps its original created_at, and the existing scoped_own_tests row wins on conflict.
 					const ownRows = await pool.query<{ id: string; scope: string; ref: string; input: string; created_at: Date }>(
@@ -1032,7 +1042,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 			}
 		} finally {
 			rmSync(upgradeDir, { recursive: true, force: true });
-			await adminPool.query(`DROP SCHEMA IF EXISTS ${schemaIdent} CASCADE`);
+			await adminPool.query(`DROP SCHEMA IF EXISTS ${schemaIdent}, ${decoyIdent} CASCADE`);
 			await adminPool.close();
 		}
 	});
