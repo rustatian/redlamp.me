@@ -276,14 +276,14 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		expect(body.spec).toEqual({ mode: 'call', method: 'findOrder', checker: 'course-schedule-ii' });
 	});
 
-	it('dual-writes own tests to scoped_own_tests and problem_tests and enforces 20-test cap', async () => {
+	it('reads, writes, and deletes problem own tests strictly in scoped_own_tests and enforces 20-test cap', async () => {
 		const executedSql: string[] = [];
-		let currentCount = 0;
+		let cappedInsert = false;
 		const db = makeDb(sql => {
 			executedSql.push(sql);
 			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: 'cf-1-a' }] };
-			if (sql.includes('SELECT count(*)::int AS cnt')) return { rows: [{ cnt: currentCount }] };
-			if (sql.includes('DELETE FROM')) return { rows: [], rowCount: 1 };
+			if (sql.includes('INSERT INTO scoped_own_tests')) return { rows: [], rowCount: cappedInsert ? 0 : 1 };
+			if (sql.includes('DELETE FROM scoped_own_tests')) return { rows: [], rowCount: 1 };
 			return { rows: [], rowCount: 1 };
 		});
 		const app = makeApp(makeCtx(db, makeContent()), 'parent');
@@ -295,9 +295,8 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		});
 		expect(created.status).toBe(201);
 		expect(executedSql.some(s => s.includes('INSERT INTO scoped_own_tests'))).toBe(true);
-		expect(executedSql.some(s => s.includes('INSERT INTO problem_tests'))).toBe(true);
 
-		currentCount = 20;
+		cappedInsert = true;
 		const capped = await app.request(`/problems/${PROBLEM_ID}/tests`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -308,6 +307,9 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 
 		const deleted = await app.request(`/problems/${PROBLEM_ID}/own-tests/${TEST_ID}`, { method: 'DELETE' });
 		expect(deleted.status).toBe(204);
+		const deletedLegacyPath = await app.request(`/problems/${PROBLEM_ID}/tests/${TEST_ID}`, { method: 'DELETE' });
+		expect(deletedLegacyPath.status).toBe(204);
+		expect(executedSql.some(s => s.includes('problem_tests'))).toBe(false);
 	});
 
 	it('serves GET /statement with editorial and hints only for set tasks', async () => {
@@ -444,7 +446,6 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		const parentDb = makeDb(sql => {
 			if (sql.includes('FROM contest_problems')) return { rows: [{ slug: 'cf-101-a' }] };
 			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: 'two-sum' }] };
-			if (sql.includes('SELECT id FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID }] };
 			return { rows: [], rowCount: 1 };
 		});
 		const parentApp = makeApp(makeCtx(parentDb, makeContent({ problems: [polenoProblem] })), 'parent');
@@ -498,7 +499,7 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		await schemaDb.cleanup();
 	});
 
-	it('exercises scoped_own_tests, problem_tests UNION dedup, contest/poleno workspaces, and first-try badge on real PostgreSQL', async () => {
+	it('exercises scoped_own_tests across problem/contest/poleno workspaces, 20-test cap, and first-try badge on real PostgreSQL', async () => {
 		const now = '2026-10-12T12:00:00.000Z';
 		const prob1 = '11111111-1111-4111-8111-111111111101';
 		const prob2 = '11111111-1111-4111-8111-111111111102';
@@ -506,7 +507,7 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		const attempt1 = '22222222-2222-4222-8222-222222222201';
 		const attempt2 = '22222222-2222-4222-8222-222222222202';
 		const attempt3 = '22222222-2222-4222-8222-222222222203';
-		const legacyTestId = '44444444-4444-4444-8444-444444444401';
+		const existingTestId = '44444444-4444-4444-8444-444444444401';
 		const contestId = '55555555-5555-4555-8555-555555555501';
 
 		for (const [id, slug, title] of [
@@ -531,14 +532,10 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 				[aid, pid, now],
 			);
 		}
-		// Seed a legacy problem_tests row plus matching backfilled scoped_own_tests row to test UNION deduplication.
-		await schemaDb.db.query(
-			`INSERT INTO problem_tests (id, problem_id, input, created_at) VALUES ($1, $2, '[1,2]\n3', $3)`,
-			[legacyTestId, prob1, '2026-10-12T09:00:00.000Z'],
-		);
+		// Seed a backfilled problem row directly in scoped_own_tests.
 		await schemaDb.db.query(
 			`INSERT INTO scoped_own_tests (id, scope, ref, input, created_at) VALUES ($1, 'problem', $2, '[1,2]\n3', $3)`,
-			[legacyTestId, prob1, '2026-10-12T09:00:00.000Z'],
+			[existingTestId, prob1, '2026-10-12T09:00:00.000Z'],
 		);
 		await schemaDb.db.query('INSERT INTO contests (id, started_at, ends_at) VALUES ($1, $2, $3)', [
 			contestId,
@@ -568,7 +565,7 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		const ctx = makeCtx(schemaDb.db, makeContent({ problems: [polenoProblem] }));
 		const app = makeApp(ctx, 'student');
 
-		// Problem own-tests: POST -> GET returns deduplicated legacy + new test -> DELETE removes new test.
+		// Problem own-tests: POST -> GET returns seeded + new test from scoped_own_tests -> DELETE removes new test.
 		const addProb = await app.request(`/problems/${prob1}/own-tests`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -576,14 +573,43 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		});
 		expect(addProb.status).toBe(201);
 		const createdProbTest = (await addProb.json()) as { id: string; input: string };
+		const addProbWs = await app.request(`/workspace/problem/${prob1}/own-tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '[3,3]\n6' }),
+		});
+		expect(addProbWs.status).toBe(201);
+		const createdProbWsTest = (await addProbWs.json()) as { id: string; input: string };
 		const listProb = await app.request(`/problems/${prob1}/tests`);
 		expect(listProb.status).toBe(200);
 		const probBody = (await listProb.json()) as { own: { id: string; input: string }[] };
-		expect(probBody.own.map(t => t.id)).toEqual([legacyTestId, createdProbTest.id]);
+		expect(probBody.own.map(t => t.id)).toEqual([existingTestId, createdProbTest.id, createdProbWsTest.id].sort((a, b) => {
+			if (a === existingTestId) return -1;
+			if (b === existingTestId) return 1;
+			return a < b ? -1 : a > b ? 1 : 0;
+		}));
 
 		expect((await app.request(`/problems/${prob1}/own-tests/${createdProbTest.id}`, { method: 'DELETE' })).status).toBe(204);
+		expect((await app.request(`/workspace/problem/${prob1}/own-tests/${createdProbWsTest.id}`, { method: 'DELETE' })).status).toBe(204);
 		const listAfterDel = (await (await app.request(`/problems/${prob1}/tests`)).json()) as { own: { id: string }[] };
-		expect(listAfterDel.own.map(t => t.id)).toEqual([legacyTestId]);
+		expect(listAfterDel.own.map(t => t.id)).toEqual([existingTestId]);
+
+		// Verify 20-test cap on problem scope in real PostgreSQL.
+		for (let i = 0; i < 19; i++) {
+			const res = await app.request(`/workspace/problem/${prob1}/own-tests`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ input: `case-${i}` }),
+			});
+			expect(res.status).toBe(201);
+		}
+		const overCap = await app.request(`/problems/${prob1}/tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: 'case-overflow' }),
+		});
+		expect(overCap.status).toBe(409);
+		expect(await overCap.json()).toMatchObject({ error: { code: 'too_many_tests' } });
 
 		// Contest workspace own-tests persisted in scoped_own_tests.
 		const addContest = await app.request(`/workspace/contest/${contestId}:1/own-tests`, {
