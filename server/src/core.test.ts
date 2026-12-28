@@ -1,6 +1,7 @@
 import { copyFileSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { escapeIdentifier } from 'pg';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { INLINE_THEME_SCRIPT } from '../../shared/theme-bootstrap.ts';
 import { createApp } from './app.ts';
@@ -648,7 +649,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 	});
 
 	const testDbUrl = process.env.TEST_DATABASE_URL;
-	it.skipIf(!testDbUrl)('applies migrations 0001..0009, backfills scoped_own_tests, and allows olympiad difficulty', async () => {
+	it.skipIf(!testDbUrl)('applies migrations 0001..0010, backfills scoped_own_tests, drops problem_tests, and allows olympiad difficulty', async () => {
 		const schema = `test_migrate_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
 		const adminPool = openDatabaseUrl(testDbUrl!);
 		try {
@@ -662,6 +663,11 @@ describe('migrate validation and PostgreSQL integration', () => {
 				expect(applied).toContain('0001_baseline');
 				expect(applied).toContain('0008_unify_a1');
 				expect(applied).toContain('0009_cleanup');
+				expect(applied).toContain('0010_drop_problem_tests');
+				const dropped = await pool.query<{ problem_tests: string | null }>(
+					"SELECT to_regclass(format('%I.problem_tests', current_schema()))::text AS problem_tests",
+				);
+				expect(dropped.rows[0].problem_tests).toBeNull();
 
 				// Re-running migrations is idempotent.
 				const second = await applyMigrations(pool, migDir);
@@ -900,6 +906,143 @@ describe('migrate validation and PostgreSQL integration', () => {
 		} finally {
 			rmSync(upgradeDir, { recursive: true, force: true });
 			await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+			await adminPool.close();
+		}
+	});
+
+	it.skipIf(!testDbUrl)('upgrades 0001..0009 to 0010_drop_problem_tests, drains late problem_tests rows, drops the table, and preserves sessions and card_answers', async () => {
+		// Use a mixed-case schema name so the test proves that 0010 quotes current_schema() correctly.
+		const schema = `Test_Drop_0010_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
+		const schemaIdent = escapeIdentifier(schema);
+		// Put a decoy schema with its own problem_tests table later on search_path so the test proves that 0010 touches only current_schema().
+		const decoyIdent = escapeIdentifier(`Decoy_Drop_0010_${Date.now()}_${Math.floor(Math.random() * 100_000)}`);
+		const decoyTestId = '22222222-2222-4222-8222-222222222225';
+		const migDir = resolveMigrationsDir();
+		const upgradeDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-pre0010-'));
+		const adminPool = openDatabaseUrl(testDbUrl!);
+		try {
+			for (const name of readdirSync(migDir)) {
+				if (name.endsWith('.sql') && name < '0010_') {
+					copyFileSync(path.join(migDir, name), path.join(upgradeDir, name));
+				}
+			}
+
+			await adminPool.query(`CREATE SCHEMA ${schemaIdent}`);
+			await adminPool.query(`CREATE SCHEMA ${decoyIdent}`);
+			await adminPool.query(`CREATE TABLE ${decoyIdent}.problem_tests (id uuid PRIMARY KEY, input text NOT NULL)`);
+			await adminPool.query(`INSERT INTO ${decoyIdent}.problem_tests (id, input) VALUES ($1, 'decoy')`, [decoyTestId]);
+			const parsed = new URL(testDbUrl!);
+			parsed.searchParams.set('options', `-c search_path=${schemaIdent},${decoyIdent}`);
+			const pool = openDatabaseUrl(parsed.toString());
+			try {
+				const currentSchema = await pool.query<{ schema: string }>('SELECT current_schema() AS schema');
+				expect(currentSchema.rows[0].schema).toBe(schema);
+
+				const preApplied = await applyMigrations(pool, upgradeDir);
+				expect(preApplied).toContain('0009_cleanup');
+				expect(preApplied).not.toContain('0010_drop_problem_tests');
+
+				const now = '2026-12-28T10:00:00.000Z';
+				const problemId = '11111111-1111-4111-8111-111111111111';
+				const lateTestId = '22222222-2222-4222-8222-222222222223';
+				const syncedTestId = '22222222-2222-4222-8222-222222222224';
+				const sessionHash = 'b'.repeat(64);
+				const cardAnswerId = '33333333-3333-4333-8333-333333333332';
+
+				await pool.query(
+					`INSERT INTO problems (id, slug, number, title, difficulty, topics, summary, search_text, created_at, updated_at)
+					 VALUES ($1, 'two-sum', 1, 'Two Sum', 'easy', ARRAY['Array'], 'Sum', 'sum', $2, $2)`,
+					[problemId, now],
+				);
+				// Seed one late row written only to problem_tests after 0009 and one row that already exists in scoped_own_tests.
+				await pool.query(
+					`INSERT INTO problem_tests (id, problem_id, input, created_at) VALUES
+					 ($1, $3, 'written-after-0009', '2026-12-27T09:00:00.000Z'),
+					 ($2, $3, 'stale-legacy-copy', '2026-12-27T08:00:00.000Z')`,
+					[lateTestId, syncedTestId, problemId],
+				);
+				await pool.query(
+					`INSERT INTO scoped_own_tests (id, scope, ref, input, created_at) VALUES ($1, 'problem', $2, 'scoped-copy', '2026-12-27T08:00:00.000Z')`,
+					[syncedTestId, problemId],
+				);
+				await pool.query(
+					`INSERT INTO sessions (token_hash, role, credential_fingerprint, created_at, expires_at)
+					 VALUES ($1, 'student', 'fp-2', 1700000000000, 1900000000000)`,
+					[sessionHash],
+				);
+				await pool.query(
+					`INSERT INTO card_answers (id, card_id, correct, interval_days, answered_on, next_date, created_at)
+					 VALUES ($1, 'pc1-c2', false, 1, '2026-12-27', '2026-12-28', $2)`,
+					[cardAnswerId, now],
+				);
+
+				// Apply only 0010_drop_problem_tests.sql on top of the seeded 0009 schema so later migrations do not interfere.
+				copyFileSync(path.join(migDir, '0010_drop_problem_tests.sql'), path.join(upgradeDir, '0010_drop_problem_tests.sql'));
+				expect(await applyMigrations(pool, upgradeDir)).toEqual(['0010_drop_problem_tests']);
+
+				const expectDropped = async () => {
+					const table = await pool.query<{ problem_tests: string | null }>(
+						"SELECT to_regclass(format('%I.problem_tests', current_schema()))::text AS problem_tests",
+					);
+					expect(table.rows[0].problem_tests).toBeNull();
+					// No relation (table, primary key index, or problem_tests_problem index), constraint, or row type stays behind.
+					const leftovers = await pool.query<{ kind: string; name: string }>(
+						`SELECT 'relation' AS kind, c.relname::text AS name
+						 FROM pg_class c
+						 WHERE c.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema()) AND left(c.relname, 13) = 'problem_tests'
+						 UNION ALL
+						 SELECT 'constraint', con.conname::text
+						 FROM pg_constraint con
+						 WHERE con.connamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema()) AND left(con.conname, 13) = 'problem_tests'
+						 UNION ALL
+						 SELECT 'type', t.typname::text
+						 FROM pg_type t
+						 WHERE t.typnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema()) AND left(t.typname, 13) = 'problem_tests'`,
+					);
+					expect(leftovers.rows).toEqual([]);
+					const decoyRows = await adminPool.query<{ id: string; input: string }>(
+						`SELECT id, input FROM ${decoyIdent}.problem_tests`,
+					);
+					expect(decoyRows.rows).toEqual([{ id: decoyTestId, input: 'decoy' }]);
+
+					// The late row keeps its original created_at, and the existing scoped_own_tests row wins on conflict.
+					const ownRows = await pool.query<{ id: string; scope: string; ref: string; input: string; created_at: Date }>(
+						'SELECT id, scope, ref, input, created_at FROM scoped_own_tests ORDER BY id',
+					);
+					expect(
+						ownRows.rows.map(r => ({
+							id: r.id,
+							scope: r.scope,
+							ref: r.ref,
+							input: r.input,
+							createdAt: r.created_at.toISOString(),
+						})),
+					).toEqual([
+						{ id: lateTestId, scope: 'problem', ref: problemId, input: 'written-after-0009', createdAt: '2026-12-27T09:00:00.000Z' },
+						{ id: syncedTestId, scope: 'problem', ref: problemId, input: 'scoped-copy', createdAt: '2026-12-27T08:00:00.000Z' },
+					]);
+
+					const sessionRows = await pool.query<{ token_hash: string; role: string; credential_fingerprint: string }>(
+						'SELECT token_hash, role, credential_fingerprint FROM sessions',
+					);
+					expect(sessionRows.rows).toEqual([{ token_hash: sessionHash, role: 'student', credential_fingerprint: 'fp-2' }]);
+					const cardRows = await pool.query<{ id: string; card_id: string; correct: boolean; interval_days: number }>(
+						'SELECT id, card_id, correct, interval_days FROM card_answers',
+					);
+					expect(cardRows.rows).toEqual([{ id: cardAnswerId, card_id: 'pc1-c2', correct: false, interval_days: 1 }]);
+				};
+				await expectDropped();
+
+				// Verify applyMigrations and direct SQL replay of 0010_drop_problem_tests.sql are idempotent.
+				expect(await applyMigrations(pool, upgradeDir)).toEqual([]);
+				await pool.query(readFileSync(path.join(migDir, '0010_drop_problem_tests.sql'), 'utf8'));
+				await expectDropped();
+			} finally {
+				await pool.close();
+			}
+		} finally {
+			rmSync(upgradeDir, { recursive: true, force: true });
+			await adminPool.query(`DROP SCHEMA IF EXISTS ${schemaIdent}, ${decoyIdent} CASCADE`);
 			await adminPool.close();
 		}
 	});
