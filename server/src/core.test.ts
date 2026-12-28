@@ -773,7 +773,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 				const upgraded = await applyMigrations(pool, upgradeDir);
 				expect(upgraded).toEqual(['0009_cleanup']);
 
-				// Verify judge_runs is dropped while problem_tests stays present for zero-downtime rollout compatibility.
+				// Verify judge_runs is dropped while problem_tests stays present and drained for rollout and rollback safety.
 				const tableState = await pool.query<{
 					judge_runs: string | null;
 					problem_tests: string | null;
@@ -783,6 +783,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 				);
 				expect(tableState.rows[0].judge_runs).toBeNull();
 				expect(tableState.rows[0].problem_tests).not.toBeNull();
+				expect((await pool.query('SELECT id FROM problem_tests')).rows).toEqual([]);
 
 				// Verify pre-drop backfill preserved both existing and post-0008 problem_tests rows with timestamps and without duplicates.
 				const ownRows = await pool.query<{
@@ -874,14 +875,23 @@ describe('migrate validation and PostgreSQL integration', () => {
 					{ id: cardAnswerId, card_id: 'pc1-c1', correct: true, interval_days: 3 },
 				]);
 
-				// Verify applyMigrations and direct SQL replay of 0009_cleanup.sql are idempotent with and without problem_tests.
+				// Verify applyMigrations and direct SQL replay of 0009_cleanup.sql are idempotent and do not resurrect deleted own tests.
 				expect(await applyMigrations(pool, upgradeDir)).toEqual([]);
+				await pool.query("DELETE FROM scoped_own_tests WHERE id = $1 AND scope = 'problem' AND ref = $2", [
+					existingTestId,
+					problemId,
+				]);
 				const cleanupSql = readFileSync(path.join(migDir, '0009_cleanup.sql'), 'utf8');
 				await pool.query(cleanupSql);
-				expect((await pool.query('SELECT id FROM scoped_own_tests')).rows).toHaveLength(2);
+				expect((await pool.query<{ id: string }>('SELECT id FROM scoped_own_tests ORDER BY id')).rows).toEqual([
+					{ id: post0008TestId },
+				]);
+				expect((await pool.query('SELECT id FROM problem_tests')).rows).toEqual([]);
 				await pool.query('DROP TABLE problem_tests');
 				await pool.query(cleanupSql);
-				expect((await pool.query('SELECT id FROM scoped_own_tests')).rows).toHaveLength(2);
+				expect((await pool.query<{ id: string }>('SELECT id FROM scoped_own_tests ORDER BY id')).rows).toEqual([
+					{ id: post0008TestId },
+				]);
 				expect((await pool.query('SELECT token_hash FROM sessions')).rows).toHaveLength(1);
 				expect((await pool.query('SELECT id FROM card_answers')).rows).toHaveLength(1);
 			} finally {
