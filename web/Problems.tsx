@@ -323,7 +323,7 @@ export function Problems({ user }: { user: SessionUser }) {
 					student={user.role === 'student'}
 					close={() => setAdding(false)}
 					saved={problem => {
-						void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
+						void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 						void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 						void navigate(`/leetcode/problems/${problem.id}`);
 						window.scrollTo(0, 0);

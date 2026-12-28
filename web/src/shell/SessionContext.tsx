@@ -23,6 +23,7 @@ export interface SessionContextValue {
 	sessionError: string;
 	contest: ContestClock | null;
 	contestLeft: number;
+	isToday: boolean;
 	setAuthenticatedUser: (next: SessionUser | null) => void;
 	logout: () => Promise<void>;
 	registerLeaveGuard: (guard: LeaveGuard | null) => void;
@@ -58,6 +59,7 @@ export function SessionProvider({
 	const [user, setUser] = useState<SessionUser | null>(readEmbeddedSession);
 	const userRef = useRef<SessionUser | null>(user);
 	userRef.current = user;
+	const lastUserRef = useRef<SessionUser | null>(user);
 	const [sessionError, setSessionError] = useState('');
 	const [contestLeft, setContestLeft] = useState(0);
 
@@ -108,11 +110,17 @@ export function SessionProvider({
 	const setAuthenticatedUser = useCallback(
 		(next: SessionUser | null) => {
 			sessionSeqRef.current += 1;
+			const prev = lastUserRef.current;
+			const accountChanged =
+				!next || (prev !== null && (prev.username !== next.username || prev.role !== next.role));
 			userRef.current = next;
+			lastUserRef.current = next;
 			setSessionError('');
 			setUser(next);
-			if (!next) {
+			if (accountChanged) {
 				qc.clear();
+			}
+			if (!next) {
 				setContestLeft(0);
 			}
 		},
@@ -125,15 +133,22 @@ export function SessionProvider({
 		try {
 			const loaded = await api<SessionUser>('/session');
 			if (seq !== sessionSeqRef.current) return null;
+			const prev = lastUserRef.current;
+			if (prev !== null && (prev.username !== loaded.username || prev.role !== loaded.role)) {
+				qc.clear();
+			}
 			userRef.current = loaded;
+			lastUserRef.current = loaded;
 			setUser(loaded);
 			return loaded;
 		} catch (err) {
 			if (seq !== sessionSeqRef.current) return null;
 			userRef.current = null;
+			lastUserRef.current = null;
 			setUser(null);
+			qc.clear();
+			setContestLeft(0);
 			if (err instanceof ApiError && err.status === 401) {
-				qc.clear();
 				if (window.location.pathname !== '/leetcode/login') {
 					void navigate(loginHref(window.location.pathname, window.location.search), { replace: true });
 					window.scrollTo(0, 0);
@@ -158,15 +173,15 @@ export function SessionProvider({
 		const onPageShow = (event: PageTransitionEvent) => {
 			if (!event.persisted) return;
 			if (userRef.current !== null) {
-				userRef.current = null;
-				setUser(null);
+				setAuthenticatedUser(null);
 			} else {
+				qc.clear();
 				void ensureSession();
 			}
 		};
 		window.addEventListener('pageshow', onPageShow);
 		return () => window.removeEventListener('pageshow', onPageShow);
-	}, [routeKind, ensureSession]);
+	}, [routeKind, ensureSession, qc, setAuthenticatedUser]);
 
 	// Today populates activeContest via GET /today; other signed-in routes query /contests/active directly.
 	const isToday = routeKind === 'notebook' && parseNotebookRoute(location.pathname).screen === 'today';
@@ -240,6 +255,7 @@ export function SessionProvider({
 			sessionError,
 			contest,
 			contestLeft,
+			isToday,
 			setAuthenticatedUser,
 			logout,
 			registerLeaveGuard,
@@ -251,6 +267,7 @@ export function SessionProvider({
 			sessionError,
 			contest,
 			contestLeft,
+			isToday,
 			setAuthenticatedUser,
 			logout,
 			registerLeaveGuard,

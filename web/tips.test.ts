@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { expect, it } from 'vitest';
 
-const sources = import.meta.glob<string>('./*.tsx', { query: '?raw', import: 'default', eager: true });
+const sources = import.meta.glob<string>(['./*.tsx', './workspace/*.tsx'], { query: '?raw', import: 'default', eager: true });
 
 // The '>' of an arrow function or of a generic call such as api<T>() does not end the tag.
 it.each(Object.entries(sources).map(([file, source]) => ({ name: file.replace('./', 'web/'), source })))('$name: every button has a tip', ({ name, source }) => {

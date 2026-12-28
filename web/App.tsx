@@ -1,21 +1,36 @@
 import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Brain, CalendarCheck, CodeXml, FlameKindling, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
-import { Outlet, useLocation, useOutletContext } from 'react-router';
-import type { Game, NotebookRoute, SessionUser, TodayResponse } from '../shared/leetcode';
+import { Outlet, useLocation, useOutletContext, useParams } from 'react-router';
+import {
+	isLowerDashAlnum,
+	isLowerUuidSegment,
+	parseChapterIndex,
+	parseContestPosition,
+	type Game,
+	type SessionUser,
+	type TodayResponse,
+} from '../shared/leetcode';
 import { api, recordVisit } from './api';
 import { clock } from './contestTime';
 import { SidebarHoliday } from './Holiday';
 import { queryKeys } from './query';
 import { useOsAppearance } from './src/shell/OsAppearanceContext';
-import { parseNotebookRoute } from './src/shell/router';
 import { useSession } from './src/shell/SessionContext';
 import type { LeaveGuard } from './useCodeDraft';
 
 const Login = lazy(() => import('./Login').then(m => ({ default: m.Login })));
 const Today = lazy(() => import('./Today').then(m => ({ default: m.Today })));
 const Problems = lazy(() => import('./Problems').then(m => ({ default: m.Problems })));
-const ProblemWorkspace = lazy(() => import('./ProblemWorkspace').then(m => ({ default: m.ProblemWorkspace })));
+const PracticeWorkspace = lazy(() =>
+	import('./workspace/PracticeWorkspace').then(m => ({ default: m.PracticeWorkspace })),
+);
+const ContestProblemWorkspace = lazy(() =>
+	import('./workspace/StdioWorkspace').then(m => ({ default: m.ContestProblemWorkspace })),
+);
+const PolenoProblemWorkspace = lazy(() =>
+	import('./workspace/StdioWorkspace').then(m => ({ default: m.PolenoProblemWorkspace })),
+);
 const Contests = lazy(() => import('./Contests').then(m => ({ default: m.Contests })));
 const ContestPage = lazy(() => import('./Contest').then(m => ({ default: m.ContestPage })));
 const Poleno = lazy(() => import('./Poleno').then(m => ({ default: m.Poleno })));
@@ -28,7 +43,6 @@ const TermTips = lazy(() => import('./Terms').then(m => ({ default: m.TermTips }
 interface NotebookOutletContext {
 	user: SessionUser;
 	game: Game | null;
-	parsed: NotebookRoute;
 	registerLeaveGuard: (guard: LeaveGuard | null) => void;
 }
 
@@ -171,10 +185,7 @@ export function LoginRoute() {
 export function AuthenticatedNotebookLayout() {
 	const location = useLocation();
 	const qc = useQueryClient();
-	const { user, sessionError, logout, registerLeaveGuard } = useSession();
-
-	const parsed = parseNotebookRoute(location.pathname);
-	const isToday = parsed.screen === 'today';
+	const { user, sessionError, isToday, logout, registerLeaveGuard } = useSession();
 
 	// Today populates queryKeys.game in a single GET /today round-trip; other screens fetch /game directly.
 	const gameQuery = useQuery({
@@ -216,7 +227,7 @@ export function AuthenticatedNotebookLayout() {
 			)}
 			<Suspense fallback={<p role="status">Открываем...</p>}>
 				<Fragment key={location.key}>
-					<Outlet context={{ user, game, parsed, registerLeaveGuard } satisfies NotebookOutletContext} />
+					<Outlet context={{ user, game, registerLeaveGuard } satisfies NotebookOutletContext} />
 				</Fragment>
 			</Suspense>
 		</Layout>
@@ -234,15 +245,17 @@ export function ProblemsRoute() {
 }
 
 export function ProblemWorkspaceRoute() {
-	const { user, game, parsed, registerLeaveGuard } = useNotebookContext();
-	if (parsed.screen !== 'workspace') return <Today user={user} game={game} />;
-	return <ProblemWorkspace mode="practice" problemId={parsed.id} user={user} registerGuard={registerLeaveGuard} />;
+	const { id } = useParams();
+	const { user, game, registerLeaveGuard } = useNotebookContext();
+	if (!id || !isLowerUuidSegment(id)) return <Today user={user} game={game} />;
+	return <PracticeWorkspace key={id} problemId={id} user={user} registerGuard={registerLeaveGuard} />;
 }
 
 export function ReviewRoute() {
-	const { user, game, parsed } = useNotebookContext();
-	if (parsed.screen !== 'review') return <Today user={user} game={game} />;
-	return <Review id={parsed.id} user={user} />;
+	const { id } = useParams();
+	const { user, game } = useNotebookContext();
+	if (!id || !isLowerUuidSegment(id)) return <Today user={user} game={game} />;
+	return <Review id={id} user={user} />;
 }
 
 export function ContestsRoute() {
@@ -251,19 +264,22 @@ export function ContestsRoute() {
 }
 
 export function ContestRoute() {
-	const { user, game, parsed } = useNotebookContext();
-	if (parsed.screen !== 'contest') return <Today user={user} game={game} />;
-	return <ContestPage id={parsed.id} />;
+	const { id } = useParams();
+	const { user, game } = useNotebookContext();
+	if (!id || !isLowerUuidSegment(id)) return <Today user={user} game={game} />;
+	return <ContestPage id={id} />;
 }
 
 export function ContestProblemRoute() {
-	const { user, game, parsed, registerLeaveGuard } = useNotebookContext();
-	if (parsed.screen !== 'contest-problem') return <Today user={user} game={game} />;
+	const { id, position } = useParams();
+	const { user, game, registerLeaveGuard } = useNotebookContext();
+	const parsedPosition = position ? parseContestPosition(position) : null;
+	if (!id || !isLowerUuidSegment(id) || parsedPosition === null) return <Today user={user} game={game} />;
 	return (
-		<ProblemWorkspace
-			mode="contest"
-			contestId={parsed.id}
-			position={parsed.position}
+		<ContestProblemWorkspace
+			key={`${id}:${parsedPosition}`}
+			contestId={id}
+			position={parsedPosition}
 			user={user}
 			registerGuard={registerLeaveGuard}
 		/>
@@ -275,25 +291,37 @@ export function PolenoRoute() {
 }
 
 export function PolenoProblemRoute() {
-	const { user, game, parsed, registerLeaveGuard } = useNotebookContext();
-	if (parsed.screen !== 'poleno-problem') return <Today user={user} game={game} />;
-	return <ProblemWorkspace mode="olympiad" slug={parsed.slug} user={user} registerGuard={registerLeaveGuard} />;
+	const { slug } = useParams();
+	const { user, game, registerLeaveGuard } = useNotebookContext();
+	if (!slug || !isLowerDashAlnum(slug)) return <Today user={user} game={game} />;
+	return <PolenoProblemWorkspace key={slug} slug={slug} user={user} registerGuard={registerLeaveGuard} />;
 }
 
 export function SetsRoute() {
-	const { user, game, parsed } = useNotebookContext();
-	if (parsed.screen !== 'sets') return <Today user={user} game={game} />;
-	return <Sets slug={parsed.slug} chapter={parsed.chapter} user={user} />;
+	const { slug, chapter } = useParams();
+	const { user, game } = useNotebookContext();
+	if (slug !== undefined && !isLowerDashAlnum(slug)) return <Today user={user} game={game} />;
+	let chapterNum: number | undefined;
+	if (chapter !== undefined) {
+		const parsedChapter = parseChapterIndex(chapter);
+		if (parsedChapter === null) return <Today user={user} game={game} />;
+		chapterNum = parsedChapter;
+	}
+	return <Sets slug={slug} chapter={chapterNum} user={user} />;
 }
 
 export function SetProblemRoute() {
-	const { user, game, parsed } = useNotebookContext();
-	if (parsed.screen !== 'set-problem') return <Today user={user} game={game} />;
-	return <SetProblem slug={parsed.slug} taskSlug={parsed.taskSlug} />;
+	const { slug, taskSlug } = useParams();
+	const { user, game } = useNotebookContext();
+	if (!slug || !isLowerDashAlnum(slug) || !taskSlug || !isLowerDashAlnum(taskSlug)) {
+		return <Today user={user} game={game} />;
+	}
+	return <SetProblem slug={slug} taskSlug={taskSlug} />;
 }
 
 export function QuizRoute() {
-	const { user, game, parsed } = useNotebookContext();
-	if (parsed.screen !== 'quiz') return <Today user={user} game={game} />;
-	return <Quiz slug={parsed.slug} user={user} />;
+	const { slug } = useParams();
+	const { user, game } = useNotebookContext();
+	if (slug !== undefined && !isLowerDashAlnum(slug)) return <Today user={user} game={game} />;
+	return <Quiz slug={slug} user={user} />;
 }

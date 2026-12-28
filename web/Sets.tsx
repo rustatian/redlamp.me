@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, CircleDashed, CirclePlay } from 'lucide-react';
 import { useNavigate } from 'react-router';
+import { GLOSSARY_MARKED_COMMENT } from '../shared/glossary-matcher';
 import type { Editorial, Figure, LearningSetDetails, LearningSetSummary, QuizDeck, SessionUser } from '../shared/leetcode';
 import { AlgoDiagram } from './AlgoDiagram';
 import { api, message } from './api';
@@ -18,8 +19,6 @@ import { previewText } from './text';
 import { Tutor } from './Tutor';
 
 export { addProblem };
-
-const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
 
 function codeLanguage(className: string): string {
 	for (const token of className.split(' ')) {
@@ -57,7 +56,7 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 		void addProblem(task).then(
 			problem => {
 				if (!current) return;
-				void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
+				void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 				void qc.invalidateQueries({ queryKey: queryKeys.sets.detail(slug) });
 				void navigate(`/leetcode/problems/${problem.id}`, { replace: true });
 				window.scrollTo(0, 0);

@@ -231,7 +231,7 @@ The batch tooling is not in the repository. A new batch must meet these rules:
 - The navigation entry **Полено** appears right after **Мясорубка** and opens `/leetcode/poleno`. The page lists each tour with its problems, difficulty tag, topics, solved state, and count of wrong submissions.
 - Each problem page (`/leetcode/poleno/<slug>`) reuses shared UI components (`Panes`, `CodeField`, `Runner`, `EditorialPanel`) with **Запустить тесты**, **Мои тесты**, **Отправить**, and **Отправки**, without a timer or rating.
 - The button **Показать разбор** is available immediately for both student and parent, including before solving. The code editor stays editable after an accepted submission so the student can refine a solution.
-- Code autosaves in PostgreSQL table `poleno_code`, and submissions persist in `poleno_submissions`. The parent role is read-only.
+- Code autosaves in PostgreSQL table `poleno_code`, submissions persist in `poleno_submissions`, and own tests persist in `scoped_own_tests` through `/leetcode/api/workspace/poleno/:ref/own-tests`. The parent role is read-only.
 - Tour content lives in `content/tours/*.json` and `content/problems/<slug>/`. A problem with more than one valid output sets `spec.checker` in `problem.json` and provides `checker.py` in the problem directory, executed on `redlamp-runner` `/check` for both visible runs and submissions.
 - Every **Полено** problem requires an Editorial in `content/problems/<slug>/editorial.md` and `figures.json`. Run `pnpm run check:content` from the repository root to verify all schemas, editorials, custom checkers, and Python 3.14 solutions.
 

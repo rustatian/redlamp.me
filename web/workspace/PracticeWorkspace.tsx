@@ -702,17 +702,22 @@ export function PracticeWorkspace({
 	}, [ready, latest?.id, latest?.state, open]);
 
 	async function saved(attempt: Attempt, action?: 'save' | 'judge') {
-		void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
-		void qc.invalidateQueries({ queryKey: queryKeys.problems.attempts(id, 0) });
-		void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
-		void qc.invalidateQueries({ queryKey: queryKeys.game });
-		void qc.invalidateQueries({ queryKey: queryKeys.today.all });
-		void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
 		if (attempt.state === 'draft') {
 			qc.setQueryData(queryKeys.problems.attempt(id, attempt.id), attempt);
+			void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
+			void qc.invalidateQueries({ queryKey: queryKeys.problems.attempts(id, 0) });
+			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
+			void qc.invalidateQueries({ queryKey: queryKeys.game });
+			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
+			void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
 			return;
 		}
 		await open(attempt.id);
+		void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
+		void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
+		void qc.invalidateQueries({ queryKey: queryKeys.game });
+		void qc.invalidateQueries({ queryKey: queryKeys.today.all });
+		void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
 		if (action) {
 			setNotice(action === 'judge' ? <span className="tag good">Принято</span> : 'Попытка сохранена.');
 		}
@@ -728,7 +733,7 @@ export function PracticeWorkspace({
 				body: JSON.stringify({ version: problem.data!.version }),
 			});
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
-			void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
+			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		} catch (err) {
 			setError(err);
@@ -743,7 +748,7 @@ export function PracticeWorkspace({
 				body: JSON.stringify({ version: problem.data!.version }),
 			});
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
-			void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
+			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		} catch (err) {
 			setError(err);
@@ -767,7 +772,6 @@ export function PracticeWorkspace({
 	);
 
 	const savedAttempts = attempts.data?.items.filter(item => item.state === 'saved') ?? [];
-	const loadError = problem.error ?? attempts.error ?? current.error;
 
 	return (
 		<div className="stack">
@@ -822,7 +826,7 @@ export function PracticeWorkspace({
 					</button>
 				)}
 			</div>
-			<QueryErrorBanner error={pickQueryError(error, loadError)} />
+			<QueryErrorBanner error={pickQueryError(error, problem.error, attempts.error, current.error)} />
 			{current.data ? (
 				<DraftEditor
 					key={`${current.data.id}:${current.data.state}`}
@@ -852,7 +856,7 @@ export function PracticeWorkspace({
 					saved={() => {
 						setEditing(false);
 						void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
-						void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
+						void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 					}}
 				/>
 			)}

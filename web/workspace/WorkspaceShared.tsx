@@ -7,12 +7,6 @@ import { Terms } from '../Terms';
 
 export const EMPTY_DIAGNOSTICS = [] as const;
 
-export const understandingLabels = {
-	needs_practice: 'Нужно потренироваться',
-	with_help: 'Решил с подсказкой',
-	independent: 'Решил сам',
-};
-
 export const noteFields = [
 	{ key: 'idea', label: 'Основная идея' },
 	{ key: 'correctness', label: 'Почему это работает' },

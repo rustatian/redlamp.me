@@ -15,7 +15,7 @@ export type NotebookRoute =
 	| { screen: 'set-problem'; slug: string; taskSlug: string }
 	| { screen: 'quiz'; slug?: string };
 
-function isLowerDashAlnum(value: string): boolean {
+export function isLowerDashAlnum(value: string): boolean {
 	if (value.length === 0) return false;
 	for (let i = 0; i < value.length; i++) {
 		const c = value.charCodeAt(i);
@@ -25,7 +25,7 @@ function isLowerDashAlnum(value: string): boolean {
 	return true;
 }
 
-function isLowerUuidSegment(value: string): boolean {
+export function isLowerUuidSegment(value: string): boolean {
 	if (value.length !== 36) return false;
 	for (let i = 0; i < 36; i++) {
 		const c = value.charCodeAt(i);
@@ -35,7 +35,7 @@ function isLowerUuidSegment(value: string): boolean {
 	return true;
 }
 
-function parseChapterIndex(value: string): number | null {
+export function parseChapterIndex(value: string): number | null {
 	if (value.length !== 1 && value.length !== 2) return null;
 	const first = value.charCodeAt(0);
 	if (first < 49 || first > 57) return null;
@@ -46,7 +46,7 @@ function parseChapterIndex(value: string): number | null {
 	return Number(value);
 }
 
-function parseContestPosition(value: string): number | null {
+export function parseContestPosition(value: string): number | null {
 	if (value.length !== 1) return null;
 	const c = value.charCodeAt(0);
 	if (c < 49 || c > 52) return null;

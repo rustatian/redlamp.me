@@ -1,6 +1,9 @@
 // Typed, zero-regex glossary matching engine.
 // Evaluates word, code, and digit boundaries without regular expressions.
 
+/** HTML comment sentinel appended when server-side rendering has already marked glossary terms. */
+export const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
+
 export type GlossaryBoundary = 'word' | 'code' | 'digit';
 
 export type WordPattern =

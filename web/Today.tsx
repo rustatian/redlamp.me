@@ -82,7 +82,7 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 		setFailure('');
 		try {
 			const problem = await addProblem(pick);
-			void qc.invalidateQueries({ queryKey: queryKeys.problems.all });
+			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 			void navigate(`/leetcode/problems/${problem.id}/review?pick=1`);
 			window.scrollTo(0, 0);
 		} catch (err) {

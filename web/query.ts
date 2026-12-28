@@ -17,9 +17,9 @@ export const queryKeys = {
 		byDay: (day: string) => ['today', day] as const,
 	},
 	problems: {
-		all: ['problems'] as const,
+		lists: ['problems', 'list'] as const,
 		list: (search: string) => ['problems', 'list', search] as const,
-		detail: (id: string) => ['problems', id] as const,
+		detail: (id: string) => ['problems', id, 'detail'] as const,
 		attempts: (id: string, offset = 0) => ['problems', id, 'attempts', offset] as const,
 		attempt: (id: string, attemptId: string) => ['problems', id, 'attempt', attemptId] as const,
 		tests: (id: string) => ['problems', id, 'tests'] as const,

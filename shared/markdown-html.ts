@@ -3,7 +3,7 @@
 // preserving KaTeX \(...\) and \[...\] delimiters for client-side CSSOM rendering.
 
 import * as parse5 from 'parse5';
-import { splitTermsTyped, type GlossaryEntry } from './glossary-matcher.ts';
+import { GLOSSARY_MARKED_COMMENT, splitTermsTyped, type GlossaryEntry } from './glossary-matcher.ts';
 import { parseMarkdown, splitMathSegments, type MarkdownNode } from './markdown.ts';
 import type { InlineExercise } from './schemas.ts';
 
@@ -47,7 +47,7 @@ const VOID_HTML_TAGS = new Set([
 
 const GLOSSARY_SKIP_TAGS = new Set(['pre', 'code', 'a', 'summary', 'dfn']);
 
-export const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
+export { GLOSSARY_MARKED_COMMENT };
 
 interface Parse5HtmlNode {
 	nodeName?: string;

@@ -1,13 +1,22 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
 import { addCalendarDays, localDate } from '../shared/dates';
 import type { Attempt, Page, Problem, Revision, SessionUser, Understanding } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { Dictation } from './Dictation';
-import { ProblemWorkspace, understandingLabels } from './ProblemWorkspace';
 import { queryKeys } from './query';
 import { QueryErrorBanner, QueryLoading } from './QueryBanner';
+
+const ReviewSavedWork = lazy(() =>
+	import('./workspace/ReviewSavedWork').then(m => ({ default: m.ReviewSavedWork })),
+);
+
+const understandingLabels: Record<Understanding, string> = {
+	needs_practice: 'Нужно потренироваться',
+	with_help: 'Решил с подсказкой',
+	independent: 'Решил сам',
+};
 
 const results: { value: Understanding; label: string; days: number; tip: string }[] = [
 	{
@@ -152,7 +161,9 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 						)}
 					</>
 				) : revealed ? (
-					<ProblemWorkspace mode="review" problemId={id} />
+					<Suspense fallback={<p role="status">Загружаем сохранённые попытки...</p>}>
+						<ReviewSavedWork problemId={id} />
+					</Suspense>
 				) : (
 					<button
 						onClick={() => setRevealed(true)}
