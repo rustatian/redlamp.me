@@ -18,22 +18,19 @@ const understandingLabels: Record<Understanding, string> = {
 	independent: 'Решил сам',
 };
 
-const results: { value: Understanding; label: string; days: number; tip: string }[] = [
+const results: { value: Understanding; days: number; tip: string }[] = [
 	{
 		value: 'needs_practice',
-		label: 'Нужно потренироваться',
 		days: 1,
 		tip: 'Отметить, что задачу нужно потренировать, и повторить завтра.',
 	},
 	{
 		value: 'with_help',
-		label: 'Решил с подсказкой',
 		days: 3,
 		tip: 'Отметить, что ты решил с подсказкой, и повторить через 3 дня.',
 	},
 	{
 		value: 'independent',
-		label: 'Решил сам',
 		days: 7,
 		tip: 'Отметить, что ты решил сам, и повторить через 7 дней.',
 	},
@@ -188,7 +185,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 								}}
 								data-tip={item.tip}
 							>
-								{item.label}
+								{understandingLabels[item.value]}
 							</button>
 						))}
 					</div>

@@ -58,8 +58,6 @@ export function SessionProvider({
 
 	const [user, setUser] = useState<SessionUser | null>(readEmbeddedSession);
 	const userRef = useRef<SessionUser | null>(user);
-	userRef.current = user;
-	const lastUserRef = useRef<SessionUser | null>(user);
 	const [sessionError, setSessionError] = useState('');
 	const [contestLeft, setContestLeft] = useState(0);
 
@@ -110,11 +108,10 @@ export function SessionProvider({
 	const setAuthenticatedUser = useCallback(
 		(next: SessionUser | null) => {
 			sessionSeqRef.current += 1;
-			const prev = lastUserRef.current;
+			const prev = userRef.current;
 			const accountChanged =
 				!next || (prev !== null && (prev.username !== next.username || prev.role !== next.role));
 			userRef.current = next;
-			lastUserRef.current = next;
 			setSessionError('');
 			setUser(next);
 			if (accountChanged) {
@@ -133,18 +130,16 @@ export function SessionProvider({
 		try {
 			const loaded = await api<SessionUser>('/session');
 			if (seq !== sessionSeqRef.current) return null;
-			const prev = lastUserRef.current;
+			const prev = userRef.current;
 			if (prev !== null && (prev.username !== loaded.username || prev.role !== loaded.role)) {
 				qc.clear();
 			}
 			userRef.current = loaded;
-			lastUserRef.current = loaded;
 			setUser(loaded);
 			return loaded;
 		} catch (err) {
 			if (seq !== sessionSeqRef.current) return null;
 			userRef.current = null;
-			lastUserRef.current = null;
 			setUser(null);
 			qc.clear();
 			setContestLeft(0);

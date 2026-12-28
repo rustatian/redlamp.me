@@ -670,8 +670,8 @@ export function PracticeWorkspace({
 	);
 
 	const open = useCallback(
-		async (copyAttemptId?: string) => {
-			if (openingRef.current) return;
+		async (copyAttemptId?: string): Promise<boolean> => {
+			if (openingRef.current) return false;
 			openingRef.current = true;
 			try {
 				const attempt = await api<Attempt>(`/problems/${id}/attempts`, {
@@ -681,12 +681,15 @@ export function PracticeWorkspace({
 				qc.setQueryData(queryKeys.problems.attempt(id, attempt.id), attempt);
 				setWork(attempt.id);
 				void qc.invalidateQueries({ queryKey: queryKeys.problems.attempts(id, 0) });
+				return true;
 			} catch (err) {
 				if (err instanceof ApiError && err.fields?.attemptId) {
 					setWork(err.fields.attemptId);
-				} else {
-					setError(err);
+					void qc.invalidateQueries({ queryKey: queryKeys.problems.attempts(id, 0) });
+					return true;
 				}
+				setError(err);
+				return false;
 			} finally {
 				openingRef.current = false;
 			}
@@ -704,23 +707,22 @@ export function PracticeWorkspace({
 	async function saved(attempt: Attempt, action?: 'save' | 'judge') {
 		if (attempt.state === 'draft') {
 			qc.setQueryData(queryKeys.problems.attempt(id, attempt.id), attempt);
-			void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.attempts(id, 0) });
-			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
-			void qc.invalidateQueries({ queryKey: queryKeys.game });
-			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
-			void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
-			return;
+		} else {
+			const switched = await open(attempt.id);
+			if (!switched) {
+				qc.setQueryData(queryKeys.problems.attempt(id, attempt.id), attempt);
+				void qc.invalidateQueries({ queryKey: queryKeys.problems.attempts(id, 0) });
+			}
+			if (action) {
+				setNotice(action === 'judge' ? <span className="tag good">Принято</span> : 'Попытка сохранена.');
+			}
 		}
-		await open(attempt.id);
 		void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
 		void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 		void qc.invalidateQueries({ queryKey: queryKeys.game });
 		void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
-		if (action) {
-			setNotice(action === 'judge' ? <span className="tag good">Принято</span> : 'Попытка сохранена.');
-		}
 	}
 
 	async function archive() {
