@@ -3,17 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { QueryResult, QueryResultRow } from 'pg';
 import type { Dashboard, Distribution, Game, Page, Problem, Revision } from '../../../shared/leetcode.ts';
 import type { QueryExecutor } from '../context.ts';
-import { loadContentStore, resolveContentDir } from '../content.ts';
 import { addCalendarDays, BADGE_IDS, recallPicks, spreadDays } from './reviews.ts';
 import type { TodayResponse } from './reviews.ts';
 import { createTestContentStore, createTestHarness, createTestSchemaDb, readError, TEST_DB_URL } from './test-helpers.ts';
 import type { TestSchemaDb, TestSetInput } from './test-helpers.ts';
-
-let cachedRealStore: ReturnType<typeof loadContentStore> | null = null;
-function getRealContentStore() {
-	cachedRealStore ??= loadContentStore(resolveContentDir());
-	return cachedRealStore;
-}
 
 describe('reviews pure date and spread helpers', () => {
 	it('adds calendar days across month, leap-day, and year boundaries', () => {
@@ -88,13 +81,24 @@ describe('reviews pure date and spread helpers', () => {
 				},
 			],
 		});
+		const taskBearingSlugs = [
+			'binary-search',
+			'bitmasks',
+			'dynamic-programming',
+			'graphs',
+			'greedy',
+			'heaps-and-queues',
+			'modular-arithmetic',
+			'permutations-and-combinations',
+			'prefix-sums',
+			'range-queries',
+			'sliding-window',
+			'trees',
+			'two-pointers',
+		];
 		const store = createTestContentStore([
 			mkSet('complexity', []),
-			mkSet('two-pointers', ['tp-1', 'tp-2']),
-			mkSet('binary-search', ['bs-1']),
-			mkSet('trees', ['tr-1']),
-			mkSet('range-queries', ['rq-1']),
-			mkSet('graphs', ['gr-1', 'gr-2']),
+			...taskBearingSlugs.map(slug => mkSet(slug, [`${slug}-1`, `${slug}-2`])),
 		]);
 		const slugToSet = new Map<string, string>();
 		for (const set of store.sets) {
@@ -108,16 +112,31 @@ describe('reviews pure date and spread helpers', () => {
 		const h = createTestHarness({ content: store });
 		const picks = await recallPicks(h.ctx, emptyExecutor, '2026-10-11');
 		expect(picks).toHaveLength(5);
-		expect([...new Set(picks.map(p => slugToSet.get(p.slug)))].sort()).toEqual([
-			'binary-search',
-			'graphs',
-			'range-queries',
-			'trees',
-			'two-pointers',
-		]);
+		expect(new Set(picks.map(p => slugToSet.get(p.slug))).size).toBe(5);
 		for (const pick of picks) {
 			expect('statement' in pick).toBe(false);
 			expect('tests' in pick).toBe(false);
+		}
+
+		// Verify every task-bearing set (all 13, including graphs) is reachable when other sets are skipped.
+		const allTaskSlugs = [...slugToSet.keys()];
+		for (const targetSet of taskBearingSlugs) {
+			const skippedRows = allTaskSlugs
+				.filter(slug => slugToSet.get(slug) !== targetSet)
+				.map((slug, idx) => ({
+					id: `00000000-0000-4000-8000-${String(idx).padStart(12, '0')}`,
+					slug,
+					understanding: 'independent',
+					last_activity: null,
+					skip: true,
+				}));
+			const filteredExecutor: QueryExecutor = {
+				query: async <T extends QueryResultRow = QueryResultRow>() =>
+					({ rows: skippedRows, rowCount: skippedRows.length } as unknown as QueryResult<T>),
+			};
+			const setPicks = await recallPicks(h.ctx, filteredExecutor, '2026-10-11');
+			expect(setPicks, `set ${targetSet}`).toHaveLength(2);
+			expect(setPicks.every(p => slugToSet.get(p.slug) === targetSet), `set ${targetSet}`).toBe(true);
 		}
 
 		// Two-set store fills all 5 slots via multi-pass round-robin.
@@ -182,55 +201,6 @@ describe('reviews pure date and spread helpers', () => {
 			tieOrders.add(res.slice(3).map(p => p.slug).join(','));
 		}
 		expect(tieOrders.size).toBe(2);
-	});
-
-	it('covers every task-bearing set in the live content store including graphs without hardcoded slugs', async () => {
-		const realStore = getRealContentStore();
-		const slugToSet = new Map<string, string>();
-		const setsWithTasks = new Set<string>();
-		for (const set of realStore.sets) {
-			for (const ch of set.chapters) {
-				for (const task of ch.tasks) {
-					slugToSet.set(task.slug, set.slug);
-					setsWithTasks.add(set.slug);
-				}
-			}
-		}
-		expect(setsWithTasks.size).toBeGreaterThanOrEqual(5);
-		expect(setsWithTasks.has('graphs')).toBe(true);
-
-		const emptyExecutor: QueryExecutor = {
-			query: async <T extends QueryResultRow = QueryResultRow>() => ({ rows: [], rowCount: 0 } as unknown as QueryResult<T>),
-		};
-		const h = createTestHarness({ content: realStore });
-		const singleDay = await recallPicks(h.ctx, emptyExecutor, '2026-10-11');
-		expect(singleDay).toHaveLength(5);
-		expect(new Set(singleDay.map(p => slugToSet.get(p.slug))).size).toBe(5);
-		for (const pick of singleDay) {
-			expect('statement' in pick).toBe(false);
-			expect('tests' in pick).toBe(false);
-		}
-
-		// Deterministically verify every task-bearing set (including graphs) is reachable when other sets are skipped.
-		const allSlugs = [...slugToSet.keys()];
-		for (const targetSet of setsWithTasks) {
-			const skippedRows = allSlugs
-				.filter(slug => slugToSet.get(slug) !== targetSet)
-				.map((slug, idx) => ({
-					id: `00000000-0000-4000-8000-${String(idx).padStart(12, '0')}`,
-					slug,
-					understanding: 'independent',
-					last_activity: null,
-					skip: true,
-				}));
-			const filteredExecutor: QueryExecutor = {
-				query: async <T extends QueryResultRow = QueryResultRow>() =>
-					({ rows: skippedRows, rowCount: skippedRows.length } as unknown as QueryResult<T>),
-			};
-			const picks = await recallPicks(h.ctx, filteredExecutor, '2026-10-11');
-			expect(picks.length, `set ${targetSet}`).toBeGreaterThan(0);
-			expect(picks.every(p => slugToSet.get(p.slug) === targetSet), `set ${targetSet}`).toBe(true);
-		}
 	});
 });
 
@@ -413,10 +383,14 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 
 	it('prioritizes recallPicks with SQL greatest(review, attempt) last_activity, updated_at fallback, and 5-pick truncation', async () => {
 		const h = createTestHarness({ db: schemaDb.db });
-		await seedProblem('ind-newest', {
+		const newestId = await seedProblem('ind-newest', {
 			understanding: 'independent',
 			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-10-10T12:00:00.000Z' },
 		});
+		await schemaDb.db.query(
+			"INSERT INTO reviews (id, problem_id, result, note, reviewed_on, created_at) VALUES ($1, $2, 'independent', '', '2026-07-15', 'now')",
+			[crypto.randomUUID(), newestId],
+		);
 		const reviewedId = await seedProblem('ind-reviewed-newer', {
 			understanding: 'independent',
 			attempt: { state: 'saved', acceptance: 'accepted', understanding: 'independent', savedAt: '2026-07-01T12:00:00.000Z' },

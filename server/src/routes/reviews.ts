@@ -253,18 +253,21 @@ function fnv1a32(value: string): number {
 	return hash >>> 0;
 }
 
-interface HashedKey<T> {
-	item: T;
-	key: string;
-	hash: number;
-}
-
-function sortByPrecomputedHash<T>(items: readonly T[], today: string, keyOf: (item: T) => string): T[] {
-	const keyed: HashedKey<T>[] = items.map(item => {
+function sortByPrecomputedHash<T>(
+	items: readonly T[],
+	today: string,
+	keyOf: (item: T) => string,
+	primaryKeyOf?: (item: T) => string,
+): T[] {
+	const keyed = items.map(item => {
 		const key = keyOf(item);
-		return { item, key, hash: fnv1a32(`${today}:${key}`) };
+		return { item, key, primary: primaryKeyOf ? primaryKeyOf(item) : '', hash: fnv1a32(`${today}:${key}`) };
 	});
-	keyed.sort((a, b) => (a.hash !== b.hash ? (a.hash < b.hash ? -1 : 1) : a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+	keyed.sort((a, b) => {
+		if (a.primary !== b.primary) return a.primary < b.primary ? -1 : 1;
+		if (a.hash !== b.hash) return a.hash < b.hash ? -1 : 1;
+		return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+	});
 	return keyed.map(entry => entry.item);
 }
 
@@ -320,33 +323,18 @@ export async function recallPicks(
 	}
 
 	const chosenLibrary: RecallCandidateRow[] = [];
-	if (needsPractice.length > 0) {
-		for (const row of sortByPrecomputedHash(needsPractice, today, r => r.slug)) {
-			chosenLibrary.push(row);
-			if (chosenLibrary.length >= RECALL_PICK_COUNT) break;
-		}
-	}
-	if (chosenLibrary.length < RECALL_PICK_COUNT && withHelp.length > 0) {
-		for (const row of sortByPrecomputedHash(withHelp, today, r => r.slug)) {
-			chosenLibrary.push(row);
-			if (chosenLibrary.length >= RECALL_PICK_COUNT) break;
-		}
-	}
-	if (chosenLibrary.length < RECALL_PICK_COUNT && independent.length > 0) {
-		const keyedInd = independent.map(row => ({
-			row,
-			lastActivity: row.last_activity ?? '',
-			hash: fnv1a32(`${today}:${row.slug}`),
-		}));
-		keyedInd.sort((a, b) => {
-			if (a.lastActivity !== b.lastActivity) return a.lastActivity < b.lastActivity ? -1 : 1;
-			if (a.hash !== b.hash) return a.hash < b.hash ? -1 : 1;
-			return a.row.slug < b.row.slug ? -1 : a.row.slug > b.row.slug ? 1 : 0;
-		});
-		for (const entry of keyedInd) {
-			chosenLibrary.push(entry.row);
-			if (chosenLibrary.length >= RECALL_PICK_COUNT) break;
-		}
+	const buckets: { rows: RecallCandidateRow[]; primaryKeyOf?: (row: RecallCandidateRow) => string }[] = [
+		{ rows: needsPractice },
+		{ rows: withHelp },
+		{ rows: independent, primaryKeyOf: row => row.last_activity ?? '' },
+	];
+	for (const bucket of buckets) {
+		const remaining = RECALL_PICK_COUNT - chosenLibrary.length;
+		if (remaining <= 0) break;
+		if (bucket.rows.length === 0) continue;
+		chosenLibrary.push(
+			...sortByPrecomputedHash(bucket.rows, today, row => row.slug, bucket.primaryKeyOf).slice(0, remaining),
+		);
 	}
 
 	const picks: RecallPick[] = [];
