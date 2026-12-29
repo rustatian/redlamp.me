@@ -27,6 +27,8 @@ const ownCase = (input: string, answer: Expected): Case => ({
 	note: answer ? ('error' in answer ? notes[answer.error] : undefined) : notes.none,
 });
 
+const EMPTY_DIAGNOSTICS: Diagnostic[] = [];
+
 /** Debounced 400 ms Python linter that cancels immediately when Run or Submit starts and resumes cleanly once idle. */
 export function usePythonLint({
 	code,
@@ -39,11 +41,16 @@ export function usePythonLint({
 	mode: PythonMode;
 	paused: boolean;
 }) {
-	const [rawDiagnostics, setRawDiagnostics] = useState<Diagnostic[]>([]);
+	const [rawDiagnostics, setRawDiagnostics] = useState<Diagnostic[]>(EMPTY_DIAGNOSTICS);
+	const enabled = live && code.trim().length > 0;
+	const [prevEnabled, setPrevEnabled] = useState(enabled);
+	if (prevEnabled !== enabled) {
+		setPrevEnabled(enabled);
+		if (!enabled) setRawDiagnostics(EMPTY_DIAGNOSTICS);
+	}
 	const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const abortRef = useRef<AbortController | null>(null);
 	const lintedKeyRef = useRef<string>('');
-	const enabled = live && code.trim().length > 0;
 
 	const cancel = useCallback(() => {
 		clearTimeout(timerRef.current);
@@ -73,11 +80,11 @@ export function usePythonLint({
 				value => {
 					if (active && !controller.signal.aborted) {
 						lintedKeyRef.current = key;
-						setRawDiagnostics(value);
+						setRawDiagnostics(value.length === 0 ? EMPTY_DIAGNOSTICS : value);
 					}
 				},
 				() => {
-					if (active && !controller.signal.aborted) setRawDiagnostics([]);
+					if (active && !controller.signal.aborted) setRawDiagnostics(EMPTY_DIAGNOSTICS);
 				},
 			);
 		}, 400);
@@ -91,7 +98,7 @@ export function usePythonLint({
 		};
 	}, [code, enabled, mode, paused, cancel]);
 
-	return { diagnostics: enabled ? rawDiagnostics : [], cancel };
+	return { diagnostics: enabled ? rawDiagnostics : EMPTY_DIAGNOSTICS, cancel };
 }
 
 /** Deterministic contract badges rendered directly from typed problem.spec fields. */
@@ -168,7 +175,7 @@ export function Runner({
 	checker,
 	before,
 	after,
-	diagnostics = [],
+	diagnostics = EMPTY_DIAGNOSTICS,
 	onStartRun,
 	onEndRun,
 	registerRun,

@@ -235,7 +235,7 @@ export interface SnowController {
 	dispose: () => void;
 }
 
-export function mountSnowCanvas(canvas: HTMLCanvasElement, enabled = true): SnowController {
+export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) {
 		return { burst: () => 0, dispose: () => {} };
@@ -279,7 +279,7 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement, enabled = true): Snow
 
 	const tick = (ts: number): void => {
 		rafId = 0;
-		if (!field || !enabled || document.visibilityState !== 'visible' || isReducedMotion()) {
+		if (!field || document.visibilityState !== 'visible' || isReducedMotion()) {
 			return;
 		}
 		if (!lastTs) lastTs = ts;
@@ -291,11 +291,6 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement, enabled = true): Snow
 	};
 
 	const syncRunState = (): void => {
-		if (!enabled) {
-			stopLoop();
-			if (field) ctx.clearRect(0, 0, field.width, field.height);
-			return;
-		}
 		syncSize();
 		if (field) renderField(ctx, field);
 		if (isReducedMotion() || document.visibilityState !== 'visible') {
@@ -309,7 +304,7 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement, enabled = true): Snow
 	};
 
 	const burst = (clientX: number, clientY: number): number => {
-		if (!field || !enabled || isReducedMotion()) return 0;
+		if (!field || isReducedMotion()) return 0;
 		const rect = canvas.getBoundingClientRect();
 		const x = Math.min(field.width, Math.max(0, clientX - rect.left));
 		const y = Math.min(field.height, Math.max(0, clientY - rect.top));

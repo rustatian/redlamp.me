@@ -107,7 +107,7 @@ it.each([
 	{ name: 'invalid syntax returns KaTeX message', tex: '\\frac{1}{2', display: false, expected: expect.stringContaining('KaTeX parse error') },
 ])('formulaProblem (DOMParser): $name', ({ tex, display, expected }) => {
 	stubDomParser();
-	expect(formulaProblem(tex, display, {})).toEqual(expected);
+	expect(formulaProblem(tex, display)).toEqual(expected);
 });
 
 const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
@@ -207,7 +207,8 @@ it.each([
 		],
 	},
 ])('prepareSafeMath: $name', ({ quote, expected }) => {
-	expect(prepareSafeMath(quote, validateKatexCsp)).toEqual(expected);
+	stubDomParser();
+	expect(prepareSafeMath(quote)).toEqual(expected);
 });
 
 it('keeps tutor-prompt.txt configured for plain-text math in live AI replies', async () => {

@@ -1,8 +1,3 @@
-import type { PythonRunResult, RunnerDiagnostic } from '../shared/leetcode';
-
-export type Diagnostic = RunnerDiagnostic;
-export type RunResult = PythonRunResult;
-
 const ruffTexts: Record<string, string> = {
 	F821: 'неизвестное имя {}',
 	F841: 'переменная {} не используется',

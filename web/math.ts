@@ -28,14 +28,13 @@ type SafeMathPart =
 	| { kind: 'text'; text: string }
 	| { kind: 'math'; tex: string; display: boolean; raw: string };
 
-type FormulaValidator = (tex: string, displayMode: boolean, macros: Record<string, string>) => string | null;
-
 // Validates one formula against the page CSP rules before rendering to the DOM.
 // KaTeX calls setAttribute("style", ...) on SVG and MathML nodes, which strict style-src blocks.
-export function formulaProblem(tex: string, displayMode: boolean, macros: Record<string, string> = {}): string | null {
+export function formulaProblem(tex: string, displayMode: boolean): string | null {
 	let output: string;
 	try {
-		output = katex.renderToString(tex, { displayMode, throwOnError: true, strict: 'error', trust: false, macros });
+		// Use a fresh macros object per call so a macro definition cannot leak into later formulas.
+		output = katex.renderToString(tex, { displayMode, throwOnError: true, strict: 'error', trust: false, macros: {} });
 	} catch (error) {
 		return error instanceof Error ? error.message : String(error);
 	}
@@ -50,7 +49,7 @@ export function formulaProblem(tex: string, displayMode: boolean, macros: Record
 }
 
 // Splits quote text into plain text and CSP-safe math segments. Any invalid or unsafe formula stays plain text.
-export function prepareSafeMath(text: string, checkFormula: FormulaValidator = formulaProblem): SafeMathPart[] {
+export function prepareSafeMath(text: string): SafeMathPart[] {
 	const parts: SafeMathPart[] = [];
 	let cursor = 0;
 	for (const seg of splitMathSegments(text)) {
@@ -59,8 +58,7 @@ export function prepareSafeMath(text: string, checkFormula: FormulaValidator = f
 			cursor += seg.value.length;
 		} else if (seg.kind === 'math') {
 			const raw = seg.displayMode ? `\\[${seg.tex}\\]` : `\\(${seg.tex}\\)`;
-			// Use a fresh macros object per formula so a macro definition cannot leak into later formulas.
-			if (checkFormula(seg.tex, seg.displayMode, {}) === null) {
+			if (formulaProblem(seg.tex, seg.displayMode) === null) {
 				parts.push({ kind: 'math', tex: seg.tex, display: seg.displayMode, raw });
 			} else {
 				parts.push({ kind: 'text', text: raw });

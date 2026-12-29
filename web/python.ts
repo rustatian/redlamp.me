@@ -1,8 +1,9 @@
-import type { RunnerDiagnostic, TestCase, TestSpec } from '../shared/leetcode';
+import type { PythonRunResult, RunnerDiagnostic, TestCase, TestSpec } from '../shared/leetcode';
 import { api } from './api';
-import { diagnosticText, type Diagnostic, type RunResult } from './pythonText';
+import { diagnosticText } from './pythonText';
 
-export type { Diagnostic, RunResult } from './pythonText';
+export type Diagnostic = RunnerDiagnostic;
+export type RunResult = PythonRunResult;
 
 export type PythonMode = 'call' | 'stdio';
 
@@ -52,7 +53,7 @@ export function pythonWords(): readonly string[] {
 }
 
 export async function checkCode(code: string, mode: PythonMode = 'call', signal?: AbortSignal): Promise<Diagnostic[]> {
-	const value = await api<{ diagnostics: RunnerDiagnostic[] }>('/python/lint', {
+	const value = await api<{ diagnostics: Diagnostic[] }>('/python/lint', {
 		method: 'POST',
 		body: JSON.stringify({ code, mode }),
 		...(signal ? { signal } : {}),
