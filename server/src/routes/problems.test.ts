@@ -449,6 +449,22 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 								note: 'Практика.',
 								custom: true,
 							},
+							{
+								slug: 'kruskal-mst-practice',
+								title: 'Тренажёр: допиши алгоритм Kruskal',
+								difficulty: 'easy',
+								topics: ['Union Find'],
+								note: 'Практика.',
+								custom: true,
+							},
+							{
+								slug: 'two-sum',
+								number: 1,
+								title: 'Two Sum',
+								difficulty: 'easy',
+								topics: ['Array'],
+								note: 'Non-custom set task.',
+							},
 						],
 					},
 				],
@@ -501,6 +517,19 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 		expect(patched.url).toBeNull();
 		expect(patched.version).toBe(2);
 
+		const patchSwapCustomSlug = await h.req(`/problems/${created.id}`, {
+			method: 'PATCH',
+			body: validProblemBody({
+				url: null,
+				slug: 'kruskal-mst-practice',
+				number: null,
+				title: 'Swap Attempt',
+				topics: ['Union Find'],
+				version: 2,
+			}),
+		});
+		expect(patchSwapCustomSlug.status).toBe(400);
+
 		const lcRes = await h.req('/problems', { method: 'POST', body: validProblemBody() });
 		const lcProblem = (await lcRes.json()) as Problem;
 		const patchLcNull = await h.req(`/problems/${lcProblem.id}`, {
@@ -509,5 +538,42 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 		});
 		expect(patchLcNull.status).toBe(400);
 		expect((await readError(patchLcNull)).code).toBe('invalid_url');
+
+		const patchLcBypass = await h.req(`/problems/${lcProblem.id}`, {
+			method: 'PATCH',
+			body: validProblemBody({ url: null, slug: 'dsu-basics-practice', version: 1 }),
+		});
+		expect(patchLcBypass.status).toBe(400);
+
+		// Accept the custom task and verify editing metadata keeps slug while switching URL is locked.
+		await schemaDb.db.query(
+			"INSERT INTO attempts (id, problem_id, state, document, search_text, acceptance, understanding, created_at, updated_at) VALUES ($1,$2,'saved','{}','','accepted','independent','now','now')",
+			[crypto.randomUUID(), created.id],
+		);
+		const patchSolvedSame = await h.req(`/problems/${created.id}`, {
+			method: 'PATCH',
+			body: validProblemBody({
+				url: null,
+				number: null,
+				title: 'Тренажёр решён',
+				topics: ['Union Find'],
+				version: 2,
+			}),
+		});
+		expect(patchSolvedSame.status).toBe(200);
+		expect(((await patchSolvedSame.json()) as Problem).url).toBeNull();
+
+		const patchSolvedSwitch = await h.req(`/problems/${created.id}`, {
+			method: 'PATCH',
+			body: validProblemBody({
+				url: 'https://leetcode.com/problems/move-zeroes/',
+				number: 283,
+				title: 'Move Zeroes',
+				topics: ['Array'],
+				version: 3,
+			}),
+		});
+		expect(patchSolvedSwitch.status).toBe(409);
+		expect((await readError(patchSolvedSwitch)).code).toBe('slug_locked');
 	});
 });

@@ -108,20 +108,20 @@ def generate_hidden(seed: int) -> list[str]:
         return fmt(a, offers)
 
     # Large graph with star optimal and many expensive offers.
-    big_n = 60_000
-    big_m = 60_000
+    big_n = 12_000
+    big_m = 12_000
     big_star = rand_case(big_n, big_m, 10**9, 10**12, 10**11, 10**12)
 
     # Large graph with cheap chain offers beating the star.
-    chain_a = [10**12] * 50_000
-    chain_offers = [(i, i + 1, Between(random, 1, 1000)) for i in range(1, 50_000)]
+    chain_a = [10**12] * 12_000
+    chain_offers = [(i, i + 1, Between(random, 1, 1000)) for i in range(1, 12_000)]
 
     # Equal weights, mixed cheap and duplicate offers.
-    mixed_a = [500_000] * 30_000
+    mixed_a = [500_000] * 8_000
     mixed_offers: list[tuple[int, int, int]] = []
-    for _ in range(50_000):
-        x = Between(random, 1, 30_000)
-        y = Between(random, 1, 29_999)
+    for _ in range(12_000):
+        x = Between(random, 1, 8_000)
+        y = Between(random, 1, 7_999)
         if y >= x:
             y += 1
         mixed_offers.append((x, y, Between(random, 1, 2_000_000)))

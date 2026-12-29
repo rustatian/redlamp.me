@@ -115,7 +115,8 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			const deckSlug = `${sIn.slug}-${String(number)}`;
 			const tasks: ContentSetTask[] = (cIn.tasks ?? []).map(t => {
 				const isCustom = Boolean(t.custom);
-				const url = isCustom ? null : problemCanonicalUrl(t.slug);
+				const canonicalUrl = problemCanonicalUrl(t.slug);
+				const url = isCustom ? null : canonicalUrl;
 				const label = taskLabel(t.slug, t.number ?? null, isCustom ? 'custom' : undefined);
 				const spec = t.slug.startsWith('cf-') ? ({ mode: 'stdio' } as const) : ({ mode: 'call', method: 'solve' } as const);
 				const cases = t.slug.startsWith('cf-')
@@ -137,13 +138,18 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				if (!setTasksBySlug.has(t.slug)) {
 					setTasksBySlug.set(t.slug, task);
 				}
-				if (isCustom && !problemsBySlug.has(t.slug)) {
+				if (!problemsBySlug.has(t.slug)) {
+					const source = isCustom
+						? ({ kind: 'custom', attribution: 'Test custom task' } as const)
+						: t.slug.startsWith('cf-')
+							? ({ kind: 'codeforces', url: canonicalUrl } as const)
+							: ({ kind: 'leetcode', url: canonicalUrl, ...(t.number !== undefined ? { number: t.number } : {}) } as const);
 					const cp: ContentProblem = {
 						slug: t.slug,
 						title: t.title,
-						source: { kind: 'custom', attribution: 'Test custom task' },
-						url: null,
-						number: null,
+						source,
+						url,
+						number: t.number ?? null,
 						label,
 						pools: ['set'],
 						difficulty: t.difficulty,
@@ -153,7 +159,7 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 						hints: [],
 						complexityNote: t.note,
 						spec,
-						statementHtml: t.statement ?? '<p>Custom statement.</p>',
+						statementHtml: t.statement ?? '<p>Statement.</p>',
 						editorial: { html: '', figures: [] },
 						tests: { examples: cases, standard: cases, hidden: [] },
 						starterCode: 'class Solution:\n    def solve(self, x):\n        pass\n',

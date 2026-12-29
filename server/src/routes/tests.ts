@@ -23,6 +23,7 @@ import {
 	parseJsonBody,
 } from '../http.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
+import { isCustomProblem } from './text-utils.ts';
 import { getLeetCodeMeta } from './leetcodeCache.ts';
 import { methodNotAllowed } from './problems.ts';
 
@@ -187,8 +188,7 @@ async function buildProblemTests(ctx: AppContext, problemId: string, slug: strin
 	const codeforces = slug.startsWith('cf-');
 	const setTask = ctx.content.getSetTask(slug);
 	const contentProblem = ctx.content.getProblem(slug);
-	const isCustom = contentProblem?.source.kind === 'custom';
-	const cached = codeforces || setTask || isCustom ? null : await getLeetCodeMeta(ctx, slug, signal);
+	const cached = codeforces || setTask || isCustomProblem(ctx.content, slug) ? null : await getLeetCodeMeta(ctx, slug, signal);
 
 	let spec: TestSpec | null = null;
 	let source: ProblemTests['source'] = 'none';
@@ -298,14 +298,13 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 
 		const setTask = ctx.content.getSetTask(problem.slug);
 		const contentProblem = ctx.content.getProblem(problem.slug);
-		const isCustom = contentProblem?.source.kind === 'custom';
 		if (setTask && setTask.statement) {
 			html = setTask.statement;
 			editorial = ctx.content.getEditorial(problem.slug) ?? null;
 			if (contentProblem && contentProblem.hints.length > 0) {
 				hints = [...contentProblem.hints];
 			}
-		} else if (!problem.slug.startsWith('cf-') && !isCustom) {
+		} else if (!problem.slug.startsWith('cf-') && !isCustomProblem(ctx.content, problem.slug)) {
 			const cached = await getLeetCodeMeta(ctx, problem.slug, c.req.raw.signal);
 			if (cached && cached.statementText !== '') {
 				text = cached.statementText;

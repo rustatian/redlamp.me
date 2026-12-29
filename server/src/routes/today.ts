@@ -17,7 +17,7 @@ import { acceptedSetSlugs, computeGame } from './game.ts';
 import { mapProblemRow, methodNotAllowed, PROBLEM_COLUMNS, SOLVED_SQL, type ProblemRow } from './problems.ts';
 import { loadQuizDecks } from './quiz.ts';
 import { loadSetSummaries } from './sets.ts';
-import { problemCanonicalUrl, taskLabel } from './text-utils.ts';
+import { resolveProblemUrl, taskLabel } from './text-utils.ts';
 
 const RECALL_PICK_COUNT = 5;
 const utf8Encoder = new TextEncoder();
@@ -180,14 +180,14 @@ export async function recallPicks(
 			const contentProblem = ctx.content.getProblem(detail.slug);
 			const num = detail.number === null ? (setTask?.number ?? null) : Number(detail.number);
 			picks.push({
-				url: setTask ? setTask.url : (contentProblem ? contentProblem.url : problemCanonicalUrl(detail.slug)),
+				url: resolveProblemUrl(ctx.content, detail.slug),
 				...(num !== null ? { number: num } : {}),
 				title: detail.title,
 				difficulty: detail.difficulty,
 				topics: ctx.content.normalizeTopics(detail.topics ?? [], detail.slug),
 				note: detail.summary,
 				slug: detail.slug,
-				label: setTask ? setTask.label : taskLabel(detail.slug, num, contentProblem?.source.kind),
+				label: taskLabel(detail.slug, num, contentProblem?.source.kind),
 				problemId: detail.id,
 			});
 		}

@@ -17,7 +17,7 @@ import {
 	parseJsonBody,
 	parsePagination,
 } from '../http.ts';
-import { problemCanonicalUrl } from './text-utils.ts';
+import { resolveProblemUrl } from './text-utils.ts';
 
 export const SOLVED_SQL =
 	"EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id=p.id AND a.state='saved' AND a.acceptance='accepted')";
@@ -166,7 +166,6 @@ const VersionBodySchema = z.strictObject({
 
 const BaseProblemFields = {
 	url: z.unknown(),
-	slug: z.string().refine(isSlug).optional(),
 	number: PositiveSafeIntSchema.nullable(),
 	title: z.string().max(200).refine(value => value.trim().length > 0),
 	difficulty: DifficultySchema,
@@ -174,7 +173,10 @@ const BaseProblemFields = {
 	summary: z.string().max(8000),
 };
 
-const CreateProblemSchema = z.strictObject(BaseProblemFields);
+const CreateProblemSchema = z.strictObject({
+	...BaseProblemFields,
+	slug: z.string().refine(isSlug).optional(),
+});
 const UpdateProblemSchema = z.strictObject({
 	...BaseProblemFields,
 	version: PositiveSafeIntSchema,
@@ -206,7 +208,6 @@ export function validateTopics(value: unknown, slug: string, content: ContentSto
 }
 
 export function mapProblemRow(row: ProblemRow, content: ContentStore): Problem {
-	const contentProblem = content.getProblem(row.slug);
 	return {
 		id: row.id,
 		slug: row.slug,
@@ -223,7 +224,7 @@ export function mapProblemRow(row: ProblemRow, content: ContentStore): Problem {
 		createdAt: formatTs(row.created_at),
 		updatedAt: formatTs(row.updated_at),
 		solved: Boolean(row.solved),
-		url: contentProblem ? contentProblem.url : problemCanonicalUrl(row.slug),
+		url: resolveProblemUrl(content, row.slug),
 	};
 }
 
@@ -272,7 +273,7 @@ function buildProblemMetadata(
 ): ProblemMetadata {
 	let slug: string;
 	if (data.url === null) {
-		const candidateSlug = data.slug ?? existingSlug;
+		const candidateSlug = existingSlug ?? data.slug;
 		const cp = candidateSlug ? content.getProblem(candidateSlug) : undefined;
 		if (!cp || !cp.pools.includes('set') || cp.source.kind !== 'custom' || cp.url !== null) {
 			throw new HttpError(400, 'invalid_url', INVALID_URL_MESSAGE);

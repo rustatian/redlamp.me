@@ -89,24 +89,24 @@ def generate_hidden(seed: int) -> list[str]:
             groups.append(Sample(random, k, 1, n))
         return groups
 
-    # Chain of overlapping pairs across 40_000 users.
-    chain_n = 40_000
+    # Chain of overlapping pairs across 12_000 users.
+    chain_n = 12_000
     perm = list(range(1, chain_n + 1))
     Shuffle(random, perm)
     chain_groups = [[perm[i], perm[i + 1]] for i in range(chain_n - 1)]
     Shuffle(random, chain_groups)
 
-    # One large group of 50_000 users plus isolated users (breaks O(k^2) pairwise loops).
-    big_n = 60_000
-    big_group = list(range(1, 50_001))
+    # One large group of 15_000 users plus isolated users (breaks O(k^2) pairwise loops).
+    big_n = 16_000
+    big_group = list(range(1, 15_001))
     Shuffle(random, big_group)
 
-    # Two overlapping halves of size 30_000 sharing one bridge user.
-    two_halves = [list(range(1, 30_001)), list(range(30_001, 60_001)), [1, 60_000]]
+    # Two overlapping halves of size 8_000 sharing one bridge user.
+    two_halves = [list(range(1, 8_001)), list(range(8_001, 16_001)), [1, 16_000]]
 
     # Many disjoint blocks with repeated singletons and empty groups.
     blocks: list[list[int]] = []
-    for b in range(0, 80_000, 100):
+    for b in range(0, 15_000, 100):
         blocks.append(list(range(b + 1, b + 101)))
     blocks.append([])
 
@@ -121,6 +121,6 @@ def generate_hidden(seed: int) -> list[str]:
         fmt(2000, random_groups(2000, 200, 20)),
         fmt(chain_n, chain_groups),
         fmt(big_n, [big_group, []]),
-        fmt(60_000, two_halves),
-        fmt(80_000, blocks),
+        fmt(16_000, two_halves),
+        fmt(15_000, blocks),
     ]

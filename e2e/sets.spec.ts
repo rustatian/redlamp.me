@@ -155,6 +155,26 @@ test('shows the chapter lesson to a parent before student work exists', async ({
 	await expect(page.locator('article.lesson')).toHaveCount(2);
 });
 
+test('edits a custom practice task without URL and links review back internally', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/leetcode/sets/kruskal-mst/1');
+	await row(page, 'Тренажёр: допиши find и union в Union Find').getByRole('link', { name: 'Тренажёр: допиши find и union в Union Find', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/problems\/[a-f0-9-]{36}$/);
+	const workspacePath = new URL(page.url()).pathname;
+	await page.getByRole('button', { name: 'Изменить задачу', exact: true }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByText('Встроенная учебная задача', { exact: true })).toBeVisible();
+	await expect(dialog.locator('input[name="url"]')).toHaveCount(0);
+	await dialog.getByLabel('Название', { exact: true }).fill('Тренажёр DSU обновлён');
+	await dialog.getByRole('button', { name: 'Сохранить задачу', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'Тренажёр DSU обновлён', level: 1, exact: true })).toBeVisible();
+	await page.goto(`${workspacePath}/review`);
+	const openLink = page.getByRole('link', { name: 'Открыть задачу', exact: true });
+	await expect(openLink).toHaveAttribute('href', workspacePath);
+	await expect(openLink).not.toHaveAttribute('target', '_blank');
+});
+
 // The Лекции page is one path of numbered lectures in the display order of sets.json.
 const lectures = (page: Page) => page.getByRole('list', { name: 'Путь по лекциям', exact: true }).getByRole('listitem');
 

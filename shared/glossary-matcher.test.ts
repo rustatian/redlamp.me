@@ -131,6 +131,7 @@ describe('splitTermsTyped unit matching', () => {
 		{ name: 'graph and algorithm English terms get tips and exclude code names', texts: ['Connected Components, Clique, Union Find, Binary Lifting, KMP, Prefix Function, Rolling Hash, Prefix Hash, Prefix Parity, Suffix Minimum, SOS DP, Inclusion-Exclusion, Linear Span, Catalan Numbers, Inverse Ackermann Function, substring(s), clique_size.'], expected: ['[Connected Components], [Clique], [Union Find], [Binary Lifting], [KMP], [Prefix Function], [Rolling Hash], [Prefix Hash], [Prefix Parity], [Suffix Minimum], [SOS DP], [Inclusion-Exclusion], [Linear Span], [Catalan Numbers], [Inverse Ackermann Function], substring(s), clique_size.'] },
 		{ name: 'Kruskal, Prim, Path Compression and Union by Size terms get tips', texts: ["Kruskal's algorithm, Kruskal, Prim's algorithm, Prim, Path Compression и Union by Size."], expected: ["[Kruskal's algorithm], Kruskal, [Prim's algorithm], Prim, [Path Compression] и [Union by Size]."] },
 		{ name: 'short Kruskal and Prim forms get tips', texts: ['Kruskal и Prim.'], expected: ['[Kruskal] и [Prim].'] },
+		{ name: 'DSU acronym is case-sensitive and excludes code identifiers', texts: ['DSU, dsu и dsu_size.'], expected: ['[DSU], dsu и dsu_size.'] },
 		{ name: 'text without hard words', texts: ['Два указателя идут навстречу.'], expected: ['Два указателя идут навстречу.'] },
 		{ name: 'empty text', texts: [''], expected: [''] },
 	])('$name', ({ texts, expected }) => {

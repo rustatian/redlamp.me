@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import importlib.util
+import io
 import json
 import pathlib
 import sys
@@ -341,6 +343,16 @@ class TestSetNegativeConstraintFixtures(unittest.TestCase):
         ("asymmetric adjacency in is-graph-bipartite", "is-graph-bipartite", "[[[1],[]]]"),
         ("unsorted neighbors in find-eventual-safe-states", "find-eventual-safe-states", "[[[2,1],[],[]]]"),
         ("duplicate neighbor in find-eventual-safe-states", "find-eventual-safe-states", "[[[1,1],[]]]"),
+        # TestKruskalMstProblemConstraints (9)
+        ("self loop in dsu-basics-practice", "dsu-basics-practice", "[3,[[0,0]]]"),
+        ("duplicate edge in find-if-path-exists-in-graph", "find-if-path-exists-in-graph", "[3,[[0,1],[1,0]],0,2]"),
+        ("disconnected graph in redundant-connection", "redundant-connection", "[[[1,2],[2,3],[3,4],[1,4],[2,4]]]"),
+        ("duplicate member in cf-1167-c", "cf-1167-c", "3 1\n2 1 1\n"),
+        ("self loop in kruskal-mst-practice", "kruskal-mst-practice", "[3,[[1,1,5]]]"),
+        ("duplicate cable in number-of-operations-to-make-network-connected", "number-of-operations-to-make-network-connected", "[4,[[0,1],[1,0]]]"),
+        ("duplicate point in min-cost-to-connect-all-points", "min-cost-to-connect-all-points", "[[[0,0],[0,0]]]"),
+        ("disconnected graph in find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree", "find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree", "[3,[[0,1,1]]]"),
+        ("self offer in cf-1095-f", "cf-1095-f", "2 1\n1 2\n1 1 5\n"),
     ]
 
     def test_all_97_negative_fixtures(self) -> None:
@@ -703,6 +715,38 @@ class TestCourseScheduleIIChecker(unittest.TestCase):
                 self.assertEqual(check(raw_in, want, got), ok)
 
 
+class TestLC1489Checker(unittest.TestCase):
+    """Verifies LC 1489 custom checker compares critical and pseudo-critical sets accurately."""
+
+    def test_check_lc1489(self) -> None:
+        checker_path = (
+            CONTENT_DIR
+            / "problems"
+            / "find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree"
+            / "checker.py"
+        )
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_lc1489")
+        check = mod.check
+
+        raw_in = "[5,[[0,1,1],[1,2,1],[2,3,2],[0,3,2],[0,4,3],[3,4,3],[1,4,6]]]"
+        want = "[[0, 1], [2, 3, 4, 5]]"
+        cases = [
+            ("exact match", want, "[[0, 1], [2, 3, 4, 5]]", True),
+            ("reordered inner lists", want, "[[1, 0], [5, 3, 4, 2]]", True),
+            ("swapped groups rejected", want, "[[2, 3, 4, 5], [0, 1]]", False),
+            ("duplicate index rejected", want, "[[0, 0, 1], [2, 3, 4, 5]]", False),
+            ("boolean index rejected", want, "[[False, True], [2, 3, 4, 5]]", False),
+            ("negative index rejected", want, "[[-1, 1], [2, 3, 4, 5]]", False),
+            ("wrong outer length rejected", want, "[[0, 1]]", False),
+            ("malformed literal rejected", want, "not-a-list", False),
+            ("missing edge rejected", want, "[[0, 1], [2, 3, 4]]", False),
+        ]
+        for name, exp, got, ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_in, exp, got), ok)
+
+
 class TestGraphHiddenPayloadBudget(unittest.TestCase):
     """Ensures generated hidden test suites stay below runner MAX_BODY_BYTES (2 MiB)."""
 
@@ -718,6 +762,15 @@ class TestGraphHiddenPayloadBudget(unittest.TestCase):
         "course-schedule-ii",
         "is-graph-bipartite",
         "find-eventual-safe-states",
+        "dsu-basics-practice",
+        "find-if-path-exists-in-graph",
+        "redundant-connection",
+        "cf-1167-c",
+        "kruskal-mst-practice",
+        "number-of-operations-to-make-network-connected",
+        "min-cost-to-connect-all-points",
+        "find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree",
+        "cf-1095-f",
     )
 
     def test_graph_hidden_suites_fit_runner_body_limit(self) -> None:
@@ -726,9 +779,8 @@ class TestGraphHiddenPayloadBudget(unittest.TestCase):
             problem_dir = CONTENT_DIR / "problems" / slug
             problem = json.loads((problem_dir / "problem.json").read_text(encoding="utf-8"))
             spec = problem["spec"]
-            self.assertEqual(spec["mode"], "call")
-            self.assertEqual(spec.get("check", "return"), "return")
-            method_name = spec["method"]
+            mode = spec["mode"]
+            self.assertIn(mode, ("call", "stdio"))
             checker_code = (
                 (problem_dir / "checker.py").read_text(encoding="utf-8")
                 if spec.get("checker")
@@ -750,10 +802,27 @@ class TestGraphHiddenPayloadBudget(unittest.TestCase):
                     }
                 ).encode("utf-8")
                 items = []
-                for raw in cases:
-                    args = ast.literal_eval(raw)
-                    expected = repr(getattr(mod.Solution(), method_name)(*args))
-                    items.append({"input": raw, "expected": expected, "output": expected})
+                if mode == "call":
+                    self.assertEqual(spec.get("check", "return"), "return")
+                    method_name = spec["method"]
+                    for raw in cases:
+                        args = ast.literal_eval(raw)
+                        expected = repr(getattr(mod.Solution(), method_name)(*args))
+                        items.append({"input": raw, "expected": expected, "output": expected})
+                else:
+                    for raw in cases:
+                        buf = io.StringIO()
+                        old_stdin = sys.stdin
+                        sys.stdin = io.TextIOWrapper(
+                            io.BytesIO(raw.encode("utf-8")), encoding="utf-8"
+                        )
+                        try:
+                            with contextlib.redirect_stdout(buf):
+                                mod.solve()
+                        finally:
+                            sys.stdin = old_stdin
+                        expected = buf.getvalue()
+                        items.append({"input": raw, "expected": expected, "output": expected})
                 check_payload: dict[str, object] = {"spec": spec, "items": items}
                 if checker_code is not None:
                     check_payload["checkerCode"] = checker_code

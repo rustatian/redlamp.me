@@ -26,7 +26,7 @@ import {
 import { parseStoredAttemptDocument } from '../routes/attempts.ts';
 import { getLeetCodeMeta } from '../routes/leetcodeCache.ts';
 import { methodNotAllowed } from '../routes/problems.ts';
-import { clipText, htmlText } from '../routes/text-utils.ts';
+import { clipText, htmlText, isCustomProblem } from '../routes/text-utils.ts';
 
 export const TUTOR_MODEL = 'gemini-4-neon';
 export const TUTOR_MAX_TOKENS = 64_000;
@@ -209,8 +209,7 @@ export async function buildTutorContext(
 	const problem = rows[0];
 	const normalizedTopics = ctx.content.normalizeTopics(problem.topics, problem.slug);
 	const codeforces = problem.slug.startsWith('cf-');
-	const contentProblem = ctx.content.getProblem(problem.slug);
-	const isCustom = contentProblem?.source.kind === 'custom';
+	const isCustom = isCustomProblem(ctx.content, problem.slug);
 
 	let statementText = '';
 	const setTask = ctx.content.getSetTask(problem.slug);

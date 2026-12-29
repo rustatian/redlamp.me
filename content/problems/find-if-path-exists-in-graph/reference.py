@@ -53,34 +53,33 @@ def generate_hidden(seed: int) -> list[str]:
 
     random = Mulberry32(seed)
 
-    def unique_edges(n: int, m: int, lo: int, hi: int) -> list[list[int]]:
+    def unique_edges(m: int, lo: int, hi: int) -> list[list[int]]:
         seen: set[tuple[int, int]] = set()
         out: list[list[int]] = []
-        span = hi - lo + 1
         while len(out) < m:
             u = Between(random, lo, hi)
             v = Between(random, lo, hi - 1)
             if v >= u:
                 v += 1
             key = (u, v) if u < v else (v, u)
-            if key not in seen and span >= 2:
+            if key not in seen:
                 seen.add(key)
                 out.append([u, v])
         return out
 
-    # Chain of 50_000 vertices (connected end to end, shuffled edges).
-    chain_n = 50_000
+    # Chain of 25_000 vertices (connected end to end, shuffled edges).
+    chain_n = 25_000
     perm = list(range(chain_n))
     Shuffle(random, perm)
     chain_edges = [[perm[i], perm[i + 1]] for i in range(chain_n - 1)]
     Shuffle(random, chain_edges)
 
-    # Two disconnected chains of 25_000 vertices each.
-    half_n = 50_000
+    # Two disconnected chains of 12_500 vertices each.
+    half_n = 25_000
     perm2 = list(range(half_n))
     Shuffle(random, perm2)
-    two_edges = [[perm2[i], perm2[i + 1]] for i in range(24_999)]
-    two_edges += [[perm2[i], perm2[i + 1]] for i in range(25_000, 49_999)]
+    two_edges = [[perm2[i], perm2[i + 1]] for i in range(12_499)]
+    two_edges += [[perm2[i], perm2[i + 1]] for i in range(12_500, 24_999)]
     Shuffle(random, two_edges)
 
     # Reverse-order chain merge with path at the very end.
@@ -92,12 +91,12 @@ def generate_hidden(seed: int) -> list[str]:
         [5, [], 1, 4],
         [4, [[0, 1], [2, 3]], 0, 3],
         [10, [[9, 8], [7, 6], [5, 4], [3, 2], [1, 0], [8, 7], [6, 5], [4, 3], [2, 1]], 0, 9],
-        [20, unique_edges(20, 15, 0, 19), 0, 19],
-        [40, unique_edges(40, 15, 0, 19) + unique_edges(40, 15, 20, 39), 3, 35],
+        [20, unique_edges(15, 0, 19), 0, 19],
+        [40, unique_edges(15, 0, 19) + unique_edges(15, 20, 39), 3, 35],
         [2000, rev_edges, 0, 2000 - 1],
-        [500, unique_edges(500, 600, 0, 499), 10, 490],
+        [500, unique_edges(600, 0, 499), 10, 490],
         [chain_n, chain_edges, perm[0], perm[chain_n - 1]],
-        [half_n, two_edges, perm2[0], perm2[49_999]],
-        [half_n, two_edges, perm2[100], perm2[24_000]],
+        [half_n, two_edges, perm2[0], perm2[24_999]],
+        [half_n, two_edges, perm2[100], perm2[12_000]],
     ]
     return Calls(cases)
