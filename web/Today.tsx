@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { localDate } from '../shared/dates';
-import type { BadgeId, Dashboard, Distribution, Game, SessionUser, TodayResponse } from '../shared/leetcode';
+import { formatDayMonth, localDate } from '../shared/dates';
+import type { BadgeId, Dashboard, Distribution, Game, SessionUser } from '../shared/leetcode';
 import { api, message } from './api';
 import { addProblem, lectureProgress } from './lectures';
-import { queryKeys } from './query';
+import { queryKeys, todayQuery } from './query';
 import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { plural } from './text';
 
@@ -29,25 +29,16 @@ const badgeText: Record<BadgeId, [string, string]> = {
 	'level-five': ['Уровень 5', 'Набери 1000 XP.'],
 };
 
-const dayMonth = (date: string) => `${date.slice(8)}.${date.slice(5, 7)}`;
-
 export function Today({ user, game: layoutGame }: { user: SessionUser; game: Game | null }) {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
-	const today = localDate();
+	const [today] = useState(() => localDate());
+	const [todayLabel] = useState(() =>
+		new Date().toLocaleDateString('ru-RU', { weekday: 'long', month: 'long', day: 'numeric' }),
+	);
 
 	// Single round-trip endpoint returning dashboard, game, activeContest, sets, and quiz decks.
-	const todayQuery = useQuery({
-		queryKey: queryKeys.today.byDay(today),
-		queryFn: async ({ signal }) => {
-			const payload = await api<TodayResponse>(`/today?today=${today}`, { signal });
-			qc.setQueryData(queryKeys.game, payload.game);
-			qc.setQueryData(queryKeys.contests.active, payload.activeContest);
-			qc.setQueryData(queryKeys.sets.all, payload.sets);
-			qc.setQueryData(queryKeys.quiz.all, payload.decks);
-			return payload;
-		},
-	});
+	const todayResult = useQuery(todayQuery(today, qc));
 
 	const [failure, setFailure] = useState('');
 	const [busy, setBusy] = useState(false);
@@ -64,11 +55,11 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 				body: JSON.stringify({ today }),
 			});
 			setSpread(
-				count
-					? `${plural(count, ['задача распределена', 'задачи распределены', 'задач распределены'])} с ${dayMonth(from!)} по ${dayMonth(to!)}.`
+				count && from && to
+					? `${plural(count, ['задача распределена', 'задачи распределены', 'задач распределены'])} с ${formatDayMonth(from)} по ${formatDayMonth(to)}.`
 					: 'Новые даты повторения не назначены.',
 			);
-			void todayQuery.refetch();
+			void todayResult.refetch();
 		} catch (err) {
 			setFailure(message(err));
 		} finally {
@@ -84,22 +75,21 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 			const problem = await addProblem(pick);
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 			void navigate(`/leetcode/problems/${problem.id}/review?pick=1`);
-			window.scrollTo(0, 0);
 		} catch (err) {
 			setFailure(message(err));
 			setPicking(null);
 		}
 	}
 
-	const payload = todayQuery.data;
+	const payload = todayResult.data;
 	if (!payload) {
 		return (
 			<div className="stack">
 				<h1>Сегодня</h1>
 				<QueryLoading
-					error={todayQuery.error}
+					error={todayResult.error}
 					loadingText="Открываем обзор обучения..."
-					onRetry={() => void todayQuery.refetch()}
+					onRetry={() => void todayResult.refetch()}
 					retryTip="Загрузить обзор снова."
 				/>
 			</div>
@@ -129,9 +119,7 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 		<div className="stack">
 			<div className="heading">
 				<div>
-					<p className="small">
-						{new Date().toLocaleDateString('ru-RU', { weekday: 'long', month: 'long', day: 'numeric' })}
-					</p>
+					<p className="small">{todayLabel}</p>
 					<h1>{user.role === 'student' ? 'Строй понимание, задача за задачей.' : 'Ясная картина обучения.'}</h1>
 					<p>
 						{user.role === 'student'
@@ -174,8 +162,8 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 				))}
 			</div>
 			<QueryErrorBanner
-				error={todayQuery.error}
-				onRetry={() => void todayQuery.refetch()}
+				error={todayResult.error}
+				onRetry={() => void todayResult.refetch()}
 				retryTip="Загрузить обзор снова."
 			/>
 			<div className="columns">
@@ -250,6 +238,7 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 						</header>
 						<div className="card-pad row">
 							<button
+								type="button"
 								disabled={busy}
 								onClick={() => void distribute()}
 								data-tip="Назначить повторения принятых задач на разные дни следующих 30 дней."
@@ -298,6 +287,7 @@ export function Today({ user, game: layoutGame }: { user: SessionUser; game: Gam
 											<a href={`/leetcode/problems/${pick.problemId}/review?pick=1`}>Повторить</a>
 										) : (
 											<button
+												type="button"
 												disabled={picking !== null}
 												onClick={() => void pickRecall(pick)}
 												data-tip="Добавить задачу в библиотеку и начать повторение."

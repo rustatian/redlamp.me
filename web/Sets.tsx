@@ -4,21 +4,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, CircleDashed, CirclePlay } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { GLOSSARY_MARKED_COMMENT } from '../shared/glossary-matcher';
-import type { Editorial, Figure, LearningSetDetails, LearningSetSummary, QuizDeck, SessionUser } from '../shared/leetcode';
+import type { Editorial, Figure, SessionUser } from '../shared/leetcode';
 import { AlgoDiagram } from './AlgoDiagram';
-import { api, message } from './api';
+import { message } from './api';
 import { highlight } from './highlight';
 import { addProblem, lectureProgress } from './lectures';
 import { difficultyLabels } from './Problems';
 import { runTests, type RunResult } from './python';
-import { queryKeys } from './query';
+import { queryKeys, quizQueries, setQueries } from './query';
 import { pickQueryError, QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { deckStatus } from './Quiz';
 import { markTerms, Terms } from './Terms';
 import { previewText } from './text';
 import { Tutor } from './Tutor';
-
-export { addProblem };
 
 function codeLanguage(className: string): string {
 	for (const token of className.split(' ')) {
@@ -43,10 +41,7 @@ function normalizeAnswer(value: string): string {
 export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string }) {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
-	const details = useQuery({
-		queryKey: queryKeys.sets.detail(slug),
-		queryFn: ({ signal }) => api<LearningSetDetails>(`/sets/${slug}`, { signal }),
-	});
+	const details = useQuery(setQueries.detail(slug));
 	const [error, setError] = useState<unknown>(null);
 	const task = details.data?.chapters.flatMap(chapter => chapter.tasks).find(item => item.slug === taskSlug);
 
@@ -59,7 +54,6 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 				void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 				void qc.invalidateQueries({ queryKey: queryKeys.sets.detail(slug) });
 				void navigate(`/leetcode/problems/${problem.id}`, { replace: true });
-				window.scrollTo(0, 0);
 			},
 			err => {
 				if (current) setError(err);
@@ -92,16 +86,11 @@ const pathStates = {
 } as const;
 
 function SetList() {
-	const sets = useQuery({
-		queryKey: queryKeys.sets.all,
-		queryFn: ({ signal }) => api<LearningSetSummary[]>('/sets', { signal }),
-	});
-	const decks = useQuery({
-		queryKey: queryKeys.quiz.all,
-		queryFn: ({ signal }) => api<QuizDeck[]>('/quiz', { signal }),
-	});
+	const sets = useQuery(setQueries.all());
+	const decks = useQuery(quizQueries.all());
 	const { passed, done, current } = lectureProgress(sets.data ?? null, decks.data ?? null);
 	const err = pickQueryError(sets.error, decks.error);
+	const list = sets.data;
 
 	return (
 		<div className="stack">
@@ -112,12 +101,12 @@ function SetList() {
 				</div>
 			</div>
 			<QueryErrorBanner error={err} />
-			{done.length > 0 && (
+			{done.length > 0 && list && (
 				<ol className="path" aria-label="Путь по лекциям">
-					{sets.data!.map((s, i) => {
+					{list.map((s, i) => {
 						const state = done[i] ? 'done' : i === current ? 'current' : 'later';
 						const [Icon, label] = pathStates[state];
-						const first = s.group !== sets.data![i - 1]?.group;
+						const first = s.group !== list[i - 1]?.group;
 						return (
 							<li className={state} key={s.slug}>
 								{i < done.length - 1 && <span className="path-line" aria-hidden="true" />}
@@ -153,10 +142,7 @@ function SetList() {
 }
 
 function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
-	const details = useQuery({
-		queryKey: queryKeys.sets.detail(slug),
-		queryFn: ({ signal }) => api<LearningSetDetails>(`/sets/${slug}`, { signal }),
-	});
+	const details = useQuery(setQueries.detail(slug));
 	const set = details.data;
 	if (!set) {
 		return <QueryLoading error={details.error} loadingText="Открываем набор..." />;
@@ -207,18 +193,11 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 }
 
 function ChapterPage({ slug, number, user }: { slug: string; number: number; user: SessionUser }) {
-	const details = useQuery({
-		queryKey: queryKeys.sets.detail(slug),
-		queryFn: ({ signal }) => api<LearningSetDetails>(`/sets/${slug}`, { signal }),
-	});
-	const lesson = useQuery({
-		queryKey: queryKeys.sets.lesson(slug, number),
-		queryFn: ({ signal }) => api<{ html: string; figures: Figure[] }>(`/sets/${slug}/lesson/${number}`, { signal }),
-	});
+	const details = useQuery(setQueries.detail(slug));
+	const lesson = useQuery(setQueries.lesson(slug, number));
 	const article = useRef<HTMLElement>(null);
 	const set = details.data;
-	const chapter = set?.chapters[number - 1];
-	const html = set && lesson.data?.html;
+	const chapter = set?.chapters.find(c => c.number === number);
 
 	if (!set) {
 		return <QueryLoading error={details.error} loadingText="Открываем набор..." />;
@@ -264,7 +243,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 					</ul>
 				</section>
 			)}
-			<Lesson html={html ?? ''} figures={lesson.data?.figures} ref={article} />
+			{lesson.data && <Lesson html={lesson.data.html} figures={lesson.data.figures} ref={article} />}
 			{chapter.tasks.length > 0 && (
 				<section className="card">
 					<header className="card-head">
@@ -335,13 +314,25 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 }
 
 // Renders pre-compiled repository HTML with Lezer highlighting, lazy KaTeX formulas, AlgoDiagram portals, runnable samples, and exercises.
-export function Lesson({ html, figures, ref }: { html: string; figures?: Figure[]; ref: RefObject<HTMLElement | null> }) {
-	const [slots, setSlots] = useState<[Figure, Element][]>([]);
-	const [samples, setSamples] = useState<[string, Element][]>([]);
-	const [exercises, setExercises] = useState<HTMLElement[]>([]);
+export function Lesson({
+	html,
+	figures,
+	ref,
+}: {
+	html: string;
+	figures?: Figure[] | undefined;
+	ref: RefObject<HTMLElement | null>;
+}) {
+	const [portals, setPortals] = useState<{
+		html: string;
+		slots: [Figure, Element][];
+		samples: [string, Element][];
+		exercises: HTMLElement[];
+	}>({ html: '', slots: [], samples: [], exercises: [] });
 
 	useEffect(() => {
-		const root = ref.current!;
+		const root = ref.current;
+		if (!root) return;
 		let current = true;
 		const premarked = html.includes(GLOSSARY_MARKED_COMMENT);
 		for (const code of root.querySelectorAll('pre code')) {
@@ -350,41 +341,44 @@ export function Lesson({ html, figures, ref }: { html: string; figures?: Figure[
 		const finish = () => {
 			if (!current) return;
 			if (!premarked) markTerms(root);
-			setSlots(
-				(figures ?? []).flatMap(figure => {
-					const slot = root.querySelector(`figure[data-figure="${figure.id}"]`);
-					return slot ? [[figure, slot] as [Figure, Element]] : [];
-				}),
+			const nextSlots = (figures ?? []).flatMap(figure => {
+				const slot = root.querySelector(`figure[data-figure="${figure.id}"]`);
+				return slot ? [[figure, slot] as [Figure, Element]] : [];
+			});
+			const nextSamples = [...root.querySelectorAll('pre:not(.no-run) > code.language-python')].flatMap(code =>
+				code.parentElement ? [[code.textContent ?? '', code.parentElement] as [string, Element]] : [],
 			);
-			setSamples(
-				[...root.querySelectorAll('pre:not(.no-run) > code.language-python')].map(code => [
-					code.textContent ?? '',
-					code.parentElement!,
-				]),
-			);
-			setExercises([...root.querySelectorAll<HTMLElement>('[data-exercise]')]);
+			const nextExercises = [...root.querySelectorAll<HTMLElement>('[data-exercise]')];
+			setPortals({ html, slots: nextSlots, samples: nextSamples, exercises: nextExercises });
 		};
 		if (html.includes('\\(') || html.includes('\\[')) {
-			void import('./math')
-				.then(math => {
-					if (current) return math.renderMath(root);
-				})
-				.catch(() => {})
-				.finally(finish);
+			async function loadMath() {
+				if (!root) return;
+				try {
+					const math = await import('./math');
+					if (current) await math.renderMath(root);
+				} catch {
+					/* Keep fallback text if KaTeX fails to load. */
+				}
+				finish();
+			}
+			void loadMath();
 		} else {
 			finish();
 		}
 		return () => {
 			current = false;
 		};
-	}, [html, figures]);
+	}, [html, figures, ref]);
+
+	const active = portals.html === html ? portals : null;
 
 	return (
 		<>
 			<article className="lesson" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
-			{slots.map(([figure, slot]) => createPortal(<AlgoDiagram kind="lesson" figure={figure} />, slot, figure.id))}
-			{samples.map(([code, pre], index) => createPortal(<Sample code={code} />, pre, `sample-${index}`))}
-			{exercises.map(slot => createPortal(<Exercise data={slot.dataset} />, slot, slot.dataset.exercise))}
+			{active?.slots.map(([figure, slot]) => createPortal(<AlgoDiagram kind="lesson" figure={figure} />, slot, figure.id))}
+			{active?.samples.map(([code, pre], index) => createPortal(<Sample code={code} />, pre, `sample-${index}`))}
+			{active?.exercises.map(slot => createPortal(<Exercise data={slot.dataset} />, slot, slot.dataset.exercise))}
 		</>
 	);
 }
@@ -424,7 +418,7 @@ function Exercise({ data }: { data: DOMStringMap }) {
 			className="stack"
 			onSubmit={event => {
 				event.preventDefault();
-				if (typed.trim()) setCorrect(normalizeAnswer(typed) === normalizeAnswer(data.answer!));
+				if (typed.trim()) setCorrect(normalizeAnswer(typed) === normalizeAnswer(data.answer ?? ''));
 			}}
 		>
 			<label>

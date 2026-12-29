@@ -1,4 +1,4 @@
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, createGate } from './fixtures';
 
 const topicFilters = [
 	{ name: 'legacy topic URL shows its canonical name', query: 'Arrays', input: null, canonical: 'Array' },
@@ -34,7 +34,7 @@ test('submitting whitespace-only topic navigates to /leetcode/problems with zero
 
 test('adds metadata and finds the problem by its summary', async ({ page }) => {
 	await signIn(page);
-	await page.route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: null } }));
+	await page.route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: null, editorial: null } }));
 	await page.getByRole('link', { name: 'Задачи', exact: true }).click();
 	await page.getByRole('button', { name: 'Добавить задачу', exact: true }).click();
 	await page.getByLabel('Ссылка на задачу').fill('https://leetcode.com/problems/minimum-window-substring/description/');
@@ -76,18 +76,18 @@ test.describe('problem details', () => {
 	});
 
 	test('fills the problem details after a LeetCode URL is pasted', async ({ page }) => {
-		let release!: () => void, requested = '';
-		const held = new Promise<void>(resolve => { release = resolve; });
+		let requested = '';
+		const held = createGate();
 		await page.route('**/leetcode/api/problem-details?*', async route => {
 			requested = new URL(route.request().url()).searchParams.get('url')!;
-			await held;
+			await held.promise;
 			await route.fulfill({ json: { number: 76, title: 'Minimum Window Substring', difficulty: 'hard', topics: ['Hash Table', 'String', 'Sliding Window'] } });
 		});
 		const dialog = page.getByRole('dialog');
 		await dialog.getByLabel('Ссылка на задачу').focus();
 		await page.keyboard.press('ControlOrMeta+V');
 		await expect(dialog.getByRole('status')).toHaveText('Заполняем данные из LeetCode');
-		release();
+		held.open();
 		await expect(dialog.getByLabel('Название', { exact: true })).toHaveValue('Minimum Window Substring');
 		await expect(dialog.getByLabel('Номер задачи')).toHaveValue('76');
 		await expect(dialog.getByLabel('Сложность')).toHaveValue('hard');
@@ -111,9 +111,8 @@ test.describe('problem details', () => {
 		{ name: 'ignores a lookup error after the URL changes', reply: { status: 502, json: { error: { code: 'lookup_failed', message: 'LeetCode details are unavailable. Enter them yourself.' } } } },
 	];
 	for (const row of staleLookups) test(row.name, async ({ page }) => {
-		let release!: () => void;
-		const held = new Promise<void>(resolve => { release = resolve; });
-		await page.route('**/leetcode/api/problem-details?*', async route => { await held; await route.fulfill(row.reply); });
+		const held = createGate();
+		await page.route('**/leetcode/api/problem-details?*', async route => { await held.promise; await route.fulfill(row.reply); });
 		const dialog = page.getByRole('dialog');
 		await dialog.getByLabel('Ссылка на задачу').focus();
 		await page.keyboard.press('ControlOrMeta+V');
@@ -124,7 +123,7 @@ test.describe('problem details', () => {
 		await dialog.getByLabel('Сложность').selectOption('easy');
 		await dialog.getByLabel('Темы', { exact: true }).fill('Math');
 		const response = page.waitForResponse('**/leetcode/api/problem-details?*');
-		release();
+		held.open();
 		await (await response).finished();
 		await expect(dialog.getByRole('status')).toHaveCount(0);
 		await expect(dialog.getByLabel('Название', { exact: true })).toHaveValue('Theatre Square');

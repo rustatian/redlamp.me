@@ -1,41 +1,19 @@
+import { z } from 'zod';
 import type { LeetCodeClient } from './context.ts';
+import { readLimitedBytes } from './http.ts';
 
 const LEETCODE_TIMEOUT_MS = 5_000;
 const LEETCODE_MAX_RESPONSE_BYTES = 1024 * 1024;
 
-export interface CreateLeetCodeClientOptions {
+interface CreateLeetCodeClientOptions {
 	url?: string;
 	fetchImpl?: typeof fetch;
 }
 
-async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
-	const body = response.body;
-	if (!body) return '';
-	const reader = body.getReader();
-	const chunks: Uint8Array[] = [];
-	let total = 0;
-	try {
-		while (true) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			total += value.byteLength;
-			if (total > maxBytes) {
-				await reader.cancel();
-				throw new Error('LeetCode response exceeded 1 MiB limit');
-			}
-			chunks.push(value);
-		}
-	} finally {
-		reader.releaseLock();
-	}
-	const combined = new Uint8Array(total);
-	let offset = 0;
-	for (const chunk of chunks) {
-		combined.set(chunk, offset);
-		offset += chunk.byteLength;
-	}
-	return new TextDecoder('utf-8').decode(combined);
-}
+const LeetCodeGraphqlEnvelopeSchema = z.object({
+	data: z.object({ question: z.unknown() }).nullable().optional(),
+	errors: z.array(z.object({ message: z.string().optional() })).optional(),
+});
 
 export function createLeetCodeClient(opts: CreateLeetCodeClientOptions = {}): LeetCodeClient {
 	const endpoint = opts.url ?? 'https://leetcode.com/graphql';
@@ -61,12 +39,18 @@ export function createLeetCodeClient(opts: CreateLeetCodeClientOptions = {}): Le
 			if (response.status < 200 || response.status > 299) {
 				throw new Error(`LeetCode returned ${response.status}`);
 			}
-			const rawText = await readLimitedText(response, LEETCODE_MAX_RESPONSE_BYTES);
-			const decoded = JSON.parse(rawText) as {
-				data?: { question?: unknown } | null;
-				errors?: { message?: string }[];
-			};
-			if (Array.isArray(decoded.errors) && decoded.errors.length > 0) {
+			const rawBytes = await readLimitedBytes(
+				response.body,
+				LEETCODE_MAX_RESPONSE_BYTES,
+				() => new Error('LeetCode response exceeded 1 MiB limit'),
+			);
+			const rawText = new TextDecoder('utf-8').decode(rawBytes);
+			const parsed = LeetCodeGraphqlEnvelopeSchema.safeParse(JSON.parse(rawText));
+			if (!parsed.success) {
+				throw new Error('LeetCode returned invalid GraphQL envelope');
+			}
+			const decoded = parsed.data;
+			if (decoded.errors && decoded.errors.length > 0) {
 				throw new Error(`LeetCode returned GraphQL error: ${decoded.errors[0]?.message ?? 'unknown'}`);
 			}
 			if (!decoded.data || decoded.data.question === undefined) {

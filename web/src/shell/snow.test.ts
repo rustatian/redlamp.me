@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INLINE_THEME_SCRIPT } from '../../../shared/theme-bootstrap';
-import { createField, flakeCountForArea, resizeField, spawnBurst, stepField } from './snow';
+import { createField, flakeCountForArea, mountSnowCanvas, resizeField, spawnBurst, stepField } from './snow';
 
 function sequenceRng(values: number[]): () => number {
 	let idx = 0;
@@ -90,6 +90,95 @@ describe('Snow engine', () => {
 	});
 });
 
+describe('mountSnowCanvas', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('runs animation loop when visible, supports burst, and cleans up on dispose', () => {
+		let nextRaf = 1;
+		const scheduled = new Map<number, FrameRequestCallback>();
+		const canceled: number[] = [];
+		const signals: AbortSignal[] = [];
+		let reduced = false;
+		let visibility: DocumentVisibilityState = 'visible';
+		let onVisibility: (() => void) | undefined;
+
+		vi.stubGlobal('window', {
+			innerWidth: 800,
+			innerHeight: 600,
+			devicePixelRatio: 1,
+			matchMedia: () => ({
+				get matches() {
+					return reduced;
+				},
+				addEventListener: (_type: string, _fn: EventListener, opts?: AddEventListenerOptions) => {
+					if (opts?.signal) signals.push(opts.signal);
+				},
+			}),
+			requestAnimationFrame: (cb: FrameRequestCallback) => {
+				const id = nextRaf++;
+				scheduled.set(id, cb);
+				return id;
+			},
+			cancelAnimationFrame: (id: number) => {
+				canceled.push(id);
+				scheduled.delete(id);
+			},
+			addEventListener: (_type: string, _fn: EventListener, opts?: AddEventListenerOptions) => {
+				if (opts?.signal) signals.push(opts.signal);
+			},
+		});
+		vi.stubGlobal('document', {
+			get visibilityState() {
+				return visibility;
+			},
+			addEventListener: (type: string, fn: () => void, opts?: AddEventListenerOptions) => {
+				if (type === 'visibilitychange') onVisibility = fn;
+				if (opts?.signal) signals.push(opts.signal);
+			},
+		});
+
+		const fillRect = vi.fn();
+		const clearRect = vi.fn();
+		const setTransform = vi.fn();
+		const canvas = {
+			width: 0,
+			height: 0,
+			getContext: () => ({ fillStyle: '', fillRect, clearRect, setTransform }),
+			getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+		} as unknown as HTMLCanvasElement;
+
+		const controller = mountSnowCanvas(canvas);
+		expect(scheduled.size).toBe(1);
+		expect(clearRect).toHaveBeenCalledTimes(1);
+		expect(controller.burst(100, 120)).toBe(18);
+
+		const firstTick = scheduled.get(1);
+		scheduled.delete(1);
+		firstTick?.(16);
+		expect(clearRect).toHaveBeenCalledTimes(2);
+		expect(scheduled.has(2)).toBe(true);
+
+		visibility = 'hidden';
+		onVisibility?.();
+		expect(canceled).toContain(2);
+		expect(scheduled.size).toBe(0);
+
+		visibility = 'visible';
+		onVisibility?.();
+		expect(scheduled.has(3)).toBe(true);
+
+		reduced = true;
+		expect(controller.burst(100, 120)).toBe(0);
+
+		controller.dispose();
+		expect(canceled).toContain(3);
+		expect(signals.length).toBe(3);
+		expect(signals.every(signal => signal.aborted)).toBe(true);
+	});
+});
+
 describe('Inline theme and holiday first-paint bootstrap', () => {
 	const cases = [
 		{ name: 'December 14 defaults to off', pathname: '/', storedTheme: null, storedHoliday: null, date: new Date(2026, 11, 14, 23, 59), wantTheme: 'light', wantHoliday: 'off' },
@@ -139,7 +228,7 @@ describe('Inline theme and holiday first-paint bootstrap', () => {
 				},
 			);
 			expect(dataset.theme).toBe(tc.wantTheme);
-			expect(dataset.appearance).toBe(tc.wantTheme);
+			expect(dataset.appearance).toBeUndefined();
 			expect(dataset.holiday).toBe(tc.wantHoliday);
 		});
 	}

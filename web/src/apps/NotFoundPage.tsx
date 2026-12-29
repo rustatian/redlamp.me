@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { ErrorIcon } from '../shell/Icons';
 import { useOsAppearance } from '../shell/OsAppearanceContext';
 
@@ -8,15 +8,10 @@ const HolidayGarland = lazy(() =>
 
 export function NotFoundPage() {
 	const { holiday } = useOsAppearance();
-	const [loadHoliday, setLoadHoliday] = useState(() => holiday === 'on');
-
-	useEffect(() => {
-		if (holiday === 'on') setLoadHoliday(true);
-	}, [holiday]);
 
 	return (
 		<div className="desktop desktop-centered">
-			{loadHoliday && (
+			{holiday === 'on' && (
 				<Suspense fallback={null}>
 					<HolidayGarland />
 				</Suspense>

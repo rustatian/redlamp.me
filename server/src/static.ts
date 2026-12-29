@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { open, readFile } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import path from 'node:path';
 
@@ -139,13 +140,30 @@ function parseByteRange(rangeHeader: string, size: number): { start: number; end
 	return { start, end: Math.min(rawEnd, size - 1) };
 }
 
+async function readByteRange(filePath: string, start: number, end: number): Promise<Uint8Array<ArrayBuffer>> {
+	const length = end - start + 1;
+	const buffer = new Uint8Array(new ArrayBuffer(length));
+	const handle = await open(filePath, 'r');
+	try {
+		let offset = 0;
+		while (offset < length) {
+			const { bytesRead } = await handle.read(buffer, offset, length - offset, start + offset);
+			if (bytesRead === 0) break;
+			offset += bytesRead;
+		}
+		return buffer.subarray(0, offset);
+	} finally {
+		await handle.close();
+	}
+}
+
 export interface StaticHandler {
-	serve(req: Request, pathname: string): Response;
+	serve(req: Request, pathname: string): Promise<Response>;
 }
 
 /**
  * Serve static non-HTML assets from dist/ with path confinement,
- * immutable Vite chunk caching, audio byte ranges, and SVG-only CSP.
+ * immutable Vite chunk caching, async byte ranges, and SVG-only CSP.
  */
 export function createStaticHandler(dir: string): StaticHandler {
 	const rootReal = realpathSync(dir);
@@ -181,7 +199,7 @@ export function createStaticHandler(dir: string): StaticHandler {
 	};
 
 	return {
-		serve(req: Request, pathname: string): Response {
+		async serve(req: Request, pathname: string): Promise<Response> {
 			const method = req.method;
 			if (method !== 'GET' && method !== 'HEAD') {
 				return new Response('Method Not Allowed\n', {
@@ -246,17 +264,24 @@ export function createStaticHandler(dir: string): StaticHandler {
 					return new Response(null, { status: 416, headers });
 				}
 				if (parsedRange) {
-					const data = readFileSync(entry.filePath);
-					const slice = data.subarray(parsedRange.start, parsedRange.end + 1);
+					const rangeLen = parsedRange.end - parsedRange.start + 1;
 					headers.set('Content-Range', `bytes ${parsedRange.start}-${parsedRange.end}/${entry.size}`);
-					headers.set('Content-Length', String(slice.byteLength));
-					return new Response(method === 'HEAD' ? null : slice, { status: 206, headers });
+					headers.set('Content-Length', String(rangeLen));
+					if (method === 'HEAD') {
+						return new Response(null, { status: 206, headers });
+					}
+					const slice = await readByteRange(entry.filePath, parsedRange.start, parsedRange.end);
+					return new Response(slice, { status: 206, headers });
 				}
 			}
 
-			const data = readFileSync(entry.filePath);
+			if (method === 'HEAD') {
+				headers.set('Content-Length', String(entry.size));
+				return new Response(null, { status: 200, headers });
+			}
+			const data = await readFile(entry.filePath);
 			headers.set('Content-Length', String(data.byteLength));
-			return new Response(method === 'HEAD' ? null : data, { status: 200, headers });
+			return new Response(data, { status: 200, headers });
 		},
 	};
 }

@@ -5,7 +5,7 @@ const MIN_FLAKES = 55;
 const MAX_FLAKES = 140;
 const MAX_BURST = 48;
 
-export interface SnowLayerSpec {
+interface SnowLayerSpec {
 	size: number;
 	speedMin: number;
 	speedMax: number;
@@ -15,7 +15,7 @@ export interface SnowLayerSpec {
 	crystal: boolean;
 }
 
-export interface SnowFlake {
+interface SnowFlake {
 	x: number;
 	y: number;
 	layer: number;
@@ -29,7 +29,7 @@ export interface SnowFlake {
 	crystal: boolean;
 }
 
-export interface SnowBurstParticle {
+interface SnowBurstParticle {
 	x: number;
 	y: number;
 	vx: number;
@@ -40,7 +40,7 @@ export interface SnowBurstParticle {
 	ttl: number;
 }
 
-export interface SnowField {
+interface SnowField {
 	width: number;
 	height: number;
 	elapsed: number;
@@ -48,7 +48,7 @@ export interface SnowField {
 	bursts: SnowBurstParticle[];
 }
 
-export const LAYERS: readonly SnowLayerSpec[] = [
+const LAYERS: readonly SnowLayerSpec[] = [
 	{ size: 2, speedMin: 18, speedMax: 30, swayAmp: 8, swayFreq: 0.55, alpha: 0.62, crystal: false },
 	{ size: 4, speedMin: 32, speedMax: 52, swayAmp: 14, swayFreq: 0.85, alpha: 0.86, crystal: false },
 	{ size: 7, speedMin: 48, speedMax: 72, swayAmp: 20, swayFreq: 1.1, alpha: 0.96, crystal: true },
@@ -203,7 +203,7 @@ function drawCrystal(ctx: CanvasRenderingContext2D, x: number, y: number, alpha:
 	ctx.fillRect(x, y, 1, 1);
 }
 
-export function renderField(ctx: CanvasRenderingContext2D, field: SnowField): void {
+function renderField(ctx: CanvasRenderingContext2D, field: SnowField): void {
 	ctx.clearRect(0, 0, field.width, field.height);
 
 	for (const f of field.flakes) {
@@ -232,14 +232,13 @@ export function renderField(ctx: CanvasRenderingContext2D, field: SnowField): vo
 
 export interface SnowController {
 	burst: (clientX: number, clientY: number) => number;
-	syncRunState: () => void;
 	dispose: () => void;
 }
 
 export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) {
-		return { burst: () => 0, syncRunState: () => {}, dispose: () => {} };
+		return { burst: () => 0, dispose: () => {} };
 	}
 
 	const ac = new AbortController();
@@ -249,7 +248,6 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 	let rafId = 0;
 	let lastTs = 0;
 
-	const isEnabled = (): boolean => document.documentElement.dataset.holiday !== 'off';
 	const isReducedMotion = (): boolean => Boolean(motionQuery?.matches);
 
 	const syncSize = (): void => {
@@ -281,7 +279,7 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 
 	const tick = (ts: number): void => {
 		rafId = 0;
-		if (!field || !isEnabled() || document.visibilityState !== 'visible' || isReducedMotion()) {
+		if (!field || document.visibilityState !== 'visible' || isReducedMotion()) {
 			return;
 		}
 		if (!lastTs) lastTs = ts;
@@ -293,11 +291,6 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 	};
 
 	const syncRunState = (): void => {
-		if (!isEnabled()) {
-			stopLoop();
-			if (field) ctx.clearRect(0, 0, field.width, field.height);
-			return;
-		}
 		syncSize();
 		if (field) renderField(ctx, field);
 		if (isReducedMotion() || document.visibilityState !== 'visible') {
@@ -311,7 +304,7 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 	};
 
 	const burst = (clientX: number, clientY: number): number => {
-		if (!field || !isEnabled() || isReducedMotion()) return 0;
+		if (!field || isReducedMotion()) return 0;
 		const rect = canvas.getBoundingClientRect();
 		const x = Math.min(field.width, Math.max(0, clientX - rect.left));
 		const y = Math.min(field.height, Math.max(0, clientY - rect.top));
@@ -324,7 +317,6 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 	};
 
 	window.addEventListener('resize', syncRunState, { signal });
-	window.addEventListener('redlamp:holiday-change', syncRunState, { signal });
 	document.addEventListener('visibilitychange', syncRunState, { signal });
 	motionQuery?.addEventListener?.('change', syncRunState, { signal });
 
@@ -332,7 +324,6 @@ export function mountSnowCanvas(canvas: HTMLCanvasElement): SnowController {
 
 	return {
 		burst,
-		syncRunState,
 		dispose: () => {
 			stopLoop();
 			ac.abort();

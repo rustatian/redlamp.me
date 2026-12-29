@@ -21,7 +21,6 @@ const TOURS: ContentPolenoTour[] = [
 				letter: 'A',
 				title: 'Садовник с Марса',
 				rating: 1500,
-				ratingBand: 'hard',
 				difficulty: 'hard',
 				topics: ['Matrix', 'Math'],
 				source: 'Olympiad 2026 Day 1',
@@ -43,7 +42,6 @@ const TOURS: ContentPolenoTour[] = [
 				letter: 'B',
 				title: 'Начало конца',
 				rating: 1200,
-				ratingBand: 'hard',
 				difficulty: 'hard',
 				topics: ['Greedy'],
 				source: 'Olympiad 2026 Day 2',
@@ -85,9 +83,7 @@ function makeContent(): ContentStore {
 	const polenoBySlug = new Map(TOURS.flatMap(t => t.problems.map(p => [p.slug, p] as const)));
 	return {
 		problems: [],
-		problemsBySlug: new Map(),
 		sets: [],
-		setsBySlug: new Map(),
 		decks: [],
 		decksBySlug: new Map(),
 		bank: [],
@@ -95,7 +91,6 @@ function makeContent(): ContentStore {
 		poleno: TOURS,
 		polenoBySlug,
 		topics: { topics: [], contextualAliases: [] },
-		glossary: { entries: [], auditTerms: [] },
 		dictationVocabulary: [],
 		getProblem: () => undefined,
 		getSet: () => undefined,
@@ -103,7 +98,6 @@ function makeContent(): ContentStore {
 		getSetTask: () => undefined,
 		getChaptersOf: () => [],
 		getEditorial: slug => (slug === 'ro26-1a' ? EDITORIAL : undefined),
-		normalizeTopic: v => v,
 		normalizeTopics: v => [...v],
 	};
 }
@@ -112,6 +106,7 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
 	app.onError((err, c) => {
 		if (err instanceof HttpError) {
+			if (err.allow) c.header('Allow', err.allow);
 			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
 		}
 		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
@@ -138,7 +133,8 @@ function makeCtx(
 			runner ??
 			({
 				run: vi.fn(),
-				reference: vi.fn(),
+				referenceEval: vi.fn(),
+				referenceGenerate: vi.fn(),
 				check: vi.fn(),
 				lint: vi.fn(),
 				format: vi.fn(),
@@ -287,6 +283,21 @@ describe('poleno routes', () => {
 			createdAt: '2026-11-20T12:00:00.000Z',
 			code: '1/0',
 		});
+	});
+
+	it('enforces 405 method allowlists across poleno routes', async () => {
+		const app = makeApp(makeCtx(makeDb(() => ({ rows: [] }))));
+		const checks: [string, string, string][] = [
+			['POST', '/poleno', 'GET'],
+			['POST', '/poleno/ro26-1a', 'GET'],
+			['GET', '/poleno/ro26-1a/code', 'PUT'],
+			['GET', '/poleno/ro26-1a/submit', 'POST'],
+		];
+		for (const [method, url, allow] of checks) {
+			const res = await app.request(url, { method });
+			expect(res.status, `${method} ${url}`).toBe(405);
+			expect(res.headers.get('allow'), `${method} ${url}`).toBe(allow);
+		}
 	});
 });
 

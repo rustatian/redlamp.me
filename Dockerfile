@@ -15,6 +15,7 @@ COPY shared ./shared
 COPY scripts ./scripts
 COPY public ./public
 COPY content/glossary.json ./content/glossary.json
+COPY content/topics.json ./content/topics.json
 COPY server ./server
 RUN pnpm run build \
     && pnpm --filter server deploy --prod /out/server
@@ -31,10 +32,7 @@ COPY --from=app-builder /src/server/migrations /srv/server/migrations
 COPY --from=app-builder /src/dist /srv/dist
 COPY content /srv/content
 
-# Provide /srv/migrate shim so Cloud Run Job works both before and after Terraform command cutover.
-RUN printf '#!/bin/sh\nexec /usr/bin/node /srv/server/migrate.mjs "$@"\n' > /srv/migrate \
-    && chmod 0555 /srv/migrate \
-    && chmod -R a+rX /srv
+RUN chmod -R a+rX /srv
 
 ENV SITE_DIR=/srv/dist
 ENV CONTENT_DIR=/srv/content

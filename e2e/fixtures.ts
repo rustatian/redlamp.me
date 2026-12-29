@@ -1,18 +1,80 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
+import path from 'node:path';
 import { Client } from 'pg';
+import { hashPasswordScrypt } from '../server/src/password';
 import type { Attempt, Problem, Role, TutorKind } from '../shared/leetcode';
+import type { SetJson, TourJson } from '../shared/schemas';
 
 // The Node bundles that e2e/global-setup.ts builds.
 const SERVER_DIST = 'server/dist';
 const RUNNER_STATE_PATH = '.playwright/runner.json';
+const STRIPPED_SERVER_ENV = new Set([
+	'VERTEX_PROJECT',
+	'VERTEX_LOCATION',
+	'GOOGLE_CLOUD_PROJECT',
+	'GOOGLE_CLOUD_LOCATION',
+	'GOOGLE_APPLICATION_CREDENTIALS',
+]);
+
+function databaseUrlWithSchema(baseUrl: string, schema: string): string {
+	const parsed = new URL(baseUrl);
+	const existingOptions = parsed.searchParams.get('options');
+	const searchPathOpt = `-c search_path=${schema}`;
+	parsed.searchParams.set('options', existingOptions ? `${existingOptions} ${searchPathOpt}` : searchPathOpt);
+	return parsed.toString();
+}
+
 const passwords: Record<Role, string> = { parent: 'parent-test-password-001', student: 'student-test-password-01' };
-// The LEETCODE_ACCOUNTS secret of the test accounts.
-const accounts = JSON.stringify(Object.fromEntries(Object.entries(passwords).map(([role, password]) => [role, { username: `${role}-test`, passwordHash: createHash('sha256').update(password).digest('hex') }])));
+let accountsPromise: Promise<string> | undefined;
+
+// Build and memoize the LEETCODE_ACCOUNTS secret using the server scrypt$salt$key helper.
+function getTestAccountsJson(): Promise<string> {
+	if (!accountsPromise) {
+		accountsPromise = Promise.all([
+			hashPasswordScrypt(passwords.parent),
+			hashPasswordScrypt(passwords.student),
+		]).then(([parentHash, studentHash]) =>
+			JSON.stringify({
+				parent: { username: 'parent-test', passwordHash: parentHash },
+				student: { username: 'student-test', passwordHash: studentHash },
+			}),
+		);
+	}
+	return accountsPromise;
+}
+
+export interface Gate {
+	readonly promise: Promise<void>;
+	open(): void;
+}
+
+export function createGate(): Gate {
+	let open!: () => void;
+	const promise = new Promise<void>(resolve => {
+		open = resolve;
+	});
+	return { promise, open };
+}
+
+export function loadSetJsons(): SetJson[] {
+	const setsDir = 'content/sets';
+	return readdirSync(setsDir)
+		.map(slug => JSON.parse(readFileSync(path.join(setsDir, slug, 'set.json'), 'utf8')) as SetJson)
+		.sort((a, b) => a.order - b.order);
+}
+
+export function loadTourJsons(): TourJson[] {
+	const toursDir = 'content/tours';
+	return readdirSync(toursDir)
+		.filter(file => file.endsWith('.json'))
+		.map(file => JSON.parse(readFileSync(path.join(toursDir, file), 'utf8')) as TourJson)
+		.sort((a, b) => a.order - b.order);
+}
 
 export function resolveRunnerUrl(): string {
 	const fromEnv = process.env.RUNNER_URL?.trim();
@@ -57,22 +119,22 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 	server: async ({ browserName }, use, testInfo) => {
 		if (browserName !== 'chromium') throw new Error('Use Chromium for these checks.');
 		const schema = `e2e_${randomBytes(8).toString('hex')}`, port = await freePort(), origin = `http://localhost:${port}`;
-		const url = `${process.env.TEST_DATABASE_URL}${process.env.TEST_DATABASE_URL!.includes('?') ? '&' : '?'}search_path=${schema}`;
+		const url = databaseUrlWithSchema(process.env.TEST_DATABASE_URL!, schema);
 		const runnerUrl = resolveRunnerUrl();
+		const accounts = await getTestAccountsJson();
 		await admin(`CREATE SCHEMA ${schema}`);
 		let log = '';
 		try {
 			execFileSync(process.execPath, [`${SERVER_DIST}/migrate.mjs`, '--database-url', url], { stdio: 'pipe' });
+			// Without VERTEX_PROJECT the server has no tutor client. The proxy on the discard port refuses each request to leetcode.com.
 			const env: Record<string, string | undefined> = {
-				...process.env,
+				...Object.fromEntries(Object.entries(process.env).filter(([name]) => !STRIPPED_SERVER_ENV.has(name))),
 				PUBLIC_ORIGIN: origin,
 				LEETCODE_ACCOUNTS: accounts,
 				RUNNER_URL: runnerUrl,
 				HTTPS_PROXY: 'http://127.0.0.1:9',
 				NO_PROXY: '127.0.0.1,localhost',
 			};
-			// Without VERTEX_PROJECT the server has no tutor client. The proxy on the discard port refuses each request to leetcode.com.
-			for (const name of ['VERTEX_PROJECT', 'VERTEX_LOCATION', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS']) delete env[name];
 			const api = spawn(
 				process.execPath,
 				['--use-env-proxy', `${SERVER_DIST}/index.mjs`, '--listen', `127.0.0.1:${port}`, '--database-url', url, '--assets', 'dist', '--content', 'content'],
@@ -132,8 +194,8 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 		expect(response.status()).toBe(201);
 		const attempt = await response.json() as Attempt;
 		// The server gets the two-sum examples and statement from leetcode.com. The routes cover every page of the context. A test that needs them adds its own page route, which comes first.
-		await page.context().route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [] } }));
-		await page.context().route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: null } }));
+		await page.context().route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [], skeleton: '' } }));
+		await page.context().route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: null, editorial: null } }));
 		await page.goto(`/leetcode/problems/${problem.id}`);
 		await expect(page.getByLabel('Основная идея', { exact: true })).toBeVisible();
 		await use({ problem, attempt });

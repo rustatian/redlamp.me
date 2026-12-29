@@ -35,7 +35,15 @@ const rows = [
 for (const row of rows) {
 	test(`dictation ${row.name}`, async ({ page, notebook }) => {
 		let sent: { type?: string; body?: Buffer } = {};
-		await page.route('**/leetcode/api/dictation', route => { sent = { type: route.request().headers()['content-type'], body: route.request().postDataBuffer() ?? undefined }; return route.fulfill({ json: { text: 'Два указателя.' } }); });
+		await page.route('**/leetcode/api/dictation', route => {
+			const type = route.request().headers()['content-type'];
+			const body = route.request().postDataBuffer();
+			sent = {
+				...(type !== undefined ? { type } : {}),
+				...(body !== null ? { body } : {}),
+			};
+			return route.fulfill({ json: { text: 'Два указателя.' } });
+		});
 		const field = page.getByLabel('Основная идея', { exact: true });
 		await field.fill(row.value);
 		await field.evaluate((element: HTMLTextAreaElement, [start, end]) => element.setSelectionRange(start, end), row.cursor);
@@ -100,7 +108,7 @@ for (const row of failures) {
 test('the parent sees no dictation button in the problem form', async ({ page, browser, baseURL, notebook }) => {
 	await expect(mic(page.getByLabel('Основная идея', { exact: true }))).toBeVisible();
 	void notebook;
-	const context = await browser.newContext({ baseURL }), parent = await context.newPage();
+	const context = await browser.newContext(baseURL !== undefined ? { baseURL } : {}), parent = await context.newPage();
 	try {
 		await signIn(parent, 'parent');
 		await parent.goto('/leetcode/problems');

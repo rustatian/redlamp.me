@@ -17,7 +17,9 @@ const bank: BankEntry[] = [
 ];
 // The picks of the bank problems with these slugs, each from its first topic.
 const picks = (...slugs: string[]): Picked[] => slugs.map(slug => {
-	const { topics, difficulty, rating, points } = bank.find(entry => entry.slug === slug)!;
+	const found = bank.find(entry => entry.slug === slug);
+	if (!found) throw new Error(`Missing test bank entry: ${slug}`);
+	const { topics, difficulty, rating, points } = found;
 	return { slug, topic: topics[0], difficulty, rating, points };
 });
 
@@ -60,7 +62,14 @@ const reuseCases: { name: string; used: string[]; picked: Picked[]; topic: strin
 	{ name: 'falls back to used olympiad problem when all olympiad problems of topic are used', used: ['cf-9-e'], picked: [], topic: 'Meet-in-the-Middle', olympiad: true, random: 0, free: ['olympiad'], drawn: { slug: 'cf-9-e', topic: 'Meet-in-the-Middle', difficulty: 'olympiad', rating: 1800, points: 8 } },
 ];
 it.each(reuseCases)('$name', row => {
-	const entries = bank.map(entry => ({ ...entry, used: row.used.includes(entry.slug) }));
+	const entries = bank.map(entry => ({
+		slug: entry.slug,
+		rating: entry.rating,
+		topics: entry.topics,
+		difficulty: entry.difficulty,
+		points: entry.points,
+		used: row.used.includes(entry.slug),
+	}));
 	expect(freeDifficulties(entries, row.picked, row.topic, row.olympiad)).toEqual(row.free);
 	expect(draw(entries, row.picked, row.topic, () => row.random, row.olympiad)).toEqual(row.drawn);
 });

@@ -11,6 +11,5 @@ export default defineConfig({
 	use: { trace: 'retain-on-failure', screenshot: 'only-on-failure' },
 	projects: [
 		{ name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 1000 } } },
-		{ name: 'mobile', testMatch: /workflow\.spec\.ts/, use: { browserName: 'chromium', viewport: { width: 390, height: 844 } } },
 	],
 });

@@ -27,7 +27,7 @@
 }
 
 .tool-header h1 {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 1.1rem;
 	color: var(--tool-accent-text);
 	letter-spacing: 0.05em;
@@ -44,7 +44,7 @@
 }
 
 .tool-page code {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.88em;
 	overflow-wrap: anywhere;
 }
@@ -70,7 +70,7 @@
 }
 
 .tool-page td {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 }
 
 .tool-page summary {
@@ -79,7 +79,7 @@
 }
 
 .tool-page .section-label {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.85rem;
 	color: var(--tool-muted);
 	margin-bottom: 8px;
@@ -97,7 +97,7 @@
 	border: 1px solid var(--tool-border);
 	border-radius: 4px;
 	padding: 7px 10px;
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.82rem;
 	color: var(--tool-text);
 	outline: none;
@@ -114,7 +114,7 @@
 	border: none;
 	border-radius: 4px;
 	color: #fff;
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.78rem;
 	cursor: pointer;
 	transition: opacity 0.15s;
@@ -169,7 +169,7 @@
 }
 
 .tool-word-ladder .chip {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.78rem;
 	padding: 4px 10px;
 	background: var(--tool-surface);
@@ -226,7 +226,7 @@
 .tool-word-ladder .field-row label {
 	font-size: 0.75rem;
 	color: var(--tool-muted);
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 }
 
 .tool-word-ladder .result-box {
@@ -234,7 +234,7 @@
 	border: 1px solid var(--tool-border);
 	border-radius: 6px;
 	padding: 12px;
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.78rem;
 	min-height: 48px;
 	line-height: 1.7;
@@ -317,7 +317,7 @@
 	right: 20px;
 	font-size: 0.72rem;
 	color: #aaaac4;
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 }
 
 .tool-word-ladder .empty-state {
@@ -391,41 +391,6 @@
 	text-align: right;
 }
 
-@media (max-width: 700px) {
-	.tool-header {
-		padding: 20px;
-	}
-
-	.tool-word-ladder .main {
-		flex-direction: column;
-	}
-
-	.tool-word-ladder .sidebar {
-		width: 100%;
-		min-width: 0;
-		border-right: 0;
-	}
-
-	.tool-word-ladder .canvas-wrap {
-		flex: none;
-		min-height: 380px;
-		border-block: 1px solid var(--tool-border);
-	}
-
-	.tool-word-ladder .learning {
-		padding: 24px 20px;
-	}
-
-	.tool-word-ladder .stages {
-		grid-template-columns: 1fr;
-	}
-
-	.tool-word-ladder .hint {
-		right: 12px;
-		font-size: 0.65rem;
-	}
-}
-
 /* --- Prime Factorization Visualizer --- */
 .tool-prime .content {
 	flex: 1;
@@ -456,7 +421,7 @@
 	border: 1px solid var(--tool-border);
 	border-radius: 4px;
 	padding: 10px 14px;
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 1.1rem;
 	color: var(--tool-text);
 	outline: none;
@@ -508,7 +473,7 @@
 }
 
 .tool-prime .factorization-display {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 1.4rem;
 	line-height: 2;
 	word-break: break-all;
@@ -541,7 +506,7 @@
 }
 
 .tool-prime .factor-chip {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.8rem;
 	padding: 5px 12px;
 	background: var(--tool-bg);
@@ -578,13 +543,13 @@
 }
 
 .tool-prime .stat-label {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.75rem;
 	color: var(--tool-muted);
 }
 
 .tool-prime .stat-value {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.9rem;
 	color: var(--tool-text);
 }
@@ -599,7 +564,7 @@
 
 .tool-prime .error-msg {
 	color: var(--tool-red);
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.82rem;
 	min-height: 20px;
 }
@@ -646,14 +611,14 @@
 }
 
 .tool-prime .history-item .h-num {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.82rem;
 	color: var(--tool-accent2);
 	min-width: 80px;
 }
 
 .tool-prime .history-item .h-expr {
-	font-family: var(--font-mono);
+	font-family: var(--mono);
 	font-size: 0.75rem;
 	color: var(--tool-muted);
 	white-space: nowrap;
@@ -718,29 +683,4 @@
 
 .tool-prime details p {
 	margin-top: 12px;
-}
-
-@media (max-width: 600px) {
-	.tool-prime .content {
-		padding: 24px 16px;
-		gap: 24px;
-	}
-
-	.tool-prime .input-card,
-	.tool-prime .result-card {
-		padding: 20px 16px;
-	}
-
-	.tool-prime .input-row {
-		flex-direction: column;
-	}
-
-	.tool-prime #divisionSteps {
-		font-size: 0.72rem;
-	}
-
-	.tool-prime #divisionSteps th,
-	.tool-prime #divisionSteps td {
-		padding: 8px 3px;
-	}
 }

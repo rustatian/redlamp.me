@@ -6,19 +6,19 @@ import {
 	useMemo,
 	useRef,
 	useState,
-	type MutableRefObject,
 	type ReactNode,
+	type RefObject,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
 import type { ContestClock, SessionUser } from '../../../shared/leetcode';
 import { api, ApiError, message } from '../../api';
 import { remaining } from '../../contestTime';
-import { loginHref, queryKeys } from '../../query';
+import { contestQueries, loginHref, queryKeys } from '../../query';
 import type { LeaveGuard } from '../../useCodeDraft';
 import { parseNotebookRoute } from './router';
 
-export interface SessionContextValue {
+interface SessionContextValue {
 	user: SessionUser | null;
 	sessionError: string;
 	contest: ContestClock | null;
@@ -49,7 +49,7 @@ export function SessionProvider({
 	children,
 }: {
 	routeKind: string;
-	popFlushRef: MutableRefObject<(() => void) | null>;
+	popFlushRef: RefObject<(() => void) | null>;
 	children: ReactNode;
 }) {
 	const location = useLocation();
@@ -59,7 +59,7 @@ export function SessionProvider({
 	const [user, setUser] = useState<SessionUser | null>(readEmbeddedSession);
 	const userRef = useRef<SessionUser | null>(user);
 	const [sessionError, setSessionError] = useState('');
-	const [contestLeft, setContestLeft] = useState(0);
+	const [contestTick, setContestTick] = useState<{ id: string; seconds: number } | null>(null);
 
 	const leaveGuardRef = useRef<LeaveGuard | null>(null);
 	const navSeqRef = useRef(0);
@@ -117,41 +117,34 @@ export function SessionProvider({
 			if (accountChanged) {
 				qc.clear();
 			}
-			if (!next) {
-				setContestLeft(0);
-			}
 		},
 		[qc],
 	);
 
-	const ensureSession = useCallback(async (): Promise<SessionUser | null> => {
-		const seq = ++sessionSeqRef.current;
-		setSessionError('');
+	const loadSession = useCallback(async (seq: number): Promise<void> => {
 		try {
 			const loaded = await api<SessionUser>('/session');
-			if (seq !== sessionSeqRef.current) return null;
+			if (seq !== sessionSeqRef.current) return;
 			const prev = userRef.current;
 			if (prev !== null && (prev.username !== loaded.username || prev.role !== loaded.role)) {
 				qc.clear();
 			}
 			userRef.current = loaded;
+			setSessionError('');
 			setUser(loaded);
-			return loaded;
 		} catch (err) {
-			if (seq !== sessionSeqRef.current) return null;
+			if (seq !== sessionSeqRef.current) return;
 			userRef.current = null;
 			setUser(null);
 			qc.clear();
-			setContestLeft(0);
 			if (err instanceof ApiError && err.status === 401) {
+				setSessionError('');
 				if (window.location.pathname !== '/leetcode/login') {
 					void navigate(loginHref(window.location.pathname, window.location.search), { replace: true });
-					window.scrollTo(0, 0);
 				}
-				return null;
+				return;
 			}
 			setSessionError(message(err));
-			return null;
 		}
 	}, [navigate, qc]);
 
@@ -159,8 +152,12 @@ export function SessionProvider({
 	useEffect(() => {
 		if (routeKind !== 'notebook') return;
 		if (user !== null) return;
-		void ensureSession();
-	}, [routeKind, location.pathname, location.key, user, ensureSession]);
+		const seq = ++sessionSeqRef.current;
+		async function check() {
+			await loadSession(seq);
+		}
+		void check();
+	}, [routeKind, location.pathname, location.key, user, loadSession]);
 
 	// Revalidate session on bfcache restore while inside Notebook.
 	useEffect(() => {
@@ -171,18 +168,17 @@ export function SessionProvider({
 				setAuthenticatedUser(null);
 			} else {
 				qc.clear();
-				void ensureSession();
+				void loadSession(++sessionSeqRef.current);
 			}
 		};
 		window.addEventListener('pageshow', onPageShow);
 		return () => window.removeEventListener('pageshow', onPageShow);
-	}, [routeKind, ensureSession, qc, setAuthenticatedUser]);
+	}, [routeKind, loadSession, qc, setAuthenticatedUser]);
 
 	// Today populates activeContest via GET /today; other signed-in routes query /contests/active directly.
 	const isToday = routeKind === 'notebook' && parseNotebookRoute(location.pathname).screen === 'today';
 	const activeContestQuery = useQuery({
-		queryKey: queryKeys.contests.active,
-		queryFn: ({ signal }) => api<ContestClock | null>('/contests/active', { signal }).catch(() => null),
+		...contestQueries.active(),
 		enabled: Boolean(user) && !isToday,
 	});
 	const contest = user ? (activeContestQuery.data ?? null) : null;
@@ -193,18 +189,21 @@ export function SessionProvider({
 		void qc.invalidateQueries({ queryKey: queryKeys.contests.active });
 	}, [user, isToday, location.key, qc]);
 
+	const contestLeft = !contest
+		? 0
+		: contestTick?.id === contest.id
+			? contestTick.seconds
+			: remaining(contest.endsAt, contest.now, 0, 0);
+
 	useEffect(() => {
-		if (!contest) {
-			setContestLeft(0);
-			return;
-		}
-		const { endsAt, now } = contest;
+		if (!contest) return;
+		const { id, endsAt, now } = contest;
 		const fetchedAt = Date.now();
 		let timer = 0;
 
 		const tick = () => {
 			const seconds = remaining(endsAt, now, fetchedAt, Date.now());
-			setContestLeft(seconds);
+			setContestTick({ id, seconds });
 			if (seconds > 0) return;
 			window.clearInterval(timer);
 			qc.setQueryData(queryKeys.contests.active, null);
@@ -212,8 +211,12 @@ export function SessionProvider({
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		};
 
+		const initial = remaining(endsAt, now, fetchedAt, fetchedAt);
+		if (initial <= 0) {
+			const expiredTimer = window.setTimeout(tick, 0);
+			return () => window.clearTimeout(expiredTimer);
+		}
 		timer = window.setInterval(tick, 1000);
-		tick();
 		return () => window.clearInterval(timer);
 	}, [contest, qc]);
 
@@ -221,7 +224,7 @@ export function SessionProvider({
 		try {
 			const allowed = await confirmLeave('Удалить несохранённую работу и выйти?');
 			if (!allowed) return;
-			const username = user?.username;
+			const username = userRef.current?.username;
 			await api('/session', { method: 'DELETE' });
 			document.getElementById('session')?.remove();
 			if (username) {
@@ -238,11 +241,10 @@ export function SessionProvider({
 			leaveGuardRef.current = null;
 			setAuthenticatedUser(null);
 			void navigate('/leetcode/login', { replace: true });
-			window.scrollTo(0, 0);
 		} catch (err) {
 			setSessionError(message(err));
 		}
-	}, [confirmLeave, navigate, setAuthenticatedUser, user?.username]);
+	}, [confirmLeave, navigate, setAuthenticatedUser]);
 
 	const value = useMemo<SessionContextValue>(
 		() => ({
@@ -271,7 +273,7 @@ export function SessionProvider({
 		],
 	);
 
-	return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+	return <SessionContext value={value}>{children}</SessionContext>;
 }
 
 export function useSession(): SessionContextValue {

@@ -8,18 +8,13 @@ import type {
 	Editorial,
 	Figure,
 	Role,
+	RunnerDiagnostic,
 	SessionUser,
 	SetTask,
-	TestSpec as WebTestSpec,
+	TestCase,
+	TestSpec,
 } from '../../shared/leetcode.ts';
-import type {
-	GlossaryFile,
-	InlineExercise,
-	ProblemSource,
-	TestSpec as SchemaTestSpec,
-	TestsFile,
-	TopicsFile,
-} from '../../shared/schemas.ts';
+import type { ProblemSource, TestsFile, TopicsFile } from '../../shared/schemas.ts';
 
 export interface QueryExecutor {
 	query<T extends QueryResultRow = QueryResultRow>(text: string, values?: unknown[]): Promise<QueryResult<T>>;
@@ -49,9 +44,7 @@ export interface LeetCodeClient {
 	singleflight<T>(key: string, fn: () => Promise<T>, signal?: AbortSignal): Promise<T>;
 }
 
-export type RunnerTestSpec = WebTestSpec;
-
-export interface RunnerRunError {
+interface RunnerRunError {
 	message: string;
 	line: number | null;
 }
@@ -82,13 +75,6 @@ export interface RunnerCheckResult {
 	error?: string;
 }
 
-export interface RunnerDiagnostic {
-	line: number;
-	column: number;
-	code: string | null;
-	message: string;
-}
-
 export interface RunnerFormatResult {
 	code: string | null;
 	line: number | null;
@@ -96,7 +82,7 @@ export interface RunnerFormatResult {
 
 export interface RunnerRunRequest {
 	code: string;
-	spec: RunnerTestSpec;
+	spec: TestSpec;
 	inputs: string[];
 	timeoutSec?: number;
 	stopOnError?: boolean;
@@ -104,7 +90,7 @@ export interface RunnerRunRequest {
 
 export interface RunnerReferenceEvalRequest {
 	referenceCode: string;
-	spec: RunnerTestSpec;
+	spec: TestSpec;
 	inputs: string[];
 	validate?: boolean;
 	timeoutSec?: number;
@@ -112,28 +98,26 @@ export interface RunnerReferenceEvalRequest {
 
 export interface RunnerReferenceGenerateRequest {
 	referenceCode: string;
-	spec: RunnerTestSpec;
+	spec: TestSpec;
 	generateSeed: number;
 	timeoutSec?: number;
 }
 
 export interface RunnerCheckRequest {
-	spec: RunnerTestSpec;
+	spec: TestSpec;
 	items: RunnerCheckItem[];
 	checkerCode?: string;
 }
 
 export interface RunnerClient {
 	run(req: RunnerRunRequest, signal?: AbortSignal): Promise<{ results: RunnerRunItem[] }>;
-	reference(req: RunnerReferenceEvalRequest, signal?: AbortSignal): Promise<{ results: RunnerReferenceEvalItem[] }>;
-	reference(req: RunnerReferenceGenerateRequest, signal?: AbortSignal): Promise<{ cases: { input: string; expected: string }[] }>;
+	referenceEval(req: RunnerReferenceEvalRequest, signal?: AbortSignal): Promise<{ results: RunnerReferenceEvalItem[] }>;
+	referenceGenerate(req: RunnerReferenceGenerateRequest, signal?: AbortSignal): Promise<{ cases: { input: string; expected: string }[] }>;
 	check(req: RunnerCheckRequest, signal?: AbortSignal): Promise<{ results: RunnerCheckResult[] }>;
 	lint(req: { code: string; mode: 'call' | 'stdio' }, signal?: AbortSignal): Promise<{ diagnostics: RunnerDiagnostic[] }>;
 	format(req: { code: string }, signal?: AbortSignal): Promise<RunnerFormatResult>;
 	complete(req: { code: string; line: number; column: number; mode?: 'call' | 'stdio' }, signal?: AbortSignal): Promise<{ names: string[] }>;
 }
-
-export type RatingBand = 'easy' | 'medium' | 'hard' | 'olympiad';
 
 export interface ContentProblem {
 	slug: string;
@@ -145,15 +129,12 @@ export interface ContentProblem {
 	pools: readonly ('set' | 'contest' | 'poleno')[];
 	difficulty: Difficulty;
 	rating: number | null;
-	ratingBand: RatingBand | null;
 	topics: readonly string[];
 	teaser: string;
 	hints: readonly string[];
 	complexityNote: string;
-	spec: SchemaTestSpec;
-	statementMd: string;
+	spec: TestSpec;
 	statementHtml: string;
-	editorialMd: string;
 	editorial: Editorial;
 	tests: TestsFile;
 	starterCode: string;
@@ -162,10 +143,11 @@ export interface ContentProblem {
 	checkerCode: string | null;
 }
 
-export interface ContentSetTask extends SetTask {
+export interface ContentSetTask extends Omit<SetTask, 'tests'> {
 	slug: string;
 	label: string;
-	tests: WebTestSpec & { cases: { input: string; expected: string | null }[] };
+	spec: TestSpec;
+	cases: readonly TestCase[];
 }
 
 export interface ContentChapter {
@@ -178,13 +160,10 @@ export interface ContentChapter {
 	summary: string;
 	prerequisites: readonly { set: string; chapter: number }[];
 	links: readonly { title: string; url: string; source: string }[];
-	taskSlugs: readonly string[];
 	tasks: readonly ContentSetTask[];
-	lessonMd: string;
 	lessonHtml: string;
 	figures: readonly Figure[];
 	cards: readonly Card[];
-	exercises: readonly InlineExercise[];
 }
 
 export interface ContentSet {
@@ -204,7 +183,7 @@ export interface ContentDeck {
 	cards: readonly Card[];
 }
 
-export interface ContentStdioCase {
+interface ContentStdioCase {
 	input: string;
 	output: string;
 }
@@ -213,7 +192,6 @@ export interface ContentBankProblem {
 	slug: string;
 	title: string;
 	rating: number;
-	ratingBand: RatingBand;
 	difficulty: ContestDifficulty;
 	points: number;
 	topics: readonly string[];
@@ -223,7 +201,7 @@ export interface ContentBankProblem {
 	examples: readonly ContentStdioCase[];
 	tests: readonly ContentStdioCase[];
 	starterCode: string;
-	spec: SchemaTestSpec;
+	spec: TestSpec;
 	checkerCode: string | null;
 	editorial: Editorial;
 }
@@ -233,7 +211,6 @@ export interface ContentPolenoProblem {
 	letter: string;
 	title: string;
 	rating: number;
-	ratingBand: RatingBand;
 	difficulty: ContestDifficulty;
 	topics: readonly string[];
 	source: string;
@@ -244,7 +221,7 @@ export interface ContentPolenoProblem {
 	examples: readonly ContentStdioCase[];
 	tests: readonly ContentStdioCase[];
 	starterCode: string;
-	spec: SchemaTestSpec;
+	spec: TestSpec;
 	editorial: Editorial;
 }
 
@@ -258,9 +235,7 @@ export interface ContentPolenoTour {
 
 export interface ContentStore {
 	problems: readonly ContentProblem[];
-	problemsBySlug: ReadonlyMap<string, ContentProblem>;
 	sets: readonly ContentSet[];
-	setsBySlug: ReadonlyMap<string, ContentSet>;
 	decks: readonly ContentDeck[];
 	decksBySlug: ReadonlyMap<string, ContentDeck>;
 	bank: readonly ContentBankProblem[];
@@ -268,7 +243,6 @@ export interface ContentStore {
 	poleno: readonly ContentPolenoTour[];
 	polenoBySlug: ReadonlyMap<string, ContentPolenoProblem>;
 	topics: TopicsFile;
-	glossary: GlossaryFile;
 	dictationVocabulary: readonly string[];
 	getProblem(slug: string): ContentProblem | undefined;
 	getSet(slug: string): ContentSet | undefined;
@@ -276,7 +250,6 @@ export interface ContentStore {
 	getSetTask(problemSlug: string): ContentSetTask | undefined;
 	getChaptersOf(problemSlug: string): ChapterRef[];
 	getEditorial(slug: string): Editorial | undefined;
-	normalizeTopic(value: string, slug?: string): string;
 	normalizeTopics(values: readonly string[], slug?: string): string[];
 }
 

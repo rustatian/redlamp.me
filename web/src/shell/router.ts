@@ -1,8 +1,6 @@
 import { parseNotebookRouteStrict, type NotebookRoute } from '../../../shared/leetcode';
 import { ROUTE_TITLES } from '../../../shared/routes';
 
-export type { NotebookRoute };
-
 export type OsRoute =
 	| { kind: 'desktop' }
 	| { kind: 'word-ladder' }
@@ -11,7 +9,7 @@ export type OsRoute =
 	| { kind: 'notebook' }
 	| { kind: 'not-found' };
 
-export interface RouteTaskInfo {
+interface RouteTaskInfo {
 	label: string;
 	icon: 'notebook' | 'word-ladder' | 'prime' | 'error';
 }

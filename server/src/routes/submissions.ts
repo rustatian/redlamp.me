@@ -1,17 +1,16 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { hasWork, type Attempt, type Judgement, type SessionUser } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv, RunnerTestSpec } from '../context.ts';
-import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
-import { assertUuid, cutPreview, formatTs, isUuid, MAX_SAFE_INTEGER, readJsonBody } from '../http.ts';
+import { hasWork, type Attempt, type Judgement } from '../../../shared/leetcode.ts';
+import type { AppContext, AppEnv } from '../context.ts';
+import { conflict, HttpError, notFound, requireRole } from '../errors.ts';
+import { assertUuid, cutPreview, formatTs, isUuid, MAX_SAFE_INTEGER, parseJsonBody } from '../http.ts';
 import { runnerUnavailable, wrapRunnerError } from '../runnerClient.ts';
 import { ATTEMPT_COLUMNS, type AttemptRow, getAttempt, mapAttemptFull } from './attempts.ts';
-import { submitContestSolution } from './contests.ts';
+import { refreshGame } from './game.ts';
 import { judgeHiddenCases, MAX_CODE_BODY_BYTES, MAX_CODE_CHARS } from './judge-cases.ts';
-import { submitPolenoSolution } from './poleno.ts';
-import { refreshBadges } from './reviews.ts';
+import { methodNotAllowed } from './problems.ts';
 
-export type ProblemJudgeResponse =
+type ProblemJudgeResponse =
 	| { verdict: 'accepted'; failed: null; attempt: Attempt }
 	| Exclude<Judgement, { failed: null }>;
 
@@ -26,27 +25,6 @@ const ProblemJudgeSchema = z.strictObject({
 const ProblemSolvedSchema = z.strictObject({
 	attemptId: z.string().refine(isUuid),
 });
-
-const UnifiedSubmissionSchema = z.discriminatedUnion('scope', [
-	z.strictObject({
-		scope: z.literal('problem'),
-		problemId: z.string().refine(isUuid),
-		attemptId: z.string().refine(isUuid),
-		version: z.number().int().min(1).max(MAX_SAFE_INTEGER),
-		code: z.string().max(MAX_CODE_CHARS),
-	}),
-	z.strictObject({
-		scope: z.literal('contest'),
-		contestId: z.string().refine(isUuid),
-		position: z.number().int().min(1).max(4),
-		code: z.string().max(MAX_CODE_CHARS),
-	}),
-	z.strictObject({
-		scope: z.literal('poleno'),
-		slug: z.string().min(1).max(128),
-		code: z.string().max(MAX_CODE_CHARS),
-	}),
-]);
 
 async function acceptAttempt(
 	ctx: AppContext,
@@ -83,25 +61,20 @@ async function acceptAttempt(
 			'UPDATE problems SET understanding = $1, progress_version = progress_version + 1, updated_at = $2 WHERE id = $3',
 			[attempt.understanding, nowText, problemId],
 		);
-		await refreshBadges(ctx, tx);
+		await refreshGame(ctx, tx);
 		return attempt;
 	});
 }
 
 /** Run 1-step server-side hidden test judging for a learning-set library problem. */
-export async function judgeProblemAttempt(
+async function judgeProblemAttempt(
 	ctx: AppContext,
-	user: SessionUser,
 	problemId: string,
 	attemptId: string,
 	version: number,
 	code: string,
 	signal?: AbortSignal,
 ): Promise<ProblemJudgeResponse> {
-	requireRole(user, 'student');
-	assertUuid(problemId);
-	assertUuid(attemptId);
-
 	const probRes = await ctx.db.query<{ id: string; slug: string }>('SELECT id, slug FROM problems WHERE id = $1', [
 		problemId,
 	]);
@@ -120,12 +93,12 @@ export async function judgeProblemAttempt(
 	}
 
 	const seed = (ctx.randomInt(MAX_SEED) + 1) >>> 0;
-	let genResp: Awaited<ReturnType<typeof ctx.runner.reference>>;
+	let genResp: Awaited<ReturnType<typeof ctx.runner.referenceGenerate>>;
 	try {
-		genResp = await ctx.runner.reference(
+		genResp = await ctx.runner.referenceGenerate(
 			{
 				referenceCode: contentProblem.referenceCode,
-				spec: contentProblem.spec as RunnerTestSpec,
+				spec: contentProblem.spec,
 				generateSeed: seed,
 			},
 			signal,
@@ -133,7 +106,7 @@ export async function judgeProblemAttempt(
 	} catch (err) {
 		wrapRunnerError(err, signal);
 	}
-	if (!('cases' in genResp) || genResp.cases.length === 0) {
+	if (genResp.cases.length === 0) {
 		throw runnerUnavailable();
 	}
 
@@ -141,9 +114,9 @@ export async function judgeProblemAttempt(
 		ctx,
 		{
 			code,
-			spec: contentProblem.spec as RunnerTestSpec,
+			spec: contentProblem.spec,
 			cases: genResp.cases,
-			checkerCode: contentProblem.checkerCode ?? undefined,
+			...(contentProblem.checkerCode !== null ? { checkerCode: contentProblem.checkerCode } : {}),
 			timeoutSec: 3,
 		},
 		signal,
@@ -166,29 +139,20 @@ export async function judgeProblemAttempt(
 	return { verdict: 'accepted', failed: null, attempt };
 }
 
-/** Register 1-step server-side judging routes and unified submission endpoint. */
+/** Register 1-step server-side judging routes for library problems. */
 export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 	api.post('/problems/:id/judge', async c => {
 		const ctx = c.get('ctx');
 		const user = c.get('user');
 		requireRole(user, 'student');
 		const problemId = assertUuid(c.req.param('id'));
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = ProblemJudgeSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const result = await judgeProblemAttempt(
-			ctx,
-			user,
-			problemId,
-			parsed.data.attemptId,
-			parsed.data.version,
-			parsed.data.code,
-			c.req.raw.signal,
-		);
+		const { attemptId, version, code } = await parseJsonBody(c, ProblemJudgeSchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+		});
+		const result = await judgeProblemAttempt(ctx, problemId, attemptId, version, code, c.req.raw.signal);
 		return c.json(result, 200);
 	});
+	api.all('/problems/:id/judge', methodNotAllowed(['POST']));
 
 	api.post('/problems/:id/solved', async c => {
 		const ctx = c.get('ctx');
@@ -207,53 +171,16 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 			throw conflict('judged', 'Эту задачу проверяют скрытые тесты. Нажми «Отправить».');
 		}
 
-		const raw = await readJsonBody(c);
-		const parsed = ProblemSolvedSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
+		const { attemptId } = await parseJsonBody(c, ProblemSolvedSchema);
+		const draft = await getAttempt(ctx.db, problemId, attemptId);
+		if (draft.state !== 'draft') {
+			throw conflict();
 		}
-		const draft = await getAttempt(ctx.db, problemId, parsed.data.attemptId);
 		if (!hasWork(draft.document)) {
 			throw new HttpError(400, 'empty_attempt', 'Добавь объяснение, заметки или код перед отправкой.');
 		}
 		const attempt = await acceptAttempt(ctx, problemId, draft.id, draft.version, formatTs(ctx.now()));
 		return c.json(attempt, 200);
 	});
-
-	api.post('/submissions', async c => {
-		const ctx = c.get('ctx');
-		const user = c.get('user');
-		requireRole(user, 'student');
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = UnifiedSubmissionSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const data = parsed.data;
-		if (data.scope === 'problem') {
-			const res = await judgeProblemAttempt(
-				ctx,
-				user,
-				data.problemId,
-				data.attemptId,
-				data.version,
-				data.code,
-				c.req.raw.signal,
-			);
-			return c.json(res, 200);
-		}
-		if (data.scope === 'contest') {
-			const res = await submitContestSolution(
-				ctx,
-				user,
-				data.contestId,
-				data.position,
-				data.code,
-				c.req.raw.signal,
-			);
-			return c.json(res, 201);
-		}
-		const res = await submitPolenoSolution(ctx, user, data.slug, data.code, c.req.raw.signal);
-		return c.json(res, 201);
-	});
+	api.all('/problems/:id/solved', methodNotAllowed(['POST']));
 }

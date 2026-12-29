@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	expectedRatingBand,
 	FigureSchema,
 	ProblemSchema,
 	QuizCardSchema,
@@ -42,6 +43,14 @@ describe('schema string predicates', () => {
 		expect(isHttpsUrl('https://leetcode.com/problems/two-sum/')).toBe(true);
 		expect(isHttpsUrl('http://leetcode.com/problems/two-sum/')).toBe(false);
 		expect(isHttpsUrl('not a url')).toBe(false);
+
+		expect(expectedRatingBand(800)).toBe('easy');
+		expect(expectedRatingBand(900)).toBe('medium');
+		expect(expectedRatingBand(1100)).toBe('medium');
+		expect(expectedRatingBand(1200)).toBe('hard');
+		expect(expectedRatingBand(1500)).toBe('hard');
+		expect(expectedRatingBand(1600)).toBe('olympiad');
+		expect(expectedRatingBand(2500)).toBe('olympiad');
 	});
 });
 

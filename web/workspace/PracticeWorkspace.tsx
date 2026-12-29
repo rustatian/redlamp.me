@@ -1,18 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { localDate } from '../../shared/dates';
+import { formatDayMonth, localDate } from '../../shared/dates';
 import {
 	hasWork,
 	type Approach,
 	type Attempt,
 	type AttemptSummary,
-	type ChapterRef,
 	type DraftValue,
-	type Figure,
 	type Judgement,
-	type Page,
-	type Problem,
-	type ProblemStatement,
 	type ProblemTests,
 	type SessionUser,
 	type TestRun,
@@ -22,12 +17,13 @@ import { CodeField } from '../Code';
 import { Dictation } from '../Dictation';
 import { Materials } from '../Materials';
 import { difficultyLabels, ProblemForm } from '../Problems';
-import { queryKeys } from '../query';
+import { problemQueries, queryKeys, setQueries } from '../query';
 import { pickQueryError, QueryErrorBanner, QueryLoading } from '../QueryBanner';
 import { Failure, OwnTests, Runner } from '../Runner';
 import { EditorialPanel, Lesson } from '../Sets';
 import { Tutor } from '../Tutor';
-import { useAttemptDraft, type LeaveGuard, type RegisterGuard } from '../useCodeDraft';
+import { useAttemptDraft } from '../useAttemptDraft';
+import type { LeaveGuard, RegisterGuard } from '../useCodeDraft';
 import { useWorkspaceRunner } from './useWorkspaceRunner';
 import { AttemptDiff, EMPTY_DIAGNOSTICS, HintsPanel, noteFields, Panes } from './WorkspaceShared';
 
@@ -50,19 +46,19 @@ export function AttemptContent({
 	children,
 }: {
 	value: DraftValue;
-	change?: (next: DraftValue) => void;
-	locked?: boolean;
+	change?: ((next: DraftValue) => void) | undefined;
+	locked?: boolean | undefined;
 	chapter?: ReactNode;
-	problemId?: string;
-	tests?: ProblemTests;
-	skeleton?: string;
-	runs?: TestRun[];
-	record?: (approachId: string, run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) => Promise<void>;
+	problemId?: string | undefined;
+	tests?: ProblemTests | undefined;
+	skeleton?: string | undefined;
+	runs?: TestRun[] | undefined;
+	record?: ((approachId: string, run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) => Promise<void>) | undefined;
 	verdict?: ReactNode;
 	actions?: ReactNode;
-	onSubmit?: () => void;
-	submitBusy?: boolean;
-	onCancelLintRef?: React.RefObject<(() => void) | null>;
+	onSubmit?: (() => void) | undefined;
+	submitBusy?: boolean | undefined;
+	onCancelLintRef?: RefObject<(() => void) | null> | undefined;
 	children?: ReactNode;
 }) {
 	const [copyState, setCopyState] = useState('');
@@ -92,8 +88,12 @@ export function AttemptContent({
 		});
 	}
 
+	const applySkeleton = useEffectEvent((nextSkeleton: string) => {
+		if (!approach.code.trim()) update({ code: nextSkeleton, language: 'python3' });
+	});
+
 	useEffect(() => {
-		if (skeleton && !approach.code.trim()) update({ code: skeleton, language: 'python3' });
+		if (skeleton) applySkeleton(skeleton);
 	}, [skeleton]);
 
 	const notes = (
@@ -234,15 +234,9 @@ function DraftEditor({
 	const hasCode = Boolean(draft.value.document.approaches[0].code.trim());
 	useEffect(() => onHasCode(hasCode), [hasCode, onHasCode]);
 
-	const tests = useQuery({
-		queryKey: queryKeys.problems.tests(initial.problemId),
-		queryFn: ({ signal }) => api<ProblemTests>(`/problems/${initial.problemId}/tests`, { signal }),
-	});
+	const tests = useQuery(problemQueries.tests(initial.problemId));
 
-	const runs = useQuery({
-		queryKey: queryKeys.problems.runs(initial.problemId, initial.id),
-		queryFn: ({ signal }) => api<TestRun[]>(`/problems/${initial.problemId}/runs?attemptId=${initial.id}`, { signal }),
-	});
+	const runs = useQuery(problemQueries.runs(initial.problemId, initial.id));
 
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
@@ -252,9 +246,12 @@ function DraftEditor({
 
 	const editable = user.role === 'student' && initial.state === 'draft';
 	const draftRef = useRef(draft);
-	draftRef.current = draft;
-	const unmount = useRef(new AbortController());
+	const unmount = useRef<AbortController | null>(null);
 	const cancelLintRef = useRef<(() => void) | null>(null);
+
+	useLayoutEffect(() => {
+		draftRef.current = draft;
+	}, [draft]);
 
 	useEffect(() => {
 		registerGuard({
@@ -307,7 +304,7 @@ function DraftEditor({
 				`/problems/${initial.problemId}/practice`,
 				{ method: 'POST', body: JSON.stringify({ today: localDate() }) },
 			);
-			setPractice(`Повторим ${day.slice(8)}.${day.slice(5, 7)}.`);
+			setPractice(`Повторим ${formatDayMonth(day)}.`);
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(initial.problemId) });
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		} catch (err) {
@@ -318,12 +315,13 @@ function DraftEditor({
 	}
 
 	async function send() {
+		const controller = unmount.current;
+		if (!controller) return;
 		cancelLintRef.current?.();
 		setBusy(true);
 		setError('');
 		setJudgement(null);
 		setProgress('Проверяем...');
-		const controller = unmount.current;
 		try {
 			const persisted = await draft.flush();
 			if (!persisted || controller.signal.aborted) return;
@@ -416,58 +414,63 @@ function DraftEditor({
 					{draft.storageError}
 				</p>
 			)}
-			{draft.recovery && (
-				<section className="notice stack" aria-label="Копия для восстановления">
-					<p>
-						{draft.recovery.attemptId === initial.id
-							? 'В этой вкладке есть несохранённая работа.'
-							: 'В этой вкладке есть несохранённая работа из прошлой попытки. Скопируй её, прежде чем продолжить.'}
-					</p>
-					{draft.recovery.attemptId !== initial.id && <pre>{JSON.stringify(draft.recovery.value, null, 2)}</pre>}
-					<div className="row">
-						{draft.recovery.attemptId === initial.id && (
+			{draft.recovery && (() => {
+				const recovery = draft.recovery;
+				return (
+					<section className="notice stack" aria-label="Копия для восстановления">
+						<p>
+							{recovery.attemptId === initial.id
+								? 'В этой вкладке есть несохранённая работа.'
+								: 'В этой вкладке есть несохранённая работа из прошлой попытки. Скопируй её, прежде чем продолжить.'}
+						</p>
+						{recovery.attemptId !== initial.id && <pre>{JSON.stringify(recovery.value, null, 2)}</pre>}
+						<div className="row">
+							{recovery.attemptId === initial.id && (
+								<button
+									type="button"
+									onClick={draft.recover}
+									data-tip="Вернуть в редактор работу, которая не успела сохраниться."
+								>
+									Восстановить несохранённую работу
+								</button>
+							)}
 							<button
-								onClick={draft.recover}
-								data-tip="Вернуть в редактор работу, которая не успела сохраниться."
+								type="button"
+								onClick={async () => {
+									try {
+										await navigator.clipboard.writeText(JSON.stringify(recovery.value, null, 2));
+									} catch {
+										setError('Выдели и скопируй текст для восстановления вручную.');
+									}
+								}}
+								data-tip="Скопировать копию для восстановления в буфер обмена."
 							>
-								Восстановить несохранённую работу
+								Скопировать восстановленную работу
 							</button>
-						)}
-						<button
-							onClick={async () => {
-								try {
-									await navigator.clipboard.writeText(JSON.stringify(draft.recovery!.value, null, 2));
-								} catch {
-									setError('Выдели и скопируй текст для восстановления вручную.');
-								}
-							}}
-							data-tip="Скопировать копию для восстановления в буфер обмена."
-						>
-							Скопировать восстановленную работу
-						</button>
-						<button onClick={useServerCopy} data-tip="Заменить работу в редакторе копией с сервера.">
-							Использовать копию с сервера
-						</button>
-					</div>
-				</section>
-			)}
+							<button type="button" onClick={useServerCopy} data-tip="Заменить работу в редакторе копией с сервера.">
+								Использовать копию с сервера
+							</button>
+						</div>
+					</section>
+				);
+			})()}
 			{(error || draft.error) && (
 				<div className="error" role="alert">
 					{error || draft.error}
 					<div className="row">
 						{draft.status === 'login_required' ? (
-							<button onClick={draft.signIn} data-tip="Войти снова, чтобы сохранить работу.">
+							<button type="button" onClick={draft.signIn} data-tip="Войти снова, чтобы сохранить работу.">
 								Войти снова
 							</button>
 						) : (
 							!draft.conflict && (
-								<button onClick={() => void draft.flush()} data-tip="Попробовать сохранить работу ещё раз.">
+								<button type="button" onClick={() => void draft.flush()} data-tip="Попробовать сохранить работу ещё раз.">
 									Повторить сохранение
 								</button>
 							)
 						)}
 						{!draft.conflict && (
-							<button onClick={copyWork} data-tip="Скопировать работу из редактора в буфер обмена.">
+							<button type="button" onClick={copyWork} data-tip="Скопировать работу из редактора в буфер обмена.">
 								Скопировать несохранённую работу
 							</button>
 						)}
@@ -480,10 +483,10 @@ function DraftEditor({
 					<p>В редакторе осталась твоя локальная копия. Скопируй её, прежде чем заменить.</p>
 					<pre>{JSON.stringify(draft.conflict.document, null, 2)}</pre>
 					<div className="row">
-						<button onClick={copyWork} data-tip="Скопировать работу из редактора в буфер обмена.">
+						<button type="button" onClick={copyWork} data-tip="Скопировать работу из редактора в буфер обмена.">
 							Скопировать несохранённую работу
 						</button>
-						<button onClick={useServerCopy} data-tip="Заменить работу в редакторе копией с сервера.">
+						<button type="button" onClick={useServerCopy} data-tip="Заменить работу в редакторе копией с сервера.">
 							Использовать копию с сервера
 						</button>
 					</div>
@@ -549,14 +552,12 @@ function SavedAttemptsDiff({ problemId, saved }: { problemId: string; saved: rea
 	const previousSummary = saved[currentIndex + 1];
 
 	const currentAttempt = useQuery({
-		queryKey: queryKeys.problems.attempt(problemId, currentSummary?.id ?? ''),
-		queryFn: ({ signal }) => api<Attempt>(`/problems/${problemId}/attempts/${currentSummary!.id}`, { signal }),
+		...problemQueries.attempt(problemId, currentSummary?.id ?? ''),
 		enabled: open && Boolean(currentSummary),
 	});
 
 	const previousAttempt = useQuery({
-		queryKey: queryKeys.problems.attempt(problemId, previousSummary?.id ?? ''),
-		queryFn: ({ signal }) => api<Attempt>(`/problems/${problemId}/attempts/${previousSummary!.id}`, { signal }),
+		...problemQueries.attempt(problemId, previousSummary?.id ?? ''),
 		enabled: open && Boolean(previousSummary),
 	});
 
@@ -615,39 +616,26 @@ export function PracticeWorkspace({
 	const qc = useQueryClient();
 	const student = user.role === 'student';
 
-	const problem = useQuery({
-		queryKey: queryKeys.problems.detail(id),
-		queryFn: ({ signal }) => api<Problem>(`/problems/${id}`, { signal }),
-	});
+	const problem = useQuery(problemQueries.detail(id));
 	const attempts = useQuery({
-		queryKey: queryKeys.problems.attempts(id, 0),
-		queryFn: ({ signal }) => api<Page<AttemptSummary>>(`/problems/${id}/attempts`, { signal }),
+		...problemQueries.attempts(id, 0),
 		gcTime: 0,
 	});
-	const problemSets = useQuery({
-		queryKey: queryKeys.problems.sets(id),
-		queryFn: ({ signal }) => api<{ chapters: ChapterRef[] }>(`/problems/${id}/sets`, { signal }),
-	});
+	const problemSets = useQuery(problemQueries.sets(id));
 	const chapter = problemSets.data?.chapters[0];
 	const lesson = useQuery({
-		queryKey: queryKeys.sets.lesson(chapter?.set ?? '', chapter?.number ?? 0),
-		queryFn: ({ signal }) =>
-			api<{ html: string; figures: Figure[] }>(`/sets/${chapter!.set}/lesson/${chapter!.number}`, { signal }),
+		...setQueries.lesson(chapter?.set ?? '', chapter?.number ?? 0),
 		enabled: Boolean(chapter),
 	});
-	const statementQuery = useQuery({
-		queryKey: queryKeys.problems.statement(id),
-		queryFn: ({ signal }) => api<ProblemStatement>(`/problems/${id}/statement`, { signal }),
-	});
+	const statementQuery = useQuery(problemQueries.statement(id));
 	const statement = statementQuery.data;
 
 	const [work, setWork] = useState<string>();
 	const latest = attempts.data?.items[0];
-	const attemptId = student ? work : latest?.id;
+	const attemptId = student ? (work ?? (latest?.state === 'draft' ? latest.id : undefined)) : latest?.id;
 
 	const current = useQuery({
-		queryKey: queryKeys.problems.attempt(id, attemptId ?? ''),
-		queryFn: ({ signal }) => api<Attempt>(`/problems/${id}/attempts/${attemptId}`, { signal }),
+		...problemQueries.attempt(id, attemptId ?? ''),
 		enabled: Boolean(attemptId),
 		gcTime: 0,
 	});
@@ -697,12 +685,14 @@ export function PracticeWorkspace({
 		[id, qc],
 	);
 
-	const ready = student && !work && Boolean(attempts.data);
+	const needsNewDraft = student && !work && Boolean(attempts.data) && latest?.state !== 'draft';
 	useEffect(() => {
-		if (!ready) return;
-		if (latest?.state === 'draft') setWork(latest.id);
-		else void open(latest?.id);
-	}, [ready, latest?.id, latest?.state, open]);
+		if (!needsNewDraft) return;
+		async function createDraft() {
+			await open(latest?.id);
+		}
+		void createDraft();
+	}, [needsNewDraft, latest?.id, open]);
 
 	async function saved(attempt: Attempt, action?: 'save' | 'judge') {
 		if (attempt.state === 'draft') {
@@ -726,13 +716,15 @@ export function PracticeWorkspace({
 	}
 
 	async function archive() {
+		const record = problem.data;
+		if (!record) return;
 		if (guard.current && !(await guard.current.flush())) return;
 		if (!confirm('Отправить задачу в архив? Её можно вернуть позже.')) return;
 		setError(null);
 		try {
 			await api(`/problems/${id}/archive`, {
 				method: 'POST',
-				body: JSON.stringify({ version: problem.data!.version }),
+				body: JSON.stringify({ version: record.version }),
 			});
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
@@ -743,11 +735,13 @@ export function PracticeWorkspace({
 	}
 
 	async function restore() {
+		const record = problem.data;
+		if (!record) return;
 		setError(null);
 		try {
 			await api(`/problems/${id}/restore`, {
 				method: 'POST',
-				body: JSON.stringify({ version: problem.data!.version }),
+				body: JSON.stringify({ version: record.version }),
 			});
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.detail(id) });
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
@@ -803,7 +797,7 @@ export function PracticeWorkspace({
 							evaluate={hasCode}
 						/>
 					)}
-					<button onClick={() => setEditing(true)} data-tip="Открыть форму изменения задачи.">
+					<button type="button" onClick={() => setEditing(true)} data-tip="Открыть форму изменения задачи.">
 						Изменить задачу
 					</button>
 				</div>
@@ -819,11 +813,11 @@ export function PracticeWorkspace({
 			<div className="row">
 				<a href={`/leetcode/problems/${record.id}/review`}>Повторить задачу</a>
 				{record.archivedAt ? (
-					<button onClick={restore} data-tip="Вернуть задачу в список задач.">
+					<button type="button" onClick={restore} data-tip="Вернуть задачу в список задач.">
 						Вернуть из архива
 					</button>
 				) : (
-					<button onClick={archive} data-tip="Убрать задачу в архив.">
+					<button type="button" onClick={archive} data-tip="Убрать задачу в архив.">
 						В архив
 					</button>
 				)}

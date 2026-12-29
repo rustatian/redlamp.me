@@ -1,4 +1,4 @@
-"""Parallel zero-regex Python 3.14 verifier for Gate 4 (starter.py AST) and Gate 8 (518/518 execution)."""
+"""Parallel zero-regex Python 3.14 verifier for Gate 4 (starter.py AST) and Gate 8 (problem execution)."""
 
 from __future__ import annotations
 
@@ -24,26 +24,39 @@ from typing import Any
 
 sys.dont_write_bytecode = True
 
-LIB_DIR = pathlib.Path(__file__).resolve().parent.parent / "content" / "_lib"
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+LIB_DIR = REPO_ROOT / "content" / "_lib"
+RUNNER_DIR = REPO_ROOT / "runner"
 if str(LIB_DIR) not in sys.path:
     sys.path.insert(0, str(LIB_DIR))
 
-from constraints import split_tokens  # noqa: E402
 
-PRELUDE = (
-    "from typing import *\n"
-    "import collections, heapq, math, itertools, functools, bisect, string\n"
-)
-FILE = "<решение>"
+def _load_runner_module(name: str, filename: str) -> Any:
+    mod_path = RUNNER_DIR / filename
+    spec = importlib.util.spec_from_file_location(name, mod_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+_RUNNER_COMMON = _load_runner_module("_verify_runner_common", "_common.py")
+_RUNNER_COMPARE = _load_runner_module("_verify_runner_compare", "compare.py")
+
+PRELUDE: str = _RUNNER_COMMON.PRELUDE
+FILE: str = _RUNNER_COMMON.FILE
+MAX_OUTPUT_UTF16_UNITS: int = _RUNNER_COMMON.MAX_OUTPUT_UTF16_UNITS
+_utf16_len = _RUNNER_COMMON.utf16_len
+_CheckMatch = _RUNNER_COMPARE.CheckMatch
+_compare_builtin = _RUNNER_COMPARE._compare_builtin
+
 TEST_TIMEOUT_SEC = 3.0
 HARD_CASE_TIMEOUT_SEC = TEST_TIMEOUT_SEC + 1.0
 HOOK_TIMEOUT_SEC = 15.0
 CONSTRAINTS_TEST_TIMEOUT_SEC = 60.0
-MAX_OUTPUT_UTF16_UNITS = 1_000_000
 MAX_CASE_ERRORS = 5
 WORKER_MEMORY_LIMIT_BYTES = 2 << 30
-
-type CanonicalValue = str | list[str] | list[list[str]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,52 +98,9 @@ def _time_limit(seconds: float) -> Iterator[None]:
         signal.setitimer(signal.ITIMER_REAL, 0.0)
 
 
-def _utf16_len(text: str) -> int:
-    return len(text.encode("utf-16-le")) // 2
-
-
-def _canonical_call(order: str, text: str) -> CanonicalValue | None:
-    try:
-        value = ast.literal_eval(text)
-    except Exception:
-        return None
-
-    def normalize(v: Any) -> Any:
-        if isinstance(v, tuple):
-            return [normalize(x) for x in v]
-        if isinstance(v, list):
-            return [normalize(x) for x in v]
-        if isinstance(v, dict):
-            return {k: normalize(val) for k, val in v.items()}
-        if isinstance(v, float) and v.is_integer():
-            return int(v)
-        return v
-
-    val = normalize(value)
-    if not order or order == "exact":
-        return repr(val)
-    if not isinstance(val, list):
-        return None
-    if order == "any":
-        return sorted(repr(item) for item in val)
-    if order == "any-nested":
-        if not all(isinstance(item, list) for item in val):
-            return None
-        return sorted(sorted(repr(x) for x in inner) for inner in val)
-    return None
-
-
 def _compare_outputs(spec: dict[str, Any], expected: str, output: str) -> bool:
-    if spec["mode"] == "stdio":
-        want_tokens = split_tokens(expected)
-        got_tokens = split_tokens(output)
-        if spec.get("ignoreCase"):
-            want_tokens = [t.lower() for t in want_tokens]
-            got_tokens = [t.lower() for t in got_tokens]
-        return want_tokens == got_tokens
-    want_canon = _canonical_call(spec.get("order", ""), expected)
-    got_canon = _canonical_call(spec.get("order", ""), output)
-    return want_canon is not None and want_canon == got_canon
+    outcome = _compare_builtin(spec, expected, output)
+    return isinstance(outcome, _CheckMatch) and outcome.matched
 
 
 def _exec_single(compiled: types.CodeType, spec: dict[str, Any], raw_in: str) -> ExecResult:
@@ -406,7 +376,7 @@ def _verify_problem(task: dict[str, Any]) -> dict[str, Any]:
 
 def _run_constraints_tests(constraints_test_path: str) -> dict[str, Any]:
     proc = subprocess.Popen(
-        [sys.executable, "-B", "-m", "unittest", "-v", constraints_test_path],
+        [sys.executable, "-B", "-W", "error", "-m", "unittest", "-v", constraints_test_path],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,

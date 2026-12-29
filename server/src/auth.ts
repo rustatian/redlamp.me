@@ -4,30 +4,19 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import type { Role, SessionUser } from '../../shared/leetcode.ts';
 import type { AccountEntry, AppContext, AppEnv, LoginLimiter } from './context.ts';
-import { deriveScryptHex, isValidUsername } from './password.ts';
 import { HttpError, invalidInput, methodNotAllowedError } from './errors.ts';
-import { isHex64, readJsonBody } from './http.ts';
+import { isHex64, parseJsonBody } from './http.ts';
+import { deriveScryptHex, isValidUsername } from './password.ts';
 
 export const SITE_COOKIE = '__Host-redlamp-leetcode';
 export const LOCAL_COOKIE = 'redlamp-leetcode-dev';
-export const SESSION_SECONDS = 604_800;
+const SESSION_SECONDS = 604_800;
 
 const ROLES: readonly Role[] = ['parent', 'student'];
 const LOGIN_ATTEMPTS = 10;
 const LOGIN_PERIOD_SEC = 60;
 const MAX_LOGIN_WINDOWS = 4096;
-const DUMMY_SHA256 = '0'.repeat(64);
-const DUMMY_SCRYPT_SALT = '0'.repeat(32);
-
-function isLowerHexLength(value: string, expectedLen: number): boolean {
-	if (value.length !== expectedLen) return false;
-	for (let i = 0; i < expectedLen; i++) {
-		const c = value.charCodeAt(i);
-		const ok = (c >= 48 && c <= 57) || (c >= 97 && c <= 102);
-		if (!ok) return false;
-	}
-	return true;
-}
+const DUMMY_SCRYPT_DIGEST = `scrypt$${'0'.repeat(32)}$${'0'.repeat(64)}`;
 
 export function sha256Hex(value: string): string {
 	return createHash('sha256').update(value, 'utf8').digest('hex');
@@ -41,12 +30,12 @@ function parseScryptHash(value: string): { saltHex: string; keyHex: string } | n
 	const saltHex = rest.slice(0, sep);
 	const keyHex = rest.slice(sep + 1);
 	if (keyHex.includes('$')) return null;
-	if (!isLowerHexLength(saltHex, 32) || !isLowerHexLength(keyHex, 64)) return null;
+	if (saltHex.length !== 32 || !isHex64(saltHex + saltHex) || !isHex64(keyHex)) return null;
 	return { saltHex, keyHex };
 }
 
-export function isValidPasswordDigest(value: string): boolean {
-	return isHex64(value) || parseScryptHash(value) !== null;
+function isValidPasswordDigest(value: string): boolean {
+	return parseScryptHash(value) !== null;
 }
 
 function constantTimeHexEqual(a: string, b: string): boolean {
@@ -56,20 +45,15 @@ function constantTimeHexEqual(a: string, b: string): boolean {
 	return timingSafeEqual(bufA, bufB);
 }
 
-/** Verify a password against either a legacy 64-hex SHA-256 digest or a scrypt$salt$key digest. */
+/** Verify a password against a scrypt$salt$key digest. */
 export async function verifyPassword(password: string, storedDigest: string): Promise<boolean> {
 	const scryptParsed = parseScryptHash(storedDigest);
-	if (scryptParsed) {
-		const derivedHex = await deriveScryptHex(password, scryptParsed.saltHex);
-		return constantTimeHexEqual(derivedHex, scryptParsed.keyHex);
-	}
-	if (isHex64(storedDigest)) {
-		return constantTimeHexEqual(sha256Hex(password), storedDigest);
-	}
-	return false;
+	if (!scryptParsed) return false;
+	const derivedHex = await deriveScryptHex(password, scryptParsed.saltHex);
+	return constantTimeHexEqual(derivedHex, scryptParsed.keyHex);
 }
 
-export function computeFingerprint(role: Role, username: string, passwordHash: string): string {
+function computeFingerprint(role: Role, username: string, passwordHash: string): string {
 	return sha256Hex(JSON.stringify([role, username, passwordHash]));
 }
 
@@ -143,13 +127,13 @@ export function validatePublicOrigin(publicOrigin: string): string {
 	return publicOrigin;
 }
 
-export function formatSessionCookie(cookieName: string, value: string, maxAgeSeconds: number): string {
+function formatSessionCookie(cookieName: string, value: string, maxAgeSeconds: number): string {
 	const base = `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
 	if (cookieName === LOCAL_COOKIE) return base;
 	return `${base}; Secure`;
 }
 
-export function extractSessionToken(cookieHeader: string | null, cookieName: string): string {
+function extractSessionToken(cookieHeader: string | null, cookieName: string): string {
 	if (!cookieHeader) return '';
 	const prefix = `${cookieName}=`;
 	for (const part of cookieHeader.split(';')) {
@@ -313,31 +297,19 @@ async function handleSignIn(c: Context<AppEnv>, ctx: AppContext, remoteAddr?: st
 	if (!ctx.logins.allow(ip, ctx.now())) {
 		throw new HttpError(429, 'rate_limited', 'Слишком много попыток входа. Попробуй снова через минуту.');
 	}
-	const raw = await readJsonBody(c, 4096);
-	const parsed = SignInSchema.safeParse(raw);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const { username, password } = parsed.data;
+	const { username, password } = await parseJsonBody(c, SignInSchema, { maxBytes: 4096 });
 	if (username.length > 40 || username.trim().length === 0 || password.length > 256) {
 		throw invalidInput('Проверь текстовые поля.');
 	}
 	const accounts = requireConfiguredAccounts(ctx);
 
 	let matchedRole: Role | null = null;
-	let expectedDigest = DUMMY_SHA256;
-	let anyScrypt = false;
+	let expectedDigest = DUMMY_SCRYPT_DIGEST;
 	for (const candidate of ROLES) {
-		if (accounts[candidate].passwordHash.startsWith('scrypt$')) {
-			anyScrypt = true;
-		}
 		if (accounts[candidate].username === username) {
 			matchedRole = candidate;
 			expectedDigest = accounts[candidate].passwordHash;
 		}
-	}
-	if (matchedRole === null && anyScrypt) {
-		expectedDigest = `scrypt$${DUMMY_SCRYPT_SALT}$${DUMMY_SHA256}`;
 	}
 	const matches = await verifyPassword(password, expectedDigest);
 	if (matchedRole === null || !matches) {

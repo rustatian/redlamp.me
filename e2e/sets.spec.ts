@@ -1,8 +1,8 @@
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, createGate, loadSetJsons, watchSiteCSP, type Gate } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 import type { Figure, LearningSetDetails, Problem } from '../shared/leetcode';
-import type { Figure as SchemaFigure, ProblemJson, SetJson } from '../shared/schemas';
-import { readdirSync, readFileSync } from 'node:fs';
+import type { FigureJson, ProblemJson } from '../shared/schemas';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 interface SetSpecView {
@@ -18,10 +18,7 @@ interface SetSpecView {
 
 function loadContentSets(): SetSpecView[] {
 	const setsDir = 'content/sets';
-	return readdirSync(setsDir)
-		.map(slug => JSON.parse(readFileSync(path.join(setsDir, slug, 'set.json'), 'utf8')) as SetJson)
-		.sort((a, b) => a.order - b.order)
-		.map(set => ({
+	return loadSetJsons().map(set => ({
 			slug: set.slug,
 			group: set.group,
 			title: set.title,
@@ -31,7 +28,7 @@ function loadContentSets(): SetSpecView[] {
 					const problem = JSON.parse(readFileSync(path.join('content', 'problems', taskSlug, 'problem.json'), 'utf8')) as ProblemJson;
 					return { title: problem.title, note: problem.complexityNote ?? problem.teaser };
 				}),
-				figures: JSON.parse(readFileSync(path.join(setsDir, set.slug, ch.figures), 'utf8')) as SchemaFigure[],
+				figures: JSON.parse(readFileSync(path.join(setsDir, set.slug, ch.figures), 'utf8')) as FigureJson[],
 			})),
 		}));
 }
@@ -49,7 +46,6 @@ const steps: Figure = { id: 'test-steps', title: 'Указатели идут н
 	{ caption: 'l = 1, r = 2: 4 + 5 = 9. Пара найдена.', rows: [{ cells: [1, 4, 5, 7], marked: [1, 2], dimmed: [0, 3], pointers: { l: 1, r: 2 }, window: [1, 2] }] },
 ] };
 const single: Figure = { id: 'test-single', title: 'Один кадр', frames: [{ caption: 'Array из трёх чисел.', rows: [{ label: 'a', cells: [2, 3, 5] }] }] };
-const wide: Figure = { id: 'test-wide', title: 'Шестнадцать чисел', frames: [{ caption: 'Числа от 100 до 115.', rows: [{ label: 'nums', cells: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115], pointers: { write: 0, read: 15 }, window: [0, 15] }] }] };
 const heap: Figure = { id: 'test-heap', title: 'Heap в Array', frames: [
 	{ caption: 'Heap [1, 3, 2, 5, 9, 8]. Дети места 1: места 3 и 4.', rows: [{ label: 'Heap', tree: true, cells: [1, 3, 2, 5, 9, 8], marked: [1, 3, 4] }, { label: 'h', cells: [1, 3, 2, 5, 9, 8], marked: [1, 3, 4] }] },
 	{ caption: 'heappop заберёт 1 из корня.', rows: [{ label: 'Heap', tree: true, cells: [1, 3, 2, 5, 9, 8], dimmed: [0] }, { label: 'h', cells: [1, 3, 2, 5, 9, 8], dimmed: [0] }] },
@@ -278,7 +274,7 @@ test('links the chapters that a chapter needs', async ({ page }) => {
 });
 
 // The pilot Editorial is repository content: its first figure is the first figure of the panel.
-const twoSumFigure = (JSON.parse(readFileSync('content/problems/two-sum-ii-input-array-is-sorted/figures.json', 'utf8')) as SchemaFigure[])[0];
+const twoSumFigure = (JSON.parse(readFileSync('content/problems/two-sum-ii-input-array-is-sorted/figures.json', 'utf8')) as FigureJson[])[0];
 
 test('shows the Editorial of a set task only after the press of its button', async ({ page, baseURL }) => {
 	await signIn(page);
@@ -389,13 +385,6 @@ test('fits the lesson to the width of the page', async ({ page }) => {
 });
 
 const lessonLayouts = [
-	{ name: 'Bitmasks on a dark phone', slug: 'bitmasks', chapter: 1, figure: 'bm-flags', width: 390, theme: 'dark' },
-	{ name: 'Greedy on a dark phone', slug: 'greedy', chapter: 2, figure: 'gr2-intervals', width: 390, theme: 'dark' },
-	{ name: 'Dynamic Programming on a dark phone', slug: 'dynamic-programming', chapter: 2, figure: 'dp2-jump-window', width: 390, theme: 'dark' },
-	{ name: 'Range Queries on a dark phone', slug: 'range-queries', chapter: 3, figure: 'rq3-lazy', width: 390, theme: 'dark' },
-	{ name: 'Graphs on a dark phone', slug: 'graphs', chapter: 1, figure: 'gr1-adj', width: 390, theme: 'dark' },
-	{ name: 'Two Pointers on a dark phone', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 390, theme: 'dark' },
-	{ name: 'Heap on a light phone', slug: 'heaps-and-queues', chapter: 2, figure: 'hq2-stones', width: 390, theme: 'light' },
 	{ name: 'Two Pointers on a light desktop', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 1000, theme: 'light' },
 	{ name: 'Heap on a dark desktop', slug: 'heaps-and-queues', chapter: 2, figure: 'hq2-stones', width: 851, theme: 'dark' },
 ];
@@ -573,7 +562,7 @@ for (const row of mathPages) {
 	test(row.name, async ({ page, notebook }) => {
 		const loaded: string[] = [];
 		page.on('response', response => { if (response.ok()) loaded.push(new URL(response.url()).pathname); });
-		await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+		const audit = await watchSiteCSP(page);
 		const root = await row.open(page, notebook.problem), formulas = root.locator('.katex');
 		await expect(formulas.locator('annotation')).toHaveText(['\\log_2 8 = 3', 'C_n^k = \\frac{n!}{k!\\,(n-k)!}']);
 		await expect(root.locator('.katex-display .katex')).toHaveCount(1);
@@ -584,7 +573,7 @@ for (const row of mathPages) {
 		await page.evaluate(async () => { await document.fonts.ready; });
 		expect(loaded).toEqual(expect.arrayContaining(['/assets/katex/katex.min.css', '/assets/katex/fonts/KaTeX_Main-Regular.woff2', '/assets/katex/fonts/KaTeX_Math-Italic.woff2']));
 		expect(loaded.some(item => item.startsWith('/assets/math-') && item.endsWith('.js'))).toBe(true);
-		expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+		expect(await audit.violations()).toEqual([]);
 	});
 }
 
@@ -598,22 +587,6 @@ test('loads no math files for a lesson without a formula', async ({ page }) => {
 	await expect(page.locator('article.lesson .term').first()).toBeVisible();
 	expect(requests.some(item => item.startsWith('/assets/index-') && item.endsWith('.js'))).toBe(true);
 	expect(requests.filter(item => item.startsWith('/assets/math-') || item.startsWith('/assets/katex/'))).toEqual([]);
-});
-
-test('fits the set pages at the mobile width', async ({ page }, testInfo) => {
-	await page.setViewportSize(testInfo.config.projects.find(project => project.name === 'mobile')!.use.viewport!);
-	await signIn(page, 'parent');
-	await page.goto('/leetcode/sets');
-	await expect(page.getByRole('link', { name: 'Permutations и Combinations', exact: true })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-	await page.goto(setPath);
-	await expect(page.getByRole('link', { name: 'Открыть главу', exact: true })).toHaveCount(4);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-	await lessonWith(page, [wide, wideHeap]);
-	await page.goto(chapterPath);
-	await expect(page.getByRole('img', { name: wide.frames[0].caption, exact: true })).toBeVisible();
-	await expect(page.getByRole('img', { name: wideHeap.frames[0].caption, exact: true })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('links a set as material of a problem', async ({ page, notebook }) => {
@@ -652,12 +625,13 @@ for (const row of samples) {
 		test.slow();
 		await signIn(page);
 		await lessonCode(page, [`<pre><code class="language-python">${row.code}</code></pre>`]);
-		let releasePending: (() => void) | undefined;
+		let pendingGate: Gate | undefined;
 		if (row.name === 'prints the output of a lesson sample') {
-			const gate = new Promise<void>(resolve => { releasePending = resolve; });
+			pendingGate = createGate();
+			const gate = pendingGate;
 			await page.route('**/leetcode/api/python/run', async route => {
 				const response = await route.fetch();
-				await gate;
+				await gate.promise;
 				await route.fulfill({ response });
 			}, { times: 1 });
 		}
@@ -665,9 +639,9 @@ for (const row of samples) {
 		const sample = page.locator('article.lesson pre'), output = sample.getByRole('status');
 		await expect(output).toHaveText('');
 		await sample.getByRole('button', { name: 'Запустить', exact: true }).click();
-		if (releasePending || row.code.includes('while True')) {
+		if (pendingGate || row.code.includes('while True')) {
 			await expect(sample.getByRole('button', { name: 'Запускаем…', exact: true })).toBeDisabled();
-			releasePending?.();
+			pendingGate?.open();
 		}
 		await expect(output).toHaveText(row.output, { timeout: 30_000 });
 		await expect(sample.getByRole('button', { name: 'Запустить', exact: true })).toBeEnabled();

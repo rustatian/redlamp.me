@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { readHolidayMode } from '../../Holiday';
 
-export type OsTheme = 'light' | 'dark';
-export type HolidayMode = 'on' | 'off';
+type OsTheme = 'light' | 'dark';
+type HolidayMode = 'on' | 'off';
 
 const THEME_KEY = 'leetcode:appearance';
 const HOLIDAY_KEY = 'redlamp:holiday';
 const LIGHT_QUERY = '(prefers-color-scheme: light)';
 
-export interface OsAppearanceContextValue {
+interface OsAppearanceContextValue {
 	theme: OsTheme;
 	holiday: HolidayMode;
 	liveStatus: string;
@@ -31,8 +31,6 @@ function readStoredTheme(): OsTheme | null {
 function readInitialTheme(): OsTheme {
 	const domTheme = document.documentElement.dataset.theme;
 	if (domTheme === 'light' || domTheme === 'dark') return domTheme;
-	const domAppearance = document.documentElement.dataset.appearance;
-	if (domAppearance === 'light' || domAppearance === 'dark') return domAppearance;
 	const stored = readStoredTheme();
 	if (stored) return stored;
 	if (location.pathname === '/leetcode' || location.pathname.startsWith('/leetcode/')) return 'dark';
@@ -56,12 +54,10 @@ export function OsAppearanceProvider({ children }: { children: ReactNode }) {
 
 	useLayoutEffect(() => {
 		document.documentElement.dataset.theme = theme;
-		document.documentElement.dataset.appearance = theme;
 	}, [theme]);
 
 	useLayoutEffect(() => {
 		document.documentElement.dataset.holiday = holiday;
-		window.dispatchEvent(new CustomEvent('redlamp:holiday-change', { detail: holiday }));
 	}, [holiday]);
 
 	useEffect(() => {
@@ -123,7 +119,7 @@ export function OsAppearanceProvider({ children }: { children: ReactNode }) {
 		announce,
 	}), [theme, holiday, liveStatus, toggleTheme, toggleHoliday, announce]);
 
-	return <OsAppearanceContext.Provider value={value}>{children}</OsAppearanceContext.Provider>;
+	return <OsAppearanceContext value={value}>{children}</OsAppearanceContext>;
 }
 
 export function useOsAppearance(): OsAppearanceContextValue {

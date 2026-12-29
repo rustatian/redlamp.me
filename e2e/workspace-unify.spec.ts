@@ -1,5 +1,5 @@
 import type { Request } from '@playwright/test';
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, createGate, watchSiteCSP } from './fixtures';
 
 const twoSumCall = 'class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n';
 
@@ -174,13 +174,7 @@ test('reveals progressive hints one by one without leaking spoilers beforehand',
 
 test('renders inline @codemirror/lint markers with zero CSP violations and cancels lint on Run', async ({ page, notebook }) => {
 	test.slow();
-	await page.addInitScript(() => {
-		const win = window as unknown as { violations: string[] };
-		win.violations = [];
-		document.addEventListener('securitypolicyviolation', event => {
-			win.violations.push(`${event.violatedDirective} | ${event.blockedURI} | ${event.sample} | ${event.sourceFile}:${event.lineNumber}`);
-		});
-	});
+	const audit = await watchSiteCSP(page);
 	await page.route('**/leetcode/api/problems/*/tests', route =>
 		route.fulfill({
 			json: {
@@ -207,28 +201,16 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 		{ timeout: 30_000 },
 	);
 	await expect(page.locator('.code-field .cm-lintRange')).toHaveCount(1);
-	expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
 
 	// Alt+Shift+F formats code, and Ctrl+Enter aborts in-flight lint and pauses new lint while /python/run is active.
 	let runActive = false;
 	let lintCallsDuringRun = 0;
 	let lintGateOpen = false;
-	let openLintStarted!: () => void;
-	const lintStarted = new Promise<void>(resolve => {
-		openLintStarted = resolve;
-	});
-	let openLintGate!: () => void;
-	const lintGate = new Promise<void>(resolve => {
-		openLintGate = resolve;
-	});
-	let openRunStarted!: () => void;
-	const runStarted = new Promise<void>(resolve => {
-		openRunStarted = resolve;
-	});
-	let openRunGate!: () => void;
-	const runGate = new Promise<void>(resolve => {
-		openRunGate = resolve;
-	});
+	const lintStarted = createGate();
+	const lintGate = createGate();
+	const runStarted = createGate();
+	const runGate = createGate();
 	let gatedLintRequest: Request | null = null;
 	let abortedLint = false;
 	const onRequestFailed = (request: Request) => {
@@ -245,17 +227,17 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 		const payload = route.request().postDataJSON() as { code?: string } | null;
 		if (lintGateOpen && (payload?.code?.includes('# edit') ?? false)) {
 			gatedLintRequest = route.request();
-			openLintStarted();
-			await lintGate;
+			lintStarted.open();
+			await lintGate.promise;
 		}
 		await route.continue().catch(() => {});
 	});
 	await page.route('**/leetcode/api/python/run', async route => {
 		runActive = true;
-		openRunStarted();
+		runStarted.open();
 		try {
 			const response = await route.fetch();
-			await runGate;
+			await runGate.promise;
 			await route.fulfill({ response });
 		} finally {
 			runActive = false;
@@ -280,23 +262,23 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 		lintGateOpen = true;
 		await page.keyboard.press('ControlOrMeta+End');
 		await page.keyboard.type('# edit\n');
-		await lintStarted;
+		await lintStarted.promise;
 		expect(abortedLint).toBe(false);
 		await page.keyboard.press('Control+Enter');
-		await runStarted;
+		await runStarted.promise;
 		lintGateOpen = false;
-		openLintGate();
+		lintGate.open();
 		// Assert Control+Enter itself aborted the in-flight lint before making another code edit.
 		await expect.poll(() => abortedLint).toBe(true);
 		// Keep /python/run gated longer than the 400 ms lint debounce after an edit during the run.
 		await page.keyboard.type('# during run\n');
 		await page.waitForTimeout(600);
 		expect(lintCallsDuringRun).toBe(0);
-		openRunGate();
+		runGate.open();
 		await expect(page.getByText('Пройдено 1 из 1', { exact: true })).toBeVisible({ timeout: 30_000 });
 	} finally {
-		openLintGate();
-		openRunGate();
+		lintGate.open();
+		runGate.open();
 		page.off('requestfailed', onRequestFailed);
 		await page.unroute('**/leetcode/api/python/lint');
 		await page.unroute('**/leetcode/api/python/run');
@@ -310,7 +292,7 @@ test('renders inline @codemirror/lint markers with zero CSP violations and cance
 	await expect(scratchStatus).toContainText('Твой ответ:');
 	await expect(scratchStatus).toContainText('[1, 0]');
 	await expect(scratchStatus).toContainText('мс');
-	expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
+	expect(await audit.violations()).toEqual([]);
 
 	// stdio ignoreCase contract notice renders on stdio tasks with ignoreCase: true.
 	await page.unroute('**/leetcode/api/problems/*/tests');

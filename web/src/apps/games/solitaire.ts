@@ -1,9 +1,10 @@
 /* Windows 95 Klondike Solitaire (sol.exe): pure logic and DOM/Canvas renderer. */
 
+import { clock } from '../../../contestTime';
 import type { GameHandle, GameMountApi } from './types';
 
-export type Suit = 'spades' | 'hearts' | 'clubs' | 'diamonds';
-export type SuitColor = 'red' | 'black';
+type Suit = 'spades' | 'hearts' | 'clubs' | 'diamonds';
+type SuitColor = 'red' | 'black';
 
 export interface Card {
 	suit: Suit;
@@ -12,7 +13,7 @@ export interface Card {
 	id: string;
 }
 
-export interface PileSnapshot {
+interface PileSnapshot {
 	stock: Card[];
 	waste: Card[];
 	foundations: Card[][];
@@ -26,13 +27,13 @@ export interface SolitaireState extends PileSnapshot {
 	history: PileSnapshot[];
 }
 
-export interface CardSource {
+interface CardSource {
 	zone: 'waste' | 'foundation' | 'tableau';
 	pile?: number;
 	index?: number;
 }
 
-export interface CardTarget {
+interface CardTarget {
 	zone: 'foundation' | 'tableau';
 	pile: number;
 }
@@ -48,15 +49,15 @@ const SUIT_SYMBOLS: Record<Suit, string> = {
 
 const RANK_LABELS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
-export function suitColor(suit: Suit): SuitColor {
+function suitColor(suit: Suit): SuitColor {
 	return suit === 'hearts' || suit === 'diamonds' ? 'red' : 'black';
 }
 
-export function rankLabel(rank: number): string {
+function rankLabel(rank: number): string {
 	return RANK_LABELS[rank] || String(rank);
 }
 
-export function suitSymbol(suit: Suit): string {
+function suitSymbol(suit: Suit): string {
 	return SUIT_SYMBOLS[suit] || '';
 }
 
@@ -70,7 +71,7 @@ export function createDeck(): Card[] {
 	return deck;
 }
 
-export function shuffleDeck(deck: readonly Card[], rng: () => number = Math.random): Card[] {
+function shuffleDeck(deck: readonly Card[], rng: () => number = Math.random): Card[] {
 	const out = deck.map(c => ({ ...c }));
 	for (let i = out.length - 1; i > 0; i -= 1) {
 		const j = Math.floor(rng() * (i + 1));
@@ -119,7 +120,7 @@ export function dealGame({
 			tableau[col].push(card);
 		}
 	}
-	const stock = cards.slice(cursor).map(c => ({ ...c, faceUp: false }));
+	const stock = cards.slice(cursor);
 	return {
 		drawCount: drawCount === 3 ? 3 : 1,
 		stock,
@@ -154,13 +155,15 @@ export function drawFromStock(state: SolitaireState): boolean {
 	if (state.stock.length > 0) {
 		const count = Math.min(state.drawCount, state.stock.length);
 		for (let i = 0; i < count; i += 1) {
-			const card = state.stock.pop()!;
+			const card = state.stock.pop();
+			if (!card) break;
 			card.faceUp = true;
 			state.waste.push(card);
 		}
 	} else {
 		while (state.waste.length > 0) {
-			const card = state.waste.pop()!;
+			const card = state.waste.pop();
+			if (!card) break;
 			card.faceUp = false;
 			state.stock.push(card);
 		}
@@ -214,11 +217,17 @@ export function moveCards(state: SolitaireState, from: CardSource, to: CardTarge
 	let extracted: Card[];
 	let flippedTableauCard = false;
 	if (from.zone === 'waste') {
-		extracted = [state.waste.pop()!];
+		const card = state.waste.pop();
+		if (!card) return false;
+		extracted = [card];
 	} else if (from.zone === 'foundation') {
-		extracted = [state.foundations[from.pile!].pop()!];
+		const srcPile = from.pile !== undefined ? state.foundations[from.pile] : undefined;
+		const card = srcPile?.pop();
+		if (!card) return false;
+		extracted = [card];
 	} else {
-		const srcPile = state.tableau[from.pile!];
+		const srcPile = from.pile !== undefined ? state.tableau[from.pile] : undefined;
+		if (!srcPile) return false;
 		const idx = typeof from.index === 'number' ? from.index : srcPile.length - 1;
 		extracted = srcPile.splice(idx);
 		if (srcPile.length > 0 && !srcPile[srcPile.length - 1].faceUp) {
@@ -248,7 +257,7 @@ export function moveCards(state: SolitaireState, from: CardSource, to: CardTarge
 	return true;
 }
 
-export function autoMoveToFoundation(state: SolitaireState, from: CardSource): boolean {
+function autoMoveToFoundation(state: SolitaireState, from: CardSource): boolean {
 	const moving = peekSourceCards(state, from);
 	if (!moving || moving.length !== 1) return false;
 	const card = moving[0];
@@ -298,8 +307,8 @@ export function stepAutoComplete(state: SolitaireState): boolean {
 }
 
 export function undoMove(state: SolitaireState): boolean {
-	if (state.history.length === 0) return false;
-	const prev = state.history.pop()!;
+	const prev = state.history.pop();
+	if (!prev) return false;
 	state.stock = prev.stock;
 	state.waste = prev.waste;
 	state.foundations = prev.foundations;
@@ -307,12 +316,6 @@ export function undoMove(state: SolitaireState): boolean {
 	state.score = prev.score;
 	state.moves = prev.moves;
 	return true;
-}
-
-function formatClock(sec: number): string {
-	const m = Math.floor(sec / 60);
-	const s = sec % 60;
-	return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function createCardElement(card: Pick<Card, 'faceUp'> & Partial<Pick<Card, 'suit' | 'rank'>>, isSelected: boolean): HTMLDivElement {
@@ -486,7 +489,7 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 
 	const updateStatus = (): void => {
 		const modeLabel = drawCount === 3 ? 'По 3' : 'По 1';
-		api.setStatus(`Очки: ${state.score} · Ходы: ${state.moves} · Время: ${formatClock(elapsed)} · ${modeLabel}`);
+		api.setStatus(`Очки: ${state.score} · Ходы: ${state.moves} · Время: ${clock(elapsed)} · ${modeLabel}`);
 	};
 
 	const ensureTimer = (): void => {
@@ -661,14 +664,15 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 					window.addEventListener('selectstart', e => e.preventDefault(), { signal: dragSignal });
 					window.getSelection?.()?.removeAllRanges();
 					cardEl.dataset.dragging = 'true';
-					ghost = document.createElement('div');
-					ghost.className = 'sol-drag-ghost';
+					const ghostEl = document.createElement('div');
+					ghostEl.className = 'sol-drag-ghost';
 					moving.forEach((c, idx) => {
 						const clone = createCardElement(c, false);
 						clone.style.top = `${idx * 22}px`;
-						ghost!.appendChild(clone);
+						ghostEl.appendChild(clone);
 					});
-					document.body.appendChild(ghost);
+					document.body.appendChild(ghostEl);
+					ghost = ghostEl;
 				}
 
 				if (ghost) {
@@ -892,13 +896,10 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	tableauSlots.forEach((colEl, pIdx) => {
 		colEl.addEventListener('click', () => {
 			if (!selected) return;
-			if (moveCards(state, selected, { zone: 'tableau', pile: pIdx })) {
-				selected = null;
-				afterStateChange();
-			} else {
-				selected = null;
-				syncSelection();
-			}
+			const moved = moveCards(state, selected, { zone: 'tableau', pile: pIdx });
+			selected = null;
+			if (moved) afterStateChange();
+			else syncSelection();
 		}, { signal });
 	});
 

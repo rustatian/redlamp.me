@@ -51,14 +51,14 @@ MAX_TOOL_STDOUT_BYTES = 4 * 1024 * 1024
 MAX_STDERR_BYTES = 64 * 1024
 MAX_INPUT_ITEMS = 100
 MAX_CONCURRENT_REQUESTS = 16
-MAX_REQUEST_BUDGET_SEC = 90.0
+MAX_REQUEST_BUDGET_SEC = 60.0
 SOCKET_TIMEOUT_SEC = 10.0
 
 DEFAULT_RUN_TIMEOUT_SEC = 2.0
 DEFAULT_REF_TIMEOUT_SEC = 5.0
 DEFAULT_GEN_TIMEOUT_SEC = 15.0
 DEFAULT_CHECK_TIMEOUT_SEC = 5.0
-DEFAULT_TOOL_TIMEOUT_SEC = 5.0
+DEFAULT_TOOL_TIMEOUT_SEC = 3.0
 MAX_TIMEOUT_SEC = 30.0
 MAX_SEED = 0xFFFFFFFF
 
@@ -1226,8 +1226,8 @@ class RunnerService:
         }
 
     def handle_reference(self, req: ReferenceRequest) -> HttpJsonResponse:
-        request_deadline = time.monotonic() + MAX_REQUEST_BUDGET_SEC
         if isinstance(req, ReferenceInputsRequest):
+            request_deadline = time.monotonic() + MAX_REQUEST_BUDGET_SEC
             results: list[dict[str, Any]] = []
             for raw_input in req.inputs:
                 if self._shutdown_event.is_set():
@@ -1257,8 +1257,16 @@ class RunnerService:
 
         if self._shutdown_event.is_set():
             return _shutdown_response()
-        gen_timeout = min(max(req.timeout_sec, DEFAULT_GEN_TIMEOUT_SEC), MAX_REQUEST_BUDGET_SEC)
-        extra_args = ["--mode", "reference", "--action", "generate", "--timeout", str(gen_timeout)]
+        budget_sec = MAX_REQUEST_BUDGET_SEC
+        gen_timeout = min(max(req.timeout_sec, DEFAULT_GEN_TIMEOUT_SEC), budget_sec)
+        extra_args = [
+            "--mode",
+            "reference",
+            "--action",
+            "generate",
+            "--timeout",
+            str(budget_sec),
+        ]
         if self._config.lib_dir is not None:
             extra_args.extend(["--lib-dir", str(self._config.lib_dir)])
         gen_res = self._run_python_worker_json(
@@ -1266,17 +1274,27 @@ class RunnerService:
             extra_args,
             {
                 "referenceCode": req.reference_code,
+                "spec": req.spec,
                 "seed": req.seed,
-                "specMode": req.spec["mode"],
+                "maxInputs": MAX_INPUT_ITEMS,
+                "caseTimeoutSec": req.timeout_sec,
+                "genTimeoutSec": gen_timeout,
             },
-            timeout_sec=gen_timeout,
+            timeout_sec=budget_sec + 2.0,
             max_stdout_bytes=MAX_IPC_STDOUT_BYTES,
             op_name="generate_hidden",
         )
         if isinstance(gen_res, HttpJsonResponse):
             return gen_res
         gen_data = gen_res.value
-        if gen_data.get("error") is not None or not isinstance(gen_data.get("inputs"), list):
+        if gen_data.get("budgetExceeded") is True:
+            return _error_response(
+                "reference generation exceeded request time budget",
+                status=HTTPStatus.GATEWAY_TIMEOUT,
+            )
+        if gen_data.get("timedOut") is True:
+            return _error_response("generate_hidden timed out")
+        if gen_data.get("error") is not None or not isinstance(gen_data.get("cases"), list):
             err_obj = gen_data.get("error")
             msg = (
                 err_obj["message"]
@@ -1285,49 +1303,27 @@ class RunnerService:
             )
             return _error_response(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
 
-        generated_inputs = gen_data["inputs"]
-        if len(generated_inputs) > MAX_INPUT_ITEMS:
+        raw_cases = gen_data["cases"]
+        if len(raw_cases) > MAX_INPUT_ITEMS:
             return _error_response(
-                f"generate_hidden returned {len(generated_inputs)} inputs, limit is {MAX_INPUT_ITEMS}",
-                status=HTTPStatus.UNPROCESSABLE_ENTITY,
-            )
-        if not all(isinstance(item, str) for item in generated_inputs):
-            return _error_response(
-                "generate_hidden(seed) must return a list of strings",
+                f"generate_hidden returned {len(raw_cases)} inputs, limit is {MAX_INPUT_ITEMS}",
                 status=HTTPStatus.UNPROCESSABLE_ENTITY,
             )
 
         cases: list[dict[str, str]] = []
-        for idx, raw_input in enumerate(generated_inputs):
-            if self._shutdown_event.is_set():
-                return _shutdown_response()
-            remaining = request_deadline - time.monotonic()
-            if remaining <= 0:
+        for idx, entry in enumerate(raw_cases):
+            if (
+                not isinstance(entry, dict)
+                or not isinstance(entry.get("input"), str)
+                or not isinstance(entry.get("expected"), str)
+            ):
+                return _error_response("invalid generate_hidden response")
+            if utf16_len(entry["expected"]) > MAX_OUTPUT_UTF16_UNITS:
                 return _error_response(
-                    "reference generation exceeded request time budget",
-                    status=HTTPStatus.GATEWAY_TIMEOUT,
-                )
-            eval_res = self._eval_reference_input(
-                req.reference_code,
-                req.spec,
-                raw_input,
-                validate=False,
-                timeout_sec=min(req.timeout_sec, remaining),
-            )
-            if isinstance(eval_res, HttpJsonResponse):
-                return eval_res
-            if eval_res.get("error") is not None or eval_res.get("expected") is None:
-                err_obj = eval_res.get("error")
-                detail = (
-                    err_obj["message"]
-                    if isinstance(err_obj, dict)
-                    else "reference evaluation failed"
-                )
-                return _error_response(
-                    f"case {idx + 1}: {detail}",
+                    f"case {idx + 1}: {OUTPUT_LIMIT_ERROR}",
                     status=HTTPStatus.UNPROCESSABLE_ENTITY,
                 )
-            cases.append({"input": raw_input, "expected": eval_res["expected"]})
+            cases.append({"input": entry["input"], "expected": entry["expected"]})
         return HttpJsonResponse(status=HTTPStatus.OK, payload={"cases": cases})
 
     def handle_check(self, req: CheckRequest) -> HttpJsonResponse:
@@ -1391,7 +1387,7 @@ class RunnerService:
             if not isinstance(item, dict):
                 continue
             code = item.get("code")
-            if code == "invalid-syntax":
+            if code == "invalid-syntax" or code is None:
                 continue
             loc = item.get("location") or {}
             found.append(

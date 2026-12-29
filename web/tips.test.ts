@@ -1,4 +1,3 @@
-/// <reference types="vite/client" />
 import { expect, it } from 'vitest';
 
 const sources = import.meta.glob<string>(['./*.tsx', './workspace/*.tsx'], { query: '?raw', import: 'default', eager: true });

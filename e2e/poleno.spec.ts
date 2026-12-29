@@ -1,11 +1,5 @@
 import type { Page, Request, Response } from '@playwright/test';
-import { test, expect, signIn } from './fixtures';
-
-function createGate() {
-	let open!: () => void;
-	const promise = new Promise<void>(resolve => { open = resolve; });
-	return { promise, open };
-}
+import { test, expect, signIn, createGate, loadTourJsons, watchSiteCSP } from './fixtures';
 
 const waitForCodePut = (page: Page, status?: number) => page.waitForResponse(response => new URL(response.url()).pathname === '/leetcode/api/poleno/ro26-1a/code' && response.request().method() === 'PUT' && (status === undefined ? response.ok() : response.status() === status));
 const seedRecovery = (page: Page, key: string, code: string, base: string, token: string) => page.evaluate(({ key, code, base, token }) => {
@@ -57,27 +51,27 @@ def solve():
 solve()
 `;
 
-test('Полено sits after Мясорубка and lists both Olympiad tours with 8 problems', async ({ page }) => {
+test('Полено sits after Мясорубка and lists all Olympiad tours and problems', async ({ page }) => {
+	const tours = loadTourJsons();
+	const totalProblems = tours.reduce((sum, tour) => sum + tour.problems.length, 0);
 	await signIn(page);
 	await page.goto('/leetcode/poleno');
 	const links = await page.locator('nav[aria-label="Тетрадь"] a').allTextContents();
 	expect(links.indexOf('Полено')).toBe(links.indexOf('Мясорубка') + 1);
 	await expect(page.getByRole('heading', { name: 'Полено', exact: true })).toBeVisible();
-	await expect(page.getByRole('heading', { name: /1 тур/ })).toBeVisible();
-	await expect(page.getByRole('heading', { name: /2 тур/ })).toBeVisible();
+	await expect(page.locator('#poleno-tour-ro26-day1')).toHaveText(/2025\/2026 - 1 тур/);
+	await expect(page.locator('#poleno-tour-ro26-day2')).toHaveText(/2025\/2026 - 2 тур/);
+	for (const tour of tours) {
+		await expect(page.locator(`#poleno-tour-${tour.slug}`)).toHaveText(tour.title);
+	}
 	await expect(page.getByRole('link', { name: /Садовник с Марса/ })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Безвремение/ })).toBeVisible();
-	await expect(page.locator('tbody tr')).toHaveCount(8);
+	await expect(page.locator('tbody tr')).toHaveCount(totalProblems);
 });
 
 test('ro26-1a shows editorial before solving, persists code, grades via custom checker, and stays editable', async ({ page }) => {
 	test.slow();
-	await page.addInitScript(() => {
-		Object.assign(window, { violations: 0 });
-		document.addEventListener('securitypolicyviolation', () => {
-			Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 });
-		});
-	});
+	const audit = await watchSiteCSP(page);
 	await signIn(page);
 	await page.goto('/leetcode/poleno/ro26-1a');
 
@@ -85,7 +79,7 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	await page.getByRole('button', { name: 'Показать разбор', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Разбор', exact: true })).toBeVisible();
 	await expect(page.locator('.katex')).not.toHaveCount(0);
-	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+	expect(await audit.violations()).toEqual([]);
 
 	// Autosave persists across reload.
 	const code = page.getByLabel('Код решения', { exact: true });

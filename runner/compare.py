@@ -1,4 +1,4 @@
-"""Isolated answer comparator and custom checker runner with exact answers.ts/answers.go parity."""
+"""Isolated answer comparator and custom checker runner for call and stdio problems."""
 
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ def _order_dict(entries: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 class _LiteralParser:
-    """Zero-regex recursive-descent Python literal parser matching shared/answers.ts."""
+    """Recursive-descent parser for Python literal values without regular expressions."""
 
     def __init__(self, text: str, spaces: frozenset[str]) -> None:
         self._text = text
@@ -328,7 +328,7 @@ def _repr_py_str(text: str) -> str:
 
 
 def repr_py(value: Any) -> str:
-    """Format a parsed Python literal matching shared/answers.ts and answers.go."""
+    """Format a parsed Python literal value as a canonical comparison string."""
     if value is None:
         return "None"
     if isinstance(value, bool):
@@ -349,7 +349,7 @@ def repr_py(value: Any) -> str:
 
 
 def parse_py(text: str) -> Any:
-    """Parse one Python literal using the exact grammar of shared/answers.ts."""
+    """Parse one Python literal string with strict literal syntax."""
     from constraints import _JS_SPACES
 
     return _LiteralParser(text, _JS_SPACES).parse()

@@ -3,24 +3,24 @@
 import type { GameHandle, GameMountApi } from './types';
 
 export type DifficultyKey = 'beginner' | 'intermediate' | 'expert';
-export type CellState = 'hidden' | 'revealed' | 'flagged' | 'question';
-export type GameStatus = 'ready' | 'playing' | 'won' | 'lost';
+type CellState = 'hidden' | 'revealed' | 'flagged' | 'question';
+type GameStatus = 'ready' | 'playing' | 'won' | 'lost';
 
-export interface DifficultySpec {
+interface DifficultySpec {
 	rows: number;
 	cols: number;
 	mines: number;
 	label: string;
 }
 
-export interface MineCell {
+interface MineCell {
 	mine: boolean;
 	adjacent: number;
 	state: CellState;
 }
 
-export interface MineGameState {
-	difficulty: DifficultyKey | 'custom';
+interface MineGameState {
+	difficulty: DifficultyKey;
 	rows: number;
 	cols: number;
 	mines: number;
@@ -32,12 +32,12 @@ export interface MineGameState {
 	explodedIndex: number;
 }
 
-export interface MoveResult {
+interface MoveResult {
 	changed: boolean;
 	status: GameStatus;
 }
 
-export const DIFFICULTIES: Record<DifficultyKey, DifficultySpec> = {
+const DIFFICULTIES: Record<DifficultyKey, DifficultySpec> = {
 	beginner: { rows: 9, cols: 9, mines: 10, label: 'Новичок' },
 	intermediate: { rows: 16, cols: 16, mines: 40, label: 'Любитель' },
 	expert: { rows: 16, cols: 30, mines: 99, label: 'Профи' },
@@ -87,7 +87,7 @@ function createEmptyCells(count: number): MineCell[] {
 	}));
 }
 
-export function createGame(difficulty: string = 'beginner'): MineGameState {
+export function createGame(difficulty = 'beginner'): MineGameState {
 	const key: DifficultyKey = isDifficultyKey(difficulty) ? difficulty : 'beginner';
 	const spec = DIFFICULTIES[key];
 	return {
@@ -104,32 +104,7 @@ export function createGame(difficulty: string = 'beginner'): MineGameState {
 	};
 }
 
-export function createCustomGame(rows: number, cols: number, mineIndices: readonly number[]): MineGameState {
-	const cells = createEmptyCells(rows * cols);
-	let placed = 0;
-	for (const idx of mineIndices) {
-		if (idx >= 0 && idx < cells.length && !cells[idx].mine) {
-			cells[idx].mine = true;
-			placed += 1;
-		}
-	}
-	const state: MineGameState = {
-		difficulty: 'custom',
-		rows,
-		cols,
-		mines: placed,
-		cells,
-		status: 'playing',
-		flags: 0,
-		revealed: 0,
-		firstClickDone: true,
-		explodedIndex: -1,
-	};
-	recomputeAdjacency(state);
-	return state;
-}
-
-export function placeMines(state: MineGameState, safeIndex: number, rng: () => number = Math.random): void {
+function placeMines(state: MineGameState, safeIndex: number, rng: () => number = Math.random): void {
 	const pool: number[] = [];
 	for (let i = 0; i < state.cells.length; i += 1) {
 		if (i !== safeIndex) pool.push(i);
@@ -465,8 +440,7 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	};
 
 	const updateStatusBar = (): void => {
-		const diffKey: DifficultyKey = isDifficultyKey(state.difficulty) ? state.difficulty : 'beginner';
-		const spec = DIFFICULTIES[diffKey];
+		const spec = DIFFICULTIES[state.difficulty];
 		const best = readBest(state.difficulty);
 		const bestText = best ? ` · Рекорд: ${best} с` : '';
 		if (state.status === 'won') {

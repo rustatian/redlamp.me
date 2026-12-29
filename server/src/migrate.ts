@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { escapeIdentifier } from 'pg';
 import { openCloudSql, openDatabaseUrl, type ManagedDbPool } from './db.ts';
 
@@ -79,7 +80,7 @@ export async function applyMigrations(pool: ManagedDbPool, migrationsDir: string
 /**
  * Grant DML-only privileges in the current schema to role and revoke access to schema_migrations.
  */
-export async function grantAppRole(pool: ManagedDbPool, role: string): Promise<void> {
+async function grantAppRole(pool: ManagedDbPool, role: string): Promise<void> {
 	if (!isValidAppRole(role)) {
 		throw new Error(`invalid PostgreSQL role name ${JSON.stringify(role)}`);
 	}
@@ -142,41 +143,27 @@ interface CliFlags {
 }
 
 function parseMigrateArgs(argv: readonly string[]): CliFlags {
-	const flags: CliFlags = {
-		databaseUrl: '',
-		instance: '',
-		user: '',
-		database: '',
-		appRole: '',
-		migrationsDir: '',
+	const { values } = parseArgs({
+		args: [...argv],
+		strict: true,
+		allowPositionals: false,
+		options: {
+			'database-url': { type: 'string' },
+			instance: { type: 'string' },
+			user: { type: 'string' },
+			database: { type: 'string' },
+			'app-role': { type: 'string' },
+			migrations: { type: 'string' },
+		},
+	});
+	return {
+		databaseUrl: values['database-url'] ?? '',
+		instance: values.instance ?? '',
+		user: values.user ?? '',
+		database: values.database ?? '',
+		appRole: values['app-role'] ?? '',
+		migrationsDir: values.migrations ?? '',
 	};
-	for (let i = 0; i < argv.length; i++) {
-		let arg = argv[i];
-		if (!arg.startsWith('-')) {
-			throw new Error(`unexpected argument: ${arg}`);
-		}
-		while (arg.startsWith('-')) arg = arg.slice(1);
-		let name = arg;
-		let value: string | undefined;
-		const eq = arg.indexOf('=');
-		if (eq >= 0) {
-			name = arg.slice(0, eq);
-			value = arg.slice(eq + 1);
-		} else {
-			value = argv[++i];
-			if (value === undefined) {
-				throw new Error(`missing value for --${name}`);
-			}
-		}
-		if (name === 'database-url') flags.databaseUrl = value;
-		else if (name === 'instance') flags.instance = value;
-		else if (name === 'user') flags.user = value;
-		else if (name === 'database') flags.database = value;
-		else if (name === 'app-role') flags.appRole = value;
-		else if (name === 'migrations') flags.migrationsDir = value;
-		else throw new Error(`unknown flag --${name}`);
-	}
-	return flags;
 }
 
 async function runCli(): Promise<void> {

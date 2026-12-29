@@ -1,50 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Skull } from 'lucide-react';
 import { clock } from '../../contestTime';
 import {
-	BreadRunIcon,
 	ErrorIcon,
-	GamesFolderIcon,
+	FloatingWindowIcon,
 	LeetCodeIcon,
-	MinesweeperIcon,
 	PrimeIcon,
-	SkiFreeIcon,
 	SnowflakeIcon,
-	SolitaireIcon,
 	StartFlagIcon,
 	ThemeToggleIcon,
-	WinampIcon,
 	WordLadderIcon,
 } from './Icons';
 import { useOsAppearance } from './OsAppearanceContext';
 import { routeTaskInfo, type OsRoute } from './router';
 import { useSession } from './SessionContext';
 import { useWinamp } from './WinampContext';
-import { FLOATING_WINDOWS, useWindowManager, type FloatingWindowId } from './WindowManagerContext';
+import { FLOATING_WINDOWS, useWindowManager } from './WindowManagerContext';
 
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', {
 	hour: '2-digit',
 	minute: '2-digit',
 });
-
-function TaskWindowIcon({ id }: { id: FloatingWindowId }) {
-	switch (id) {
-		case 'win-games':
-			return <GamesFolderIcon size={14} />;
-		case 'win-minesweeper':
-			return <MinesweeperIcon size={14} />;
-		case 'win-solitaire':
-			return <SolitaireIcon size={14} />;
-		case 'win-skifree':
-			return <SkiFreeIcon size={14} />;
-		case 'win-breadrun':
-			return <BreadRunIcon size={14} />;
-		case 'win-winamp':
-			return <WinampIcon size={14} />;
-		case 'win-about':
-			return <img src="/favicon.svg" width={14} height={14} alt="" aria-hidden="true" />;
-	}
-}
 
 function RouteTaskIcon({ kind }: { kind: 'notebook' | 'word-ladder' | 'prime' | 'error' }) {
 	switch (kind) {
@@ -68,7 +44,7 @@ export function Taskbar({
 	route: OsRoute;
 	startOpen: boolean;
 	onToggleStart: () => void;
-	startBtnRef: React.RefObject<HTMLButtonElement | null>;
+	startBtnRef: RefObject<HTMLButtonElement | null>;
 }) {
 	const { holiday, toggleTheme, toggleHoliday } = useOsAppearance();
 	const { user, contest, contestLeft } = useSession();
@@ -78,9 +54,9 @@ export function Taskbar({
 	const [clockText, setClockText] = useState(() => timeFormatter.format(new Date()));
 
 	useEffect(() => {
-		const update = () => setClockText(timeFormatter.format(new Date()));
-		update();
-		const timer = window.setInterval(update, 30_000);
+		const timer = window.setInterval(() => {
+			setClockText(timeFormatter.format(new Date()));
+		}, 30_000);
 		return () => window.clearInterval(timer);
 	}, []);
 
@@ -146,7 +122,7 @@ export function Taskbar({
 							aria-pressed={active ? 'true' : 'false'}
 							onClick={() => wm.toggleTaskWindow(id)}
 						>
-							<TaskWindowIcon id={id} />
+							<FloatingWindowIcon id={id} size={14} />
 							<span className="task-label">{FLOATING_WINDOWS[id].taskTitle}</span>
 						</button>
 					);
@@ -204,7 +180,7 @@ export function Taskbar({
 				>
 					<ThemeToggleIcon />
 				</button>
-				<span className="tray-clock tabular" data-clock>
+				<span className="tray-clock tabular">
 					{clockText}
 				</span>
 			</div>

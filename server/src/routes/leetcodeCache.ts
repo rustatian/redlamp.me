@@ -1,17 +1,17 @@
-import { parseFragment } from 'parse5';
 import { z } from 'zod';
 import type { TestCase, TestSpec } from '../../../shared/leetcode.ts';
+import { toTestSpec } from '../content.ts';
 import type { AppContext, QueryExecutor } from '../context.ts';
-import { BLOCK_TAGS, HEADING_DEPTHS, HIDDEN_TAGS, htmlText } from './text-utils.ts';
+import { htmlRawText, htmlText } from './text-utils.ts';
 
-export const LEETCODE_CACHE_FIELDS = 'metaData exampleTestcaseList content codeSnippets { langSlug code }';
+const LEETCODE_CACHE_FIELDS = 'metaData exampleTestcaseList content codeSnippets { langSlug code }';
 
-export interface CachedLeetCodeTests {
+interface CachedLeetCodeTests {
 	spec: TestSpec;
 	cases: TestCase[];
 }
 
-export interface LeetCodeCacheEntry {
+interface LeetCodeCacheEntry {
 	statementText: string;
 	starterCode: string;
 	tests: CachedLeetCodeTests | null;
@@ -30,10 +30,15 @@ const CachedCallSpecSchema = z.object({
 	order: z.enum(['exact', 'any', 'any-nested']).optional(),
 });
 
-const CachedTestsSchema = z.object({
-	spec: CachedCallSpecSchema,
-	cases: z.array(CachedTestCaseSchema),
-});
+const CachedTestsSchema = z
+	.object({
+		spec: CachedCallSpecSchema,
+		cases: z.array(CachedTestCaseSchema),
+	})
+	.transform((data): CachedLeetCodeTests => ({
+		spec: toTestSpec(data.spec),
+		cases: data.cases,
+	}));
 
 const LeetCodeQuestionMetaSchema = z.object({
 	metaData: z.string().nullable().optional().transform(v => v ?? ''),
@@ -125,32 +130,8 @@ export function jsonToPythonLiteral(value: string): string {
 	return out;
 }
 
-interface Parse5Node {
-	nodeName: string;
-	value?: string;
-	childNodes?: Parse5Node[];
-}
-
-function collectRawText(node: Parse5Node, out: string[]): void {
-	const name = node.nodeName.toLowerCase();
-	if (name === '#text') {
-		out.push((node.value ?? '').replaceAll('\u00a0', ' '));
-		return;
-	}
-	if (name === '#comment' || HIDDEN_TAGS.has(name)) return;
-	const isBlock = BLOCK_TAGS.has(name) || name in HEADING_DEPTHS;
-	if (isBlock) out.push('\n');
-	for (const child of node.childNodes ?? []) {
-		collectRawText(child, out);
-	}
-	if (isBlock) out.push('\n');
-}
-
 export function extractExampleOutputs(html: string): string[] {
-	const root = parseFragment(html) as unknown as Parse5Node;
-	const parts: string[] = [];
-	collectRawText(root, parts);
-	const plain = parts.join('').replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+	const plain = htmlRawText(html);
 	const outputs: string[] = [];
 	for (const line of plain.split('\n')) {
 		const trimmedStart = line.trimStart();
@@ -196,7 +177,7 @@ export async function readLeetCodeCache(db: QueryExecutor, slug: string): Promis
 }
 
 /** Upsert LeetCode metadata into problem_leetcode_cache. */
-export async function writeLeetCodeCache(
+async function writeLeetCodeCache(
 	db: QueryExecutor,
 	slug: string,
 	entry: LeetCodeCacheEntry,
@@ -215,7 +196,7 @@ export async function writeLeetCodeCache(
 }
 
 /** Query LeetCode GraphQL once for statement text, Python 3 starter code, and example tests. */
-export async function fetchLeetCodeMeta(
+async function fetchLeetCodeMeta(
 	ctx: AppContext,
 	titleSlug: string,
 	signal?: AbortSignal,

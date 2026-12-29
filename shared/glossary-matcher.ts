@@ -1,25 +1,27 @@
 // Typed, zero-regex glossary matching engine.
 // Evaluates word, code, and digit boundaries without regular expressions.
 
+import { isJsSpace } from './whitespace.ts';
+
 /** HTML comment sentinel appended when server-side rendering has already marked glossary terms. */
 export const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
 
-export type GlossaryBoundary = 'word' | 'code' | 'digit';
+type GlossaryBoundary = 'word' | 'code' | 'digit';
 
-export type WordPattern =
-	| { readonly exact: string; readonly join?: '-' }
-	| { readonly oneOf: readonly string[]; readonly join?: '-' }
-	| { readonly stem: string; readonly suffixes?: readonly string[]; readonly join?: '-' };
+type WordPattern =
+	| { readonly exact: string; readonly join?: '-' | undefined }
+	| { readonly oneOf: readonly string[]; readonly join?: '-' | undefined }
+	| { readonly stem: string; readonly suffixes?: readonly string[] | undefined; readonly join?: '-' | undefined };
 
 export interface GlossaryMatcherRule {
-	readonly kind?: 'big-o';
-	readonly phrases?: readonly string[];
-	readonly forms?: readonly string[];
-	readonly stems?: readonly string[];
-	readonly sequences?: readonly (readonly WordPattern[])[];
-	readonly caseSensitive?: boolean;
-	readonly boundary?: GlossaryBoundary;
-	readonly allowTrailingParen?: boolean;
+	readonly kind?: 'big-o' | undefined;
+	readonly phrases?: readonly string[] | undefined;
+	readonly forms?: readonly string[] | undefined;
+	readonly stems?: readonly string[] | undefined;
+	readonly sequences?: readonly (readonly WordPattern[])[] | undefined;
+	readonly caseSensitive?: boolean | undefined;
+	readonly boundary?: GlossaryBoundary | undefined;
+	readonly allowTrailingParen?: boolean | undefined;
 }
 
 export interface GlossaryEntry {
@@ -40,18 +42,18 @@ export interface GlossaryData {
 
 export type GlossaryPart = string | { term: string; tip: string; index: number };
 
-export interface TextSpan {
+interface TextSpan {
 	from: number;
 	to: number;
 }
 
 type CompiledWordPattern =
-	| { readonly kind: 'exact'; readonly value: string; readonly join?: '-' }
-	| { readonly kind: 'oneOf'; readonly values: readonly string[]; readonly join?: '-' }
-	| { readonly kind: 'stem'; readonly stem: string; readonly suffixes?: ReadonlySet<string>; readonly join?: '-' };
+	| { readonly kind: 'exact'; readonly value: string; readonly join?: '-' | undefined }
+	| { readonly kind: 'oneOf'; readonly values: readonly string[]; readonly join?: '-' | undefined }
+	| { readonly kind: 'stem'; readonly stem: string; readonly suffixes?: ReadonlySet<string> | undefined; readonly join?: '-' | undefined };
 
 interface CompiledRule {
-	readonly kind?: 'big-o';
+	readonly kind?: 'big-o' | undefined;
 	readonly phrases: readonly (readonly string[])[];
 	readonly forms: readonly string[];
 	readonly stems: readonly string[];
@@ -73,9 +75,7 @@ export function isDigit(ch: string): boolean {
 }
 
 export function isWhitespace(ch: string): boolean {
-	const code = ch.charCodeAt(0);
-	if (code === 32 || (code >= 9 && code <= 13)) return true;
-	return code >= 160 && ch.trim().length === 0;
+	return isJsSpace(ch.charCodeAt(0));
 }
 
 function splitWhitespaceTokens(input: string): string[] {
@@ -443,13 +443,6 @@ function findCompiledMatches(text: string, lowerText: string, compiled: Compiled
 	}
 
 	return matches;
-}
-
-export function findRuleMatches(text: string, rule: GlossaryMatcherRule): TextSpan[] {
-	if (text.length === 0) return [];
-	const compiled = compileRule(rule);
-	const lowerText = compiled.caseSensitive ? text : toSameLengthLower(text);
-	return findCompiledMatches(text, lowerText, compiled);
 }
 
 // Splits text at the first match of each glossary entry while preserving overlap precedence.

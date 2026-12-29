@@ -54,7 +54,7 @@ describe('e2e runner-process helper', () => {
 		const secondStop = active.stop();
 		await secondStop;
 		expect(firstSettled).toBe(true);
-		await expect(fetch(`${url}/live`)).rejects.toThrow();
+		await expect(fetch(`${url}/live`)).rejects.toThrow(TypeError);
 		await firstStop;
 	});
 

@@ -6,9 +6,11 @@ import type {
 	Editorial,
 	Figure as WebFigure,
 	FigureRow as WebFigureRow,
+	TestSpec,
 } from '../../shared/leetcode.ts';
 import { escapeHtml, renderMarkdownToHtml } from '../../shared/markdown-html.ts';
 import {
+	expectedRatingBand,
 	FiguresFileSchema,
 	GlossarySchema,
 	ProblemSchema,
@@ -17,11 +19,13 @@ import {
 	TestsSchema,
 	TopicsSchema,
 	TourSchema,
-	type Figure as SchemaFigure,
-	type QuizCard as SchemaQuizCard,
+	type FigureJson,
+	type ProblemJson,
+	type QuizCardJson,
+	type TopicsFile,
 } from '../../shared/schemas.ts';
-import { bankDifficulty, bankPoints } from './routes/contest-score.ts';
-import { problemCanonicalUrl, squashSpaces, taskLabel } from './routes/text-utils.ts';
+import { createTopicNormalizer } from '../../shared/topics.ts';
+import { squashSpaces } from '../../shared/whitespace.ts';
 import type {
 	ContentBankProblem,
 	ContentChapter,
@@ -32,8 +36,9 @@ import type {
 	ContentSet,
 	ContentSetTask,
 	ContentStore,
-	RatingBand,
 } from './context.ts';
+import { bankPoints } from './routes/contest-score.ts';
+import { problemCanonicalUrl, taskLabel } from './routes/text-utils.ts';
 
 const BASE_DICTATION_TERMS = [
 	'LeetCode',
@@ -57,7 +62,22 @@ function readJsonFile<T>(filePath: string, parse: (raw: unknown) => T): T {
 	return parse(raw);
 }
 
-function toWebFigures(figures: readonly SchemaFigure[]): WebFigure[] {
+/** Convert a Zod-parsed TestSpec (whose optional fields include undefined) to exact TestSpec. */
+export function toTestSpec(spec: ProblemJson['spec']): TestSpec {
+	if (spec.mode === 'call') {
+		const out: Extract<TestSpec, { mode: 'call' }> = { mode: 'call', method: spec.method };
+		if (spec.check !== undefined) out.check = spec.check;
+		if (spec.order !== undefined) out.order = spec.order;
+		if (spec.checker !== undefined) out.checker = spec.checker;
+		return out;
+	}
+	const out: Extract<TestSpec, { mode: 'stdio' }> = { mode: 'stdio' };
+	if (spec.ignoreCase !== undefined) out.ignoreCase = spec.ignoreCase;
+	if (spec.checker !== undefined) out.checker = spec.checker;
+	return out;
+}
+
+function toWebFigures(figures: readonly FigureJson[]): WebFigure[] {
 	return figures.map(fig => ({
 		id: fig.id,
 		title: fig.title,
@@ -83,7 +103,7 @@ function toWebFigures(figures: readonly SchemaFigure[]): WebFigure[] {
 	}));
 }
 
-function toWebCard(card: SchemaQuizCard): WebCard {
+function toWebCard(card: QuizCardJson): WebCard {
 	if (card.type === 'choice') {
 		return {
 			id: card.id,
@@ -143,6 +163,45 @@ function sortedJsonFiles(dirPath: string): string[] {
 		.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
+/** Create a contextual topic normalizer from a runtime TopicsFile. */
+export function createTopicsNormalizer(topics: TopicsFile): (values: readonly string[], slug?: string) => string[] {
+	const normalizeBaseTopic = createTopicNormalizer(topics);
+	const contextualRules = new Map<string, { slugs: Set<string>; canonical: string }[]>();
+	for (const rule of topics.contextualAliases) {
+		const key = rule.alias.normalize('NFC').toLowerCase();
+		const list = contextualRules.get(key) ?? [];
+		list.push({ slugs: new Set(rule.slugs), canonical: rule.canonical });
+		contextualRules.set(key, list);
+	}
+
+	const normalizeOne = (value: string, slug = ''): string => {
+		const name = squashSpaces(value.normalize('NFC'));
+		if (slug) {
+			const rules = contextualRules.get(name.toLowerCase());
+			if (rules) {
+				for (const rule of rules) {
+					if (rule.slugs.has(slug)) return rule.canonical;
+				}
+			}
+		}
+		return normalizeBaseTopic(name);
+	};
+
+	return (values: readonly string[], slug = ''): string[] => {
+		const out: string[] = [];
+		const seen = new Set<string>();
+		for (const value of values) {
+			const canonical = normalizeOne(value, slug);
+			const key = canonical.toLowerCase();
+			if (!seen.has(key)) {
+				seen.add(key);
+				out.push(canonical);
+			}
+		}
+		return out;
+	};
+}
+
 export function resolveContentDir(explicit?: string): string {
 	const candidates = [
 		explicit,
@@ -163,50 +222,7 @@ export function resolveContentDir(explicit?: string): string {
 export function loadContentStore(contentDir: string): ContentStore {
 	const topics = readJsonFile(path.join(contentDir, 'topics.json'), raw => TopicsSchema.parse(raw));
 	const glossary = readJsonFile(path.join(contentDir, 'glossary.json'), raw => GlossarySchema.parse(raw));
-
-	const topicNameMap = new Map<string, string>();
-	for (const topic of topics.topics) {
-		topicNameMap.set(topic.name.toLowerCase(), topic.name);
-		for (const alias of topic.aliases) {
-			topicNameMap.set(alias.normalize('NFC').toLowerCase(), topic.name);
-		}
-	}
-
-	const contextualRules = new Map<string, { slugs: Set<string>; canonical: string }[]>();
-	for (const rule of topics.contextualAliases) {
-		const key = rule.alias.normalize('NFC').toLowerCase();
-		const list = contextualRules.get(key) ?? [];
-		list.push({ slugs: new Set(rule.slugs), canonical: rule.canonical });
-		contextualRules.set(key, list);
-	}
-
-	const normalizeTopic = (value: string, slug = ''): string => {
-		const name = squashSpaces(value.normalize('NFC'));
-		const key = name.toLowerCase();
-		if (slug) {
-			const rules = contextualRules.get(key);
-			if (rules) {
-				for (const rule of rules) {
-					if (rule.slugs.has(slug)) return rule.canonical;
-				}
-			}
-		}
-		return topicNameMap.get(key) ?? name;
-	};
-
-	const normalizeTopics = (values: readonly string[], slug = ''): string[] => {
-		const out: string[] = [];
-		const seen = new Set<string>();
-		for (const value of values) {
-			const canonical = normalizeTopic(value, slug);
-			const key = canonical.toLowerCase();
-			if (!seen.has(key)) {
-				seen.add(key);
-				out.push(canonical);
-			}
-		}
-		return out;
-	};
+	const normalizeTopics = createTopicsNormalizer(topics);
 
 	const vocabSeen = new Set<string>();
 	const dictationVocabulary: string[] = [];
@@ -263,17 +279,14 @@ export function loadContentStore(contentDir: string): ContentStore {
 			pools: [...pJson.pools],
 			difficulty: pJson.difficulty,
 			rating: pJson.rating ?? null,
-			ratingBand: (pJson.ratingBand ?? null) as RatingBand | null,
 			topics: [...pJson.topics],
 			teaser: pJson.teaser,
 			hints: [...pJson.hints],
 			complexityNote: pJson.complexityNote ?? pJson.teaser,
-			spec: pJson.spec,
-			statementMd,
+			spec: toTestSpec(pJson.spec),
 			get statementHtml() {
 				return getStatementHtml();
 			},
-			editorialMd,
 			editorial,
 			tests,
 			starterCode,
@@ -338,10 +351,8 @@ export function loadContentStore(contentDir: string): ContentStore {
 					get statement() {
 						return problem.statementHtml;
 					},
-					tests: {
-						...problem.spec,
-						cases: problem.tests.standard.map(tc => ({ input: tc.input, expected: tc.expected })),
-					},
+					spec: problem.spec,
+					cases: problem.tests.standard.map(tc => ({ input: tc.input, expected: tc.expected })),
 				};
 				if (!setTasksBySlug.has(problem.slug)) {
 					setTasksBySlug.set(problem.slug, task);
@@ -371,15 +382,12 @@ export function loadContentStore(contentDir: string): ContentStore {
 				summary: ch.summary,
 				prerequisites: ch.prerequisites.map(p => ({ set: p.set, chapter: p.chapter })),
 				links: ch.links.map(l => ({ title: l.title, url: l.url, source: l.source })),
-				taskSlugs: [...ch.tasks],
 				tasks,
-				lessonMd,
 				get lessonHtml() {
 					return getLessonHtml();
 				},
 				figures: webFigures,
 				cards,
-				exercises: [...exercises],
 			});
 		}
 
@@ -401,15 +409,14 @@ export function loadContentStore(contentDir: string): ContentStore {
 	const bankBySlug = new Map<string, ContentBankProblem>();
 	for (const p of problems) {
 		if (!p.pools.includes('contest')) continue;
-		if (p.rating === null || p.ratingBand === null) {
-			throw new Error(`contest problem "${p.slug}" is missing rating or ratingBand`);
+		if (p.rating === null) {
+			throw new Error(`contest problem "${p.slug}" is missing rating`);
 		}
-		const difficulty = bankDifficulty(p.rating) || p.ratingBand;
+		const difficulty = expectedRatingBand(p.rating);
 		const entry: ContentBankProblem = {
 			slug: p.slug,
 			title: p.title,
 			rating: p.rating,
-			ratingBand: p.ratingBand,
 			difficulty,
 			points: bankPoints(difficulty),
 			topics: [...p.topics],
@@ -444,16 +451,15 @@ export function loadContentStore(contentDir: string): ContentStore {
 			if (!p) {
 				throw new Error(`tour ${tour.slug} references unknown problem "${ref.slug}"`);
 			}
-			if (p.rating === null || p.ratingBand === null) {
-				throw new Error(`poleno problem "${p.slug}" is missing rating or ratingBand`);
+			if (p.rating === null) {
+				throw new Error(`poleno problem "${p.slug}" is missing rating`);
 			}
 			const entry: ContentPolenoProblem = {
 				slug: p.slug,
 				letter: ref.letter,
 				title: p.title,
 				rating: p.rating,
-				ratingBand: p.ratingBand,
-				difficulty: bankDifficulty(p.rating) || p.ratingBand,
+				difficulty: expectedRatingBand(p.rating),
 				topics: [...p.topics],
 				source: p.source.attribution ?? tour.source,
 				get statement() {
@@ -482,9 +488,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 
 	return {
 		problems,
-		problemsBySlug,
 		sets,
-		setsBySlug,
 		decks,
 		decksBySlug,
 		bank,
@@ -492,7 +496,6 @@ export function loadContentStore(contentDir: string): ContentStore {
 		poleno,
 		polenoBySlug,
 		topics,
-		glossary,
 		dictationVocabulary,
 		getProblem: slug => problemsBySlug.get(slug),
 		getSet: slug => setsBySlug.get(slug),
@@ -506,7 +509,6 @@ export function loadContentStore(contentDir: string): ContentStore {
 		getSetTask: slug => setTasksBySlug.get(slug),
 		getChaptersOf: slug => [...(chaptersByProblemSlug.get(slug) ?? [])],
 		getEditorial: slug => problemsBySlug.get(slug)?.editorial,
-		normalizeTopic,
 		normalizeTopics,
 	};
 }

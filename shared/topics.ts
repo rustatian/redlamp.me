@@ -1,59 +1,21 @@
-const aliases: Record<string, string[]> = {
-	'Hash Table': ['HashTable', 'Hash-Table', 'Хеш-таблица', 'Хэш-таблица', 'Хеш таблица', 'Хэш таблица'],
-	Array: ['Arrays', 'Массив', 'Массивы'],
-	String: ['Строка', 'Строки'],
-	'Two Pointers': ['Два указателя'],
-	'Binary Search': ['Двоичный поиск', 'Бинарный поиск'],
-	'Sliding Window': ['Скользящее окно'],
-	Sorting: ['Сортировка'],
-	'Heap (Priority Queue)': ['Heap', 'Priority Queue', 'Куча', 'Очередь с приоритетом', 'Приоритетная очередь'],
-	'Monotonic Queue': ['Monotonic deque', 'Монотонная очередь', 'Монотонный дек'],
-	Queue: ['Очередь'], Deque: ['Дек', 'Двусторонняя очередь'], Stack: ['Стек'],
-	Quickselect: ['Быстрый выбор'],
-	'Divide and Conquer': ['Разделяй и властвуй'],
-	'Meet-in-the-Middle': ['Meet in the Middle'],
-	Greedy: ['Жадный алгоритм'],
-	Simulation: ['Моделирование'],
-	Math: ['Математика'],
-	Combinatorics: ['Комбинаторика'],
-	Recursion: ['Рекурсия'],
-	Matrix: ['Матрица'],
-	'Prefix Sum': ['Префиксные суммы'],
-	Trie: ['Префиксное дерево'],
-	Counting: ['Подсчёт'],
-	'Counting Sort': ['Сортировка подсчётом'],
-	'Bucket Sort': [],
-	'Ordered Set': ['Упорядоченное множество'],
-	'Range Minimum/Maximum Query': ['Минимум и максимум на отрезке'],
-	'Segment Tree': ['Дерево отрезков'],
-	'Graph Theory': ['Graph', 'Graphs', 'Граф', 'Графы'],
-	Permutations: ['Перестановки'],
-	Combinations: ['Сочетания'],
-	Subsets: ['Подмножества'],
-	Factorial: ['Факториал'],
-	'Product Rule': ['Правило произведения'],
-	'Sum Rule': ['Правило суммы'],
-	'Lexicographic Order': ['Словарный порядок'],
-	Pruning: ['Отсечение'],
-	Backtracking: ['перебор с возвратом', 'поиск с возвратом'],
-	'Dynamic Programming': ['Динамическое программирование'],
-	Enumeration: [], 'Brute Force': [],
-	Implementation: ['Реализация'],
-	'Constructive Algorithms': [],
-	'Number Theory': ['Теория чисел'],
-	'Data Structures': ['Структуры данных'],
-	'Game Theory': ['Теория игр'],
-	'Bit Manipulation': ['Битовые операции'],
-	Geometry: ['Геометрия'],
-	'Depth-First Search': ['DFS', 'Поиск в глубину'],
-	'Union Find': ['DSU'],
-	Tree: ['Дерево', 'Деревья'],
-	'Hash Function': [], 'Probability and Statistics': [],
-	'Shortest Path': ['Кратчайший путь'],
-};
-const names = new Map(Object.entries(aliases).flatMap(([name, values]) => [name, ...values].map(value => [value.toLowerCase(), name])));
+import rawTopics from '../content/topics.json' with { type: 'json' };
+import type { TopicsFile } from './schemas.ts';
+import { squashSpaces } from './whitespace.ts';
 
-export function normalizeTopic(value: string): string {
-	const name = value.normalize('NFC').trim().replace(/\s+/g, ' '), key = name.toLowerCase();
-	return names.get(key) ?? name;
+/** Build a topic normalizer from a validated TopicsFile. */
+export function createTopicNormalizer(topicsFile: TopicsFile): (raw: string) => string {
+	const names = new Map<string, string>();
+	for (const topic of topicsFile.topics) {
+		names.set(topic.name.normalize('NFC').toLowerCase(), topic.name);
+		for (const alias of topic.aliases) {
+			names.set(alias.normalize('NFC').toLowerCase(), topic.name);
+		}
+	}
+
+	return (raw: string): string => {
+		const name = squashSpaces(raw.normalize('NFC'));
+		return names.get(name.toLowerCase()) ?? name;
+	};
 }
+
+export const normalizeTopic = createTopicNormalizer(rawTopics);

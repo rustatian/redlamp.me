@@ -10,6 +10,7 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
 	app.onError((err, c) => {
 		if (err instanceof HttpError) {
+			if (err.allow) c.header('Allow', err.allow);
 			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
 		}
 		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
@@ -140,6 +141,39 @@ describe('dictation route', () => {
 				message: 'dictation failed',
 				err: 'upstream 503',
 			});
+		} finally {
+			errSpy.mockRestore();
+		}
+	});
+
+	it('enforces 405 method allowlist on /dictation and propagates caller aborts', async () => {
+		const ac = new AbortController();
+		const abortErr = new Error('client closed');
+		const abortAi = {
+			models: {
+				generateContent: vi.fn(async () => {
+					ac.abort(abortErr);
+					throw abortErr;
+				}),
+			},
+		} as unknown as GoogleGenAI;
+		const app = makeApp(makeCtx(abortAi), 'student');
+
+		const getRes = await app.request('/dictation', { method: 'GET' });
+		expect(getRes.status).toBe(405);
+		expect(getRes.headers.get('allow')).toBe('POST');
+
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const abortReq = new Request('http://localhost/dictation', {
+				method: 'POST',
+				headers: { 'Content-Type': 'audio/webm' },
+				body: new Uint8Array([1, 2, 3]),
+				signal: ac.signal,
+			});
+			const res = await app.fetch(abortReq);
+			expect(res.status).toBe(503);
+			expect(errSpy).not.toHaveBeenCalled();
 		} finally {
 			errSpy.mockRestore();
 		}

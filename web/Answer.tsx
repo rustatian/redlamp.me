@@ -13,11 +13,11 @@ export function QuoteText({ text, render = true }: { text: string; render?: bool
 		el.textContent = text;
 		let active = true;
 		void import('./math')
-			.then(math => { if (active) return math.renderSafeMath(el, text, () => active); })
+			.then(math => (active ? math.renderSafeMath(el, text, () => active) : undefined))
 			.catch(() => { if (active) el.textContent = text; });
 		return () => { active = false; };
 	}, [text, hasMath]);
-	if (!hasMath) return <>{text}</>;
+	if (!hasMath) return text;
 	return <span ref={ref} />;
 }
 

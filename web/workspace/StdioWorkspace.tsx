@@ -10,13 +10,12 @@ import type {
 	SubmissionItem,
 	TestSpec,
 	WorkspaceScope,
-	WorkspaceTests,
 } from '../../shared/leetcode';
 import { api, ApiError, message } from '../api';
 import { CodeField } from '../Code';
 import { points } from '../Contests';
 import { contestDifficultyLabels } from '../Problems';
-import { loginHref, queryKeys } from '../query';
+import { contestQueries, loginHref, polenoQueries, queryKeys, workspaceQueries } from '../query';
 import { QueryErrorBanner, QueryLoading } from '../QueryBanner';
 import { OwnTests, Runner } from '../Runner';
 import { EditorialPanel, Lesson } from '../Sets';
@@ -32,16 +31,16 @@ interface StdioEditorProps {
 	initialCode: string;
 	editable: boolean;
 	student: boolean;
-	recoveryKey?: string;
+	recoveryKey?: string | undefined;
 	ignoreCase: boolean;
-	checker?: string;
+	checker?: string | undefined;
 	examples: readonly { input: string; output: string }[];
 	submissions: readonly SubmissionItem[];
 	statementHtml: string | null;
-	removedText?: string;
+	removedText?: string | undefined;
 	sourceText: string;
-	externalUrl?: string | null;
-	editorial?: Editorial | null;
+	externalUrl?: string | null | undefined;
+	editorial?: Editorial | null | undefined;
 	parentHref: string;
 	parentLabel: string;
 	headingTitle: string;
@@ -49,11 +48,11 @@ interface StdioEditorProps {
 	topNotice?: ReactNode;
 	queryError?: unknown;
 	registerGuard: RegisterGuard;
-	beforeSubmitSave?: () => boolean;
-	onConflictCode?: (code?: string) => void;
-	onSubmitted?: (sent: string, result: SubmissionItem) => void;
-	onSubmitError?: (err: unknown) => void;
-	onSubmitFinally?: () => void;
+	beforeSubmitSave?: (() => boolean) | undefined;
+	onConflictCode?: ((code?: string) => void) | undefined;
+	onSubmitted?: ((sent: string, result: SubmissionItem) => void) | undefined;
+	onSubmitError?: ((err: unknown) => void) | undefined;
+	onSubmitFinally?: (() => void) | undefined;
 }
 
 /** Shared stdio problem workspace for Contest (Мясорубка) and Olympiad (Полено) modes. */
@@ -95,12 +94,9 @@ function StdioProblemEditor({
 	const [progress, setProgress] = useState('');
 	const [verdict, setVerdict] = useState<ContestVerdict | null>(null);
 	const statement = useRef<HTMLElement>(null);
-	const unmount = useRef(new AbortController());
+	const unmount = useRef<AbortController | null>(null);
 
-	const workspaceTests = useQuery({
-		queryKey: queryKeys.workspace.target(scope, workspaceRef),
-		queryFn: ({ signal }) => api<WorkspaceTests>(`/workspace/${scope}/${encodeURIComponent(workspaceRef)}`, { signal }),
-	});
+	const workspaceTests = useQuery(workspaceQueries.target(scope, workspaceRef));
 
 	const draft = useCodeDraft({
 		initialCode,
@@ -112,7 +108,14 @@ function StdioProblemEditor({
 	});
 
 	const canEditNow = editable && draft.staleRecovery === null;
-	const runner = useWorkspaceRunner({
+	const {
+		diagnostics: lintDiagnostics,
+		cancelLint,
+		handleStartRun,
+		handleEndRun,
+		registerRun,
+		triggerRun,
+	} = useWorkspaceRunner({
 		code: draft.code,
 		live: canEditNow,
 		mode: 'stdio',
@@ -135,14 +138,14 @@ function StdioProblemEditor({
 	};
 
 	const submit = useCallback(async () => {
-		if (!canEditNow || busy || !draft.latestRef.current.trim()) return;
-		runner.cancelLint();
+		const controller = unmount.current;
+		if (!controller || !canEditNow || busy || !draft.latestRef.current.trim()) return;
+		cancelLint();
 		setBusy(true);
 		setError('');
 		setSubmitAuth(false);
 		setVerdict(null);
 		setProgress('Проверяем...');
-		const controller = unmount.current;
 		try {
 			if (!beforeSubmitSave || beforeSubmitSave()) await draft.save();
 			if (controller.signal.aborted) return;
@@ -172,7 +175,7 @@ function StdioProblemEditor({
 		canEditNow,
 		busy,
 		draft,
-		runner.cancelLint,
+		cancelLint,
 		beforeSubmitSave,
 		submitPath,
 		onSubmitted,
@@ -229,7 +232,7 @@ function StdioProblemEditor({
 		</>
 	);
 
-	const diagnostics = canEditNow ? runner.diagnostics : EMPTY_DIAGNOSTICS;
+	const diagnostics = canEditNow ? lintDiagnostics : EMPTY_DIAGNOSTICS;
 	const showAuthLink = error ? submitAuth : draft.saveAuth;
 
 	const right = (
@@ -294,7 +297,7 @@ function StdioProblemEditor({
 					mode="stdio"
 					diagnostics={diagnostics}
 					onChange={draft.change}
-					onRun={!busy && draft.staleRecovery === null ? runner.triggerRun : undefined}
+					onRun={!busy && draft.staleRecovery === null ? triggerRun : undefined}
 					onSubmit={canEditNow && !busy ? () => void submit() : undefined}
 				/>
 				<Runner
@@ -304,9 +307,9 @@ function StdioProblemEditor({
 					before={null}
 					after={after}
 					diagnostics={diagnostics}
-					onStartRun={runner.handleStartRun}
-					onEndRun={runner.handleEndRun}
-					registerRun={runner.registerRun}
+					onStartRun={handleStartRun}
+					onEndRun={handleEndRun}
+					registerRun={registerRun}
 				/>
 				{student && (
 					<OwnTests
@@ -443,11 +446,7 @@ export function ContestProblemWorkspace({
 	user: SessionUser;
 	registerGuard: RegisterGuard;
 }) {
-	const view = useQuery({
-		queryKey: queryKeys.contests.problem(contestId, position),
-		queryFn: ({ signal }) => api<ContestProblem>(`/contests/${contestId}/problems/${position}`, { signal }),
-		gcTime: 0,
-	});
+	const view = useQuery(contestQueries.problem(contestId, position));
 	if (!view.data) {
 		return <QueryLoading error={view.error} />;
 	}
@@ -545,11 +544,7 @@ export function PolenoProblemWorkspace({
 	user: SessionUser;
 	registerGuard: RegisterGuard;
 }) {
-	const view = useQuery({
-		queryKey: queryKeys.poleno.problem(slug),
-		queryFn: ({ signal }) => api<PolenoProblem>(`/poleno/${slug}`, { signal }),
-		gcTime: 0,
-	});
+	const view = useQuery(polenoQueries.problem(slug));
 	if (!view.data) {
 		return <QueryLoading error={view.error} />;
 	}

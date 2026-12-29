@@ -17,7 +17,7 @@ export function useWorkspaceRunner({
 	const [activeRuns, setActiveRuns] = useState(0);
 	const runActionRef = useRef<(() => void) | null>(null);
 
-	const lint = usePythonLint({
+	const { diagnostics, cancel } = usePythonLint({
 		code,
 		live,
 		mode,
@@ -25,9 +25,9 @@ export function useWorkspaceRunner({
 	});
 
 	const handleStartRun = useCallback(() => {
-		lint.cancel();
+		cancel();
 		setActiveRuns(count => count + 1);
-	}, [lint.cancel]);
+	}, [cancel]);
 
 	const handleEndRun = useCallback(() => {
 		setActiveRuns(count => Math.max(0, count - 1));
@@ -42,8 +42,8 @@ export function useWorkspaceRunner({
 	}, []);
 
 	return {
-		diagnostics: lint.diagnostics,
-		cancelLint: lint.cancel,
+		diagnostics,
+		cancelLint: cancel,
 		handleStartRun,
 		handleEndRun,
 		registerRun,

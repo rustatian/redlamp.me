@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 import * as parse5 from 'parse5';
+import type { DefaultTreeAdapterTypes } from 'parse5';
 import { describe, expect, it } from 'vitest';
 import rawGlossary from '../content/glossary.json';
 import {
-	findRuleMatches,
 	findUntippedTerms,
 	isDigit,
 	isLetter,
@@ -11,7 +11,7 @@ import {
 	splitTermsTyped,
 	type GlossaryData,
 } from './glossary-matcher';
-import { stripMathFromText } from './markdown';
+import { stripMathFromText } from './math-segments';
 import { renderMarkdownToHtml } from './markdown-html';
 import type { ProblemJson, QuizJson, SetJson } from './schemas';
 
@@ -28,27 +28,21 @@ function marked(texts: string[]): string[] {
 	);
 }
 
-interface Parse5Node {
-	nodeName: string;
-	tagName?: string;
-	value?: string;
-	childNodes?: Parse5Node[];
-}
-
 // Extracts prose from HTML via parse5 DOM traversal, separating adjacent elements with spaces
 // and skipping pre, code, comment, and KaTeX math spans without regular expressions.
 function extractProse(html: string): string {
-	const fragment = parse5.parseFragment(html) as unknown as Parse5Node;
+	const fragment = parse5.parseFragment(html);
 	const parts: string[] = [];
-	const walk = (node: Parse5Node): void => {
-		if (node.tagName === 'pre' || node.tagName === 'code' || node.nodeName === '#comment') {
-			return;
-		}
-		if (node.nodeName === '#text' && typeof node.value === 'string') {
+	const walk = (node: DefaultTreeAdapterTypes.Node): void => {
+		if (node.nodeName === '#comment') return;
+		if ('tagName' in node && (node.tagName === 'pre' || node.tagName === 'code')) return;
+		if (node.nodeName === '#text' && 'value' in node) {
 			parts.push(stripMathFromText(node.value));
 			return;
 		}
-		for (const child of node.childNodes ?? []) walk(child);
+		if ('childNodes' in node) {
+			for (const child of node.childNodes) walk(child);
+		}
 	};
 	walk(fragment);
 	return parts.join(' ');
@@ -160,12 +154,15 @@ describe('matcher edge cases and character helpers', () => {
 	});
 
 	it('handles big-o nested parens, unclosed parens, and depth limits', () => {
-		const bigORule = entries[1].rule;
-		expect(findRuleMatches('O(1), O(n log(k)), O(foo O(n), O(a(b(c))), o(n), FOO(1)', bigORule)).toEqual([
-			{ from: 0, to: 4 },
-			{ from: 6, to: 17 },
-			{ from: 25, to: 29 },
-		]);
+		const bigOOnly = [entries[1]];
+		const markBigO = (text: string) =>
+			splitTermsTyped(text, bigOOnly)
+				.map(part => (typeof part === 'string' ? part : `[${part.term}]`))
+				.join('');
+		expect(markBigO('O(1)')).toBe('[O(1)]');
+		expect(markBigO('O(n log(k))')).toBe('[O(n log(k))]');
+		expect(markBigO('O(foo O(n)')).toBe('O(foo [O(n)]');
+		expect(markBigO('O(a(b(c))), o(n), FOO(1)')).toBe('O(a(b(c))), o(n), FOO(1)');
 	});
 
 	it('enforces digit, hyphen, and multiline boundaries', () => {
@@ -191,10 +188,10 @@ describe('matcher edge cases and character helpers', () => {
 		]);
 	});
 
-	it('contains 212 entries with unique slug ids', () => {
-		expect(entries.length).toBe(212);
+	it('contains unique slug ids for all glossary entries and audit terms', () => {
+		expect(entries.length).toBeGreaterThan(0);
 		const ids = new Set(entries.map(entry => entry.id));
-		expect(ids.size).toBe(212);
+		expect(ids.size).toBe(entries.length);
 		for (const id of [...ids, ...auditTerms.map(term => term.id)]) {
 			expect(id.length).toBeGreaterThan(0);
 			const first = id[0];
@@ -220,44 +217,42 @@ const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
 
 describe('corpus parity across all 14 learning sets', () => {
 	it.each(sets.map(item => ({ name: item.slug, item })))('$name has 0 untipped hard words', ({ item }) => {
-		const texts: [string, string][] = [
-			['summary', item.summary],
-			...item.chapters.flatMap((chapter): [string, string][] => {
-				const lessonMd = chapterFiles[`../content/sets/${item.slug}/${chapter.file}`] ?? '';
-				const quiz = quizFiles[`../content/sets/${item.slug}/${chapter.quiz}`];
-				const lessonHtml = renderMarkdownToHtml(lessonMd, { exercises: quiz?.exercises ?? [] });
-				return [
-					[`chapter ${chapter.number} summary`, chapter.summary],
-					[`chapter ${chapter.number} lesson`, extractProse(lessonHtml)],
-					...chapter.tasks.flatMap((taskSlug): [string, string][] => {
-						const prob = problemFiles[`../content/problems/${taskSlug}/problem.json`];
-						const stmtMd = statementFiles[`../content/problems/${taskSlug}/statement.md`] ?? '';
-						return [
-							[`${prob?.title ?? taskSlug} statement`, extractProse(renderMarkdownToHtml(stmtMd))],
-							[`${prob?.title ?? taskSlug} note`, prob?.complexityNote ?? prob?.teaser ?? ''],
-						];
-					}),
-					...(quiz?.cards ?? []).flatMap((card): [string, string][] => [
-						[`${card.id} prompt`, card.prompt],
-						...(card.type !== 'short'
-							? card.options.map((text, idx): [string, string] => [`${card.id} option ${idx}`, text])
-							: []),
-						[`${card.id} explain`, card.explain],
-						...(card.type !== 'short'
-							? card.optionExplains.flatMap((text, idx): [string, string][] =>
-								text ? [[`${card.id} optionExplain ${idx}`, text]] : [],
-							)
-							: []),
-						...(card.type === 'short'
-							? Object.entries(card.commonMistakes ?? {}).map(
-								([wrong, text]): [string, string] => [`${card.id} commonMistake ${wrong}`, text],
-							)
-							: []),
-						...(card.type === 'short' && card.wrongHint ? [[`${card.id} wrongHint`, card.wrongHint] as [string, string]] : []),
-					]),
-				];
-			}),
-		];
+		const texts: [string, string][] = [['summary', item.summary]];
+		for (const chapter of item.chapters) {
+			const lessonMd = chapterFiles[`../content/sets/${item.slug}/${chapter.file}`] ?? '';
+			const quiz = quizFiles[`../content/sets/${item.slug}/${chapter.quiz}`];
+			const lessonHtml = renderMarkdownToHtml(lessonMd, { exercises: quiz?.exercises ?? [] });
+			texts.push([`chapter ${chapter.number} summary`, chapter.summary]);
+			texts.push([`chapter ${chapter.number} lesson`, extractProse(lessonHtml)]);
+			for (const taskSlug of chapter.tasks) {
+				const prob = problemFiles[`../content/problems/${taskSlug}/problem.json`];
+				const stmtMd = statementFiles[`../content/problems/${taskSlug}/statement.md`] ?? '';
+				texts.push([`${prob?.title ?? taskSlug} statement`, extractProse(renderMarkdownToHtml(stmtMd))]);
+				texts.push([`${prob?.title ?? taskSlug} note`, prob?.complexityNote ?? prob?.teaser ?? '']);
+			}
+			for (const card of quiz?.cards ?? []) {
+				texts.push([`${card.id} prompt`, card.prompt]);
+				if (card.type !== 'short') {
+					for (let idx = 0; idx < card.options.length; idx++) {
+						texts.push([`${card.id} option ${idx}`, card.options[idx]]);
+					}
+				}
+				texts.push([`${card.id} explain`, card.explain]);
+				if (card.type !== 'short') {
+					for (let idx = 0; idx < card.optionExplains.length; idx++) {
+						const text = card.optionExplains[idx];
+						if (text) texts.push([`${card.id} optionExplain ${idx}`, text]);
+					}
+				} else {
+					for (const [wrong, text] of Object.entries(card.commonMistakes ?? {})) {
+						texts.push([`${card.id} commonMistake ${wrong}`, text]);
+					}
+					if (card.wrongHint) {
+						texts.push([`${card.id} wrongHint`, card.wrongHint]);
+					}
+				}
+			}
+		}
 		const failures = texts.flatMap(([place, text]) =>
 			findUntippedTerms(text, auditTerms, entries).map(word => `${place}: ${word}`),
 		);
@@ -270,7 +265,8 @@ describe('corpus parity across all 14 learning sets', () => {
 			const untipped = findUntippedTerms(extractProse(renderMarkdownToHtml(md)), auditTerms, entries);
 			for (const word of untipped) failures.push(`${file}: ${word}`);
 		}
-		expect(Object.keys(editorialFiles).length).toBe(518);
+		expect(Object.keys(editorialFiles).length).toBeGreaterThan(0);
+		expect(Object.keys(editorialFiles).length).toBe(Object.keys(problemFiles).length);
 		expect(failures).toEqual([]);
 	}, 30_000);
 

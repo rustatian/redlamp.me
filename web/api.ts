@@ -1,7 +1,16 @@
 import type { Game } from '../shared/leetcode';
 
 export class ApiError extends Error {
-	constructor(public status: number, public code: string, message: string, public fields?: Record<string, string>) { super(message); }
+	status: number;
+	code: string;
+	fields: Record<string, string> | undefined;
+
+	constructor(status: number, code: string, message: string, fields?: Record<string, string>) {
+		super(message);
+		this.status = status;
+		this.code = code;
+		this.fields = fields;
+	}
 }
 
 type Init = Omit<RequestInit, 'body'> & { body?: string | Blob };

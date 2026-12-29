@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import rawGlossary from '../content/glossary.json';
-import type { GlossaryData } from './glossary-matcher.ts';
+import { GLOSSARY_MARKED_COMMENT, type GlossaryData } from './glossary-matcher.ts';
 import { isNotebookPagePath } from './leetcode.ts';
 import { parseMarkdown } from './markdown.ts';
-import { GLOSSARY_MARKED_COMMENT, isSafeHref, markGlossaryInHtml, renderMarkdownToHtml, validateMarkdownHtmlSafety } from './markdown-html.ts';
+import { isSafeHref, markGlossaryInHtml, renderMarkdownToHtml, validateMarkdownHtmlSafety } from './markdown-html.ts';
 
 const glossaryEntries = (rawGlossary as unknown as GlossaryData).entries;
 

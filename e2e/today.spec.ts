@@ -1,12 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, createGate, loadSetJsons } from './fixtures';
 import { localDate } from '../shared/dates';
-import type { SetJson } from '../shared/schemas';
 
-const content = readdirSync('content/sets')
-	.map(slug => JSON.parse(readFileSync(path.join('content', 'sets', slug, 'set.json'), 'utf8')) as SetJson)
-	.sort((a, b) => a.order - b.order);
+const content = loadSetJsons();
 
 test('counts each solved problem once across legacy Hash Table topics', async ({ page, db }) => {
 	const problems = [
@@ -95,12 +90,10 @@ test('updates Today badges when POST /visit completes after initial GET /today i
 		await db.query("INSERT INTO visits (day) VALUES ((now() AT TIME ZONE 'UTC')::date - $1::int)", [offset]);
 	}
 
-	let releaseVisit!: () => void;
-	const visitReleased = new Promise<void>(resolve => { releaseVisit = resolve; });
+	const visitReleased = createGate();
 	let todayRequests = 0;
 	let gameRequests = 0;
-	let visitArrived!: () => void;
-	const visitSeen = new Promise<void>(resolve => { visitArrived = resolve; });
+	const visitSeen = createGate();
 
 	await page.route('**/leetcode/api/today*', async route => {
 		const response = await route.fetch();
@@ -112,19 +105,19 @@ test('updates Today badges when POST /visit completes after initial GET /today i
 		await route.continue();
 	});
 	await page.route('**/leetcode/api/visit', async route => {
-		visitArrived();
-		await visitReleased;
+		visitSeen.open();
+		await visitReleased.promise;
 		await route.continue();
 	});
 
 	await signIn(page);
-	await visitSeen;
+	await visitSeen.promise;
 	const weekBadge = page.getByRole('list', { name: 'Значки' }).getByRole('listitem').filter({ hasText: 'Неделя без пропусков' });
 	await expect(weekBadge).toHaveAttribute('data-earned', 'false');
 	expect(todayRequests).toBe(1);
 	expect(gameRequests).toBe(0);
 
-	releaseVisit();
+	visitReleased.open();
 	await expect(weekBadge).toHaveAttribute('data-earned', 'true');
 	await expect(weekBadge.getByRole('img', { name: 'Не получен' })).toHaveCount(0);
 	expect(todayRequests).toBe(1);

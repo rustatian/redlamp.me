@@ -1,4 +1,4 @@
-import { test, expect, signIn, watchSiteCSP } from './fixtures';
+import { test, expect, signIn, createGate, watchSiteCSP } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openWinampUnderCSP(page: Page) {
@@ -125,9 +125,8 @@ test('keeps playing when minimized across Desktop, Tools, LeetCode login and log
 
 test('keeps the latest selection when an earlier track download finishes', async ({ page }) => {
 	const { win, audio, audit } = await openWinampUnderCSP(page);
-	let release!: () => void;
-	const held = new Promise<void>(resolve => { release = resolve; });
-	await page.route('**/music/zhirchevnya.mp3', async route => { await held; await route.continue(); });
+	const held = createGate();
+	await page.route('**/music/zhirchevnya.mp3', async route => { await held.promise; await route.continue(); });
 	try {
 		await Promise.all([
 			page.waitForRequest('**/music/zhirchevnya.mp3'),
@@ -135,12 +134,12 @@ test('keeps the latest selection when an earlier track download finishes', async
 		]);
 		await win.getByRole('option', { name: /Бомжарня/ }).click();
 		await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
-		release();
+		held.open();
 		const time = await audio.evaluate((el: HTMLAudioElement) => el.currentTime);
 		await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(time + 0.3);
 		await expect(win.getByRole('option', { name: /Бомжарня/ })).toHaveAttribute('aria-selected', 'true');
 		await expect(win.locator('.wa-marquee-text')).toHaveText('2. Bibik - Бомжарня (0:23)');
-	} finally { release(); }
+	} finally { held.open(); }
 	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);
@@ -154,10 +153,9 @@ test('reports error when audio fails to load and handles rapid double click duri
 	await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
 
 	await page.unroute('**/music/melody.mp3');
-	let release!: () => void;
-	const held = new Promise<void>(resolve => { release = resolve; });
+	const held = createGate();
 	await page.route('**/music/melody.mp3', async route => {
-		await held;
+		await held.promise;
 		await route.continue();
 	});
 	try {
@@ -165,10 +163,10 @@ test('reports error when audio fails to load and handles rapid double click duri
 			page.waitForRequest('**/music/melody.mp3'),
 			win.getByRole('option', { name: /Бомжарня/ }).dblclick(),
 		]);
-		release();
+		held.open();
 		await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
 		await expect(win.locator('.wa-marquee-text')).toHaveText('2. Bibik - Бомжарня (0:23)');
-	} finally { release(); }
+	} finally { held.open(); }
 	audit.assertHeaders();
 	expect(audit.pageErrors).toEqual([]);
 	expect(await audit.violations()).toEqual([]);

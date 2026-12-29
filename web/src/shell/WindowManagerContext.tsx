@@ -1,5 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useWinamp } from './WinampContext';
+
+export const TASKBAR_HEIGHT = 38;
 
 export type FloatingWindowId =
 	| 'win-winamp'
@@ -10,7 +12,7 @@ export type FloatingWindowId =
 	| 'win-skifree'
 	| 'win-breadrun';
 
-export interface FloatingWindowSpec {
+interface FloatingWindowSpec {
 	id: FloatingWindowId;
 	taskTitle: string;
 	titleText: string;
@@ -102,7 +104,7 @@ export const FLOATING_WINDOWS: Record<FloatingWindowId, FloatingWindowSpec> = {
 	},
 };
 
-export const FLOATING_WINDOW_IDS: readonly FloatingWindowId[] = [
+const FLOATING_WINDOW_IDS: readonly FloatingWindowId[] = [
 	'win-games',
 	'win-minesweeper',
 	'win-solitaire',
@@ -112,16 +114,17 @@ export const FLOATING_WINDOW_IDS: readonly FloatingWindowId[] = [
 	'win-about',
 ];
 
-export interface WindowState {
+interface WindowState {
 	open: boolean;
 	minimized: boolean;
 	maximized: boolean;
 	active: boolean;
 	zIndex: number;
 	positioned: boolean;
+	openSeq: number;
 }
 
-export interface WindowManagerContextValue {
+interface WindowManagerContextValue {
 	windows: Record<FloatingWindowId, WindowState>;
 	openOrder: FloatingWindowId[];
 	activeId: FloatingWindowId | null;
@@ -138,21 +141,28 @@ export interface WindowManagerContextValue {
 	getBounds: () => { width: number; height: number };
 }
 
-const MOBILE_BREAKPOINT = 768;
+function initialWindowState(): WindowState {
+	return {
+		open: false,
+		minimized: false,
+		maximized: false,
+		active: false,
+		zIndex: 10,
+		positioned: false,
+		openSeq: 0,
+	};
+}
 
 function createInitialState(): Record<FloatingWindowId, WindowState> {
-	const result = {} as Record<FloatingWindowId, WindowState>;
-	for (const id of FLOATING_WINDOW_IDS) {
-		result[id] = {
-			open: false,
-			minimized: false,
-			maximized: false,
-			active: false,
-			zIndex: 10,
-			positioned: false,
-		};
-	}
-	return result;
+	return {
+		'win-winamp': initialWindowState(),
+		'win-games': initialWindowState(),
+		'win-about': initialWindowState(),
+		'win-minesweeper': initialWindowState(),
+		'win-solitaire': initialWindowState(),
+		'win-skifree': initialWindowState(),
+		'win-breadrun': initialWindowState(),
+	};
 }
 
 const WindowManagerContext = createContext<WindowManagerContextValue | null>(null);
@@ -161,18 +171,21 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 	const { stop: stopWinamp, setWindowVisible } = useWinamp();
 	const [windows, setWindows] = useState<Record<FloatingWindowId, WindowState>>(createInitialState);
 	const [openOrder, setOpenOrder] = useState<FloatingWindowId[]>([]);
+	const [windowEls] = useState(() => new Map<FloatingWindowId, HTMLElement>());
 
 	const layerElRef = useRef<HTMLDivElement | null>(null);
-	const windowElsRef = useRef(new Map<FloatingWindowId, HTMLElement>());
 	const topZRef = useRef(10);
 	const cascadeRef = useRef(0);
 	const windowsRef = useRef(windows);
-	windowsRef.current = windows;
+
+	useLayoutEffect(() => {
+		windowsRef.current = windows;
+	}, [windows]);
 
 	const getBounds = useCallback(() => {
 		const rect = layerElRef.current?.getBoundingClientRect();
 		const width = rect ? Math.floor(rect.width) : window.innerWidth;
-		const height = rect ? Math.floor(rect.height) : window.innerHeight - 38;
+		const height = rect ? Math.floor(rect.height) : window.innerHeight - TASKBAR_HEIGHT;
 		return {
 			width: Math.max(320, width),
 			height: Math.max(240, height),
@@ -180,7 +193,7 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const clampWindow = useCallback((id: FloatingWindowId) => {
-		const el = windowElsRef.current.get(id);
+		const el = windowEls.get(id);
 		const st = windowsRef.current[id];
 		if (!el || !st || !st.open || st.maximized) return;
 		const spec = FLOATING_WINDOWS[id];
@@ -212,10 +225,10 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 
 		el.style.left = `${left}px`;
 		el.style.top = `${top}px`;
-	}, [getBounds]);
+	}, [getBounds, windowEls]);
 
 	const positionInitial = useCallback((id: FloatingWindowId) => {
-		const el = windowElsRef.current.get(id);
+		const el = windowEls.get(id);
 		if (!el) return;
 		const spec = FLOATING_WINDOWS[id];
 		const { width: dw, height: dh } = getBounds();
@@ -237,12 +250,10 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 		const top = Math.min(20 + step, Math.max(8, dh - rectH - 8));
 		el.style.left = `${Math.max(4, left)}px`;
 		el.style.top = `${Math.max(4, top)}px`;
-	}, [getBounds]);
+	}, [getBounds, windowEls]);
 
 	const focusWindow = useCallback((id: FloatingWindowId) => {
-		const spec = FLOATING_WINDOWS[id];
 		const needsPosition = !windowsRef.current[id].positioned;
-		const shouldAutoMax = needsPosition && spec.resizable && window.innerWidth <= MOBILE_BREAKPOINT;
 
 		topZRef.current += 1;
 		const nextZ = topZRef.current;
@@ -259,8 +270,8 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 						minimized: false,
 						active: true,
 						zIndex: nextZ,
-						maximized: shouldAutoMax ? true : st.maximized,
 						positioned: true,
+						openSeq: st.open ? st.openSeq : st.openSeq + 1,
 					};
 				} else if (st.active) {
 					next[otherId] = { ...st, active: false };
@@ -393,9 +404,9 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const registerWindowEl = useCallback((id: FloatingWindowId, el: HTMLElement | null) => {
-		if (el) windowElsRef.current.set(id, el);
-		else windowElsRef.current.delete(id);
-	}, []);
+		if (el) windowEls.set(id, el);
+		else windowEls.delete(id);
+	}, [windowEls]);
 
 	// Sync Winamp canvas loop visibility whenever win-winamp opens, minimizes, or closes.
 	const winampVisible = windows['win-winamp'].open && !windows['win-winamp'].minimized;
@@ -455,7 +466,7 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
 		getBounds,
 	]);
 
-	return <WindowManagerContext.Provider value={value}>{children}</WindowManagerContext.Provider>;
+	return <WindowManagerContext value={value}>{children}</WindowManagerContext>;
 }
 
 export function useWindowManager(): WindowManagerContextValue {

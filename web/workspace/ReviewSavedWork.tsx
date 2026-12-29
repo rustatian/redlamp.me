@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Attempt, AttemptSummary, Page } from '../../shared/leetcode';
-import { api } from '../api';
-import { queryKeys } from '../query';
+import { problemQueries } from '../query';
 import { pickQueryError, QueryErrorBanner } from '../QueryBanner';
 import { AttemptContent } from './PracticeWorkspace';
 import { AttemptDiff } from './WorkspaceShared';
@@ -13,25 +11,21 @@ export function ReviewSavedWork({ problemId }: { problemId: string }) {
 	const [selected, setSelected] = useState('');
 	const [showDiff, setShowDiff] = useState(false);
 
-	const attempts = useQuery({
-		queryKey: queryKeys.problems.attempts(problemId, offset),
-		queryFn: ({ signal }) => api<Page<AttemptSummary>>(`/problems/${problemId}/attempts?offset=${offset}`, { signal }),
-	});
+	const attempts = useQuery(problemQueries.attempts(problemId, offset));
 
 	const saved = attempts.data?.items.filter(a => a.state === 'saved');
 	const selectedIndex = saved ? Math.max(0, saved.findIndex(a => a.id === selected)) : -1;
 	const id = saved && selectedIndex >= 0 ? saved[selectedIndex]?.id : undefined;
 	const previousId = saved && selectedIndex >= 0 ? saved[selectedIndex + 1]?.id : undefined;
+	const nextOffset = attempts.data?.nextOffset;
 
 	const work = useQuery({
-		queryKey: queryKeys.problems.attempt(problemId, id ?? ''),
-		queryFn: ({ signal }) => api<Attempt>(`/problems/${problemId}/attempts/${id}`, { signal }),
+		...problemQueries.attempt(problemId, id ?? ''),
 		enabled: Boolean(id),
 	});
 
 	const previousWork = useQuery({
-		queryKey: queryKeys.problems.attempt(problemId, previousId ?? ''),
-		queryFn: ({ signal }) => api<Attempt>(`/problems/${problemId}/attempts/${previousId}`, { signal }),
+		...problemQueries.attempt(problemId, previousId ?? ''),
 		enabled: showDiff && Boolean(previousId),
 	});
 
@@ -57,7 +51,7 @@ export function ReviewSavedWork({ problemId }: { problemId: string }) {
 							>
 								{saved.map(a => (
 									<option key={a.id} value={a.id}>
-										{new Date(a.savedAt!).toLocaleString('ru-RU')}
+										{new Date(a.savedAt ?? a.updatedAt).toLocaleString('ru-RU')}
 									</option>
 								))}
 							</select>
@@ -82,6 +76,7 @@ export function ReviewSavedWork({ problemId }: { problemId: string }) {
 			<div className="row">
 				{offset > 0 && (
 					<button
+						type="button"
 						onClick={() => {
 							setOffset(offset - 50);
 							setShowDiff(false);
@@ -91,10 +86,11 @@ export function ReviewSavedWork({ problemId }: { problemId: string }) {
 						Новые попытки
 					</button>
 				)}
-				{attempts.data?.nextOffset != null && (
+				{nextOffset !== null && nextOffset !== undefined && (
 					<button
+						type="button"
 						onClick={() => {
-							setOffset(attempts.data!.nextOffset!);
+							setOffset(nextOffset);
 							setShowDiff(false);
 						}}
 						data-tip="Показать более старые сохранённые попытки."

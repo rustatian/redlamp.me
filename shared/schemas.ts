@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ContestDifficulty } from './leetcode.ts';
 
 function isAsciiLower(code: number): boolean {
 	return code >= 97 && code <= 122;
@@ -77,7 +78,7 @@ export function isHttpsUrl(value: string): boolean {
 	}
 }
 
-export function expectedRatingBand(rating: number): 'easy' | 'medium' | 'hard' | 'olympiad' {
+export function expectedRatingBand(rating: number): ContestDifficulty {
 	if (rating === 800) return 'easy';
 	if (rating <= 1100) return 'medium';
 	if (rating <= 1500) return 'hard';
@@ -91,12 +92,12 @@ const IntegerString = z.string().refine(isIntegerString, 'must be an integer str
 const AsciiPrintableString = z.string().refine(isAsciiPrintable, 'must be printable ASCII');
 const HttpsUrlString = z.string().refine(isHttpsUrl, 'must be a valid https URL');
 
-export const TopicEntrySchema = z.strictObject({
+const TopicEntrySchema = z.strictObject({
 	name: AsciiPrintableString,
 	aliases: z.array(NonBlankString),
 });
 
-export const ContextualAliasSchema = z.strictObject({
+const ContextualAliasSchema = z.strictObject({
 	alias: NonBlankString,
 	slugs: z.array(SlugString).min(1),
 	canonical: AsciiPrintableString,
@@ -107,13 +108,13 @@ export const TopicsSchema = z.strictObject({
 	contextualAliases: z.array(ContextualAliasSchema),
 });
 
-export const WordPatternSchema = z.union([
+const WordPatternSchema = z.union([
 	z.strictObject({ exact: NonBlankString, join: z.literal('-').optional() }),
 	z.strictObject({ oneOf: z.array(NonBlankString).min(1), join: z.literal('-').optional() }),
 	z.strictObject({ stem: NonBlankString, suffixes: z.array(z.string()).optional(), join: z.literal('-').optional() }),
 ]);
 
-export const GlossaryMatcherRuleSchema = z.strictObject({
+const GlossaryMatcherRuleSchema = z.strictObject({
 	phrases: z.array(NonBlankString).min(1).optional(),
 	forms: z.array(NonBlankString).min(1).optional(),
 	stems: z.array(NonBlankString).min(1).optional(),
@@ -124,13 +125,13 @@ export const GlossaryMatcherRuleSchema = z.strictObject({
 	allowTrailingParen: z.boolean().optional(),
 });
 
-export const GlossaryEntrySchema = z.strictObject({
+const GlossaryEntrySchema = z.strictObject({
 	id: SlugString,
 	tip: NonBlankString,
 	rule: GlossaryMatcherRuleSchema,
 });
 
-export const AuditTermSchema = z.strictObject({
+const AuditTermSchema = z.strictObject({
 	id: SlugString,
 	rule: GlossaryMatcherRuleSchema,
 });
@@ -140,7 +141,7 @@ export const GlossarySchema = z.strictObject({
 	auditTerms: z.array(AuditTermSchema).min(1),
 });
 
-export const SourceSchema = z.discriminatedUnion('kind', [
+const SourceSchema = z.discriminatedUnion('kind', [
 	z.strictObject({
 		kind: z.literal('leetcode'),
 		url: HttpsUrlString,
@@ -164,7 +165,7 @@ export const SourceSchema = z.discriminatedUnion('kind', [
 	}),
 ]);
 
-export const TestSpecSchema = z.discriminatedUnion('mode', [
+const TestSpecSchema = z.discriminatedUnion('mode', [
 	z.strictObject({
 		mode: z.literal('call'),
 		method: MethodNameString,
@@ -179,7 +180,7 @@ export const TestSpecSchema = z.discriminatedUnion('mode', [
 	}),
 ]);
 
-export const ComplexitySchema = z.strictObject({
+const ComplexitySchema = z.strictObject({
 	time: NonBlankString,
 	memory: NonBlankString,
 });
@@ -225,7 +226,7 @@ export const ProblemSchema = z.strictObject({
 	}
 });
 
-export const TestCaseSchema = z.strictObject({
+const TestCaseSchema = z.strictObject({
 	input: z.string(),
 	expected: z.string(),
 });
@@ -236,7 +237,7 @@ export const TestsSchema = z.strictObject({
 	hidden: z.array(TestCaseSchema),
 });
 
-export const FigureRowSchema = z.strictObject({
+const FigureRowSchema = z.strictObject({
 	label: z.string().optional(),
 	cells: z.array(z.union([z.number(), z.string()])).min(1),
 	marked: z.array(z.number().int().nonnegative()).optional(),
@@ -263,7 +264,7 @@ export const FigureRowSchema = z.strictObject({
 	}
 });
 
-export const FigureFrameSchema = z.strictObject({
+const FigureFrameSchema = z.strictObject({
 	caption: NonBlankString,
 	rows: z.array(FigureRowSchema).min(1),
 });
@@ -276,18 +277,18 @@ export const FigureSchema = z.strictObject({
 
 export const FiguresFileSchema = z.array(FigureSchema);
 
-export const PrerequisiteSchema = z.strictObject({
+const PrerequisiteSchema = z.strictObject({
 	set: SlugString,
 	chapter: z.number().int().positive(),
 });
 
-export const ChapterLinkSchema = z.strictObject({
+const ChapterLinkSchema = z.strictObject({
 	title: NonBlankString,
 	url: HttpsUrlString,
 	source: NonBlankString,
 });
 
-export const ChapterSchema = z.strictObject({
+const ChapterSchema = z.strictObject({
 	number: z.number().int().positive(),
 	slug: SlugString,
 	title: NonBlankString,
@@ -354,12 +355,12 @@ function validateChoiceCard(
 	}
 }
 
-export const ChoiceQuizCardSchema = z.strictObject({
+const ChoiceQuizCardSchema = z.strictObject({
 	type: z.literal('choice'),
 	...ChoiceFields,
 }).superRefine(validateChoiceCard);
 
-export const CodeQuizCardSchema = z.strictObject({
+const CodeQuizCardSchema = z.strictObject({
 	type: z.literal('code'),
 	...ChoiceFields,
 	language: NonBlankString,
@@ -371,7 +372,7 @@ export const CodeQuizCardSchema = z.strictObject({
 	}
 });
 
-export const ShortQuizCardSchema = z.strictObject({
+const ShortQuizCardSchema = z.strictObject({
 	type: z.literal('short'),
 	id: NonBlankString,
 	prompt: NonBlankString,
@@ -396,7 +397,7 @@ export const QuizCardSchema = z.discriminatedUnion('type', [
 	ShortQuizCardSchema,
 ]);
 
-export const InlineExerciseSchema = z.strictObject({
+const InlineExerciseSchema = z.strictObject({
 	id: SlugString,
 	question: NonBlankString,
 	answer: NonBlankString,
@@ -409,7 +410,7 @@ export const QuizSchema = z.strictObject({
 	exercises: z.array(InlineExerciseSchema).optional(),
 });
 
-export const TourProblemRefSchema = z.strictObject({
+const TourProblemRefSchema = z.strictObject({
 	letter: NonBlankString,
 	slug: SlugString,
 });
@@ -422,34 +423,16 @@ export const TourSchema = z.strictObject({
 	problems: z.array(TourProblemRefSchema).min(1),
 });
 
-export const BaselineSchema = z.strictObject({
-	spoilerTeaser: z.record(z.string(), z.number().int().positive()),
-	citationClarity: z.record(z.string(), z.number().int().positive()),
-	statementVsSpec: z.record(z.string(), z.number().int().positive()),
-	editorialMissingMistakes: z.record(z.string(), z.number().int().positive()),
-	formalRegister: z.record(z.string(), z.number().int().positive()),
-});
-
-export type TopicEntry = z.infer<typeof TopicEntrySchema>;
-export type ContextualAlias = z.infer<typeof ContextualAliasSchema>;
 export type TopicsFile = z.infer<typeof TopicsSchema>;
-export type GlossaryMatcherRule = z.infer<typeof GlossaryMatcherRuleSchema>;
-export type GlossaryEntry = z.infer<typeof GlossaryEntrySchema>;
-export type AuditTerm = z.infer<typeof AuditTermSchema>;
 export type GlossaryFile = z.infer<typeof GlossarySchema>;
 export type ProblemSource = z.infer<typeof SourceSchema>;
-export type TestSpec = z.infer<typeof TestSpecSchema>;
-export type ProblemComplexity = z.infer<typeof ComplexitySchema>;
 export type ProblemJson = z.infer<typeof ProblemSchema>;
-export type TestCase = z.infer<typeof TestCaseSchema>;
+export type TestCaseJson = z.infer<typeof TestCaseSchema>;
 export type TestsFile = z.infer<typeof TestsSchema>;
-export type FigureRow = z.infer<typeof FigureRowSchema>;
-export type FigureFrame = z.infer<typeof FigureFrameSchema>;
-export type Figure = z.infer<typeof FigureSchema>;
+export type FigureJson = z.infer<typeof FigureSchema>;
 export type SetChapter = z.infer<typeof ChapterSchema>;
 export type SetJson = z.infer<typeof SetSchema>;
-export type QuizCard = z.infer<typeof QuizCardSchema>;
+export type QuizCardJson = z.infer<typeof QuizCardSchema>;
 export type InlineExercise = z.infer<typeof InlineExerciseSchema>;
 export type QuizJson = z.infer<typeof QuizSchema>;
 export type TourJson = z.infer<typeof TourSchema>;
-export type BaselineFile = z.infer<typeof BaselineSchema>;

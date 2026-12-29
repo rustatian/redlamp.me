@@ -1,24 +1,18 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ChapterRef, LearningSet, LearningSetSummary, SessionUser } from '../shared/leetcode';
+import type { SessionUser } from '../shared/leetcode';
 import { api } from './api';
-import { queryKeys } from './query';
+import { problemQueries, queryKeys, setQueries } from './query';
 import { pickQueryError, QueryErrorBanner } from './QueryBanner';
-
-type Links = { chapters: ChapterRef[]; sets: Pick<LearningSet, 'slug' | 'title'>[] };
 
 export function Materials({ problemId, user }: { problemId: string; user: SessionUser }) {
 	const qc = useQueryClient();
 	const path = `/problems/${problemId}`;
-	const links = useQuery({
-		queryKey: queryKeys.problems.sets(problemId),
-		queryFn: ({ signal }) => api<Links>(`${path}/sets`, { signal }),
-	});
+	const links = useQuery(problemQueries.sets(problemId));
 	const chapters = links.data?.chapters;
 	const editable = user.role === 'parent';
 	const sets = useQuery({
-		queryKey: queryKeys.sets.all,
-		queryFn: ({ signal }) => api<LearningSetSummary[]>('/sets', { signal }),
+		...setQueries.all(),
 		enabled: editable,
 	});
 	const [error, setError] = useState<unknown>(null);
@@ -59,6 +53,7 @@ export function Materials({ problemId, user }: { problemId: string; user: Sessio
 					<a href={`/leetcode/sets/${set.slug}`}>{set.title}</a>
 					{editable && (
 						<button
+							type="button"
 							disabled={busy}
 							onClick={() => void change(set.slug, 'DELETE')}
 							aria-label={`Отвязать ${set.title}`}
@@ -88,7 +83,7 @@ export function Materials({ problemId, user }: { problemId: string; user: Sessio
 							))}
 						</select>
 					</label>
-					<button disabled={busy} data-tip="Связать эту задачу с выбранным набором.">
+					<button type="submit" disabled={busy} data-tip="Связать эту задачу с выбранным набором.">
 						Привязать
 					</button>
 				</form>

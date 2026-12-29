@@ -2,6 +2,7 @@ import { randomInt as cryptoRandomInt } from 'node:crypto';
 import type { Server as HttpServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { GoogleGenAI } from '@google/genai';
 import { createAdaptorServer, type HttpBindings } from '@hono/node-server';
 import { createApp, pingWithRetry } from './app.ts';
@@ -31,37 +32,23 @@ interface ServerCliFlags {
 }
 
 function parseServerArgs(argv: readonly string[]): ServerCliFlags {
-	const flags: ServerCliFlags = {
-		listen: '',
-		databaseUrl: '',
-		assetsDir: '',
-		contentDir: '',
+	const { values } = parseArgs({
+		args: [...argv],
+		strict: true,
+		allowPositionals: false,
+		options: {
+			listen: { type: 'string' },
+			'database-url': { type: 'string' },
+			assets: { type: 'string' },
+			content: { type: 'string' },
+		},
+	});
+	return {
+		listen: values.listen ?? '',
+		databaseUrl: values['database-url'] ?? '',
+		assetsDir: values.assets ?? '',
+		contentDir: values.content ?? '',
 	};
-	for (let i = 0; i < argv.length; i++) {
-		let arg = argv[i];
-		if (!arg.startsWith('-')) {
-			throw new Error(`unexpected argument: ${arg}`);
-		}
-		while (arg.startsWith('-')) arg = arg.slice(1);
-		let name = arg;
-		let value: string | undefined;
-		const eq = arg.indexOf('=');
-		if (eq >= 0) {
-			name = arg.slice(0, eq);
-			value = arg.slice(eq + 1);
-		} else {
-			value = argv[++i];
-			if (value === undefined) {
-				throw new Error(`missing value for --${name}`);
-			}
-		}
-		if (name === 'listen') flags.listen = value;
-		else if (name === 'database-url') flags.databaseUrl = value;
-		else if (name === 'assets') flags.assetsDir = value;
-		else if (name === 'content') flags.contentDir = value;
-		else throw new Error(`unknown flag --${name}`);
-	}
-	return flags;
 }
 
 function parseListenAddr(listenAddr: string): { host: string; port: number } {
@@ -114,20 +101,9 @@ function createVertexClient(): GoogleGenAI | null {
 	}
 }
 
-async function drainActiveTasks(tasks: Set<Promise<unknown>>, timeoutMs: number): Promise<void> {
+async function drainActiveTasks(tasks: Set<Promise<unknown>>): Promise<void> {
 	if (tasks.size === 0) return;
-	const snapshot = [...tasks].map(p => p.catch(() => {}));
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	try {
-		await Promise.race([
-			Promise.all(snapshot),
-			new Promise<void>(resolve => {
-				timer = setTimeout(resolve, timeoutMs);
-			}),
-		]);
-	} finally {
-		if (timer) clearTimeout(timer);
-	}
+	await Promise.all([...tasks].map(p => p.catch(() => {})));
 }
 
 async function run(): Promise<void> {
@@ -224,7 +200,7 @@ async function run(): Promise<void> {
 			});
 			try {
 				await Promise.race([
-					Promise.all([drainActiveTasks(ctx.activeTutorTasks, 8_000), closePromise]),
+					Promise.all([drainActiveTasks(ctx.activeTutorTasks), closePromise]),
 					deadline,
 				]);
 			} finally {

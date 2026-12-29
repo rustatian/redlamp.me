@@ -5,6 +5,16 @@ import type { SessionUser } from '../../shared/leetcode.ts';
 import { ROUTE_TITLES } from '../../shared/routes.ts';
 import { INLINE_THEME_SCRIPT } from '../../shared/theme-bootstrap.ts';
 
+export const COMMON_SECURITY_HEADERS: readonly [string, string][] = [
+	['Cache-Control', 'private, no-store'],
+	['Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload'],
+	['X-Content-Type-Options', 'nosniff'],
+	['X-Frame-Options', 'DENY'],
+	['Permissions-Policy', 'geolocation=(), microphone=(self), camera=()'],
+	['Cross-Origin-Opener-Policy', 'same-origin'],
+	['Cross-Origin-Resource-Policy', 'same-origin'],
+];
+
 function encodeSafeJson(value: unknown): string {
 	return JSON.stringify(value)
 		.replaceAll('<', '\\u003c')
@@ -95,7 +105,7 @@ function resolvePageMeta(pathname: string, status: number, forceNoindex?: boolea
 	};
 }
 
-export interface RenderShellOptions {
+interface RenderShellOptions {
 	pathname: string;
 	origin?: string;
 	method: string;
@@ -108,7 +118,7 @@ export interface ShellRenderer {
 	render(options: RenderShellOptions): Response;
 }
 
-export function buildShellCsp(nonce: string): string {
+function buildShellCsp(nonce: string): string {
 	return (
 		`default-src 'self'; ` +
 		`script-src 'self' 'nonce-${nonce}'; ` +
@@ -170,13 +180,9 @@ export function createShellRenderer(assetsDir?: string): ShellRenderer {
 
 			const headers = new Headers();
 			headers.set('Content-Type', 'text/html; charset=utf-8');
-			headers.set('Cache-Control', 'private, no-store');
-			headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-			headers.set('X-Content-Type-Options', 'nosniff');
-			headers.set('X-Frame-Options', 'DENY');
-			headers.set('Permissions-Policy', 'geolocation=(), microphone=(self), camera=()');
-			headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-			headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+			for (const [name, value] of COMMON_SECURITY_HEADERS) {
+				headers.set(name, value);
+			}
 			headers.set('Referrer-Policy', meta.isNotebook ? 'no-referrer' : 'strict-origin-when-cross-origin');
 			if (meta.noindex) {
 				headers.set('X-Robots-Tag', 'noindex, nofollow');

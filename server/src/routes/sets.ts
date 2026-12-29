@@ -1,31 +1,26 @@
 import type { Context, Hono } from 'hono';
-import type {
-	ChapterRef,
-	LearningSetDetails,
-	LearningSetSummary,
-	QuizDeck,
-	SetTaskRow,
+import {
+	parseChapterIndex,
+	type ChapterRef,
+	type LearningSetDetails,
+	type LearningSetSummary,
+	type ProblemSets,
+	type QuizDeck,
+	type SetTaskRow,
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, QueryExecutor } from '../context.ts';
 import { notFound, requireRole } from '../errors.ts';
 import { assertUuid } from '../http.ts';
+import { acceptedSetSlugs } from './game.ts';
 import { getProblem, methodNotAllowed, SOLVED_SQL } from './problems.ts';
 import { loadQuizDecks } from './quiz.ts';
-import { acceptedSetSlugs } from './reviews.ts';
 
-function parseChapterNumber(raw: string): number | null {
-	if (raw.length !== 1 && raw.length !== 2) return null;
-	const first = raw.charCodeAt(0);
-	if (first < 49 || first > 57) return null;
-	if (raw.length === 2) {
-		const second = raw.charCodeAt(1);
-		if (second < 48 || second > 57) return null;
-	}
-	return Number(raw);
-}
-
-export async function loadSetSummaries(ctx: AppContext, q: QueryExecutor): Promise<LearningSetSummary[]> {
-	const acceptedSet = await acceptedSetSlugs(ctx, q);
+export async function loadSetSummaries(
+	ctx: AppContext,
+	q: QueryExecutor,
+	preloadedAccepted?: ReadonlySet<string>,
+): Promise<LearningSetSummary[]> {
+	const acceptedSet = preloadedAccepted ?? (await acceptedSetSlugs(ctx, q));
 
 	return ctx.content.sets.map(set => {
 		let taskCount = 0;
@@ -105,7 +100,16 @@ async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
 			const tasks: SetTaskRow[] = chapter.tasks.map(task => {
 				const lib = library.get(task.slug);
 				return {
-					...task,
+					slug: task.slug,
+					label: task.label,
+					url: task.url,
+					...(task.number !== undefined ? { number: task.number } : {}),
+					title: task.title,
+					difficulty: task.difficulty,
+					topics: [...task.topics],
+					note: task.note,
+					...(task.statement !== undefined ? { statement: task.statement } : {}),
+					tests: { ...task.spec, cases: task.cases.map(tc => ({ input: tc.input, expected: tc.expected })) },
 					problemId: lib?.problemId ?? null,
 					accepted: lib?.accepted ?? false,
 				};
@@ -139,7 +143,7 @@ function getLesson(c: Context<AppEnv>): Response {
 	if (!set) {
 		throw notFound('Такого набора нет.');
 	}
-	const num = parseChapterNumber(c.req.param('number') ?? '');
+	const num = parseChapterIndex(c.req.param('number') ?? '');
 	if (num === null) {
 		throw notFound('Такой главы нет.');
 	}
@@ -173,7 +177,8 @@ async function getProblemSets(c: Context<AppEnv>): Promise<Response> {
 		.filter(set => linked.has(set.slug))
 		.map(set => ({ slug: set.slug, title: set.title }));
 
-	return c.json({ chapters, sets }, 200);
+	const payload: ProblemSets = { chapters, sets };
+	return c.json(payload, 200);
 }
 
 async function mutateProblemSetLink(c: Context<AppEnv>, link: boolean): Promise<Response> {

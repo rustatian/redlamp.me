@@ -1,15 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import type { PolenoList } from '../shared/leetcode';
-import { api } from './api';
 import { contestDifficultyLabels } from './Problems';
-import { queryKeys } from './query';
+import { polenoQueries } from './query';
 import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 
 export function Poleno() {
-	const { data, error } = useQuery({
-		queryKey: queryKeys.poleno.all,
-		queryFn: ({ signal }) => api<PolenoList>('/poleno', { signal }),
-	});
+	const { data, error } = useQuery(polenoQueries.all());
 	if (!data) {
 		return (
 			<div className="stack">

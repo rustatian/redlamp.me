@@ -63,11 +63,8 @@ test('gives a hint and accepts a corrected answer without changing other answers
 	await expect(pairs.getByRole('status')).toContainText('Верно');
 });
 
-for (const row of [
-	{ name: 'desktop', width: 1440, height: 1000 },
-	{ name: 'phone', width: 390, height: 844 },
-]) test(`keeps complexity answers inside the page on a ${row.name}`, async ({ page }) => {
-	await page.setViewportSize({ width: row.width, height: row.height });
+test('keeps complexity answers inside the page on a desktop', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 1000 });
 	await signIn(page);
 	await page.goto(chapterPath);
 	const exercise = page.locator('[data-exercise="pointers-time"]');

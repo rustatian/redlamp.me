@@ -11,20 +11,22 @@ import {
 } from '@google/genai';
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import type { AttemptDocument, TutorEvent, TutorKind, TutorMessage } from '../../../shared/leetcode.ts';
+import type { TutorEvent, TutorKind, TutorMessage } from '../../../shared/leetcode.ts';
+import { squashSpaces } from '../../../shared/whitespace.ts';
 import type { AppContext, AppEnv } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
 import {
-	assertUuid,
 	formatTs,
 	isUuid,
 	makePage,
+	parseJsonBody,
 	parsePagination,
-	readJsonBody,
 	truncateUtf16,
 } from '../http.ts';
+import { parseStoredAttemptDocument } from '../routes/attempts.ts';
 import { getLeetCodeMeta } from '../routes/leetcodeCache.ts';
-import { clipText, htmlText, squashSpaces } from '../routes/text-utils.ts';
+import { methodNotAllowed } from '../routes/problems.ts';
+import { clipText, htmlText } from '../routes/text-utils.ts';
 
 export const TUTOR_MODEL = 'gemini-4-neon';
 export const TUTOR_MAX_TOKENS = 64_000;
@@ -45,13 +47,12 @@ const REFUSAL_REASONS = new Set<string>([
 	FinishReason.MODEL_ARMOR,
 ]);
 
+const GrpcErrorPayloadSchema = z.object({
+	error: z.object({ status: z.string() }).optional(),
+});
+
 function loadPrompt(name: string): string {
-	const primary = path.resolve(import.meta.dirname, 'prompts', name);
-	if (fs.existsSync(primary)) {
-		return fs.readFileSync(primary, 'utf8');
-	}
-	const fallback = path.resolve(import.meta.dirname, '..', 'src', 'ai', 'prompts', name);
-	return fs.readFileSync(fallback, 'utf8');
+	return fs.readFileSync(path.resolve(import.meta.dirname, 'prompts', name), 'utf8');
 }
 
 export const TUTOR_PROMPT = loadPrompt('tutor-prompt.txt');
@@ -89,43 +90,20 @@ function extractGrpcStatus(message: string): string {
 	const brace = message.indexOf('{');
 	if (brace < 0) return '';
 	try {
-		const parsed = JSON.parse(message.slice(brace)) as { error?: { status?: unknown } };
-		return typeof parsed?.error?.status === 'string' ? parsed.error.status : '';
+		const parsed = GrpcErrorPayloadSchema.safeParse(JSON.parse(message.slice(brace)));
+		return parsed.success ? (parsed.data.error?.status ?? '') : '';
 	} catch {
 		return '';
 	}
 }
 
-function asApiError(err: unknown): { status: number; grpcStatus: string } | null {
-	if (err instanceof ApiError) {
-		return { status: err.status, grpcStatus: extractGrpcStatus(err.message) };
-	}
-	if (
-		typeof err === 'object' &&
-		err !== null &&
-		'status' in err &&
-		typeof (err as { status: unknown }).status === 'number'
-	) {
-		const msg = err instanceof Error ? err.message : '';
-		const explicitGrpc =
-			'grpcStatus' in err && typeof (err as { grpcStatus: unknown }).grpcStatus === 'string'
-				? (err as { grpcStatus: string }).grpcStatus
-				: '';
-		return {
-			status: (err as { status: number }).status,
-			grpcStatus: explicitGrpc || extractGrpcStatus(msg),
-		};
-	}
-	return null;
-}
-
 /** Map a Vertex AI error to the notebook HttpError status, code, and Russian message. */
-export function tutorFailure(err: unknown): HttpError {
-	const apiErr = asApiError(err);
-	if (!apiErr) {
+function tutorFailure(err: unknown): HttpError {
+	if (!(err instanceof ApiError)) {
 		return tutorUnavailable();
 	}
-	const { status, grpcStatus } = apiErr;
+	const status = err.status;
+	const grpcStatus = extractGrpcStatus(err.message);
 	if (status === 429 || grpcStatus === 'RESOURCE_EXHAUSTED') {
 		return new HttpError(429, 'ai_usage_limit', 'Лимит запросов к ИИ-репетитору исчерпан. Попробуй позже.');
 	}
@@ -273,7 +251,7 @@ export async function buildTutorContext(
 	);
 	if (attemptRes.rows.length > 0) {
 		const row = attemptRes.rows[0];
-		const work = JSON.parse(row.document) as AttemptDocument;
+		const work = parseStoredAttemptDocument(row.document);
 		const texts: string[] = [`Notes: ${work.notes}`];
 		for (let i = 0; i < work.approaches.length; i++) {
 			const a = work.approaches[i];
@@ -312,21 +290,16 @@ async function loadTutorHistory(ctx: AppContext, kind: TutorKind, id: string): P
 	return history;
 }
 
-function parseThread(kindRaw: unknown, idRaw: unknown): { kind: TutorKind; id: string } {
-	if (kindRaw !== 'problem' && kindRaw !== 'set') {
-		throw invalidInput('Выбери допустимое значение.');
-	}
-	if (typeof idRaw !== 'string') {
-		throw invalidInput(kindRaw === 'problem' ? 'Неверный идентификатор записи.' : 'Проверь текстовые поля.');
-	}
-	if (kindRaw === 'problem') {
-		return { kind: 'problem', id: assertUuid(idRaw) };
-	}
-	if (idRaw.length > MAX_SET_SLUG_CHARS) {
-		throw invalidInput('Проверь текстовые поля.');
-	}
-	return { kind: 'set', id: idRaw };
-}
+const TutorThreadQuerySchema = z.discriminatedUnion('kind', [
+	z.strictObject({
+		kind: z.literal('problem'),
+		id: z.string().refine(isUuid),
+	}),
+	z.strictObject({
+		kind: z.literal('set'),
+		id: z.string().max(MAX_SET_SLUG_CHARS),
+	}),
+]);
 
 const TutorAskSchema = z
 	.strictObject({
@@ -364,7 +337,14 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 
 		const url = new URL(c.req.url);
 		const { limit, offset } = parsePagination(url.searchParams);
-		const { kind, id } = parseThread(url.searchParams.get('kind'), url.searchParams.get('id'));
+		const parsedThread = TutorThreadQuerySchema.safeParse({
+			kind: url.searchParams.get('kind'),
+			id: url.searchParams.get('id'),
+		});
+		if (!parsedThread.success) {
+			throw invalidInput('Проверь поля запроса.');
+		}
+		const { kind, id } = parsedThread.data;
 
 		if (kind === 'set') {
 			if (!ctx.content.getSet(id)) {
@@ -406,12 +386,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		requireRole(user, 'student');
 
-		const raw = await readJsonBody(c);
-		const parsed = TutorAskSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const { kind, id, message, quote, evaluate } = parsed.data;
+		const { kind, id, message, quote, evaluate } = await parseJsonBody(c, TutorAskSchema);
 		if (!ctx.ai) {
 			throw tutorSetup();
 		}
@@ -449,10 +424,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 		let sseStarted = false;
 
 		type StartOutcome = { kind: 'sse' } | { kind: 'pre_stream_error'; error: HttpError };
-		let resolveStart!: (outcome: StartOutcome) => void;
-		const startPromise = new Promise<StartOutcome>(resolve => {
-			resolveStart = resolve;
-		});
+		const { promise: startPromise, resolve: resolveStart } = Promise.withResolvers<StartOutcome>();
 
 		const openSse = () => {
 			if (sseStarted) return;
@@ -591,7 +563,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 						);
 						failure = tutorInterrupted();
 					}
-				} else if (asApiError(streamErr) !== null || (streamErr !== null && !opened)) {
+				} else if (streamErr instanceof ApiError || (streamErr !== null && !opened)) {
 					failure = tutorFailure(streamErr);
 				} else if (blockedReason !== undefined || isTutorRefusal(finishReason)) {
 					failure = tutorRefused();
@@ -655,4 +627,5 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 			},
 		});
 	});
+	api.all('/tutor/messages', methodNotAllowed(['GET', 'POST']));
 }

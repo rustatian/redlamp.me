@@ -20,12 +20,14 @@ const notes = {
 	size: 'Верный ответ слишком большой для проверки.',
 	none: 'Для этой задачи нет решения-образца.',
 };
-type Case = TestCase & { note?: string };
+type Case = TestCase & { note?: string | undefined };
 const ownCase = (input: string, answer: Expected): Case => ({
 	input,
 	expected: answer && 'value' in answer ? answer.value : null,
 	note: answer ? ('error' in answer ? notes[answer.error] : undefined) : notes.none,
 });
+
+const EMPTY_DIAGNOSTICS: Diagnostic[] = [];
 
 /** Debounced 400 ms Python linter that cancels immediately when Run or Submit starts and resumes cleanly once idle. */
 export function usePythonLint({
@@ -39,7 +41,13 @@ export function usePythonLint({
 	mode: PythonMode;
 	paused: boolean;
 }) {
-	const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+	const [rawDiagnostics, setRawDiagnostics] = useState<Diagnostic[]>(EMPTY_DIAGNOSTICS);
+	const enabled = live && code.trim().length > 0;
+	const [prevEnabled, setPrevEnabled] = useState(enabled);
+	if (prevEnabled !== enabled) {
+		setPrevEnabled(enabled);
+		if (!enabled) setRawDiagnostics(EMPTY_DIAGNOSTICS);
+	}
 	const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const abortRef = useRef<AbortController | null>(null);
 	const lintedKeyRef = useRef<string>('');
@@ -52,10 +60,9 @@ export function usePythonLint({
 	}, []);
 
 	useEffect(() => {
-		if (!live || !code.trim()) {
+		if (!enabled) {
 			cancel();
 			lintedKeyRef.current = '';
-			setDiagnostics([]);
 			return;
 		}
 		if (paused) {
@@ -73,11 +80,11 @@ export function usePythonLint({
 				value => {
 					if (active && !controller.signal.aborted) {
 						lintedKeyRef.current = key;
-						setDiagnostics(value);
+						setRawDiagnostics(value.length === 0 ? EMPTY_DIAGNOSTICS : value);
 					}
 				},
 				() => {
-					if (active && !controller.signal.aborted) setDiagnostics([]);
+					if (active && !controller.signal.aborted) setRawDiagnostics(EMPTY_DIAGNOSTICS);
 				},
 			);
 		}, 400);
@@ -89,13 +96,13 @@ export function usePythonLint({
 			controller.abort();
 			if (abortRef.current === controller) abortRef.current = null;
 		};
-	}, [code, live, mode, paused, cancel]);
+	}, [code, enabled, mode, paused, cancel]);
 
-	return { diagnostics, cancel };
+	return { diagnostics: enabled ? rawDiagnostics : EMPTY_DIAGNOSTICS, cancel };
 }
 
 /** Deterministic contract badges rendered directly from typed problem.spec fields. */
-function SpecNotices({ spec }: { spec?: TestSpec | null }) {
+function SpecNotices({ spec }: { spec?: TestSpec | null | undefined }) {
 	if (!spec) return null;
 	const notices: string[] = [];
 	if (spec.mode === 'call' && (spec.order === 'any' || spec.order === 'any-nested')) {
@@ -168,23 +175,23 @@ export function Runner({
 	checker,
 	before,
 	after,
-	diagnostics = [],
+	diagnostics = EMPTY_DIAGNOSTICS,
 	onStartRun,
 	onEndRun,
 	registerRun,
 }: {
-	problemId?: string;
+	problemId?: string | undefined;
 	code: string;
-	tests?: ProblemTests;
-	latest?: TestRun;
-	record?: (run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) => Promise<void>;
-	checker?: string;
+	tests?: ProblemTests | undefined;
+	latest?: TestRun | undefined;
+	record?: ((run: Pick<TestRun, 'passed' | 'total' | 'codeHash'>) => Promise<void>) | undefined;
+	checker?: string | undefined;
 	before: ReactNode;
 	after: ReactNode;
-	diagnostics?: readonly Diagnostic[];
-	onStartRun?: () => void;
-	onEndRun?: () => void;
-	registerRun?: (fn: (() => void) | null) => void;
+	diagnostics?: readonly Diagnostic[] | undefined;
+	onStartRun?: (() => void) | undefined;
+	onEndRun?: (() => void) | undefined;
+	registerRun?: ((fn: (() => void) | null) => void) | undefined;
 }) {
 	const [results, setResults] = useState<RunResult[]>([]);
 	const [busy, setBusy] = useState(false);
@@ -362,49 +369,53 @@ export function Runner({
 			)}
 			{results.length > 0 && (
 				<ol className="messages" aria-label="Результаты тестов">
-					{results.map((result, index) => (
-						<li
-							key={index}
-							aria-label={`Тест ${index + 1}`}
-							className={result.ok === null ? undefined : result.ok ? 'pass' : 'fail'}
-						>
-							<div className="row spread">
-								<strong>
-									Тест {index + 1}: {result.ok === null ? 'без проверки' : result.ok ? '✓' : '✗'}
-								</strong>
-								<span className="small test-ms">{result.ms} мс</span>
-							</div>
-							<span className="prose">
-								Ввод: <code>{ran[index].input}</code>
-							</span>
-							{ran[index].expected !== null ? (
+					{results.map((result, index) => {
+						const testCase = ran[index];
+						const expected = testCase.expected;
+						return (
+							<li
+								key={index}
+								aria-label={`Тест ${index + 1}`}
+								className={result.ok === null ? undefined : result.ok ? 'pass' : 'fail'}
+							>
+								<div className="row spread">
+									<strong>
+										Тест {index + 1}: {result.ok === null ? 'без проверки' : result.ok ? '✓' : '✗'}
+									</strong>
+									<span className="small test-ms">{result.ms} мс</span>
+								</div>
 								<span className="prose">
-									Верный ответ: <code>{ran[index].expected}</code>
+									Ввод: <code>{testCase.input}</code>
 								</span>
-							) : (
-								ran[index].note && <span>{ran[index].note}</span>
-							)}
-							{result.output && (
-								<span className="prose">
-									Твой ответ: <code>{previewText(result.output)}</code>
-								</span>
-							)}
-							{result.ok === false && ran[index].expected !== null && result.output && !result.error && (
-								<TestResultDiff expected={ran[index].expected!} actual={previewText(result.output)} />
-							)}
-							{result.stdout && (
-								<span className="prose">
-									Печать: <code>{previewText(result.stdout)}</code>
-								</span>
-							)}
-							{result.error && (
-								<span className="error">
-									{result.error.line ? `Строка ${result.error.line}: ` : ''}
-									{result.error.message}
-								</span>
-							)}
-						</li>
-					))}
+								{expected !== null ? (
+									<span className="prose">
+										Верный ответ: <code>{expected}</code>
+									</span>
+								) : (
+									testCase.note && <span>{testCase.note}</span>
+								)}
+								{result.output && (
+									<span className="prose">
+										Твой ответ: <code>{previewText(result.output)}</code>
+									</span>
+								)}
+								{result.ok === false && expected !== null && result.output && !result.error && (
+									<TestResultDiff expected={expected} actual={previewText(result.output)} />
+								)}
+								{result.stdout && (
+									<span className="prose">
+										Печать: <code>{previewText(result.stdout)}</code>
+									</span>
+								)}
+								{result.error && (
+									<span className="error">
+										{result.error.line ? `Строка ${result.error.line}: ` : ''}
+										{result.error.message}
+									</span>
+								)}
+							</li>
+						);
+					})}
 				</ol>
 			)}
 			{!busy && results.length > 0 && total > 0 && (
@@ -557,7 +568,7 @@ export function OwnTests({
 						onChange={event => setInput(event.target.value)}
 					/>
 				</label>
-				<button disabled={busy} data-tip="Добавить твой тест к этой задаче.">
+				<button type="submit" disabled={busy} data-tip="Добавить твой тест к этой задаче.">
 					Добавить тест
 				</button>
 			</form>

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { Context, Hono } from 'hono';
+import { z } from 'zod';
 import {
 	newApproach,
 	type Acceptance,
@@ -10,24 +11,19 @@ import {
 	type Understanding,
 } from '../../../shared/leetcode.ts';
 import type { AppEnv, QueryExecutor } from '../context.ts';
-import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
+import { conflict, HttpError, notFound, requireRole } from '../errors.ts';
 import {
 	assertUuid,
 	formatTs,
+	isUuid,
 	makePage,
 	MAX_SAFE_INTEGER,
 	normalizeSearchText,
+	parseJsonBody,
 	parsePagination,
-	readJsonBody,
 } from '../http.ts';
-import {
-	getProblem,
-	methodNotAllowed,
-	parseSafeInteger,
-	parseStrictObject,
-	parseText,
-} from './problems.ts';
-import { refreshBadges } from './reviews.ts';
+import { refreshGame } from './game.ts';
+import { getProblem, methodNotAllowed } from './problems.ts';
 
 export const MAX_DOCUMENT_BYTES = 256_000;
 const MAX_DRAFT_BODY_BYTES = 272_384;
@@ -35,18 +31,68 @@ const MAX_DRAFT_BODY_BYTES = 272_384;
 export const ATTEMPT_COLUMNS =
 	'id, problem_id, state, acceptance, understanding, version, created_at, updated_at, saved_at';
 
-const APPROACH_KEYS = [
-	'id',
-	'label',
-	'idea',
-	'correctness',
-	'timeComplexity',
-	'spaceComplexity',
-	'edgeCases',
-	'mistakes',
-	'language',
-	'code',
-] as const;
+const ApproachSchema = z.strictObject({
+	id: z.string().refine(isUuid),
+	label: z.string().max(200),
+	idea: z.string().max(MAX_DOCUMENT_BYTES),
+	correctness: z.string().max(MAX_DOCUMENT_BYTES),
+	timeComplexity: z.string().max(MAX_DOCUMENT_BYTES),
+	spaceComplexity: z.string().max(MAX_DOCUMENT_BYTES),
+	edgeCases: z.string().max(MAX_DOCUMENT_BYTES),
+	mistakes: z.string().max(MAX_DOCUMENT_BYTES),
+	language: z.string().max(40),
+	code: z.string().max(MAX_DOCUMENT_BYTES),
+}) satisfies z.ZodType<Approach>;
+
+const AttemptDocumentSchema = z
+	.strictObject({
+		notes: z.string().max(MAX_DOCUMENT_BYTES),
+		approaches: z.array(ApproachSchema).min(1).max(8),
+	})
+	.superRefine((doc, issueCtx) => {
+		const seen = new Set<string>();
+		for (let i = 0; i < doc.approaches.length; i++) {
+			const id = doc.approaches[i].id;
+			if (seen.has(id)) {
+				issueCtx.addIssue({ code: 'custom', path: ['approaches', i, 'id'], message: 'duplicate approach id' });
+				return;
+			}
+			seen.add(id);
+		}
+	}) satisfies z.ZodType<AttemptDocument>;
+
+const StoredAttemptDocumentSchema = z.object({
+	notes: z.string(),
+	approaches: z.array(
+		z.object({
+			id: z.string(),
+			label: z.string(),
+			idea: z.string(),
+			correctness: z.string(),
+			timeComplexity: z.string(),
+			spaceComplexity: z.string(),
+			edgeCases: z.string(),
+			mistakes: z.string(),
+			language: z.string(),
+			code: z.string(),
+		}),
+	),
+});
+
+const PositiveVersionSchema = z.number().int().min(1).max(MAX_SAFE_INTEGER);
+
+const StartAttemptSchema = z.strictObject({
+	copyAttemptId: z.string().nullable().optional(),
+});
+
+const UpdateDraftSchema = z.strictObject({
+	version: PositiveVersionSchema,
+	document: AttemptDocumentSchema,
+});
+
+const SaveDraftSchema = z.strictObject({
+	version: PositiveVersionSchema,
+});
 
 export interface AttemptRow {
 	id: string;
@@ -59,6 +105,15 @@ export interface AttemptRow {
 	updated_at: Date | string;
 	saved_at: Date | string | null;
 	document?: string;
+}
+
+/** Parse and validate a stored attempt document JSON string. */
+export function parseStoredAttemptDocument(raw: string | undefined): AttemptDocument {
+	const parsed = StoredAttemptDocumentSchema.safeParse(JSON.parse(raw ?? '{}'));
+	if (!parsed.success) {
+		throw new Error('invalid stored attempt document');
+	}
+	return parsed.data;
 }
 
 function mapAttemptSummary(row: AttemptRow): AttemptSummary {
@@ -77,7 +132,7 @@ function mapAttemptSummary(row: AttemptRow): AttemptSummary {
 
 export function mapAttemptFull(row: AttemptRow): Attempt {
 	const summary = mapAttemptSummary(row);
-	const doc = JSON.parse(row.document ?? '{}') as AttemptDocument;
+	const doc = parseStoredAttemptDocument(row.document);
 	return { ...summary, document: doc };
 }
 
@@ -92,40 +147,6 @@ export async function getAttempt(q: QueryExecutor, problemId: string, attemptId:
 		throw notFound('Такой попытки нет.');
 	}
 	return mapAttemptFull(res.rows[0]);
-}
-
-function validateDocument(value: unknown): AttemptDocument {
-	const fields = parseStrictObject(value, ['notes', 'approaches']);
-	const notes = parseText(fields.notes, MAX_DOCUMENT_BYTES, false);
-	if (!Array.isArray(fields.approaches) || fields.approaches.length < 1 || fields.approaches.length > 8) {
-		throw invalidInput('Укажи от одного до восьми подходов.');
-	}
-	const seenIds = new Set<string>();
-	const approaches: Approach[] = [];
-	for (const item of fields.approaches) {
-		const entry = parseStrictObject(item, APPROACH_KEYS);
-		if (typeof entry.id !== 'string') {
-			throw invalidInput('Неверный идентификатор записи.');
-		}
-		const id = assertUuid(entry.id);
-		if (seenIds.has(id)) {
-			throw invalidInput('У каждого подхода должен быть свой идентификатор.');
-		}
-		seenIds.add(id);
-		approaches.push({
-			id,
-			label: parseText(entry.label, 200, false),
-			idea: parseText(entry.idea, MAX_DOCUMENT_BYTES, false),
-			correctness: parseText(entry.correctness, MAX_DOCUMENT_BYTES, false),
-			timeComplexity: parseText(entry.timeComplexity, MAX_DOCUMENT_BYTES, false),
-			spaceComplexity: parseText(entry.spaceComplexity, MAX_DOCUMENT_BYTES, false),
-			edgeCases: parseText(entry.edgeCases, MAX_DOCUMENT_BYTES, false),
-			mistakes: parseText(entry.mistakes, MAX_DOCUMENT_BYTES, false),
-			language: parseText(entry.language, 40, false),
-			code: parseText(entry.code, MAX_DOCUMENT_BYTES, false),
-		});
-	}
-	return { notes, approaches };
 }
 
 function attemptSearch(doc: AttemptDocument): string {
@@ -176,17 +197,13 @@ async function startAttempt(c: Context<AppEnv>): Promise<Response> {
 	await getProblem(ctx.db, ctx.content, problemId);
 	requireRole(c.get('user'), 'student');
 
-	const body = await readJsonBody(c);
-	const data = parseStrictObject(body, ['copyAttemptId']);
+	const body = await parseJsonBody(c, StartAttemptSchema);
 	let doc: AttemptDocument = { notes: '', approaches: [newApproach()] };
 	let acceptance: Acceptance = 'not_submitted';
 	let understanding: Understanding = 'needs_practice';
 
-	const copyRaw = data.copyAttemptId;
+	const copyRaw = body.copyAttemptId;
 	if (copyRaw !== undefined && copyRaw !== null && copyRaw !== '') {
-		if (typeof copyRaw !== 'string') {
-			throw invalidInput('Неверный идентификатор записи.');
-		}
 		const sourceId = assertUuid(copyRaw);
 		const source = await getAttempt(ctx.db, problemId, sourceId);
 		if (source.state !== 'saved') {
@@ -257,7 +274,7 @@ async function changeDraft(
 			throw conflict('conflict', conflictMessage);
 		}
 		if (shouldRefreshBadges) {
-			await refreshBadges(ctx, tx);
+			await refreshGame(ctx, tx);
 		}
 		return mapAttemptFull(res.rows[0]);
 	});
@@ -269,14 +286,13 @@ async function updateDraft(c: Context<AppEnv>): Promise<Response> {
 	const attemptId = assertUuid(c.req.param('attemptId') ?? '');
 	requireRole(c.get('user'), 'student');
 
-	const body = await readJsonBody(c, MAX_DRAFT_BODY_BYTES);
-	const data = parseStrictObject(body, ['version', 'document']);
-	const doc = validateDocument(data.document);
+	const { version, document: doc } = await parseJsonBody(c, UpdateDraftSchema, {
+		maxBytes: MAX_DRAFT_BODY_BYTES,
+	});
 	const stored = JSON.stringify(doc);
 	if (Buffer.byteLength(stored, 'utf8') > MAX_DOCUMENT_BYTES) {
 		throw new HttpError(413, 'too_large', 'Размер попытки не должен превышать 256 000 байт.');
 	}
-	const version = parseSafeInteger(data.version, 1, MAX_SAFE_INTEGER);
 	const now = formatTs(c.get('ctx').now());
 
 	return changeDraft(
@@ -295,9 +311,7 @@ async function saveDraft(c: Context<AppEnv>): Promise<Response> {
 	const attemptId = assertUuid(c.req.param('attemptId') ?? '');
 	requireRole(c.get('user'), 'student');
 
-	const body = await readJsonBody(c);
-	const data = parseStrictObject(body, ['version']);
-	const version = parseSafeInteger(data.version, 1, MAX_SAFE_INTEGER);
+	const { version } = await parseJsonBody(c, SaveDraftSchema);
 	const now = formatTs(c.get('ctx').now());
 
 	return changeDraft(

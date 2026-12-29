@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { TestSpec } from '../shared/leetcode';
 import * as transport from './api';
-import { checkCode, completeCode, diagnosticText, formatCode, pythonWords, runTests, type RunResult, type RunSpec } from './python';
+import { checkCode, completeCode, formatCode, pythonWords, runTests, type RunResult } from './python';
+import { diagnosticText } from './pythonText';
 
 it.each([
 	{ name: 'undefined name', line: 3, code: 'F821', message: 'Undefined name `nums2`', text: 'Строка 3: неизвестное имя `nums2`.' },
@@ -90,7 +92,7 @@ describe('python HTTP client', () => {
 	});
 
 	it('runTests posts cases with spec, checker, timeoutSec, and stops when onResult returns true', async () => {
-		const spec: RunSpec = { mode: 'stdio', ignoreCase: false, checker: 'ro26-1a' };
+		const spec: TestSpec = { mode: 'stdio', ignoreCase: false, checker: 'ro26-1a' };
 		const first: RunResult = { ok: true, output: 'YES\n1 1\n1 1\n', stdout: '', error: null, ms: 12 };
 		const second: RunResult = { ok: false, output: 'NO\n', stdout: '', error: null, ms: 9 };
 		const request = vi.spyOn(transport, 'api').mockResolvedValue({ results: [first, second] });

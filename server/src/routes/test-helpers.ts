@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Hono } from 'hono';
-import pg from 'pg';
+import { escapeIdentifier, Pool, type PoolClient } from 'pg';
 import type {
 	Card,
 	ChapterRef,
@@ -12,6 +12,7 @@ import type {
 	SessionUser,
 } from '../../../shared/leetcode.ts';
 import type { TopicsFile } from '../../../shared/schemas.ts';
+import { createTopicsNormalizer } from '../content.ts';
 import type {
 	AppContext,
 	AppEnv,
@@ -26,11 +27,13 @@ import type {
 } from '../context.ts';
 import { HttpError } from '../errors.ts';
 import { registerAttemptsRoutes } from './attempts.ts';
+import { registerGameRoutes } from './game.ts';
 import { registerProblemsRoutes } from './problems.ts';
 import { registerQuizRoutes } from './quiz.ts';
 import { registerReviewsRoutes } from './reviews.ts';
 import { registerSetsRoutes } from './sets.ts';
-import { problemCanonicalUrl, squashSpaces, taskLabel } from './text-utils.ts';
+import { problemCanonicalUrl, taskLabel } from './text-utils.ts';
+import { registerTodayRoutes } from './today.ts';
 
 export interface ErrorResponseBody {
 	error: {
@@ -58,51 +61,6 @@ function migrationsDir(): string {
 function loadTopicsFile(): TopicsFile {
 	const raw = readFileSync(path.join(repoRoot(), 'content/topics.json'), 'utf8');
 	return JSON.parse(raw) as TopicsFile;
-}
-
-export function buildTopicNormalizer(topicsFile: TopicsFile): {
-	normalizeTopic: (value: string, slug?: string) => string;
-	normalizeTopics: (values: readonly string[], slug?: string) => string[];
-} {
-	const aliasMap = new Map<string, string>();
-	for (const entry of topicsFile.topics) {
-		aliasMap.set(entry.name.normalize('NFC').toLowerCase(), entry.name);
-		for (const alias of entry.aliases) {
-			aliasMap.set(alias.normalize('NFC').toLowerCase(), entry.name);
-		}
-	}
-	const contextual = topicsFile.contextualAliases.map(item => ({
-		alias: item.alias.normalize('NFC').toLowerCase(),
-		slugs: new Set(item.slugs),
-		canonical: item.canonical,
-	}));
-
-	const normalizeTopic = (value: string, slug = ''): string => {
-		const name = squashSpaces(value.normalize('NFC'));
-		const key = name.toLowerCase();
-		for (const rule of contextual) {
-			if (rule.alias === key && rule.slugs.has(slug)) {
-				return rule.canonical;
-			}
-		}
-		return aliasMap.get(key) ?? name;
-	};
-
-	const normalizeTopics = (values: readonly string[], slug = ''): string[] => {
-		const out: string[] = [];
-		const seen = new Set<string>();
-		for (const value of values) {
-			const topic = normalizeTopic(value, slug);
-			const key = topic.toLowerCase();
-			if (!seen.has(key)) {
-				seen.add(key);
-				out.push(topic);
-			}
-		}
-		return out;
-	};
-
-	return { normalizeTopic, normalizeTopics };
 }
 
 export interface TestTaskInput {
@@ -138,7 +96,7 @@ export interface TestSetInput {
 
 export function createTestContentStore(setInputs: readonly TestSetInput[] = defaultTestSets()): ContentStore {
 	const topicsFile = loadTopicsFile();
-	const { normalizeTopic, normalizeTopics } = buildTopicNormalizer(topicsFile);
+	const normalizeTopics = createTopicsNormalizer(topicsFile);
 
 	const sets: ContentSet[] = [];
 	const setsBySlug = new Map<string, ContentSet>();
@@ -155,17 +113,18 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				const task: ContentSetTask = {
 					slug: t.slug,
 					url: problemCanonicalUrl(t.slug),
-					...(t.number !== undefined ? { number: t.number } : {}),
 					title: t.title,
 					difficulty: t.difficulty,
 					topics: t.topics,
 					note: t.note,
-					...(t.statement !== undefined ? { statement: t.statement } : {}),
 					label: taskLabel(t.slug, t.number ?? null),
-					tests: t.slug.startsWith('cf-')
-						? { mode: 'stdio', cases: [{ input: '1\n', expected: '1\n' }] }
-						: { mode: 'call', method: 'solve', cases: [{ input: '[1]', expected: '1' }] },
+					spec: t.slug.startsWith('cf-') ? { mode: 'stdio' } : { mode: 'call', method: 'solve' },
+					cases: t.slug.startsWith('cf-')
+						? [{ input: '1\n', expected: '1\n' }]
+						: [{ input: '[1]', expected: '1' }],
 				};
+				if (t.number !== undefined) task.number = t.number;
+				if (t.statement !== undefined) task.statement = t.statement;
 				if (!setTasksBySlug.has(t.slug)) {
 					setTasksBySlug.set(t.slug, task);
 				}
@@ -207,13 +166,10 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				summary: cIn.summary,
 				prerequisites: cIn.prerequisites ?? [],
 				links: cIn.links ?? [],
-				taskSlugs: tasks.map(t => t.slug),
 				tasks,
-				lessonMd: '',
 				lessonHtml: cIn.lessonHtml ?? `<p class="lead">Lesson ${deckSlug}</p>`,
 				figures: cIn.figures ?? [],
 				cards,
-				exercises: [],
 			};
 		});
 
@@ -232,9 +188,7 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 
 	return {
 		problems: [],
-		problemsBySlug: new Map(),
 		sets,
-		setsBySlug,
 		decks,
 		decksBySlug,
 		bank: [],
@@ -242,7 +196,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 		poleno: [],
 		polenoBySlug: new Map(),
 		topics: topicsFile,
-		glossary: { entries: [], auditTerms: [] },
 		dictationVocabulary: [],
 		getProblem: () => undefined,
 		getSet: slug => setsBySlug.get(slug),
@@ -269,7 +222,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			return out;
 		},
 		getEditorial: (): Editorial | undefined => undefined,
-		normalizeTopic,
 		normalizeTopics,
 	};
 }
@@ -498,7 +450,8 @@ function createStubRunner(): RunnerClient {
 	const unsupported = () => Promise.reject(new Error('Stub runner unused in routes-a tests'));
 	return {
 		run: unsupported,
-		reference: unsupported as RunnerClient['reference'],
+		referenceEval: unsupported,
+		referenceGenerate: unsupported,
 		check: unsupported,
 		lint: unsupported,
 		format: unsupported,
@@ -517,12 +470,12 @@ export async function createTestSchemaDb(): Promise<TestSchemaDb> {
 		throw new Error('TEST_DATABASE_URL is required for Postgres integration tests');
 	}
 	const schema = `t_${crypto.randomBytes(8).toString('hex')}`;
-	const adminPool = new pg.Pool({ connectionString: TEST_DB_URL, max: 1 });
-	await adminPool.query(`CREATE SCHEMA ${pg.escapeIdentifier(schema)}`);
+	const adminPool = new Pool({ connectionString: TEST_DB_URL, max: 1 });
+	await adminPool.query(`CREATE SCHEMA ${escapeIdentifier(schema)}`);
 
 	const sep = TEST_DB_URL.includes('?') ? '&' : '?';
 	const schemaUrl = `${TEST_DB_URL}${sep}options=${encodeURIComponent(`-c search_path=${schema} -c TimeZone=UTC`)}`;
-	const pool = new pg.Pool({ connectionString: schemaUrl, max: 5 });
+	const pool = new Pool({ connectionString: schemaUrl, max: 5 });
 
 	const dir = migrationsDir();
 	const files = readdirSync(dir)
@@ -535,7 +488,7 @@ export async function createTestSchemaDb(): Promise<TestSchemaDb> {
 
 	const db: DbPool = {
 		query: (text, values) => pool.query(text, values),
-		async tx<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+		async tx<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
 			const client = await pool.connect();
 			try {
 				await client.query('BEGIN');
@@ -549,7 +502,7 @@ export async function createTestSchemaDb(): Promise<TestSchemaDb> {
 				client.release();
 			}
 		},
-		async txReadOnly<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+		async txReadOnly<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
 			const client = await pool.connect();
 			try {
 				await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
@@ -576,7 +529,7 @@ export async function createTestSchemaDb(): Promise<TestSchemaDb> {
 		schema,
 		async cleanup() {
 			await pool.end();
-			await adminPool.query(`DROP SCHEMA IF EXISTS ${pg.escapeIdentifier(schema)} CASCADE`);
+			await adminPool.query(`DROP SCHEMA IF EXISTS ${escapeIdentifier(schema)} CASCADE`);
 			await adminPool.end();
 		},
 	};
@@ -659,7 +612,9 @@ export function createTestHarness(opts: TestAppOptions = {}): TestHarness {
 
 	registerProblemsRoutes(app);
 	registerAttemptsRoutes(app);
+	registerGameRoutes(app);
 	registerReviewsRoutes(app);
+	registerTodayRoutes(app);
 	registerSetsRoutes(app);
 	registerQuizRoutes(app);
 

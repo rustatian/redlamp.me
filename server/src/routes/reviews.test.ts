@@ -1,12 +1,14 @@
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { QueryResult, QueryResultRow } from 'pg';
-import type { Dashboard, Distribution, Game, Page, Problem, Revision } from '../../../shared/leetcode.ts';
+import { addCalendarDays } from '../../../shared/dates.ts';
+import type { Distribution, Game, Page, Problem, Revision, TodayResponse } from '../../../shared/leetcode.ts';
 import type { QueryExecutor } from '../context.ts';
-import { addCalendarDays, BADGE_IDS, recallPicks, spreadDays } from './reviews.ts';
-import type { TodayResponse } from './reviews.ts';
+import { BADGE_IDS } from './game.ts';
+import { spreadDays } from './reviews.ts';
 import { createTestContentStore, createTestHarness, createTestSchemaDb, readError, TEST_DB_URL } from './test-helpers.ts';
 import type { TestSchemaDb, TestSetInput } from './test-helpers.ts';
+import { recallPicks } from './today.ts';
 
 describe('reviews pure date and spread helpers', () => {
 	it('adds calendar days across month, leap-day, and year boundaries', () => {
@@ -54,8 +56,11 @@ describe('reviews pure date and spread helpers', () => {
 		expect(getVisit.status).toBe(405);
 		expect(getVisit.headers.get('allow')).toBe('POST');
 
-		const badDashboard = await h.req('/dashboard?today=2026-02-30');
-		expect(badDashboard.status).toBe(400);
+		const removedDashboard = await h.req('/dashboard?today=2026-10-11');
+		expect(removedDashboard.status).toBe(404);
+
+		const badTodayDate = await h.req('/today?today=2026-02-30');
+		expect(badTodayDate.status).toBe(400);
 
 		const badToday = await h.req('/today?today=');
 		expect(badToday.status).toBe(400);
@@ -190,7 +195,7 @@ describe('reviews pure date and spread helpers', () => {
 		expect(day1).toHaveLength(5);
 		expect(detailLookupIds).toHaveLength(5);
 		expect(day1.slice(0, 3).map(p => p.slug)).toEqual(['p-practice', 'p-help', 'p-ind-old']);
-		expect([...day1.slice(3).map(p => p.slug)].sort()).toEqual(['p-ind-a', 'p-ind-b']);
+		expect(day1.slice(3).map(p => p.slug).sort()).toEqual(['p-ind-a', 'p-ind-b']);
 		expect(day1.every(p => p.problemId !== null)).toBe(true);
 		expect(day1[0].topics).toEqual(['Hash Table']);
 
@@ -368,8 +373,8 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 			[crypto.randomUUID(), phoneId],
 		);
 
-		const d1 = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
-		const d2 = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
+		const d1 = ((await (await h.req('/today?today=2026-10-11')).json()) as TodayResponse).dashboard;
+		const d2 = ((await (await h.req('/today?today=2026-10-11')).json()) as TodayResponse).dashboard;
 		expect(d1.recallPicks.map(p => p.slug)).toEqual(d2.recallPicks.map(p => p.slug));
 		// 1 eligible library problem (xorId) + 4 remaining unseen set tasks = 5 picks; due, archived set task, and reviewed-today are excluded.
 		expect(d1.recallPicks).toHaveLength(5);
@@ -410,7 +415,7 @@ describe.skipIf(!TEST_DB_URL)('reviews, dashboard, today, game, visit, and recal
 		await seedProblem('help-one', { understanding: 'with_help' });
 		await seedProblem('practice-one', { understanding: 'needs_practice' });
 
-		const d = (await (await h.req('/dashboard?today=2026-10-11')).json()) as Dashboard;
+		const d = ((await (await h.req('/today?today=2026-10-11')).json()) as TodayResponse).dashboard;
 		expect(d.recallPicks).toHaveLength(5);
 		expect(d.recallPicks.map(p => p.slug)).toEqual([
 			'practice-one',

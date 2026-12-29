@@ -1,52 +1,31 @@
 import crypto from 'node:crypto';
 import type { Hono } from 'hono';
 import type {
-	ContestDifficulty,
 	ContestVerdict,
-	Editorial,
 	PolenoList,
+	PolenoProblem,
 	PolenoProblemRow,
 	PolenoTour,
-	SessionUser,
+	SubmissionItem,
 } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv, RunnerTestSpec } from '../context.ts';
-import { invalidInput, notFound, requireRole } from '../errors.ts';
-import { formatTs, readJsonBody } from '../http.ts';
-import { bankDifficulty } from './contest-score.ts';
-import type { ContestSubmissionItem } from './contests.ts';
+import type { AppContext, AppEnv } from '../context.ts';
+import { notFound, requireRole } from '../errors.ts';
+import { formatTs, parseJsonBody } from '../http.ts';
 import {
 	CodeBodySchema,
 	judgeHiddenCases,
 	MAX_CODE_BODY_BYTES,
 	outcomeToContestVerdict,
 } from './judge-cases.ts';
-
-export interface PolenoProblemResponse {
-	slug: string;
-	letter: string;
-	title: string;
-	difficulty: ContestDifficulty;
-	topics: string[];
-	source: string;
-	statement: string;
-	ignoreCase: boolean;
-	checker?: string;
-	examples: { input: string; output: string }[];
-	code: string;
-	solved: boolean;
-	submissions: ContestSubmissionItem[];
-	editorial: Editorial | null;
-}
+import { methodNotAllowed } from './problems.ts';
 
 /** Run 1-step server-side judging and persist a Poleno submission (supports repeat accepts). */
-export async function submitPolenoSolution(
+async function submitPolenoSolution(
 	ctx: AppContext,
-	user: SessionUser,
 	slug: string,
 	code: string,
 	signal?: AbortSignal,
-): Promise<ContestSubmissionItem> {
-	requireRole(user, 'student');
+): Promise<SubmissionItem> {
 	const problem = ctx.content.polenoBySlug.get(slug);
 	if (!problem) {
 		throw notFound('Такой задачи нет.');
@@ -57,9 +36,9 @@ export async function submitPolenoSolution(
 		ctx,
 		{
 			code,
-			spec: problem.spec as RunnerTestSpec,
+			spec: problem.spec,
 			cases: problem.tests.map(t => ({ input: t.input, expected: t.output })),
-			checkerCode: problem.checkerCode ?? undefined,
+			...(problem.checkerCode !== null ? { checkerCode: problem.checkerCode } : {}),
 			timeoutSec: 3,
 		},
 		signal,
@@ -100,12 +79,11 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 			title: tour.title,
 			problems: tour.problems.map((p): PolenoProblemRow => {
 				const stats = statsBySlug.get(p.slug);
-				const difficulty = bankDifficulty(p.rating) || p.difficulty;
 				return {
 					slug: p.slug,
 					letter: p.letter,
 					title: p.title,
-					difficulty,
+					difficulty: p.difficulty,
 					topics: [...p.topics],
 					solved: stats?.solved ?? false,
 					wrong: stats?.wrong ?? 0,
@@ -115,6 +93,7 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		const payload: PolenoList = { tours };
 		return c.json(payload, 200);
 	});
+	api.all('/poleno', methodNotAllowed(['GET']));
 
 	api.get('/poleno/:slug', async c => {
 		const ctx = c.get('ctx');
@@ -139,7 +118,7 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		);
 
 		let solved = false;
-		const submissions: ContestSubmissionItem[] = subRes.rows.map(sub => {
+		const submissions: SubmissionItem[] = subRes.rows.map(sub => {
 			if (sub.verdict === 'accepted') solved = true;
 			return {
 				verdict: sub.verdict,
@@ -150,12 +129,11 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 			};
 		});
 
-		const difficulty = bankDifficulty(problem.rating) || problem.difficulty;
-		const view: PolenoProblemResponse = {
+		const view: PolenoProblem = {
 			slug: problem.slug,
 			letter: problem.letter,
 			title: problem.title,
-			difficulty,
+			difficulty: problem.difficulty,
 			topics: [...problem.topics],
 			source: problem.source,
 			statement: problem.statement,
@@ -171,6 +149,7 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		}
 		return c.json(view, 200);
 	});
+	api.all('/poleno/:slug', methodNotAllowed(['GET']));
 
 	api.put('/poleno/:slug/code', async c => {
 		const ctx = c.get('ctx');
@@ -180,32 +159,32 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		if (!ctx.content.polenoBySlug.has(slug)) {
 			throw notFound('Такой задачи нет.');
 		}
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
 		const nowText = formatTs(ctx.now());
 		await ctx.db.query(
 			`INSERT INTO poleno_code (slug, code, updated_at)
 			 VALUES ($1, $2, $3)
 			 ON CONFLICT (slug) DO UPDATE SET code = EXCLUDED.code, updated_at = EXCLUDED.updated_at`,
-			[slug, parsed.data.code, nowText],
+			[slug, code, nowText],
 		);
 		return c.body(null, 204);
 	});
+	api.all('/poleno/:slug/code', methodNotAllowed(['PUT']));
 
 	api.post('/poleno/:slug/submit', async c => {
 		const ctx = c.get('ctx');
 		const user = c.get('user');
 		requireRole(user, 'student');
 		const slug = c.req.param('slug');
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
-		const result = await submitPolenoSolution(ctx, user, slug, parsed.data.code, c.req.raw.signal);
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
+		const result = await submitPolenoSolution(ctx, slug, code, c.req.raw.signal);
 		return c.json(result, 201);
 	});
+	api.all('/poleno/:slug/submit', methodNotAllowed(['POST']));
 }

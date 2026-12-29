@@ -92,7 +92,7 @@ export function WinampWindow({ open, onFitWindow }: { open: boolean; onFitWindow
 						</div>
 
 						<div className="wa-right-col">
-							<div className="wa-marquee" data-playing={wa.status === 'playing' && !wa.loadError ? 'true' : 'false'}>
+							<div className="wa-marquee">
 								<span className="wa-marquee-text">{wa.marquee}</span>
 							</div>
 
@@ -116,7 +116,6 @@ export function WinampWindow({ open, onFitWindow }: { open: boolean; onFitWindow
 								<button
 									type="button"
 									className="wa-tiny-btn"
-									data-muted={String(isMuted)}
 									aria-label={wa.muted ? 'Включить звук' : 'Отключить звук'}
 									title="Звук"
 									onClick={wa.toggleMute}
@@ -272,7 +271,6 @@ export function WinampWindow({ open, onFitWindow }: { open: boolean; onFitWindow
 							className="wa-pl-item"
 							role="option"
 							aria-selected={idx === wa.index ? 'true' : 'false'}
-							data-track-index={String(idx)}
 							onClick={() => { void wa.playTrack(idx); }}
 						>
 							<span className="wa-pl-name">{idx + 1}. {track.artist} - {track.title}</span>

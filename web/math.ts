@@ -1,5 +1,6 @@
 import katex from 'katex';
 import renderMathInElement from 'katex/contrib/auto-render';
+import { splitMathSegments } from '../shared/math-segments';
 
 // The lesson loads this entry only when its HTML has a formula. katex.render sets styles through the CSSOM, so the page CSP allows them.
 // When the styles do not load, formulas stay as TeX until a later call loads them.
@@ -20,42 +21,58 @@ function loadCss() {
 	}));
 }
 
-export const MATH_PATTERN = /\\\(((?:\\[\s\S]|[^\\])*?)\\\)|\\\[((?:\\[\s\S]|[^\\])*?)\\\]/g;
 const STYLED = 'a style attribute';
 const UNTRUSTED = 'a command that needs the trust option';
 
-export type SafeMathPart =
+type SafeMathPart =
 	| { kind: 'text'; text: string }
 	| { kind: 'math'; tex: string; display: boolean; raw: string };
 
 // Validates one formula against the page CSP rules before rendering to the DOM.
 // KaTeX calls setAttribute("style", ...) on SVG and MathML nodes, which strict style-src blocks.
-export function formulaProblem(tex: string, displayMode: boolean, macros: Record<string, string> = {}): string | null {
+export function formulaProblem(tex: string, displayMode: boolean): string | null {
+	let output: string;
 	try {
-		const output = katex.renderToString(tex, { displayMode, throwOnError: true, strict: 'error', trust: false, macros });
-		if (/<(?:svg|m[a-z]+)\b[^>]*\sstyle="/.test(output)) return STYLED;
-		if (output.includes('color:#cc0000')) return UNTRUSTED;
-		return null;
+		// Use a fresh macros object per call so a macro definition cannot leak into later formulas.
+		output = katex.renderToString(tex, { displayMode, throwOnError: true, strict: 'error', trust: false, macros: {} });
 	} catch (error) {
-		return (error as Error).message;
+		return error instanceof Error ? error.message : String(error);
 	}
+	const doc = new DOMParser().parseFromString(output, 'text/html');
+	for (const el of doc.body.querySelectorAll('[style]')) {
+		const tag = el.localName.toLowerCase();
+		if (tag === 'svg' || (tag.length >= 2 && tag.startsWith('m'))) return STYLED;
+		const style = el.getAttribute('style') ?? '';
+		if (style.toLowerCase().includes('color:#cc0000')) return UNTRUSTED;
+	}
+	return null;
 }
 
 // Splits quote text into plain text and CSP-safe math segments. Any invalid or unsafe formula stays plain text.
 export function prepareSafeMath(text: string): SafeMathPart[] {
 	const parts: SafeMathPart[] = [];
-	let at = 0;
-	for (const match of text.matchAll(MATH_PATTERN)) {
-		if (match.index > at) parts.push({ kind: 'text', text: text.slice(at, match.index) });
-		const raw = match[0];
-		const display = match[2] !== undefined;
-		const tex = (display ? match[2] : match[1])!;
-		// Use a fresh macros object per formula so a macro definition cannot leak into later formulas.
-		if (formulaProblem(tex, display, {}) === null) parts.push({ kind: 'math', tex, display, raw });
-		else parts.push({ kind: 'text', text: raw });
-		at = match.index + raw.length;
+	let cursor = 0;
+	for (const seg of splitMathSegments(text)) {
+		if (seg.kind === 'text') {
+			parts.push({ kind: 'text', text: seg.value });
+			cursor += seg.value.length;
+		} else if (seg.kind === 'math') {
+			const raw = seg.displayMode ? `\\[${seg.tex}\\]` : `\\(${seg.tex}\\)`;
+			if (formulaProblem(seg.tex, seg.displayMode) === null) {
+				parts.push({ kind: 'math', tex: seg.tex, display: seg.displayMode, raw });
+			} else {
+				parts.push({ kind: 'text', text: raw });
+			}
+			cursor += raw.length;
+		} else if (seg.message.startsWith('unpaired closing ')) {
+			const raw = text.slice(cursor, cursor + 2);
+			parts.push({ kind: 'text', text: raw });
+			cursor += raw.length;
+		} else {
+			parts.push({ kind: 'text', text: text.slice(cursor) });
+			cursor = text.length;
+		}
 	}
-	if (at < text.length) parts.push({ kind: 'text', text: text.slice(at) });
 	return parts;
 }
 

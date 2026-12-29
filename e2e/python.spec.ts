@@ -1,4 +1,4 @@
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, watchSiteCSP } from './fixtures';
 import { sha256, type Problem, type TestCase, type TestSpec } from '../shared/leetcode';
 
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -14,7 +14,7 @@ test('lints Python through the server runner with zero browser WASM under the pa
 	const requests: string[] = [], loaded: string[] = [];
 	page.on('request', request => requests.push(request.url()));
 	page.on('response', response => { if (response.ok()) loaded.push(new URL(response.url()).pathname); });
-	await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+	const audit = await watchSiteCSP(page);
 	const shell = await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	expect(shell!.headers()['content-security-policy']).toMatch(/^default-src 'self'; script-src 'self' 'nonce-([A-Za-z0-9+/]{22}==)'; style-src 'self' 'nonce-\1'; img-src 'self'; media-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'$/);
 	expect(shell!.headers()['x-frame-options']).toBe('DENY');
@@ -23,7 +23,7 @@ test('lints Python through the server runner with zero browser WASM under the pa
 	expect(loaded).toContain('/leetcode/api/python/lint');
 	expect(loaded.filter(pathname => pathname.includes('pyodide') || pathname.includes('ruff') || pathname.includes('python.worker') || pathname.endsWith('.wasm'))).toEqual([]);
 	expect(requests.filter(url => new URL(url).origin !== new URL(baseURL!).origin)).toEqual([]);
-	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+	expect(await audit.violations()).toEqual([]);
 });
 
 test('allows the parent to run student code on visible tests without recording runs or exposing student controls', async ({ page, notebook, db }) => {
@@ -104,7 +104,7 @@ const runs: { name: string; spec: TestSpec; code: string; cases: TestCase[]; res
 for (const row of runs) {
 	test(row.name, async ({ page, notebook }) => {
 		test.slow();
-		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: row.spec, source: 'set', standard: row.cases, own: [] } }));
+		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: row.spec, source: 'set', standard: row.cases, own: [], skeleton: '' } }));
 		await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 		await page.getByLabel('Код решения', { exact: true }).fill(row.code);
 		await page.getByRole('button', { name: 'Запустить тесты', exact: true }).click();
@@ -203,7 +203,7 @@ test('compares the own tests of a set task with the reference answer', async ({ 
 test('compares the own tests with the expected answers', async ({ page, notebook }) => {
 	test.slow();
 	const own = ['[[3, 3], 6]', '[[1, 2], 4]', '[[1], 5]', '[[1, 2], 3', '[[2, 2], 4]'].map(input => ({ id: crypto.randomUUID(), input, createdAt: 'now' })), sent: unknown[] = [];
-	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own } }));
+	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own, skeleton: '' } }));
 	await page.route('**/leetcode/api/problems/*/tests/expected', route => { sent.push(route.request().postDataJSON()); return route.fulfill({ json: { expected: [{ value: '[0, 1]' }, { value: '[1, 0]' }, { error: 'constraints' }, { error: 'input' }, { error: 'size' }] } }); });
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	await page.getByLabel('Код решения', { exact: true }).fill(`${twoSum}        return [0, 1]\n`);
@@ -224,7 +224,7 @@ test('compares the own tests with the expected answers', async ({ page, notebook
 
 test('marks passed tests, keeps the mark after a reload and counts the XP', async ({ page, notebook }) => {
 	test.slow();
-	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own: [] } }));
+	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own: [], skeleton: '' } }));
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	const code = page.getByLabel('Код решения', { exact: true }), run = page.getByRole('button', { name: 'Запустить тесты', exact: true }), mark = page.getByText('Тесты пройдены', { exact: true });
 	await code.fill(`${twoSum}        return [1, 0]\n`);

@@ -3,23 +3,22 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import {
 	contestPlaces,
+	parseContestPosition,
 	type BankEntry,
 	type ContestClock,
 	type ContestDetail,
 	type ContestDifficulty,
 	type ContestList,
+	type ContestProblem,
 	type ContestProblemRow,
 	type ContestSummary,
 	type ContestVerdict,
-	type Editorial,
-	type SessionUser,
+	type SubmissionItem,
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentBankProblem } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
-import { assertUuid, formatTs, readJsonBody } from '../http.ts';
+import { assertUuid, formatTs, parseJsonBody } from '../http.ts';
 import {
-	bankDifficulty,
-	bankPoints,
 	CONTEST_GRACE_MS,
 	CONTEST_LENGTH_MS,
 	contestScore,
@@ -33,28 +32,8 @@ import {
 	MAX_CODE_BODY_BYTES,
 	outcomeToContestVerdict,
 } from './judge-cases.ts';
+import { methodNotAllowed } from './problems.ts';
 import { problemCanonicalUrl } from './text-utils.ts';
-
-export type ContestSubmissionItem = ContestVerdict & { createdAt: string; code: string };
-
-export interface ContestProblemResponse {
-	position: number;
-	title: string;
-	difficulty: ContestDifficulty;
-	points: number;
-	topic: string;
-	source?: string;
-	statement: string | null;
-	ignoreCase: boolean;
-	examples: { input: string; output: string }[];
-	code: string;
-	solved: boolean;
-	submissions: ContestSubmissionItem[];
-	url: string | null;
-	editorial: Editorial | null;
-	endsAt: string;
-	now: string;
-}
 
 const StartContestSchema = z.strictObject({
 	problems: z
@@ -74,11 +53,12 @@ interface LoadedContest extends ContestDetail {
 	results: ProblemResult[];
 }
 
-function parsePosition(raw: string): number {
-	if (raw !== '1' && raw !== '2' && raw !== '3' && raw !== '4') {
+function parsePositionOrNotFound(raw: string): number {
+	const pos = parseContestPosition(raw);
+	if (pos === null) {
 		throw notFound('Такого запроса к тетради нет.');
 	}
-	return Number(raw);
+	return pos;
 }
 
 function toMs(value: Date | string): number {
@@ -269,19 +249,13 @@ async function contestById(ctx: AppContext, id: string, now: Date): Promise<Cont
 }
 
 /** Run 1-step server-side judging and persist a contest submission. */
-export async function submitContestSolution(
+async function submitContestSolution(
 	ctx: AppContext,
-	user: SessionUser,
 	contestId: string,
 	position: number,
 	code: string,
 	signal?: AbortSignal,
-): Promise<ContestSubmissionItem> {
-	requireRole(user, 'student');
-	assertUuid(contestId);
-	if (!Number.isInteger(position) || position < 1 || position > 4) {
-		throw notFound('Такого запроса к тетради нет.');
-	}
+): Promise<SubmissionItem> {
 	const now = ctx.now();
 	const nowText = formatTs(now);
 
@@ -316,9 +290,9 @@ export async function submitContestSolution(
 		ctx,
 		{
 			code,
-			spec: { mode: 'stdio', ignoreCase: bankProblem.ignoreCase },
+			spec: bankProblem.spec,
 			cases: bankProblem.tests.map(t => ({ input: t.input, expected: t.output })),
-			checkerCode: bankProblem.checkerCode ?? undefined,
+			...(bankProblem.checkerCode !== null ? { checkerCode: bankProblem.checkerCode } : {}),
 			timeoutSec: 3,
 		},
 		signal,
@@ -356,12 +330,12 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const now = ctx.now();
 		const nowText = formatTs(now);
 		const { contests, rating, bestRating } = await readContests(ctx, now);
-		const items: ContestSummary[] = new Array(contests.length);
+		const items: ContestSummary[] = [];
 		let best: ContestSummary | null = null;
 		let active: ContestClock | null = null;
-		for (let i = 0; i < contests.length; i++) {
+		for (let i = contests.length - 1; i >= 0; i--) {
 			const summary = toSummary(contests[i]);
-			items[contests.length - 1 - i] = summary;
+			items.push(summary);
 			if (summary.best) best = summary;
 			if (summary.active) active = { id: summary.id, endsAt: summary.endsAt, now: nowText };
 		}
@@ -374,26 +348,18 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		requireRole(user, 'student');
 		const now = ctx.now();
-		const raw = await readJsonBody(c);
-		const parsed = StartContestSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Выбери от 1 до 4 задач.');
-		}
-		const olympiad = parsed.data.olympiad === true;
+		const body = await parseJsonBody(c, StartContestSchema, { message: 'Выбери от 1 до 4 задач.' });
+		const olympiad = body.olympiad === true;
 		const free = contestPlaces(olympiad);
-		const picks: { problem: ContentBankProblem; topic: string; difficulty: ContestDifficulty }[] = [];
+		const picks: { problem: ContentBankProblem; topic: string }[] = [];
 		const seenSlugs = new Set<string>();
-		for (const item of parsed.data.problems) {
+		for (const item of body.problems) {
 			const bankProblem = ctx.content.bankBySlug.get(item.slug);
 			if (!bankProblem || !bankProblem.topics.includes(item.topic) || seenSlugs.has(item.slug)) {
 				throw invalidInput('Выбери каждую задачу из банка один раз и с её темой.');
 			}
-			const difficulty = bankDifficulty(bankProblem.rating);
-			if (difficulty === '') {
-				throw invalidInput('Выбери каждую задачу из банка один раз и с её темой.');
-			}
-			free[difficulty]--;
-			if (free[difficulty] < 0) {
+			free[bankProblem.difficulty]--;
+			if (free[bankProblem.difficulty] < 0) {
 				throw new HttpError(
 					400,
 					'contest_slots',
@@ -403,7 +369,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 				);
 			}
 			seenSlugs.add(item.slug);
-			picks.push({ problem: bankProblem, topic: item.topic, difficulty });
+			picks.push({ problem: bankProblem, topic: item.topic });
 		}
 
 		const id = crypto.randomUUID();
@@ -432,8 +398,8 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 						p.problem.title,
 						p.problem.rating,
 						p.topic,
-						p.difficulty,
-						bankPoints(p.difficulty),
+						p.problem.difficulty,
+						p.problem.points,
 					],
 				);
 				if ((insertedProblem.rowCount ?? 0) === 0) {
@@ -445,6 +411,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const detail = await contestById(ctx, id, now);
 		return c.json(detail, 201);
 	});
+	api.all('/contests', methodNotAllowed(['GET', 'POST']));
 
 	api.get('/contests/active', async c => {
 		const ctx = c.get('ctx');
@@ -464,6 +431,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		};
 		return c.json(clock, 200);
 	});
+	api.all('/contests/active', methodNotAllowed(['GET']));
 
 	api.get('/contests/bank', async c => {
 		const ctx = c.get('ctx');
@@ -480,20 +448,19 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 			for (const topic of p.topics) topicSet.add(topic);
 			const inLibrary = seen.get(p.slug);
 			if (inLibrary === true) continue;
-			const difficulty = bankDifficulty(p.rating);
-			if (difficulty === '') continue;
 			problems.push({
 				slug: p.slug,
 				rating: p.rating,
 				topics: [...p.topics],
-				difficulty,
-				points: bankPoints(difficulty),
+				difficulty: p.difficulty,
+				points: p.points,
 				used: inLibrary === false,
 			});
 		}
 		const topics = [...topicSet].sort();
 		return c.json({ topics, problems }, 200);
 	});
+	api.all('/contests/bank', methodNotAllowed(['GET']));
 
 	api.get('/contests/:id', async c => {
 		const ctx = c.get('ctx');
@@ -501,11 +468,12 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const detail = await contestById(ctx, id, ctx.now());
 		return c.json(detail, 200);
 	});
+	api.all('/contests/:id', methodNotAllowed(['GET']));
 
 	api.get('/contests/:id/problems/:pos', async c => {
 		const ctx = c.get('ctx');
 		const id = assertUuid(c.req.param('id'));
-		const position = parsePosition(c.req.param('pos'));
+		const position = parsePositionOrNotFound(c.req.param('pos'));
 		const now = ctx.now();
 		const { rows } = await ctx.db.query<{
 			ends_at: Date | string;
@@ -544,7 +512,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		);
 
 		let solved = false;
-		const submissions: ContestSubmissionItem[] = subRows.rows.map(sub => {
+		const submissions: SubmissionItem[] = subRows.rows.map(sub => {
 			if (sub.verdict === 'accepted') solved = true;
 			return {
 				verdict: sub.verdict,
@@ -556,7 +524,7 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		});
 
 		const bankProblem = ctx.content.bankBySlug.get(row.slug);
-		const view: ContestProblemResponse = {
+		const view: ContestProblem = {
 			position,
 			title: row.title,
 			difficulty: row.difficulty,
@@ -578,12 +546,13 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		}
 		return c.json(view, 200);
 	});
+	api.all('/contests/:id/problems/:pos', methodNotAllowed(['GET']));
 
 	api.put('/contests/:id/problems/:pos/code', async c => {
 		const ctx = c.get('ctx');
 		const user = c.get('user');
 		const id = assertUuid(c.req.param('id'));
-		const position = parsePosition(c.req.param('pos'));
+		const position = parsePositionOrNotFound(c.req.param('pos'));
 		requireRole(user, 'student');
 		const now = ctx.now();
 
@@ -605,15 +574,14 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 			throw conflict('solved', 'Эта задача уже решена.');
 		}
 
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
 
 		await ctx.db.tx(async tx => {
 			await tx.query('UPDATE contest_problems SET code = $1 WHERE contest_id = $2 AND position = $3', [
-				parsed.data.code,
+				code,
 				id,
 				position,
 			]);
@@ -627,19 +595,20 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		});
 		return c.body(null, 204);
 	});
+	api.all('/contests/:id/problems/:pos/code', methodNotAllowed(['PUT']));
 
 	api.post('/contests/:id/problems/:pos/submit', async c => {
 		const ctx = c.get('ctx');
 		const user = c.get('user');
 		const id = assertUuid(c.req.param('id'));
-		const position = parsePosition(c.req.param('pos'));
+		const position = parsePositionOrNotFound(c.req.param('pos'));
 		requireRole(user, 'student');
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
-		const result = await submitContestSolution(ctx, user, id, position, parsed.data.code, c.req.raw.signal);
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
+		const result = await submitContestSolution(ctx, id, position, code, c.req.raw.signal);
 		return c.json(result, 201);
 	});
+	api.all('/contests/:id/problems/:pos/submit', methodNotAllowed(['POST']));
 }

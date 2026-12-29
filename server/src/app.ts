@@ -7,6 +7,7 @@ import type { AppContext, AppEnv } from './context.ts';
 import { HttpError, methodNotAllowedError } from './errors.ts';
 import { registerAttemptsRoutes } from './routes/attempts.ts';
 import { registerContestRoutes } from './routes/contests.ts';
+import { registerGameRoutes } from './routes/game.ts';
 import { registerPolenoRoutes } from './routes/poleno.ts';
 import { registerProblemsRoutes } from './routes/problems.ts';
 import { registerPythonRoutes } from './routes/python.ts';
@@ -15,13 +16,16 @@ import { registerReviewsRoutes } from './routes/reviews.ts';
 import { registerSetsRoutes } from './routes/sets.ts';
 import { registerSubmissionRoutes } from './routes/submissions.ts';
 import { registerTestRoutes } from './routes/tests.ts';
-import { createShellRenderer, type ShellRenderer } from './shell.ts';
+import { registerTodayRoutes } from './routes/today.ts';
+import { COMMON_SECURITY_HEADERS, createShellRenderer, type ShellRenderer } from './shell.ts';
 import { buildWwwRedirect, isStaticAssetPath, type StaticHandler } from './static.ts';
 
-export function registerAllApiRoutes(api: Hono<AppEnv>): void {
+function registerAllApiRoutes(api: Hono<AppEnv>): void {
 	registerProblemsRoutes(api);
 	registerAttemptsRoutes(api);
 	registerReviewsRoutes(api);
+	registerGameRoutes(api);
+	registerTodayRoutes(api);
 	registerSetsRoutes(api);
 	registerQuizRoutes(api);
 	registerPythonRoutes(api);
@@ -33,25 +37,17 @@ export function registerAllApiRoutes(api: Hono<AppEnv>): void {
 	registerDictationRoutes(api);
 }
 
-export interface CreateAppOptions {
+interface CreateAppOptions {
 	ctx: AppContext;
 	staticHandler?: StaticHandler | null;
 	shellRenderer?: ShellRenderer;
-	registerApiRoutes?: (api: Hono<AppEnv>) => void;
 	getRemoteAddr?: (c: Context<AppEnv>) => string | undefined;
-	onErrorLog?: (method: string, path: string, err: unknown) => void;
 }
 
 const NOTEBOOK_SECURITY_HEADERS: readonly [string, string][] = [
-	['Cache-Control', 'private, no-store'],
-	['Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload'],
-	['X-Content-Type-Options', 'nosniff'],
-	['X-Frame-Options', 'DENY'],
+	...COMMON_SECURITY_HEADERS,
 	['X-Robots-Tag', 'noindex, nofollow'],
 	['Referrer-Policy', 'no-referrer'],
-	['Permissions-Policy', 'geolocation=(), microphone=(self), camera=()'],
-	['Cross-Origin-Opener-Policy', 'same-origin'],
-	['Cross-Origin-Resource-Policy', 'same-origin'],
 ];
 
 const LEGACY_REDIRECTS = new Map<string, string>([
@@ -132,8 +128,9 @@ export async function pingWithRetry(
 			if (i === attempts - 1 || signal?.aborted) {
 				throw lastErr;
 			}
+			const waitMs = delayMs;
 			await new Promise<void>(resolve => {
-				const timer = setTimeout(resolve, delayMs);
+				const timer = setTimeout(resolve, waitMs);
 				const onAbort = () => {
 					clearTimeout(timer);
 					resolve();
@@ -146,29 +143,20 @@ export async function pingWithRetry(
 	throw lastErr;
 }
 
-function formatErrorResponse(
-	err: unknown,
-	method: string,
-	pathname: string,
-	onErrorLog?: (method: string, path: string, err: unknown) => void,
-): Response {
+function formatErrorResponse(err: unknown, method: string, pathname: string): Response {
 	let failure: HttpError;
 	if (err instanceof HttpError) {
 		failure = err;
 	} else {
-		if (onErrorLog) {
-			onErrorLog(method, pathname, err);
-		} else {
-			console.error(
-				JSON.stringify({
-					severity: 'ERROR',
-					message: 'notebook request failed',
-					method,
-					path: pathname,
-					err: err instanceof Error ? err.message : String(err),
-				}),
-			);
-		}
+		console.error(
+			JSON.stringify({
+				severity: 'ERROR',
+				message: 'notebook request failed',
+				method,
+				path: pathname,
+				err: err instanceof Error ? err.message : String(err),
+			}),
+		);
 		failure = new HttpError(
 			503,
 			'unavailable',
@@ -203,7 +191,7 @@ function withNotebookHeaders(res: Response): Response {
 }
 
 export function createApp(options: CreateAppOptions): Hono<AppEnv> {
-	const { ctx, staticHandler, registerApiRoutes, getRemoteAddr, onErrorLog } = options;
+	const { ctx, staticHandler, getRemoteAddr } = options;
 	const shell = options.shellRenderer ?? createShellRenderer();
 	const app = new Hono<AppEnv>();
 
@@ -259,7 +247,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		// Static assets (/assets/*, /music/*, /favicon.svg, etc.).
 		if (isStaticAssetPath(pathname)) {
 			if (staticHandler) {
-				return staticHandler.serve(c.req.raw, pathname);
+				return await staticHandler.serve(c.req.raw, pathname);
 			}
 			return new Response(method === 'HEAD' ? null : '404 not found\n', {
 				status: 404,
@@ -291,6 +279,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		await next();
 		// Ensure custom Response objects returned by routes also carry notebook security headers.
 		setNotebookHeadersOnHeaders(c.res.headers);
+		return undefined;
 	});
 
 	app.all('/leetcode/api/session', c => handleSessionRoute(c, getRemoteAddr?.(c)));
@@ -321,8 +310,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		c.set('user', user);
 		await next();
 	});
-	const register = registerApiRoutes ?? registerAllApiRoutes;
-	register(api);
+	registerAllApiRoutes(api);
 	api.all('*', () => {
 		throw new HttpError(404, 'not_found', 'Такого запроса к тетради нет.');
 	});
@@ -369,7 +357,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		if (c.req.raw.signal.aborted) {
 			return withNotebookHeaders(new Response(null, { status: 499 }));
 		}
-		return formatErrorResponse(err, c.req.method, new URL(c.req.url).pathname, onErrorLog);
+		return formatErrorResponse(err, c.req.method, new URL(c.req.url).pathname);
 	});
 	return app;
 }
