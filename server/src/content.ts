@@ -519,6 +519,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 		poleno.push({
 			slug: tour.slug,
 			order: tour.order,
+			year: tour.year,
 			title: tour.title,
 			source: tour.source,
 			problems: tourProblems,

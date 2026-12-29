@@ -13,6 +13,7 @@ const TOURS: ContentPolenoTour[] = [
 	{
 		slug: 'ro26-day1',
 		order: 1,
+		year: '2025/2026',
 		title: 'Tour 1',
 		source: 'Olympiad 2026 Day 1',
 		problems: [
@@ -157,7 +158,7 @@ function makeCtx(
 }
 
 describe('poleno routes', () => {
-	it('lists tours without tour source or problem rating and exposes editorial + submission code on GET', async () => {
+	it('lists tours with year and source while omitting problem rating, and exposes editorial + submission code on GET', async () => {
 		const db = makeDb(sql => {
 			if (sql.includes('GROUP BY slug')) return { rows: [{ slug: 'ro26-1a', solved: true, wrong: 2 }] };
 			if (sql.includes('FROM poleno_code')) return { rows: [{ code: 'print("YES")' }] };
@@ -181,7 +182,12 @@ describe('poleno routes', () => {
 		const listRes = await parentApp.request('/poleno');
 		expect(listRes.status).toBe(200);
 		const listBody = (await listRes.json()) as { tours: Record<string, unknown>[] };
-		expect('source' in listBody.tours[0]).toBe(false);
+		expect(listBody.tours[0]).toMatchObject({
+			slug: 'ro26-day1',
+			year: '2025/2026',
+			title: 'Tour 1',
+			source: 'Olympiad 2026 Day 1',
+		});
 		const problems = listBody.tours[0].problems as Record<string, unknown>[];
 		expect('rating' in problems[0]).toBe(false);
 		expect(problems[0]).toMatchObject({ slug: 'ro26-1a', solved: true, wrong: 2, difficulty: 'hard' });
@@ -384,6 +390,8 @@ describe.skipIf(!TEST_DB_URL)('poleno routes PostgreSQL integration', () => {
 			tours: [
 				{
 					slug: 'ro26-day1',
+					year: '2025/2026',
+					source: 'Olympiad 2026 Day 1',
 					problems: [
 						{ slug: 'ro26-1a', solved: true, wrong: 1 },
 						{ slug: 'ro26-2a', solved: false, wrong: 0 },

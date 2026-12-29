@@ -54,11 +54,25 @@ solve()
 test('Полено sits after Мясорубка and lists all Olympiad tours and problems', async ({ page }) => {
 	const tours = loadTourJsons();
 	const totalProblems = tours.reduce((sum, tour) => sum + tour.problems.length, 0);
+	const years: { year: string; count: number }[] = [];
+	for (const tour of tours) {
+		const last = years.at(-1);
+		if (last && last.year === tour.year) {
+			last.count += tour.problems.length;
+		} else {
+			years.push({ year: tour.year, count: tour.problems.length });
+		}
+	}
 	await signIn(page);
 	await page.goto('/leetcode/poleno');
 	const links = await page.locator('nav[aria-label="Тетрадь"] a').allTextContents();
 	expect(links.indexOf('Полено')).toBe(links.indexOf('Мясорубка') + 1);
 	await expect(page.getByRole('heading', { name: 'Полено', exact: true })).toBeVisible();
+	await expect(page.locator('section[aria-labelledby^="poleno-year-"] h2')).toHaveText(years.map(y => `${y.year} учебный год`));
+	for (const { year, count } of years) {
+		const yearSection = page.locator(`section[aria-labelledby="poleno-year-${year.replace('/', '-')}"]`);
+		await expect(yearSection.getByText(`Решено: 0 из ${count}`, { exact: true })).toBeVisible();
+	}
 	await expect(page.locator('#poleno-tour-ro26-day1')).toHaveText(/2025\/2026 - 1 тур/);
 	await expect(page.locator('#poleno-tour-ro26-day2')).toHaveText(/2025\/2026 - 2 тур/);
 	for (const tour of tours) {
@@ -136,8 +150,14 @@ test('ro26-1a shows editorial before solving, persists code, grades via custom c
 	await expect(submissions.nth(1)).toContainText('Принято');
 	await expect(submissions.nth(2)).toContainText('Принято');
 
-	// Tour list reflects solved status and wrong submission count.
+	// Tour list reflects solved status, wrong submission count, and per-year progress.
+	const year2026Total = loadTourJsons()
+		.filter(tour => tour.year === '2025/2026')
+		.reduce((sum, tour) => sum + tour.problems.length, 0);
 	await page.getByRole('link', { name: 'Полено', exact: true }).first().click();
+	await expect(
+		page.locator('section[aria-labelledby="poleno-year-2025-2026"]').getByText(`Решено: 1 из ${year2026Total}`, { exact: true }),
+	).toBeVisible();
 	const row = page.getByRole('row', { name: /Садовник с Марса/ });
 	await expect(row).toContainText('Решена');
 	await expect(row.getByRole('cell').nth(4)).toHaveText('1');

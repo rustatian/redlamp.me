@@ -78,6 +78,18 @@ export function isHttpsUrl(value: string): boolean {
 	}
 }
 
+/** Return true when value is a consecutive school year pair (`YYYY/YYYY` with `first >= 1000` and `second === first + 1`). */
+export function isSchoolYear(value: string): boolean {
+	if (value.length !== 9 || value.charCodeAt(4) !== 47) return false;
+	for (let i = 0; i < 9; i++) {
+		if (i === 4) continue;
+		if (!isAsciiDigit(value.charCodeAt(i))) return false;
+	}
+	const firstYear = Number(value.slice(0, 4));
+	const secondYear = Number(value.slice(5, 9));
+	return firstYear >= 1000 && secondYear === firstYear + 1;
+}
+
 export function expectedRatingBand(rating: number): ContestDifficulty {
 	if (rating === 800) return 'easy';
 	if (rating <= 1100) return 'medium';
@@ -91,6 +103,7 @@ const MethodNameString = z.string().refine(isMethodName, 'must be a lowerCamelCa
 const IntegerString = z.string().refine(isIntegerString, 'must be an integer string');
 const AsciiPrintableString = z.string().refine(isAsciiPrintable, 'must be printable ASCII');
 const HttpsUrlString = z.string().refine(isHttpsUrl, 'must be a valid https URL');
+const SchoolYearString = z.string().refine(isSchoolYear, 'must be a school year YYYY/YYYY with consecutive years');
 
 const TopicEntrySchema = z.strictObject({
 	name: AsciiPrintableString,
@@ -418,6 +431,7 @@ const TourProblemRefSchema = z.strictObject({
 export const TourSchema = z.strictObject({
 	slug: SlugString,
 	order: z.number().int().positive(),
+	year: SchoolYearString,
 	title: NonBlankString,
 	source: NonBlankString,
 	problems: z.array(TourProblemRefSchema).min(1),

@@ -231,6 +231,7 @@ export interface ContentPolenoProblem {
 export interface ContentPolenoTour {
 	slug: string;
 	order: number;
+	year: string;
 	title: string;
 	source: string;
 	problems: readonly ContentPolenoProblem[];

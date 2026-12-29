@@ -120,8 +120,8 @@
 .notebook-root .path .card.card-pad > p:first-child,
 .notebook-root dialog > .stack > h2:first-child { margin: -5px -5px 0; }
 .notebook-root .path .card.card-pad > p:first-child { font-size: 14px; font-weight: 700; }
-.notebook-root .card-head h2,
-.notebook-root .card-head h2 a,
+.notebook-root .card-head :is(h2, h3),
+.notebook-root .card-head :is(h2, h3) a,
 .notebook-root .card-head a,
 .notebook-root .card.card-pad > :is(h2, h3):first-child a,
 .notebook-root .path .card.card-pad > p:first-child a,
