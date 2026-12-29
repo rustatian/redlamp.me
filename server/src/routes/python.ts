@@ -1,10 +1,10 @@
-import type { Context, Hono } from 'hono';
+import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { PythonRunResult, TestSpec } from '../../../shared/leetcode.ts';
 import { toTestSpec } from '../content.ts';
 import type { AppEnv, ContentStore } from '../context.ts';
 import { invalidInput } from '../errors.ts';
-import { readJsonBody } from '../http.ts';
+import { parseJsonBody } from '../http.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
 import { checkRunOutputs } from './judge-cases.ts';
 import { methodNotAllowed } from './problems.ts';
@@ -61,15 +61,6 @@ const CompleteRequestSchema = z.strictObject({
 	mode: z.enum(['call', 'stdio']).optional(),
 });
 
-async function parseBody<T extends z.ZodType>(c: Context, schema: T, maxBytes: number): Promise<z.infer<T>> {
-	const raw = await readJsonBody(c, maxBytes);
-	const parsed = schema.safeParse(raw);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	return parsed.data;
-}
-
 /** Resolve a trusted checker Python source by checker slug from the server content store. */
 function resolveCheckerCode(content: ContentStore, checkerName: string | undefined): string | undefined {
 	if (checkerName === undefined) return undefined;
@@ -87,7 +78,7 @@ function resolveCheckerCode(content: ContentStore, checkerName: string | undefin
 export function registerPythonRoutes(api: Hono<AppEnv>): void {
 	api.post('/python/run', async c => {
 		const ctx = c.get('ctx');
-		const body = await parseBody(c, RunRequestSchema, MAX_RUN_BODY_BYTES);
+		const body = await parseJsonBody(c, RunRequestSchema, { maxBytes: MAX_RUN_BODY_BYTES });
 		const spec: TestSpec = toTestSpec(body.spec);
 		const checkerCode = resolveCheckerCode(ctx.content, spec.checker);
 		if (body.inputs.length === 0) {
@@ -147,7 +138,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 
 	api.post('/python/lint', async c => {
 		const ctx = c.get('ctx');
-		const body = await parseBody(c, LintRequestSchema, MAX_TOOL_BODY_BYTES);
+		const body = await parseJsonBody(c, LintRequestSchema, { maxBytes: MAX_TOOL_BODY_BYTES });
 		const signal = c.req.raw.signal;
 		try {
 			const res = await ctx.runner.lint({ code: body.code, mode: body.mode ?? 'call' }, signal);
@@ -160,7 +151,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 
 	api.post('/python/format', async c => {
 		const ctx = c.get('ctx');
-		const body = await parseBody(c, FormatRequestSchema, MAX_TOOL_BODY_BYTES);
+		const body = await parseJsonBody(c, FormatRequestSchema, { maxBytes: MAX_TOOL_BODY_BYTES });
 		const signal = c.req.raw.signal;
 		try {
 			const res = await ctx.runner.format({ code: body.code }, signal);
@@ -173,7 +164,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 
 	api.post('/python/complete', async c => {
 		const ctx = c.get('ctx');
-		const body = await parseBody(c, CompleteRequestSchema, MAX_TOOL_BODY_BYTES);
+		const body = await parseJsonBody(c, CompleteRequestSchema, { maxBytes: MAX_TOOL_BODY_BYTES });
 		const signal = c.req.raw.signal;
 		try {
 			const res = await ctx.runner.complete(

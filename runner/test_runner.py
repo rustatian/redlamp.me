@@ -1333,6 +1333,18 @@ class RunnerServerTest(unittest.TestCase):
             self.assertEqual(eval_resp.payload["results"][0]["expected"], cases[0]["expected"])
             self.assertEqual(eval_resp.payload["results"][1]["expected"], cases[-1]["expected"])
 
+        slow_repr_code = (
+            "import time\n"
+            "class SlowRepr:\n"
+            "    def __repr__(self) -> str:\n"
+            "        time.sleep(2.0)\n"
+            "        return 'ok'\n"
+            "class Solution:\n"
+            "    def solve(self) -> SlowRepr:\n"
+            "        return SlowRepr()\n"
+            "def generate_hidden(seed):\n"
+            "    return ['[]']\n"
+        )
         error_cases = [
             (
                 "eval failure on second generated case",
@@ -1347,7 +1359,7 @@ class RunnerServerTest(unittest.TestCase):
                 {"mode": "stdio"},
                 2.0,
                 422,
-                "case 2:",
+                ("case 2: ValueError: boom",),
             ),
             (
                 "output size limit on generated case",
@@ -1360,7 +1372,7 @@ class RunnerServerTest(unittest.TestCase):
                 {"mode": "stdio"},
                 2.0,
                 422,
-                "case 1:",
+                ("case 1:", "1000000"),
             ),
             (
                 "per-case timeout on generated case",
@@ -1374,10 +1386,18 @@ class RunnerServerTest(unittest.TestCase):
                 {"mode": "stdio"},
                 0.3,
                 422,
-                "case 1:",
+                ("case 1:", "Превышено время"),
+            ),
+            (
+                "per-case timeout during call repr",
+                slow_repr_code,
+                {"mode": "call", "method": "solve"},
+                0.3,
+                422,
+                ("case 1:", "Превышено время"),
             ),
         ]
-        for label, code, spec, timeout_sec, want_status, want_substr in error_cases:
+        for label, code, spec, timeout_sec, want_status, want_substrs in error_cases:
             with (
                 self.subTest(label),
                 mock.patch.object(
@@ -1395,34 +1415,53 @@ class RunnerServerTest(unittest.TestCase):
                     )
                 )
                 self.assertEqual(resp.status, want_status)
-                self.assertIn(want_substr, resp.payload["error"])
+                for want_substr in want_substrs:
+                    self.assertIn(want_substr, resp.payload["error"])
                 self.assertEqual(spy_worker.call_count, 1)
 
-        budget_code = (
-            "import time\n"
-            "def generate_hidden(seed):\n"
-            "    return ['1\\n', '2\\n']\n"
-            "if __name__ == '__main__':\n"
-            "    if input().strip() == '1':\n"
-            "        print('ok')\n"
-            "    else:\n"
-            "        time.sleep(2.0)\n"
-            "        print('late')\n"
-        )
-        with (
-            self.subTest("request budget exhaustion returns HTTP 504"),
-            mock.patch.object(server_mod, "MAX_REQUEST_BUDGET_SEC", 0.6),
-        ):
-            resp = svc.handle_reference(
-                server_mod.ReferenceGenerateRequest(
-                    reference_code=budget_code,
-                    spec={"mode": "stdio"},
-                    seed=1,
-                    timeout_sec=2.0,
+        budget_cases = [
+            (
+                "request budget exhaustion returns HTTP 504",
+                (
+                    "import time\n"
+                    "def generate_hidden(seed):\n"
+                    "    return ['1\\n', '2\\n']\n"
+                    "if __name__ == '__main__':\n"
+                    "    if input().strip() == '1':\n"
+                    "        print('ok')\n"
+                    "    else:\n"
+                    "        time.sleep(2.0)\n"
+                    "        print('late')\n"
+                ),
+                {"mode": "stdio"},
+            ),
+            (
+                "request budget exhaustion during call repr returns HTTP 504",
+                slow_repr_code,
+                {"mode": "call", "method": "solve"},
+            ),
+        ]
+        for label, code, spec in budget_cases:
+            with (
+                self.subTest(label),
+                mock.patch.object(server_mod, "MAX_REQUEST_BUDGET_SEC", 0.6),
+                mock.patch.object(
+                    svc,
+                    "_run_python_worker",
+                    wraps=svc._run_python_worker,
+                ) as spy_worker,
+            ):
+                resp = svc.handle_reference(
+                    server_mod.ReferenceGenerateRequest(
+                        reference_code=code,
+                        spec=spec,
+                        seed=1,
+                        timeout_sec=2.0,
+                    )
                 )
-            )
-            self.assertEqual(resp.status, 504)
-            self.assertIn("budget", resp.payload["error"])
+                self.assertEqual(resp.status, 504)
+                self.assertIn("budget", resp.payload["error"])
+                self.assertEqual(spy_worker.call_count, 1)
 
     def test_reference_eval_validate_avoids_double_execution(self) -> None:
         call_ref = (

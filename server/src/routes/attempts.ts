@@ -11,7 +11,7 @@ import {
 	type Understanding,
 } from '../../../shared/leetcode.ts';
 import type { AppEnv, QueryExecutor } from '../context.ts';
-import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
+import { conflict, HttpError, notFound, requireRole } from '../errors.ts';
 import {
 	assertUuid,
 	formatTs,
@@ -19,8 +19,8 @@ import {
 	makePage,
 	MAX_SAFE_INTEGER,
 	normalizeSearchText,
+	parseJsonBody,
 	parsePagination,
-	readJsonBody,
 } from '../http.ts';
 import { refreshGame } from './game.ts';
 import { getProblem, methodNotAllowed } from './problems.ts';
@@ -31,31 +31,18 @@ const MAX_DRAFT_BODY_BYTES = 272_384;
 export const ATTEMPT_COLUMNS =
 	'id, problem_id, state, acceptance, understanding, version, created_at, updated_at, saved_at';
 
-const ApproachSchema = z
-	.strictObject({
-		id: z.string().refine(isUuid),
-		label: z.string().max(200),
-		idea: z.string().max(MAX_DOCUMENT_BYTES),
-		correctness: z.string().max(MAX_DOCUMENT_BYTES),
-		timeComplexity: z.string().max(MAX_DOCUMENT_BYTES),
-		spaceComplexity: z.string().max(MAX_DOCUMENT_BYTES),
-		edgeCases: z.string().max(MAX_DOCUMENT_BYTES),
-		mistakes: z.string().max(MAX_DOCUMENT_BYTES),
-		language: z.string().max(40),
-		code: z.string().max(MAX_DOCUMENT_BYTES),
-	})
-	.transform((entry): Approach => ({
-		id: entry.id,
-		label: entry.label,
-		idea: entry.idea,
-		correctness: entry.correctness,
-		timeComplexity: entry.timeComplexity,
-		spaceComplexity: entry.spaceComplexity,
-		edgeCases: entry.edgeCases,
-		mistakes: entry.mistakes,
-		language: entry.language,
-		code: entry.code,
-	}));
+const ApproachSchema = z.strictObject({
+	id: z.string().refine(isUuid),
+	label: z.string().max(200),
+	idea: z.string().max(MAX_DOCUMENT_BYTES),
+	correctness: z.string().max(MAX_DOCUMENT_BYTES),
+	timeComplexity: z.string().max(MAX_DOCUMENT_BYTES),
+	spaceComplexity: z.string().max(MAX_DOCUMENT_BYTES),
+	edgeCases: z.string().max(MAX_DOCUMENT_BYTES),
+	mistakes: z.string().max(MAX_DOCUMENT_BYTES),
+	language: z.string().max(40),
+	code: z.string().max(MAX_DOCUMENT_BYTES),
+}) satisfies z.ZodType<Approach>;
 
 const AttemptDocumentSchema = z
 	.strictObject({
@@ -72,11 +59,7 @@ const AttemptDocumentSchema = z
 			}
 			seen.add(id);
 		}
-	})
-	.transform((doc): AttemptDocument => ({
-		notes: doc.notes,
-		approaches: doc.approaches,
-	}));
+	}) satisfies z.ZodType<AttemptDocument>;
 
 const StoredAttemptDocumentSchema = z.object({
 	notes: z.string(),
@@ -214,16 +197,12 @@ async function startAttempt(c: Context<AppEnv>): Promise<Response> {
 	await getProblem(ctx.db, ctx.content, problemId);
 	requireRole(c.get('user'), 'student');
 
-	const body = await readJsonBody(c);
-	const parsed = StartAttemptSchema.safeParse(body);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
+	const body = await parseJsonBody(c, StartAttemptSchema);
 	let doc: AttemptDocument = { notes: '', approaches: [newApproach()] };
 	let acceptance: Acceptance = 'not_submitted';
 	let understanding: Understanding = 'needs_practice';
 
-	const copyRaw = parsed.data.copyAttemptId;
+	const copyRaw = body.copyAttemptId;
 	if (copyRaw !== undefined && copyRaw !== null && copyRaw !== '') {
 		const sourceId = assertUuid(copyRaw);
 		const source = await getAttempt(ctx.db, problemId, sourceId);
@@ -307,12 +286,9 @@ async function updateDraft(c: Context<AppEnv>): Promise<Response> {
 	const attemptId = assertUuid(c.req.param('attemptId') ?? '');
 	requireRole(c.get('user'), 'student');
 
-	const body = await readJsonBody(c, MAX_DRAFT_BODY_BYTES);
-	const parsed = UpdateDraftSchema.safeParse(body);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const { version, document: doc } = parsed.data;
+	const { version, document: doc } = await parseJsonBody(c, UpdateDraftSchema, {
+		maxBytes: MAX_DRAFT_BODY_BYTES,
+	});
 	const stored = JSON.stringify(doc);
 	if (Buffer.byteLength(stored, 'utf8') > MAX_DOCUMENT_BYTES) {
 		throw new HttpError(413, 'too_large', 'Размер попытки не должен превышать 256 000 байт.');
@@ -335,11 +311,7 @@ async function saveDraft(c: Context<AppEnv>): Promise<Response> {
 	const attemptId = assertUuid(c.req.param('attemptId') ?? '');
 	requireRole(c.get('user'), 'student');
 
-	const body = await readJsonBody(c);
-	const parsed = SaveDraftSchema.safeParse(body);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
+	const { version } = await parseJsonBody(c, SaveDraftSchema);
 	const now = formatTs(c.get('ctx').now());
 
 	return changeDraft(
@@ -349,7 +321,7 @@ async function saveDraft(c: Context<AppEnv>): Promise<Response> {
 		'Эта запись изменилась. Обнови страницу и повтори.',
 		true,
 		"UPDATE attempts SET state = 'saved', version = version + 1, saved_at = $1, updated_at = $1 WHERE id = $2 AND problem_id = $3 AND state = 'draft' AND version = $4",
-		[now, attemptId, problemId, parsed.data.version],
+		[now, attemptId, problemId, version],
 	);
 }
 

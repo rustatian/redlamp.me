@@ -1,3 +1,4 @@
+import { isJsSpace, squashSpaces } from '../shared/whitespace';
 import { plural } from './text';
 
 export type Inline = string | { kind: 'code'; text: string } | { kind: 'strong' | 'em'; children: Inline[] };
@@ -23,11 +24,6 @@ export const BOX = 28;
 export const NOTE = 16;
 export const CHAR = 8;
 
-function isSpace(ch: string): boolean {
-	const code = ch.charCodeAt(0);
-	return code === 32 || (code >= 9 && code <= 13) || (code >= 160 && ch.trim().length === 0);
-}
-
 function isAsciiDigit(ch: string): boolean {
 	const code = ch.charCodeAt(0);
 	return code >= 48 && code <= 57;
@@ -47,27 +43,9 @@ function isPointerName(name: string): boolean {
 	return true;
 }
 
-function collapseSpaces(value: string): string {
-	let out = '';
-	let pendingSpace = false;
-	for (let i = 0; i < value.length; i++) {
-		const ch = value[i];
-		if (isSpace(ch)) {
-			if (out.length > 0) pendingSpace = true;
-		} else {
-			if (pendingSpace) {
-				out += ' ';
-				pendingSpace = false;
-			}
-			out += ch;
-		}
-	}
-	return out;
-}
-
 function findStrongClose(text: string, from: number): number {
 	for (let j = from; j + 1 < text.length; j++) {
-		if (text[j] === '*' && text[j + 1] === '*' && !isSpace(text[j - 1])) {
+		if (text[j] === '*' && text[j + 1] === '*' && !isJsSpace(text.charCodeAt(j - 1))) {
 			return j;
 		}
 	}
@@ -77,7 +55,7 @@ function findStrongClose(text: string, from: number): number {
 function findEmClose(text: string, from: number): number {
 	for (let j = from; j < text.length; j++) {
 		if (text[j] === '*') {
-			return !isSpace(text[j - 1]) ? j : -1;
+			return !isJsSpace(text.charCodeAt(j - 1)) ? j : -1;
 		}
 	}
 	return -1;
@@ -104,7 +82,7 @@ function inline(text: string): Inline[] {
 				plainStart = i;
 				continue;
 			}
-		} else if (ch === '*' && text[i + 1] === '*' && i + 2 < text.length && !isSpace(text[i + 2])) {
+		} else if (ch === '*' && text[i + 1] === '*' && i + 2 < text.length && !isJsSpace(text.charCodeAt(i + 2))) {
 			const close = findStrongClose(text, i + 3);
 			if (close !== -1) {
 				flushPlain(i);
@@ -113,7 +91,7 @@ function inline(text: string): Inline[] {
 				plainStart = i;
 				continue;
 			}
-		} else if (ch === '*' && i + 1 < text.length && text[i + 1] !== '*' && !isSpace(text[i + 1])) {
+		} else if (ch === '*' && i + 1 < text.length && text[i + 1] !== '*' && !isJsSpace(text.charCodeAt(i + 1))) {
 			const close = findEmClose(text, i + 2);
 			if (close !== -1) {
 				flushPlain(i);
@@ -134,9 +112,9 @@ function parseFenceOpen(line: string): { spaces: number; lang: string } | null {
 	while (spaces < 3 && spaces < line.length && line[spaces] === ' ') spaces++;
 	if (!line.startsWith('```', spaces)) return null;
 	let pos = spaces + 3;
-	while (pos < line.length && isSpace(line[pos])) pos++;
+	while (pos < line.length && isJsSpace(line.charCodeAt(pos))) pos++;
 	const langStart = pos;
-	while (pos < line.length && !isSpace(line[pos]) && line[pos] !== '`') pos++;
+	while (pos < line.length && !isJsSpace(line.charCodeAt(pos)) && line[pos] !== '`') pos++;
 	const lang = line.slice(langStart, pos);
 	if (line.indexOf('`', pos) !== -1) return null;
 	return { spaces, lang };
@@ -156,21 +134,21 @@ function stripLeadingSpaces(line: string, maxSpaces: number): string {
 
 function parseListItem(line: string): { kind: 'ul'; rest: string } | { kind: 'ol'; start: number; rest: string } | null {
 	let pos = 0;
-	while (pos < line.length && isSpace(line[pos])) pos++;
+	while (pos < line.length && isJsSpace(line.charCodeAt(pos))) pos++;
 	if (pos >= line.length) return null;
 	const ch = line[pos];
-	if ((ch === '-' || ch === '*' || ch === '+') && pos + 1 < line.length && isSpace(line[pos + 1])) {
+	if ((ch === '-' || ch === '*' || ch === '+') && pos + 1 < line.length && isJsSpace(line.charCodeAt(pos + 1))) {
 		pos++;
-		while (pos < line.length && isSpace(line[pos])) pos++;
+		while (pos < line.length && isJsSpace(line.charCodeAt(pos))) pos++;
 		return { kind: 'ul', rest: line.slice(pos) };
 	}
 	if (isAsciiDigit(ch)) {
 		const digitStart = pos;
 		while (pos < line.length && isAsciiDigit(line[pos]) && pos - digitStart < 9) pos++;
-		if (pos < line.length && (line[pos] === '.' || line[pos] === ')') && pos + 1 < line.length && isSpace(line[pos + 1])) {
+		if (pos < line.length && (line[pos] === '.' || line[pos] === ')') && pos + 1 < line.length && isJsSpace(line.charCodeAt(pos + 1))) {
 			const start = Number(line.slice(digitStart, pos));
 			pos++;
-			while (pos < line.length && isSpace(line[pos])) pos++;
+			while (pos < line.length && isJsSpace(line.charCodeAt(pos))) pos++;
 			return { kind: 'ol', start, rest: line.slice(pos) };
 		}
 	}
@@ -180,9 +158,9 @@ function parseListItem(line: string): { kind: 'ul'; rest: string } | { kind: 'ol
 function parseHeading(line: string): string | null {
 	let hashes = 0;
 	while (hashes < 6 && hashes < line.length && line[hashes] === '#') hashes++;
-	if (hashes === 0 || hashes >= line.length || !isSpace(line[hashes])) return null;
+	if (hashes === 0 || hashes >= line.length || !isJsSpace(line.charCodeAt(hashes))) return null;
 	let pos = hashes;
-	while (pos < line.length && isSpace(line[pos])) pos++;
+	while (pos < line.length && isJsSpace(line.charCodeAt(pos))) pos++;
 	return line.slice(pos);
 }
 
@@ -206,7 +184,7 @@ export function parseAnswer(text: string): Block[] {
 			const raw = body.join('\n');
 			const diagram = fence.lang === 'diagram' ? parseDiagram(raw) : null;
 			if (diagram) blocks.push({ kind: 'diagram', diagram });
-			else if (fence.lang === 'lesson') blocks.push({ kind: 'quote', text: collapseSpaces(raw) });
+			else if (fence.lang === 'lesson') blocks.push({ kind: 'quote', text: squashSpaces(raw) });
 			else if (i < lines.length) blocks.push({ kind: 'code', lang: fence.lang, text: raw });
 			else blocks.push({ kind: 'code', lang: fence.lang, text: raw, open: true });
 			continue;
@@ -237,7 +215,7 @@ export function parseAnswer(text: string): Block[] {
 			continue;
 		}
 		const last = blocks.at(-1);
-		if (!paragraph && line.length > 0 && isSpace(line[0]) && (last?.kind === 'ul' || last?.kind === 'ol')) {
+		if (!paragraph && line.length > 0 && isJsSpace(line.charCodeAt(0)) && (last?.kind === 'ul' || last?.kind === 'ol')) {
 			const lastItem = last.items.at(-1);
 			if (lastItem) lastItem.push('\n', ...inline(line.trim()));
 		} else {

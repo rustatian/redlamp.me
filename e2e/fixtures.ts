@@ -1,18 +1,18 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
-import { randomBytes, scryptSync } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
 import { Client } from 'pg';
+import { hashPasswordScrypt } from '../server/src/password';
 import type { Attempt, Problem, Role, TutorKind } from '../shared/leetcode';
 import type { SetJson, TourJson } from '../shared/schemas';
 
 // The Node bundles that e2e/global-setup.ts builds.
 const SERVER_DIST = 'server/dist';
 const RUNNER_STATE_PATH = '.playwright/runner.json';
-const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1 };
 const STRIPPED_SERVER_ENV = new Set([
 	'VERTEX_PROJECT',
 	'VERTEX_LOCATION',
@@ -20,12 +20,6 @@ const STRIPPED_SERVER_ENV = new Set([
 	'GOOGLE_CLOUD_LOCATION',
 	'GOOGLE_APPLICATION_CREDENTIALS',
 ]);
-
-function hashPasswordScryptSync(password: string): string {
-	const saltHex = randomBytes(16).toString('hex');
-	const keyHex = scryptSync(password, Buffer.from(saltHex, 'hex'), 32, SCRYPT_PARAMS).toString('hex');
-	return `scrypt$${saltHex}$${keyHex}`;
-}
 
 function databaseUrlWithSchema(baseUrl: string, schema: string): string {
 	const parsed = new URL(baseUrl);
@@ -36,15 +30,23 @@ function databaseUrlWithSchema(baseUrl: string, schema: string): string {
 }
 
 const passwords: Record<Role, string> = { parent: 'parent-test-password-001', student: 'student-test-password-01' };
-// The LEETCODE_ACCOUNTS secret of the test accounts using the production scrypt$salt$key format.
-const accounts = JSON.stringify(
-	Object.fromEntries(
-		Object.entries(passwords).map(([role, password]) => [
-			role,
-			{ username: `${role}-test`, passwordHash: hashPasswordScryptSync(password) },
-		]),
-	),
-);
+let accountsPromise: Promise<string> | undefined;
+
+// Build and memoize the LEETCODE_ACCOUNTS secret using the server scrypt$salt$key helper.
+function getTestAccountsJson(): Promise<string> {
+	if (!accountsPromise) {
+		accountsPromise = Promise.all([
+			hashPasswordScrypt(passwords.parent),
+			hashPasswordScrypt(passwords.student),
+		]).then(([parentHash, studentHash]) =>
+			JSON.stringify({
+				parent: { username: 'parent-test', passwordHash: parentHash },
+				student: { username: 'student-test', passwordHash: studentHash },
+			}),
+		);
+	}
+	return accountsPromise;
+}
 
 export interface Gate {
 	readonly promise: Promise<void>;
@@ -119,6 +121,7 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 		const schema = `e2e_${randomBytes(8).toString('hex')}`, port = await freePort(), origin = `http://localhost:${port}`;
 		const url = databaseUrlWithSchema(process.env.TEST_DATABASE_URL!, schema);
 		const runnerUrl = resolveRunnerUrl();
+		const accounts = await getTestAccountsJson();
 		await admin(`CREATE SCHEMA ${schema}`);
 		let log = '';
 		try {

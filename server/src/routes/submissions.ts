@@ -1,9 +1,9 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { hasWork, type Attempt, type Judgement, type SessionUser } from '../../../shared/leetcode.ts';
+import { hasWork, type Attempt, type Judgement } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv } from '../context.ts';
-import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
-import { assertUuid, cutPreview, formatTs, isUuid, MAX_SAFE_INTEGER, readJsonBody } from '../http.ts';
+import { conflict, HttpError, notFound, requireRole } from '../errors.ts';
+import { assertUuid, cutPreview, formatTs, isUuid, MAX_SAFE_INTEGER, parseJsonBody } from '../http.ts';
 import { runnerUnavailable, wrapRunnerError } from '../runnerClient.ts';
 import { ATTEMPT_COLUMNS, type AttemptRow, getAttempt, mapAttemptFull } from './attempts.ts';
 import { refreshGame } from './game.ts';
@@ -69,17 +69,12 @@ async function acceptAttempt(
 /** Run 1-step server-side hidden test judging for a learning-set library problem. */
 async function judgeProblemAttempt(
 	ctx: AppContext,
-	user: SessionUser,
 	problemId: string,
 	attemptId: string,
 	version: number,
 	code: string,
 	signal?: AbortSignal,
 ): Promise<ProblemJudgeResponse> {
-	requireRole(user, 'student');
-	assertUuid(problemId);
-	assertUuid(attemptId);
-
 	const probRes = await ctx.db.query<{ id: string; slug: string }>('SELECT id, slug FROM problems WHERE id = $1', [
 		problemId,
 	]);
@@ -151,20 +146,10 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		requireRole(user, 'student');
 		const problemId = assertUuid(c.req.param('id'));
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = ProblemJudgeSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const result = await judgeProblemAttempt(
-			ctx,
-			user,
-			problemId,
-			parsed.data.attemptId,
-			parsed.data.version,
-			parsed.data.code,
-			c.req.raw.signal,
-		);
+		const { attemptId, version, code } = await parseJsonBody(c, ProblemJudgeSchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+		});
+		const result = await judgeProblemAttempt(ctx, problemId, attemptId, version, code, c.req.raw.signal);
 		return c.json(result, 200);
 	});
 	api.all('/problems/:id/judge', methodNotAllowed(['POST']));
@@ -186,12 +171,8 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 			throw conflict('judged', 'Эту задачу проверяют скрытые тесты. Нажми «Отправить».');
 		}
 
-		const raw = await readJsonBody(c);
-		const parsed = ProblemSolvedSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const draft = await getAttempt(ctx.db, problemId, parsed.data.attemptId);
+		const { attemptId } = await parseJsonBody(c, ProblemSolvedSchema);
+		const draft = await getAttempt(ctx.db, problemId, attemptId);
 		if (draft.state !== 'draft') {
 			throw conflict();
 		}

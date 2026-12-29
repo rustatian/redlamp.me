@@ -115,3 +115,37 @@ test('recomputes counts from history and keeps one row per input', async ({ page
 	await expect(page.locator('#historyCard')).toBeHidden();
 	await expect(page.locator('#operationCounts td')).toHaveText(['1', '4', '2']);
 });
+
+const desktopLayoutCases = [
+	{ name: 'Word Ladder on desktop', url: '/word_ladder_visualizer' },
+	{ name: 'Prime Factorization on desktop', url: '/mathtools/primefactorization' },
+];
+
+for (const c of desktopLayoutCases) {
+	test(`keeps controls and counts inside viewport for ${c.name}`, async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 1000 });
+		await page.goto(c.url);
+		if (c.url.includes('primefactorization')) {
+			await page.getByRole('button', { name: '998244353', exact: true }).click();
+		} else {
+			await page.getByRole('button', { name: 'Длинный набор', exact: true }).click();
+			await page.getByRole('button', { name: '▶ Запустить BFS', exact: true }).click();
+			const edgePixels = await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+				const { width, height } = canvas;
+				const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+				let count = 0;
+				for (let x = 0; x < width; x++) count += Number(pixels[4 * x + 3] > 0) + Number(pixels[4 * ((height - 1) * width + x) + 3] > 0);
+				for (let y = 0; y < height; y++) count += Number(pixels[4 * y * width + 3] > 0) + Number(pixels[4 * (y * width + width - 1) + 3] > 0);
+				return count;
+			});
+			expect(edgePixels, 'Graph marks must fit inside the canvas').toBe(0);
+		}
+		await page.locator('details').evaluateAll((details: HTMLDetailsElement[]) => details.forEach(el => { el.open = true; }));
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+		const outside = await page.locator('input, button, table').evaluateAll(elements => elements.filter(el => {
+			const rect = el.getBoundingClientRect();
+			return rect.width > 0 && (rect.left < 0 || rect.right > innerWidth);
+		}).map(el => el.outerHTML));
+		expect(outside).toEqual([]);
+	});
+}

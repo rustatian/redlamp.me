@@ -15,7 +15,7 @@ import {
 	SITE_COOKIE,
 	verifyPassword,
 } from './auth.ts';
-import { loadContentStore, resolveContentDir } from './content.ts';
+import { createTopicsNormalizer, loadContentStore, resolveContentDir } from './content.ts';
 import type { AppContext, DbPool } from './context.ts';
 import { generateAccounts, hashPasswordScrypt, isValidUsername } from './password.ts';
 import { openDatabaseUrl, wrapPool } from './db.ts';
@@ -730,6 +730,22 @@ describe('content store loading', () => {
 		expect(store.getEditorial('3sum')?.html).not.toContain('<p class="small">');
 		expect(store.getEditorial('3sum')?.figures[0].frames[0].rows[0].pointers).toEqual({ i: 0, l: 1, r: 5 });
 	}, 30_000);
+
+	it('builds base and contextual topic normalization from the runtime TopicsFile argument', () => {
+		const normalize = createTopicsNormalizer({
+			topics: [
+				{ name: 'Custom Graph', aliases: ['cg', 'Хеш-таблица'] },
+			],
+			contextualAliases: [
+				{ alias: 'перебор', slugs: ['custom-task'], canonical: 'Custom Search' },
+			],
+		});
+
+		expect(normalize(['  Хеш-таблица ', 'cg'])).toEqual(['Custom Graph']);
+		expect(normalize(['BFS'])).toEqual(['BFS']);
+		expect(normalize(['перебор'], 'custom-task')).toEqual(['Custom Search']);
+		expect(normalize(['перебор'], 'other-task')).toEqual(['перебор']);
+	});
 });
 
 describe('migrate validation and PostgreSQL integration', () => {

@@ -20,7 +20,7 @@ import {
 	formatTs,
 	isHex64,
 	isUuid,
-	readJsonBody,
+	parseJsonBody,
 } from '../http.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
 import { getLeetCodeMeta } from './leetcodeCache.ts';
@@ -281,12 +281,8 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 	api.post('/problems/:id/tests/expected', async c => {
 		const ctx = c.get('ctx');
 		const problem = await findProblemSlug(ctx, c.req.param('id'));
-		const raw = await readJsonBody(c, MAX_EXPECTED_BODY_BYTES);
-		const parsed = ExpectedInputsSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const expected = await computeExpectedAnswers(ctx, problem.slug, parsed.data.inputs, c.req.raw.signal);
+		const { inputs } = await parseJsonBody(c, ExpectedInputsSchema, { maxBytes: MAX_EXPECTED_BODY_BYTES });
+		const expected = await computeExpectedAnswers(ctx, problem.slug, inputs, c.req.raw.signal);
 		return c.json({ expected }, 200);
 	});
 	api.all('/problems/:id/tests/expected', methodNotAllowed(['POST']));
@@ -349,21 +345,17 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		const problemId = assertUuid(c.req.param('id'));
 		requireRole(user, 'student');
-		const raw = await readJsonBody(c);
-		const parsed = TestRunBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const runOn = assertCalendarDate(parsed.data.runOn);
+		const data = await parseJsonBody(c, TestRunBodySchema);
+		const runOn = assertCalendarDate(data.runOn);
 		if (runOn === null) {
 			throw invalidInput('Укажи правильную дату.');
 		}
 		const createdAt = formatTs(ctx.now());
 		const runValue: TestRun = {
-			approachId: parsed.data.approachId,
-			passed: parsed.data.passed,
-			total: parsed.data.total,
-			codeHash: parsed.data.codeHash,
+			approachId: data.approachId,
+			passed: data.passed,
+			total: data.total,
+			codeHash: data.codeHash,
 			createdAt,
 		};
 		const insertRunSql = `INSERT INTO test_runs (id, problem_id, attempt_id, approach_id, code_hash, passed, total, run_on, created_at)
@@ -379,7 +371,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 			runValue.total,
 			runOn,
 			createdAt,
-			parsed.data.attemptId,
+			data.attemptId,
 			problemId,
 		];
 
@@ -462,12 +454,8 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		if (target.scope !== 'problem') {
 			requireRole(c.get('user'), 'student');
 		}
-		const raw = await readJsonBody(c);
-		const parsed = OwnTestBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
-		const created = await addScopedOwnTest(ctx, target.scope, target.ref, parsed.data.input);
+		const { input } = await parseJsonBody(c, OwnTestBodySchema, { message: 'Проверь текстовые поля.' });
+		const created = await addScopedOwnTest(ctx, target.scope, target.ref, input);
 		return c.json(created, 201);
 	});
 	api.all('/workspace/:scope/:ref/own-tests', methodNotAllowed(['POST']));

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { addCalendarDays, isCalendarDate } from '../../../shared/dates.ts';
 import type { Distribution, Revision, Understanding } from '../../../shared/leetcode.ts';
 import type { AppEnv } from '../context.ts';
-import { invalidInput, requireRole } from '../errors.ts';
+import { requireRole } from '../errors.ts';
 import {
 	assertRowChanged,
 	assertUuid,
@@ -12,8 +12,8 @@ import {
 	formatTs,
 	makePage,
 	MAX_SAFE_INTEGER,
+	parseJsonBody,
 	parsePagination,
-	readJsonBody,
 } from '../http.ts';
 import { refreshGame } from './game.ts';
 import { getProblem, methodNotAllowed, SOLVED_SQL } from './problems.ts';
@@ -65,12 +65,8 @@ function mapReviewRow(row: ReviewRow): Revision {
 }
 
 async function readTodayBody(c: Context<AppEnv>): Promise<string> {
-	const raw = await readJsonBody(c);
-	const parsed = TodayBodySchema.safeParse(raw);
-	if (!parsed.success) {
-		throw invalidInput('Укажи правильную дату.');
-	}
-	return parsed.data.today;
+	const { today } = await parseJsonBody(c, TodayBodySchema, { message: 'Укажи правильную дату.' });
+	return today;
 }
 
 /** Assign review dates in [today + 1, today + 30] to problems without a date in that window. */
@@ -192,13 +188,8 @@ async function handleCreateReview(c: Context<AppEnv>): Promise<Response> {
 	await getProblem(ctx.db, ctx.content, problemId);
 	requireRole(c.get('user'), 'student');
 
-	const raw = await readJsonBody(c);
-	const parsed = CreateReviewSchema.safeParse(raw);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const { version, result, reviewedOn, nextReviewDate } = parsed.data;
-	const note = parsed.data.note.trim();
+	const { version, result, reviewedOn, nextReviewDate, note: rawNote } = await parseJsonBody(c, CreateReviewSchema);
+	const note = rawNote.trim();
 	const id = crypto.randomUUID();
 	const now = formatTs(ctx.now());
 

@@ -10,12 +10,12 @@ import type {
 	QuizDeck,
 	QuizRound,
 } from '../../../shared/leetcode.ts';
+import { squashSpaces } from '../../../shared/whitespace.ts';
 import type { AppContext, AppEnv, ContentDeck, QueryExecutor } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
-import { formatTs, readJsonBody } from '../http.ts';
+import { formatTs, parseJsonBody } from '../http.ts';
 import { refreshGame } from './game.ts';
 import { methodNotAllowed } from './problems.ts';
-import { squashSpaces } from './text-utils.ts';
 
 const COOLDOWN_MS = 3_600_000;
 
@@ -228,16 +228,12 @@ async function handleAnswer(c: Context<AppEnv>): Promise<Response> {
 	const deck = getDeckOrThrow(ctx, c.req.param('slug') ?? '');
 	requireRole(c.get('user'), 'student');
 
-	const body = await readJsonBody(c);
-	const parsed = QuizAnswerBodySchema.safeParse(body);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const card = deck.cards.find(item => item.id === parsed.data.cardId);
+	const { cardId, answer } = await parseJsonBody(c, QuizAnswerBodySchema);
+	const card = deck.cards.find(item => item.id === cardId);
 	if (!card) {
 		throw invalidInput('Такой карточки нет в колоде.');
 	}
-	const res = gradeCard(card, parsed.data.answer);
+	const res = gradeCard(card, answer);
 	const nowMs = Math.trunc(ctx.now().getTime());
 	const nowIso = formatTs(new Date(nowMs));
 

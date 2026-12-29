@@ -241,6 +241,8 @@ def _execute_code(
 
     try:
         output = repr(value)
+    except _CaseTimeoutError:
+        raise
     except BaseException as exc:
         return ExecError(output="", stdout=printed_text, error=_failure(exc), ms=elapsed_ms)
 
@@ -476,15 +478,7 @@ def _reference_generate_mode(payload: dict[str, Any], timeout_sec: float) -> dic
                     line=None,
                 ).to_dict(),
             }
-        if isinstance(outcome, ExecOutputExceeded):
-            return {
-                "cases": None,
-                "error": ErrorDetail(
-                    message=f"case {idx + 1}: {outcome.error.message}",
-                    line=None,
-                ).to_dict(),
-            }
-        if isinstance(outcome, ExecError):
+        if isinstance(outcome, (ExecOutputExceeded, ExecError)):
             return {
                 "cases": None,
                 "error": ErrorDetail(

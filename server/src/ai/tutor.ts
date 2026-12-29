@@ -12,20 +12,21 @@ import {
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { TutorEvent, TutorKind, TutorMessage } from '../../../shared/leetcode.ts';
+import { squashSpaces } from '../../../shared/whitespace.ts';
 import type { AppContext, AppEnv } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
 import {
 	formatTs,
 	isUuid,
 	makePage,
+	parseJsonBody,
 	parsePagination,
-	readJsonBody,
 	truncateUtf16,
 } from '../http.ts';
 import { parseStoredAttemptDocument } from '../routes/attempts.ts';
 import { getLeetCodeMeta } from '../routes/leetcodeCache.ts';
 import { methodNotAllowed } from '../routes/problems.ts';
-import { clipText, htmlText, squashSpaces } from '../routes/text-utils.ts';
+import { clipText, htmlText } from '../routes/text-utils.ts';
 
 export const TUTOR_MODEL = 'gemini-4-neon';
 export const TUTOR_MAX_TOKENS = 64_000;
@@ -96,20 +97,13 @@ function extractGrpcStatus(message: string): string {
 	}
 }
 
-function asApiError(err: unknown): { status: number; grpcStatus: string } | null {
-	if (err instanceof ApiError) {
-		return { status: err.status, grpcStatus: extractGrpcStatus(err.message) };
-	}
-	return null;
-}
-
 /** Map a Vertex AI error to the notebook HttpError status, code, and Russian message. */
 function tutorFailure(err: unknown): HttpError {
-	const apiErr = asApiError(err);
-	if (!apiErr) {
+	if (!(err instanceof ApiError)) {
 		return tutorUnavailable();
 	}
-	const { status, grpcStatus } = apiErr;
+	const status = err.status;
+	const grpcStatus = extractGrpcStatus(err.message);
 	if (status === 429 || grpcStatus === 'RESOURCE_EXHAUSTED') {
 		return new HttpError(429, 'ai_usage_limit', 'Лимит запросов к ИИ-репетитору исчерпан. Попробуй позже.');
 	}
@@ -392,12 +386,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		requireRole(user, 'student');
 
-		const raw = await readJsonBody(c);
-		const parsed = TutorAskSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-		const { kind, id, message, quote, evaluate } = parsed.data;
+		const { kind, id, message, quote, evaluate } = await parseJsonBody(c, TutorAskSchema);
 		if (!ctx.ai) {
 			throw tutorSetup();
 		}
@@ -574,7 +563,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 						);
 						failure = tutorInterrupted();
 					}
-				} else if (asApiError(streamErr) !== null || (streamErr !== null && !opened)) {
+				} else if (streamErr instanceof ApiError || (streamErr !== null && !opened)) {
 					failure = tutorFailure(streamErr);
 				} else if (blockedReason !== undefined || isTutorRefusal(finishReason)) {
 					failure = tutorRefused();

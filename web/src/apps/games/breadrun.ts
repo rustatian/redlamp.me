@@ -389,11 +389,8 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 
 	const playingStatus = (): void => {
 		if (!run) return;
-		const objective = run.phase === 'street'
-			? (run.carrying ? 'Отнеси подарок папе' : run.route.hint)
-			: run.banner;
 		const help = 'A/D: бег · W: прыжок · S: вниз · Пробел: огонь · Shift: рывок · F: мега-пук';
-		setStatus(`Ур.${level} · Папа ХП: ${run.hp} · ${run.phase === 'street' ? help : objective}`);
+		setStatus(`Ур.${level} · Папа ХП: ${run.hp} · ${run.phase === 'street' ? help : run.banner}`);
 	};
 
 	const change = (next: BreadMode): void => {

@@ -14,8 +14,8 @@ import {
 	makePage,
 	MAX_SAFE_INTEGER,
 	normalizeSearchText,
+	parseJsonBody,
 	parsePagination,
-	readJsonBody,
 } from '../http.ts';
 import { problemCanonicalUrl } from './text-utils.ts';
 
@@ -419,12 +419,8 @@ async function listProblems(c: Context<AppEnv>): Promise<Response> {
 
 async function createProblem(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
-	const body = await readJsonBody(c);
-	const parsed = CreateProblemSchema.safeParse(body);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const value = buildProblemMetadata(parsed.data, ctx.content);
+	const data = await parseJsonBody(c, CreateProblemSchema);
+	const value = buildProblemMetadata(data, ctx.content);
 	const search = searchOf(value.title, value.number, value.topics, value.summary);
 	const now = formatTs(ctx.now());
 
@@ -451,13 +447,9 @@ async function createProblem(c: Context<AppEnv>): Promise<Response> {
 async function updateProblem(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const id = assertUuid(c.req.param('id') ?? '');
-	const body = await readJsonBody(c);
-	const parsed = UpdateProblemSchema.safeParse(body);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const value = buildProblemMetadata(parsed.data, ctx.content);
-	const version = parsed.data.version;
+	const data = await parseJsonBody(c, UpdateProblemSchema);
+	const value = buildProblemMetadata(data, ctx.content);
+	const version = data.version;
 	const search = searchOf(value.title, value.number, value.topics, value.summary);
 	const now = formatTs(ctx.now());
 
@@ -506,11 +498,7 @@ async function updateProblem(c: Context<AppEnv>): Promise<Response> {
 async function archiveOrRestoreProblem(c: Context<AppEnv>, archive: boolean): Promise<Response> {
 	const ctx = c.get('ctx');
 	const id = assertUuid(c.req.param('id') ?? '');
-	const body = await readJsonBody(c);
-	const parsed = VersionBodySchema.safeParse(body);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
+	const { version } = await parseJsonBody(c, VersionBodySchema);
 	const now = formatTs(ctx.now());
 
 	await ctx.db.tx(async tx => {
@@ -519,7 +507,7 @@ async function archiveOrRestoreProblem(c: Context<AppEnv>, archive: boolean): Pr
 		const sql = archive
 			? 'UPDATE problems SET archived_at = $1, version = version + 1, updated_at = $1 WHERE id = $2 AND version = $3'
 			: 'UPDATE problems SET archived_at = NULL, version = version + 1, updated_at = $1 WHERE id = $2 AND version = $3';
-		const updated = await tx.query(sql, [now, id, parsed.data.version]);
+		const updated = await tx.query(sql, [now, id, version]);
 		assertRowChanged(updated.rowCount);
 	});
 
