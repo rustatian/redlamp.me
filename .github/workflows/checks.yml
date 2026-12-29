@@ -15,15 +15,14 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    # The image has Node 26; --init reaps child processes spawned during checks.
-    container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
-      options: --init
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
@@ -77,7 +76,7 @@ jobs:
           -v "${PWD}/content/problems:/tests/problems:ro"
           --entrypoint python3.14
           redlamp-runner:test
-          -B /tests/test_runner.py -v
+          -B -W error /tests/test_runner.py -v
 
   browser:
     runs-on: ubuntu-24.04

@@ -1,5 +1,5 @@
 {
 	"extends": "../tsconfig.json",
-	"compilerOptions": { "lib": ["ES2025", "DOM", "DOM.Iterable"], "types": ["react", "react-dom"], "jsx": "react-jsx", "skipLibCheck": true, "resolveJsonModule": true },
+	"compilerOptions": { "lib": ["ES2025", "DOM", "DOM.Iterable"], "types": ["react", "react-dom"], "jsx": "react-jsx" },
 	"include": ["./**/*.ts", "./**/*.tsx", "../shared/**/*.ts"]
 }
