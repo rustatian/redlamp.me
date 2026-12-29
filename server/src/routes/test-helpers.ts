@@ -18,6 +18,7 @@ import type {
 	AppEnv,
 	ContentChapter,
 	ContentDeck,
+	ContentProblem,
 	ContentSet,
 	ContentSetTask,
 	ContentStore,
@@ -71,6 +72,7 @@ export interface TestTaskInput {
 	topics: string[];
 	note: string;
 	statement?: string;
+	custom?: boolean;
 }
 
 export interface TestChapterInput {
@@ -103,6 +105,8 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 	const decks: ContentDeck[] = [];
 	const decksBySlug = new Map<string, ContentDeck>();
 	const setTasksBySlug = new Map<string, ContentSetTask>();
+	const problems: ContentProblem[] = [];
+	const problemsBySlug = new Map<string, ContentProblem>();
 
 	for (let sIdx = 0; sIdx < setInputs.length; sIdx++) {
 		const sIn = setInputs[sIdx];
@@ -110,23 +114,61 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			const number = cIdx + 1;
 			const deckSlug = `${sIn.slug}-${String(number)}`;
 			const tasks: ContentSetTask[] = (cIn.tasks ?? []).map(t => {
+				const isCustom = Boolean(t.custom);
+				const canonicalUrl = problemCanonicalUrl(t.slug);
+				const url = isCustom ? null : canonicalUrl;
+				const label = taskLabel(t.slug, t.number ?? null, isCustom ? 'custom' : undefined);
+				const spec = t.slug.startsWith('cf-') ? ({ mode: 'stdio' } as const) : ({ mode: 'call', method: 'solve' } as const);
+				const cases = t.slug.startsWith('cf-')
+					? [{ input: '1\n', expected: '1\n' }]
+					: [{ input: '[1]', expected: '1' }];
 				const task: ContentSetTask = {
 					slug: t.slug,
-					url: problemCanonicalUrl(t.slug),
+					url,
 					title: t.title,
 					difficulty: t.difficulty,
 					topics: t.topics,
 					note: t.note,
-					label: taskLabel(t.slug, t.number ?? null),
-					spec: t.slug.startsWith('cf-') ? { mode: 'stdio' } : { mode: 'call', method: 'solve' },
-					cases: t.slug.startsWith('cf-')
-						? [{ input: '1\n', expected: '1\n' }]
-						: [{ input: '[1]', expected: '1' }],
+					label,
+					spec,
+					cases,
 				};
 				if (t.number !== undefined) task.number = t.number;
 				if (t.statement !== undefined) task.statement = t.statement;
 				if (!setTasksBySlug.has(t.slug)) {
 					setTasksBySlug.set(t.slug, task);
+				}
+				if (!problemsBySlug.has(t.slug)) {
+					const source = isCustom
+						? ({ kind: 'custom', attribution: 'Test custom task' } as const)
+						: t.slug.startsWith('cf-')
+							? ({ kind: 'codeforces', url: canonicalUrl } as const)
+							: ({ kind: 'leetcode', url: canonicalUrl, ...(t.number !== undefined ? { number: t.number } : {}) } as const);
+					const cp: ContentProblem = {
+						slug: t.slug,
+						title: t.title,
+						source,
+						url,
+						number: t.number ?? null,
+						label,
+						pools: ['set'],
+						difficulty: t.difficulty,
+						rating: null,
+						topics: t.topics,
+						teaser: t.note,
+						hints: [],
+						complexityNote: t.note,
+						spec,
+						statementHtml: t.statement ?? '<p>Statement.</p>',
+						editorial: { html: '', figures: [] },
+						tests: { examples: cases, standard: cases, hidden: [] },
+						starterCode: 'class Solution:\n    def solve(self, x):\n        pass\n',
+						referenceCode: '',
+						hasGenerator: false,
+						checkerCode: null,
+					};
+					problems.push(cp);
+					problemsBySlug.set(cp.slug, cp);
 				}
 				return task;
 			});
@@ -187,7 +229,7 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 	}
 
 	return {
-		problems: [],
+		problems,
 		sets,
 		decks,
 		decksBySlug,
@@ -197,7 +239,7 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 		polenoBySlug: new Map(),
 		topics: topicsFile,
 		dictationVocabulary: [],
-		getProblem: () => undefined,
+		getProblem: slug => problemsBySlug.get(slug),
 		getSet: slug => setsBySlug.get(slug),
 		getChapter: (setSlug, number) => {
 			const set = setsBySlug.get(setSlug);

@@ -124,15 +124,25 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 						))}
 					</div>
 				</div>
-				<a
-					className="button"
-					href={record.url}
-					target="_blank"
-					rel="noopener noreferrer"
-					data-tip="Открыть задачу на сайте в новой вкладке."
-				>
-					Открыть задачу
-				</a>
+				{record.url !== null ? (
+					<a
+						className="button"
+						href={record.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						data-tip="Открыть задачу на сайте в новой вкладке."
+					>
+						Открыть задачу
+					</a>
+				) : (
+					<a
+						className="button"
+						href={`/leetcode/problems/${record.id}`}
+						data-tip="Открыть задачу в тетради."
+					>
+						Открыть задачу
+					</a>
+				)}
 			</div>
 			<QueryErrorBanner error={problem.error} />
 			{!pick && <p className="prose">{record.summary}</p>}

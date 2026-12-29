@@ -160,6 +160,9 @@ const expectedSamples = [
 	{ name: 'graphs/chapter3 sample 1', output: '[0, 1, 2, 3]\n[]\n' },
 	{ name: 'graphs/chapter3 sample 2', output: '[2, 4, 5, 6]\n' },
 	{ name: 'graphs/chapter3 sample 3', output: 'True\nFalse\n' },
+	{ name: 'kruskal-mst/chapter1 sample 1', output: 'True True True False\n[0, 0, 0, 3, 3, 5]\nTrue False\n' },
+	{ name: 'kruskal-mst/chapter1 sample 2', output: 'до find(4): [0, 0, 1, 2, 3]\nкорень: 0 после find(4): [0, 0, 0, 0, 0]\n' },
+	{ name: 'kruskal-mst/chapter2 sample 1', output: 'вес MST: 8\nрёбра: [(0, 2, 1), (1, 2, 2), (2, 3, 2), (1, 4, 3)]\n' },
 	{ name: 'starter code of a Codeforces task', output: '0\n0\n' },
 ];
 

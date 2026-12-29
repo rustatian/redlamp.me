@@ -1,0 +1,40 @@
+[
+  {
+    "id": "ed-dsu-basics-trace",
+    "title": "Работа Union Find на примере n = 5, edges = [[0, 1], [1, 2], [3, 4]]",
+    "frames": [
+      {
+        "caption": "Старт: каждая вершина является корнем своей группы, components = 5.",
+        "rows": [
+          { "label": "вершина", "cells": [0, 1, 2, 3, 4] },
+          { "label": "parent", "cells": [0, 1, 2, 3, 4] },
+          { "label": "size", "cells": [1, 1, 1, 1, 1] }
+        ]
+      },
+      {
+        "caption": "После union(0, 1): корень 1 привязан к 0, size[0] = 2, components = 4.",
+        "rows": [
+          { "label": "вершина", "cells": [0, 1, 2, 3, 4] },
+          { "label": "parent", "cells": [0, 0, 2, 3, 4], "marked": [0, 1] },
+          { "label": "size", "cells": [2, 1, 1, 1, 1], "marked": [0] }
+        ]
+      },
+      {
+        "caption": "После union(1, 2): find(1) = 0, меньшая группа 2 привязана к 0, size[0] = 3, components = 3.",
+        "rows": [
+          { "label": "вершина", "cells": [0, 1, 2, 3, 4] },
+          { "label": "parent", "cells": [0, 0, 0, 3, 4], "marked": [0, 2] },
+          { "label": "size", "cells": [3, 1, 1, 1, 1], "marked": [0] }
+        ]
+      },
+      {
+        "caption": "После union(3, 4): образовались две группы {0, 1, 2} и {3, 4}, ответ components = 2.",
+        "rows": [
+          { "label": "вершина", "cells": [0, 1, 2, 3, 4] },
+          { "label": "parent", "cells": [0, 0, 0, 3, 3], "marked": [3, 4] },
+          { "label": "size", "cells": [3, 1, 1, 2, 1], "marked": [3] }
+        ]
+      }
+    ]
+  }
+]

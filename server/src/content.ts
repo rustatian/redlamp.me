@@ -253,7 +253,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 		const checkerCode = existsSync(checkerPath) ? readFileSync(checkerPath, 'utf8') : null;
 
 		const number = pJson.source.kind === 'leetcode' ? (pJson.source.number ?? null) : null;
-		const url = pJson.source.url ?? problemCanonicalUrl(pJson.slug);
+		const url = pJson.source.url ?? (pJson.source.kind === 'custom' ? null : problemCanonicalUrl(pJson.slug));
 		const getStatementHtml = lazyString(() => renderMarkdownToHtml(statementMd, { glossary: glossary.entries }));
 		const editorialCredit = pJson.editorialCredit;
 		const getEditorialHtml = lazyString(() => {
@@ -275,7 +275,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 			source: pJson.source,
 			url,
 			number,
-			label: taskLabel(pJson.slug, number),
+			label: taskLabel(pJson.slug, number, pJson.source.kind),
 			pools: [...pJson.pools],
 			difficulty: pJson.difficulty,
 			rating: pJson.rating ?? null,

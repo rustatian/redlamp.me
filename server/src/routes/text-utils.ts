@@ -1,6 +1,7 @@
 import * as parse5 from 'parse5';
 import type { DefaultTreeAdapterTypes } from 'parse5';
 import { isJsSpace } from '../../../shared/whitespace.ts';
+import type { ContentStore } from '../context.ts';
 import { truncateUtf16 } from '../http.ts';
 
 const HIDDEN_TAGS = new Set(['script', 'style', 'template', 'svg']);
@@ -91,8 +92,26 @@ export function problemCanonicalUrl(slug: string): string {
 	return `https://leetcode.com/problems/${slug}/`;
 }
 
-/** Return the short display label for a problem slug and optional LeetCode number. */
-export function taskLabel(slug: string, number: number | null | undefined): string {
+/** Return true when slug identifies a built-in custom practice problem. */
+export function isCustomProblem(content: ContentStore, slug: string): boolean {
+	return content.getProblem(slug)?.source.kind === 'custom';
+}
+
+/** Return the problem URL from content (preserving null for custom tasks), else the canonical external URL. */
+export function resolveProblemUrl(content: ContentStore, slug: string): string | null {
+	const contentProblem = content.getProblem(slug);
+	return contentProblem ? contentProblem.url : problemCanonicalUrl(slug);
+}
+
+/** Return the short display label for a problem slug, optional LeetCode number, and optional source kind. */
+export function taskLabel(
+	slug: string,
+	number: number | null | undefined,
+	sourceKind?: 'leetcode' | 'codeforces' | 'olympiad' | 'custom',
+): string {
+	if (sourceKind === 'custom') {
+		return 'Тренажёр';
+	}
 	const cf = parseCodeforcesSlug(slug);
 	if (cf) {
 		return `Codeforces ${cf.contest}${cf.index.toUpperCase()}`;

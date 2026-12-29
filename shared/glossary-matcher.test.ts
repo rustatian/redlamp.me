@@ -129,6 +129,9 @@ describe('splitTermsTyped unit matching', () => {
 		{ name: 'range query, tree knapsack, XOR basis and convex terms keep precedence', texts: ['Square Root Decomposition, Segment Tree с Lazy Propagation, Tree Knapsack, Meet-in-the-Middle, XOR Basis и выпуклая функция; далее XOR и Tree.'], expected: ['[Square Root Decomposition], [Segment Tree] с [Lazy Propagation], [Tree Knapsack], [Meet-in-the-Middle], [XOR Basis] и [выпуклая] функция; далее [XOR] и [Tree].'] },
 		{ name: 'new Olympiad English terms keep precedence over shorter terms', texts: ['Superset Bitmasks и Bitmask; Minimum Spanning Tree, Spanning Tree, Spanning Forest, MST и Tree; Submatrix и Matrix; Binary String, Substring и String.'], expected: ['[Superset Bitmasks] и [Bitmask]; [Minimum Spanning Tree], [Spanning Tree], [Spanning Forest], [MST] и [Tree]; [Submatrix] и [Matrix]; [Binary String], [Substring] и [String].'] },
 		{ name: 'graph and algorithm English terms get tips and exclude code names', texts: ['Connected Components, Clique, Union Find, Binary Lifting, KMP, Prefix Function, Rolling Hash, Prefix Hash, Prefix Parity, Suffix Minimum, SOS DP, Inclusion-Exclusion, Linear Span, Catalan Numbers, Inverse Ackermann Function, substring(s), clique_size.'], expected: ['[Connected Components], [Clique], [Union Find], [Binary Lifting], [KMP], [Prefix Function], [Rolling Hash], [Prefix Hash], [Prefix Parity], [Suffix Minimum], [SOS DP], [Inclusion-Exclusion], [Linear Span], [Catalan Numbers], [Inverse Ackermann Function], substring(s), clique_size.'] },
+		{ name: 'Kruskal, Prim, Path Compression and Union by Size terms get tips', texts: ["Kruskal's algorithm, Kruskal, Prim's algorithm, Prim, Path Compression и Union by Size."], expected: ["[Kruskal's algorithm], Kruskal, [Prim's algorithm], Prim, [Path Compression] и [Union by Size]."] },
+		{ name: 'short Kruskal and Prim forms get tips', texts: ['Kruskal и Prim.'], expected: ['[Kruskal] и [Prim].'] },
+		{ name: 'DSU acronym is case-sensitive and excludes code identifiers', texts: ['DSU, dsu и dsu_size.'], expected: ['[DSU], dsu и dsu_size.'] },
 		{ name: 'text without hard words', texts: ['Два указателя идут навстречу.'], expected: ['Два указателя идут навстречу.'] },
 		{ name: 'empty text', texts: [''], expected: [''] },
 	])('$name', ({ texts, expected }) => {
@@ -215,7 +218,7 @@ const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial
 
 const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
 
-describe('corpus parity across all 14 learning sets', () => {
+describe('corpus parity across all 15 learning sets', () => {
 	it.each(sets.map(item => ({ name: item.slug, item })))('$name has 0 untipped hard words', ({ item }) => {
 		const texts: [string, string][] = [['summary', item.summary]];
 		for (const chapter of item.chapters) {

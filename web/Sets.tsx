@@ -251,9 +251,13 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 					</header>
 					{chapter.tasks.map(t => (
 						<article className="list-row" key={t.slug}>
-							<a className="small" href={t.url} target="_blank" rel="noopener noreferrer">
-								{t.label} ↗
-							</a>
+							{t.url !== null ? (
+								<a className="small" href={t.url} target="_blank" rel="noopener noreferrer">
+									{t.label} ↗
+								</a>
+							) : (
+								<span className="small">{t.label}</span>
+							)}
 							<div className="grow">
 								<h3>
 									<a href={t.problemId ? `/leetcode/problems/${t.problemId}` : `/leetcode/sets/${slug}/problems/${t.slug}`}>

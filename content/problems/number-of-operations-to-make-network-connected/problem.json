@@ -1,0 +1,34 @@
+{
+  "slug": "number-of-operations-to-make-network-connected",
+  "title": "Number of Operations to Make Network Connected",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/number-of-operations-to-make-network-connected/",
+    "number": 1319
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Union Find",
+    "Graph Theory",
+    "Depth-First Search",
+    "Breadth-First Search"
+  ],
+  "teaser": "Дан набор компьютеров и кабелей между ними. Можно переносить кабели между любыми парами. Найди минимум переносов, чтобы связать всю сеть.",
+  "hints": [
+    "Чтобы связать n компьютеров в одно Tree, нужно минимум n - 1 кабелей: если len(connections) < n - 1, сразу верни -1.",
+    "Если кабелей хватает, лишние кабели из циклов (те, которые пропускает Kruskal) всегда можно переложить между разными Connected Components.",
+    "Посчитай число Connected Components c с помощью Union Find: ответ равен c - 1."
+  ],
+  "complexity": {
+    "time": "O(n + E * alpha(n)) амортизированно, где n - число компьютеров, E = len(connections) и alpha(n) - Inverse Ackermann Function",
+    "memory": "O(n) для parent и size"
+  },
+  "complexityNote": "Проверяем len(connections) < n - 1 (иначе -1), затем строим Spanning Forest через Union Find с Path Compression и Union by Size и считаем число Connected Components c; ответ равен c - 1. Время: O(n + E * alpha(n)) амортизированно, где n - число компьютеров, E = len(connections), alpha(n) - Inverse Ackermann Function. Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "makeConnected"
+  }
+}

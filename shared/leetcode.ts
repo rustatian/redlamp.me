@@ -131,7 +131,7 @@ export function contestPlaces(olympiad = false): Record<ContestDifficulty, numbe
 		: { easy: 1, medium: 2, hard: 1, olympiad: 0 };
 }
 interface ProblemInput {
-	url: string;
+	url: string | null;
 	number: number | null;
 	title: string;
 	difficulty: Difficulty;
@@ -193,7 +193,7 @@ export interface WorkspaceTests extends ProblemTests { scope: WorkspaceScope; re
 export interface ProblemStatement { html: string | null; text: string | null; editorial: Editorial | null; hints?: string[] }
 export type Judgement = { verdict: 'accepted'; failed: null } | { verdict: 'wrong' | 'timeout' | 'error'; failed: { index: number; input: string; expected: string; output: string } };
 export interface TestRun { approachId: string; passed: number; total: number; codeHash: string; createdAt: string }
-export interface SetTask { url: string; number?: number; title: string; difficulty: Difficulty; topics: string[]; note: string; statement?: string; tests?: TaskTests }
+export interface SetTask { url: string | null; number?: number; title: string; difficulty: Difficulty; topics: string[]; note: string; statement?: string; tests?: TaskTests }
 // A lesson figure. The site draws each frame as SVG: rows of cells, with indexes from 0. A tree row draws its cells as a binary tree in heapq order. A placeholder <figure data-figure="id"></figure> in the lesson HTML shows it.
 export interface FigureRow { label?: string; cells: (number | string)[]; marked?: number[]; dimmed?: number[]; pointers?: Partial<Record<string, number>>; window?: [number, number]; tree?: true }
 interface FigureFrame { caption: string; rows: FigureRow[] }

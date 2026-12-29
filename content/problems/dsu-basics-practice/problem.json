@@ -1,0 +1,31 @@
+{
+  "slug": "dsu-basics-practice",
+  "title": "Тренажёр: допиши find и union в Union Find",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Union Find",
+    "Graph Theory"
+  ],
+  "teaser": "Каркас класса DSU и подсчёт Connected Components уже написаны. Допиши только методы find и union с Path Compression и Union by Size.",
+  "hints": [
+    "В методе find(x) сначала найди корень root циклом while self.parent[root] != root, а вторым циклом привяжи каждую вершину на пути напрямую к root (Path Compression).",
+    "В методе union(a, b) найди корни ra = self.find(a) и rb = self.find(b). Если ra == rb, вершины уже в одной группе - верни False.",
+    "Перед слиянием поменяй ra и rb местами, если self.size[ra] < self.size[rb], затем запиши self.parent[rb] = ra, прибавь self.size[rb] к self.size[ra] и верни True."
+  ],
+  "complexity": {
+    "time": "O(n + E * alpha(n)) амортизированно, где n - число вершин, E = len(edges) и alpha(n) - Inverse Ackermann Function (для обычных n не больше 4)",
+    "memory": "O(n) для parent и size"
+  },
+  "complexityNote": "Учебный тренажёр по Union Find: дописываешь методы find (с Path Compression) и union (с Union by Size). Каждое успешное слияние уменьшает число Connected Components на 1. Время: O(n + E * alpha(n)) амортизированно, где n - число вершин, E = len(edges), alpha(n) - Inverse Ackermann Function. Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "countComponents"
+  }
+}

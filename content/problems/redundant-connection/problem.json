@@ -1,0 +1,34 @@
+{
+  "slug": "redundant-connection",
+  "title": "Redundant Connection",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/redundant-connection/",
+    "number": 684
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Union Find",
+    "Graph Theory",
+    "Tree",
+    "Depth-First Search"
+  ],
+  "teaser": "К Tree добавили одно лишнее ребро, из-за чего появился цикл. Найди ребро, удаление которого вернёт Tree (если вариантов несколько, выбери последнее во входе).",
+  "hints": [
+    "В Tree при добавлении рёбер по одному концы каждого нового ребра всегда находятся в разных группах.",
+    "Держи Union Find на n + 1 элементов (вершины пронумерованы с 1 до n).",
+    "Первое ребро [a, b], для которого find(a) == find(b), и замыкает единственный цикл - оно является последним таким ребром во входе."
+  ],
+  "complexity": {
+    "time": "O(n * alpha(n)) амортизированно, где n = len(edges) и alpha(n) - Inverse Ackermann Function",
+    "memory": "O(n) для parent и size"
+  },
+  "complexityNote": "Проходим по рёбрам по порядку и объединяем вершины через Union Find с Path Compression и Union by Size. Первое ребро, чьи концы уже имеют общий корень, замыкает единственный цикл и является ответом. Время: O(n * alpha(n)) амортизированно, где n = len(edges), alpha(n) - Inverse Ackermann Function. Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "findRedundantConnection"
+  }
+}

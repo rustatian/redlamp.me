@@ -708,6 +708,9 @@ describe('content store loading', () => {
 		expect(store.poleno[0].year).toBe('2025/2026');
 		expect(store.polenoBySlug.get('ro26-1a')?.checkerCode).toBeTruthy();
 		expect(store.getSet('graphs')?.order).toBe(14);
+		expect(store.getSet('kruskal-mst')?.order).toBe(15);
+		expect(store.getProblem('dsu-basics-practice')?.url).toBeNull();
+		expect(store.getProblem('dsu-basics-practice')?.label).toBe('Тренажёр');
 		expect(store.getSet('graphs')?.chapters[0].links.some(l => l.url === 'https://redlamp.me/tools/word-ladder')).toBe(
 			true,
 		);

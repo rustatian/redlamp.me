@@ -1,0 +1,35 @@
+{
+  "slug": "find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree",
+  "title": "Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree/",
+    "number": 1489
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "Union Find",
+    "Graph Theory",
+    "Sorting",
+    "Tree"
+  ],
+  "teaser": "Раздели рёбра взвешенного связного Graph на критические (входят во все MST) и псевдокритические (входят только в некоторые MST).",
+  "hints": [
+    "Сначала сохрани исходный индекс каждого ребра в кортеже (w, u, v, idx), сделай Sorting один раз и найди базовый вес MST base_cost.",
+    "Ребро i критическое, если без него (skip = i) связный остов либо не строится, либо имеет вес строго больше base_cost.",
+    "Если ребро i не критическое, проверь его с принудительным включением (force = i): если итоговый вес всё ещё равен base_cost, ребро псевдокритическое."
+  ],
+  "complexity": {
+    "time": "O(E^2 * alpha(V)) в худшем случае (Sorting один раз за O(E log E), затем до 2E запусков цикла Kruskal)",
+    "memory": "O(V + E) для копии рёбер с индексами и DSU"
+  },
+  "complexityNote": "Сортируем рёбра (w, u, v, idx) один раз, вычисляем вес MST base_cost. Для каждого ребра i проверяем запуск без него (критическое) и, если не критическое, с принудительным включением (псевдокритическое). Время: O(E^2 * alpha(V)) при V = n, E = len(edges). Память: O(V + E).",
+  "spec": {
+    "mode": "call",
+    "method": "findCriticalAndPseudoCriticalEdges",
+    "checker": "find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree"
+  }
+}
