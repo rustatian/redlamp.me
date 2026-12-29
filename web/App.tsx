@@ -1,12 +1,9 @@
-import { Fragment, lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Brain, CalendarCheck, CodeXml, FlameKindling, GraduationCap, LogOut, Moon, Search, Skull, Sun } from 'lucide-react';
-import { Outlet, useLocation, useOutletContext, useParams } from 'react-router';
+import { Outlet, useLocation, useOutletContext } from 'react-router';
 import {
-	isLowerDashAlnum,
-	isLowerUuidSegment,
-	parseChapterIndex,
-	parseContestPosition,
+	parseNotebookRouteStrict,
 	type Game,
 	type SessionUser,
 	type TodayResponse,
@@ -50,7 +47,7 @@ function useNotebookContext(): NotebookOutletContext {
 	return useOutletContext<NotebookOutletContext>();
 }
 
-export function Layout({
+function Layout({
 	user,
 	pathname,
 	game,
@@ -130,6 +127,7 @@ export function Layout({
 							</div>
 						)}
 						<button
+							type="button"
 							className="icon-button"
 							onClick={toggleTheme}
 							aria-label={dark ? 'Светлая тема' : 'Тёмная тема'}
@@ -139,14 +137,14 @@ export function Layout({
 						</button>
 						<div className="user">
 							<span className="avatar" aria-hidden="true">
-								{user.username[0].toUpperCase()}
+								{(user.username[0] ?? '?').toUpperCase()}
 							</span>
 							<span>
 								<strong>{user.username}</strong>
 								<small>{user.role === 'parent' ? 'Родитель' : 'Ученик'}</small>
 							</span>
 						</div>
-						<button className="icon-button" onClick={logout} aria-label="Выйти" data-tip="Выйти из аккаунта.">
+						<button type="button" className="icon-button" onClick={logout} aria-label="Выйти" data-tip="Выйти из аккаунта.">
 							<LogOut size={18} />
 						</button>
 					</div>
@@ -208,7 +206,7 @@ export function AuthenticatedNotebookLayout() {
 		return () => {
 			active = false;
 		};
-	}, [user?.role, user?.username, location.key, qc]);
+	}, [user, location.key, qc]);
 
 	if (!user) {
 		return (
@@ -226,102 +224,54 @@ export function AuthenticatedNotebookLayout() {
 				</p>
 			)}
 			<Suspense fallback={<p role="status">Открываем...</p>}>
-				<Fragment key={location.key}>
-					<Outlet context={{ user, game, registerLeaveGuard } satisfies NotebookOutletContext} />
-				</Fragment>
+				<Outlet context={{ user, game, registerLeaveGuard } satisfies NotebookOutletContext} />
 			</Suspense>
 		</Layout>
 	);
 }
 
-export function TodayRoute() {
-	const { user, game } = useNotebookContext();
-	return <Today user={user} game={game} />;
-}
-
-export function ProblemsRoute() {
-	const { user } = useNotebookContext();
-	return <Problems user={user} />;
-}
-
-export function ProblemWorkspaceRoute() {
-	const { id } = useParams();
+export function NotebookRouteView() {
+	const location = useLocation();
 	const { user, game, registerLeaveGuard } = useNotebookContext();
-	if (!id || !isLowerUuidSegment(id)) return <Today user={user} game={game} />;
-	return <PracticeWorkspace key={id} problemId={id} user={user} registerGuard={registerLeaveGuard} />;
-}
-
-export function ReviewRoute() {
-	const { id } = useParams();
-	const { user, game } = useNotebookContext();
-	if (!id || !isLowerUuidSegment(id)) return <Today user={user} game={game} />;
-	return <Review id={id} user={user} />;
-}
-
-export function ContestsRoute() {
-	const { user } = useNotebookContext();
-	return <Contests user={user} />;
-}
-
-export function ContestRoute() {
-	const { id } = useParams();
-	const { user, game } = useNotebookContext();
-	if (!id || !isLowerUuidSegment(id)) return <Today user={user} game={game} />;
-	return <ContestPage id={id} />;
-}
-
-export function ContestProblemRoute() {
-	const { id, position } = useParams();
-	const { user, game, registerLeaveGuard } = useNotebookContext();
-	const parsedPosition = position ? parseContestPosition(position) : null;
-	if (!id || !isLowerUuidSegment(id) || parsedPosition === null) return <Today user={user} game={game} />;
-	return (
-		<ContestProblemWorkspace
-			key={`${id}:${parsedPosition}`}
-			contestId={id}
-			position={parsedPosition}
-			user={user}
-			registerGuard={registerLeaveGuard}
-		/>
-	);
-}
-
-export function PolenoRoute() {
-	return <Poleno />;
-}
-
-export function PolenoProblemRoute() {
-	const { slug } = useParams();
-	const { user, game, registerLeaveGuard } = useNotebookContext();
-	if (!slug || !isLowerDashAlnum(slug)) return <Today user={user} game={game} />;
-	return <PolenoProblemWorkspace key={slug} slug={slug} user={user} registerGuard={registerLeaveGuard} />;
-}
-
-export function SetsRoute() {
-	const { slug, chapter } = useParams();
-	const { user, game } = useNotebookContext();
-	if (slug !== undefined && !isLowerDashAlnum(slug)) return <Today user={user} game={game} />;
-	let chapterNum: number | undefined;
-	if (chapter !== undefined) {
-		const parsedChapter = parseChapterIndex(chapter);
-		if (parsedChapter === null) return <Today user={user} game={game} />;
-		chapterNum = parsedChapter;
+	const route = parseNotebookRouteStrict(location.pathname) ?? { screen: 'today' as const };
+	switch (route.screen) {
+		case 'today':
+			return <Today user={user} game={game} />;
+		case 'problems':
+			return <Problems user={user} />;
+		case 'workspace':
+			return <PracticeWorkspace key={route.id} problemId={route.id} user={user} registerGuard={registerLeaveGuard} />;
+		case 'review':
+			return <Review id={route.id} user={user} />;
+		case 'contests':
+			return <Contests user={user} />;
+		case 'contest':
+			return <ContestPage id={route.id} />;
+		case 'contest-problem':
+			return (
+				<ContestProblemWorkspace
+					key={`${route.id}:${route.position}`}
+					contestId={route.id}
+					position={route.position}
+					user={user}
+					registerGuard={registerLeaveGuard}
+				/>
+			);
+		case 'poleno':
+			return <Poleno />;
+		case 'poleno-problem':
+			return <PolenoProblemWorkspace key={route.slug} slug={route.slug} user={user} registerGuard={registerLeaveGuard} />;
+		case 'sets':
+			return (
+				<Sets
+					user={user}
+					{...(route.slug !== undefined ? { slug: route.slug } : {})}
+					{...(route.chapter !== undefined ? { chapter: route.chapter } : {})}
+				/>
+			);
+		case 'set-problem':
+			return <SetProblem slug={route.slug} taskSlug={route.taskSlug} />;
+		case 'quiz':
+			return <Quiz user={user} {...(route.slug !== undefined ? { slug: route.slug } : {})} />;
 	}
-	return <Sets slug={slug} chapter={chapterNum} user={user} />;
-}
-
-export function SetProblemRoute() {
-	const { slug, taskSlug } = useParams();
-	const { user, game } = useNotebookContext();
-	if (!slug || !isLowerDashAlnum(slug) || !taskSlug || !isLowerDashAlnum(taskSlug)) {
-		return <Today user={user} game={game} />;
-	}
-	return <SetProblem slug={slug} taskSlug={taskSlug} />;
-}
-
-export function QuizRoute() {
-	const { slug } = useParams();
-	const { user, game } = useNotebookContext();
-	if (slug !== undefined && !isLowerDashAlnum(slug)) return <Today user={user} game={game} />;
-	return <Quiz slug={slug} user={user} />;
 }

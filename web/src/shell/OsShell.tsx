@@ -1,22 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Outlet, RouterProvider, useLocation, useNavigate, useOutletContext } from 'react-router';
 import {
 	AuthenticatedNotebookLayout,
-	ContestProblemRoute,
-	ContestRoute,
-	ContestsRoute,
 	LoginRoute,
+	NotebookRouteView,
 	NotebookShellRoute,
-	PolenoProblemRoute,
-	PolenoRoute,
-	ProblemsRoute,
-	ProblemWorkspaceRoute,
-	QuizRoute,
-	ReviewRoute,
-	SetProblemRoute,
-	SetsRoute,
-	TodayRoute,
 } from '../../App';
 import { queryClient } from '../../query';
 import { DesktopHome } from '../apps/DesktopHome';
@@ -38,7 +27,7 @@ interface ShellOutletContext {
 	openFloatingWindow: (id: FloatingWindowId) => void;
 }
 
-const popLeaveGuardRef: { current: (() => void) | null } = { current: null };
+const popLeaveGuardRef: RefObject<(() => void) | null> = { current: null };
 
 function routeAttr(route: OsRoute): string {
 	switch (route.kind) {
@@ -77,16 +66,24 @@ function PrimeFactorizationRoute() {
 }
 
 function OsShellChrome({ route }: { route: OsRoute }) {
+	const location = useLocation();
 	const navigate = useNavigate();
 	const { liveStatus } = useOsAppearance();
 	const { confirmLeave, clearLeaveGuard, setAuthenticatedUser } = useSession();
 	const { deactivateFloatingWindows, openWindow } = useWindowManager();
-	const [startOpen, setStartOpen] = useState(false);
+	const routeKey = location.pathname + location.search;
+	const [startOpenRoute, setStartOpenRoute] = useState<string | null>(null);
+	const startOpen = startOpenRoute === routeKey;
 	const startBtnRef = useRef<HTMLButtonElement | null>(null);
 
 	useEffect(() => {
 		document.title = routeTitle(route);
 	}, [route]);
+
+	useEffect(() => {
+		window.scrollTo(0, 0);
+		deactivateFloatingWindows();
+	}, [routeKey, deactivateFloatingWindows]);
 
 	const navigateSpa = useCallback(
 		async (href: string) => {
@@ -99,17 +96,16 @@ function OsShellChrome({ route }: { route: OsRoute }) {
 				const allowed = await confirmLeave();
 				if (!allowed) return;
 			}
-			setStartOpen(false);
+			setStartOpenRoute(null);
 			deactivateFloatingWindows();
 			void navigate(url.pathname + url.search);
-			window.scrollTo(0, 0);
 		},
 		[clearLeaveGuard, confirmLeave, deactivateFloatingWindows, navigate, setAuthenticatedUser],
 	);
 
 	const openFloatingWindow = useCallback(
 		(id: FloatingWindowId) => {
-			setStartOpen(false);
+			setStartOpenRoute(null);
 			openWindow(id);
 		},
 		[openWindow],
@@ -143,8 +139,11 @@ function OsShellChrome({ route }: { route: OsRoute }) {
 		return () => document.removeEventListener('click', onDocumentClick);
 	}, [navigateSpa]);
 
-	const closeStart = useCallback(() => setStartOpen(false), []);
-	const toggleStart = useCallback(() => setStartOpen(prev => !prev), []);
+	const closeStart = useCallback(() => setStartOpenRoute(null), []);
+	const toggleStart = useCallback(
+		() => setStartOpenRoute(prev => (prev === routeKey ? null : routeKey)),
+		[routeKey],
+	);
 	const triggerNavigate = useCallback(
 		(href: string) => {
 			void navigateSpa(href);
@@ -200,22 +199,8 @@ const router = createBrowserRouter([
 					{
 						Component: AuthenticatedNotebookLayout,
 						children: [
-							{ index: true, Component: TodayRoute },
-							{ path: 'problems', Component: ProblemsRoute },
-							{ path: 'problems/:id', Component: ProblemWorkspaceRoute },
-							{ path: 'problems/:id/review', Component: ReviewRoute },
-							{ path: 'contests', Component: ContestsRoute },
-							{ path: 'contests/:id', Component: ContestRoute },
-							{ path: 'contests/:id/:position', Component: ContestProblemRoute },
-							{ path: 'poleno', Component: PolenoRoute },
-							{ path: 'poleno/:slug', Component: PolenoProblemRoute },
-							{ path: 'sets', Component: SetsRoute },
-							{ path: 'sets/:slug', Component: SetsRoute },
-							{ path: 'sets/:slug/:chapter', Component: SetsRoute },
-							{ path: 'sets/:slug/problems/:taskSlug', Component: SetProblemRoute },
-							{ path: 'quiz', Component: QuizRoute },
-							{ path: 'quiz/:slug', Component: QuizRoute },
-							{ path: '*', Component: TodayRoute },
+							{ index: true, Component: NotebookRouteView },
+							{ path: '*', Component: NotebookRouteView },
 						],
 					},
 				],

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GameHandle, GameMountApi } from '../apps/games/types';
 import { WinampWindow } from '../apps/winamp/WinampWindow';
 import {
 	BreadRunIcon,
-	GamesFolderIcon,
+	FloatingWindowIcon,
 	MinesweeperIcon,
 	SkiFreeIcon,
 	SolitaireIcon,
@@ -12,6 +12,8 @@ import {
 import { useOsAppearance } from './OsAppearanceContext';
 import { useWinamp } from './WinampContext';
 import { FLOATING_WINDOWS, useWindowManager, type FloatingWindowId } from './WindowManagerContext';
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 type GameWindowId = 'win-minesweeper' | 'win-solitaire' | 'win-skifree' | 'win-breadrun';
 
@@ -83,43 +85,19 @@ const GAMES_FOLDER_ITEMS: readonly {
 	},
 ];
 
-function WindowTitleIcon({ id }: { id: FloatingWindowId }) {
-	switch (id) {
-		case 'win-games':
-			return <GamesFolderIcon size={16} />;
-		case 'win-minesweeper':
-			return <MinesweeperIcon size={16} />;
-		case 'win-solitaire':
-			return <SolitaireIcon size={16} />;
-		case 'win-skifree':
-			return <SkiFreeIcon size={16} />;
-		case 'win-breadrun':
-			return <BreadRunIcon size={16} />;
-		case 'win-winamp':
-			return <WinampIcon size={14} />;
-		case 'win-about':
-			return <img src="/favicon.svg" width={16} height={16} alt="" aria-hidden="true" />;
-	}
-}
-
 function FloatingWindowFrame({
 	id,
 	className,
 	extraDataAttrs,
-	renderTitlebar,
+	titlebarClassName,
+	titlebarContent,
 	children,
 }: {
 	id: FloatingWindowId;
 	className: string;
 	extraDataAttrs?: Record<string, string>;
-	renderTitlebar?: (dragHandlers: {
-		onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
-		onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => void;
-		onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => void;
-		onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => void;
-		onLostPointerCapture: (event: React.PointerEvent<HTMLDivElement>) => void;
-		onDoubleClick: (event: React.MouseEvent<HTMLDivElement>) => void;
-	}) => ReactNode;
+	titlebarClassName?: string;
+	titlebarContent?: ReactNode;
 	children: ReactNode;
 }) {
 	const wm = useWindowManager();
@@ -166,7 +144,7 @@ function FloatingWindowFrame({
 
 	const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0) return;
-		if ((event.target as Element).closest('.w95-win-controls')) return;
+		if (event.target instanceof Element && event.target.closest('.w95-win-controls')) return;
 		if (state.maximized) return;
 		const winEl = sectionRef.current;
 		const layerEl = winEl?.parentElement;
@@ -221,7 +199,7 @@ function FloatingWindowFrame({
 	};
 
 	const onTitleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-		if ((event.target as Element).closest('.w95-win-controls')) return;
+		if (event.target instanceof Element && event.target.closest('.w95-win-controls')) return;
 		wm.toggleMaximize(id);
 	};
 
@@ -280,15 +258,6 @@ function FloatingWindowFrame({
 		resizeRef.current = null;
 	};
 
-	const dragHandlers = {
-		onPointerDown: onDragStart,
-		onPointerMove: onDragMove,
-		onPointerUp: onDragEnd,
-		onPointerCancel: onDragEnd,
-		onLostPointerCapture: onDragEnd,
-		onDoubleClick: onTitleDoubleClick,
-	};
-
 	return (
 		<section
 			ref={setRef}
@@ -299,67 +268,72 @@ function FloatingWindowFrame({
 			data-active={state.active ? 'true' : 'false'}
 			data-minimized={state.minimized ? 'true' : 'false'}
 			data-maximized={state.maximized ? 'true' : 'false'}
-			data-resizable={spec.resizable ? 'true' : 'false'}
-			data-task-title={spec.taskTitle}
 			style={{ zIndex: state.zIndex }}
 			onPointerDown={() => {
 				if (!state.active) wm.focusWindow(id);
 			}}
 			{...extraDataAttrs}
 		>
-			{renderTitlebar ? (
-				renderTitlebar(dragHandlers)
-			) : (
-				<div className="w95-titlebar" data-drag-handle {...dragHandlers}>
-					<div className="w95-title-left">
-						<WindowTitleIcon id={id} />
-						<span className="w95-title-text">{spec.titleText}</span>
-					</div>
-					<div className="w95-win-controls">
-						{id !== 'win-about' && (
+			<div
+				className={titlebarClassName ? `w95-titlebar ${titlebarClassName}` : 'w95-titlebar'}
+				onPointerDown={onDragStart}
+				onPointerMove={onDragMove}
+				onPointerUp={onDragEnd}
+				onPointerCancel={onDragEnd}
+				onLostPointerCapture={onDragEnd}
+				onDoubleClick={onTitleDoubleClick}
+			>
+				{titlebarContent ?? (
+					<>
+						<div className="w95-title-left">
+							<FloatingWindowIcon id={id} size={16} />
+							<span className="w95-title-text">{spec.titleText}</span>
+						</div>
+						<div className="w95-win-controls">
+							{id !== 'win-about' && (
+								<button
+									type="button"
+									className="w95-ctrl-btn"
+									data-win-action="minimize"
+									aria-label={`Свернуть ${spec.ariaLabel}`}
+									title="Свернуть"
+									onClick={() => wm.minimizeWindow(id)}
+								>
+									_
+								</button>
+							)}
+							{spec.resizable && (
+								<button
+									type="button"
+									className="w95-ctrl-btn"
+									data-win-action="maximize"
+									aria-label={`Развернуть или восстановить ${spec.ariaLabel}`}
+									title="Развернуть"
+									onClick={() => wm.toggleMaximize(id)}
+								>
+									□
+								</button>
+							)}
 							<button
 								type="button"
 								className="w95-ctrl-btn"
-								data-win-action="minimize"
-								aria-label={`Свернуть ${spec.ariaLabel}`}
-								title="Свернуть"
-								onClick={() => wm.minimizeWindow(id)}
+								data-win-action="close"
+								aria-label={`Закрыть ${spec.ariaLabel}`}
+								title="Закрыть"
+								onClick={() => wm.closeWindow(id)}
 							>
-								_
+								×
 							</button>
-						)}
-						{spec.resizable && (
-							<button
-								type="button"
-								className="w95-ctrl-btn"
-								data-win-action="maximize"
-								aria-label={`Развернуть или восстановить ${spec.ariaLabel}`}
-								title="Развернуть"
-								onClick={() => wm.toggleMaximize(id)}
-							>
-								□
-							</button>
-						)}
-						<button
-							type="button"
-							className="w95-ctrl-btn"
-							data-win-action="close"
-							aria-label={`Закрыть ${spec.ariaLabel}`}
-							title="Закрыть"
-							onClick={() => wm.closeWindow(id)}
-						>
-							×
-						</button>
-					</div>
-				</div>
-			)}
+						</div>
+					</>
+				)}
+			</div>
 
 			{children}
 
 			{spec.resizable && (
 				<div
 					className="w95-resize-handle"
-					data-resize-handle
 					aria-hidden="true"
 					onPointerDown={onResizeStart}
 					onPointerMove={onResizeMove}
@@ -377,46 +351,55 @@ function GameWindow({ id }: { id: GameWindowId }) {
 	const { announce } = useOsAppearance();
 	const state = windows[id];
 	const stateRef = useRef(state);
-	stateRef.current = state;
+
+	useLayoutEffect(() => {
+		stateRef.current = state;
+	}, [state]);
 
 	const mountRef = useRef<HTMLDivElement | null>(null);
 	const handleRef = useRef<GameHandle | null>(null);
-	const visListenersRef = useRef(new Set<(visible: boolean) => void>());
-	const [status, setStatus] = useState(GAME_INITIAL_STATUS[id]);
+	const [visListeners] = useState(() => new Set<(visible: boolean) => void>());
+	const [liveStatus, setLiveStatus] = useState<{ seq: number; text: string } | null>(null);
 
 	const visible = state.open && !state.minimized;
+	const { open, openSeq } = state;
+	const status = !open
+		? GAME_INITIAL_STATUS[id]
+		: liveStatus?.seq === openSeq
+			? liveStatus.text
+			: 'Загрузка игры...';
 
 	// Lazy-load and mount ES-module game when opened; dispose cleanly on close.
 	useEffect(() => {
-		if (!state.open) {
-			visListenersRef.current.clear();
+		const mountEl = mountRef.current;
+		if (!open) {
+			visListeners.clear();
 			handleRef.current?.dispose();
 			handleRef.current = null;
-			if (mountRef.current) mountRef.current.textContent = '';
-			setStatus(GAME_INITIAL_STATUS[id]);
+			if (mountEl) mountEl.textContent = '';
 			return;
 		}
+		if (!mountEl) return;
 
 		let cancelled = false;
-		const mountEl = mountRef.current;
-		if (!mountEl) return;
-		setStatus('Загрузка игры...');
 
-		void loadGameModule(id)
-			.then(mod => {
-				if (cancelled || !mountRef.current) return;
-				const winEl = mountRef.current.closest<HTMLElement>('.w95-window');
+		async function load() {
+			if (!mountEl) return;
+			try {
+				const mod = await loadGameModule(id);
+				if (cancelled) return;
+				const winEl = mountEl.closest<HTMLElement>('.w95-window');
 				if (!winEl) return;
 
 				const api: GameMountApi = {
-					setStatus: text => setStatus(text),
+					setStatus: text => setLiveStatus({ seq: openSeq, text }),
 					fitWindow: () => {
 						window.requestAnimationFrame(() => clampWindow(id));
 					},
 					onVisibilityChange: cb => {
-						visListenersRef.current.add(cb);
+						visListeners.add(cb);
 						return () => {
-							visListenersRef.current.delete(cb);
+							visListeners.delete(cb);
 						};
 					},
 					windowEl: winEl,
@@ -431,40 +414,42 @@ function GameWindow({ id }: { id: GameWindowId }) {
 					announce,
 				};
 
-				mountRef.current.textContent = '';
-				handleRef.current = mod.mount(mountRef.current, api);
+				mountEl.textContent = '';
+				handleRef.current = mod.mount(mountEl, api);
 				clampWindow(id);
 				const nowVisible = stateRef.current.open && !stateRef.current.minimized;
-				for (const cb of visListenersRef.current) {
+				for (const cb of visListeners) {
 					try { cb(nowVisible); } catch { /* Ignore visibility listener error. */ }
 				}
-			})
-			.catch(() => {
+			} catch {
 				if (cancelled) return;
-				if (mountRef.current) mountRef.current.textContent = 'Не удалось загрузить игру.';
-				setStatus('Ошибка загрузки');
+				mountEl.textContent = 'Не удалось загрузить игру.';
+				setLiveStatus({ seq: openSeq, text: 'Ошибка загрузки' });
 				announce('Не удалось загрузить игру');
-			});
+			}
+		}
+
+		void load();
 
 		return () => {
 			cancelled = true;
 			handleRef.current?.dispose();
 			handleRef.current = null;
-			visListenersRef.current.clear();
+			visListeners.clear();
 		};
-	}, [announce, clampWindow, id, state.open]);
+	}, [announce, clampWindow, id, open, openSeq, visListeners]);
 
 	// Notify game when minimized or restored while open.
 	useEffect(() => {
-		if (!state.open) return;
-		for (const cb of visListenersRef.current) {
+		if (!open) return;
+		for (const cb of visListeners) {
 			try { cb(visible); } catch { /* Ignore visibility listener error. */ }
 		}
-	}, [state.open, visible]);
+	}, [open, visListeners, visible]);
 
 	return (
 		<FloatingWindowFrame id={id} className={GAME_CLASS[id]}>
-			<div ref={mountRef} className="game-host" data-game-mount />
+			<div ref={mountRef} className="game-host" />
 			<div className="w95-statusbar tabular">
 				<span className="status-cell status-grow" data-game-status>
 					{status}
@@ -497,14 +482,10 @@ function GamesFolderWindow() {
 							key={item.id}
 							type="button"
 							className="folder-item"
-							data-folder-icon
 							data-selected={selectedId === item.id ? 'true' : 'false'}
 							onClick={() => {
 								setSelectedId(item.id);
 								setStatusText(item.desc);
-								if (window.matchMedia?.('(pointer: coarse)').matches) {
-									wm.openWindow(item.id);
-								}
 							}}
 							onDoubleClick={() => wm.openWindow(item.id)}
 							onKeyDown={event => {
@@ -536,7 +517,6 @@ function GamesFolderWindow() {
 
 function AboutWindow() {
 	const wm = useWindowManager();
-	const year = new Date().getFullYear();
 
 	return (
 		<FloatingWindowFrame id="win-about" className="win-about">
@@ -547,7 +527,7 @@ function AboutWindow() {
 						<p className="about-name">
 							REDLAMP 95{__APP_VERSION__ ? ` · v${__APP_VERSION__}` : ''}
 						</p>
-						<p className="about-sub">© {year} redlamp.me</p>
+						<p className="about-sub">© {CURRENT_YEAR} redlamp.me</p>
 					</div>
 				</div>
 				<div className="about-specs">
@@ -589,8 +569,9 @@ export function WindowOverlay() {
 				id="win-winamp"
 				className="win-winamp"
 				extraDataAttrs={{ 'data-shade': wa.shade ? 'true' : 'false' }}
-				renderTitlebar={dragHandlers => (
-					<div className="w95-titlebar wa-titlebar" data-drag-handle {...dragHandlers}>
+				titlebarClassName="wa-titlebar"
+				titlebarContent={(
+					<>
 						<div className="w95-title-left wa-title-left">
 							<WinampIcon size={14} />
 							<span className="wa-gold-bar" aria-hidden="true" />
@@ -611,7 +592,6 @@ export function WindowOverlay() {
 							<button
 								type="button"
 								className="w95-ctrl-btn wa-ctrl-btn"
-								data-winamp-shade
 								aria-label="Компактный режим Winamp"
 								aria-pressed={wa.shade ? 'true' : 'false'}
 								title="Компактный режим"
@@ -633,10 +613,10 @@ export function WindowOverlay() {
 								×
 							</button>
 						</div>
-					</div>
+					</>
 				)}
 			>
-				<div className="wa-host" data-game-mount>
+				<div className="wa-host">
 					<WinampWindow open={windows['win-winamp'].open} onFitWindow={fitWinamp} />
 				</div>
 			</FloatingWindowFrame>

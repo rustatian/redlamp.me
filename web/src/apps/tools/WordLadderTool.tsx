@@ -71,14 +71,11 @@ function buildGraphData(words: string[]): { graph: Record<string, string[]>; cou
 function computeLayout(
 	words: string[],
 	graph: Record<string, string[]>,
-	positions: Record<string, { x: number; y: number }>,
-): LayoutCounts {
+): { positions: Record<string, { x: number; y: number }>; counts: LayoutCounts } {
 	const n = words.length;
+	const positions: Record<string, { x: number; y: number }> = {};
 	const counts: LayoutCounts = { rounds: 0, pairs: 0, neighbors: 0, updates: 0 };
-	if (n === 0) {
-		for (const key of Object.keys(positions)) delete positions[key];
-		return counts;
-	}
+	if (n === 0) return { positions, counts };
 
 	const r = Math.min(200, 60 * n);
 	words.forEach((w, i) => {
@@ -127,7 +124,7 @@ function computeLayout(
 		}
 	}
 
-	return counts;
+	return { positions, counts };
 }
 
 function runBfsSearch(
@@ -150,7 +147,8 @@ function runBfsSearch(
 	let queuedEntries = 1;
 	while (queue.length > 0) {
 		counts.shifts += queue.length - 1;
-		const path = queue.shift()!;
+		const path = queue.shift();
+		if (!path) break;
 		counts.removed++;
 		queuedEntries -= path.length;
 		const node = path[path.length - 1];
@@ -171,15 +169,26 @@ function runBfsSearch(
 	return { path: null, visited, counts };
 }
 
-export default function WordLadderTool() {
-	const canvasRef = useRef<HTMLCanvasElement | null>(null);
-	const wrapRef = useRef<HTMLDivElement | null>(null);
+interface CanvasState {
+	words: string[];
+	graph: Record<string, string[]>;
+	positions: Record<string, { x: number; y: number }>;
+	bfsPath: string[];
+	bfsVisited: Set<string>;
+	offsetX: number;
+	offsetY: number;
+	scale: number;
+	dragging: boolean;
+	dragStart: { x: number; y: number };
+	dragOffset: { x: number; y: number };
+}
 
-	const stateRef = useRef({
-		words: [] as string[],
-		graph: {} as Record<string, string[]>,
-		positions: {} as Record<string, { x: number; y: number }>,
-		bfsPath: [] as string[],
+function createCanvasState(): CanvasState {
+	return {
+		words: [],
+		graph: {},
+		positions: {},
+		bfsPath: [],
 		bfsVisited: new Set<string>(),
 		offsetX: 0,
 		offsetY: 0,
@@ -187,7 +196,17 @@ export default function WordLadderTool() {
 		dragging: false,
 		dragStart: { x: 0, y: 0 },
 		dragOffset: { x: 0, y: 0 },
-	});
+	};
+}
+
+export default function WordLadderTool() {
+	const canvasRef = useRef<HTMLCanvasElement | null>(null);
+	const wrapRef = useRef<HTMLDivElement | null>(null);
+	const stateRef = useRef<CanvasState | null>(null);
+	const getState = useCallback((): CanvasState => {
+		stateRef.current ??= createCanvasState();
+		return stateRef.current;
+	}, []);
 
 	const [words, setWords] = useState<string[]>([]);
 	const [newWord, setNewWord] = useState('');
@@ -206,7 +225,7 @@ export default function WordLadderTool() {
 		const ctx = canvas.getContext('2d');
 		if (!ctx) return;
 
-		const st = stateRef.current;
+		const st = getState();
 		const W = canvas.width;
 		const H = canvas.height;
 		ctx.clearRect(0, 0, W, H);
@@ -293,11 +312,11 @@ export default function WordLadderTool() {
 
 		ctx.restore();
 		setDrawCounts(dc);
-	}, []);
+	}, [getState]);
 
 	const resetView = useCallback(() => {
 		const canvas = canvasRef.current;
-		const st = stateRef.current;
+		const st = getState();
 		st.offsetX = 0;
 		st.offsetY = 0;
 		st.scale = 1;
@@ -325,33 +344,34 @@ export default function WordLadderTool() {
 		);
 		st.offsetX = (-(minX + maxX) / 2) * st.scale;
 		st.offsetY = (-(minY + maxY) / 2) * st.scale;
-	}, []);
+	}, [getState]);
 
 	const clearBfs = useCallback(() => {
-		const st = stateRef.current;
+		const st = getState();
 		st.bfsPath = [];
 		st.bfsVisited = new Set();
 		setBfsCounts(null);
 		setPathLen(0);
 		setResult({ kind: 'idle' });
 		draw();
-	}, [draw]);
+	}, [draw, getState]);
 
 	const rebuildGraph = useCallback((nextWords: string[]) => {
-		const st = stateRef.current;
+		const st = getState();
 		st.words = [...nextWords];
 		const built = buildGraphData(st.words);
 		st.graph = built.graph;
-		const layout = computeLayout(st.words, st.graph, st.positions);
+		const layout = computeLayout(st.words, st.graph);
+		st.positions = layout.positions;
 		setWords([...st.words]);
 		setGraphCounts(built.counts);
-		setLayoutCounts(layout);
+		setLayoutCounts(layout.counts);
 		resetView();
 		clearBfs();
-	}, [clearBfs, resetView]);
+	}, [clearBfs, getState, resetView]);
 
 	const executeBfs = useCallback((rawBegin: string, rawEnd: string) => {
-		const st = stateRef.current;
+		const st = getState();
 		const begin = rawBegin.trim().toLowerCase();
 		const end = rawEnd.trim().toLowerCase();
 
@@ -380,7 +400,7 @@ export default function WordLadderTool() {
 			setResult({ kind: 'path', steps: found.path });
 		}
 		draw();
-	}, [draw]);
+	}, [draw, getState]);
 
 	const loadExample = useCallback((type: 'short' | 'long') => {
 		if (type === 'short') {
@@ -397,19 +417,19 @@ export default function WordLadderTool() {
 	const addWord = useCallback(() => {
 		const w = newWord.trim().toLowerCase();
 		setNewWord('');
-		const st = stateRef.current;
+		const st = getState();
 		if (!w || st.words.includes(w)) return;
 		if (st.words.length > 0 && w.length !== st.words[0].length) {
 			setResult({ kind: 'error', text: `Все слова должны иметь одинаковую длину: ${st.words[0].length}.` });
 			return;
 		}
 		rebuildGraph([...st.words, w]);
-	}, [newWord, rebuildGraph]);
+	}, [getState, newWord, rebuildGraph]);
 
 	const removeWord = useCallback((target: string) => {
-		const st = stateRef.current;
+		const st = getState();
 		rebuildGraph(st.words.filter(item => item !== target));
-	}, [rebuildGraph]);
+	}, [getState, rebuildGraph]);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -432,7 +452,7 @@ export default function WordLadderTool() {
 
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
-			const st = stateRef.current;
+			const st = getState();
 			st.scale *= event.deltaY < 0 ? 1.1 : 0.9;
 			st.scale = Math.max(0.2, Math.min(4, st.scale));
 			draw();
@@ -443,7 +463,7 @@ export default function WordLadderTool() {
 			observer.disconnect();
 			canvas.removeEventListener('wheel', onWheel);
 		};
-	}, [draw, executeBfs, loadExample, resetView]);
+	}, [draw, executeBfs, getState, loadExample, resetView]);
 
 	return (
 		<div className="tool-page tool-word-ladder">
@@ -607,20 +627,20 @@ export default function WordLadderTool() {
 							role="img"
 							aria-label="Graph для Word Ladder. Найденный путь указан в результате BFS."
 							onMouseDown={event => {
-								const st = stateRef.current;
+								const st = getState();
 								st.dragging = true;
 								st.dragStart = { x: event.clientX, y: event.clientY };
 								st.dragOffset = { x: st.offsetX, y: st.offsetY };
 							}}
 							onMouseMove={event => {
-								const st = stateRef.current;
+								const st = getState();
 								if (!st.dragging) return;
 								st.offsetX = st.dragOffset.x + (event.clientX - st.dragStart.x);
 								st.offsetY = st.dragOffset.y + (event.clientY - st.dragStart.y);
 								draw();
 							}}
-							onMouseUp={() => { stateRef.current.dragging = false; }}
-							onMouseLeave={() => { stateRef.current.dragging = false; }}
+							onMouseUp={() => { getState().dragging = false; }}
+							onMouseLeave={() => { getState().dragging = false; }}
 						/>
 						<div className="hint">Перетаскивание: сдвиг. Колесо: масштаб.</div>
 					</div>

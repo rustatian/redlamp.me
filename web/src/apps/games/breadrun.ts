@@ -5,7 +5,6 @@ import winterArtUrl from './assets/breadrun-winter.png';
 import { createPainter, type BreadPainter } from './breadrun-painter';
 import {
 	advance,
-	arrived,
 	createRun,
 	H,
 	helpKey,
@@ -78,25 +77,26 @@ function soundtrack() {
 		if (sustain) gate.gain.linearRampToValueAtTime(volume * 0.6, start + sustain);
 		gate.gain.exponentialRampToValueAtTime(0.0001, start + length);
 		gate.connect(destination);
+		let source: AudioScheduledSourceNode;
 		if (type === 'noise' || type === 'hat') {
-			const source = ctx.createBufferSource();
-			source.buffer = noise;
+			const bufSource = ctx.createBufferSource();
+			bufSource.buffer = noise;
 			const filter = ctx.createBiquadFilter();
 			filter.type = type === 'hat' ? 'highpass' : 'lowpass';
-			source.connect(filter).connect(gate);
+			bufSource.connect(filter).connect(gate);
 			filter.frequency.setValueAtTime(from, start);
 			filter.frequency.exponentialRampToValueAtTime(to, start + length);
-			source.start(start);
-			source.stop(start + length + 0.01);
+			source = bufSource;
 		} else {
-			const source = ctx.createOscillator();
-			source.type = type;
-			source.connect(gate);
-			source.frequency.setValueAtTime(from, start);
-			source.frequency.exponentialRampToValueAtTime(to, start + length);
-			source.start(start);
-			source.stop(start + length + 0.01);
+			const osc = ctx.createOscillator();
+			osc.type = type;
+			osc.connect(gate);
+			osc.frequency.setValueAtTime(from, start);
+			osc.frequency.exponentialRampToValueAtTime(to, start + length);
+			source = osc;
 		}
+		source.start(start);
+		source.stop(start + length + 0.01);
 	};
 
 	const play = (event: BreadAudioEvent): void => {
@@ -218,8 +218,7 @@ function soundtrack() {
 		}
 	};
 
-	const renderLoop = async (song: SongPattern, level: number): Promise<AudioBuffer> => {
-		const ctx = audio!;
+	const renderLoop = async (ctx: AudioContext, song: SongPattern, level: number): Promise<AudioBuffer> => {
 		const tick = 15 / song.bpm;
 		const key = [41.2, 49, 36.71][level - 1];
 		const rate = ctx.sampleRate;
@@ -242,18 +241,18 @@ function soundtrack() {
 		output.gain.value = muted || !run || paused ? 0 : 0.42;
 		if (track) track.playbackRate.value = paused ? 0 : 1;
 		if (paused) return;
-		if (mode !== 'playing') {
+		if (mode !== 'playing' || !run) {
 			requested = null;
 			track?.stop();
 			track = null;
 			return;
 		}
-		const song = run!.phase === 'street' ? street : run!.phase === 'boss' ? boss : chase;
-		if (song.level !== run!.level) {
-			song.level = run!.level;
-			song.loop = renderLoop(song, run!.level);
+		const song = run.phase === 'street' ? street : run.phase === 'boss' ? boss : chase;
+		if (song.level !== run.level || !song.loop) {
+			song.level = run.level;
+			song.loop = renderLoop(audio, song, run.level);
 		}
-		const loop = song.loop!;
+		const loop = song.loop;
 		if (requested === loop) return;
 		requested = loop;
 		void loop.then(buffer => {
@@ -326,7 +325,6 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	let disposed = false;
 
 	api.windowEl.dataset.winterArt = winterArtUrl;
-	api.windowEl.dataset.fatherPhoto = fatherPhotoUrl;
 
 	const node = <K extends keyof HTMLElementTagNameMap>(
 		tag: K,
@@ -362,10 +360,6 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	canvas.setAttribute('aria-label', 'Поход за хлебом - игровое поле');
 
 	const floating = node('div', 'bread-full-controls', stage);
-	const brief = node('div', 'bread-brief', stage);
-	const pad = node('div', 'bread-pad', stage);
-	pad.setAttribute('role', 'group');
-	pad.setAttribute('aria-label', 'Сенсорное управление');
 
 	const scores = { best: readScore(bestKey), stars: routes.map((_, i) => readScore(starsKey(i + 1))) };
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -379,8 +373,7 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 	let painter: BreadPainter | null = null;
 	let status = '';
 	let muted = false;
-	let touch = false;
-	let pointer: { x: number; y: number; id: number; origin: number } | null = null;
+	let pointer: { x: number; y: number; id: number } | null = null;
 	let taps: BreadInput = {};
 
 	const draw = (): void => {
@@ -396,20 +389,16 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 
 	const playingStatus = (): void => {
 		if (!run) return;
-		let objective = run.banner;
-		if (run.phase === 'street') objective = run.carrying ? 'Отнеси подарок папе' : run.route.hint;
-		if (brief.textContent !== objective) {
-			brief.textContent = objective;
-			pad.hidden = run.phase === 'boarding' || arrived(run);
-		}
-		const help = touch ? 'Веди пальцем · Второй палец: рывок' : 'A/D: бег · W: прыжок · S: вниз · Пробел: огонь · Shift: рывок · F: мега-пук';
+		const objective = run.phase === 'street'
+			? (run.carrying ? 'Отнеси подарок папе' : run.route.hint)
+			: run.banner;
+		const help = 'A/D: бег · W: прыжок · S: вниз · Пробел: огонь · Shift: рывок · F: мега-пук';
 		setStatus(`Ур.${level} · Папа ХП: ${run.hp} · ${run.phase === 'street' ? help : objective}`);
 	};
 
 	const change = (next: BreadMode): void => {
 		mode = next;
 		keys.clear();
-		for (const key of pad.children) key.removeAttribute('data-held');
 		pointer = null;
 		taps = {};
 		if (run) run.pending = {};
@@ -436,10 +425,14 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 				raf = requestAnimationFrame(frame);
 				break;
 			case 'won':
-				setStatus(`Победа! Счёт: ${run!.score} · Звёзд: ${run!.stars} · Enter: ${level < 3 ? 'следующий уровень' : 'в меню'}`);
+				if (run) {
+					setStatus(`Победа! Счёт: ${run.score} · Звёзд: ${run.stars} · Enter: ${level < 3 ? 'следующий уровень' : 'в меню'}`);
+				}
 				break;
 			case 'lost':
-				setStatus(`Игра окончена · Счёт: ${run!.score} · Enter: ${run!.checkpoint.phase === 'street' ? 'ещё раз' : 'с контрольной точки'}`);
+				if (run) {
+					setStatus(`Игра окончена · Счёт: ${run.score} · Enter: ${run.checkpoint.phase === 'street' ? 'ещё раз' : 'с контрольной точки'}`);
+				}
 				break;
 		}
 		syncSound();
@@ -468,20 +461,15 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 		}
 		const dt = last === null ? 1 / 60 : (timestamp - last) / 1000;
 		last = timestamp;
-		const right = keys.has('KeyD') || keys.has('ArrowRight') || keys.has('right');
-		const left = keys.has('KeyA') || keys.has('ArrowLeft') || keys.has('left');
-		const autoFire = keys.has('fire') || keys.has('left') || keys.has('right');
-		let axis = Number(right) - Number(left);
-		if (pointer && touch) {
-			const delta = pointer.x + run.camera - run.hero.x;
-			axis = Math.abs(delta) > 16 ? Math.sign(delta) : 0;
-		}
+		const right = keys.has('KeyD') || keys.has('ArrowRight');
+		const left = keys.has('KeyA') || keys.has('ArrowLeft');
+		const axis = Number(right) - Number(left);
 		const phase = run.phase;
 		advance(run, dt, {
 			...taps,
 			axis,
-			fire: taps.fire || keys.has('Space') || autoFire || Boolean(pointer),
-			aim: touch ? null : pointer ?? taps.aim,
+			fire: taps.fire || keys.has('Space') || Boolean(pointer),
+			aim: pointer ?? taps.aim ?? null,
 		});
 		taps = {};
 		for (const event of run.events) {
@@ -579,39 +567,6 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 
 	window.addEventListener('keyup', e => keys.delete(e.code), { signal });
 
-	const controls: readonly [string, string, string?][] = [
-		['left', '←', 'Влево'],
-		['right', '→', 'Вправо'],
-		['fire', 'Огонь'],
-		['jump', 'Прыжок'],
-		['special', 'Мега-пук'],
-		['down', 'Вниз'],
-		['dash', 'Рывок'],
-	];
-	for (const [action, label, name] of controls) {
-		const key = node('button', 'bread-key', pad);
-		key.type = 'button';
-		key.textContent = label;
-		key.dataset.action = action;
-		if (name) key.setAttribute('aria-label', name);
-		key.addEventListener('pointerdown', e => {
-			if (e.button !== 0 || mode !== 'playing') return;
-			e.preventDefault();
-			key.setPointerCapture(e.pointerId);
-			key.setAttribute('data-held', '');
-			if (action === 'left' || action === 'right' || action === 'fire') {
-				keys.add(action);
-				taps.fire = true;
-			} else if (action === 'jump' || action === 'down' || action === 'dash' || action === 'special') {
-				taps[action] = true;
-			}
-		}, { signal });
-		key.addEventListener('lostpointercapture', () => {
-			keys.delete(action);
-			key.removeAttribute('data-held');
-		}, { signal });
-	}
-
 	const position = (e: PointerEvent): { x: number; y: number } => {
 		const rect = canvas.getBoundingClientRect();
 		return { x: ((e.clientX - rect.left) * W) / rect.width, y: ((e.clientY - rect.top) * H) / rect.height };
@@ -635,36 +590,26 @@ export function mount(container: HTMLElement, api: GameMountApi): GameHandle {
 				return;
 			}
 		}
-		touch = e.pointerType === 'touch';
-		stage.toggleAttribute('data-touch', touch);
 		if (mode !== 'playing') {
 			start();
 			return;
 		}
-		if (pointer && touch) {
-			taps.dash = true;
-		} else {
-			pointer = { x, y, id: e.pointerId, origin: y };
-			taps.fire = true;
-			taps.aim = pointer;
-			if (touch && run && y < run.hero.y - 115) taps.jump = true;
-			canvas.setPointerCapture(e.pointerId);
-		}
+		pointer = { x, y, id: e.pointerId };
+		taps.fire = true;
+		taps.aim = pointer;
+		canvas.setPointerCapture(e.pointerId);
 	}, { signal });
 
 	canvas.addEventListener('pointermove', e => {
 		if (e.pointerId !== pointer?.id) return;
 		Object.assign(pointer, position(e));
-		if (touch && Math.abs(pointer.y - pointer.origin) > 58) {
-			taps[pointer.y < pointer.origin ? 'jump' : 'down'] = true;
-			pointer.origin = pointer.y;
-		}
 	}, { signal });
 
+	const releasePointer = (e: PointerEvent): void => {
+		if (e.pointerId === pointer?.id) pointer = null;
+	};
 	for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-		canvas.addEventListener(name, e => {
-			if (e.pointerId === pointer?.id) pointer = null;
-		}, { signal });
+		canvas.addEventListener(name, releasePointer, { signal });
 	}
 
 	reset.addEventListener('click', () => {

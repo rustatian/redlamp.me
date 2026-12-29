@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import {
 	BreadRunIcon,
 	GamesFolderIcon,
@@ -102,11 +102,6 @@ export function DesktopHome({
 }) {
 	const { holiday } = useOsAppearance();
 	const [selectedId, setSelectedId] = useState<string | null>(null);
-	const [loadHoliday, setLoadHoliday] = useState(() => holiday === 'on');
-
-	useEffect(() => {
-		if (holiday === 'on') setLoadHoliday(true);
-	}, [holiday]);
 
 	const launch = (item: DesktopIconItem) => {
 		setSelectedId(item.id);
@@ -122,7 +117,7 @@ export function DesktopHome({
 			className="desktop"
 			id="desktop"
 			onClick={event => {
-				if (!(event.target as Element).closest('[data-desktop-icon]')) {
+				if (!(event.target instanceof Element) || !event.target.closest('[data-desktop-icon]')) {
 					setSelectedId(null);
 				}
 			}}
@@ -140,12 +135,6 @@ export function DesktopHome({
 							event.stopPropagation();
 							launch(item);
 						}}
-						onKeyDown={event => {
-							if (event.key === 'Enter' || event.key === ' ') {
-								event.preventDefault();
-								launch(item);
-							}
-						}}
 					>
 						{item.icon()}
 						<span>{item.label}</span>
@@ -153,7 +142,7 @@ export function DesktopHome({
 				))}
 			</nav>
 
-			{loadHoliday && (
+			{holiday === 'on' && (
 				<Suspense fallback={null}>
 					<HolidayScene />
 				</Suspense>

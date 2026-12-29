@@ -125,7 +125,8 @@ describe('Поход за хлебом: arcade', () => {
 		expect(run.plates).toBe(3);
 		expect(run.effects.some(e => e.name === 'claw')).toBe(false);
 		until(run, () => run.effects.some(e => e.name === 'claw'), () => ({}), 30);
-		const claw = run.effects.find(e => e.name === 'claw')!;
+		const claw = run.effects.find(e => e.name === 'claw');
+		if (!claw) throw new Error('expected claw effect');
 		expect(claw.x).toBeGreaterThan(run.hero.x + 30);
 		expect(claw.x).toBeLessThan(first.x);
 		expect(run.plates).toBe(2);
@@ -206,10 +207,10 @@ describe('Поход за хлебом: arcade', () => {
 		const run = createRun(2);
 		until(run, () => run.rescued === 1, playRoute);
 		const target = run.foes.find(z => z.wait > 0);
-		expect(target).toBeDefined();
-		const hp = target!.hp;
-		until(run, () => target!.wait === 0, () => ({}), 60);
-		expect(target!.hp).toBeLessThan(hp);
+		if (!target) throw new Error('expected emerging foe');
+		const hp = target.hp;
+		until(run, () => target.wait === 0, () => ({}), 60);
+		expect(target.hp).toBeLessThan(hp);
 		expect(run.effects.some(e => e.name === 'arc' && e.age === 0)).toBe(true);
 	});
 
@@ -406,7 +407,8 @@ describe('Поход за хлебом: arcade', () => {
 		const onRoof = (c: RunState['debris'][number]) =>
 			c.part < 7 && !c.vx && !c.vy && c.x > 240 && c.x < 490 && c.y === roof;
 		until(run, () => run.debris.some(onRoof), playRoute, 800);
-		const piece = run.debris.find(onRoof)!;
+		const piece = run.debris.find(onRoof);
+		if (!piece) throw new Error('expected roof debris piece');
 		until(run, () => piece.x > 520 && !piece.vy, playRoute, 120);
 		expect(piece.y).toBeGreaterThanOrEqual(road);
 		expect(run.debris.every(c => c.part !== 7 || c.y >= road)).toBe(true);

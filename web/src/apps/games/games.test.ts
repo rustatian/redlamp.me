@@ -3,6 +3,53 @@ import * as mine from './minesweeper';
 import * as sol from './solitaire';
 import * as ski from './skifree';
 
+function createCustomMineBoard(rows: number, cols: number, mineIndices: readonly number[]): ReturnType<typeof mine.createGame> {
+	const cells = Array.from({ length: rows * cols }, () => ({
+		mine: false,
+		adjacent: 0,
+		state: 'hidden' as const,
+	}));
+	let placed = 0;
+	for (const idx of mineIndices) {
+		if (idx >= 0 && idx < cells.length && !cells[idx].mine) {
+			cells[idx].mine = true;
+			placed += 1;
+		}
+	}
+	for (let i = 0; i < cells.length; i += 1) {
+		if (cells[i].mine) {
+			cells[i].adjacent = -1;
+			continue;
+		}
+		const r = Math.floor(i / cols);
+		const c = i % cols;
+		let count = 0;
+		for (let dr = -1; dr <= 1; dr += 1) {
+			for (let dc = -1; dc <= 1; dc += 1) {
+				if (dr === 0 && dc === 0) continue;
+				const nr = r + dr;
+				const nc = c + dc;
+				if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && cells[nr * cols + nc].mine) {
+					count += 1;
+				}
+			}
+		}
+		cells[i].adjacent = count;
+	}
+	return {
+		difficulty: 'beginner',
+		rows,
+		cols,
+		mines: placed,
+		cells,
+		status: 'playing',
+		flags: 0,
+		revealed: 0,
+		firstClickDone: true,
+		explodedIndex: -1,
+	};
+}
+
 describe('Minesweeper engine', () => {
 	const difficultyCases: { name: string; key: mine.DifficultyKey; rows: number; cols: number; mines: number }[] = [
 		{ name: 'beginner board is 9x9 with 10 mines', key: 'beginner', rows: 9, cols: 9, mines: 10 },
@@ -56,7 +103,7 @@ describe('Minesweeper engine', () => {
 	}
 
 	it('flood-fills zero region and wins when only mine remains', () => {
-		const state = mine.createCustomGame(3, 3, [8]);
+		const state = createCustomMineBoard(3, 3, [8]);
 		mine.revealCell(state, 0);
 		expect(state.status).toBe('won');
 		expect(state.revealed).toBe(8);
@@ -65,7 +112,7 @@ describe('Minesweeper engine', () => {
 	});
 
 	it('revealing numbered cell stops flood-fill at that cell', () => {
-		const state = mine.createCustomGame(3, 3, [8]);
+		const state = createCustomMineBoard(3, 3, [8]);
 		mine.revealCell(state, 4);
 		expect(state.status).toBe('playing');
 		expect(state.revealed).toBe(1);
@@ -73,7 +120,7 @@ describe('Minesweeper engine', () => {
 	});
 
 	it('cycles flags hidden -> flagged -> question -> hidden and blocks reveal while flagged', () => {
-		const state = mine.createCustomGame(3, 3, [8]);
+		const state = createCustomMineBoard(3, 3, [8]);
 		mine.toggleFlag(state, 4);
 		expect(state.cells[4].state).toBe('flagged');
 		expect(state.flags).toBe(1);
@@ -92,7 +139,7 @@ describe('Minesweeper engine', () => {
 	});
 
 	it('chord reveals safe neighbors when adjacent flags match count', () => {
-		const state = mine.createCustomGame(3, 3, [8]);
+		const state = createCustomMineBoard(3, 3, [8]);
 		mine.revealCell(state, 4);
 		mine.toggleFlag(state, 8);
 		mine.chordCell(state, 4);
@@ -101,7 +148,7 @@ describe('Minesweeper engine', () => {
 	});
 
 	it('chord with misplaced flag detonates adjacent mine', () => {
-		const state = mine.createCustomGame(3, 3, [8]);
+		const state = createCustomMineBoard(3, 3, [8]);
 		mine.revealCell(state, 4);
 		mine.toggleFlag(state, 7);
 		mine.chordCell(state, 4);
@@ -110,7 +157,7 @@ describe('Minesweeper engine', () => {
 	});
 
 	it('clicking mine ends game and locks board', () => {
-		const state = mine.createCustomGame(3, 3, [8]);
+		const state = createCustomMineBoard(3, 3, [8]);
 		mine.revealCell(state, 8);
 		expect(state.status).toBe('lost');
 		expect(state.explodedIndex).toBe(8);

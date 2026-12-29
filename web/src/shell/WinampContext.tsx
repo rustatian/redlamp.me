@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { plural } from '../../text';
 import {
 	createDeck,
 	formatClock,
@@ -14,11 +15,11 @@ interface AudioGraph {
 	context: AudioContext;
 	analyser: AnalyserNode;
 	gain: GainNode;
-	panner: StereoPannerNode | null;
+	panner: StereoPannerNode;
 	freqData: Float32Array<ArrayBuffer>;
 }
 
-export interface WinampSnapshot {
+interface WinampSnapshot {
 	tracks: readonly WinampTrack[];
 	index: number;
 	currentTrack: WinampTrack;
@@ -39,7 +40,7 @@ export interface WinampSnapshot {
 	seekValue: number;
 }
 
-export interface WinampContextValue extends WinampSnapshot {
+interface WinampContextValue extends WinampSnapshot {
 	audioRef: RefObject<HTMLAudioElement | null>;
 	visCanvasRef: RefObject<HTMLCanvasElement | null>;
 	play: () => void;
@@ -63,22 +64,69 @@ export interface WinampContextValue extends WinampSnapshot {
 }
 
 const WinampContext = createContext<WinampContextValue | null>(null);
+const TOTAL_DURATION = TRACKS.reduce((sum, track) => sum + track.durationSec, 0);
+
+interface WinampRuntime {
+	deck: WinampDeck;
+	blobCache: Map<string, string>;
+	pendingLoads: Map<string, Promise<string>>;
+	barLevels: number[];
+	barPeaks: number[];
+	barFloors: number[];
+	barCeilings: number[];
+}
+
+function createRuntime(): WinampRuntime {
+	return {
+		deck: createDeck(TRACKS),
+		blobCache: new Map<string, string>(),
+		pendingLoads: new Map<string, Promise<string>>(),
+		barLevels: Array.from({ length: SPECTRUM_BANDS.length }, () => 0),
+		barPeaks: Array.from({ length: SPECTRUM_BANDS.length }, () => 0),
+		barFloors: Array.from({ length: SPECTRUM_BANDS.length }, () => 1),
+		barCeilings: Array.from({ length: SPECTRUM_BANDS.length }, () => 0),
+	};
+}
+
+function createSnapshot(
+	deck: WinampDeck,
+	currentTime: number,
+	duration: number,
+	seekValue: number,
+	loadError: boolean,
+): WinampSnapshot {
+	return {
+		tracks: deck.tracks,
+		index: deck.state.index,
+		currentTrack: deck.current(),
+		status: deck.state.status,
+		volume: deck.state.volume,
+		balance: deck.state.balance,
+		muted: deck.state.muted,
+		repeat: deck.state.repeat,
+		shuffle: deck.state.shuffle,
+		remainingTime: deck.state.remainingTime,
+		playlistOpen: deck.state.playlistOpen,
+		shade: deck.state.shade,
+		loadError,
+		marquee: loadError ? 'Мелодия не включилась' : deck.marqueeText(),
+		timeLabel: formatClock(currentTime, deck.state.remainingTime, duration),
+		playlistClock: `${formatPlaylistDuration(currentTime)} / ${formatPlaylistDuration(duration)}`,
+		playlistMeta: `${plural(deck.tracks.length, ['трек', 'трека', 'треков'])} · ${formatPlaylistDuration(TOTAL_DURATION)}`,
+		seekValue,
+	};
+}
 
 export function WinampProvider({ children }: { children: ReactNode }) {
-	const deckRef = useRef<WinampDeck | null>(null);
-	if (!deckRef.current) deckRef.current = createDeck(TRACKS);
-	const deck = deckRef.current;
-
-	const totalDuration = useMemo(
-		() => deck.tracks.reduce((sum, track) => sum + track.durationSec, 0),
-		[deck.tracks],
-	);
+	const runtimeRef = useRef<WinampRuntime | null>(null);
+	const getRuntime = useCallback((): WinampRuntime => {
+		runtimeRef.current ??= createRuntime();
+		return runtimeRef.current;
+	}, []);
 
 	const audioRef = useRef<HTMLAudioElement | null>(null);
 	const visCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-	const blobCacheRef = useRef(new Map<string, string>());
-	const pendingLoadsRef = useRef(new Map<string, Promise<string>>());
 	const audioGraphRef = useRef<AudioGraph | null>(null);
 	const requestSeqRef = useRef(0);
 	const seekingRef = useRef(false);
@@ -86,25 +134,23 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 	const visibleRef = useRef(false);
 	const rafIdRef = useRef(0);
 
-	const barLevelsRef = useRef(new Array<number>(SPECTRUM_BANDS.length).fill(0));
-	const barPeaksRef = useRef(new Array<number>(SPECTRUM_BANDS.length).fill(0));
-	const barFloorsRef = useRef(new Array<number>(SPECTRUM_BANDS.length).fill(1));
-	const barCeilingsRef = useRef(new Array<number>(SPECTRUM_BANDS.length).fill(0));
-
 	const isCurrentTrackLoaded = useCallback((): boolean => {
+		const { deck } = getRuntime();
 		const audio = audioRef.current;
 		return Boolean(audio && audio.dataset.loadedSrc === deck.current().src);
-	}, [deck]);
+	}, [getRuntime]);
 
 	const effectiveDuration = useCallback((): number => {
+		const { deck } = getRuntime();
 		const audio = audioRef.current;
 		if (audio && isCurrentTrackLoaded() && Number.isFinite(audio.duration) && audio.duration > 0) {
 			return audio.duration;
 		}
 		return deck.current().durationSec;
-	}, [deck, isCurrentTrackLoaded]);
+	}, [getRuntime, isCurrentTrackLoaded]);
 
 	const buildSnapshot = useCallback((overrideSeek?: number): WinampSnapshot => {
+		const { deck } = getRuntime();
 		const audio = audioRef.current;
 		const loaded = isCurrentTrackLoaded();
 		const dur = effectiveDuration();
@@ -114,29 +160,13 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 			: loaded && audio && Number.isFinite(audio.duration) && audio.duration > 0
 				? Math.round((cur / audio.duration) * 1000)
 				: 0;
-		return {
-			tracks: deck.tracks,
-			index: deck.state.index,
-			currentTrack: deck.current(),
-			status: deck.state.status,
-			volume: deck.state.volume,
-			balance: deck.state.balance,
-			muted: deck.state.muted,
-			repeat: deck.state.repeat,
-			shuffle: deck.state.shuffle,
-			remainingTime: deck.state.remainingTime,
-			playlistOpen: deck.state.playlistOpen,
-			shade: deck.state.shade,
-			loadError: loadErrorRef.current,
-			marquee: loadErrorRef.current ? 'Мелодия не включилась' : deck.marqueeText(),
-			timeLabel: formatClock(cur, deck.state.remainingTime, dur),
-			playlistClock: `${formatPlaylistDuration(cur)} / ${formatPlaylistDuration(dur)}`,
-			playlistMeta: `${deck.tracks.length} трека · ${formatPlaylistDuration(totalDuration)}`,
-			seekValue: seekVal,
-		};
-	}, [deck, effectiveDuration, isCurrentTrackLoaded, totalDuration]);
+		return createSnapshot(deck, cur, dur, seekVal, loadErrorRef.current);
+	}, [effectiveDuration, getRuntime, isCurrentTrackLoaded]);
 
-	const [snapshot, setSnapshot] = useState<WinampSnapshot>(() => buildSnapshot(0));
+	const [snapshot, setSnapshot] = useState<WinampSnapshot>(() => {
+		const initialDeck = createDeck(TRACKS);
+		return createSnapshot(initialDeck, 0, initialDeck.current().durationSec, 0, false);
+	});
 
 	const syncSnapshot = useCallback((overrideSeek?: number) => {
 		setSnapshot(buildSnapshot(overrideSeek));
@@ -148,6 +178,7 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 		const visCtx = canvas.getContext('2d');
 		if (!visCtx) return;
 
+		const { barLevels, barPeaks } = getRuntime();
 		const w = canvas.width;
 		const h = canvas.height;
 		visCtx.fillStyle = '#000000';
@@ -158,8 +189,6 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 		const brickH = 2;
 		const brickStep = 3;
 		const maxBricks = Math.floor((h - 2) / brickStep);
-		const barLevels = barLevelsRef.current;
-		const barPeaks = barPeaksRef.current;
 
 		for (let i = 0; i < SPECTRUM_BANDS.length; i++) {
 			const x = 1 + i * (barW + gap);
@@ -187,17 +216,18 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 				visCtx.fillRect(x, py, barW, brickH);
 			}
 		}
-	}, []);
+	}, [getRuntime]);
 
 	const stopLoop = useCallback(() => {
 		if (rafIdRef.current) {
 			window.cancelAnimationFrame(rafIdRef.current);
 			rafIdRef.current = 0;
 		}
-		barLevelsRef.current.fill(0);
-		barPeaksRef.current.fill(0);
+		const { barLevels, barPeaks } = getRuntime();
+		barLevels.fill(0);
+		barPeaks.fill(0);
 		drawSpectrum(false);
-	}, [drawSpectrum]);
+	}, [drawSpectrum, getRuntime]);
 
 	const startLoop = useCallback(() => {
 		if (rafIdRef.current || !visibleRef.current) return;
@@ -222,12 +252,9 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 				drawSpectrum(false);
 				return;
 			}
+			const { barLevels, barPeaks, barFloors, barCeilings } = getRuntime();
 			const { analyser, freqData } = graph;
 			analyser.getFloatFrequencyData(freqData);
-			const barLevels = barLevelsRef.current;
-			const barPeaks = barPeaksRef.current;
-			const barFloors = barFloorsRef.current;
-			const barCeilings = barCeilingsRef.current;
 
 			for (let i = 0; i < SPECTRUM_BANDS.length; i++) {
 				const [from, to] = SPECTRUM_BANDS[i];
@@ -245,30 +272,23 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 			drawSpectrum(true);
 		};
 		rafIdRef.current = window.requestAnimationFrame(tick);
-	}, [drawSpectrum, stopLoop, syncSnapshot]);
+	}, [drawSpectrum, getRuntime, stopLoop, syncSnapshot]);
 
 	const ensureAudioGraph = useCallback((): AudioGraph | null => {
 		if (audioGraphRef.current) return audioGraphRef.current;
 		const audio = audioRef.current;
-		if (!audio) return null;
-		const win = window as Window & { webkitAudioContext?: typeof AudioContext };
-		const AudioCtx = window.AudioContext || win.webkitAudioContext;
-		if (!AudioCtx) return null;
-		const context = new AudioCtx();
+		if (!audio || typeof window.AudioContext !== 'function') return null;
+		const { deck } = getRuntime();
+		const context = new AudioContext();
 		const source = context.createMediaElementSource(audio);
 		const analyser = context.createAnalyser();
 		analyser.fftSize = 256;
 		analyser.smoothingTimeConstant = 0;
+		const panner = context.createStereoPanner();
+		panner.pan.value = deck.state.balance;
 		const gain = context.createGain();
 		gain.gain.value = deck.effectiveGain();
-		let panner: StereoPannerNode | null = null;
-		if (typeof context.createStereoPanner === 'function') {
-			panner = context.createStereoPanner();
-			panner.pan.value = deck.state.balance;
-			source.connect(analyser).connect(panner).connect(gain).connect(context.destination);
-		} else {
-			source.connect(analyser).connect(gain).connect(context.destination);
-		}
+		source.connect(analyser).connect(panner).connect(gain).connect(context.destination);
 		const graph: AudioGraph = {
 			context,
 			analyser,
@@ -278,44 +298,47 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 		};
 		audioGraphRef.current = graph;
 		return graph;
-	}, [deck]);
+	}, [getRuntime]);
 
 	const syncAudioNodes = useCallback(() => {
 		const audio = audioRef.current;
 		if (!audio) return;
+		const { deck } = getRuntime();
 		const gainVal = deck.effectiveGain();
 		audio.muted = deck.state.muted;
 		const graph = audioGraphRef.current;
 		if (graph) {
 			graph.gain.gain.value = gainVal;
-			if (graph.panner) graph.panner.pan.value = deck.state.balance;
+			graph.panner.pan.value = deck.state.balance;
 		} else {
 			audio.volume = gainVal;
 		}
-	}, [deck]);
+	}, [getRuntime]);
 
 	const loadBlobUrl = useCallback((src: string): Promise<string> => {
-		const cached = blobCacheRef.current.get(src);
+		const { blobCache, pendingLoads } = getRuntime();
+		const cached = blobCache.get(src);
 		if (cached) return Promise.resolve(cached);
-		const pending = pendingLoadsRef.current.get(src);
+		const pending = pendingLoads.get(src);
 		if (pending) return pending;
 		const promise = (async () => {
 			// A Blob URL guarantees exact seeking across browsers regardless of range buffering.
 			const response = await fetch(src);
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			const blobUrl = URL.createObjectURL(await response.blob());
-			blobCacheRef.current.set(src, blobUrl);
+			blobCache.set(src, blobUrl);
 			return blobUrl;
 		})().finally(() => {
-			pendingLoadsRef.current.delete(src);
+			pendingLoads.delete(src);
 		});
-		pendingLoadsRef.current.set(src, promise);
+		pendingLoads.set(src, promise);
 		return promise;
-	}, []);
+	}, [getRuntime]);
 
 	const playTrack = useCallback(async (index?: number, resumeOnly = false) => {
 		const audio = audioRef.current;
 		if (!audio) return;
+		const { deck } = getRuntime();
 		const targetIndex = index === undefined ? deck.state.index : index;
 		const switching = targetIndex !== deck.state.index;
 		deck.select(targetIndex);
@@ -361,15 +384,17 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 			stopLoop();
 			syncSnapshot();
 		}
-	}, [deck, ensureAudioGraph, loadBlobUrl, startLoop, stopLoop, syncAudioNodes, syncSnapshot]);
+	}, [ensureAudioGraph, getRuntime, loadBlobUrl, startLoop, stopLoop, syncAudioNodes, syncSnapshot]);
 
 	const play = useCallback(() => {
+		const { deck } = getRuntime();
 		void playTrack(deck.state.index, deck.state.status === 'paused');
-	}, [deck, playTrack]);
+	}, [getRuntime, playTrack]);
 
 	const pause = useCallback(() => {
 		const audio = audioRef.current;
 		if (!audio) return;
+		const { deck } = getRuntime();
 		requestSeqRef.current += 1;
 		if (deck.state.status === 'playing') {
 			audio.pause();
@@ -379,10 +404,11 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 		} else if (deck.state.status === 'paused') {
 			void playTrack(deck.state.index, true);
 		}
-	}, [deck, playTrack, stopLoop, syncSnapshot]);
+	}, [getRuntime, playTrack, stopLoop, syncSnapshot]);
 
 	const stop = useCallback(() => {
 		const audio = audioRef.current;
+		const { deck } = getRuntime();
 		requestSeqRef.current += 1;
 		if (audio) {
 			audio.pause();
@@ -394,9 +420,10 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 		loadErrorRef.current = false;
 		stopLoop();
 		syncSnapshot(0);
-	}, [deck, stopLoop, syncSnapshot]);
+	}, [getRuntime, stopLoop, syncSnapshot]);
 
 	const next = useCallback(() => {
+		const { deck } = getRuntime();
 		const nextTrack = deck.next();
 		if (!nextTrack) {
 			stop();
@@ -408,9 +435,10 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 			loadErrorRef.current = false;
 			syncSnapshot(0);
 		}
-	}, [deck, playTrack, stop, syncSnapshot]);
+	}, [getRuntime, playTrack, stop, syncSnapshot]);
 
 	const prev = useCallback(() => {
+		const { deck } = getRuntime();
 		deck.prev();
 		if (deck.state.status === 'playing' || deck.state.status === 'paused') {
 			void playTrack(deck.state.index);
@@ -418,50 +446,50 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 			loadErrorRef.current = false;
 			syncSnapshot(0);
 		}
-	}, [deck, playTrack, syncSnapshot]);
+	}, [getRuntime, playTrack, syncSnapshot]);
 
 	const setVolume = useCallback((value: number) => {
-		deck.setVolume(value);
+		getRuntime().deck.setVolume(value);
 		syncAudioNodes();
 		syncSnapshot();
-	}, [deck, syncAudioNodes, syncSnapshot]);
+	}, [getRuntime, syncAudioNodes, syncSnapshot]);
 
 	const setBalance = useCallback((value: number) => {
-		deck.setBalance(value);
+		getRuntime().deck.setBalance(value);
 		syncAudioNodes();
 		syncSnapshot();
-	}, [deck, syncAudioNodes, syncSnapshot]);
+	}, [getRuntime, syncAudioNodes, syncSnapshot]);
 
 	const toggleMute = useCallback(() => {
-		deck.toggleMute();
+		getRuntime().deck.toggleMute();
 		syncAudioNodes();
 		syncSnapshot();
-	}, [deck, syncAudioNodes, syncSnapshot]);
+	}, [getRuntime, syncAudioNodes, syncSnapshot]);
 
 	const toggleRepeat = useCallback(() => {
-		deck.toggleRepeat();
+		getRuntime().deck.toggleRepeat();
 		syncSnapshot();
-	}, [deck, syncSnapshot]);
+	}, [getRuntime, syncSnapshot]);
 
 	const toggleShuffle = useCallback(() => {
-		deck.toggleShuffle();
+		getRuntime().deck.toggleShuffle();
 		syncSnapshot();
-	}, [deck, syncSnapshot]);
+	}, [getRuntime, syncSnapshot]);
 
 	const toggleRemainingTime = useCallback(() => {
-		deck.toggleRemainingTime();
+		getRuntime().deck.toggleRemainingTime();
 		syncSnapshot();
-	}, [deck, syncSnapshot]);
+	}, [getRuntime, syncSnapshot]);
 
 	const togglePlaylist = useCallback(() => {
-		deck.togglePlaylist();
+		getRuntime().deck.togglePlaylist();
 		syncSnapshot();
-	}, [deck, syncSnapshot]);
+	}, [getRuntime, syncSnapshot]);
 
 	const toggleShade = useCallback(() => {
-		deck.toggleShade();
+		getRuntime().deck.toggleShade();
 		syncSnapshot();
-	}, [deck, syncSnapshot]);
+	}, [getRuntime, syncSnapshot]);
 
 	const beginSeek = useCallback(() => {
 		seekingRef.current = true;
@@ -500,6 +528,7 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 		if (!audio) return;
 		const onLoadedMetadata = () => syncSnapshot();
 		const onEnded = () => {
+			const { deck } = getRuntime();
 			const nextTrack = deck.next();
 			if (!nextTrack) {
 				stop();
@@ -514,17 +543,19 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 			audio.removeEventListener('loadedmetadata', onLoadedMetadata);
 			audio.removeEventListener('ended', onEnded);
 		};
-	}, [deck, drawSpectrum, playTrack, stop, syncSnapshot]);
+	}, [drawSpectrum, getRuntime, playTrack, stop, syncSnapshot]);
 
 	// Clean up Blob URLs and AudioContext only if root provider unmounts.
 	useEffect(() => {
-		const blobs = blobCacheRef.current;
 		return () => {
 			stopLoop();
-			for (const url of blobs.values()) {
-				URL.revokeObjectURL(url);
+			const runtime = runtimeRef.current;
+			if (runtime) {
+				for (const url of runtime.blobCache.values()) {
+					URL.revokeObjectURL(url);
+				}
+				runtime.blobCache.clear();
 			}
-			blobs.clear();
 			const graph = audioGraphRef.current;
 			if (graph) {
 				void graph.context.close().catch(() => {});
@@ -577,7 +608,7 @@ export function WinampProvider({ children }: { children: ReactNode }) {
 		setWindowVisible,
 	]);
 
-	return <WinampContext.Provider value={value}>{children}</WinampContext.Provider>;
+	return <WinampContext value={value}>{children}</WinampContext>;
 }
 
 export function useWinamp(): WinampContextValue {

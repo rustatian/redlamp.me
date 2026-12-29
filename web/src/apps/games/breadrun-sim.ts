@@ -8,15 +8,15 @@ export const ROOF = 282;
 export const BLOCK = 1600;
 export const ROAD_SPEED = 8;
 export const SIZE = 0.75;
-export const HAND = 44 * SIZE;
-export const HEIGHT = 84 * SIZE;
+const HAND = 44 * SIZE;
+const HEIGHT = 84 * SIZE;
 export const KICK_COOLDOWN = 61;
 export const KICK_FRAME = 5;
 export const SPIT_WINDUP = 42;
 export const SPIT_RELEASE = 68;
-export const DAD_FART_LINE = 'Я ПОМОЙМУ УСРАЛСЯ!';
+const DAD_FART_LINE = 'Я ПОМОЙМУ УСРАЛСЯ!';
 
-export const vehicleRoofs = [
+const vehicleRoofs = [
 	{ x: 161, y: ROOF + 10, w: 78 },
 	{ x: 239, y: ROOF, w: 253 },
 ] as const;
@@ -24,28 +24,28 @@ export const vehicleRoofs = [
 export const sockets: readonly [number, number][] = [[50, 78], [60, 44], [53, 11]];
 
 export const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
-export const approach = (x: number, target: number, step: number): number => x + clamp(target - x, -step, step);
+const approach = (x: number, target: number, step: number): number => x + clamp(target - x, -step, step);
 
-export type EnemyKind = 'walker' | 'runner' | 'spitter' | 'leaper' | 'brute' | 'bat' | 'boss';
-export type BossAttack = 'arrive' | 'ram' | 'frost' | 'avalanche' | 'current' | 'coils' | 'volley' | 'pounce' | 'oven' | 'swarm';
-export type RunPhase = 'street' | 'boss' | 'boarding' | 'ride' | 'home' | 'won' | 'lost';
+type EnemyKind = 'walker' | 'runner' | 'spitter' | 'leaper' | 'brute' | 'bat' | 'boss';
+type BossAttack = 'arrive' | 'ram' | 'frost' | 'avalanche' | 'current' | 'coils' | 'volley' | 'pounce' | 'oven' | 'swarm';
+type RunPhase = 'street' | 'boss' | 'boarding' | 'ride' | 'home' | 'won' | 'lost';
 export type BreadMode = 'menu' | 'help' | 'paused' | 'playing' | 'won' | 'lost';
-export type ItemKind = 'tea' | 'shield' | 1 | 2 | 3 | 4;
-export type HazardKind = 'rail' | 'bolt' | 'icicle' | 'orb' | 'fire' | 'ice' | 'bomb' | 'acid';
+type ItemKind = 'tea' | 'shield' | 1 | 2 | 3 | 4;
+type HazardKind = 'rail' | 'bolt' | 'icicle' | 'orb' | 'fire' | 'ice' | 'bomb' | 'acid';
 export type EffectName = 'blast' | 'gas' | 'shatter' | 'slash' | 'blood' | 'dust' | 'spark' | 'rise' | 'echo' | 'heart' | 'claw' | 'arc' | 'points';
 export type BreadAudioEvent =
 	| 'shot' | 'zap' | 'launch' | 'boom' | 'kick' | 'slam' | 'crunch'
 	| 'dash' | 'jump' | 'meow' | 'spit' | 'special' | 'glass'
 	| 'warn' | 'hurt' | 'boss' | 'pick' | 'forge' | 'goal' | 'clear' | 'win' | 'lost';
-export type BreadEvent = BreadAudioEvent | { text: string };
+type BreadEvent = BreadAudioEvent | { text: string };
 
-export interface RouteBlock {
+interface RouteBlock {
 	roofs: readonly [number, number, number][];
 	goal?: number;
 	packs: readonly string[];
 }
 
-export interface RouteSpec {
+interface RouteSpec {
 	title: string;
 	section: string;
 	goal: string;
@@ -59,7 +59,7 @@ export interface RouteSpec {
 	blocks: readonly RouteBlock[];
 }
 
-export interface KitSpec {
+interface KitSpec {
 	title: string;
 	delay: number;
 	speed: number;
@@ -108,25 +108,25 @@ export interface GoalState {
 	running?: boolean;
 }
 
-export interface PlatformState {
+interface PlatformState {
 	x: number;
 	y: number;
 	w: number;
 	belt: number;
 }
 
-export interface ItemState {
+interface ItemState {
 	x: number;
 	y: number;
 	kind: ItemKind;
 }
 
-export interface BarrelState {
+interface BarrelState {
 	x: number;
 	y: number;
 }
 
-export interface VentState {
+interface VentState {
 	x: number;
 	offset: number;
 }
@@ -164,7 +164,7 @@ export interface FoeState {
 	landing?: number;
 }
 
-export interface ShotState {
+interface ShotState {
 	x: number;
 	y: number;
 	vx: number;
@@ -173,7 +173,7 @@ export interface ShotState {
 	age: number;
 }
 
-export interface HazardState {
+interface HazardState {
 	kind: HazardKind;
 	x: number;
 	y: number;
@@ -183,7 +183,7 @@ export interface HazardState {
 	age: number;
 }
 
-export interface EffectState {
+interface EffectState {
 	name: EffectName;
 	x: number;
 	y: number;
@@ -195,7 +195,7 @@ export interface EffectState {
 	to?: { x: number; y: number };
 }
 
-export interface DebrisState {
+interface DebrisState {
 	part: number;
 	variant: number;
 	x: number;
@@ -209,7 +209,7 @@ export interface DebrisState {
 	bounced: boolean;
 }
 
-export interface CheckpointState {
+interface CheckpointState {
 	phase: RunPhase;
 	score: number;
 	rescued?: number;
@@ -219,13 +219,13 @@ export interface CheckpointState {
 }
 
 export interface BreadInput {
-	axis?: number;
-	fire?: boolean;
-	jump?: boolean;
-	down?: boolean;
-	dash?: boolean;
-	special?: boolean;
-	aim?: { x: number; y: number } | null;
+	axis?: number | undefined;
+	fire?: boolean | undefined;
+	jump?: boolean | undefined;
+	down?: boolean | undefined;
+	dash?: boolean | undefined;
+	special?: boolean | undefined;
+	aim?: { x: number; y: number } | null | undefined;
 }
 
 export interface BreadScores {

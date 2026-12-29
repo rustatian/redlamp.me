@@ -90,7 +90,8 @@ export function createPainter(
 	photo: CanvasImageSource | null,
 	reduced: boolean,
 ): BreadPainter {
-	const ctx = canvas.getContext('2d', { alpha: false })!;
+	const ctx = canvas.getContext('2d', { alpha: false });
+	if (!ctx) return () => {};
 	ctx.imageSmoothingEnabled = false;
 	ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 
@@ -116,7 +117,7 @@ export function createPainter(
 		const line = String(value).toUpperCase();
 		// The 12 x 21 cells include space for accents and descenders.
 		const height = (step * 7) / 4;
-		let startX = x - line.length * step * anchor;
+		const startX = x - line.length * step * anchor;
 		for (let j = 0; j < line.length; j++) {
 			const index = letters.indexOf(line[j]);
 			if (index < 0) continue;

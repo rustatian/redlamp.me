@@ -721,14 +721,15 @@ function GarlandSvg() {
 }
 
 export function HolidayGarland() {
+	const { holiday } = useOsAppearance();
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
-		const controller = mountSnowCanvas(canvas);
+		const controller = mountSnowCanvas(canvas, holiday === 'on');
 		return () => controller.dispose();
-	}, []);
+	}, [holiday]);
 
 	return (
 		<>
@@ -743,7 +744,7 @@ export function HolidayGarland() {
 }
 
 export default function HolidayScene() {
-	const { announce } = useOsAppearance();
+	const { announce, holiday } = useOsAppearance();
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const snowRef = useRef<SnowController | null>(null);
 	const waveTimerRef = useRef(0);
@@ -753,13 +754,13 @@ export default function HolidayScene() {
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
-		const controller = mountSnowCanvas(canvas);
+		const controller = mountSnowCanvas(canvas, holiday === 'on');
 		snowRef.current = controller;
 		return () => {
 			snowRef.current = null;
 			controller.dispose();
 		};
-	}, []);
+	}, [holiday]);
 
 	useEffect(() => {
 		return () => {

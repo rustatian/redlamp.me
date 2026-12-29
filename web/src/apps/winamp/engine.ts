@@ -14,7 +14,7 @@ export interface WinampTrack {
 
 export type WinampStatus = 'stopped' | 'playing' | 'paused';
 
-export interface WinampDeckState {
+interface WinampDeckState {
 	index: number;
 	status: WinampStatus;
 	volume: number;

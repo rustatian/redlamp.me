@@ -2,18 +2,18 @@
 
 import type { GameHandle, GameMountApi } from './types';
 
-export const VIEW_W = 560;
-export const VIEW_H = 420;
+const VIEW_W = 560;
+const VIEW_H = 420;
 export const PIXELS_PER_METER = 18;
 export const YETI_TRIGGER_METERS = 2000;
 export const YETI_SPEED = 360;
 const FAST_MULT = 1.65;
 
 export type SkiDirection = 'stop' | -2 | -1 | 0 | 1 | 2;
-export type ObstacleKind = 'tree' | 'tall-tree' | 'rock' | 'stump' | 'mogul' | 'ramp' | 'dog';
-export type SkiStatus = 'ready' | 'playing' | 'paused' | 'eaten';
+type ObstacleKind = 'tree' | 'tall-tree' | 'rock' | 'stump' | 'mogul' | 'ramp' | 'dog';
+type SkiStatus = 'ready' | 'playing' | 'paused' | 'eaten';
 
-export interface Obstacle {
+interface Obstacle {
 	kind: ObstacleKind;
 	x: number;
 	y: number;
@@ -21,7 +21,7 @@ export interface Obstacle {
 	hit: boolean;
 }
 
-export interface SkiState {
+interface SkiState {
 	status: SkiStatus;
 	skierX: number;
 	skierY: number;
@@ -120,7 +120,7 @@ function spawnBand(state: SkiState, y: number, rng: () => number): void {
 	}
 }
 
-export function triggerJump(state: SkiState): boolean {
+function triggerJump(state: SkiState): boolean {
 	if (state.status !== 'playing' || state.airTime > 0 || state.crashTimer > 0) return false;
 	state.airTime = 0.42;
 	state.style += 10;
@@ -140,12 +140,8 @@ export function stepGame(state: SkiState, dt: number, rng: () => number = Math.r
 		state.airTime = Math.max(0, state.airTime - clampedDt);
 	}
 
-	let vx = 0;
-	let vy = 0;
 	if (state.crashTimer <= 0) {
-		const vel = directionVelocity(state.dir, state.fast);
-		vx = vel.vx;
-		vy = vel.vy;
+		const { vx, vy } = directionVelocity(state.dir, state.fast);
 		state.skierX += vx * clampedDt;
 		state.skierY += vy * clampedDt;
 

@@ -1,3 +1,5 @@
+import type { FloatingWindowId } from './WindowManagerContext';
+
 export function StartFlagIcon() {
 	return (
 		<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -253,6 +255,25 @@ export function ErrorIcon({ size = 32, className }: { size?: number; className?:
 			<path d="M10 10L22 22M22 10L10 22" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="square" />
 		</svg>
 	);
+}
+
+export function FloatingWindowIcon({ id, size }: { id: FloatingWindowId; size: number }) {
+	switch (id) {
+		case 'win-games':
+			return <GamesFolderIcon size={size} />;
+		case 'win-minesweeper':
+			return <MinesweeperIcon size={size} />;
+		case 'win-solitaire':
+			return <SolitaireIcon size={size} />;
+		case 'win-skifree':
+			return <SkiFreeIcon size={size} />;
+		case 'win-breadrun':
+			return <BreadRunIcon size={size} />;
+		case 'win-winamp':
+			return <WinampIcon size={size} />;
+		case 'win-about':
+			return <img src="/favicon.svg" width={size} height={size} alt="" aria-hidden="true" />;
+	}
 }
 
 export function SpeakerIcon({ muted }: { muted: boolean }) {

@@ -164,7 +164,6 @@ export default function PrimeFactorizationTool() {
 								key={example}
 								type="button"
 								className="secondary"
-								data-example={String(example)}
 								onClick={() => runExample(example)}
 							>
 								{example}
