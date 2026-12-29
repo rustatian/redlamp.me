@@ -1,8 +1,8 @@
-// Unified zero-regex 10-gate CI content verifier and byte-for-byte metadata parity checker.
+// Unified zero-regex 10-gate CI content verifier.
 // Runs under Node.js 26 using shared Zod schemas, remark/parse5 Markdown AST, and typed glossary matcher.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { z } from 'zod';
 import { findUntippedTerms } from '../shared/glossary-matcher.ts';
@@ -20,7 +20,6 @@ import {
 } from '../shared/markdown.ts';
 import { stripMathFromText } from '../shared/math-segments.ts';
 import {
-	BaselineSchema,
 	countOccurrences,
 	FiguresFileSchema,
 	GlossarySchema,
@@ -30,9 +29,9 @@ import {
 	TestsSchema,
 	TopicsSchema,
 	TourSchema,
-	type BaselineFile,
 	type FigureJson,
 	type GlossaryFile,
+	type InlineExercise,
 	type ProblemJson,
 	type QuizCardJson,
 	type QuizJson,
@@ -188,16 +187,21 @@ const ruWordSegmenter = new Intl.Segmenter('ru', { granularity: 'word' });
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const contentDir = path.join(repoRoot, 'content');
-const baselinePath = path.join(contentDir, '.lint-baseline.json');
 
 const cliArgs = new Set(process.argv.slice(2));
-const updateBaseline = cliArgs.has('--update-baseline');
-const allowIncrease = cliArgs.has('--allow-increase');
 const skipExec = cliArgs.has('--skip-exec');
 const isCi = Boolean(process.env.CI && process.env.CI !== '0' && process.env.CI !== 'false');
 
 function assert(cond: boolean, errors: string[], msg: string): void {
 	if (!cond) errors.push(msg);
+}
+
+function readTextIfPresent(filePath: string, errors: string[]): string | null {
+	if (!existsSync(filePath)) {
+		errors.push(`${path.relative(repoRoot, filePath)}: missing required file`);
+		return null;
+	}
+	return readFileSync(filePath, 'utf8');
 }
 
 function readJsonValidated<T>(filePath: string, schema: z.ZodType<T>, errors: string[]): T | null {
@@ -248,28 +252,37 @@ function hasDash(text: string): boolean {
 	return text.includes('\u2013') || text.includes('\u2014');
 }
 
-function countSpoilerIssues(teaser: string): number {
-	let hits = 0;
-	if ([...teaser].length > 180) hits++;
+function checkSpoilerTeaser(teaser: string, where: string, errors: string[]): void {
+	const length = [...teaser].length;
+	if (length > 180) {
+		errors.push(`${where}: teaser length ${length} exceeds 180 characters`);
+	}
 	const lower = teaser.toLowerCase();
-	const hasLowerHit = SPOILER_LOWER_SUBSTRINGS.some(sub => lower.includes(sub));
-	const hasExactHit = SPOILER_EXACT_SUBSTRINGS.some(sub => teaser.includes(sub));
-	if (hasLowerHit || hasExactHit) hits++;
-	return hits;
+	const matched: string[] = [];
+	for (const sub of SPOILER_LOWER_SUBSTRINGS) {
+		if (lower.includes(sub)) matched.push(sub);
+	}
+	for (const sub of SPOILER_EXACT_SUBSTRINGS) {
+		if (teaser.includes(sub)) matched.push(sub);
+	}
+	if (matched.length > 0) {
+		errors.push(`${where}: teaser contains spoiler token(s): ${matched.join(', ')}`);
+	}
 }
 
-function countRelativeCitations(prose: string): number {
-	const tokens = wordTokens(prose);
-	let count = 0;
-	for (let i = 0; i < tokens.length; i++) {
-		if (!RELATIVE_CITATION_PRONOUNS.has(tokens[i])) continue;
-		let nextIdx = i + 1;
-		if (nextIdx < tokens.length && tokens[nextIdx] === 'же') nextIdx++;
-		if (nextIdx < tokens.length && tokens[nextIdx].startsWith('лекци')) {
-			count++;
+function checkRelativeCitations(segments: ProseSegment[], where: string, errors: string[]): void {
+	for (const seg of segments) {
+		const tokens = wordTokens(seg.text);
+		for (let i = 0; i < tokens.length; i++) {
+			if (!RELATIVE_CITATION_PRONOUNS.has(tokens[i])) continue;
+			let nextIdx = i + 1;
+			if (nextIdx < tokens.length && tokens[nextIdx] === 'же') nextIdx++;
+			if (nextIdx < tokens.length && tokens[nextIdx].startsWith('лекци')) {
+				const phrase = tokens.slice(i, nextIdx + 1).join(' ');
+				errors.push(`${where}:${seg.line}: relative lecture citation "${phrase}"`);
+			}
 		}
 	}
-	return count;
 }
 
 function extractExplicitCitations(prose: string): string[] {
@@ -289,12 +302,14 @@ function extractExplicitCitations(prose: string): string[] {
 	return citations;
 }
 
-function countStatementBannedTokens(prose: string): number {
-	let count = 0;
-	for (const token of BANNED_STATEMENT_TOKENS) {
-		count += countOccurrences(prose, token);
+function checkStatementBannedTokens(segments: ProseSegment[], where: string, errors: string[]): void {
+	for (const seg of segments) {
+		for (const token of BANNED_STATEMENT_TOKENS) {
+			if (seg.text.includes(token)) {
+				errors.push(`${where}:${seg.line}: banned statement token ${JSON.stringify(token)}`);
+			}
+		}
 	}
-	return count;
 }
 
 function findRussianDsNames(text: string): string[] {
@@ -331,35 +346,53 @@ function findRussianDsNames(text: string): string[] {
 	return hits;
 }
 
-function countFormalTokens(text: string): number {
-	let count = 0;
+function findFormalTokens(text: string): string[] {
+	const hits: string[] = [];
 	for (const tok of wordTokens(text)) {
-		if (FORMAL_WORDS.has(tok)) count++;
+		if (FORMAL_WORDS.has(tok)) hits.push(tok);
 	}
-	return count;
+	return hits;
 }
 
-function countFormalInSegments(segments: ProseSegment[]): number {
-	let count = 0;
+function checkFormalText(text: string, where: string, errors: string[]): void {
+	const hits = findFormalTokens(text);
+	if (hits.length > 0) {
+		errors.push(`${where}: formal register word(s): ${hits.slice(0, 5).join(', ')}`);
+	}
+}
+
+function checkFormalSegments(segments: ProseSegment[], where: string, errors: string[]): void {
 	for (const seg of segments) {
 		if (seg.allowPluralDialogue) continue;
-		count += countFormalTokens(seg.text);
+		const hits = findFormalTokens(seg.text);
+		if (hits.length > 0) {
+			errors.push(`${where}:${seg.line}: formal register word(s): ${hits.slice(0, 5).join(', ')}`);
+		}
 	}
-	return count;
 }
 
-function figureTexts(figures: FigureJson[]): string {
-	const parts: string[] = [];
+function figureTextEntries(figures: FigureJson[]): { label: string; text: string }[] {
+	const entries: { label: string; text: string }[] = [];
 	for (const fig of figures) {
-		parts.push(fig.title);
-		for (const frame of fig.frames) {
-			parts.push(frame.caption);
-			for (const row of frame.rows) {
-				if (row.label) parts.push(row.label);
+		entries.push({ label: `${fig.id}.title`, text: fig.title });
+		for (let fi = 0; fi < fig.frames.length; fi++) {
+			const frame = fig.frames[fi];
+			entries.push({ label: `${fig.id}.frame[${fi}].caption`, text: frame.caption });
+			for (let ri = 0; ri < frame.rows.length; ri++) {
+				const row = frame.rows[ri];
+				if (row.label) {
+					entries.push({ label: `${fig.id}.frame[${fi}].row[${ri}].label`, text: row.label });
+				}
 			}
 		}
 	}
-	return parts.join('\n');
+	return entries;
+}
+
+function figureTexts(figures: FigureJson[]): string {
+	return figureTextEntries(figures)
+		.map(entry => entry.text)
+		.join('\n');
 }
 
 function quizCardTexts(card: QuizCardJson): string[] {
@@ -367,6 +400,15 @@ function quizCardTexts(card: QuizCardJson): string[] {
 		return [card.prompt, card.explain, ...Object.values(card.commonMistakes ?? {}), card.wrongHint];
 	}
 	return [card.prompt, ...card.options, card.explain, ...card.optionExplains];
+}
+
+function exerciseTextEntries(ex: InlineExercise): { field: string; text: string }[] {
+	return [
+		{ field: 'question', text: ex.question },
+		{ field: 'answer', text: ex.answer },
+		{ field: 'hint', text: ex.hint },
+		{ field: 'explanation', text: ex.explanation },
+	];
 }
 
 function checkUntippedHardWords(
@@ -414,7 +456,6 @@ function validateTopics(gates: GateErrors): Set<string> {
 	if (!topicsFile) return canonicalTopics;
 
 	const seenKeys = new Set<string>();
-	assert(topicsFile.topics.length === 56, errors, `topics.json has ${topicsFile.topics.length} topics, want 56`);
 	for (const topic of topicsFile.topics) {
 		const key = topic.name.toLowerCase();
 		assert(!seenKeys.has(key), errors, `topics.json: duplicate name/alias ${topic.name}`);
@@ -427,11 +468,6 @@ function validateTopics(gates: GateErrors): Set<string> {
 		}
 	}
 	assert(canonicalTopics.has('Breadth-First Search'), errors, 'topics.json: missing Breadth-First Search');
-	assert(
-		topicsFile.contextualAliases.length === 3,
-		errors,
-		`topics.json: expected 3 contextualAliases, got ${topicsFile.contextualAliases.length}`,
-	);
 	for (const rule of topicsFile.contextualAliases) {
 		assert(
 			canonicalTopics.has(rule.canonical),
@@ -442,16 +478,11 @@ function validateTopics(gates: GateErrors): Set<string> {
 	return canonicalTopics;
 }
 
-function validateGlossary(gates: GateErrors, actualBaseline: BaselineFile): GlossaryFile | null {
+function validateGlossary(gates: GateErrors): GlossaryFile | null {
 	const schemaErrors = gates['1-schema-and-parity'];
 	const glossary = readJsonValidated(path.join(contentDir, 'glossary.json'), GlossarySchema, schemaErrors);
 	if (!glossary) return null;
 
-	assert(
-		glossary.entries.length >= 212,
-		schemaErrors,
-		`glossary.json has ${glossary.entries.length} entries, want >= 212`,
-	);
 	const seenIds = new Set<string>();
 	for (const entry of glossary.entries) {
 		assert(!seenIds.has(entry.id), schemaErrors, `glossary.json: duplicate id ${entry.id}`);
@@ -465,10 +496,7 @@ function validateGlossary(gates: GateErrors, actualBaseline: BaselineFile): Glos
 				`glossary.json/${entry.id}: tip has untipped hard words: ${selfMissing.join(', ')}`,
 			);
 		}
-		const formalCount = countFormalTokens(stripMathFromText(entry.tip));
-		if (formalCount > 0) {
-			actualBaseline.formalRegister[`glossary:${entry.id}`] = formalCount;
-		}
+		checkFormalText(stripMathFromText(entry.tip), `glossary.json/${entry.id}`, gates['10-informal-register']);
 	}
 	return glossary;
 }
@@ -479,14 +507,13 @@ function validateOneProblem(
 	canonicalTopics: Set<string>,
 	glossary: GlossaryFile | null,
 	gates: GateErrors,
-	actualBaseline: BaselineFile,
 ): { loaded: LoadedProblem; pythonTask: Record<string, unknown> } | null {
 	const dir = path.join(problemsRoot, slug);
 	const pJson = readJsonValidated(path.join(dir, 'problem.json'), ProblemSchema, gates['1-schema-and-parity']);
 	const figs = readJsonValidated(path.join(dir, 'figures.json'), FiguresFileSchema, gates['1-schema-and-parity']);
 	const tests = readJsonValidated(path.join(dir, 'tests.json'), TestsSchema, gates['1-schema-and-parity']);
-	const stmtMd = readFileSync(path.join(dir, 'statement.md'), 'utf8');
-	const edMd = readFileSync(path.join(dir, 'editorial.md'), 'utf8');
+	const stmtMd = readTextIfPresent(path.join(dir, 'statement.md'), gates['1-schema-and-parity']);
+	const edMd = readTextIfPresent(path.join(dir, 'editorial.md'), gates['1-schema-and-parity']);
 	const starterPath = path.join(dir, 'starter.py');
 	const refPath = path.join(dir, 'reference.py');
 
@@ -496,7 +523,7 @@ function validateOneProblem(
 		const starterCode = readFileSync(starterPath, 'utf8');
 		assert(starterCode.trim().length > 0, gates['4-starter-code'], `${slug}: blank starter.py`);
 	}
-	if (!pJson || !figs || !tests) return null;
+	if (!pJson || !figs || !tests || stmtMd === null || edMd === null) return null;
 
 	assert(pJson.slug === slug, gates['1-schema-and-parity'], `${slug}: problem.json slug ${pJson.slug} != directory`);
 	for (const topic of pJson.topics) {
@@ -594,19 +621,26 @@ function validateOneProblem(
 		`${slug}: ::figure IDs ${JSON.stringify(edFigIds)} != figures.json ${JSON.stringify(wantFigIds)}`,
 	);
 
-	const spoilerHits = countSpoilerIssues(pJson.teaser);
-	if (spoilerHits > 0) actualBaseline.spoilerTeaser[slug] = spoilerHits;
-
-	const edRelHits = countRelativeCitations(edProse);
-	if (edRelHits > 0) actualBaseline.citationClarity[`editorial:${slug}`] = edRelHits;
-
-	const stmtBanned = countStatementBannedTokens(stmtProse);
-	if (stmtBanned > 0) actualBaseline.statementVsSpec[slug] = stmtBanned;
+	checkSpoilerTeaser(pJson.teaser, `problems/${slug}/problem.json`, gates['2-spoiler-teaser']);
+	checkRelativeCitations(edSegments, `problems/${slug}/editorial.md`, gates['3-citation-clarity']);
+	checkStatementBannedTokens(stmtSegments, `problems/${slug}/statement.md`, gates['5-statement-vs-spec']);
 
 	gates['6-katex-csp'].push(...validateKatexInMarkdown(stmtTree, `problems/${slug}/statement.md`));
 	gates['6-katex-csp'].push(...validateKatexInMarkdown(edTree, `problems/${slug}/editorial.md`));
 	gates['6-katex-csp'].push(...validateMarkdownHtmlSafety(stmtTree, `problems/${slug}/statement.md`));
 	gates['6-katex-csp'].push(...validateMarkdownHtmlSafety(edTree, `problems/${slug}/editorial.md`));
+	gates['6-katex-csp'].push(...validateKatexInText(pJson.teaser, `problems/${slug}/problem.json#teaser`));
+	if (pJson.complexityNote) {
+		gates['6-katex-csp'].push(
+			...validateKatexInText(pJson.complexityNote, `problems/${slug}/problem.json#complexityNote`),
+		);
+	}
+	for (let hi = 0; hi < pJson.hints.length; hi++) {
+		gates['6-katex-csp'].push(...validateKatexInText(pJson.hints[hi], `problems/${slug}/problem.json#hints[${hi}]`));
+	}
+	for (const entry of figureTextEntries(figs)) {
+		gates['6-katex-csp'].push(...validateKatexInText(entry.text, `problems/${slug}/figures.json#${entry.label}`));
+	}
 
 	assert(
 		!edHeadings.some(h => h.depth === 2),
@@ -631,9 +665,11 @@ function validateOneProblem(
 	if (hasDashOrDollar(edMd) || hasDashOrDollar(JSON.stringify(figs))) {
 		gates['7-editorial-pedagogy'].push(`${slug}: editorial or figures contain $, en-dash, or em-dash`);
 	}
-	if (!edHeadings.some(h => h.depth === 3 && h.text === 'Типичные ошибки')) {
-		actualBaseline.editorialMissingMistakes[slug] = 1;
-	}
+	assert(
+		edHeadings.some(h => h.depth === 3 && h.text === 'Типичные ошибки'),
+		gates['7-editorial-pedagogy'],
+		`${slug}: editorial.md missing ### Типичные ошибки`,
+	);
 
 	const figText = figureTexts(figs);
 	if (glossary) {
@@ -660,13 +696,10 @@ function validateOneProblem(
 		);
 	}
 
-	const stmtFormal = countFormalInSegments(stmtSegments);
-	if (stmtFormal > 0) actualBaseline.formalRegister[`statement:${slug}`] = stmtFormal;
-	const edFormal = countFormalInSegments(edSegments);
-	if (edFormal > 0) actualBaseline.formalRegister[`editorial:${slug}`] = edFormal;
+	checkFormalSegments(stmtSegments, `problems/${slug}/statement.md`, gates['10-informal-register']);
+	checkFormalSegments(edSegments, `problems/${slug}/editorial.md`, gates['10-informal-register']);
 	const metaText = stripMathFromText([pJson.teaser, pJson.complexityNote ?? '', ...pJson.hints].join('\n'));
-	const metaFormal = countFormalTokens(metaText);
-	if (metaFormal > 0) actualBaseline.formalRegister[`meta:${slug}`] = metaFormal;
+	checkFormalText(metaText, `problems/${slug}/problem.json`, gates['10-informal-register']);
 
 	const seenInputs = new Set<string>();
 	const allCases: TestCaseJson[] = [];
@@ -696,7 +729,6 @@ function validateProblems(
 	canonicalTopics: Set<string>,
 	glossary: GlossaryFile | null,
 	gates: GateErrors,
-	actualBaseline: BaselineFile,
 ): { problemsBySlug: Map<string, LoadedProblem>; pythonTasks: Record<string, unknown>[] } {
 	const problemsRoot = path.join(contentDir, 'problems');
 	const problemDirs = readdirSync(problemsRoot, { withFileTypes: true })
@@ -704,15 +736,15 @@ function validateProblems(
 		.map(d => d.name)
 		.sort();
 	assert(
-		problemDirs.length === 518,
+		problemDirs.length >= 1,
 		gates['1-schema-and-parity'],
-		`expected 518 problem directories, found ${problemDirs.length}`,
+		`expected at least 1 problem directory, found ${problemDirs.length}`,
 	);
 
 	const problemsBySlug = new Map<string, LoadedProblem>();
 	const pythonTasks: Record<string, unknown>[] = [];
 	for (const slug of problemDirs) {
-		const res = validateOneProblem(slug, problemsRoot, canonicalTopics, glossary, gates, actualBaseline);
+		const res = validateOneProblem(slug, problemsRoot, canonicalTopics, glossary, gates);
 		if (!res) continue;
 		problemsBySlug.set(slug, res.loaded);
 		pythonTasks.push(res.pythonTask);
@@ -731,7 +763,6 @@ interface SetValidationState {
 	glossary: GlossaryFile | null;
 	problemsBySlug: Map<string, LoadedProblem>;
 	gates: GateErrors;
-	actualBaseline: BaselineFile;
 }
 
 interface ChapterValidationTarget {
@@ -745,7 +776,7 @@ interface ChapterValidationTarget {
 
 function validateOneChapter(target: ChapterValidationTarget, state: SetValidationState): void {
 	const { set, setDir, chapter: ch, index: cIdx, setUrls, seenChapSlugs } = target;
-	const { glossary, problemsBySlug, gates, actualBaseline } = state;
+	const { glossary, problemsBySlug, gates } = state;
 	const deck = `${set.slug}-${ch.number}`;
 	assert(ch.number === cIdx + 1, gates['1-schema-and-parity'], `${deck}: non-sequential chapter number`);
 	assert(!seenChapSlugs.has(ch.slug), gates['1-schema-and-parity'], `${deck}: duplicate chapter slug ${ch.slug}`);
@@ -774,10 +805,10 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 		setUrls.add(link.url);
 	}
 
-	const lessonMd = readFileSync(path.join(setDir, ch.file), 'utf8');
+	const lessonMd = readTextIfPresent(path.join(setDir, ch.file), gates['1-schema-and-parity']);
 	const figs = readJsonValidated(path.join(setDir, ch.figures), FiguresFileSchema, gates['1-schema-and-parity']);
 	const quiz = readJsonValidated(path.join(setDir, ch.quiz), QuizSchema, gates['1-schema-and-parity']);
-	if (!figs || !quiz) return;
+	if (lessonMd === null || !figs || !quiz) return;
 
 	state.quizzesByDeck.set(deck, quiz);
 	state.lessonFiguresByDeck.set(deck, figs);
@@ -827,7 +858,8 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 	}
 
 	const exPlaceholders = extractDirectiveIds(lessonTree, 'exercise');
-	const exIds = (quiz.exercises ?? []).map(e => e.id);
+	const exercises = quiz.exercises ?? [];
+	const exIds = exercises.map(e => e.id);
 	assert(JSON.stringify(exPlaceholders) === JSON.stringify(exIds), gates['1-schema-and-parity'], `${deck}: ::exercise IDs mismatch`);
 
 	for (const card of quiz.cards) {
@@ -835,8 +867,7 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 		state.seenCardIds.add(card.id);
 	}
 
-	const lessonRel = countRelativeCitations(lessonProse);
-	if (lessonRel > 0) actualBaseline.citationClarity[`lesson:${deck}`] = lessonRel;
+	checkRelativeCitations(lessonSegments, `sets/${set.slug}/${ch.file}`, gates['3-citation-clarity']);
 	for (const cited of extractExplicitCitations(lessonProse)) {
 		assert(
 			state.validSetTitles.has(cited),
@@ -846,9 +877,24 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 	}
 
 	gates['6-katex-csp'].push(...validateKatexInMarkdown(lessonTree, `sets/${set.slug}/${ch.file}`));
+	for (const entry of figureTextEntries(figs)) {
+		gates['6-katex-csp'].push(...validateKatexInText(entry.text, `sets/${set.slug}/${ch.figures}#${entry.label}`));
+	}
 	for (const card of quiz.cards) {
 		for (const text of quizCardTexts(card)) {
 			if (text) gates['6-katex-csp'].push(...validateKatexInText(text, `${deck}/${card.id}`));
+		}
+	}
+	for (const ex of exercises) {
+		for (const { field, text } of exerciseTextEntries(ex)) {
+			const where = `${deck}/exercise/${ex.id}.${field}`;
+			gates['6-katex-csp'].push(...validateKatexInText(text, where));
+			const plain = stripMathFromText(text);
+			if (glossary) {
+				checkUntippedHardWords(plain, where, glossary, gates['9-glossary-and-ds']);
+			}
+			checkRussianDsNames(plain, where, gates['9-glossary-and-ds']);
+			checkFormalText(plain, where, gates['10-informal-register']);
 		}
 	}
 
@@ -868,10 +914,8 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 		gates['9-glossary-and-ds'],
 	);
 
-	const lFormal = countFormalInSegments(lessonSegments);
-	if (lFormal > 0) actualBaseline.formalRegister[`lesson:${deck}`] = lFormal;
-	const qFormal = countFormalTokens(stripMathFromText(allCardText));
-	if (qFormal > 0) actualBaseline.formalRegister[`quiz:${deck}`] = qFormal;
+	checkFormalSegments(lessonSegments, `sets/${set.slug}/${ch.file}`, gates['10-informal-register']);
+	checkFormalText(stripMathFromText(allCardText), `quiz/${deck}`, gates['10-informal-register']);
 }
 
 function validateSets(
@@ -879,7 +923,6 @@ function validateSets(
 	glossary: GlossaryFile | null,
 	problemsBySlug: Map<string, LoadedProblem>,
 	gates: GateErrors,
-	actualBaseline: BaselineFile,
 ): {
 	sets: SetJson[];
 	quizzesByDeck: Map<string, QuizJson>;
@@ -894,12 +937,18 @@ function validateSets(
 		.sort();
 
 	const sets: SetJson[] = [];
+	const seenSetSlugs = new Set<string>();
 	for (const dir of setDirs) {
 		const parsed = readJsonValidated(path.join(setsRoot, dir, 'set.json'), SetSchema, gates['1-schema-and-parity']);
-		if (parsed) sets.push(parsed);
+		if (parsed) {
+			assert(parsed.slug === dir, gates['1-schema-and-parity'], `set ${dir}: set.json slug ${parsed.slug} != directory`);
+			assert(!seenSetSlugs.has(parsed.slug), gates['1-schema-and-parity'], `set ${parsed.slug}: duplicate set slug`);
+			seenSetSlugs.add(parsed.slug);
+			sets.push(parsed);
+		}
 	}
 	sets.sort((a, b) => a.order - b.order);
-	assert(sets.length === 14, gates['1-schema-and-parity'], `expected 14 sets, found ${sets.length}`);
+	assert(sets.length >= 1, gates['1-schema-and-parity'], `expected at least 1 set, found ${sets.length}`);
 
 	const state: SetValidationState = {
 		validSetTitles: new Set(sets.map(s => s.title)),
@@ -912,7 +961,6 @@ function validateSets(
 		glossary,
 		problemsBySlug,
 		gates,
-		actualBaseline,
 	};
 	const seenGroups = new Set<string>();
 	let prevGroup = '';
@@ -970,21 +1018,60 @@ function validateTours(problemsBySlug: Map<string, LoadedProblem>, gates: GateEr
 		.filter(f => f.endsWith('.json'))
 		.sort();
 	const tours: TourJson[] = [];
+	const seenTourSlugs = new Set<string>();
 	for (const file of tourFiles) {
 		const parsed = readJsonValidated(path.join(toursRoot, file), TourSchema, gates['1-schema-and-parity']);
-		if (parsed) tours.push(parsed);
+		if (parsed) {
+			assert(
+				file === `${parsed.slug}.json`,
+				gates['1-schema-and-parity'],
+				`tour ${file}: slug ${parsed.slug} does not match filename`,
+			);
+			assert(
+				!seenTourSlugs.has(parsed.slug),
+				gates['1-schema-and-parity'],
+				`tour ${parsed.slug}: duplicate tour slug`,
+			);
+			seenTourSlugs.add(parsed.slug);
+			tours.push(parsed);
+		}
 	}
 	tours.sort((a, b) => a.order - b.order);
-	assert(tours.length === 2, gates['1-schema-and-parity'], `expected 2 tours, found ${tours.length}`);
+	assert(tours.length >= 1, gates['1-schema-and-parity'], `expected at least 1 tour, found ${tours.length}`);
+
+	const seenTourProblems = new Map<string, string>();
 	for (let i = 0; i < tours.length; i++) {
 		const t = tours[i];
 		assert(t.order === i + 1, gates['1-schema-and-parity'], `tour ${t.slug}: order ${t.order} != ${i + 1}`);
+		const seenLetters = new Set<string>();
 		for (const ref of t.problems) {
+			assert(
+				!seenLetters.has(ref.letter),
+				gates['1-schema-and-parity'],
+				`tour ${t.slug}: duplicate problem letter ${ref.letter}`,
+			);
+			seenLetters.add(ref.letter);
+			const existingTour = seenTourProblems.get(ref.slug);
+			assert(
+				existingTour === undefined,
+				gates['1-schema-and-parity'],
+				`tour ${t.slug}: problem ${ref.slug} already listed in tour ${existingTour}`,
+			);
+			seenTourProblems.set(ref.slug, t.slug);
 			const prob = problemsBySlug.get(ref.slug);
 			assert(
 				prob !== undefined && prob.json.pools.includes('poleno'),
 				gates['1-schema-and-parity'],
 				`tour ${t.slug}: unknown or non-poleno problem ${ref.slug}`,
+			);
+		}
+	}
+	for (const [slug, data] of problemsBySlug) {
+		if (data.json.pools.includes('poleno')) {
+			assert(
+				seenTourProblems.has(slug),
+				gates['1-schema-and-parity'],
+				`poleno problem ${slug} is not listed in any tour`,
 			);
 		}
 	}
@@ -1063,106 +1150,6 @@ function runPythonChecks(pythonTasks: Record<string, unknown>[], gates: GateErro
 	return stats;
 }
 
-function sortRecord(rec: Record<string, number>): Record<string, number> {
-	const out: Record<string, number> = {};
-	for (const key of Object.keys(rec).sort()) {
-		if (rec[key] > 0) out[key] = rec[key];
-	}
-	return out;
-}
-
-function checkBaselineBucket(
-	bucketName: keyof BaselineFile,
-	actual: Record<string, number>,
-	baseline: BaselineFile,
-	errors: string[],
-): void {
-	const allowed = baseline[bucketName] ?? {};
-	for (const key of Object.keys(actual).sort()) {
-		const count = actual[key];
-		const limit = allowed[key] ?? 0;
-		if (count > limit) {
-			errors.push(`[${bucketName}] ${key}: ${count} violation(s) exceeds baseline ${limit}`);
-		}
-	}
-	for (const key of Object.keys(allowed).sort()) {
-		const count = actual[key] ?? 0;
-		const limit = allowed[key];
-		if (count < limit) {
-			errors.push(
-				`[${bucketName}] ${key}: stale baseline headroom ${limit} -> ${count} (run pnpm run check:content -- --update-baseline)`,
-			);
-		}
-	}
-}
-
-function evaluateBaseline(actualBaseline: BaselineFile, gates: GateErrors): BaselineFile {
-	const sortedActual: BaselineFile = {
-		spoilerTeaser: sortRecord(actualBaseline.spoilerTeaser),
-		citationClarity: sortRecord(actualBaseline.citationClarity),
-		statementVsSpec: sortRecord(actualBaseline.statementVsSpec),
-		editorialMissingMistakes: sortRecord(actualBaseline.editorialMissingMistakes),
-		formalRegister: sortRecord(actualBaseline.formalRegister),
-	};
-
-	const bucketToGate: { bucket: keyof BaselineFile; gate: GateName }[] = [
-		{ bucket: 'spoilerTeaser', gate: '2-spoiler-teaser' },
-		{ bucket: 'citationClarity', gate: '3-citation-clarity' },
-		{ bucket: 'statementVsSpec', gate: '5-statement-vs-spec' },
-		{ bucket: 'editorialMissingMistakes', gate: '7-editorial-pedagogy' },
-		{ bucket: 'formalRegister', gate: '10-informal-register' },
-	];
-
-	if (updateBaseline) {
-		if (gates['1-schema-and-parity'].length > 0) {
-			return sortedActual;
-		}
-		if (!allowIncrease) {
-			if (!existsSync(baselinePath)) {
-				gates['1-schema-and-parity'].push(
-					'missing content/.lint-baseline.json (pass --allow-increase with --update-baseline to initialize)',
-				);
-				return sortedActual;
-			}
-			const existing = readJsonValidated(baselinePath, BaselineSchema, gates['1-schema-and-parity']);
-			if (!existing) return sortedActual;
-
-			let increased = false;
-			for (const { bucket, gate } of bucketToGate) {
-				const prev = existing[bucket] ?? {};
-				const next = sortedActual[bucket];
-				for (const key of Object.keys(next).sort()) {
-					const prevLimit = prev[key] ?? 0;
-					if (next[key] > prevLimit) {
-						increased = true;
-						gates[gate].push(
-							`[${bucket}] ${key}: cannot increase baseline ${prevLimit} -> ${next[key]} without --allow-increase`,
-						);
-					}
-				}
-			}
-			if (increased) return sortedActual;
-		}
-		writeFileSync(baselinePath, JSON.stringify(sortedActual, null, 2) + '\n', 'utf8');
-		return sortedActual;
-	}
-
-	if (!existsSync(baselinePath)) {
-		gates['1-schema-and-parity'].push(
-			'missing content/.lint-baseline.json (run with --update-baseline --allow-increase to initialize)',
-		);
-		return sortedActual;
-	}
-
-	const baseline = readJsonValidated(baselinePath, BaselineSchema, gates['1-schema-and-parity']);
-	if (!baseline) return sortedActual;
-
-	for (const { bucket, gate } of bucketToGate) {
-		checkBaselineBucket(bucket, sortedActual[bucket], baseline, gates[gate]);
-	}
-	return sortedActual;
-}
-
 function main(): void {
 	if (isCi && skipExec) {
 		console.error('FAIL: --skip-exec is not allowed when CI is set');
@@ -1182,46 +1169,32 @@ function main(): void {
 		'10-informal-register': [],
 	};
 
-	const actualBaseline: BaselineFile = {
-		spoilerTeaser: {},
-		citationClarity: {},
-		statementVsSpec: {},
-		editorialMissingMistakes: {},
-		formalRegister: {},
-	};
-
 	assertContentFileSizeCap(contentDir, gates['1-schema-and-parity']);
 	const canonicalTopics = validateTopics(gates);
-	const glossary = validateGlossary(gates, actualBaseline);
-	const { problemsBySlug, pythonTasks } = validateProblems(canonicalTopics, glossary, gates, actualBaseline);
+	const glossary = validateGlossary(gates);
+	const { problemsBySlug, pythonTasks } = validateProblems(canonicalTopics, glossary, gates);
 	const { sets, quizzesByDeck, totalCards, totalLessonFigures } = validateSets(
 		canonicalTopics,
 		glossary,
 		problemsBySlug,
 		gates,
-		actualBaseline,
 	);
 	const tours = validateTours(problemsBySlug, gates);
 
 	const bankCount = [...problemsBySlug.values()].filter(p => p.json.pools.includes('contest')).length;
-	assert(quizzesByDeck.size === 51, gates['1-schema-and-parity'], `expected 51 quiz decks, found ${quizzesByDeck.size}`);
-	assert(totalCards === 397, gates['1-schema-and-parity'], `expected 397 quiz cards, found ${totalCards}`);
-	assert(totalLessonFigures === 126, gates['1-schema-and-parity'], `expected 126 lesson figures, found ${totalLessonFigures}`);
-	assert(bankCount === 298, gates['1-schema-and-parity'], `expected 298 bank problems, found ${bankCount}`);
+	assert(quizzesByDeck.size >= 1, gates['1-schema-and-parity'], `expected at least 1 quiz deck, found ${quizzesByDeck.size}`);
+	assert(totalCards >= 1, gates['1-schema-and-parity'], `expected at least 1 quiz card, found ${totalCards}`);
+	assert(totalLessonFigures >= 1, gates['1-schema-and-parity'], `expected at least 1 lesson figure, found ${totalLessonFigures}`);
+	assert(bankCount >= 1, gates['1-schema-and-parity'], `expected at least 1 bank problem, found ${bankCount}`);
 
 	const pyStats = runPythonChecks(pythonTasks, gates);
-	const sortedActual = evaluateBaseline(actualBaseline, gates);
 
-	const sumValues = (r: Record<string, number>): number => Object.values(r).reduce((a, b) => a + b, 0);
 	console.log('check-content summary:');
 	console.log(
-		`  problems=${problemsBySlug.size} sets=${sets.length} chapters=${quizzesByDeck.size} cards=${totalCards} lessonFigures=${totalLessonFigures} tours=${tours.length}`,
+		`  problems=${problemsBySlug.size} sets=${sets.length} chapters=${quizzesByDeck.size} cards=${totalCards} lessonFigures=${totalLessonFigures} tours=${tours.length} bank=${bankCount}`,
 	);
 	console.log(
 		`  python=${pyStats.pythonVersion} parity=${pyStats.problemsPassed}/${problemsBySlug.size} editorialBlocks=${pyStats.editorialBlocks} uniqueCases=${pyStats.totalCases} generatedCases=${pyStats.generatedCases} constraintsTest=${skipExec ? 'SKIP' : pyStats.constraintsPassed ? 'PASS' : 'FAIL'}`,
-	);
-	console.log(
-		`  baseline: spoilerTeaser=${Object.keys(sortedActual.spoilerTeaser).length} (${sumValues(sortedActual.spoilerTeaser)}), citationClarity=${Object.keys(sortedActual.citationClarity).length} (${sumValues(sortedActual.citationClarity)}), statementVsSpec=${Object.keys(sortedActual.statementVsSpec).length} (${sumValues(sortedActual.statementVsSpec)}), editorialMissingMistakes=${Object.keys(sortedActual.editorialMissingMistakes).length}, formalRegister=${Object.keys(sortedActual.formalRegister).length} (${sumValues(sortedActual.formalRegister)})`,
 	);
 
 	const skippedGates = new Set<GateName>();

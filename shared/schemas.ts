@@ -423,14 +423,6 @@ export const TourSchema = z.strictObject({
 	problems: z.array(TourProblemRefSchema).min(1),
 });
 
-export const BaselineSchema = z.strictObject({
-	spoilerTeaser: z.record(z.string(), z.number().int().positive()),
-	citationClarity: z.record(z.string(), z.number().int().positive()),
-	statementVsSpec: z.record(z.string(), z.number().int().positive()),
-	editorialMissingMistakes: z.record(z.string(), z.number().int().positive()),
-	formalRegister: z.record(z.string(), z.number().int().positive()),
-});
-
 export type TopicsFile = z.infer<typeof TopicsSchema>;
 export type GlossaryFile = z.infer<typeof GlossarySchema>;
 export type ProblemSource = z.infer<typeof SourceSchema>;
@@ -444,4 +436,3 @@ export type QuizCardJson = z.infer<typeof QuizCardSchema>;
 export type InlineExercise = z.infer<typeof InlineExerciseSchema>;
 export type QuizJson = z.infer<typeof QuizSchema>;
 export type TourJson = z.infer<typeof TourSchema>;
-export type BaselineFile = z.infer<typeof BaselineSchema>;
