@@ -21,7 +21,11 @@ function isServerBuildFresh(): boolean {
 	const outputs = ['server/dist/index.mjs', 'server/dist/migrate.mjs', ...promptOutputs];
 	if (outputs.some(out => !existsSync(out))) return false;
 	const oldestOutput = Math.min(...outputs.map(out => statSync(out).mtimeMs));
-	const newestSource = Math.max(latestMtimeMs('server/src'), latestMtimeMs('shared'));
+	const newestSource = Math.max(
+		latestMtimeMs('server/src'),
+		latestMtimeMs('shared'),
+		latestMtimeMs('content/topics.json'),
+	);
 	return oldestOutput >= newestSource;
 }
 

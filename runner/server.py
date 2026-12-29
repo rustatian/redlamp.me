@@ -1257,14 +1257,15 @@ class RunnerService:
 
         if self._shutdown_event.is_set():
             return _shutdown_response()
-        gen_timeout = min(max(req.timeout_sec, DEFAULT_GEN_TIMEOUT_SEC), MAX_REQUEST_BUDGET_SEC)
+        budget_sec = MAX_REQUEST_BUDGET_SEC
+        gen_timeout = min(max(req.timeout_sec, DEFAULT_GEN_TIMEOUT_SEC), budget_sec)
         extra_args = [
             "--mode",
             "reference",
             "--action",
             "generate",
             "--timeout",
-            str(MAX_REQUEST_BUDGET_SEC),
+            str(budget_sec),
         ]
         if self._config.lib_dir is not None:
             extra_args.extend(["--lib-dir", str(self._config.lib_dir)])
@@ -1279,7 +1280,7 @@ class RunnerService:
                 "caseTimeoutSec": req.timeout_sec,
                 "genTimeoutSec": gen_timeout,
             },
-            timeout_sec=MAX_REQUEST_BUDGET_SEC,
+            timeout_sec=budget_sec + 2.0,
             max_stdout_bytes=MAX_IPC_STDOUT_BYTES,
             op_name="generate_hidden",
         )
@@ -1382,13 +1383,11 @@ class RunnerService:
             return _error_response("invalid ruff JSON output")
 
         found: list[dict[str, Any]] = []
-        needs_syntax_check = "Failed to parse" in outcome.stderr.decode("utf-8", errors="replace")
         for item in raw_items:
             if not isinstance(item, dict):
                 continue
             code = item.get("code")
             if code == "invalid-syntax" or code is None:
-                needs_syntax_check = True
                 continue
             loc = item.get("location") or {}
             found.append(
@@ -1399,11 +1398,10 @@ class RunnerService:
                     "message": str(item.get("message", "")),
                 }
             )
-        if needs_syntax_check:
-            syntax_res = self._run_syntax_check(req.code)
-            if isinstance(syntax_res, HttpJsonResponse):
-                return syntax_res
-            found.extend(syntax_res.value)
+        syntax_res = self._run_syntax_check(req.code)
+        if isinstance(syntax_res, HttpJsonResponse):
+            return syntax_res
+        found.extend(syntax_res.value)
         found.sort(key=lambda diag: (diag["line"], diag["column"]))
         return HttpJsonResponse(status=HTTPStatus.OK, payload={"diagnostics": found})
 

@@ -241,7 +241,7 @@ export function NotebookRouteView() {
 		case 'workspace':
 			return <PracticeWorkspace key={route.id} problemId={route.id} user={user} registerGuard={registerLeaveGuard} />;
 		case 'review':
-			return <Review id={route.id} user={user} />;
+			return <Review key={`${route.id}:${location.search}`} id={route.id} user={user} />;
 		case 'contests':
 			return <Contests user={user} />;
 		case 'contest':
@@ -269,7 +269,7 @@ export function NotebookRouteView() {
 				/>
 			);
 		case 'set-problem':
-			return <SetProblem slug={route.slug} taskSlug={route.taskSlug} />;
+			return <SetProblem key={`${route.slug}/${route.taskSlug}`} slug={route.slug} taskSlug={route.taskSlug} />;
 		case 'quiz':
 			return <Quiz user={user} {...(route.slug !== undefined ? { slug: route.slug } : {})} />;
 	}

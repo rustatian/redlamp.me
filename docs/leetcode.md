@@ -52,7 +52,7 @@ Generate the two accounts in an interactive terminal. Replace the example userna
 export LEETCODE_ACCOUNTS="$(node server/src/credentials.ts parent-name student-name)"
 ```
 
-The command writes two generated 24-character passwords to the terminal. Save them in a password manager. Standard output contains only the usernames and `scrypt$` password digests, so the variable gets no password. The server also accepts legacy 64-character hex SHA-256 digests during rotation. If the variable does not have two valid accounts, the server starts without sign-in and answers "Аккаунты тетради не настроены."
+The command writes two generated 24-character passwords to the terminal. Save them in a password manager. Standard output contains only the usernames and `scrypt$` password digests, so the variable gets no password. If the variable does not have two valid accounts, the server starts without sign-in and answers "Аккаунты тетради не настроены."
 
 Start the local Python runner in a second terminal:
 

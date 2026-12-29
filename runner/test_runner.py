@@ -1230,7 +1230,7 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNone(diags[0]["code"])
         self.assertNotIn("invalid-syntax", [d["code"] for d in diags])
 
-    def test_lint_skips_syntax_worker_when_ruff_parses(self) -> None:
+    def test_lint_reports_cpython_compile_syntax_errors(self) -> None:
         server_mod = _load_module_from_path("_test_server_lint_opt", SERVER_PATH)
         self.assertEqual(server_mod.MAX_REQUEST_BUDGET_SEC, 60.0)
         self.assertEqual(server_mod.DEFAULT_TOOL_TIMEOUT_SEC, 3.0)
@@ -1249,25 +1249,24 @@ class RunnerServerTest(unittest.TestCase):
         )
         svc = server_mod.RunnerService(cfg)
         cases = [
-            ("valid call code", "class Solution:\n    def f(self, nums: List[int]) -> int:\n        return len(nums)\n", "call", 0, []),
-            ("valid stdio code", "x = int(input())\nprint(x + 1)\n", "stdio", 0, []),
-            ("lint warning without syntax error", "print(undef)\n", "stdio", 0, ["F821"]),
-            ("syntax error", "x = 1\ndef f(:\n    pass\n", "call", 1, [None]),
-            ("null byte syntax error", "x = 1\x00\n", "stdio", 1, [None]),
+            ("valid call code", "class Solution:\n    def f(self, nums: List[int]) -> int:\n        return len(nums)\n", "call", []),
+            ("valid stdio code", "x = int(input())\nprint(x + 1)\n", "stdio", []),
+            ("lint warning without syntax error", "print(undef)\n", "stdio", ["F821"]),
+            ("parse syntax error", "x = 1\ndef f(:\n    pass\n", "call", [None]),
+            ("null byte syntax error", "x = 1\x00\n", "stdio", [None]),
+            ("await outside async def", "def f():\n    await 1\n", "stdio", [None]),
+            ("nonlocal without binding", "def f():\n    nonlocal x\n", "stdio", [None]),
+            ("starred expression at top level", "*[1]\n", "stdio", [None]),
+            ("yield from inside async def", "async def f():\n    yield from [1]\n", "stdio", [None]),
         ]
-        for label, code, mode, want_syntax_calls, want_codes in cases:
-            with (
-                self.subTest(label),
-                mock.patch.object(
-                    svc,
-                    "_run_syntax_check",
-                    wraps=svc._run_syntax_check,
-                ) as spy_syntax,
-            ):
+        for label, code, mode, want_codes in cases:
+            with self.subTest(label):
                 resp = svc.handle_lint(server_mod.LintRequest(code=code, mode=mode))
                 self.assertEqual(resp.status, 200)
-                self.assertEqual(spy_syntax.call_count, want_syntax_calls)
-                self.assertEqual([d["code"] for d in resp.payload["diagnostics"]], want_codes)
+                diags = resp.payload["diagnostics"]
+                self.assertEqual([d["code"] for d in diags], want_codes)
+                if want_codes == [None]:
+                    self.assertTrue(diags[0]["message"])
 
     def test_reference_generate_batches_in_single_worker(self) -> None:
         server_mod = _load_module_from_path("_test_server_ref_batch", SERVER_PATH)
@@ -1398,6 +1397,32 @@ class RunnerServerTest(unittest.TestCase):
                 self.assertEqual(resp.status, want_status)
                 self.assertIn(want_substr, resp.payload["error"])
                 self.assertEqual(spy_worker.call_count, 1)
+
+        budget_code = (
+            "import time\n"
+            "def generate_hidden(seed):\n"
+            "    return ['1\\n', '2\\n']\n"
+            "if __name__ == '__main__':\n"
+            "    if input().strip() == '1':\n"
+            "        print('ok')\n"
+            "    else:\n"
+            "        time.sleep(2.0)\n"
+            "        print('late')\n"
+        )
+        with (
+            self.subTest("request budget exhaustion returns HTTP 504"),
+            mock.patch.object(server_mod, "MAX_REQUEST_BUDGET_SEC", 0.6),
+        ):
+            resp = svc.handle_reference(
+                server_mod.ReferenceGenerateRequest(
+                    reference_code=budget_code,
+                    spec={"mode": "stdio"},
+                    seed=1,
+                    timeout_sec=2.0,
+                )
+            )
+            self.assertEqual(resp.status, 504)
+            self.assertIn("budget", resp.payload["error"])
 
     def test_reference_eval_validate_avoids_double_execution(self) -> None:
         call_ref = (

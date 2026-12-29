@@ -455,7 +455,8 @@ def _reference_generate_mode(payload: dict[str, Any], timeout_sec: float) -> dic
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return {"cases": None, "error": None, "budgetExceeded": True}
-        limit = min(case_timeout_sec, remaining)
+        budget_clamped = remaining < case_timeout_sec
+        limit = remaining if budget_clamped else case_timeout_sec
         try:
             with _time_limit(limit):
                 outcome = _execute_code(
@@ -466,7 +467,7 @@ def _reference_generate_mode(payload: dict[str, Any], timeout_sec: float) -> dic
                     call_ns=call_ns,
                 )
         except _CaseTimeoutError:
-            if deadline - time.monotonic() <= 0:
+            if budget_clamped or deadline - time.monotonic() <= 0:
                 return {"cases": None, "error": None, "budgetExceeded": True}
             return {
                 "cases": None,
