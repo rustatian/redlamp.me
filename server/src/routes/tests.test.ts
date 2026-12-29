@@ -244,6 +244,7 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 	it('forwards spec.checker, prefers content starterCode, and skips LeetCode metadata for set tasks', async () => {
 		const setProblem = {
 			slug: 'course-schedule-ii',
+			source: { kind: 'leetcode' as const, url: 'https://leetcode.com/problems/course-schedule-ii/', number: 210 },
 			pools: ['set'] as const,
 			spec: { mode: 'call' as const, method: 'findOrder', checker: 'course-schedule-ii' },
 			referenceCode: 'class Solution:\n    def findOrder(self, n, p): return []',
@@ -367,8 +368,8 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		const editorial: Editorial = { html: '<p>Разбор</p>', figures: [] };
 		const setHints = ['Сдвинь левый или правый указатель.', 'Сумма слишком большая: уменьши правый указатель.'];
 		const problems = [
-			{ slug: 'two-sum-ii', pools: ['set'], hints: setHints },
-			{ slug: 'cf-1-a', pools: ['contest'], hints: ['Не показывать для внешней задачи.'] },
+			{ slug: 'two-sum-ii', source: { kind: 'leetcode', url: 'https://leetcode.com/problems/two-sum-ii/', number: 167 }, pools: ['set'], hints: setHints },
+			{ slug: 'cf-1-a', source: { kind: 'codeforces', url: 'https://codeforces.com/problemset/problem/1/A' }, pools: ['contest'], hints: ['Не показывать для внешней задачи.'] },
 		] as unknown as ContentProblem[];
 		const setTasks = new Map<string, ContentSetTask>([
 			[

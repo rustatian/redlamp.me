@@ -65,13 +65,15 @@ export function ProblemForm({
 		}
 	}
 
+	const isCustom = problem !== undefined && problem.url === null;
+
 	async function submit(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setBusy(true);
 		setError('');
 		const form = new FormData(event.currentTarget);
 		const value = {
-			url: form.get('url'),
+			url: isCustom ? null : form.get('url'),
 			number: form.get('number') ? Number(form.get('number')) : null,
 			title: form.get('title'),
 			difficulty: form.get('difficulty'),
@@ -99,28 +101,32 @@ export function ProblemForm({
 		<dialog ref={dialog} onCancel={close} aria-labelledby="problem-form-title">
 			<form onSubmit={submit} className="stack">
 				<h2 id="problem-form-title">{problem ? 'Изменить задачу' : 'Добавить задачу'}</h2>
-				<label>
-					Ссылка на задачу (LeetCode или Codeforces)
-					<input
-						name="url"
-						type="url"
-						required
-						maxLength={2000}
-						defaultValue={problem?.url}
-						onChange={event => {
-							looked.current = '';
-							setLookup('');
-							if (
-								!problem &&
-								event.nativeEvent instanceof InputEvent &&
-								event.nativeEvent.inputType === 'insertFromPaste' &&
-								isLeetCodeUrl(event.currentTarget.value)
-							) {
-								void fill(event.currentTarget);
-							}
-						}}
-					/>
-				</label>
+				{isCustom ? (
+					<p className="small">Встроенная учебная задача</p>
+				) : (
+					<label>
+						Ссылка на задачу (LeetCode или Codeforces)
+						<input
+							name="url"
+							type="url"
+							required
+							maxLength={2000}
+							defaultValue={problem?.url ?? ''}
+							onChange={event => {
+								looked.current = '';
+								setLookup('');
+								if (
+									!problem &&
+									event.nativeEvent instanceof InputEvent &&
+									event.nativeEvent.inputType === 'insertFromPaste' &&
+									isLeetCodeUrl(event.currentTarget.value)
+								) {
+									void fill(event.currentTarget);
+								}
+							}}
+						/>
+					</label>
+				)}
 				{lookup && (
 					<p className="small lookup" role="status">
 						{lookup === 'loading' ? (

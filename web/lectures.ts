@@ -1,9 +1,17 @@
-import type { LearningSetSummary, Problem, QuizDeck, SetTask } from '../shared/leetcode';
+import type { LearningSetSummary, Problem, QuizDeck, SetTaskRow } from '../shared/leetcode';
 import { api } from './api';
 
-export const addProblem = (task: SetTask) => api<Problem>('/problems', {
+export const addProblem = (task: Pick<SetTaskRow, 'slug' | 'url' | 'number' | 'title' | 'difficulty' | 'topics' | 'note'>) => api<Problem>('/problems', {
 	method: 'POST',
-	body: JSON.stringify({ url: task.url, number: task.number ?? null, title: task.title, difficulty: task.difficulty, topics: task.topics, summary: task.note }),
+	body: JSON.stringify({
+		url: task.url,
+		...(task.url === null ? { slug: task.slug } : {}),
+		number: task.number ?? null,
+		title: task.title,
+		difficulty: task.difficulty,
+		topics: task.topics,
+		summary: task.note,
+	}),
 });
 
 export function lectureProgress(sets: LearningSetSummary[] | null, decks: QuizDeck[] | null) {

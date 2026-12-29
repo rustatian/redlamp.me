@@ -123,7 +123,7 @@ export interface ContentProblem {
 	slug: string;
 	title: string;
 	source: ProblemSource;
-	url: string;
+	url: string | null;
 	number: number | null;
 	label: string;
 	pools: readonly ('set' | 'contest' | 'poleno')[];

@@ -72,6 +72,7 @@ describe('problems pure helpers', () => {
 		expect(taskLabel('cf-1538-c', null)).toBe('Codeforces 1538C');
 		expect(taskLabel('two-sum', 1)).toBe('LeetCode 1');
 		expect(taskLabel('two-sum', null)).toBe('LeetCode');
+		expect(taskLabel('dsu-basics-practice', null, 'custom')).toBe('Тренажёр');
 	});
 
 	it('normalizes canonical and contextual topics and rejects non-English topics', () => {
@@ -426,5 +427,87 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 			expect(err.code).toBe('invalid_input');
 			expect(err.message).toBe('Укажи название темы на английском языке.');
 		}
+	});
+
+	it('supports custom set tasks with null URL on POST and PATCH and rejects invalid null URLs', async () => {
+		const content = createTestContentStore([
+			{
+				slug: 'kruskal-mst',
+				order: 1,
+				group: 'Graph Theory',
+				title: 'Алгоритм Kruskal и Minimum Spanning Tree',
+				chapters: [
+					{
+						title: 'Union Find',
+						summary: 'Глава 1.',
+						tasks: [
+							{
+								slug: 'dsu-basics-practice',
+								title: 'Тренажёр: допиши find и union в Union Find',
+								difficulty: 'easy',
+								topics: ['Union Find'],
+								note: 'Практика.',
+								custom: true,
+							},
+						],
+					},
+				],
+			},
+		]);
+		const h = createTestHarness({ db: schemaDb.db, content });
+
+		const createdRes = await h.req('/problems', {
+			method: 'POST',
+			body: validProblemBody({
+				url: null,
+				slug: 'dsu-basics-practice',
+				number: null,
+				title: 'Тренажёр: допиши find и union в Union Find',
+				topics: ['Union Find'],
+			}),
+		});
+		expect(createdRes.status).toBe(201);
+		const created = (await createdRes.json()) as Problem;
+		expect(created.slug).toBe('dsu-basics-practice');
+		expect(created.url).toBeNull();
+
+		const unknownRes = await h.req('/problems', {
+			method: 'POST',
+			body: validProblemBody({ url: null, slug: 'unknown-custom-task' }),
+		});
+		expect(unknownRes.status).toBe(400);
+		expect((await readError(unknownRes)).code).toBe('invalid_url');
+
+		const nonCustomRes = await h.req('/problems', {
+			method: 'POST',
+			body: validProblemBody({ url: null, slug: 'two-sum' }),
+		});
+		expect(nonCustomRes.status).toBe(400);
+		expect((await readError(nonCustomRes)).code).toBe('invalid_url');
+
+		const patchCustom = await h.req(`/problems/${created.id}`, {
+			method: 'PATCH',
+			body: validProblemBody({
+				url: null,
+				number: null,
+				title: 'Тренажёр обновлён',
+				topics: ['Union Find'],
+				version: 1,
+			}),
+		});
+		expect(patchCustom.status).toBe(200);
+		const patched = (await patchCustom.json()) as Problem;
+		expect(patched.title).toBe('Тренажёр обновлён');
+		expect(patched.url).toBeNull();
+		expect(patched.version).toBe(2);
+
+		const lcRes = await h.req('/problems', { method: 'POST', body: validProblemBody() });
+		const lcProblem = (await lcRes.json()) as Problem;
+		const patchLcNull = await h.req(`/problems/${lcProblem.id}`, {
+			method: 'PATCH',
+			body: validProblemBody({ url: null, version: 1 }),
+		});
+		expect(patchLcNull.status).toBe(400);
+		expect((await readError(patchLcNull)).code).toBe('invalid_url');
 	});
 });

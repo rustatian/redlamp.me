@@ -91,8 +91,15 @@ export function problemCanonicalUrl(slug: string): string {
 	return `https://leetcode.com/problems/${slug}/`;
 }
 
-/** Return the short display label for a problem slug and optional LeetCode number. */
-export function taskLabel(slug: string, number: number | null | undefined): string {
+/** Return the short display label for a problem slug, optional LeetCode number, and optional source kind. */
+export function taskLabel(
+	slug: string,
+	number: number | null | undefined,
+	sourceKind?: 'leetcode' | 'codeforces' | 'olympiad' | 'custom',
+): string {
+	if (sourceKind === 'custom') {
+		return 'Тренажёр';
+	}
 	const cf = parseCodeforcesSlug(slug);
 	if (cf) {
 		return `Codeforces ${cf.contest}${cf.index.toUpperCase()}`;

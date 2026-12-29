@@ -177,16 +177,17 @@ export async function recallPicks(
 			const detail = detailById.get(chosen.id);
 			if (!detail) continue;
 			const setTask = ctx.content.getSetTask(detail.slug);
+			const contentProblem = ctx.content.getProblem(detail.slug);
 			const num = detail.number === null ? (setTask?.number ?? null) : Number(detail.number);
 			picks.push({
-				url: setTask?.url ?? problemCanonicalUrl(detail.slug),
+				url: setTask ? setTask.url : (contentProblem ? contentProblem.url : problemCanonicalUrl(detail.slug)),
 				...(num !== null ? { number: num } : {}),
 				title: detail.title,
 				difficulty: detail.difficulty,
 				topics: ctx.content.normalizeTopics(detail.topics ?? [], detail.slug),
 				note: detail.summary,
 				slug: detail.slug,
-				label: taskLabel(detail.slug, num),
+				label: setTask ? setTask.label : taskLabel(detail.slug, num, contentProblem?.source.kind),
 				problemId: detail.id,
 			});
 		}

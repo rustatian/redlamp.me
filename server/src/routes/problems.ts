@@ -166,6 +166,7 @@ const VersionBodySchema = z.strictObject({
 
 const BaseProblemFields = {
 	url: z.unknown(),
+	slug: z.string().refine(isSlug).optional(),
 	number: PositiveSafeIntSchema.nullable(),
 	title: z.string().max(200).refine(value => value.trim().length > 0),
 	difficulty: DifficultySchema,
@@ -205,6 +206,7 @@ export function validateTopics(value: unknown, slug: string, content: ContentSto
 }
 
 export function mapProblemRow(row: ProblemRow, content: ContentStore): Problem {
+	const contentProblem = content.getProblem(row.slug);
 	return {
 		id: row.id,
 		slug: row.slug,
@@ -221,7 +223,7 @@ export function mapProblemRow(row: ProblemRow, content: ContentStore): Problem {
 		createdAt: formatTs(row.created_at),
 		updatedAt: formatTs(row.updated_at),
 		solved: Boolean(row.solved),
-		url: problemCanonicalUrl(row.slug),
+		url: contentProblem ? contentProblem.url : problemCanonicalUrl(row.slug),
 	};
 }
 
@@ -263,8 +265,22 @@ interface ProblemMetadata {
 	summary: string;
 }
 
-function buildProblemMetadata(data: z.infer<typeof CreateProblemSchema>, content: ContentStore): ProblemMetadata {
-	const slug = problemSlug(data.url);
+function buildProblemMetadata(
+	data: z.infer<typeof CreateProblemSchema>,
+	content: ContentStore,
+	existingSlug?: string,
+): ProblemMetadata {
+	let slug: string;
+	if (data.url === null) {
+		const candidateSlug = data.slug ?? existingSlug;
+		const cp = candidateSlug ? content.getProblem(candidateSlug) : undefined;
+		if (!cp || !cp.pools.includes('set') || cp.source.kind !== 'custom' || cp.url !== null) {
+			throw new HttpError(400, 'invalid_url', INVALID_URL_MESSAGE);
+		}
+		slug = cp.slug;
+	} else {
+		slug = problemSlug(data.url);
+	}
 	const topics = validateTopics(data.topics, slug, content);
 	return {
 		slug,
@@ -448,14 +464,15 @@ async function updateProblem(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const id = assertUuid(c.req.param('id') ?? '');
 	const data = await parseJsonBody(c, UpdateProblemSchema);
-	const value = buildProblemMetadata(data, ctx.content);
+	const prebuilt = data.url !== null ? buildProblemMetadata(data, ctx.content) : null;
 	const version = data.version;
-	const search = searchOf(value.title, value.number, value.topics, value.summary);
 	const now = formatTs(ctx.now());
 
 	await ctx.db.tx(async tx => {
 		await lockProblem(tx, id);
 		const existing = await getProblem(tx, ctx.content, id);
+		const value = prebuilt ?? buildProblemMetadata(data, ctx.content, existing.slug);
+		const search = searchOf(value.title, value.number, value.topics, value.summary);
 
 		const otherRes = await tx.query<{ exists: boolean }>(
 			'SELECT EXISTS(SELECT 1 FROM problems WHERE slug = $1 AND id <> $2) AS exists',

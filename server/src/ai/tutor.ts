@@ -209,12 +209,14 @@ export async function buildTutorContext(
 	const problem = rows[0];
 	const normalizedTopics = ctx.content.normalizeTopics(problem.topics, problem.slug);
 	const codeforces = problem.slug.startsWith('cf-');
+	const contentProblem = ctx.content.getProblem(problem.slug);
+	const isCustom = contentProblem?.source.kind === 'custom';
 
 	let statementText = '';
 	const setTask = ctx.content.getSetTask(problem.slug);
 	if (setTask?.statement) {
 		statementText = htmlText(setTask.statement);
-	} else if (!codeforces) {
+	} else if (!codeforces && !isCustom) {
 		const cached = await getLeetCodeMeta(ctx, problem.slug, signal);
 		if (cached) {
 			statementText = cached.statementText;
@@ -230,7 +232,7 @@ export async function buildTutorContext(
 	const parts: string[] = [clipText(headerLines.join('\n'), 4000)];
 
 	if (statementText !== '') {
-		const site = codeforces ? 'Codeforces' : 'LeetCode';
+		const site = codeforces ? 'Codeforces' : isCustom ? 'Problem' : 'LeetCode';
 		parts.push(`${site} statement:\n${clipText(statementText, 6000)}`);
 	}
 

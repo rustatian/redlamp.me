@@ -785,9 +785,11 @@ export function PracticeWorkspace({
 					</div>
 				</div>
 				<div className="row">
-					<a href={record.url} target="_blank" rel="noopener noreferrer">
-						{record.slug.startsWith('cf-') ? 'Codeforces' : 'LeetCode'} ↗
-					</a>
+					{record.url !== null && (
+						<a href={record.url} target="_blank" rel="noopener noreferrer">
+							{record.slug.startsWith('cf-') ? 'Codeforces' : 'LeetCode'} ↗
+						</a>
+					)}
 					{student && (
 						<Tutor
 							context={{ kind: 'problem', id: record.id }}
