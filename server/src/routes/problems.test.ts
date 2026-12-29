@@ -131,6 +131,22 @@ describe('problem-details endpoint', () => {
 					topicTags: [{ name: 'Array' }],
 				};
 			}
+			if (slug === 'bad-difficulty') {
+				return {
+					questionFrontendId: '9',
+					title: 'Bad Diff',
+					difficulty: 'Unknown',
+					topicTags: [{ name: 'Array' }],
+				};
+			}
+			if (slug === 'bad-topic') {
+				return {
+					questionFrontendId: '10',
+					title: 'Bad Topic',
+					difficulty: 'Easy',
+					topicTags: [{ name: 'Особая тема' }],
+				};
+			}
 			if (slug === 'missing') return null;
 			throw new Error('503');
 		});
@@ -148,6 +164,14 @@ describe('problem-details endpoint', () => {
 		const lcp = await h.req('/problem-details?url=' + encodeURIComponent('https://leetcode.com/problems/lcp-task/'));
 		expect(lcp.status).toBe(200);
 		expect(((await lcp.json()) as ProblemDetails).number).toBeNull();
+
+		const badDiff = await h.req('/problem-details?url=' + encodeURIComponent('https://leetcode.com/problems/bad-difficulty/'));
+		expect(badDiff.status).toBe(502);
+		expect((await readError(badDiff)).code).toBe('lookup_failed');
+
+		const badTopic = await h.req('/problem-details?url=' + encodeURIComponent('https://leetcode.com/problems/bad-topic/'));
+		expect(badTopic.status).toBe(502);
+		expect((await readError(badTopic)).code).toBe('lookup_failed');
 
 		const notFoundRes = await h.req('/problem-details?url=' + encodeURIComponent('https://leetcode.com/problems/missing/'));
 		expect(notFoundRes.status).toBe(404);
@@ -306,14 +330,8 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 	});
 
 	it('caches LeetCode metadata in problem_leetcode_cache, repairs corrupt rows, and coalesces concurrent misses', async () => {
-		let release!: () => void;
-		const gate = new Promise<void>(resolve => {
-			release = resolve;
-		});
-		let started!: () => void;
-		const fetchStarted = new Promise<void>(resolve => {
-			started = resolve;
-		});
+		const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+		const { promise: fetchStarted, resolve: started } = Promise.withResolvers<void>();
 		const lc = createMockLeetCode(async () => {
 			started();
 			await gate;

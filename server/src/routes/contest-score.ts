@@ -1,7 +1,5 @@
-import type { ContestDifficulty } from '../../../shared/leetcode.ts';
-
 export const START_RATING = 800;
-export const WRONG_PENALTY_MS = 5 * 60 * 1000;
+const WRONG_PENALTY_MS = 5 * 60 * 1000;
 export const CONTEST_LENGTH_MS = 90 * 60 * 1000;
 export const CONTEST_GRACE_MS = 60 * 1000;
 
@@ -11,16 +9,6 @@ export interface ProblemResult {
 	solved: boolean;
 	acceptedMs: number;
 	wrong: number;
-}
-
-/** Return the calibrated contest difficulty band for a bank problem rating. */
-export function bankDifficulty(rating: number): ContestDifficulty | '' {
-	if (!Number.isInteger(rating) || rating % 100 !== 0) return '';
-	if (rating === 800) return 'easy';
-	if (rating >= 900 && rating <= 1100) return 'medium';
-	if (rating >= 1200 && rating <= 1500) return 'hard';
-	if (rating >= 1600 && rating <= 2500) return 'olympiad';
-	return '';
 }
 
 /** Return the points for a solved contest problem difficulty. */
@@ -39,7 +27,7 @@ export function bankPoints(difficulty: string): number {
 	}
 }
 
-/** Round half values away from zero to match Go math.Round. */
+/** Round half-integer values away from zero and normalize negative zero to zero. */
 function roundHalfAwayFromZero(value: number): number {
 	const rounded = value < 0 ? -Math.floor(-value + 0.5) : Math.floor(value + 0.5);
 	return rounded === 0 ? 0 : rounded;

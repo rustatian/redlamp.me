@@ -37,7 +37,6 @@ const SAMPLE_SET: ContentSet = {
 			summary: 'База',
 			prerequisites: [],
 			links: [],
-			taskSlugs: [],
 			tasks: [
 				{
 					slug: 'cf-1821-a',
@@ -47,14 +46,13 @@ const SAMPLE_SET: ContentSet = {
 					difficulty: 'easy',
 					topics: ['Math'],
 					note: 'Правило произведения.',
-					tests: { mode: 'stdio', cases: [] },
+					spec: { mode: 'stdio' },
+					cases: [],
 				},
 			],
-			lessonMd: '',
 			lessonHtml: '<p>Вводный пример.</p><h2>1. Linear Scan</h2><p>Просмотрите Array.</p>',
 			figures: [],
 			cards: [],
-			exercises: [],
 		},
 		{
 			setSlug: SET_SLUG,
@@ -66,14 +64,11 @@ const SAMPLE_SET: ContentSet = {
 			summary: 'Перебор',
 			prerequisites: [],
 			links: [],
-			taskSlugs: ['subsets'],
 			tasks: [],
-			lessonMd: '',
 			lessonHtml:
 				'<p>Backtracking.</p><h2>1. Выбор</h2><p>Добавьте элемент.</p><h2>2. Call Stack</h2><p>Call Stack хранит незавершённые вызовы.</p>',
 			figures: [],
 			cards: [],
-			exercises: [],
 		},
 	],
 };
@@ -103,9 +98,7 @@ function makeContent(): ContentStore {
 	const setsBySlug = new Map([[SET_SLUG, SAMPLE_SET]]);
 	return {
 		problems: [],
-		problemsBySlug: new Map(),
 		sets: [SAMPLE_SET],
-		setsBySlug,
 		decks: [],
 		decksBySlug: new Map(),
 		bank: [],
@@ -113,7 +106,6 @@ function makeContent(): ContentStore {
 		poleno: [],
 		polenoBySlug: new Map(),
 		topics: { topics: [], contextualAliases: [] },
-		glossary: { entries: [], auditTerms: [] },
 		dictationVocabulary: [],
 		getProblem: () => undefined,
 		getSet: slug => setsBySlug.get(slug),
@@ -124,7 +116,6 @@ function makeContent(): ContentStore {
 				? [{ set: SET_SLUG, setTitle: SAMPLE_SET.title, number: 2, title: 'Backtracking' }]
 				: [],
 		getEditorial: () => undefined,
-		normalizeTopic: v => (v === 'HashTable' ? 'Hash Table' : v),
 		normalizeTopics: values => [...new Set(values.map(v => (v === 'HashTable' ? 'Hash Table' : v)))],
 	};
 }
@@ -133,6 +124,7 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
 	app.onError((err, c) => {
 		if (err instanceof HttpError) {
+			if (err.allow) c.header('Allow', err.allow);
 			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
 		}
 		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
@@ -259,7 +251,7 @@ describe('tutor context and prompts', () => {
 });
 
 describe('tutor routes', () => {
-	it('strictly blocks parent role on GET and POST', async () => {
+	it('strictly blocks parent role on GET and POST and enforces 405 method allowlist', async () => {
 		const db = makeDb(() => ({ rows: [] }));
 		const ai = makeMockAi(async () => yieldChunks([]));
 		const parentApp = makeApp(makeCtx(db, ai), 'parent');
@@ -273,6 +265,11 @@ describe('tutor routes', () => {
 			body: JSON.stringify({ kind: 'set', id: SET_SLUG, message: 'Hi', quote: null }),
 		});
 		expect(postRes.status).toBe(403);
+
+		const studentApp = makeApp(makeCtx(db, ai), 'student');
+		const deleteRes = await studentApp.request('/tutor/messages', { method: 'DELETE' });
+		expect(deleteRes.status).toBe(405);
+		expect(deleteRes.headers.get('allow')).toBe('GET, POST');
 	});
 
 	it('streams deltas, filters thought parts, passes XHIGH + automaticContinuation=false, and stores turn', async () => {
@@ -434,10 +431,7 @@ describe('tutor routes', () => {
 	});
 
 	it('emits periodic thinking heartbeat, rejects concurrent thread send with 409, and finishes persistence on disconnect', async () => {
-		let releaseSecond!: () => void;
-		const secondGate = new Promise<void>(resolve => {
-			releaseSecond = resolve;
-		});
+		const { promise: secondGate, resolve: releaseSecond } = Promise.withResolvers<void>();
 		const inserted: unknown[][] = [];
 		const db = makeDb((sql, values) => {
 			if (sql.includes('INSERT INTO tutor_messages')) inserted.push(values ?? []);
@@ -479,7 +473,8 @@ describe('tutor routes', () => {
 		expect(await concurrentRes.json()).toMatchObject({ error: { code: 'tutor_busy' } });
 
 		// Read initial thinking event then disconnect browser.
-		const reader = firstRes.body!.getReader();
+		if (!firstRes.body) throw new Error('expected SSE stream body');
+		const reader = firstRes.body.getReader();
 		const firstChunk = await reader.read();
 		const firstText = new TextDecoder().decode(firstChunk.value);
 		expect(parseSse(firstText)[0]).toEqual({ thinking: true });

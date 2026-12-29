@@ -1,19 +1,13 @@
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
-import type { AppEnv, ContentStore, RunnerTestSpec } from '../context.ts';
+import type { PythonRunResult, TestSpec } from '../../../shared/leetcode.ts';
+import { toTestSpec } from '../content.ts';
+import type { AppEnv, ContentStore } from '../context.ts';
 import { invalidInput } from '../errors.ts';
 import { readJsonBody } from '../http.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
 import { checkRunOutputs } from './judge-cases.ts';
-
-export interface PythonRunResult {
-	ok: boolean | null;
-	output: string;
-	stdout: string;
-	error: { message: string; line: number | null } | null;
-	ms: number;
-	timeout?: true;
-}
+import { methodNotAllowed } from './problems.ts';
 
 const MAX_RUN_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_TOOL_BODY_BYTES = 262_144;
@@ -77,7 +71,7 @@ async function parseBody<T extends z.ZodType>(c: Context, schema: T, maxBytes: n
 }
 
 /** Resolve a trusted checker Python source by checker slug from the server content store. */
-export function resolveCheckerCode(content: ContentStore, checkerName: string | undefined): string | undefined {
+function resolveCheckerCode(content: ContentStore, checkerName: string | undefined): string | undefined {
 	if (checkerName === undefined) return undefined;
 	const direct = content.getProblem(checkerName);
 	if (direct?.checkerCode) return direct.checkerCode;
@@ -94,7 +88,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 	api.post('/python/run', async c => {
 		const ctx = c.get('ctx');
 		const body = await parseBody(c, RunRequestSchema, MAX_RUN_BODY_BYTES);
-		const spec: RunnerTestSpec = body.spec;
+		const spec: TestSpec = toTestSpec(body.spec);
 		const checkerCode = resolveCheckerCode(ctx.content, spec.checker);
 		if (body.inputs.length === 0) {
 			return c.json({ results: [] as PythonRunResult[] }, 200);
@@ -149,6 +143,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 		}
 		return c.json({ results }, 200);
 	});
+	api.all('/python/run', methodNotAllowed(['POST']));
 
 	api.post('/python/lint', async c => {
 		const ctx = c.get('ctx');
@@ -161,6 +156,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 			wrapRunnerError(err, signal);
 		}
 	});
+	api.all('/python/lint', methodNotAllowed(['POST']));
 
 	api.post('/python/format', async c => {
 		const ctx = c.get('ctx');
@@ -173,6 +169,7 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 			wrapRunnerError(err, signal);
 		}
 	});
+	api.all('/python/format', methodNotAllowed(['POST']));
 
 	api.post('/python/complete', async c => {
 		const ctx = c.get('ctx');
@@ -188,4 +185,5 @@ export function registerPythonRoutes(api: Hono<AppEnv>): void {
 			wrapRunnerError(err, signal);
 		}
 	});
+	api.all('/python/complete', methodNotAllowed(['POST']));
 }

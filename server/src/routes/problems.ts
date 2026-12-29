@@ -51,6 +51,7 @@ interface ProblemListRow extends ProblemRow {
 
 const INVALID_URL_MESSAGE = 'Укажи ссылку на задачу LeetCode или Codeforces.';
 const DUPLICATE_PROBLEM_MESSAGE = 'Эта задача уже есть в тетради.';
+const LOOKUP_FAILED_MESSAGE = 'Данные с LeetCode недоступны. Заполни их сам.';
 
 function isAsciiDigit(code: number): boolean {
 	return code >= 48 && code <= 57;
@@ -124,8 +125,8 @@ export function problemSlug(value: unknown): string {
 	if (host === 'codeforces.com') {
 		if (!pathname.startsWith('/')) throw invalidUrl();
 		const segs = pathname.slice(1).split('/');
-		let contest = '';
-		let index = '';
+		let contest: string;
+		let index: string;
 		if (segs[0] === 'problemset' && segs[1] === 'problem' && segs.length >= 4) {
 			contest = segs[2];
 			index = segs[3];
@@ -153,41 +154,30 @@ export function methodNotAllowed(allowed: readonly string[]): () => never {
 	};
 }
 
-/** Assert that value is a plain JSON object with no keys outside allowedKeys. */
-export function parseStrictObject(value: unknown, allowedKeys: readonly string[]): Record<string, unknown> {
-	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const record = value as Record<string, unknown>;
-	for (const key of Object.keys(record)) {
-		if (!allowedKeys.includes(key)) {
-			throw invalidInput('Проверь поля запроса.');
-		}
-	}
-	return record;
-}
-
 const PositiveSafeIntSchema = z.number().int().min(1).max(MAX_SAFE_INTEGER);
 const DifficultySchema = z.enum(['easy', 'medium', 'hard']);
 const UnderstandingSchema = z.enum(['needs_practice', 'with_help', 'independent']);
 const SolvedFlagSchema = z.enum(['0', '1']);
+const SearchQuerySchema = z.string().max(100);
+const TopicItemSchema = z.string().max(40).refine(value => value.trim().length > 0);
 const VersionBodySchema = z.strictObject({
 	version: PositiveSafeIntSchema,
 });
 
-export function parseSafeInteger(value: unknown, min: number, max: number): number {
-	if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
-		throw invalidInput('Проверь числовые поля.');
-	}
-	return value;
-}
+const BaseProblemFields = {
+	url: z.unknown(),
+	number: PositiveSafeIntSchema.nullable(),
+	title: z.string().max(200).refine(value => value.trim().length > 0),
+	difficulty: DifficultySchema,
+	topics: z.unknown(),
+	summary: z.string().max(8000),
+};
 
-export function parseText(value: unknown, max: number, required: boolean): string {
-	if (typeof value !== 'string' || value.length > max || (required && value.trim().length === 0)) {
-		throw invalidInput('Проверь текстовые поля.');
-	}
-	return value;
-}
+const CreateProblemSchema = z.strictObject(BaseProblemFields);
+const UpdateProblemSchema = z.strictObject({
+	...BaseProblemFields,
+	version: PositiveSafeIntSchema,
+});
 
 /** Validate up to 12 topic names and normalize them to printable ASCII English topics. */
 export function validateTopics(value: unknown, slug: string, content: ContentStore): string[] {
@@ -196,7 +186,11 @@ export function validateTopics(value: unknown, slug: string, content: ContentSto
 	}
 	const rawValues: string[] = [];
 	for (const item of value) {
-		rawValues.push(parseText(item, 40, true));
+		const parsed = TopicItemSchema.safeParse(item);
+		if (!parsed.success) {
+			throw invalidInput('Проверь текстовые поля.');
+		}
+		rawValues.push(parsed.data);
 	}
 	const normalized = content.normalizeTopics(rawValues, slug);
 	for (const topic of normalized) {
@@ -243,7 +237,7 @@ export async function getProblem(q: QueryExecutor, content: ContentStore, id: st
 	return mapProblemRow(res.rows[0], content);
 }
 
-export async function lockProblem(q: QueryExecutor, id: string): Promise<void> {
+async function lockProblem(q: QueryExecutor, id: string): Promise<void> {
 	await q.query('SELECT 1 FROM problems WHERE id = $1 FOR NO KEY UPDATE', [id]);
 }
 
@@ -269,20 +263,17 @@ interface ProblemMetadata {
 	summary: string;
 }
 
-function parseProblemMetadata(data: Record<string, unknown>, content: ContentStore): ProblemMetadata {
+function buildProblemMetadata(data: z.infer<typeof CreateProblemSchema>, content: ContentStore): ProblemMetadata {
 	const slug = problemSlug(data.url);
-	let number: number | null = null;
-	if (!Object.hasOwn(data, 'number') || data.number !== null) {
-		number = parseSafeInteger(data.number, 1, MAX_SAFE_INTEGER);
-	}
-	const title = parseText(data.title, 200, true).trim();
-	const diff = DifficultySchema.safeParse(data.difficulty);
-	if (!diff.success) {
-		throw invalidInput('Выбери допустимое значение.');
-	}
 	const topics = validateTopics(data.topics, slug, content);
-	const summary = parseText(data.summary, 8000, false).trim();
-	return { slug, number, title, difficulty: diff.data, topics, summary };
+	return {
+		slug,
+		number: data.number,
+		title: data.title.trim(),
+		difficulty: data.difficulty,
+		topics,
+		summary: data.summary.trim(),
+	};
 }
 
 function isPgUniqueViolation(err: unknown): boolean {
@@ -299,31 +290,36 @@ const LeetCodeDetailsPayloadSchema = z.object({
 		.default([]),
 });
 
+function lookupFailed(): HttpError {
+	return new HttpError(502, 'lookup_failed', LOOKUP_FAILED_MESSAGE);
+}
+
 async function fetchProblemDetails(
 	ctx: AppContext,
 	slug: string,
 	signal: AbortSignal,
 ): Promise<ProblemDetails> {
-	if (!ctx.leetcode) {
-		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполни их сам.');
+	const leetcode = ctx.leetcode;
+	if (!leetcode) {
+		throw lookupFailed();
 	}
 	let raw: unknown | null;
 	try {
-		raw = await ctx.leetcode.singleflight(
+		raw = await leetcode.singleflight(
 			`details:${slug}`,
-			() => ctx.leetcode!.question(slug, 'questionFrontendId title difficulty topicTags { name }'),
+			() => leetcode.question(slug, 'questionFrontendId title difficulty topicTags { name }'),
 			signal,
 		);
 	} catch (err) {
 		if (signal.aborted) throw err;
-		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполни их сам.');
+		throw lookupFailed();
 	}
 	if (raw === null) {
 		throw notFound('На LeetCode нет задачи по этой ссылке.');
 	}
 	const parsed = LeetCodeDetailsPayloadSchema.safeParse(raw);
 	if (!parsed.success) {
-		throw new HttpError(502, 'lookup_failed', 'Данные с LeetCode недоступны. Заполни их сам.');
+		throw lookupFailed();
 	}
 	const question = parsed.data;
 	let number: number | null = null;
@@ -333,14 +329,21 @@ async function fetchProblemDetails(
 			number = candidate;
 		}
 	}
+	const difficultyParsed = DifficultySchema.safeParse(question.difficulty.toLowerCase());
+	if (!difficultyParsed.success) {
+		throw lookupFailed();
+	}
 	const rawTags = question.topicTags.slice(0, 12).map(tag => tag.name);
-	const topics = validateTopics(rawTags, slug, ctx.content);
-	const difficultyLower = question.difficulty.toLowerCase();
-	const difficultyParsed = DifficultySchema.safeParse(difficultyLower);
+	let topics: string[];
+	try {
+		topics = validateTopics(rawTags, slug, ctx.content);
+	} catch {
+		throw lookupFailed();
+	}
 	return {
 		number,
 		title: question.title,
-		difficulty: difficultyParsed.success ? difficultyParsed.data : (difficultyLower as Difficulty),
+		difficulty: difficultyParsed.data,
 		topics,
 	};
 }
@@ -349,7 +352,11 @@ async function listProblems(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const query = new URL(c.req.url).searchParams;
 	const { limit, offset } = parsePagination(query);
-	const q = normalizeSearchText(parseText(query.get('q') ?? '', 100, false));
+	const rawQ = SearchQuerySchema.safeParse(query.get('q') ?? '');
+	if (!rawQ.success) {
+		throw invalidInput('Проверь текстовые поля.');
+	}
+	const q = normalizeSearchText(rawQ.data);
 	let topic = '';
 	if (query.has('topic')) {
 		topic = validateTopics([query.get('topic') ?? ''], '', ctx.content)[0];
@@ -413,8 +420,11 @@ async function listProblems(c: Context<AppEnv>): Promise<Response> {
 async function createProblem(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const body = await readJsonBody(c);
-	const data = parseStrictObject(body, ['url', 'number', 'title', 'difficulty', 'topics', 'summary']);
-	const value = parseProblemMetadata(data, ctx.content);
+	const parsed = CreateProblemSchema.safeParse(body);
+	if (!parsed.success) {
+		throw invalidInput('Проверь поля запроса.');
+	}
+	const value = buildProblemMetadata(parsed.data, ctx.content);
 	const search = searchOf(value.title, value.number, value.topics, value.summary);
 	const now = formatTs(ctx.now());
 
@@ -442,15 +452,18 @@ async function updateProblem(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const id = assertUuid(c.req.param('id') ?? '');
 	const body = await readJsonBody(c);
-	const data = parseStrictObject(body, ['url', 'number', 'title', 'difficulty', 'topics', 'summary', 'version']);
+	const parsed = UpdateProblemSchema.safeParse(body);
+	if (!parsed.success) {
+		throw invalidInput('Проверь поля запроса.');
+	}
+	const value = buildProblemMetadata(parsed.data, ctx.content);
+	const version = parsed.data.version;
+	const search = searchOf(value.title, value.number, value.topics, value.summary);
 	const now = formatTs(ctx.now());
 
 	await ctx.db.tx(async tx => {
 		await lockProblem(tx, id);
 		const existing = await getProblem(tx, ctx.content, id);
-		const value = parseProblemMetadata(data, ctx.content);
-		const version = parseSafeInteger(data.version, 1, MAX_SAFE_INTEGER);
-		const search = searchOf(value.title, value.number, value.topics, value.summary);
 
 		const otherRes = await tx.query<{ exists: boolean }>(
 			'SELECT EXISTS(SELECT 1 FROM problems WHERE slug = $1 AND id <> $2) AS exists',
@@ -459,11 +472,7 @@ async function updateProblem(c: Context<AppEnv>): Promise<Response> {
 		if (otherRes.rows[0].exists) {
 			throw conflict('duplicate_problem', DUPLICATE_PROBLEM_MESSAGE);
 		}
-		const lockedRes = await tx.query<{ exists: boolean }>(
-			`SELECT EXISTS(SELECT 1 FROM problems p WHERE id = $1 AND slug <> $2 AND ${SOLVED_SQL}) AS exists`,
-			[id, value.slug],
-		);
-		if (lockedRes.rows[0].exists) {
+		if (existing.slug !== value.slug && existing.solved) {
 			throw conflict('slug_locked', 'Ссылку принятой задачи изменить нельзя.');
 		}
 

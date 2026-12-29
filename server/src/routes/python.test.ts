@@ -1,14 +1,15 @@
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
-import type { Role, SessionUser } from '../../../shared/leetcode.ts';
+import type { PythonRunResult, Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentProblem, ContentStore, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
-import { registerPythonRoutes, type PythonRunResult } from './python.ts';
+import { registerPythonRoutes } from './python.ts';
 
 function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
 	app.onError((err, c) => {
 		if (err instanceof HttpError) {
+			if (err.allow) c.header('Allow', err.allow);
 			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
 		}
 		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
@@ -26,7 +27,8 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 function makeRunner(overrides: Partial<RunnerClient> = {}): RunnerClient {
 	return {
 		run: vi.fn(async () => ({ results: [] })),
-		reference: vi.fn(async () => ({ results: [] })) as unknown as RunnerClient['reference'],
+		referenceEval: vi.fn(async () => ({ results: [] })),
+		referenceGenerate: vi.fn(async () => ({ cases: [] })),
 		check: vi.fn(async () => ({ results: [] })),
 		lint: vi.fn(async () => ({ diagnostics: [] })),
 		format: vi.fn(async () => ({ code: '', line: null })),
@@ -39,9 +41,7 @@ function makeContent(problems: ContentProblem[] = []): ContentStore {
 	const bySlug = new Map(problems.map(p => [p.slug, p]));
 	return {
 		problems,
-		problemsBySlug: bySlug,
 		sets: [],
-		setsBySlug: new Map(),
 		decks: [],
 		decksBySlug: new Map(),
 		bank: [],
@@ -49,7 +49,6 @@ function makeContent(problems: ContentProblem[] = []): ContentStore {
 		poleno: [],
 		polenoBySlug: new Map(),
 		topics: { topics: [], contextualAliases: [] },
-		glossary: { entries: [], auditTerms: [] },
 		dictationVocabulary: [],
 		getProblem: slug => bySlug.get(slug),
 		getSet: () => undefined,
@@ -57,7 +56,6 @@ function makeContent(problems: ContentProblem[] = []): ContentStore {
 		getSetTask: () => undefined,
 		getChaptersOf: () => [],
 		getEditorial: () => undefined,
-		normalizeTopic: v => v,
 		normalizeTopics: v => [...v],
 	};
 }
@@ -309,5 +307,44 @@ describe('python routes', () => {
 		});
 		expect(res.status).toBe(503);
 		expect(await res.json()).toMatchObject({ error: { code: 'runner_unavailable' } });
+	});
+
+	it('chunks large /check payloads under 1.5 MiB and preserves per-item result indices', async () => {
+		const bigOutput = 'a'.repeat(550_000);
+		const run = vi.fn(async () => ({
+			results: [
+				{ output: bigOutput, stdout: '', error: null, ms: 1 },
+				{ output: bigOutput, stdout: '', error: null, ms: 1 },
+				{ output: bigOutput, stdout: '', error: null, ms: 1 },
+			],
+		}));
+		const batchSizes: number[] = [];
+		const check = vi.fn(async (req: { items: { input: string }[] }) => {
+			batchSizes.push(req.items.length);
+			return { results: req.items.map(item => ({ ok: item.input !== '2' })) };
+		});
+		const app = makeApp(makeCtx(makeRunner({ run, check })));
+		const res = await postJson(app, '/python/run', {
+			code: 'print("a")',
+			spec: { mode: 'stdio' },
+			inputs: [
+				{ input: '1', expected: 'ok' },
+				{ input: '2', expected: 'ok' },
+				{ input: '3', expected: 'ok' },
+			],
+		});
+		expect(res.status).toBe(200);
+		expect(batchSizes).toEqual([2, 1]);
+		const body = (await res.json()) as { results: PythonRunResult[] };
+		expect(body.results.map(r => r.ok)).toEqual([true, false, true]);
+	});
+
+	it('enforces 405 method allowlists across python routes', async () => {
+		const app = makeApp(makeCtx(makeRunner()));
+		for (const url of ['/python/run', '/python/lint', '/python/format', '/python/complete']) {
+			const res = await app.request(url, { method: 'GET' });
+			expect(res.status, url).toBe(405);
+			expect(res.headers.get('allow'), url).toBe('POST');
+		}
 	});
 });

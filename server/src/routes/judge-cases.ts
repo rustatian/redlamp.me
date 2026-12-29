@@ -1,19 +1,21 @@
 import { z } from 'zod';
-import type { ContestVerdict } from '../../../shared/leetcode.ts';
-import type { AppContext, RunnerCheckItem, RunnerRunItem, RunnerTestSpec } from '../context.ts';
+import type { ContestVerdict, TestSpec } from '../../../shared/leetcode.ts';
+import type { AppContext, RunnerCheckItem, RunnerRunItem } from '../context.ts';
 import { cutPreview } from '../http.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
 import { formatRunnerError } from './text-utils.ts';
 
-export interface CheckableInput {
+const MAX_CHECK_CHUNK_BYTES = 1_500_000;
+
+interface CheckableInput {
 	input: string;
 	expected: string | null;
 }
 
-/** Check non-errored, non-timed-out runner outputs that have expected answers in one /check call. */
+/** Check non-errored, non-timed-out runner outputs that have expected answers in UTF-8 bounded /check batches. */
 export async function checkRunOutputs(
 	ctx: AppContext,
-	spec: RunnerTestSpec,
+	spec: TestSpec,
 	inputs: readonly CheckableInput[],
 	runResults: readonly RunnerRunItem[],
 	checkerCode?: string,
@@ -33,17 +35,45 @@ export async function checkRunOutputs(
 	const checkedByIndex = new Map<number, { ok: boolean; error?: string }>();
 	if (checkItems.length === 0) return checkedByIndex;
 
-	let checkResp: Awaited<ReturnType<typeof ctx.runner.check>>;
-	try {
-		checkResp = await ctx.runner.check(
-			checkerCode !== undefined ? { spec, items: checkItems, checkerCode } : { spec, items: checkItems },
-			signal,
-		);
-	} catch (err) {
-		wrapRunnerError(err, signal);
+	const baseBytes = Buffer.byteLength(
+		JSON.stringify(checkerCode !== undefined ? { spec, items: [], checkerCode } : { spec, items: [] }),
+		'utf8',
+	);
+	const batches: { indices: number[]; items: RunnerCheckItem[] }[] = [];
+	let batchIndices: number[] = [];
+	let batchItems: RunnerCheckItem[] = [];
+	let batchBytes = baseBytes;
+
+	for (let i = 0; i < checkItems.length; i++) {
+		const item = checkItems[i];
+		const itemBytes = Buffer.byteLength(JSON.stringify(item), 'utf8') + 1;
+		if (batchItems.length > 0 && batchBytes + itemBytes > MAX_CHECK_CHUNK_BYTES) {
+			batches.push({ indices: batchIndices, items: batchItems });
+			batchIndices = [];
+			batchItems = [];
+			batchBytes = baseBytes;
+		}
+		batchIndices.push(checkIndices[i]);
+		batchItems.push(item);
+		batchBytes += itemBytes;
 	}
-	for (let j = 0; j < checkIndices.length && j < checkResp.results.length; j++) {
-		checkedByIndex.set(checkIndices[j], checkResp.results[j]);
+	if (batchItems.length > 0) {
+		batches.push({ indices: batchIndices, items: batchItems });
+	}
+
+	for (const batch of batches) {
+		let checkResp: Awaited<ReturnType<typeof ctx.runner.check>>;
+		try {
+			checkResp = await ctx.runner.check(
+				checkerCode !== undefined ? { spec, items: batch.items, checkerCode } : { spec, items: batch.items },
+				signal,
+			);
+		} catch (err) {
+			wrapRunnerError(err, signal);
+		}
+		for (let j = 0; j < batch.indices.length && j < checkResp.results.length; j++) {
+			checkedByIndex.set(batch.indices[j], checkResp.results[j]);
+		}
 	}
 	return checkedByIndex;
 }
@@ -66,12 +96,12 @@ export function outcomeToContestVerdict(outcome: HiddenJudgeOutcome): ContestVer
 	return { verdict: outcome.verdict, test: outcome.index + 1, error: null };
 }
 
-export interface HiddenTestCase {
+interface HiddenTestCase {
 	input: string;
 	expected: string;
 }
 
-export type HiddenJudgeOutcome =
+type HiddenJudgeOutcome =
 	| { verdict: 'accepted' }
 	| {
 		verdict: 'wrong' | 'timeout' | 'error';
@@ -81,9 +111,9 @@ export type HiddenJudgeOutcome =
 		output: string;
 	};
 
-export interface JudgeHiddenInput {
+interface JudgeHiddenInput {
 	code: string;
-	spec: RunnerTestSpec;
+	spec: TestSpec;
 	cases: readonly HiddenTestCase[];
 	checkerCode?: string;
 	timeoutSec?: number;

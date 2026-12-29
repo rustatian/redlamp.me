@@ -5,7 +5,6 @@ import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentBankProblem, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
 import {
-	bankDifficulty,
 	bankPoints,
 	contestScore,
 	ratingChange,
@@ -149,21 +148,18 @@ function makeDb(handler: (sql: string, values?: unknown[]) => { rows: unknown[];
 	};
 }
 
-function makeContent(): ContentStore {
-	const bankBySlug = new Map(BANK.map(p => [p.slug, p]));
+function makeContent(bank: ContentBankProblem[] = BANK): ContentStore {
+	const bankBySlug = new Map(bank.map(p => [p.slug, p]));
 	return {
 		problems: [],
-		problemsBySlug: new Map(),
 		sets: [],
-		setsBySlug: new Map(),
 		decks: [],
 		decksBySlug: new Map(),
-		bank: BANK,
+		bank,
 		bankBySlug,
 		poleno: [],
 		polenoBySlug: new Map(),
 		topics: { topics: [], contextualAliases: [] },
-		glossary: { entries: [], auditTerms: [] },
 		dictationVocabulary: [],
 		getProblem: () => undefined,
 		getSet: () => undefined,
@@ -171,7 +167,6 @@ function makeContent(): ContentStore {
 		getSetTask: () => undefined,
 		getChaptersOf: () => [],
 		getEditorial: slug => (slug === 'cf-101-a' ? EDITORIAL : undefined),
-		normalizeTopic: v => v,
 		normalizeTopics: v => [...v],
 	};
 }
@@ -180,6 +175,7 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
 	app.onError((err, c) => {
 		if (err instanceof HttpError) {
+			if (err.allow) c.header('Allow', err.allow);
 			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
 		}
 		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
@@ -194,15 +190,16 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	return app;
 }
 
-function makeCtx(db: DbPool, runner?: RunnerClient, now = () => BASE_NOW): AppContext {
+function makeCtx(db: DbPool, runner?: RunnerClient, now = () => BASE_NOW, bank: ContentBankProblem[] = BANK): AppContext {
 	return {
 		db,
-		content: makeContent(),
+		content: makeContent(bank),
 		runner:
 			runner ??
 			({
 				run: vi.fn(),
-				reference: vi.fn(),
+				referenceEval: vi.fn(),
+				referenceGenerate: vi.fn(),
 				check: vi.fn(),
 				lint: vi.fn(),
 				format: vi.fn(),
@@ -277,24 +274,8 @@ describe('contest Elo rating and score math', () => {
 		expect(ratingChange(before, problems)).toBe(want);
 	});
 
-	it('computes ratingHistory and calibrated difficulty/points bands', () => {
+	it('computes ratingHistory and calibrated points bands', () => {
 		expect(ratingHistory([ratingProblems(true, true, false, false), ratingProblems(false)])).toEqual([830, 813]);
-		const bandCases: { rating: number; want: string }[] = [
-			{ rating: 700, want: '' },
-			{ rating: 800, want: 'easy' },
-			{ rating: 850, want: '' },
-			{ rating: 900, want: 'medium' },
-			{ rating: 1000, want: 'medium' },
-			{ rating: 1100, want: 'medium' },
-			{ rating: 1200, want: 'hard' },
-			{ rating: 1500, want: 'hard' },
-			{ rating: 1600, want: 'olympiad' },
-			{ rating: 2500, want: 'olympiad' },
-			{ rating: 2600, want: '' },
-		];
-		for (const row of bandCases) {
-			expect(bankDifficulty(row.rating)).toBe(row.want);
-		}
 		expect(bankPoints('easy')).toBe(3);
 		expect(bankPoints('medium')).toBe(4);
 		expect(bankPoints('hard')).toBe(6);
@@ -478,6 +459,61 @@ describe('contest routes', () => {
 		});
 		expect(expiredRes.status).toBe(409);
 		expect(await expiredRes.json()).toMatchObject({ error: { code: 'contest_over' } });
+	});
+
+	it('forwards bankProblem.spec.checker on submit and enforces 405 method allowlists', async () => {
+		const endsAt = new Date('2026-11-20T12:00:00.000Z');
+		const checkerBank: ContentBankProblem[] = [
+			{
+				...BANK[0],
+				spec: { mode: 'stdio', ignoreCase: true, checker: 'cf-101-a' },
+				checkerCode: 'def check(i, e, o): return True',
+			},
+		];
+		const db = makeDb(sql => {
+			if (sql.includes('SELECT c.ends_at, p.slug')) return { rows: [{ ends_at: endsAt, slug: 'cf-101-a' }] };
+			if (sql.includes('SELECT EXISTS')) return { rows: [{ solved: false }] };
+			return { rows: [], rowCount: 1 };
+		});
+		const run = vi.fn(async () => ({
+			results: [
+				{ output: 'ok', stdout: '', error: null, ms: 2 },
+				{ output: '4', stdout: '', error: null, ms: 2 },
+			],
+		}));
+		const check = vi.fn(async () => ({ results: [{ ok: true }, { ok: true }] }));
+		const app = makeApp(
+			makeCtx(db, { run, check } as unknown as RunnerClient, () => new Date(endsAt.getTime() - 10_000), checkerBank),
+		);
+
+		const res = await app.request(`/contests/${CONTEST_ID}/problems/1/submit`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ code: 'print("ok")' }),
+		});
+		expect(res.status).toBe(201);
+		expect(check).toHaveBeenCalledWith(
+			expect.objectContaining({
+				spec: { mode: 'stdio', ignoreCase: true, checker: 'cf-101-a' },
+				checkerCode: 'def check(i, e, o): return True',
+			}),
+			expect.any(AbortSignal),
+		);
+
+		const methodChecks: [string, string, string][] = [
+			['DELETE', '/contests', 'GET, POST'],
+			['POST', '/contests/active', 'GET'],
+			['POST', '/contests/bank', 'GET'],
+			['POST', `/contests/${CONTEST_ID}`, 'GET'],
+			['POST', `/contests/${CONTEST_ID}/problems/1`, 'GET'],
+			['GET', `/contests/${CONTEST_ID}/problems/1/code`, 'PUT'],
+			['GET', `/contests/${CONTEST_ID}/problems/1/submit`, 'POST'],
+		];
+		for (const [method, url, allow] of methodChecks) {
+			const mRes = await app.request(url, { method });
+			expect(mRes.status, `${method} ${url}`).toBe(405);
+			expect(mRes.headers.get('allow'), `${method} ${url}`).toBe(allow);
+		}
 	});
 });
 

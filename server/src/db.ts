@@ -13,7 +13,7 @@ export interface ManagedDbPool extends DbPool {
  * Custom pg type parsers that keep PostgreSQL DATE values as exact YYYY-MM-DD strings
  * (avoiding local timezone shifts) and parse INT8/BIGINT columns into safe JS numbers.
  */
-export function createPgTypes(): CustomTypesConfig {
+function createPgTypes(): CustomTypesConfig {
 	return {
 		getTypeParser(oid: number, format?: 'text' | 'binary') {
 			if (format !== 'binary') {
@@ -96,38 +96,17 @@ export function wrapPool(pool: Pool, onClose?: () => void): ManagedDbPool {
 	};
 }
 
-export interface OpenCloudSqlOptions {
+interface OpenCloudSqlOptions {
 	instance: string;
 	user: string;
 	database?: string;
 	max?: number;
 }
 
-function normalizeConnectionOptions(connectionString: string): { connectionString: string; options?: string } {
-	let parsed: URL;
-	try {
-		parsed = new URL(connectionString);
-	} catch {
-		return { connectionString };
-	}
-	const searchPath = parsed.searchParams.get('search_path');
-	if (!searchPath) {
-		return { connectionString };
-	}
-	parsed.searchParams.delete('search_path');
-	const existingOptions = parsed.searchParams.get('options');
-	parsed.searchParams.delete('options');
-	const searchPathOpt = `-c search_path=${searchPath}`;
-	const mergedOptions = existingOptions ? `${existingOptions} ${searchPathOpt}` : searchPathOpt;
-	return { connectionString: parsed.toString(), options: mergedOptions };
-}
-
 /** Open a PostgreSQL pool from a direct connection string (local dev, CI, and tests). */
 export function openDatabaseUrl(connectionString: string, opts: { max?: number } = {}): ManagedDbPool {
-	const normalized = normalizeConnectionOptions(connectionString);
 	const pool = new Pool({
-		connectionString: normalized.connectionString,
-		...(normalized.options ? { options: normalized.options } : {}),
+		connectionString,
 		max: opts.max ?? 5,
 		types: createPgTypes(),
 	});

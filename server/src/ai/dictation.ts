@@ -3,11 +3,11 @@ import type { Hono } from 'hono';
 import type { AppEnv } from '../context.ts';
 import { HttpError, invalidInput, requireRole } from '../errors.ts';
 import { parseMediaType, readBodyBytes } from '../http.ts';
+import { methodNotAllowed } from '../routes/problems.ts';
 
 export const MAX_DICTATION_BYTES = 2 * 1024 * 1024;
 export const DICTATION_MODEL = 'gemini-3.5-transcribe';
 const DICTATION_TIMEOUT_MS = 30_000;
-const STATUS_CLIENT_CLOSED = 499;
 
 function dictationUnavailable(): HttpError {
 	return new HttpError(
@@ -18,7 +18,7 @@ function dictationUnavailable(): HttpError {
 }
 
 /** Transcribe audio/webm speech via Vertex AI gemini-3.5-transcribe with Russian hints and custom vocabulary. */
-export async function transcribeAudio(
+async function transcribeAudio(
 	ai: GoogleGenAI,
 	mimeType: string,
 	audio: Uint8Array,
@@ -86,7 +86,7 @@ export function registerDictationRoutes(api: Hono<AppEnv>): void {
 			return c.json({ text }, 200);
 		} catch (err) {
 			if (c.req.raw.signal.aborted) {
-				return new Response(null, { status: STATUS_CLIENT_CLOSED });
+				throw err;
 			}
 			console.error(
 				JSON.stringify({
@@ -98,4 +98,5 @@ export function registerDictationRoutes(api: Hono<AppEnv>): void {
 			throw dictationUnavailable();
 		}
 	});
+	api.all('/dictation', methodNotAllowed(['POST']));
 }

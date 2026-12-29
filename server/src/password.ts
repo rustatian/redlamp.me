@@ -1,10 +1,10 @@
 import { randomBytes, scrypt } from 'node:crypto';
 
-export const SCRYPT_N = 16384;
-export const SCRYPT_R = 8;
-export const SCRYPT_P = 1;
-export const SCRYPT_KEY_LEN = 32;
-export const SCRYPT_SALT_LEN = 16;
+const SCRYPT_N = 16384;
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const SCRYPT_KEY_LEN = 32;
+const SCRYPT_SALT_LEN = 16;
 
 export function isValidUsername(value: string): boolean {
 	if (value.length < 3 || value.length > 40) return false;

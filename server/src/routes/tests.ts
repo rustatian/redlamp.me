@@ -1,8 +1,18 @@
 import crypto from 'node:crypto';
-import type { Context, Hono } from 'hono';
+import type { Hono } from 'hono';
 import { z } from 'zod';
-import type { Editorial, Expected, OwnTest, ProblemTests, TestCase, TestRun, TestSpec, WorkspaceScope } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv, ContentSetTask, RunnerReferenceEvalItem, RunnerTestSpec } from '../context.ts';
+import {
+	parseContestPosition,
+	type Editorial,
+	type Expected,
+	type OwnTest,
+	type ProblemTests,
+	type TestCase,
+	type TestRun,
+	type TestSpec,
+	type WorkspaceScope,
+} from '../../../shared/leetcode.ts';
+import type { AppContext, AppEnv, RunnerReferenceEvalItem } from '../context.ts';
 import { conflict, invalidInput, notFound, requireRole } from '../errors.ts';
 import {
 	assertCalendarDate,
@@ -12,12 +22,13 @@ import {
 	isUuid,
 	readJsonBody,
 } from '../http.ts';
-import { getLeetCodeMeta } from './leetcodeCache.ts';
 import { wrapRunnerError } from '../runnerClient.ts';
+import { getLeetCodeMeta } from './leetcodeCache.ts';
+import { methodNotAllowed } from './problems.ts';
 
 export const STDIN_SKELETON =
 	'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитай ответ и верни его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
-export const SOLUTION_SKELETON = 'class Solution:\n    pass';
+const SOLUTION_SKELETON = 'class Solution:\n    pass';
 
 const MAX_OWN_TESTS = 20;
 const MAX_OWN_INPUT_CHARS = 10_000;
@@ -55,17 +66,6 @@ const TestRunBodySchema = z
 
 const WorkspaceScopeSchema = z.enum(['problem', 'contest', 'poleno']);
 
-function stripSpec(tests: ContentSetTask['tests']): TestSpec {
-	if (tests.mode === 'call') {
-		const { cases, ...spec } = tests;
-		void cases;
-		return spec;
-	}
-	const { cases, ...spec } = tests;
-	void cases;
-	return spec;
-}
-
 async function findProblemSlug(ctx: AppContext, problemId: string): Promise<{ id: string; slug: string }> {
 	assertUuid(problemId);
 	const { rows } = await ctx.db.query<{ id: string; slug: string }>('SELECT id, slug FROM problems WHERE id = $1', [
@@ -95,11 +95,10 @@ function parseContestWorkspaceRef(ref: string): { contestId: string; position: n
 		throw invalidInput('Неверный идентификатор записи.');
 	}
 	const contestId = assertUuid(ref.slice(0, colon));
-	const posRaw = ref.slice(colon + 1);
-	if (posRaw !== '1' && posRaw !== '2' && posRaw !== '3' && posRaw !== '4') {
+	const position = parseContestPosition(ref.slice(colon + 1));
+	if (position === null) {
 		throw invalidInput('Неверный идентификатор записи.');
 	}
-	const position = Number(posRaw);
 	return { contestId, position, canonical: `${contestId}:${position}` };
 }
 
@@ -186,18 +185,18 @@ async function deleteScopedOwnTest(
 
 async function buildProblemTests(ctx: AppContext, problemId: string, slug: string, signal?: AbortSignal): Promise<ProblemTests> {
 	const codeforces = slug.startsWith('cf-');
-	const cached = codeforces ? null : await getLeetCodeMeta(ctx, slug, signal);
 	const setTask = ctx.content.getSetTask(slug);
 	const contentProblem = ctx.content.getProblem(slug);
+	const cached = codeforces || setTask ? null : await getLeetCodeMeta(ctx, slug, signal);
 
 	let spec: TestSpec | null = null;
 	let source: ProblemTests['source'] = 'none';
 	let standard: TestCase[] = [];
 
-	if (setTask?.tests) {
-		spec = stripSpec(setTask.tests);
+	if (setTask) {
+		spec = setTask.spec;
 		source = 'set';
-		standard = setTask.tests.cases.map(tc => ({ input: tc.input, expected: tc.expected }));
+		standard = setTask.cases.map(tc => ({ input: tc.input, expected: tc.expected }));
 	} else if (cached?.tests) {
 		spec = cached.tests.spec;
 		source = 'leetcode';
@@ -211,10 +210,10 @@ async function buildProblemTests(ctx: AppContext, problemId: string, slug: strin
 	let skeleton = '';
 	if (codeforces) {
 		skeleton = STDIN_SKELETON;
-	} else if (cached && cached.starterCode !== '') {
-		skeleton = cached.starterCode;
 	} else if (setTask && contentProblem && contentProblem.starterCode !== '') {
 		skeleton = contentProblem.starterCode;
+	} else if (cached && cached.starterCode !== '') {
+		skeleton = cached.starterCode;
 	} else if (spec && spec.mode === 'call' && spec.method !== '') {
 		skeleton = SOLUTION_SKELETON;
 	}
@@ -223,7 +222,7 @@ async function buildProblemTests(ctx: AppContext, problemId: string, slug: strin
 }
 
 /** Compute reference expected answers for a set problem slug via redlamp-runner. */
-export async function computeExpectedAnswers(
+async function computeExpectedAnswers(
 	ctx: AppContext,
 	slug: string,
 	inputs: string[],
@@ -236,10 +235,10 @@ export async function computeExpectedAnswers(
 	}
 	let refResp: { results: RunnerReferenceEvalItem[] };
 	try {
-		refResp = await ctx.runner.reference(
+		refResp = await ctx.runner.referenceEval(
 			{
 				referenceCode: contentProblem.referenceCode,
-				spec: contentProblem.spec as RunnerTestSpec,
+				spec: contentProblem.spec,
 				inputs,
 				validate: true,
 			},
@@ -269,7 +268,7 @@ export async function computeExpectedAnswers(
 	});
 }
 
-/** Register problem test, own-test, statement, run-history, and unified workspace routes. */
+/** Register problem test, expected, statement, run-history, and unified workspace routes. */
 export function registerTestRoutes(api: Hono<AppEnv>): void {
 	api.get('/problems/:id/tests', async c => {
 		const ctx = c.get('ctx');
@@ -277,30 +276,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const result = await buildProblemTests(ctx, problem.id, problem.slug, c.req.raw.signal);
 		return c.json(result, 200);
 	});
-
-	const handleAddProblemOwnTest = async (c: Context<AppEnv>) => {
-		const ctx = c.get('ctx');
-		const problem = await findProblemSlug(ctx, c.req.param('id') ?? '');
-		const raw = await readJsonBody(c);
-		const parsed = OwnTestBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
-		const created = await addScopedOwnTest(ctx, 'problem', problem.id, parsed.data.input);
-		return c.json(created, 201);
-	};
-
-	const handleDeleteProblemOwnTest = async (c: Context<AppEnv>) => {
-		const ctx = c.get('ctx');
-		const problem = await findProblemSlug(ctx, c.req.param('id') ?? '');
-		await deleteScopedOwnTest(ctx, 'problem', problem.id, c.req.param('testId') ?? '');
-		return c.body(null, 204);
-	};
-
-	api.post('/problems/:id/tests', handleAddProblemOwnTest);
-	api.post('/problems/:id/own-tests', handleAddProblemOwnTest);
-	api.delete('/problems/:id/tests/:testId', handleDeleteProblemOwnTest);
-	api.delete('/problems/:id/own-tests/:testId', handleDeleteProblemOwnTest);
+	api.all('/problems/:id/tests', methodNotAllowed(['GET']));
 
 	api.post('/problems/:id/tests/expected', async c => {
 		const ctx = c.get('ctx');
@@ -313,6 +289,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const expected = await computeExpectedAnswers(ctx, problem.slug, parsed.data.inputs, c.req.raw.signal);
 		return c.json({ expected }, 200);
 	});
+	api.all('/problems/:id/tests/expected', methodNotAllowed(['POST']));
 
 	api.get('/problems/:id/statement', async c => {
 		const ctx = c.get('ctx');
@@ -338,6 +315,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		}
 		return c.json({ html, text, editorial, hints }, 200);
 	});
+	api.all('/problems/:id/statement', methodNotAllowed(['GET']));
 
 	api.get('/problems/:id/runs', async c => {
 		const ctx = c.get('ctx');
@@ -429,6 +407,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		});
 		return c.json(runValue, 201);
 	});
+	api.all('/problems/:id/runs', methodNotAllowed(['GET', 'POST']));
 
 	api.get('/workspace/:scope/:ref', async c => {
 		const ctx = c.get('ctx');
@@ -440,7 +419,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		if (target.scope === 'contest') {
 			const bankProblem = ctx.content.bankBySlug.get(target.slug);
 			const own = await listScopedOwnTests(ctx, 'contest', target.ref);
-			const spec: RunnerTestSpec | null = bankProblem ? { mode: 'stdio', ignoreCase: bankProblem.ignoreCase } : null;
+			const spec: TestSpec | null = bankProblem ? bankProblem.spec : null;
 			const standard: TestCase[] = bankProblem
 				? bankProblem.examples.map(e => ({ input: e.input, expected: e.output }))
 				: [];
@@ -475,6 +454,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 			200,
 		);
 	});
+	api.all('/workspace/:scope/:ref', methodNotAllowed(['GET']));
 
 	api.post('/workspace/:scope/:ref/own-tests', async c => {
 		const ctx = c.get('ctx');
@@ -490,6 +470,7 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		const created = await addScopedOwnTest(ctx, target.scope, target.ref, parsed.data.input);
 		return c.json(created, 201);
 	});
+	api.all('/workspace/:scope/:ref/own-tests', methodNotAllowed(['POST']));
 
 	api.delete('/workspace/:scope/:ref/own-tests/:testId', async c => {
 		const ctx = c.get('ctx');
@@ -500,4 +481,5 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 		await deleteScopedOwnTest(ctx, target.scope, target.ref, c.req.param('testId'));
 		return c.body(null, 204);
 	});
+	api.all('/workspace/:scope/:ref/own-tests/:testId', methodNotAllowed(['DELETE']));
 }

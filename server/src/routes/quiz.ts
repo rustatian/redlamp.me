@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { Context, Hono } from 'hono';
+import { z } from 'zod';
 import type {
 	Card,
 	QuizAnswerResponse,
@@ -12,16 +13,19 @@ import type {
 import type { AppContext, AppEnv, ContentDeck, QueryExecutor } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
 import { formatTs, readJsonBody } from '../http.ts';
-import {
-	methodNotAllowed,
-	parseSafeInteger,
-	parseStrictObject,
-	parseText,
-} from './problems.ts';
-import { refreshBadges } from './reviews.ts';
+import { refreshGame } from './game.ts';
+import { methodNotAllowed } from './problems.ts';
 import { squashSpaces } from './text-utils.ts';
 
 const COOLDOWN_MS = 3_600_000;
+
+const QuizAnswerBodySchema = z.strictObject({
+	cardId: z.string().max(200).refine(value => value.trim().length > 0),
+	answer: z.unknown(),
+});
+
+const ShortAnswerSchema = z.string().max(200).refine(value => value.trim().length > 0);
+const StoredRoundAnswersSchema = z.record(z.string(), z.unknown());
 
 interface DeckStateRow {
 	deck: string;
@@ -84,7 +88,11 @@ function normalizeShortAnswer(value: string): string {
 
 function gradeCard(card: Card, raw: unknown): QuizCardResult {
 	if (card.type === 'short') {
-		const given = parseText(raw, 200, true);
+		const parsed = ShortAnswerSchema.safeParse(raw);
+		if (!parsed.success) {
+			throw invalidInput('Проверь текстовые поля.');
+		}
+		const given = parsed.data;
 		const norm = normalizeShortAnswer(given);
 		const correct = norm === normalizeShortAnswer(card.answer);
 		const mistake = !correct ? (card.commonMistakes?.[norm] || card.wrongHint || '') : '';
@@ -97,7 +105,11 @@ function gradeCard(card: Card, raw: unknown): QuizCardResult {
 			...(mistake ? { mistake } : {}),
 		};
 	}
-	const given = parseSafeInteger(raw, 0, card.options.length - 1);
+	const parsed = z.number().int().min(0).max(card.options.length - 1).safeParse(raw);
+	if (!parsed.success) {
+		throw invalidInput('Проверь числовые поля.');
+	}
+	const given = parsed.data;
 	const correct = given === card.answer;
 	const mistake = !correct && card.optionExplains && given < card.optionExplains.length
 		? card.optionExplains[given]
@@ -162,14 +174,12 @@ async function loadRound(
 		return { results: [], cleaned: {} };
 	}
 	const raw = res.rows[0].answers;
-	const stored =
-		typeof raw === 'string'
-			? (JSON.parse(raw) as unknown)
-			: raw;
-	if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) {
+	const decoded: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+	const parsed = StoredRoundAnswersSchema.safeParse(decoded);
+	if (!parsed.success) {
 		return { results: [], cleaned: {} };
 	}
-	const { results, cleaned } = roundResults(deck.cards, stored as Record<string, unknown>);
+	const { results, cleaned } = roundResults(deck.cards, parsed.data);
 	if (results.length >= deck.cards.length) {
 		return { results: [], cleaned: {} };
 	}
@@ -219,13 +229,15 @@ async function handleAnswer(c: Context<AppEnv>): Promise<Response> {
 	requireRole(c.get('user'), 'student');
 
 	const body = await readJsonBody(c);
-	const data = parseStrictObject(body, ['cardId', 'answer']);
-	const cardId = parseText(data.cardId, 200, true);
-	const card = deck.cards.find(item => item.id === cardId);
+	const parsed = QuizAnswerBodySchema.safeParse(body);
+	if (!parsed.success) {
+		throw invalidInput('Проверь поля запроса.');
+	}
+	const card = deck.cards.find(item => item.id === parsed.data.cardId);
 	if (!card) {
 		throw invalidInput('Такой карточки нет в колоде.');
 	}
-	const res = gradeCard(card, data.answer);
+	const res = gradeCard(card, parsed.data.answer);
 	const nowMs = Math.trunc(ctx.now().getTime());
 	const nowIso = formatTs(new Date(nowMs));
 
@@ -293,7 +305,7 @@ async function handleAnswer(c: Context<AppEnv>): Promise<Response> {
 		);
 		await tx.query('DELETE FROM quiz_rounds WHERE deck = $1', [deck.slug]);
 		if (passed) {
-			await refreshBadges(ctx, tx);
+			await refreshGame(ctx, tx);
 		}
 		status = 201;
 		attempt = {

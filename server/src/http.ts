@@ -1,9 +1,10 @@
 import type { Context } from 'hono';
+import { isCalendarDate } from '../../shared/dates.ts';
 import type { Page } from '../../shared/leetcode.ts';
 import { conflict, HttpError, invalidInput } from './errors.ts';
 
 export const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
-export const DEFAULT_MAX_JSON_BYTES = 32_768;
+const DEFAULT_MAX_JSON_BYTES = 32_768;
 
 function isHexChar(code: number): boolean {
 	return (code >= 48 && code <= 57) || (code >= 97 && code <= 102) || (code >= 65 && code <= 70);
@@ -47,23 +48,6 @@ export function assertUuid(value: string): string {
 	return value;
 }
 
-/** Return true when value is a valid YYYY-MM-DD calendar date. */
-export function isCalendarDate(value: string): boolean {
-	if (value.length !== 10 || value.charCodeAt(4) !== 45 || value.charCodeAt(7) !== 45) {
-		return false;
-	}
-	for (let i = 0; i < 10; i++) {
-		if (i === 4 || i === 7) continue;
-		if (!isAsciiDigit(value.charCodeAt(i))) return false;
-	}
-	const year = Number(value.slice(0, 4));
-	const month = Number(value.slice(5, 7));
-	const day = Number(value.slice(8, 10));
-	if (month < 1 || month > 12 || day < 1 || day > 31) return false;
-	const dt = new Date(Date.UTC(year, month - 1, day));
-	return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
-}
-
 export function assertCalendarDate(value: string | null): string | null {
 	if (value === null) return null;
 	if (!isCalendarDate(value)) {
@@ -89,7 +73,7 @@ export function formatDate(value: Date | string): string {
 	return value.toISOString().slice(0, 10);
 }
 
-/** Truncate a UTF-16 string to at most max code units, matching Go head(). */
+/** Truncate text to at most max UTF-16 code units without leaving an unpaired high surrogate. */
 export function truncateUtf16(value: string, max: number): { text: string; truncated: boolean } {
 	if (value.length <= max) {
 		return { text: value, truncated: false };
@@ -107,18 +91,12 @@ export function cutPreview(value: string, max = 2000): string {
 	return truncated ? `${text}…` : text;
 }
 
-/** Read raw request bytes up to maxBytes, throwing 413 too_large when exceeded. */
-export async function readBodyBytes(req: Request, maxBytes: number): Promise<Uint8Array> {
-	const tooLarge = () => new HttpError(413, 'too_large', 'Файл или запрос слишком большой.');
-	const rawLen = req.headers.get('content-length');
-	if (rawLen !== null) {
-		const trimmed = rawLen.trim();
-		if (trimmed.length > 0 && isAllDigits(trimmed)) {
-			const parsed = Number(trimmed);
-			if (parsed > maxBytes) throw tooLarge();
-		}
-	}
-	const body = req.body;
+/** Read a ReadableStream into a byte buffer up to maxBytes, calling onTooLarge when exceeded. */
+export async function readLimitedBytes(
+	body: ReadableStream<Uint8Array> | null,
+	maxBytes: number,
+	onTooLarge: () => Error,
+): Promise<Uint8Array> {
 	if (!body) return new Uint8Array(0);
 	const reader = body.getReader();
 	const chunks: Uint8Array[] = [];
@@ -130,7 +108,7 @@ export async function readBodyBytes(req: Request, maxBytes: number): Promise<Uin
 			total += value.byteLength;
 			if (total > maxBytes) {
 				await reader.cancel();
-				throw tooLarge();
+				throw onTooLarge();
 			}
 			chunks.push(value);
 		}
@@ -144,6 +122,20 @@ export async function readBodyBytes(req: Request, maxBytes: number): Promise<Uin
 		offset += chunk.byteLength;
 	}
 	return out;
+}
+
+/** Read raw request bytes up to maxBytes, throwing 413 too_large when exceeded. */
+export async function readBodyBytes(req: Request, maxBytes: number): Promise<Uint8Array> {
+	const tooLarge = () => new HttpError(413, 'too_large', 'Файл или запрос слишком большой.');
+	const rawLen = req.headers.get('content-length');
+	if (rawLen !== null) {
+		const trimmed = rawLen.trim();
+		if (trimmed.length > 0 && isAllDigits(trimmed)) {
+			const parsed = Number(trimmed);
+			if (parsed > maxBytes) throw tooLarge();
+		}
+	}
+	return readLimitedBytes(req.body, maxBytes, tooLarge);
 }
 
 function isAllDigits(value: string): boolean {
@@ -180,7 +172,7 @@ export async function readJsonBody(c: Context, maxBytes = DEFAULT_MAX_JSON_BYTES
 	}
 }
 
-export function parseQueryInteger(
+function parseQueryInteger(
 	query: URLSearchParams,
 	name: string,
 	fallback: number,

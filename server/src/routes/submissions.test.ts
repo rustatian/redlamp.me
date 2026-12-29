@@ -4,23 +4,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentProblem, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
-
-const { realRefreshBadges } = vi.hoisted(() => ({
-	realRefreshBadges: { fn: null as null | ((...args: unknown[]) => Promise<void>) },
-}));
-
-vi.mock('./reviews.ts', async importOriginal => {
-	const actual = await importOriginal<typeof import('./reviews.ts')>();
-	realRefreshBadges.fn = actual.refreshBadges as (...args: unknown[]) => Promise<void>;
-	return {
-		...actual,
-		refreshBadges: vi.fn(async (...args: Parameters<typeof actual.refreshBadges>) => actual.refreshBadges(...args)),
-	};
-});
-
-import { refreshBadges } from './reviews.ts';
+import type * as GameModule from './game.ts';
+import { refreshGame } from './game.ts';
 import { registerSubmissionRoutes } from './submissions.ts';
 import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
+
+const { realRefreshGame } = vi.hoisted(() => ({
+	realRefreshGame: { fn: null as null | typeof GameModule.refreshGame },
+}));
+
+vi.mock('./game.ts', async importOriginal => {
+	const actual = await importOriginal<typeof GameModule>();
+	realRefreshGame.fn = actual.refreshGame;
+	return {
+		...actual,
+		refreshGame: vi.fn(async (...args: Parameters<typeof actual.refreshGame>) => actual.refreshGame(...args)),
+	};
+});
 
 const PROBLEM_ID = '11111111-1111-4111-8111-111111111111';
 const ATTEMPT_ID = '22222222-2222-4222-8222-222222222222';
@@ -103,6 +103,7 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
 	app.onError((err, c) => {
 		if (err instanceof HttpError) {
+			if (err.allow) c.header('Allow', err.allow);
 			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
 		}
 		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
@@ -135,7 +136,7 @@ function makeContent(problems: ContentProblem[]): ContentStore {
 					source: 'Olympiad',
 					statement: '',
 					ignoreCase: false,
-					checker: p.spec.checker,
+					...(p.spec.checker !== undefined ? { checker: p.spec.checker } : {}),
 					checkerCode: p.checkerCode,
 					examples: [],
 					tests: p.tests.hidden.map(h => ({ input: h.input, output: h.expected })),
@@ -147,9 +148,7 @@ function makeContent(problems: ContentProblem[]): ContentStore {
 	);
 	return {
 		problems,
-		problemsBySlug: bySlug,
 		sets: [],
-		setsBySlug: new Map(),
 		decks: [],
 		decksBySlug: new Map(),
 		bank: [],
@@ -157,7 +156,6 @@ function makeContent(problems: ContentProblem[]): ContentStore {
 		poleno: [],
 		polenoBySlug,
 		topics: { topics: [], contextualAliases: [] },
-		glossary: { entries: [], auditTerms: [] },
 		dictationVocabulary: [],
 		getProblem: slug => bySlug.get(slug),
 		getSet: () => undefined,
@@ -165,7 +163,6 @@ function makeContent(problems: ContentProblem[]): ContentStore {
 		getSetTask: () => undefined,
 		getChaptersOf: () => [],
 		getEditorial: () => undefined,
-		normalizeTopic: v => v,
 		normalizeTopics: v => [...v],
 	};
 }
@@ -203,11 +200,17 @@ const SET_PROBLEM = {
 
 describe('1-step server-side judging routes', () => {
 	beforeEach(() => {
-		vi.mocked(refreshBadges).mockClear();
-		vi.mocked(refreshBadges).mockResolvedValue(undefined);
+		vi.mocked(refreshGame).mockClear();
+		vi.mocked(refreshGame).mockResolvedValue({
+			xp: 0,
+			level: 1,
+			levelXp: 0,
+			nextLevelXp: 100,
+			badges: [],
+		});
 	});
 
-	it('accepts passing solution, persists attempt + problem, refreshes badges, and returns attempt', async () => {
+	it('accepts passing solution, persists attempt + problem, refreshes game badges, and returns attempt', async () => {
 		const queries: string[] = [];
 		const db = makeDb(sql => {
 			queries.push(sql);
@@ -229,12 +232,12 @@ describe('1-step server-side judging routes', () => {
 			return { rows: [], rowCount: 1 };
 		});
 
-		const reference = vi.fn(async () => ({
+		const referenceGenerate = vi.fn(async () => ({
 			cases: [
 				{ input: '[[1,1]]', expected: '1' },
 				{ input: '[[1,2,3,4,5]]', expected: '6' },
 			],
-		})) as unknown as RunnerClient['reference'];
+		}));
 		const run = vi.fn(async () => ({
 			results: [
 				{ output: '1', stdout: '', error: null, ms: 2 },
@@ -243,7 +246,9 @@ describe('1-step server-side judging routes', () => {
 		}));
 		const check = vi.fn(async () => ({ results: [{ ok: true }, { ok: true }] }));
 
-		const app = makeApp(makeCtx(db, makeContent([SET_PROBLEM]), { reference, run, check } as unknown as RunnerClient));
+		const app = makeApp(
+			makeCtx(db, makeContent([SET_PROBLEM]), { referenceGenerate, run, check } as unknown as RunnerClient),
+		);
 		const res = await app.request(`/problems/${PROBLEM_ID}/judge`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -257,7 +262,7 @@ describe('1-step server-side judging routes', () => {
 			failed: null,
 			attempt: { id: ATTEMPT_ID, state: 'saved', acceptance: 'accepted', understanding: 'independent', version: 2 },
 		});
-		expect(reference).toHaveBeenCalledWith(
+		expect(referenceGenerate).toHaveBeenCalledWith(
 			{ referenceCode: SET_PROBLEM.referenceCode, spec: SET_PROBLEM.spec, generateSeed: 42 },
 			expect.any(AbortSignal),
 		);
@@ -266,7 +271,7 @@ describe('1-step server-side judging routes', () => {
 			expect.any(AbortSignal),
 		);
 		expect(queries.some(q => q.includes('UPDATE problems SET understanding'))).toBe(true);
-		expect(refreshBadges).toHaveBeenCalledTimes(1);
+		expect(refreshGame).toHaveBeenCalledTimes(1);
 	});
 
 	it('forwards checkerCode during POST /problems/:id/judge for call-mode set problem with custom checker', async () => {
@@ -301,15 +306,17 @@ describe('1-step server-side judging routes', () => {
 			return { rows: [], rowCount: 1 };
 		});
 
-		const reference = vi.fn(async () => ({
+		const referenceGenerate = vi.fn(async () => ({
 			cases: [{ input: '[4,[[1,0],[2,0],[3,1],[3,2]]]', expected: '[0, 1, 2, 3]' }],
-		})) as unknown as RunnerClient['reference'];
+		}));
 		const run = vi.fn(async () => ({
 			results: [{ output: '[0, 2, 1, 3]', stdout: '', error: null, ms: 3 }],
 		}));
 		const check = vi.fn(async () => ({ results: [{ ok: true }] }));
 
-		const app = makeApp(makeCtx(db, makeContent([courseProblem]), { reference, run, check } as unknown as RunnerClient));
+		const app = makeApp(
+			makeCtx(db, makeContent([courseProblem]), { referenceGenerate, run, check } as unknown as RunnerClient),
+		);
 		const res = await app.request(`/problems/${PROBLEM_ID}/judge`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -367,16 +374,18 @@ describe('1-step server-side judging routes', () => {
 			if (sql.includes('SELECT id, problem_id, state')) return { rows: [makeAttemptRow()] };
 			return { rows: [] };
 		});
-		const reference = vi.fn(async () => ({
+		const referenceGenerate = vi.fn(async () => ({
 			cases: [
 				{ input: '[[1,1]]', expected: '1' },
 				{ input: '[[1,2,3,4,5]]', expected: '6' },
 			],
-		})) as unknown as RunnerClient['reference'];
+		}));
 		const run = vi.fn(async () => ({ results: runResults }));
 		const check = vi.fn(async () => ({ results: checkResults }));
 
-		const app = makeApp(makeCtx(db, makeContent([SET_PROBLEM]), { reference, run, check } as unknown as RunnerClient));
+		const app = makeApp(
+			makeCtx(db, makeContent([SET_PROBLEM]), { referenceGenerate, run, check } as unknown as RunnerClient),
+		);
 		const res = await app.request(`/problems/${PROBLEM_ID}/judge`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -386,16 +395,16 @@ describe('1-step server-side judging routes', () => {
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual(want);
 		expect(queries.some(q => q.includes('UPDATE attempts'))).toBe(false);
-		expect(refreshBadges).not.toHaveBeenCalled();
+		expect(refreshGame).not.toHaveBeenCalled();
 	});
 
-	it('rejects parent role, stale version, and non-judged problem on /judge', async () => {
+	it('rejects parent role, stale version, non-judged problem, and disallowed methods on /judge', async () => {
 		const db = makeDb(sql => {
 			if (sql.includes('SELECT id, slug FROM problems')) return { rows: [{ id: PROBLEM_ID, slug: SET_PROBLEM.slug }] };
 			if (sql.includes('SELECT id, problem_id, state')) return { rows: [makeAttemptRow({ version: 2 })] };
 			return { rows: [] };
 		});
-		const runner = { reference: vi.fn(), run: vi.fn(), check: vi.fn() } as unknown as RunnerClient;
+		const runner = { referenceGenerate: vi.fn(), run: vi.fn(), check: vi.fn() } as unknown as RunnerClient;
 
 		const parentApp = makeApp(makeCtx(db, makeContent([SET_PROBLEM]), runner), 'parent');
 		const parentRes = await parentApp.request(`/problems/${PROBLEM_ID}/judge`, {
@@ -413,7 +422,7 @@ describe('1-step server-side judging routes', () => {
 		});
 		expect(staleRes.status).toBe(409);
 		expect(await staleRes.json()).toMatchObject({ error: { code: 'conflict' } });
-		expect(runner.reference).not.toHaveBeenCalled();
+		expect(runner.referenceGenerate).not.toHaveBeenCalled();
 
 		const noJudgeApp = makeApp(makeCtx(db, makeContent([]), runner), 'student');
 		const noJudgeRes = await noJudgeApp.request(`/problems/${PROBLEM_ID}/judge`, {
@@ -423,13 +432,24 @@ describe('1-step server-side judging routes', () => {
 		});
 		expect(noJudgeRes.status).toBe(404);
 		expect(await noJudgeRes.json()).toMatchObject({ error: { code: 'no_judge' } });
+
+		const getJudge = await studentApp.request(`/problems/${PROBLEM_ID}/judge`, { method: 'GET' });
+		expect(getJudge.status).toBe(405);
+		expect(getJudge.headers.get('allow')).toBe('POST');
+
+		const getSolved = await studentApp.request(`/problems/${PROBLEM_ID}/solved`, { method: 'GET' });
+		expect(getSolved.status).toBe(405);
+		expect(getSolved.headers.get('allow')).toBe('POST');
+
+		expect((await studentApp.request('/submissions', { method: 'POST' })).status).toBe(404);
 	});
 
-	it('handles /solved for non-judged problems and rejects judged or empty drafts', async () => {
+	it('handles /solved for non-judged problems and rejects saved or empty attempts', async () => {
 		let doc = EMPTY_DOC;
+		let state: 'draft' | 'saved' = 'saved';
 		const db = makeDb(sql => {
 			if (sql.includes('SELECT id, slug FROM problems')) return { rows: [{ id: PROBLEM_ID, slug: 'custom-task' }] };
-			if (sql.includes('SELECT id, problem_id, state')) return { rows: [makeAttemptRow({ document: doc })] };
+			if (sql.includes('SELECT id, problem_id, state')) return { rows: [makeAttemptRow({ state, document: doc })] };
 			if (sql.includes('UPDATE attempts')) {
 				return { rows: [makeAttemptRow({ state: 'saved', acceptance: 'accepted', understanding: 'independent', version: 2, document: doc })] };
 			}
@@ -438,6 +458,16 @@ describe('1-step server-side judging routes', () => {
 		const runner = {} as unknown as RunnerClient;
 		const app = makeApp(makeCtx(db, makeContent([]), runner), 'student');
 
+		// Saved attempt returns 409 conflict before checking hasWork.
+		const savedRes = await app.request(`/problems/${PROBLEM_ID}/solved`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ attemptId: ATTEMPT_ID }),
+		});
+		expect(savedRes.status).toBe(409);
+		expect(await savedRes.json()).toMatchObject({ error: { code: 'conflict' } });
+
+		state = 'draft';
 		const emptyRes = await app.request(`/problems/${PROBLEM_ID}/solved`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -454,45 +484,7 @@ describe('1-step server-side judging routes', () => {
 		});
 		expect(okRes.status).toBe(200);
 		expect(await okRes.json()).toMatchObject({ id: ATTEMPT_ID, state: 'saved', acceptance: 'accepted', version: 2 });
-		expect(refreshBadges).toHaveBeenCalledTimes(1);
-	});
-
-	it('routes unified POST /submissions for poleno with custom checker delegation', async () => {
-		const ro26 = {
-			slug: 'ro26-1a',
-			title: 'Садовник с Марса',
-			pools: ['poleno'] as const,
-			topics: ['Matrix'],
-			spec: { mode: 'stdio' as const, checker: 'ro26-1a' },
-			checkerCode: 'def check(i, e, o): return o.startswith("YES")',
-			tests: { examples: [], standard: [], hidden: [{ input: '1\n2 2\n1 2\n2 1\n', expected: 'YES\n1 1\n1 1\n' }] },
-		} as unknown as ContentProblem;
-		const db = makeDb(() => ({ rows: [], rowCount: 1 }));
-		const run = vi.fn(async () => ({ results: [{ output: 'YES\n2 2\n2 2\n', stdout: '', error: null, ms: 5 }] }));
-		const check = vi.fn(async () => ({ results: [{ ok: true }] }));
-		const app = makeApp(makeCtx(db, makeContent([ro26]), { run, check } as unknown as RunnerClient));
-
-		const res = await app.request('/submissions', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ scope: 'poleno', slug: 'ro26-1a', code: 'print("YES\\n2 2\\n2 2")' }),
-		});
-		expect(res.status).toBe(201);
-		expect(await res.json()).toEqual({
-			verdict: 'accepted',
-			test: null,
-			error: null,
-			createdAt: '2026-10-12T12:00:00.000Z',
-			code: 'print("YES\\n2 2\\n2 2")',
-		});
-		expect(check).toHaveBeenCalledWith(
-			{
-				spec: { mode: 'stdio', checker: 'ro26-1a' },
-				items: [{ input: '1\n2 2\n1 2\n2 1\n', expected: 'YES\n1 1\n1 1\n', output: 'YES\n2 2\n2 2\n' }],
-				checkerCode: 'def check(i, e, o): return o.startswith("YES")',
-			},
-			expect.any(AbortSignal),
-		);
+		expect(refreshGame).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -500,8 +492,11 @@ describe.skipIf(!TEST_DB_URL)('submission routes PostgreSQL integration', () => 
 	let schemaDb: TestSchemaDb;
 
 	beforeEach(async () => {
-		vi.mocked(refreshBadges).mockClear();
-		vi.mocked(refreshBadges).mockImplementation((...args) => realRefreshBadges.fn!(...args));
+		vi.mocked(refreshGame).mockClear();
+		vi.mocked(refreshGame).mockImplementation((...args) => {
+			if (!realRefreshGame.fn) throw new Error('realRefreshGame missing');
+			return realRefreshGame.fn(...args);
+		});
 		schemaDb = await createTestSchemaDb();
 	});
 
@@ -509,7 +504,7 @@ describe.skipIf(!TEST_DB_URL)('submission routes PostgreSQL integration', () => 
 		await schemaDb.cleanup();
 	});
 
-	it('judges set problems, executes real refreshBadges into earned_badges, accepts /solved, and persists unified poleno submissions', async () => {
+	it('judges set problems, executes real refreshGame into earned_badges, and accepts /solved', async () => {
 		const now = '2026-10-12T12:00:00.000Z';
 		const judgedProbId = '11111111-1111-4111-8111-111111111111';
 		const judgedAttemptId = '22222222-2222-4222-8222-222222222221';
@@ -540,24 +535,15 @@ describe.skipIf(!TEST_DB_URL)('submission routes PostgreSQL integration', () => 
 			checkerCode: null,
 			tests: { examples: [], standard: [], hidden: [] },
 		} as unknown as ContentProblem;
-		const ro26 = {
-			slug: 'ro26-1a',
-			title: 'Садовник с Марса',
-			pools: ['poleno'] as const,
-			topics: ['Matrix'],
-			spec: { mode: 'stdio' as const, checker: 'ro26-1a' },
-			checkerCode: 'def check(i, e, o): return o.startswith("YES")',
-			tests: { examples: [], standard: [], hidden: [{ input: '1\n2 2\n1 2\n2 1\n', expected: 'YES\n1 1\n1 1\n' }] },
-		} as unknown as ContentProblem;
 
 		let acceptPass = false;
 		const runner = {
-			reference: vi.fn(async () => ({ cases: [{ input: '[1,8,6,2,5,4,8,3,7]', expected: '49' }] })),
+			referenceGenerate: vi.fn(async () => ({ cases: [{ input: '[1,8,6,2,5,4,8,3,7]', expected: '49' }] })),
 			run: vi.fn(async () => ({ results: [{ output: acceptPass ? '49' : '0', stdout: '', error: null, ms: 3 }] })),
 			check: vi.fn(async () => ({ results: [{ ok: acceptPass }] })),
 		} as unknown as RunnerClient;
 
-		const app = makeApp(makeCtx(schemaDb.db, makeContent([setProblem, ro26]), runner), 'student');
+		const app = makeApp(makeCtx(schemaDb.db, makeContent([setProblem]), runner), 'student');
 
 		// Failing judge leaves draft untouched and awards no badges.
 		const wrongRes = await app.request(`/problems/${judgedProbId}/judge`, {
@@ -569,7 +555,7 @@ describe.skipIf(!TEST_DB_URL)('submission routes PostgreSQL integration', () => 
 		expect(await wrongRes.json()).toMatchObject({ verdict: 'wrong', failed: { index: 0 } });
 		expect((await schemaDb.db.query<{ state: string }>('SELECT state FROM attempts WHERE id = $1', [judgedAttemptId])).rows[0].state).toBe('draft');
 
-		// Passing judge saves attempt, updates problems.understanding, and runs real refreshBadges inserting first-accept.
+		// Passing judge saves attempt, updates problems.understanding, and runs real refreshGame inserting first-accept.
 		acceptPass = true;
 		const okRes = await app.request(`/problems/${judgedProbId}/judge`, {
 			method: 'POST',
@@ -585,7 +571,7 @@ describe.skipIf(!TEST_DB_URL)('submission routes PostgreSQL integration', () => 
 		const badgesAfterJudge = (await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id')).rows.map(r => r.id);
 		expect(badgesAfterJudge).toContain('first-accept');
 
-		// Non-judged hard problem accepted via /solved awards first-hard via real refreshBadges.
+		// Non-judged hard problem accepted via /solved awards first-hard via real refreshGame.
 		const solvedRes = await app.request(`/problems/${freeProbId}/solved`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -594,19 +580,5 @@ describe.skipIf(!TEST_DB_URL)('submission routes PostgreSQL integration', () => 
 		expect(solvedRes.status).toBe(200);
 		const badgesAfterHard = (await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id')).rows.map(r => r.id);
 		expect(badgesAfterHard).toContain('first-hard');
-
-		// Unified POST /submissions for poleno persists real rows in poleno_code and poleno_submissions.
-		const subRes = await app.request('/submissions', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ scope: 'poleno', slug: 'ro26-1a', code: 'print("YES")' }),
-		});
-		expect(subRes.status).toBe(201);
-		expect((await schemaDb.db.query<{ code: string }>("SELECT code FROM poleno_code WHERE slug = 'ro26-1a'")).rows).toEqual([
-			{ code: 'print("YES")' },
-		]);
-		expect((await schemaDb.db.query<{ verdict: string }>("SELECT verdict FROM poleno_submissions WHERE slug = 'ro26-1a'")).rows).toEqual([
-			{ verdict: 'accepted' },
-		]);
 	});
 });

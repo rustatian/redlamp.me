@@ -37,13 +37,13 @@ function mockDb(pingImpl: () => Promise<void> = async () => {}): DbPool {
 }
 
 describe('auth and credentials', () => {
-	it('verifies both legacy SHA-256 and new scrypt digests', async () => {
+	it('verifies scrypt digests and rejects legacy SHA-256 digests', async () => {
 		const pw = 's3cret-password-123';
 		const sha = sha256Hex(pw);
 		const scryptHash = await hashPasswordScrypt(pw);
 
 		expect(scryptHash.startsWith('scrypt$')).toBe(true);
-		expect(await verifyPassword(pw, sha)).toBe(true);
+		expect(await verifyPassword(pw, sha)).toBe(false);
 		expect(await verifyPassword('wrong', sha)).toBe(false);
 		expect(await verifyPassword(pw, scryptHash)).toBe(true);
 		expect(await verifyPassword('wrong', scryptHash)).toBe(false);
@@ -53,15 +53,21 @@ describe('auth and credentials', () => {
 		const { secret, passwords } = await generateAccounts(['father_01', 'student-01']);
 		const parsed = parseAccounts(secret);
 		expect(parsed).not.toBeNull();
-		expect(parsed!.parent.username).toBe('father_01');
-		expect(parsed!.student.username).toBe('student-01');
-		expect(await verifyPassword(passwords[0], parsed!.parent.passwordHash)).toBe(true);
-		expect(await verifyPassword(passwords[1], parsed!.student.passwordHash)).toBe(true);
+		if (!parsed) throw new Error('expected parsed accounts');
+		expect(parsed.parent.username).toBe('father_01');
+		expect(parsed.student.username).toBe('student-01');
+		expect(await verifyPassword(passwords[0], parsed.parent.passwordHash)).toBe(true);
+		expect(await verifyPassword(passwords[1], parsed.student.passwordHash)).toBe(true);
 	});
 
-	it('rejects duplicate or malformed accounts', () => {
-		const hash = sha256Hex('secret');
+	it('rejects duplicate, legacy SHA-256, or malformed accounts', async () => {
+		const hash = await hashPasswordScrypt('secret');
+		const legacyHash = sha256Hex('secret');
 		expect(parseAccounts('')).toBeNull();
+		expect(parseAccounts(JSON.stringify({
+			parent: { username: 'parent-01', passwordHash: legacyHash },
+			student: { username: 'student-01', passwordHash: hash },
+		}))).toBeNull();
 		expect(parseAccounts(JSON.stringify({
 			parent: { username: 'same', passwordHash: hash },
 			student: { username: 'same', passwordHash: hash },
@@ -153,25 +159,26 @@ describe('runnerClient and leetcodeClient', () => {
 
 	it.each([
 		{
-			name: 'HTTP 400 maps to 400 invalid_input with runner error message',
+			name: 'HTTP 400 maps to 400 invalid_input with fixed Russian message and logs detail',
 			response: () => new Response(JSON.stringify({ error: 'bad syntax payload' }), { status: 400 }),
 			wantStatus: 400,
 			wantCode: 'invalid_input',
-			wantMsg: 'bad syntax payload',
+			wantMsg: 'Ошибка проверки запроса в сервисе Python.',
+			wantLoggedErr: 'bad syntax payload',
 		},
 		{
-			name: 'HTTP 422 maps to 400 invalid_input',
+			name: 'HTTP 422 maps to 503 runner_unavailable and logs detail',
 			response: () => new Response(JSON.stringify({ error: 'unprocessable' }), { status: 422 }),
-			wantStatus: 400,
-			wantCode: 'invalid_input',
-			wantMsg: 'unprocessable',
+			wantStatus: 503,
+			wantCode: 'runner_unavailable',
+			wantLoggedErr: 'unprocessable',
 		},
 		{
-			name: 'HTTP 413 maps to 413 too_large',
+			name: 'HTTP 413 maps to 413 too_large with fixed Russian message',
 			response: () => new Response(JSON.stringify({ error: 'payload too large' }), { status: 413 }),
 			wantStatus: 413,
 			wantCode: 'too_large',
-			wantMsg: 'payload too large',
+			wantMsg: 'Файл или запрос слишком большой.',
 		},
 		{
 			name: 'HTTP 500 maps to 503 runner_unavailable',
@@ -191,13 +198,59 @@ describe('runnerClient and leetcodeClient', () => {
 			wantStatus: 503,
 			wantCode: 'runner_unavailable',
 		},
-	])('createRunnerClient error handling: $name', async ({ response, wantStatus, wantCode, wantMsg }) => {
-		const client = createRunnerClient('http://127.0.0.1:8090', {
-			fetchImpl: async () => response(),
+	])('createRunnerClient error handling: $name', async ({ response, wantStatus, wantCode, wantMsg, wantLoggedErr }) => {
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const client = createRunnerClient('http://127.0.0.1:8090', {
+				fetchImpl: async () => response(),
+			});
+			const err = await client.format({ code: 'x=1' }).catch(e => e);
+			expect(err).toMatchObject({ status: wantStatus, code: wantCode });
+			if (wantMsg) expect(err.message).toBe(wantMsg);
+			if (wantLoggedErr) {
+				expect(errSpy).toHaveBeenCalledTimes(1);
+				expect(JSON.parse(String(errSpy.mock.calls[0][0]))).toMatchObject({ err: wantLoggedErr });
+			}
+		} finally {
+			errSpy.mockRestore();
+		}
+	});
+
+	it('maps internal /check HTTP 413 to 503 runner_unavailable and separates referenceEval from referenceGenerate', async () => {
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const check413Client = createRunnerClient('http://127.0.0.1:8090', {
+				fetchImpl: async () => new Response(JSON.stringify({ error: 'too big' }), { status: 413 }),
+			});
+			await expect(
+				check413Client.check({
+					spec: { mode: 'stdio' },
+					items: [{ input: '1', expected: '1', output: '1' }],
+				}),
+			).rejects.toMatchObject({ status: 503, code: 'runner_unavailable' });
+			expect(errSpy).toHaveBeenCalledTimes(1);
+		} finally {
+			errSpy.mockRestore();
+		}
+
+		const refClient = createRunnerClient('http://127.0.0.1:8090', {
+			fetchImpl: async (_input, init) => {
+				const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+				if ('generateSeed' in body) {
+					return new Response(JSON.stringify({ cases: [{ input: '1', expected: '2' }] }), { status: 200 });
+				}
+				return new Response(
+					JSON.stringify({ results: [{ expected: '2', validationError: null, error: null }] }),
+					{ status: 200 },
+				);
+			},
 		});
-		const err = await client.format({ code: 'x=1' }).catch(e => e);
-		expect(err).toMatchObject({ status: wantStatus, code: wantCode });
-		if (wantMsg) expect(err.message).toBe(wantMsg);
+		expect(
+			await refClient.referenceEval({ referenceCode: 'print(2)', spec: { mode: 'stdio' }, inputs: ['1'] }),
+		).toEqual({ results: [{ expected: '2', validationError: null, error: null }] });
+		expect(
+			await refClient.referenceGenerate({ referenceCode: 'print(2)', spec: { mode: 'stdio' }, generateSeed: 7 }),
+		).toEqual({ cases: [{ input: '1', expected: '2' }] });
 	});
 
 	it('maps OIDC header failure to 503 and propagates caller AbortSignal during fetch and body read', async () => {
@@ -340,48 +393,66 @@ describe('static handler, shell, and app probes', () => {
 		rmSync(tmpDir, { recursive: true, force: true });
 	});
 
-	it('serves immutable Vite assets, music headers with byte ranges, and strict SVG-only CSP', async () => {
+	it('serves immutable Vite assets, music headers with byte ranges, HEAD without body, and strict SVG-only CSP', async () => {
 		const handler = createStaticHandler(tmpDir);
 
-		const js = handler.serve(new Request('https://redlamp.me/assets/main-abc.js'), '/assets/main-abc.js');
+		const js = await handler.serve(new Request('https://redlamp.me/assets/main-abc.js'), '/assets/main-abc.js');
 		expect(js.status).toBe(200);
 		expect(js.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
 		expect(js.headers.get('content-security-policy')).toBeNull();
 
-		const svg = handler.serve(new Request('https://redlamp.me/assets/icon.svg'), '/assets/icon.svg');
+		const headJs = await handler.serve(
+			new Request('https://redlamp.me/assets/main-abc.js', { method: 'HEAD' }),
+			'/assets/main-abc.js',
+		);
+		expect(headJs.status).toBe(200);
+		expect(headJs.headers.get('content-length')).toBe(String(Buffer.byteLength('console.log("ok");')));
+		expect(await headJs.text()).toBe('');
+
+		const svg = await handler.serve(new Request('https://redlamp.me/assets/icon.svg'), '/assets/icon.svg');
 		expect(svg.status).toBe(200);
 		expect(svg.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
 		expect(svg.headers.get('content-security-policy')).toBe(SVG_CSP);
 
-		const katexCss = handler.serve(
+		const katexCss = await handler.serve(
 			new Request('https://redlamp.me/assets/katex/katex.min.css'),
 			'/assets/katex/katex.min.css',
 		);
 		expect(katexCss.status).toBe(200);
 		expect(katexCss.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
 
-		const katexFont = handler.serve(
+		const katexFont = await handler.serve(
 			new Request('https://redlamp.me/assets/katex/fonts/KaTeX_Main-Regular.woff2'),
 			'/assets/katex/fonts/KaTeX_Main-Regular.woff2',
 		);
 		expect(katexFont.status).toBe(200);
 		expect(katexFont.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
 
-		const mp3 = handler.serve(
+		const mp3 = await handler.serve(
 			new Request('https://redlamp.me/music/track.mp3', { headers: { Range: 'bytes=2-5' } }),
 			'/music/track.mp3',
 		);
 		expect(mp3.status).toBe(206);
 		expect(mp3.headers.get('cache-control')).toBe('public, max-age=86400');
 		expect(mp3.headers.get('content-range')).toBe('bytes 2-5/10');
+		expect(mp3.headers.get('content-length')).toBe('4');
 		expect(mp3.headers.get('content-security-policy')).toBeNull();
 		expect(await mp3.text()).toBe('2345');
 
-		const missingAsset = handler.serve(new Request('https://redlamp.me/assets/nope.js'), '/assets/nope.js');
+		const headMp3Range = await handler.serve(
+			new Request('https://redlamp.me/music/track.mp3', { method: 'HEAD', headers: { Range: 'bytes=2-5' } }),
+			'/music/track.mp3',
+		);
+		expect(headMp3Range.status).toBe(206);
+		expect(headMp3Range.headers.get('content-range')).toBe('bytes 2-5/10');
+		expect(headMp3Range.headers.get('content-length')).toBe('4');
+		expect(await headMp3Range.text()).toBe('');
+
+		const missingAsset = await handler.serve(new Request('https://redlamp.me/assets/nope.js'), '/assets/nope.js');
 		expect(missingAsset.status).toBe(404);
 		expect(missingAsset.headers.get('content-type')).toBe('text/plain; charset=utf-8');
 
-		const htmlBlocked = handler.serve(new Request('https://redlamp.me/index.html'), '/index.html');
+		const htmlBlocked = await handler.serve(new Request('https://redlamp.me/index.html'), '/index.html');
 		expect(htmlBlocked.status).toBe(404);
 	});
 
@@ -520,12 +591,13 @@ describe('static handler, shell, and app probes', () => {
 		expect(login.headers.get('x-robots-tag')).toBe('noindex, nofollow');
 		expect(login.headers.get('x-frame-options')).toBe('DENY');
 
-		const parentHash = sha256Hex('parent-secret');
-		const studentHash = sha256Hex('student-secret');
+		const parentHash = await hashPasswordScrypt('parent-secret');
+		const studentHash = await hashPasswordScrypt('student-secret');
 		const accounts = parseAccounts(JSON.stringify({
 			parent: { username: 'parent-user', passwordHash: parentHash },
 			student: { username: 'student-user', passwordHash: studentHash },
-		}))!;
+		}));
+		if (!accounts) throw new Error('expected valid accounts');
 		const token = 'a'.repeat(64);
 		const authDb: DbPool = {
 			...mockDb(),
@@ -574,44 +646,64 @@ describe('static handler, shell, and app probes', () => {
 			error: { code: 'method_not_allowed', message: 'Этот метод недоступен.' },
 		});
 
-		// Aborted client request returns 499 silently without calling onErrorLog.
-		const errorLogs: unknown[] = [];
-		const ac = new AbortController();
-		const abortApp = createApp({
-			ctx: { ...ctx, db: authDb, accounts },
-			staticHandler: createStaticHandler(tmpDir),
-			onErrorLog: (method, pathname, err) => errorLogs.push({ method, pathname, err }),
-			registerApiRoutes: api => {
-				api.get('/abort-test', async c => {
-					if (c.req.raw.signal.aborted) {
-						throw new Error('aborted');
+		// Aborted client request returns 499 silently without logging an error.
+		const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const ac = new AbortController();
+			const abortDb: DbPool = {
+				...authDb,
+				query: async <T extends Record<string, unknown>>(sql: string) => {
+					if (sql.includes('FROM sessions')) {
+						return {
+							rows: [{ role: 'student', credential_fingerprint: accounts.student.fingerprint } as unknown as T],
+							rowCount: 1,
+							command: 'SELECT',
+							oid: 0,
+							fields: [],
+						};
 					}
-					await new Promise<never>((_resolve, reject) => {
-						c.req.raw.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
-						ac.abort(new Error('client closed'));
-					});
-				});
-			},
-		});
-		const abortReq = new Request('https://redlamp.me/leetcode/api/abort-test', {
-			headers: { Cookie: `${SITE_COOKIE}=${token}` },
-			signal: ac.signal,
-		});
-		const abortRes = await abortApp.fetch(abortReq);
-		expect(abortRes.status).toBe(499);
-		expect(abortRes.headers.get('x-frame-options')).toBe('DENY');
-		expect(errorLogs).toEqual([]);
+					ac.abort(new Error('client closed'));
+					throw new Error('aborted');
+				},
+			};
+			const abortApp = createApp({
+				ctx: { ...ctx, db: abortDb, accounts },
+				staticHandler: createStaticHandler(tmpDir),
+			});
+			const abortReq = new Request('https://redlamp.me/leetcode/api/problems', {
+				headers: { Cookie: `${SITE_COOKIE}=${token}` },
+				signal: ac.signal,
+			});
+			const abortRes = await abortApp.fetch(abortReq);
+			expect(abortRes.status).toBe(499);
+			expect(abortRes.headers.get('x-frame-options')).toBe('DENY');
+			expect(errSpy).not.toHaveBeenCalled();
+		} finally {
+			errSpy.mockRestore();
+		}
 	}, 30_000);
 });
 
 describe('content store loading', () => {
-	it('loads all 518 problems, 14 sets, 51 decks, 298 bank problems, and 2 Poleno tours', () => {
+	it('loads all problems, sets, decks, bank problems, and Poleno tours matching disk layout', () => {
+		const contentDir = resolveContentDir();
+		const diskProblems = readdirSync(path.join(contentDir, 'problems'), { withFileTypes: true }).filter(e =>
+			e.isDirectory(),
+		).length;
+		const diskSets = readdirSync(path.join(contentDir, 'sets'), { withFileTypes: true }).filter(e =>
+			e.isDirectory(),
+		).length;
+		const diskTours = readdirSync(path.join(contentDir, 'tours')).filter(name => name.endsWith('.json')).length;
+
 		const store = getSharedContent();
-		expect(store.problems.length).toBe(518);
-		expect(store.sets.length).toBe(14);
-		expect(store.decks.length).toBe(51);
-		expect(store.bank.length).toBe(298);
-		expect(store.poleno.length).toBe(2);
+		expect(store.problems.length).toBeGreaterThanOrEqual(1);
+		expect(store.problems.length).toBe(diskProblems);
+		expect(store.sets.length).toBeGreaterThanOrEqual(1);
+		expect(store.sets.length).toBe(diskSets);
+		expect(store.decks.length).toBeGreaterThanOrEqual(store.sets.length);
+		expect(store.bank.length).toBeGreaterThanOrEqual(1);
+		expect(store.poleno.length).toBeGreaterThanOrEqual(1);
+		expect(store.poleno.length).toBe(diskTours);
 		expect(store.polenoBySlug.get('ro26-1a')?.checkerCode).toBeTruthy();
 		expect(store.getSet('graphs')?.order).toBe(14);
 		expect(store.getSet('graphs')?.chapters[0].links.some(l => l.url === 'https://redlamp.me/tools/word-ladder')).toBe(
@@ -623,10 +715,10 @@ describe('content store loading', () => {
 			),
 		).toBe(true);
 		expect(store.getProblem('course-schedule-ii')?.checkerCode).toBeTruthy();
-		expect(store.getSetTask('course-schedule-ii')?.tests.checker).toBe('course-schedule-ii');
-		expect(store.normalizeTopic('Хеш-таблица')).toBe('Hash Table');
-		expect(store.normalizeTopic('перебор', 'n-queens')).toBe('Backtracking');
-		expect(store.normalizeTopic('сортировка подсчётом', 'top-k-frequent-words')).toBe('Bucket Sort');
+		expect(store.getSetTask('course-schedule-ii')?.spec.checker).toBe('course-schedule-ii');
+		expect(store.normalizeTopics(['Хеш-таблица'])).toEqual(['Hash Table']);
+		expect(store.normalizeTopics(['перебор'], 'n-queens')).toEqual(['Backtracking']);
+		expect(store.normalizeTopics(['сортировка подсчётом'], 'top-k-frequent-words')).toEqual(['Bucket Sort']);
 		expect(store.getSet('two-pointers')?.chapters[0].lessonHtml).toContain('<p class="lead">');
 		expect(store.getSet('complexity')?.chapters[0].lessonHtml).toContain('data-exercise="scan-count"');
 		expect(store.getProblem('cf-750-a')?.statementHtml).toContain('20:00');
@@ -650,11 +742,12 @@ describe('migrate validation and PostgreSQL integration', () => {
 
 	const testDbUrl = process.env.TEST_DATABASE_URL;
 	it.skipIf(!testDbUrl)('applies migrations 0001..0010, backfills scoped_own_tests, drops problem_tests, and allows olympiad difficulty', async () => {
+		if (!testDbUrl) return;
 		const schema = `test_migrate_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
-		const adminPool = openDatabaseUrl(testDbUrl!);
+		const adminPool = openDatabaseUrl(testDbUrl);
 		try {
 			await adminPool.query(`CREATE SCHEMA ${schema}`);
-			const parsed = new URL(testDbUrl!);
+			const parsed = new URL(testDbUrl);
 			parsed.searchParams.set('options', `-c search_path=${schema}`);
 			const pool = openDatabaseUrl(parsed.toString());
 			try {
@@ -704,10 +797,11 @@ describe('migrate validation and PostgreSQL integration', () => {
 	});
 
 	it.skipIf(!testDbUrl)('upgrades 0001..0008 to 0009_cleanup safely, backfills problem_tests, drops judge_runs, tightens tutor_messages, and preserves problem_tests, sessions, and card_answers', async () => {
+		if (!testDbUrl) return;
 		const schema = `test_migrate_0009_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
 		const migDir = resolveMigrationsDir();
 		const upgradeDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-pre0009-'));
-		const adminPool = openDatabaseUrl(testDbUrl!);
+		const adminPool = openDatabaseUrl(testDbUrl);
 		try {
 			for (const name of readdirSync(migDir)) {
 				if (name.endsWith('.sql') && name < '0009_') {
@@ -716,7 +810,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 			}
 
 			await adminPool.query(`CREATE SCHEMA ${schema}`);
-			const parsed = new URL(testDbUrl!);
+			const parsed = new URL(testDbUrl);
 			parsed.searchParams.set('options', `-c search_path=${schema}`);
 			const pool = openDatabaseUrl(parsed.toString());
 			try {
@@ -911,6 +1005,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 	});
 
 	it.skipIf(!testDbUrl)('upgrades 0001..0009 to 0010_drop_problem_tests, drains late problem_tests rows, drops the table, and preserves sessions and card_answers', async () => {
+		if (!testDbUrl) return;
 		// Use a mixed-case schema name so the test proves that 0010 quotes current_schema() correctly.
 		const schema = `Test_Drop_0010_${Date.now()}_${Math.floor(Math.random() * 100_000)}`;
 		const schemaIdent = escapeIdentifier(schema);
@@ -919,7 +1014,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 		const decoyTestId = '22222222-2222-4222-8222-222222222225';
 		const migDir = resolveMigrationsDir();
 		const upgradeDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-pre0010-'));
-		const adminPool = openDatabaseUrl(testDbUrl!);
+		const adminPool = openDatabaseUrl(testDbUrl);
 		try {
 			for (const name of readdirSync(migDir)) {
 				if (name.endsWith('.sql') && name < '0010_') {
@@ -931,7 +1026,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 			await adminPool.query(`CREATE SCHEMA ${decoyIdent}`);
 			await adminPool.query(`CREATE TABLE ${decoyIdent}.problem_tests (id uuid PRIMARY KEY, input text NOT NULL)`);
 			await adminPool.query(`INSERT INTO ${decoyIdent}.problem_tests (id, input) VALUES ($1, 'decoy')`, [decoyTestId]);
-			const parsed = new URL(testDbUrl!);
+			const parsed = new URL(testDbUrl);
 			parsed.searchParams.set('options', `-c search_path=${schemaIdent},${decoyIdent}`);
 			const pool = openDatabaseUrl(parsed.toString());
 			try {
@@ -1051,14 +1146,15 @@ describe('migrate validation and PostgreSQL integration', () => {
 		const schemaDb = await createTestSchemaDb();
 		const sessionSiteDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-session-site-'));
 		try {
-			const parentHash = sha256Hex('parent-secret-01');
+			const parentHash = await hashPasswordScrypt('parent-secret-01');
 			const studentHash = await hashPasswordScrypt('student-secret-01');
 			const accounts = parseAccounts(
 				JSON.stringify({
 					parent: { username: 'parent-pg', passwordHash: parentHash },
 					student: { username: 'student-pg', passwordHash: studentHash },
 				}),
-			)!;
+			);
+			if (!accounts) throw new Error('expected valid accounts');
 			let currentNow = new Date('2026-10-07T12:00:00.000Z');
 			const content = getSharedContent();
 			const makeSessionApp = (overrideAccounts = accounts) => {
@@ -1095,7 +1191,9 @@ describe('migrate validation and PostgreSQL integration', () => {
 			});
 			expect(loginRes.status).toBe(200);
 			expect(await loginRes.json()).toEqual({ role: 'student', username: 'student-pg' });
-			const cookieHeader = loginRes.headers.get('set-cookie')!.split(';')[0];
+			const setCookie = loginRes.headers.get('set-cookie');
+			if (!setCookie) throw new Error('expected set-cookie header');
+			const cookieHeader = setCookie.split(';')[0];
 
 			// GET /session with valid cookie -> 200.
 			const meRes = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
@@ -1104,7 +1202,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 			expect(meRes.status).toBe(200);
 			expect(await meRes.json()).toEqual({ role: 'student', username: 'student-pg' });
 
-			// Valid legacy SHA-256 parent sign-in -> 200.
+			// Valid scrypt parent sign-in -> 200.
 			const parentLogin = await app.request('http://127.0.0.1:8080/leetcode/api/session', {
 				method: 'POST',
 				headers: originHeader,
@@ -1119,7 +1217,8 @@ describe('migrate validation and PostgreSQL integration', () => {
 					parent: { username: 'parent-pg', passwordHash: parentHash },
 					student: { username: 'student-pg', passwordHash: await hashPasswordScrypt('student-secret-02') },
 				}),
-			)!;
+			);
+			if (!rotatedAccounts) throw new Error('expected valid rotated accounts');
 			const rotatedApp = makeSessionApp(rotatedAccounts);
 			const afterRotate = await rotatedApp.request('http://127.0.0.1:8080/leetcode/api/session', {
 				headers: { Cookie: cookieHeader },

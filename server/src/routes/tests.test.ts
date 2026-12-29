@@ -2,10 +2,19 @@ import { Hono } from 'hono';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv, ContentProblem, ContentSetTask, ContentStore, DbPool, RunnerClient } from '../context.ts';
+import type {
+	AppContext,
+	AppEnv,
+	ContentBankProblem,
+	ContentProblem,
+	ContentSetTask,
+	ContentStore,
+	DbPool,
+	RunnerClient,
+} from '../context.ts';
 import { HttpError } from '../errors.ts';
+import { computeGame } from './game.ts';
 import { extractExampleOutputs, jsonToPythonLiteral } from './leetcodeCache.ts';
-import { computeGame } from './reviews.ts';
 import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 import { registerTestRoutes, STDIN_SKELETON } from './tests.ts';
 import { htmlText, problemCanonicalUrl } from './text-utils.ts';
@@ -43,6 +52,7 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
 	app.onError((err, c) => {
 		if (err instanceof HttpError) {
+			if (err.allow) c.header('Allow', err.allow);
 			return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
 		}
 		return c.json({ error: { code: 'unavailable', message: 'error' } }, 503);
@@ -59,11 +69,14 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 
 function makeContent(opts: {
 	problems?: ContentProblem[];
+	bank?: ContentBankProblem[];
 	setTasks?: Map<string, ContentSetTask>;
 	editorials?: Map<string, Editorial>;
 } = {}): ContentStore {
 	const problems = opts.problems ?? [];
 	const bySlug = new Map(problems.map(p => [p.slug, p]));
+	const bank = opts.bank ?? [];
+	const bankBySlug = new Map(bank.map(p => [p.slug, p]));
 	const setTasks = opts.setTasks ?? new Map<string, ContentSetTask>();
 	const editorials = opts.editorials ?? new Map<string, Editorial>();
 	const polenoBySlug = new Map(
@@ -82,7 +95,7 @@ function makeContent(opts: {
 					source: 'Olympiad',
 					statement: p.statementHtml,
 					ignoreCase: false,
-					checker: p.spec.checker,
+					...(p.spec.checker !== undefined ? { checker: p.spec.checker } : {}),
 					checkerCode: p.checkerCode,
 					examples: p.tests.examples.map(e => ({ input: e.input, output: e.expected })),
 					tests: p.tests.hidden.map(h => ({ input: h.input, output: h.expected })),
@@ -94,17 +107,14 @@ function makeContent(opts: {
 	);
 	return {
 		problems,
-		problemsBySlug: bySlug,
 		sets: [],
-		setsBySlug: new Map(),
 		decks: [],
 		decksBySlug: new Map(),
-		bank: [],
-		bankBySlug: new Map(),
+		bank,
+		bankBySlug,
 		poleno: [],
 		polenoBySlug,
 		topics: { topics: [], contextualAliases: [] },
-		glossary: { entries: [], auditTerms: [] },
 		dictationVocabulary: [],
 		getProblem: slug => bySlug.get(slug),
 		getSet: () => undefined,
@@ -112,7 +122,6 @@ function makeContent(opts: {
 		getSetTask: slug => setTasks.get(slug),
 		getChaptersOf: () => [],
 		getEditorial: slug => editorials.get(slug),
-		normalizeTopic: v => v,
 		normalizeTopics: v => [...v],
 	};
 }
@@ -125,7 +134,8 @@ function makeCtx(db: DbPool, content: ContentStore, runner?: RunnerClient, leetc
 			runner ??
 			({
 				run: vi.fn(),
-				reference: vi.fn(),
+				referenceEval: vi.fn(),
+				referenceGenerate: vi.fn(),
 				check: vi.fn(),
 				lint: vi.fn(),
 				format: vi.fn(),
@@ -192,14 +202,14 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			tests: { examples: [], standard: [], hidden: [] },
 		} as unknown as ContentProblem;
 
-		const reference = vi.fn(async () => ({
+		const referenceEval = vi.fn(async () => ({
 			results: [
 				{ expected: '[1, 2]', validationError: null, error: null },
 				{ expected: null, validationError: 'constraints' as const, error: { message: 'bad', line: null } },
 				{ expected: null, validationError: 'input' as const, error: { message: 'bad', line: null } },
 				{ expected: 'x'.repeat(100_001), validationError: null, error: null },
 			],
-		})) as unknown as RunnerClient['reference'];
+		}));
 
 		let activeSlug = 'two-sum-ii';
 		const db = makeDb(sql => {
@@ -207,7 +217,7 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			return { rows: [] };
 		});
 		const app = makeApp(
-			makeCtx(db, makeContent({ problems: [setProblem, contestProblem] }), { reference } as unknown as RunnerClient),
+			makeCtx(db, makeContent({ problems: [setProblem, contestProblem] }), { referenceEval } as unknown as RunnerClient),
 			'parent',
 		);
 
@@ -229,10 +239,10 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		});
 		expect(resBank.status).toBe(200);
 		expect(await resBank.json()).toEqual({ expected: [null] });
-		expect(reference).toHaveBeenCalledTimes(1);
+		expect(referenceEval).toHaveBeenCalledTimes(1);
 	});
 
-	it('forwards spec.checker for call-mode learning set tasks in GET /problems/:id/tests', async () => {
+	it('forwards spec.checker, prefers content starterCode, and skips LeetCode metadata for set tasks', async () => {
 		const setProblem = {
 			slug: 'course-schedule-ii',
 			pools: ['set'] as const,
@@ -242,41 +252,49 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			checkerCode: 'def check(i, e, o): return True',
 			tests: { examples: [], standard: [{ input: '[2,[[1,0]]]', expected: '[0, 1]' }], hidden: [] },
 		} as unknown as ContentProblem;
-		const setTask = {
+		const setTask: ContentSetTask = {
 			slug: 'course-schedule-ii',
 			label: 'LeetCode 210',
 			url: 'https://leetcode.com/problems/course-schedule-ii/',
 			number: 210,
 			title: 'Course Schedule II',
-			difficulty: 'medium' as const,
+			difficulty: 'medium',
 			topics: ['Graph Theory'],
 			note: 'Kahn',
 			statement: '<p>stmt</p>',
-			tests: {
-				mode: 'call' as const,
-				method: 'findOrder',
-				checker: 'course-schedule-ii',
-				cases: [{ input: '[2,[[1,0]]]', expected: '[0, 1]' }],
-			},
-		} as unknown as ContentSetTask;
+			spec: { mode: 'call', method: 'findOrder', checker: 'course-schedule-ii' },
+			cases: [{ input: '[2,[[1,0]]]', expected: '[0, 1]' }],
+		};
 
+		const lcQuestion = vi.fn(async () => null);
 		const db = makeDb(sql => {
 			if (sql.includes('FROM problems WHERE id')) return { rows: [{ id: PROBLEM_ID, slug: 'course-schedule-ii' }] };
 			return { rows: [] };
 		});
 		const app = makeApp(
-			makeCtx(db, makeContent({ problems: [setProblem], setTasks: new Map([['course-schedule-ii', setTask]]) })),
+			makeCtx(
+				db,
+				makeContent({ problems: [setProblem], setTasks: new Map([['course-schedule-ii', setTask]]) }),
+				undefined,
+				{ question: lcQuestion, singleflight: async (_k, fn) => fn() },
+			),
 			'student',
 		);
 
 		const res = await app.request(`/problems/${PROBLEM_ID}/tests`);
 		expect(res.status).toBe(200);
-		const body = (await res.json()) as { spec: { mode: string; method: string; checker?: string }; source: string };
+		const body = (await res.json()) as {
+			spec: { mode: string; method: string; checker?: string };
+			source: string;
+			skeleton: string;
+		};
 		expect(body.source).toBe('set');
 		expect(body.spec).toEqual({ mode: 'call', method: 'findOrder', checker: 'course-schedule-ii' });
+		expect(body.skeleton).toBe(setProblem.starterCode);
+		expect(lcQuestion).not.toHaveBeenCalled();
 	});
 
-	it('reads, writes, and deletes problem own tests strictly in scoped_own_tests and enforces 20-test cap', async () => {
+	it('reads, writes, and deletes problem own tests via unified workspace routes and rejects removed legacy aliases', async () => {
 		const executedQueries: { sql: string; values: unknown[] | undefined }[] = [];
 		let cappedInsert = false;
 		const db = makeDb((sql, values) => {
@@ -299,7 +317,7 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		const selectQuery = executedQueries.find(q => q.sql.includes('SELECT id, input, created_at FROM scoped_own_tests'));
 		expect(selectQuery?.values).toEqual(['problem', PROBLEM_ID]);
 
-		const created = await app.request(`/problems/${PROBLEM_ID}/own-tests`, {
+		const created = await app.request(`/workspace/problem/${PROBLEM_ID}/own-tests`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ input: '2 3' }),
@@ -314,7 +332,7 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		expect(insertQueries()[0].values?.[5]).toBe(20);
 
 		cappedInsert = true;
-		const capped = await app.request(`/problems/${PROBLEM_ID}/tests`, {
+		const capped = await app.request(`/workspace/problem/${PROBLEM_ID}/own-tests`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ input: '4 5' }),
@@ -326,15 +344,24 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		expect(insertQueries()[1].values?.[2]).toBe(PROBLEM_ID);
 		expect(insertQueries()[1].values?.[5]).toBe(20);
 
-		const deleted = await app.request(`/problems/${PROBLEM_ID}/own-tests/${TEST_ID}`, { method: 'DELETE' });
+		const deleted = await app.request(`/workspace/problem/${PROBLEM_ID}/own-tests/${TEST_ID}`, { method: 'DELETE' });
 		expect(deleted.status).toBe(204);
-		const deletedLegacyPath = await app.request(`/problems/${PROBLEM_ID}/tests/${TEST_ID}`, { method: 'DELETE' });
-		expect(deletedLegacyPath.status).toBe(204);
 		const deleteQueries = executedQueries.filter(q => q.sql.includes('DELETE FROM scoped_own_tests'));
-		expect(deleteQueries).toHaveLength(2);
+		expect(deleteQueries).toHaveLength(1);
 		expect(deleteQueries[0].values).toEqual([TEST_ID, 'problem', PROBLEM_ID]);
-		expect(deleteQueries[1].values).toEqual([TEST_ID, 'problem', PROBLEM_ID]);
 		expect(executedQueries.some(q => q.sql.includes('problem_tests'))).toBe(false);
+
+		// Legacy own-test aliases are removed.
+		const legacyPostTests = await app.request(`/problems/${PROBLEM_ID}/tests`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ input: '1' }),
+		});
+		expect(legacyPostTests.status).toBe(405);
+		expect(legacyPostTests.headers.get('allow')).toBe('GET');
+		expect((await app.request(`/problems/${PROBLEM_ID}/tests/${TEST_ID}`, { method: 'DELETE' })).status).toBe(404);
+		expect((await app.request(`/problems/${PROBLEM_ID}/own-tests`, { method: 'POST' })).status).toBe(404);
+		expect((await app.request(`/problems/${PROBLEM_ID}/own-tests/${TEST_ID}`, { method: 'DELETE' })).status).toBe(404);
 	});
 
 	it('serves GET /statement with editorial and hints only for set tasks', async () => {
@@ -356,7 +383,8 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 					topics: ['Two Pointers'],
 					note: '',
 					statement: '<p>Set statement</p>',
-					tests: { mode: 'call', method: 'twoSum', cases: [] },
+					spec: { mode: 'call', method: 'twoSum' },
+					cases: [],
 				},
 			],
 		]);
@@ -422,7 +450,7 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 		expect(queries.some(s => s.includes("SELECT 'first-try'"))).toBe(true);
 	});
 
-	it('serves unified workspace GET and scoped own tests for contest and poleno scopes', async () => {
+	it('serves unified workspace GET with contest spec.checker, scoped own tests, and 405 method allowlists', async () => {
 		const polenoProblem = {
 			slug: 'ro26-1a',
 			title: 'Садовник',
@@ -436,6 +464,23 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			checkerCode: 'def check(i, e, o): return True',
 			tests: { examples: [{ input: '1\n', expected: 'YES\n' }], standard: [], hidden: [] },
 		} as unknown as ContentProblem;
+		const bankProblem: ContentBankProblem = {
+			slug: 'cf-101-a',
+			title: 'Bank Checker Task',
+			rating: 1200,
+			ratingBand: 'hard',
+			difficulty: 'hard',
+			points: 6,
+			topics: ['Math'],
+			statement: '<p>stmt</p>',
+			ignoreCase: true,
+			examples: [{ input: '1\n', output: 'YES\n' }],
+			tests: [],
+			starterCode: '',
+			spec: { mode: 'stdio', ignoreCase: true, checker: 'cf-101-a' },
+			checkerCode: 'def check(i, e, o): return True',
+			editorial: { html: '', figures: [] },
+		};
 
 		const db = makeDb(sql => {
 			if (sql.includes('FROM contest_problems')) return { rows: [{ slug: 'cf-101-a' }] };
@@ -444,7 +489,15 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			}
 			return { rows: [], rowCount: 1 };
 		});
-		const app = makeApp(makeCtx(db, makeContent({ problems: [polenoProblem] })));
+		const app = makeApp(makeCtx(db, makeContent({ problems: [polenoProblem], bank: [bankProblem] })));
+
+		const contestWsRes = await app.request(`/workspace/contest/${CONTEST_ID}:1`);
+		expect(contestWsRes.status).toBe(200);
+		expect(await contestWsRes.json()).toMatchObject({
+			scope: 'contest',
+			ref: `${CONTEST_ID}:1`,
+			spec: { mode: 'stdio', ignoreCase: true, checker: 'cf-101-a' },
+		});
 
 		const polenoRes = await app.request('/workspace/poleno/ro26-1a');
 		expect(polenoRes.status).toBe(200);
@@ -454,6 +507,20 @@ describe('tests, own-tests, expected, statement, runs, and workspace routes', ()
 			spec: { mode: 'stdio', checker: 'ro26-1a' },
 			own: [{ id: TEST_ID, input: 'custom', createdAt: '2026-10-12T10:00:00.000Z' }],
 		});
+
+		const methodChecks: [string, string, string][] = [
+			['GET', `/problems/${PROBLEM_ID}/tests/expected`, 'POST'],
+			['POST', `/problems/${PROBLEM_ID}/statement`, 'GET'],
+			['DELETE', `/problems/${PROBLEM_ID}/runs`, 'GET, POST'],
+			['POST', '/workspace/poleno/ro26-1a', 'GET'],
+			['GET', '/workspace/poleno/ro26-1a/own-tests', 'POST'],
+			['GET', `/workspace/poleno/ro26-1a/own-tests/${TEST_ID}`, 'DELETE'],
+		];
+		for (const [method, url, allow] of methodChecks) {
+			const res = await app.request(url, { method });
+			expect(res.status, `${method} ${url}`).toBe(405);
+			expect(res.headers.get('allow'), `${method} ${url}`).toBe(allow);
+		}
 
 		const contestAdd = await app.request(`/workspace/contest/${CONTEST_ID}:1/own-tests`, {
 			method: 'POST',
@@ -590,8 +657,8 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 		const ctx = makeCtx(schemaDb.db, makeContent({ problems: [polenoProblem] }));
 		const app = makeApp(ctx, 'student');
 
-		// Problem own-tests: POST -> GET returns seeded + new test from scoped_own_tests -> DELETE removes new test.
-		const addProb = await app.request(`/problems/${prob1}/own-tests`, {
+		// Problem own-tests: POST -> GET returns seeded + new tests from scoped_own_tests -> DELETE removes them.
+		const addProb = await app.request(`/workspace/problem/${prob1}/own-tests`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ input: '[2,7]\n9' }),
@@ -614,7 +681,7 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 			return a < b ? -1 : a > b ? 1 : 0;
 		}));
 
-		expect((await app.request(`/problems/${prob1}/own-tests/${createdProbTest.id}`, { method: 'DELETE' })).status).toBe(204);
+		expect((await app.request(`/workspace/problem/${prob1}/own-tests/${createdProbTest.id}`, { method: 'DELETE' })).status).toBe(204);
 		expect((await app.request(`/workspace/problem/${prob1}/own-tests/${createdProbWsTest.id}`, { method: 'DELETE' })).status).toBe(204);
 		const listAfterDel = (await (await app.request(`/problems/${prob1}/tests`)).json()) as { own: { id: string }[] };
 		expect(listAfterDel.own.map(t => t.id)).toEqual([existingTestId]);
@@ -628,7 +695,7 @@ describe.skipIf(!TEST_DB_URL)('tests routes PostgreSQL integration', () => {
 			});
 			expect(res.status).toBe(201);
 		}
-		const overCap = await app.request(`/problems/${prob1}/tests`, {
+		const overCap = await app.request(`/workspace/problem/${prob1}/own-tests`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ input: 'case-overflow' }),

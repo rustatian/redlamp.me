@@ -1,10 +1,10 @@
 import { GoogleAuth, type IdTokenClient } from 'google-auth-library';
 import { z } from 'zod';
+import type { RunnerDiagnostic } from '../../shared/leetcode.ts';
 import type {
 	RunnerCheckRequest,
 	RunnerCheckResult,
 	RunnerClient,
-	RunnerDiagnostic,
 	RunnerFormatResult,
 	RunnerReferenceEvalItem,
 	RunnerReferenceEvalRequest,
@@ -12,11 +12,11 @@ import type {
 	RunnerRunItem,
 	RunnerRunRequest,
 } from './context.ts';
-import { HttpError } from './errors.ts';
+import { HttpError, invalidInput } from './errors.ts';
 
 const RUN_TIMEOUT_MS = 65_000;
 const CHECK_TIMEOUT_MS = 15_000;
-const TOOL_TIMEOUT_MS = 5_000;
+const TOOL_TIMEOUT_MS = 8_000;
 
 const RunnerErrorSchema = z.object({
 	message: z.string(),
@@ -25,24 +25,45 @@ const RunnerErrorSchema = z.object({
 
 const RunResponseSchema = z.object({
 	results: z.array(
-		z.object({
-			output: z.string(),
-			stdout: z.string(),
-			error: RunnerErrorSchema.nullable(),
-			ms: z.number(),
-			timedOut: z.boolean().optional(),
-		}),
+		z
+			.object({
+				output: z.string(),
+				stdout: z.string(),
+				error: RunnerErrorSchema.nullable(),
+				ms: z.number(),
+				timedOut: z.boolean().optional(),
+			})
+			.transform((item): RunnerRunItem => {
+				const out: RunnerRunItem = {
+					output: item.output,
+					stdout: item.stdout,
+					error: item.error,
+					ms: item.ms,
+				};
+				if (item.timedOut !== undefined) out.timedOut = item.timedOut;
+				return out;
+			}),
 	),
 });
 
 const ReferenceEvalResponseSchema = z.object({
 	results: z.array(
-		z.object({
-			expected: z.string().nullable(),
-			validationError: z.enum(['constraints', 'input', 'size', 'error']).nullable(),
-			error: RunnerErrorSchema.nullable(),
-			timedOut: z.boolean().optional(),
-		}),
+		z
+			.object({
+				expected: z.string().nullable(),
+				validationError: z.enum(['constraints', 'input', 'size', 'error']).nullable(),
+				error: RunnerErrorSchema.nullable(),
+				timedOut: z.boolean().optional(),
+			})
+			.transform((item): RunnerReferenceEvalItem => {
+				const out: RunnerReferenceEvalItem = {
+					expected: item.expected,
+					validationError: item.validationError,
+					error: item.error,
+				};
+				if (item.timedOut !== undefined) out.timedOut = item.timedOut;
+				return out;
+			}),
 	),
 });
 
@@ -57,10 +78,12 @@ const ReferenceGenerateResponseSchema = z.object({
 
 const CheckResponseSchema = z.object({
 	results: z.array(
-		z.object({
-			ok: z.boolean(),
-			error: z.string().optional(),
-		}),
+		z
+			.object({
+				ok: z.boolean(),
+				error: z.string().optional(),
+			})
+			.transform((item): RunnerCheckResult => (item.error !== undefined ? { ok: item.ok, error: item.error } : { ok: item.ok })),
 	),
 });
 
@@ -95,7 +118,7 @@ export function wrapRunnerError(err: unknown, signal?: AbortSignal): never {
 	throw runnerUnavailable();
 }
 
-export interface CreateRunnerClientOptions {
+interface CreateRunnerClientOptions {
 	fetchImpl?: typeof fetch;
 	getAuthHeaders?: (audience: string) => Promise<Record<string, string>>;
 }
@@ -104,7 +127,8 @@ function createUnavailableRunnerClient(): RunnerClient {
 	const fail = (): Promise<never> => Promise.reject(runnerUnavailable());
 	return {
 		run: fail,
-		reference: fail as RunnerClient['reference'],
+		referenceEval: fail,
+		referenceGenerate: fail,
 		check: fail,
 		lint: fail,
 		format: fail,
@@ -166,6 +190,7 @@ export function createRunnerClient(runnerUrl: string | undefined, opts: CreateRu
 		timeoutMs: number,
 		schema: z.ZodType<T>,
 		signal?: AbortSignal,
+		mapTooLargeToUnavailable = false,
 	): Promise<T> {
 		let authHeaders: Record<string, string> = {};
 		if (needsOidc) {
@@ -199,12 +224,48 @@ export function createRunnerClient(runnerUrl: string | undefined, opts: CreateRu
 			if (signal?.aborted) throw err;
 			throw runnerUnavailable();
 		}
-		if (response.status === 400 || response.status === 413 || response.status === 422) {
-			const errMsg =
-				json !== null && typeof json === 'object' && 'error' in json && typeof json.error === 'string'
-					? json.error
-					: 'Ошибка проверки запроса в сервисе Python.';
-			throw new HttpError(response.status === 413 ? 413 : 400, response.status === 413 ? 'too_large' : 'invalid_input', errMsg);
+		const detail =
+			json !== null && typeof json === 'object' && 'error' in json && typeof json.error === 'string'
+				? json.error
+				: '';
+		if (response.status === 422) {
+			console.error(
+				JSON.stringify({
+					severity: 'ERROR',
+					message: 'runner rejected internal content request',
+					route,
+					status: response.status,
+					err: detail,
+				}),
+			);
+			throw runnerUnavailable();
+		}
+		if (response.status === 413) {
+			if (mapTooLargeToUnavailable) {
+				console.error(
+					JSON.stringify({
+						severity: 'ERROR',
+						message: 'runner check payload exceeded size limit',
+						route,
+						status: response.status,
+						err: detail,
+					}),
+				);
+				throw runnerUnavailable();
+			}
+			throw new HttpError(413, 'too_large', 'Файл или запрос слишком большой.');
+		}
+		if (response.status === 400) {
+			console.error(
+				JSON.stringify({
+					severity: 'WARNING',
+					message: 'runner rejected request',
+					route,
+					status: response.status,
+					err: detail,
+				}),
+			);
+			throw invalidInput('Ошибка проверки запроса в сервисе Python.');
 		}
 		if (!response.ok) {
 			throw runnerUnavailable();
@@ -216,25 +277,24 @@ export function createRunnerClient(runnerUrl: string | undefined, opts: CreateRu
 		return parsed.data;
 	}
 
-	function reference(req: RunnerReferenceEvalRequest, signal?: AbortSignal): Promise<{ results: RunnerReferenceEvalItem[] }>;
-	function reference(req: RunnerReferenceGenerateRequest, signal?: AbortSignal): Promise<{ cases: { input: string; expected: string }[] }>;
-	function reference(
-		req: RunnerReferenceEvalRequest | RunnerReferenceGenerateRequest,
-		signal?: AbortSignal,
-	): Promise<{ results: RunnerReferenceEvalItem[] } | { cases: { input: string; expected: string }[] }> {
-		if ('generateSeed' in req) {
-			return postJson('/reference', req, RUN_TIMEOUT_MS, ReferenceGenerateResponseSchema, signal);
-		}
-		return postJson('/reference', req, RUN_TIMEOUT_MS, ReferenceEvalResponseSchema, signal);
-	}
-
 	return {
 		run(req: RunnerRunRequest, signal?: AbortSignal): Promise<{ results: RunnerRunItem[] }> {
 			return postJson('/run', req, RUN_TIMEOUT_MS, RunResponseSchema, signal);
 		},
-		reference,
+		referenceEval(
+			req: RunnerReferenceEvalRequest,
+			signal?: AbortSignal,
+		): Promise<{ results: RunnerReferenceEvalItem[] }> {
+			return postJson('/reference', req, RUN_TIMEOUT_MS, ReferenceEvalResponseSchema, signal);
+		},
+		referenceGenerate(
+			req: RunnerReferenceGenerateRequest,
+			signal?: AbortSignal,
+		): Promise<{ cases: { input: string; expected: string }[] }> {
+			return postJson('/reference', req, RUN_TIMEOUT_MS, ReferenceGenerateResponseSchema, signal);
+		},
 		check(req: RunnerCheckRequest, signal?: AbortSignal): Promise<{ results: RunnerCheckResult[] }> {
-			return postJson('/check', req, CHECK_TIMEOUT_MS, CheckResponseSchema, signal);
+			return postJson('/check', req, CHECK_TIMEOUT_MS, CheckResponseSchema, signal, true);
 		},
 		lint(req: { code: string; mode: 'call' | 'stdio' }, signal?: AbortSignal): Promise<{ diagnostics: RunnerDiagnostic[] }> {
 			return postJson('/lint', req, TOOL_TIMEOUT_MS, LintResponseSchema, signal);
