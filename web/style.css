@@ -34,12 +34,9 @@
 
 /* The fixed tip anchors to its button, so the overflow of a card does not clip it. The empty alternative text keeps the tip out of the accessible name. https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Anchor_positioning */
 .notebook-root [data-tip]::after { content: attr(data-tip) / ""; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-inline; width: max-content; max-width: 260px; margin-top: 2px; padding: 2px 4px; border: 1px solid #000; background: var(--tip); color: var(--ink); font: 12px/1.3 var(--sans); text-align: left; pointer-events: none; z-index: 20; visibility: hidden; }
-/* A touch screen keeps the hover after a tap, so only a device that can hover shows the tip on hover. https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/hover */
+.notebook-root [data-tip]:hover::after,
 .notebook-root [data-tip]:focus-visible::after { visibility: visible; transition: visibility 0s .3s; }
-@media (hover:hover) { .notebook-root [data-tip]:hover::after { visibility: visible; transition: visibility 0s .3s; } }
-/* A word of shared/glossary-matcher.ts. A tap on a phone focuses the word, but the focus does not match :focus-visible, so :focus shows its tip. */
 .notebook-root .term { font-style: inherit; text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
-.notebook-root .term:focus::after { visibility: visible; }
 
 .notebook-root a { color: var(--link); text-underline-offset: 2px; }
 .notebook-root h1,
@@ -64,7 +61,7 @@
 .notebook-root .app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: calc(100dvh - var(--taskbar-h)); }
 .notebook-root .sidebar { position: sticky; top: 0; height: calc(100dvh - var(--taskbar-h)); padding: 6px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--raised); }
 .notebook-root .logo { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; }
-.notebook-root .logo-mark { width: 26px; height: 26px; background: var(--title); color: var(--title-ink); display: grid; place-items: center; font: 700 13px var(--mono); flex-shrink: 0; box-shadow: var(--raised); }
+.notebook-root .logo-mark { width: 26px; height: 26px; background: var(--title); color: var(--accent-ink); display: grid; place-items: center; font: 700 13px var(--mono); flex-shrink: 0; box-shadow: var(--raised); }
 .notebook-root .logo strong { display: block; font-size: 14px; line-height: 1.2; }
 .notebook-root .logo small { display: block; color: var(--muted); font-size: 11px; }
 .notebook-root .logo .version { font-weight: 400; font-size: 11px; color: var(--muted); }
@@ -95,7 +92,7 @@
 .notebook-root .avatar { width: 22px; height: 22px; display: grid; place-items: center; flex-shrink: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700; box-shadow: var(--raised); }
 .notebook-root main { padding: 12px; max-width: 1680px; margin: 0 auto; }
 .notebook-root .login { max-width: 360px; margin: 10vh auto; display: grid; gap: 12px; padding: 3px 12px 12px; box-shadow: var(--raised), 4px 4px 0 rgba(0, 0, 0, .28); }
-.notebook-root .login .logo { margin: 0 -9px; padding: 3px 6px; background: var(--title); color: var(--title-ink); }
+.notebook-root .login .logo { margin: 0 -9px; padding: 3px 6px; background: var(--title); color: var(--accent-ink); }
 .notebook-root .login .logo-mark { width: 20px; height: 20px; }
 .notebook-root .heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .notebook-root .heading p { margin-top: 2px; }
@@ -118,7 +115,7 @@
 .notebook-root .path .card.card-pad > p:first-child,
 .notebook-root dialog > .stack > h2:first-child,
 .notebook-root .pane > section > h2:first-child,
-.notebook-root .tutor-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; padding: 2px 6px; background: var(--title); color: var(--title-ink); }
+.notebook-root .tutor-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; padding: 2px 6px; background: var(--title); color: var(--accent-ink); }
 .notebook-root .card.card-pad > :is(h2, h3):first-child,
 .notebook-root .path .card.card-pad > p:first-child,
 .notebook-root dialog > .stack > h2:first-child { margin: -5px -5px 0; }
@@ -128,12 +125,12 @@
 .notebook-root .card-head a,
 .notebook-root .card.card-pad > :is(h2, h3):first-child a,
 .notebook-root .path .card.card-pad > p:first-child a,
-.notebook-root .pane > section > h2:first-child a { font-size: 13px; color: var(--title-ink); }
+.notebook-root .pane > section > h2:first-child a { font-size: 13px; color: var(--accent-ink); }
 .notebook-root .card-head :focus-visible,
 .notebook-root .card.card-pad > :is(h2, h3):first-child :focus-visible,
 .notebook-root .path .card.card-pad > p:first-child :focus-visible,
 .notebook-root .pane > section > h2:first-child :focus-visible,
-.notebook-root .tutor-head :focus-visible { outline-color: var(--title-ink); }
+.notebook-root .tutor-head :focus-visible { outline-color: var(--accent-ink); }
 .notebook-root .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .notebook-root .row input[type="date"] { width: auto; }
 .notebook-root .row:has(> label) { align-items: end; }
@@ -245,7 +242,7 @@
 .notebook-root .tutor-head { align-items: start; padding: 2px 2px 2px 6px; }
 .notebook-root .tutor-head div { display: grid; }
 .notebook-root .tutor-head h2 { font-size: 13px; }
-.notebook-root .tutor-head p { color: var(--title-ink); font-size: 12px; }
+.notebook-root .tutor-head p { color: var(--accent-ink); font-size: 12px; }
 .notebook-root .tutor-head .icon-button { width: 24px; min-height: 22px; background: var(--face); color: var(--ink); box-shadow: var(--raised); }
 .notebook-root .tutor-log { flex: 1; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 8px; }
 .notebook-root .tutor-log > button { justify-self: start; }
@@ -255,10 +252,9 @@
 .notebook-root .messages > li.pass { padding: 4px 8px; background: var(--green-bg); box-shadow: inset 3px 0 var(--green); }
 .notebook-root .messages > li.fail { padding: 4px 8px; background: var(--red-bg); box-shadow: inset 3px 0 var(--red); }
 .notebook-root .feedback blockquote { margin: 0; padding-left: 8px; border-left: 3px solid var(--shade); color: var(--muted); white-space: pre-wrap; }
-.notebook-root .tutor-compose { display: grid; gap: 6px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--shade); box-shadow: inset 0 1px var(--hi); }
+.notebook-root .tutor-compose { display: grid; gap: 6px; padding: 8px; border-top: 1px solid var(--shade); box-shadow: inset 0 1px var(--hi); }
 #tutor:not(:modal) .tutor-compose { padding-bottom: calc(8px + var(--taskbar-h)); }
 .notebook-root .tutor-compose small { flex: 1 1 200px; color: var(--muted); }
-.notebook-root .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .notebook-root progress { appearance: none; width: 100%; height: 16px; padding: 3px; border: 0; background: var(--field); box-shadow: var(--sunken); vertical-align: middle; }
 .notebook-root progress::-webkit-progress-bar { background: transparent; }
 .notebook-root progress::-webkit-progress-value { background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 10px); }
@@ -353,25 +349,6 @@
 @media (max-width:1000px) { .notebook-root .columns { grid-template-columns: 1fr; } }
 @media (max-width:900px) { .notebook-root .panes { grid-template-columns: minmax(0, 1fr); } .notebook-root .pane { max-height: none; } .notebook-root .divider { display: none; } }
 @media (max-width:850px) { .notebook-root .app { grid-template-columns: minmax(0, 1fr); } .notebook-root .sidebar { position: static; height: auto; gap: 4px; } .notebook-root .sidebar-holiday { display: none; } .notebook-root nav { display: flex; overflow: auto; } .notebook-root nav a { flex-shrink: 0; } .notebook-root .editor-grid { grid-template-columns: 1fr; } }
-@media (max-width:620px) {
-	#tutor { width: 100%; }
-	.notebook-root input,
-	.notebook-root textarea,
-	.notebook-root select { font-size: 16px; }
-	.notebook-root main { padding: 8px; }
-	.notebook-root .topbar { padding: 4px 8px; }
-	.notebook-root h1 { font-size: 16px; }
-	.notebook-root .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.notebook-root nav a { flex: 1 1 0; flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 11px; text-align: center; }
-	.notebook-root .search { flex: 0 0 26px; justify-content: center; padding: 0; }
-	.notebook-root .search span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-	.notebook-root .user small { display: none; }
-	.notebook-root .account { flex-shrink: 1; }
-	.notebook-root .xp-chip { display: none; }
-	.notebook-root .lesson { padding: 6px 8px; }
-	.notebook-root .lesson th,
-	.notebook-root .lesson td { padding: 3px 4px; }
-}
 @media (prefers-reduced-motion:reduce) { .notebook-root * { scroll-behavior: auto !important; } .notebook-root .spin { animation: none; } }
 .notebook-root .answer { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .notebook-root .answer p,
@@ -421,7 +398,7 @@
 .notebook-root .results .tag { margin-left: 6px; }
 .notebook-root .results .up { color: var(--green); }
 /* The green of the light theme has 3.7:1 contrast on the face. This green has 4.9:1. https://www.w3.org/TR/WCAG22/#contrast-minimum */
-:root[data-appearance="light"] .notebook-root .results .up { color: #00561a; }
+:root[data-theme="light"] .notebook-root .results .up { color: #00561a; }
 .notebook-root .results .down { color: var(--red); }
 .notebook-root .sidebar-holiday { margin-top: auto; padding: 4px; display: grid; gap: 4px; background: var(--field); box-shadow: var(--sunken); text-align: center; }
 .notebook-root .sidebar-holiday-svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }

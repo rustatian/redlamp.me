@@ -361,12 +361,12 @@ export function Tutor({
 						</button>
 					</div>
 				</form>
-				<p role="status" className="visually-hidden">
+				<p role="status" className="sr-only">
 					{status}
 				</p>
 			</dialog>
 			{bridge && (
-				<p role="status" aria-label="Выделение в уроке" className="visually-hidden">
+				<p role="status" aria-label="Выделение в уроке" className="sr-only">
 					{marked}
 				</p>
 			)}
