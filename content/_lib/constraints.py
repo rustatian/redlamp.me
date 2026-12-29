@@ -14,6 +14,8 @@ LETTERS = LOWER + UPPER
 DIGITS = "0123456789"
 ALNUM = LETTERS + DIGITS
 ASCII_PRINTABLE = "".join(chr(code) for code in range(0x20, 0x7F))
+INT64_MIN = -(1 << 63)
+INT64_MAX = (1 << 63) - 1
 
 
 class ConstraintError(Exception):
@@ -245,3 +247,33 @@ class Reader:
     def End(self) -> None:
         """Verify that no unread tokens remain."""
         Need(self._at == len(self._tokens))
+
+
+class TokenReader:
+    """Non-raising token reader for custom output checkers."""
+
+    def __init__(self, text: str) -> None:
+        self._tokens: list[str] = split_tokens(text)
+        self._pos: int = 0
+
+    def next(self) -> str | None:
+        """Return the next whitespace-delimited token, or None at end of input."""
+        if self._pos >= len(self._tokens):
+            return None
+        tok = self._tokens[self._pos]
+        self._pos += 1
+        return tok
+
+    def next_int(self, lo: int = INT64_MIN, hi: int = INT64_MAX) -> int | None:
+        """Return the next signed integer token in [lo, hi], or None if invalid."""
+        tok = self.next()
+        if tok is None:
+            return None
+        val = parse_int_token(tok, signed=True)
+        if val is None or val < lo or val > hi:
+            return None
+        return val
+
+    def done(self) -> bool:
+        """Return True when all tokens have been consumed."""
+        return self._pos == len(self._tokens)

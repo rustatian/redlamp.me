@@ -2,35 +2,7 @@
 
 from __future__ import annotations
 
-from constraints import parse_int_token, split_tokens
-
-_INT64_MIN = -(1 << 63)
-_INT64_MAX = (1 << 63) - 1
-
-
-class _TokenReader:
-    def __init__(self, text: str) -> None:
-        self._tokens = split_tokens(text)
-        self._pos = 0
-
-    def next(self) -> str | None:
-        if self._pos >= len(self._tokens):
-            return None
-        tok = self._tokens[self._pos]
-        self._pos += 1
-        return tok
-
-    def next_int(self) -> int | None:
-        tok = self.next()
-        if tok is None:
-            return None
-        val = parse_int_token(tok, signed=True)
-        if val is None or val < _INT64_MIN or val > _INT64_MAX:
-            return None
-        return val
-
-    def done(self) -> bool:
-        return self._pos == len(self._tokens)
+from constraints import TokenReader
 
 
 def _is_stable_grid(grid: list[list[int]]) -> bool:
@@ -40,17 +12,14 @@ def _is_stable_grid(grid: list[list[int]]) -> bool:
     for r in range(1, h):
         if sum(grid[r]) != target:
             return False
-    for c in range(w):
-        if sum(grid[r][c] for r in range(h)) != target:
-            return False
-    return True
+    return all(sum(grid[r][c] for r in range(h)) == target for c in range(w))
 
 
 def check(raw_input: str, expected: str, output: str) -> bool:
     """Validate student output for ro26-1a against input and official expected output."""
-    reader_in = _TokenReader(raw_input)
-    reader_want = _TokenReader(expected)
-    reader_got = _TokenReader(output)
+    reader_in = TokenReader(raw_input)
+    reader_want = TokenReader(expected)
+    reader_got = TokenReader(output)
 
     q = reader_in.next_int()
     if q is None or q <= 0:

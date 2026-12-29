@@ -1,0 +1,31 @@
+{
+  "slug": "ro24-1b",
+  "title": "Редкий сорт",
+  "source": {
+    "kind": "olympiad",
+    "attribution": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, вариант 1, 2023/2024 учебный год"
+  },
+  "pools": [
+    "poleno"
+  ],
+  "difficulty": "hard",
+  "rating": 1700,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Tree",
+    "Dynamic Programming",
+    "Depth-First Search",
+    "String",
+    "Greedy"
+  ],
+  "teaser": "На каждой вершине дерева написана строчная буква. Проверь, найдётся ли простой путь, на котором буквы строки t встречаются в нужном порядке.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n) на один тест и O(S) суммарно, где S сумма n по всем тестам: один итеративный обход дерева в ширину для порядка обхода и один обратный проход для Tree Dynamic Programming",
+    "memory": "O(n) на Adjacency List и таблицы состояний up и down"
+  },
+  "complexityNote": "Время: O(n) на один тест и O(S) суммарно, где S сумма n по всем тестам: один итеративный обход дерева и один обратный проход для Tree Dynamic Programming. Дополнительная память: O(n) на Adjacency List и таблицы up и down.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

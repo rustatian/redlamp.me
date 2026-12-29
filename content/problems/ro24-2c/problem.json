@@ -1,0 +1,31 @@
+{
+  "slug": "ro24-2c",
+  "title": "Заведомо сложная реклама",
+  "source": {
+    "kind": "olympiad",
+    "attribution": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 2 тур, вариант 1, 2023/2024 учебный год"
+  },
+  "pools": [
+    "poleno"
+  ],
+  "difficulty": "hard",
+  "rating": 2000,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Binary Search",
+    "Prefix Sum",
+    "Divide and Conquer",
+    "Sorting",
+    "Data Structures"
+  ],
+  "teaser": "Для списка из n целых чисел рассматриваются средние арифметические всех отрезков. Нужно найти k-е по величине значение и округлить вниз.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n log n log V) в худшем случае, где V = max(a) - min(a) + 1 <= 2 · 10^9 + 1: Binary Search делает не больше 31 шага, и на каждом шаге подсчёт инверсий через Sorting слиянием занимает O(n log n)",
+    "memory": "O(n) на Prefix Sum pref, сдвинутый Array shifted и буфер buf для слияния"
+  },
+  "complexityNote": "Время: O(n log n log V) в худшем случае, где V = max(a) - min(a) + 1 <= 2 · 10^9 + 1: Binary Search делает не больше 31 шага, и на каждом шаге подсчёт инверсий через Sorting слиянием занимает O(n log n). Дополнительная память: O(n) на Prefix Sum pref, сдвинутый Array shifted и буфер buf для слияния.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

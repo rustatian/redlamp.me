@@ -76,7 +76,9 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		}
 		const tours: PolenoTour[] = ctx.content.poleno.map(tour => ({
 			slug: tour.slug,
+			year: tour.year,
 			title: tour.title,
+			source: tour.source,
 			problems: tour.problems.map((p): PolenoProblemRow => {
 				const stats = statsBySlug.get(p.slug);
 				return {

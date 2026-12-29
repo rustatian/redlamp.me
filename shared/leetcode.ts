@@ -260,7 +260,7 @@ export interface ContestProblem { position: number; title: string; difficulty: C
 // used is true when an earlier contest included the problem. /contests/bank omits library problems.
 export interface BankEntry { slug: string; rating: number; topics: string[]; difficulty: ContestDifficulty; points: number; used: boolean }
 export interface PolenoProblemRow { slug: string; letter: string; title: string; difficulty: ContestDifficulty; topics: string[]; solved: boolean; wrong: number }
-export interface PolenoTour { slug: string; title: string; problems: PolenoProblemRow[] }
+export interface PolenoTour { slug: string; year: string; title: string; source: string; problems: PolenoProblemRow[] }
 export interface PolenoList { tours: PolenoTour[] }
 export interface PolenoProblem { slug: string; letter: string; title: string; difficulty: ContestDifficulty; topics: string[]; source: string; statement: string; ignoreCase: boolean; checker?: string; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; editorial: Editorial | null }
 export function newApproach(): Approach {

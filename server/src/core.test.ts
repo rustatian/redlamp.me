@@ -705,6 +705,7 @@ describe('content store loading', () => {
 		expect(store.bank.length).toBeGreaterThanOrEqual(1);
 		expect(store.poleno.length).toBeGreaterThanOrEqual(1);
 		expect(store.poleno.length).toBe(diskTours);
+		expect(store.poleno[0].year).toBe('2025/2026');
 		expect(store.polenoBySlug.get('ro26-1a')?.checkerCode).toBeTruthy();
 		expect(store.getSet('graphs')?.order).toBe(14);
 		expect(store.getSet('graphs')?.chapters[0].links.some(l => l.url === 'https://redlamp.me/tools/word-ladder')).toBe(

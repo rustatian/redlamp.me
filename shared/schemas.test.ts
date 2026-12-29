@@ -4,10 +4,12 @@ import {
 	FigureSchema,
 	ProblemSchema,
 	QuizCardSchema,
+	TourSchema,
 	isAsciiPrintable,
 	isHttpsUrl,
 	isIntegerString,
 	isMethodName,
+	isSchoolYear,
 	isSlug,
 } from './schemas.ts';
 
@@ -51,6 +53,25 @@ describe('schema string predicates', () => {
 		expect(expectedRatingBand(1500)).toBe('hard');
 		expect(expectedRatingBand(1600)).toBe('olympiad');
 		expect(expectedRatingBand(2500)).toBe('olympiad');
+	});
+
+	it.each([
+		{ value: '2025/2026', ok: true },
+		{ value: '2024/2025', ok: true },
+		{ value: '2022/2023', ok: true },
+		{ value: '1999/2000', ok: true },
+		{ value: '2025/2025', ok: false },
+		{ value: '2025/2027', ok: false },
+		{ value: '2026/2025', ok: false },
+		{ value: '2025-2026', ok: false },
+		{ value: '25/26', ok: false },
+		{ value: '0000/0001', ok: false },
+		{ value: '0999/1000', ok: false },
+		{ value: '2025/2026 ', ok: false },
+		{ value: 'abcd/efgh', ok: false },
+		{ value: '', ok: false },
+	])('validates school year "$value" -> $ok', ({ value, ok }) => {
+		expect(isSchoolYear(value)).toBe(ok);
 	});
 });
 
@@ -173,5 +194,29 @@ describe('FigureSchema and QuizCardSchema', () => {
 				commonMistakes: { '4': 'Cannot equal answer' },
 			}).success,
 		).toBe(false);
+	});
+});
+
+describe('TourSchema', () => {
+	const baseTour = {
+		slug: 'ro26-day1',
+		order: 1,
+		year: '2025/2026',
+		title: 'Третий этап республиканской олимпиады, 2025/2026 - 1 тур',
+		source: 'Третий этап республиканской олимпиады по информатике, 1 тур, 2025/2026 учебный год',
+		problems: [{ letter: 'A', slug: 'ro26-1a' }],
+	};
+
+	it('accepts a valid tour with a consecutive school year', () => {
+		expect(TourSchema.safeParse(baseTour).success).toBe(true);
+	});
+
+	it.each([
+		{ name: 'missing year', input: { slug: baseTour.slug, order: baseTour.order, title: baseTour.title, source: baseTour.source, problems: baseTour.problems } },
+		{ name: 'non-consecutive year', input: { ...baseTour, year: '2025/2027' } },
+		{ name: 'dash separator year', input: { ...baseTour, year: '2025-2026' } },
+		{ name: 'empty year', input: { ...baseTour, year: '' } },
+	])('rejects invalid tour: $name', ({ input }) => {
+		expect(TourSchema.safeParse(input).success).toBe(false);
 	});
 });
