@@ -1,0 +1,64 @@
+{
+  "examples": [
+    {
+      "input": "2\n15\nturbopallascats\n8 4\n13 15\n2 10\n4 5\n1 11\n14 4\n15 12\n8 10\n10 11\n6 4\n11 3\n9 2\n8 7\n2 15\nplus\n15\nturbopallascats\n8 4\n13 15\n2 10\n4 5\n1 11\n14 4\n15 12\n8 10\n10 11\n6 4\n11 3\n9 2\n8 7\n2 15\npascal\n",
+      "expected": ":)\n:("
+    }
+  ],
+  "standard": [
+    {
+      "input": "2\n15\nturbopallascats\n8 4\n13 15\n2 10\n4 5\n1 11\n14 4\n15 12\n8 10\n10 11\n6 4\n11 3\n9 2\n8 7\n2 15\nplus\n15\nturbopallascats\n8 4\n13 15\n2 10\n4 5\n1 11\n14 4\n15 12\n8 10\n10 11\n6 4\n11 3\n9 2\n8 7\n2 15\npascal\n",
+      "expected": ":)\n:("
+    }
+  ],
+  "hidden": [
+    {
+      "input": "2\n15\nturbopallascats\n8 4\n13 15\n2 10\n4 5\n1 11\n14 4\n15 12\n8 10\n10 11\n6 4\n11 3\n9 2\n8 7\n2 15\nplus\n15\nturbopallascats\n8 4\n13 15\n2 10\n4 5\n1 11\n14 4\n15 12\n8 10\n10 11\n6 4\n11 3\n9 2\n8 7\n2 15\npascal\n",
+      "expected": ":)\n:(\n"
+    },
+    {
+      "input": "3\n1\na\na\n1\na\nb\n1\nz\nz\n",
+      "expected": ":)\n:(\n:)\n"
+    },
+    {
+      "input": "4\n2\nab\n1 2\nab\n2\nab\n1 2\nba\n2\nab\n1 2\naa\n2\naa\n1 2\naa\n",
+      "expected": ":)\n:)\n:(\n:)\n"
+    },
+    {
+      "input": "5\n3\nabc\n1 2\n1 3\nbac\n3\nabc\n1 2\n1 3\ncab\n3\nabc\n1 2\n1 3\nbaac\n4\nabcd\n1 2\n1 3\n1 4\nbad\n4\nabcd\n1 2\n1 3\n1 4\nbcad\n",
+      "expected": ":)\n:)\n:(\n:)\n:(\n"
+    },
+    {
+      "input": "5\n4\nxbaz\n1 2\n2 3\n1 4\nabxba\n4\nxbaz\n1 2\n2 3\n1 4\nabxz\n4\nxbaz\n1 2\n2 3\n1 4\nzxba\n5\nxbaba\n1 2\n2 3\n1 4\n4 5\nabxba\n5\nxbaba\n1 2\n2 3\n1 4\n4 5\nabxxba\n",
+      "expected": ":(\n:)\n:)\n:)\n:(\n"
+    },
+    {
+      "input": "5\n6\nabcdef\n1 2\n2 3\n3 4\n4 5\n5 6\nace\n6\nabcdef\n1 2\n2 3\n3 4\n4 5\n5 6\neca\n6\nabcdef\n1 2\n2 3\n3 4\n4 5\n5 6\naec\n6\nabcdef\n1 2\n2 3\n3 4\n4 5\n5 6\nabcdef\n6\nabcdef\n1 2\n2 3\n3 4\n4 5\n5 6\nfedcba\n",
+      "expected": ":)\n:)\n:(\n:)\n:)\n"
+    },
+    {
+      "input": "3\n10\naaaaaaaaaa\n1 2\n2 3\n3 4\n4 5\n5 6\n3 7\n7 8\n4 9\n9 10\naaaaaa\n10\naaaaaaaaaa\n1 2\n2 3\n3 4\n4 5\n5 6\n3 7\n7 8\n4 9\n9 10\naaaaaaa\n10\naaaaaaaaaa\n1 2\n2 3\n3 4\n4 5\n5 6\n3 7\n7 8\n4 9\n9 10\naaaaa\n",
+      "expected": ":)\n:(\n:)\n"
+    },
+    {
+      "input": "1\n250\nabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcde\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n7 8\n8 9\n9 10\n10 11\n11 12\n12 13\n13 14\n14 15\n15 16\n16 17\n17 18\n18 19\n19 20\n20 21\n21 22\n22 23\n23 24\n24 25\n25 26\n26 27\n27 28\n28 29\n29 30\n30 31\n31 32\n32 33\n33 34\n34 35\n35 36\n36 37\n37 38\n38 39\n39 40\n40 41\n41 42\n42 43\n43 44\n44 45\n45 46\n46 47\n47 48\n48 49\n49 50\n50 51\n51 52\n52 53\n53 54\n54 55\n55 56\n56 57\n57 58\n58 59\n59 60\n60 61\n61 62\n62 63\n63 64\n64 65\n65 66\n66 67\n67 68\n68 69\n69 70\n70 71\n71 72\n72 73\n73 74\n74 75\n75 76\n76 77\n77 78\n78 79\n79 80\n80 81\n81 82\n82 83\n83 84\n84 85\n85 86\n86 87\n87 88\n88 89\n89 90\n90 91\n91 92\n92 93\n93 94\n94 95\n95 96\n96 97\n97 98\n98 99\n99 100\n100 101\n101 102\n102 103\n103 104\n104 105\n105 106\n106 107\n107 108\n108 109\n109 110\n110 111\n111 112\n112 113\n113 114\n114 115\n115 116\n116 117\n117 118\n118 119\n119 120\n120 121\n121 122\n122 123\n123 124\n124 125\n125 126\n126 127\n127 128\n128 129\n129 130\n130 131\n131 132\n132 133\n133 134\n134 135\n135 136\n136 137\n137 138\n138 139\n139 140\n140 141\n141 142\n142 143\n143 144\n144 145\n145 146\n146 147\n147 148\n148 149\n149 150\n150 151\n151 152\n152 153\n153 154\n154 155\n155 156\n156 157\n157 158\n158 159\n159 160\n160 161\n161 162\n162 163\n163 164\n164 165\n165 166\n166 167\n167 168\n168 169\n169 170\n170 171\n171 172\n172 173\n173 174\n174 175\n175 176\n176 177\n177 178\n178 179\n179 180\n180 181\n181 182\n182 183\n183 184\n184 185\n185 186\n186 187\n187 188\n188 189\n189 190\n190 191\n191 192\n192 193\n193 194\n194 195\n195 196\n196 197\n197 198\n198 199\n199 200\n200 201\n201 202\n202 203\n203 204\n204 205\n205 206\n206 207\n207 208\n208 209\n209 210\n210 211\n211 212\n212 213\n213 214\n214 215\n215 216\n216 217\n217 218\n218 219\n219 220\n220 221\n221 222\n222 223\n223 224\n224 225\n225 226\n226 227\n227 228\n228 229\n229 230\n230 231\n231 232\n232 233\n233 234\n234 235\n235 236\n236 237\n237 238\n238 239\n239 240\n240 241\n241 242\n242 243\n243 244\n244 245\n245 246\n246 247\n247 248\n248 249\n249 250\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "expected": ":)\n"
+    },
+    {
+      "input": "1\n250\nabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcdeabcde\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n7 8\n8 9\n9 10\n10 11\n11 12\n12 13\n13 14\n14 15\n15 16\n16 17\n17 18\n18 19\n19 20\n20 21\n21 22\n22 23\n23 24\n24 25\n25 26\n26 27\n27 28\n28 29\n29 30\n30 31\n31 32\n32 33\n33 34\n34 35\n35 36\n36 37\n37 38\n38 39\n39 40\n40 41\n41 42\n42 43\n43 44\n44 45\n45 46\n46 47\n47 48\n48 49\n49 50\n50 51\n51 52\n52 53\n53 54\n54 55\n55 56\n56 57\n57 58\n58 59\n59 60\n60 61\n61 62\n62 63\n63 64\n64 65\n65 66\n66 67\n67 68\n68 69\n69 70\n70 71\n71 72\n72 73\n73 74\n74 75\n75 76\n76 77\n77 78\n78 79\n79 80\n80 81\n81 82\n82 83\n83 84\n84 85\n85 86\n86 87\n87 88\n88 89\n89 90\n90 91\n91 92\n92 93\n93 94\n94 95\n95 96\n96 97\n97 98\n98 99\n99 100\n100 101\n101 102\n102 103\n103 104\n104 105\n105 106\n106 107\n107 108\n108 109\n109 110\n110 111\n111 112\n112 113\n113 114\n114 115\n115 116\n116 117\n117 118\n118 119\n119 120\n120 121\n121 122\n122 123\n123 124\n124 125\n125 126\n126 127\n127 128\n128 129\n129 130\n130 131\n131 132\n132 133\n133 134\n134 135\n135 136\n136 137\n137 138\n138 139\n139 140\n140 141\n141 142\n142 143\n143 144\n144 145\n145 146\n146 147\n147 148\n148 149\n149 150\n150 151\n151 152\n152 153\n153 154\n154 155\n155 156\n156 157\n157 158\n158 159\n159 160\n160 161\n161 162\n162 163\n163 164\n164 165\n165 166\n166 167\n167 168\n168 169\n169 170\n170 171\n171 172\n172 173\n173 174\n174 175\n175 176\n176 177\n177 178\n178 179\n179 180\n180 181\n181 182\n182 183\n183 184\n184 185\n185 186\n186 187\n187 188\n188 189\n189 190\n190 191\n191 192\n192 193\n193 194\n194 195\n195 196\n196 197\n197 198\n198 199\n199 200\n200 201\n201 202\n202 203\n203 204\n204 205\n205 206\n206 207\n207 208\n208 209\n209 210\n210 211\n211 212\n212 213\n213 214\n214 215\n215 216\n216 217\n217 218\n218 219\n219 220\n220 221\n221 222\n222 223\n223 224\n224 225\n225 226\n226 227\n227 228\n228 229\n229 230\n230 231\n231 232\n232 233\n233 234\n234 235\n235 236\n236 237\n237 238\n238 239\n239 240\n240 241\n241 242\n242 243\n243 244\n244 245\n245 246\n246 247\n247 248\n248 249\n249 250\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "expected": ":(\n"
+    },
+    {
+      "input": "6\n5\nmabcd\n1 2\n2 3\n1 4\n4 5\nbamcd\n5\nmabcd\n1 2\n2 3\n1 4\n4 5\ndcmab\n5\nmabcd\n1 2\n2 3\n1 4\n4 5\nbacd\n5\nmabcd\n1 2\n2 3\n1 4\n4 5\ndcba\n5\nmabcd\n1 2\n2 3\n1 4\n4 5\nabmcd\n5\nmabcd\n1 2\n2 3\n1 4\n4 5\nmabcd\n",
+      "expected": ":)\n:)\n:)\n:(\n:(\n:(\n"
+    },
+    {
+      "input": "4\n6\nzxabcd\n1 2\n2 3\n3 4\n2 5\n5 6\nbaxcd\n6\nzxabcd\n1 2\n2 3\n3 4\n2 5\n5 6\ndcxab\n6\nzxabcd\n1 2\n2 3\n3 4\n2 5\n5 6\nzbaxcd\n6\nzxabcd\n1 2\n2 3\n3 4\n2 5\n5 6\nzxc\n",
+      "expected": ":)\n:)\n:(\n:)\n"
+    },
+    {
+      "input": "18\n11\nabbbbaaaaba\n1 2\n1 3\n3 4\n3 5\n2 6\n4 7\n4 8\n8 9\n3 10\n4 11\naa\n14\naaabaabbbbbaab\n1 2\n2 3\n1 4\n3 5\n3 6\n1 7\n4 8\n1 9\n9 10\n9 11\n4 12\n6 13\n12 14\nab\n15\nbaabaaabccaaacb\n1 2\n1 3\n1 4\n4 5\n3 6\n4 7\n5 8\n2 9\n8 10\n6 11\n9 12\n11 13\n3 14\n13 15\nacba\n10\nbbabccaccb\n1 2\n2 3\n3 4\n2 5\n2 6\n4 7\n6 8\n3 9\n9 10\ncc\n8\nabbbabab\n1 2\n1 3\n3 4\n4 5\n4 6\n5 7\n2 8\nbb\n9\ncdddccacd\n1 2\n1 3\n1 4\n4 5\n1 6\n1 7\n2 8\n4 9\nbdcdac\n11\naaabbabaaba\n1 2\n1 3\n2 4\n3 5\n4 6\n5 7\n1 8\n1 9\n1 10\n10 11\nabaaba\n12\ncbbaaaababbc\n1 2\n1 3\n1 4\n1 5\n1 6\n3 7\n7 8\n6 9\n8 10\n9 11\n8 12\nbccb\n6\naabaab\n1 2\n1 3\n2 4\n2 5\n2 6\nbab\n9\nbccbbbaad\n1 2\n2 3\n1 4\n4 5\n3 6\n2 7\n4 8\n4 9\nacadbd\n12\nbabbbaababbb\n1 2\n1 3\n1 4\n3 5\n2 6\n1 7\n7 8\n3 9\n5 10\n4 11\n8 12\nabbaba\n15\naabbabaaabaaaaa\n1 2\n2 3\n3 4\n1 5\n5 6\n6 7\n6 8\n6 9\n8 10\n5 11\n7 12\n7 13\n6 14\n8 15\naabbabb\n13\nbabaabccbbbac\n1 2\n2 3\n2 4\n4 5\n4 6\n3 7\n4 8\n7 9\n1 10\n10 11\n8 12\n6 13\nbcbb\n15\ndbcbacddcbbaaaa\n1 2\n1 3\n1 4\n2 5\n5 6\n3 7\n3 8\n6 9\n4 10\n10 11\n1 12\n10 13\n13 14\n3 15\ndbc\n7\nbbdccbb\n1 2\n2 3\n2 4\n3 5\n1 6\n4 7\nbdaa\n8\naaaabbbb\n1 2\n1 3\n1 4\n2 5\n4 6\n2 7\n1 8\naab\n8\ndbbdcccd\n1 2\n1 3\n3 4\n2 5\n1 6\n3 7\n6 8\ndbabb\n11\ndbcacdacadd\n1 2\n2 3\n3 4\n4 5\n3 6\n2 7\n7 8\n5 9\n8 10\n6 11\ncdaa\n",
+      "expected": ":)\n:)\n:)\n:)\n:)\n:(\n:)\n:(\n:)\n:(\n:(\n:(\n:)\n:)\n:(\n:)\n:(\n:(\n"
+    }
+  ]
+}

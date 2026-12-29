@@ -1,0 +1,92 @@
+{
+  "examples": [
+    {
+      "input": "7\nabacaba\n",
+      "expected": "abacaba"
+    },
+    {
+      "input": "12\nabacababaddd\n",
+      "expected": "abacababadda"
+    },
+    {
+      "input": "1\na\n",
+      "expected": ":("
+    }
+  ],
+  "standard": [
+    {
+      "input": "7\nabacaba\n",
+      "expected": "abacaba"
+    },
+    {
+      "input": "12\nabacababaddd\n",
+      "expected": "abacababadda"
+    },
+    {
+      "input": "1\na\n",
+      "expected": ":("
+    }
+  ],
+  "hidden": [
+    {
+      "input": "7\nabacaba\n",
+      "expected": "abacaba\n"
+    },
+    {
+      "input": "12\nabacababaddd\n",
+      "expected": "abadababaddd\n"
+    },
+    {
+      "input": "1\na\n",
+      "expected": ":(\n"
+    },
+    {
+      "input": "4\nabcd\n",
+      "expected": ":(\n"
+    },
+    {
+      "input": "5\naabbc\n",
+      "expected": ":(\n"
+    },
+    {
+      "input": "6\naaaaaa\n",
+      "expected": "cddaaa\n"
+    },
+    {
+      "input": "6\naaabbc\n",
+      "expected": "aaabbc\n"
+    },
+    {
+      "input": "6\naabbcc\n",
+      "expected": "cabbcc\n"
+    },
+    {
+      "input": "8\naabbccdd\n",
+      "expected": "dddbccdd\n"
+    },
+    {
+      "input": "10\nabcddddddd\n",
+      "expected": "cbcddddddd\n"
+    },
+    {
+      "input": "10\naaabbbccdd\n",
+      "expected": "aaabbbbcdd\n"
+    },
+    {
+      "input": "12\nbbbbbbbbbbbb\n",
+      "expected": "cddbbbbbbbbb\n"
+    },
+    {
+      "input": "20\nccccccccccdddddddddd\n",
+      "expected": "bcccccccccdddddddddd\n"
+    },
+    {
+      "input": "100\naaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccccddddddddddddddddddddddddd\n",
+      "expected": "cddaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccccddddddddddddddddddddddddd\n"
+    },
+    {
+      "input": "1500\ncabdcdcbabdbaaddbaddabbadbaadddaadccabbccddbccbbbcaabcabadabadcbddbdbcccbdcabacdaccabdbbbadadbdbbdcbacddcabccdbbbdadaaccaadacdacabbbcbbcbbacccbaaaadddbdccbaccccdbaddbabcadcbbbdbccddbdabccdacbdddbcccaacccbcaacbacdbdbadcbbabbcbcdcadabbbcdcddabacbbdbabbccbddcbcccaacccbaddbacbdabdcacccbdbcaacaaabdbacaaaabccbccaaaaabadccbcbabbcaccacaddccbbcaabdcaadadbcadbdbbacdbdbabbcbccabbcdcdaacbacbaccabdacddbdabcddcbbbcccdaddadacbbcddddabddbdabcacbdaacbcbbdaadacbcaacbacdcbbddcddbcddadcbadcbdbbcbdaccbadaabbdcbabbdcabcaaddbccdbcbdbccacbdabadddbadcacdccbaccdbbadbabbcdbbaacdbcdaabbdaabadabdadbbdddbbaccdcaccbbcdabcdcadcadcdcbdbabbdcababcdbddccbdcdbcacacabdcaabdbbaaadaadadcabcbdbdaacabddcabcadbcccbbaaccdcdbbcacbdcacabbcadcabcbdcdbacddbccdbbaccbcdcdbcbbbbbcddadcdaaaccbdcdacbdcdbdcadacddacaabdbcbaaaacdabbdcaaadcbbdaccbabcbdbbbcbccbddbdaaaababaddabadbabccacbabcabbbcadcdbbaddabddabcbdbcacddcdddbabdbcabcabccbddcdcadbcdbaaabdcccddcbbbdcbcdbdacaabdbcdaccabdababbbbcaabbdcaaabbbccccabdcabcbccdddddcdbccbcdbddaabddabdbbcaadbcddaabaabcbcdbccdcbcccacabcaabacccdbcaccbbaadcdbdaadbdaaccaababdccccabcbcabbdcbdcadadaaddbaacdadcbbbbbbccbcdbdacababcddbbbacbdbdccdddaccbdacbdadbbadcdbdcbcbcaaadbcdbcabbbaabbadbacbddddddcdadcaaadbaaaaacccbcddcdcadbbcadaabacbbdbdaacbdbabcbdcddbbbcadbbdcdbdadcbdadcadaadaddbddcabacbbddaaabdbdbbddbddaadcdcbdccdcdcdbbcdbdbcddddadcababcbcdddaaacbaabadadaccdcccacabaacdcaccbacabcbbbacadbccaacadcbdddaccaddddabddccababadcddabcdacccbabcdbadabbddddbdcaddbbdddbcdbabbaacdbbdacdccccdddcbbabbaadacdacbbaaccb\n",
+      "expected": "cabdcdcbabdbaaddbaddabbadbaadddaadccabbccddbccbbbcaabcabadabadcbddbdbcccbdcabacdaccabdbbbadadbdbbdcbacddcabccdbbbdadaaccaadacdacabbbcbbcbbacccbaaaadddbdccbaccccdbaddbabcadcbbbdbccddbdabccdacbdddbcccaacccbcaacbacdbdbadcbbabbcbcdcadabbbcdcddabacbbdbabbccbddcbcccaacccbaddbacbdabdcacccbdbcaacaaabdbacaaaabccbccaaaaabadccbcbabbcaccacaddccbbcaabdcaadadbcadbdbbacdbdbabbcbccabbcdcdaacbacbaccabdacddbdabcddcbbbcccdaddadacbbcddddabddbdabcacbdaacbcbbdaadacbcaacbacdcbbddcddbcddadcbadcbdbbcbdaccbadaabbdcbabbdcabcaaddbccdbcbdbccacbdabadddbadcacdccbaccdbbadbabbcdbbaacdbcdaabbdaabadabdadbbdddbbaccdcaccbbcdabcdcadcadcdcbdbabbdcababcdbddccbdcdbcacacabdcaabdbbaaadaadadcabcbdbdaacabddcabcadbcccbbaaccdcdbbcacbdcacabbcadcabcbdcdbacddbccdbbaccbcdcdbcbbbbbcddadcdaaaccbdcdacbdcdbdcadacddacaabdbcbaaaacdabbdcaaadcbbdaccbabcbdbbbcbccbddbdaaaababaddabadbabccacbabcabbbcadcdbbaddabddabcbdbcacddcdddbabdbcabcabccbddcdcadbcdbaaabdcccddcbbbdcbcdbdacaabdbcdaccabdababbbbcaabbdcaaabbbccccabdcabcbccdddddcdbccbcdbddaabddabdbbcaadbcddaabaabcbcdbccdcbcccacabcaabacccdbcaccbbaadcdbdaadbdaaccaababdccccabcbcabbdcbdcadadaaddbaacdadcbbbbbbccbcdbdacababcddbbbacbdbdccdddaccbdacbdadbbadcdbdcbcbcaaadbcdbcabbbaabbadbacbddddddcdadcaaadbaaaaacccbcddcdcadbbcadaabacbbdbdaacbdbabcbdcddbbbcadbbdcdbdadcbdadcadaadaddbddcabacbbddaaabdbdbbddbddaadcdcbdccdcdcdbbcdbdbcddddadcababcbcdddaaacbaabadadaccdcccacabaacdcaccbacabcbbbacadbccaacadcbdddaccaddddabddccababadcddabcdacccbabcdbadabbddddbdcaddbbdddbcdbabbaacdbbdacdccccdddcbbabbaadacdacbbaaccb\n"
+    }
+  ]
+}
