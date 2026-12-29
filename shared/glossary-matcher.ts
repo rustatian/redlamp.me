@@ -7,19 +7,19 @@ export const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
 type GlossaryBoundary = 'word' | 'code' | 'digit';
 
 type WordPattern =
-	| { readonly exact: string; readonly join?: '-' }
-	| { readonly oneOf: readonly string[]; readonly join?: '-' }
-	| { readonly stem: string; readonly suffixes?: readonly string[]; readonly join?: '-' };
+	| { readonly exact: string; readonly join?: '-' | undefined }
+	| { readonly oneOf: readonly string[]; readonly join?: '-' | undefined }
+	| { readonly stem: string; readonly suffixes?: readonly string[] | undefined; readonly join?: '-' | undefined };
 
 export interface GlossaryMatcherRule {
-	readonly kind?: 'big-o';
-	readonly phrases?: readonly string[];
-	readonly forms?: readonly string[];
-	readonly stems?: readonly string[];
-	readonly sequences?: readonly (readonly WordPattern[])[];
-	readonly caseSensitive?: boolean;
-	readonly boundary?: GlossaryBoundary;
-	readonly allowTrailingParen?: boolean;
+	readonly kind?: 'big-o' | undefined;
+	readonly phrases?: readonly string[] | undefined;
+	readonly forms?: readonly string[] | undefined;
+	readonly stems?: readonly string[] | undefined;
+	readonly sequences?: readonly (readonly WordPattern[])[] | undefined;
+	readonly caseSensitive?: boolean | undefined;
+	readonly boundary?: GlossaryBoundary | undefined;
+	readonly allowTrailingParen?: boolean | undefined;
 }
 
 export interface GlossaryEntry {
@@ -46,12 +46,12 @@ interface TextSpan {
 }
 
 type CompiledWordPattern =
-	| { readonly kind: 'exact'; readonly value: string; readonly join?: '-' }
-	| { readonly kind: 'oneOf'; readonly values: readonly string[]; readonly join?: '-' }
-	| { readonly kind: 'stem'; readonly stem: string; readonly suffixes?: ReadonlySet<string>; readonly join?: '-' };
+	| { readonly kind: 'exact'; readonly value: string; readonly join?: '-' | undefined }
+	| { readonly kind: 'oneOf'; readonly values: readonly string[]; readonly join?: '-' | undefined }
+	| { readonly kind: 'stem'; readonly stem: string; readonly suffixes?: ReadonlySet<string> | undefined; readonly join?: '-' | undefined };
 
 interface CompiledRule {
-	readonly kind?: 'big-o';
+	readonly kind?: 'big-o' | undefined;
 	readonly phrases: readonly (readonly string[])[];
 	readonly forms: readonly string[];
 	readonly stems: readonly string[];

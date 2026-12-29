@@ -217,44 +217,42 @@ const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
 
 describe('corpus parity across all 14 learning sets', () => {
 	it.each(sets.map(item => ({ name: item.slug, item })))('$name has 0 untipped hard words', ({ item }) => {
-		const texts: [string, string][] = [
-			['summary', item.summary],
-			...item.chapters.flatMap((chapter): [string, string][] => {
-				const lessonMd = chapterFiles[`../content/sets/${item.slug}/${chapter.file}`] ?? '';
-				const quiz = quizFiles[`../content/sets/${item.slug}/${chapter.quiz}`];
-				const lessonHtml = renderMarkdownToHtml(lessonMd, { exercises: quiz?.exercises ?? [] });
-				return [
-					[`chapter ${chapter.number} summary`, chapter.summary],
-					[`chapter ${chapter.number} lesson`, extractProse(lessonHtml)],
-					...chapter.tasks.flatMap((taskSlug): [string, string][] => {
-						const prob = problemFiles[`../content/problems/${taskSlug}/problem.json`];
-						const stmtMd = statementFiles[`../content/problems/${taskSlug}/statement.md`] ?? '';
-						return [
-							[`${prob?.title ?? taskSlug} statement`, extractProse(renderMarkdownToHtml(stmtMd))],
-							[`${prob?.title ?? taskSlug} note`, prob?.complexityNote ?? prob?.teaser ?? ''],
-						];
-					}),
-					...(quiz?.cards ?? []).flatMap((card): [string, string][] => [
-						[`${card.id} prompt`, card.prompt],
-						...(card.type !== 'short'
-							? card.options.map((text, idx): [string, string] => [`${card.id} option ${idx}`, text])
-							: []),
-						[`${card.id} explain`, card.explain],
-						...(card.type !== 'short'
-							? card.optionExplains.flatMap((text, idx): [string, string][] =>
-								text ? [[`${card.id} optionExplain ${idx}`, text]] : [],
-							)
-							: []),
-						...(card.type === 'short'
-							? Object.entries(card.commonMistakes ?? {}).map(
-								([wrong, text]): [string, string] => [`${card.id} commonMistake ${wrong}`, text],
-							)
-							: []),
-						...(card.type === 'short' && card.wrongHint ? [[`${card.id} wrongHint`, card.wrongHint] as [string, string]] : []),
-					]),
-				];
-			}),
-		];
+		const texts: [string, string][] = [['summary', item.summary]];
+		for (const chapter of item.chapters) {
+			const lessonMd = chapterFiles[`../content/sets/${item.slug}/${chapter.file}`] ?? '';
+			const quiz = quizFiles[`../content/sets/${item.slug}/${chapter.quiz}`];
+			const lessonHtml = renderMarkdownToHtml(lessonMd, { exercises: quiz?.exercises ?? [] });
+			texts.push([`chapter ${chapter.number} summary`, chapter.summary]);
+			texts.push([`chapter ${chapter.number} lesson`, extractProse(lessonHtml)]);
+			for (const taskSlug of chapter.tasks) {
+				const prob = problemFiles[`../content/problems/${taskSlug}/problem.json`];
+				const stmtMd = statementFiles[`../content/problems/${taskSlug}/statement.md`] ?? '';
+				texts.push([`${prob?.title ?? taskSlug} statement`, extractProse(renderMarkdownToHtml(stmtMd))]);
+				texts.push([`${prob?.title ?? taskSlug} note`, prob?.complexityNote ?? prob?.teaser ?? '']);
+			}
+			for (const card of quiz?.cards ?? []) {
+				texts.push([`${card.id} prompt`, card.prompt]);
+				if (card.type !== 'short') {
+					for (let idx = 0; idx < card.options.length; idx++) {
+						texts.push([`${card.id} option ${idx}`, card.options[idx]]);
+					}
+				}
+				texts.push([`${card.id} explain`, card.explain]);
+				if (card.type !== 'short') {
+					for (let idx = 0; idx < card.optionExplains.length; idx++) {
+						const text = card.optionExplains[idx];
+						if (text) texts.push([`${card.id} optionExplain ${idx}`, text]);
+					}
+				} else {
+					for (const [wrong, text] of Object.entries(card.commonMistakes ?? {})) {
+						texts.push([`${card.id} commonMistake ${wrong}`, text]);
+					}
+					if (card.wrongHint) {
+						texts.push([`${card.id} wrongHint`, card.wrongHint]);
+					}
+				}
+			}
+		}
 		const failures = texts.flatMap(([place, text]) =>
 			findUntippedTerms(text, auditTerms, entries).map(word => `${place}: ${word}`),
 		);
