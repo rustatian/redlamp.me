@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { buildServer } from '../scripts/build.ts';
+import { buildServer } from '../scripts/build';
 import { startRunnerProcess } from './runner-process';
 
 const RUNNER_STATE_PATH = '.playwright/runner.json';
@@ -17,7 +17,8 @@ function latestMtimeMs(targetPath: string): number {
 }
 
 function isServerBuildFresh(): boolean {
-	const outputs = ['server/dist/index.mjs', 'server/dist/migrate.mjs', 'server/dist/prompts'];
+	const promptOutputs = readdirSync('server/src/ai/prompts').map(name => path.join('server/dist/prompts', name));
+	const outputs = ['server/dist/index.mjs', 'server/dist/migrate.mjs', ...promptOutputs];
 	if (outputs.some(out => !existsSync(out))) return false;
 	const oldestOutput = Math.min(...outputs.map(out => statSync(out).mtimeMs));
 	const newestSource = Math.max(latestMtimeMs('server/src'), latestMtimeMs('shared'));

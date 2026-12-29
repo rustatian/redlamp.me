@@ -1,9 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { parseMarkdown, type MarkdownNode } from '../shared/markdown';
-import type { SetJson } from '../shared/schemas';
-import { resolveRunnerUrl } from './fixtures';
+import { loadSetJsons, resolveRunnerUrl } from './fixtures';
 
 const expectedSamples = [
 	{ name: 'complexity/chapter1 sample 1', output: '8\n' },
@@ -181,9 +180,7 @@ function extractRunnableSamples(tree: MarkdownNode): string[] {
 }
 
 const setsDir = 'content/sets';
-const content = readdirSync(setsDir)
-	.map(slug => JSON.parse(readFileSync(path.join(setsDir, slug, 'set.json'), 'utf8')) as SetJson)
-	.sort((a, b) => a.order - b.order);
+const content = loadSetJsons();
 const lessons = content.flatMap(set => set.chapters.flatMap(chapter => {
 	const md = readFileSync(path.join(setsDir, set.slug, chapter.file), 'utf8');
 	return extractRunnableSamples(parseMarkdown(md)).map((code, index) => ({

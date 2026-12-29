@@ -1,22 +1,20 @@
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, createGate, watchSiteCSP } from './fixtures';
 import type { Problem } from '../shared/leetcode';
 
 // The editor draws each line of the code in its own element, and toHaveText ignores the spaces at the start of a line.
 const lines = (code: Locator) => code.locator('.cm-line').allTextContents();
 
 test('keeps edits made during a pending save', async ({ page, notebook }) => {
-	let release!: () => void, entered!: () => void;
-	const held = new Promise<void>(resolve => { release = resolve; });
-	const firstSave = new Promise<void>(resolve => { entered = resolve; });
+	const held = createGate(), firstSave = createGate();
 	await page.route(`**/attempts/${notebook.attempt.id}`, async route => {
 		if (route.request().method() !== 'PUT') return route.continue();
-		const response = await route.fetch(); entered(); await held; await route.fulfill({ response });
+		const response = await route.fetch(); firstSave.open(); await held.promise; await route.fulfill({ response });
 	}, { times: 1 });
 	await page.getByLabel('Основная идея', { exact: true }).fill('First explanation');
-	await firstSave;
+	await firstSave.promise;
 	await page.getByLabel('Основная идея', { exact: true }).fill('Updated explanation');
-	release();
+	held.open();
 	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveText('Сохранено');
 	await page.reload();
 	await expect(page.getByLabel('Основная идея', { exact: true })).toHaveValue('Updated explanation');
@@ -273,20 +271,19 @@ for (const row of formats) {
 
 // Hold the real server format response while other requests continue.
 async function holdFormat(page: Page) {
-	let release!: () => void;
 	let held = false;
-	const gate = new Promise<void>(resolve => { release = resolve; });
+	const gate = createGate();
 	await page.route('**/leetcode/api/python/format', async route => {
 		const response = await route.fetch();
 		held = true;
-		await gate;
+		await gate.promise;
 		await route.fulfill({ response }).catch(() => {});
 	});
 	return {
 		isHeld: () => held,
 		release: async () => {
 			held = false;
-			release();
+			gate.open();
 			await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
 		},
 	};
@@ -340,10 +337,9 @@ for (const row of [
 ]) {
 	test(row.name, async ({ page, notebook }) => {
 		const gate = await holdFormat(page), code = page.getByLabel('Код решения', { exact: true });
-		let release!: () => void, entered!: () => void;
-		const held = new Promise<void>(resolve => { release = resolve; }), solving = new Promise<void>(resolve => { entered = resolve; });
+		const held = createGate(), solving = createGate();
 		if (!row.replaced) await page.route(`**/problems/${notebook.problem.id}/solved`, async route => {
-			entered(); await held; await route.fulfill({ status: 409, json: { error: { code: 'conflict', message: 'Save refused for this check.' } } });
+			solving.open(); await held.promise; await route.fulfill({ status: 409, json: { error: { code: 'conflict', message: 'Save refused for this check.' } } });
 		});
 		await code.fill('x=1');
 		await page.getByRole('button', { name: 'Форматировать', exact: true }).click();
@@ -352,11 +348,11 @@ for (const row of [
 		if (row.replaced) {
 			await expect(page.getByText('Попытка сохранена.', { exact: true })).toBeVisible();
 			await code.fill(row.expected);
-		} else { await solving; await expect(code).not.toBeEditable(); }
+		} else { await solving.promise; await expect(code).not.toBeEditable(); }
 		await gate.release();
 		await expect(page.getByText('Форматируем...', { exact: true })).toHaveCount(0);
 		await expect.poll(() => lines(code)).toEqual([row.expected]);
-		if (!row.replaced) { release(); await expect(page.getByRole('alert')).toContainText('Save refused for this check.'); }
+		if (!row.replaced) { held.open(); await expect(page.getByRole('alert')).toContainText('Save refused for this check.'); }
 		await expect(code).toBeEditable();
 		await expect(page.getByRole('button', { name: 'Форматировать', exact: true })).toBeEnabled();
 	});
@@ -364,14 +360,13 @@ for (const row of [
 
 test('keeps formatting through a pending autosave', async ({ page, notebook }) => {
 	const gate = await holdFormat(page), code = page.getByLabel('Код решения', { exact: true }), format = page.getByRole('button', { name: 'Форматировать', exact: true });
-	let release!: () => void, entered!: () => void;
-	const held = new Promise<void>(resolve => { release = resolve; }), saving = new Promise<void>(resolve => { entered = resolve; });
+	const held = createGate(), saving = createGate();
 	await page.route(`**/attempts/${notebook.attempt.id}`, async route => {
 		if (route.request().method() !== 'PUT') return route.continue();
-		const response = await route.fetch(); entered(); await held; await route.fulfill({ response });
+		const response = await route.fetch(); saving.open(); await held.promise; await route.fulfill({ response });
 	}, { times: 1 });
 	await code.fill('x=1');
-	await saving;
+	await saving.promise;
 	await format.click();
 	await expect.poll(() => gate.isHeld(), { timeout: 30_000 }).toBe(true);
 	await expect(format).toBeDisabled();
@@ -380,7 +375,7 @@ test('keeps formatting through a pending autosave', async ({ page, notebook }) =
 	await gate.release();
 	await expect(format).toBeEnabled();
 	await expect.poll(() => lines(code)).toEqual(['x = 1', '']);
-	release();
+	held.open();
 	await expect(page.getByRole('status', { name: 'Состояние сохранения' })).toHaveText('Сохранено');
 	await page.reload();
 	await expect.poll(() => lines(code)).toEqual(['x = 1', '']);
@@ -494,13 +489,12 @@ test('moves the focus out of a read-only code field with Tab', async ({ page, no
 });
 
 test('keeps the focus on the copy button when the tests load', async ({ page, notebook }) => {
-	let release!: () => void;
-	const held = new Promise<void>(resolve => { release = resolve; });
-	await page.route('**/leetcode/api/problems/*/tests', async route => { await held; await route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own: [], skeleton: '' } }); });
+	const held = createGate();
+	await page.route('**/leetcode/api/problems/*/tests', async route => { await held.promise; await route.fulfill({ json: { spec: { mode: 'call', method: 'twoSum' }, source: 'set', standard: [{ input: '[[2, 7, 11, 15], 9]', expected: '[0, 1]' }], own: [], skeleton: '' } }); });
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	const copy = page.getByRole('button', { name: 'Скопировать код', exact: true });
 	await copy.focus();
-	release();
+	held.open();
 	await expect(page.getByRole('button', { name: 'Запустить тесты', exact: true })).toBeVisible();
 	await expect(copy).toBeFocused();
 });
@@ -545,7 +539,7 @@ test('describes the keys of the code field', async ({ page, notebook }) => {
 	await expect(page.getByLabel('Код решения', { exact: true })).toHaveAccessibleDescription(/^Tab или Enter при открытом списке: вставить выбранное имя\. .*Esc и сразу Tab: выйти из поля\.$/);
 });
 
-const names = (page: Page, name?: string) => page.getByRole('listbox', { name: 'Подсказки' }).getByRole('option', { name, exact: true });
+const names = (page: Page, name?: string) => page.getByRole('listbox', { name: 'Подсказки' }).getByRole('option', name !== undefined ? { name, exact: true } : { exact: true });
 // The expected names come from the Python 3.14 docs: https://docs.python.org/3.14/reference/lexical_analysis.html#keywords, https://docs.python.org/3.14/builtins/functions.html#print, https://docs.python.org/3.14/library/heapq.html, https://docs.python.org/3.14/library/collections.html#collections.deque, https://docs.python.org/3.14/library/stdtypes.html#mutable-sequence-types
 const completions = [
 	{ name: 'offers a built-in function', code: '', typed: 'pr', option: 'print' },
@@ -595,7 +589,7 @@ for (const row of accepts) {
 // Jedi sets the recursion limit to 3000 when it loads, and tests run in isolated processes with the default limit 1000: https://docs.python.org/3.14/library/sys.html#sys.setrecursionlimit
 test('keeps the recursion limit of the tests after a member completion', async ({ page, notebook }) => {
 	test.slow();
-	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'stdio' }, source: 'set', standard: [{ input: '1500', expected: '1500' }], own: [] } }));
+	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'stdio' }, source: 'set', standard: [{ input: '1500', expected: '1500' }], own: [], skeleton: '' } }));
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	const code = page.getByLabel('Код решения', { exact: true });
 	await code.fill('import heapq\n');
@@ -624,13 +618,13 @@ test('closes the list and leaves the code field with Escape and then Tab', async
 
 test('shows the list of names under the page CSP', async ({ page, notebook }) => {
 	test.slow();
-	await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+	const audit = await watchSiteCSP(page);
 	await page.reload();
 	await expect(page.getByRole('heading', { name: notebook.problem.title })).toBeVisible();
 	await page.getByLabel('Код решения', { exact: true }).fill('');
 	await page.keyboard.type('heapq.heappo');
 	await expect(names(page).first()).toHaveText('heappop', { timeout: 30_000 });
-	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+	expect(await audit.violations()).toEqual([]);
 });
 
 test('offers no names in a read-only code field', async ({ page, notebook }) => {
@@ -649,7 +643,7 @@ test('offers no names in a read-only code field', async ({ page, notebook }) => 
 
 test('keeps the typing during a test run and completes without blocking on the runner', async ({ page, notebook }) => {
 	test.slow();
-	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'stdio' }, source: 'set', standard: [{ input: '1', expected: '1' }], own: [] } }));
+	await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: { mode: 'stdio' }, source: 'set', standard: [{ input: '1', expected: '1' }], own: [], skeleton: '' } }));
 	await page.goto(`/leetcode/problems/${notebook.problem.id}`);
 	const code = page.getByLabel('Код решения', { exact: true }), run = page.getByRole('button', { name: 'Запустить тесты', exact: true });
 	await code.fill('import heapq\nwhile True:\n    pass\n');
@@ -673,7 +667,7 @@ for (const row of panes) {
 	test(row.name, async ({ page, baseURL }) => {
 		await signIn(page);
 		const problem = await (await page.request.post('/leetcode/api/problems', { headers: { Origin: new URL(baseURL!).origin }, data: { url: row.url, number: null, title: row.title, difficulty: 'medium', topics: [], summary: '' } })).json() as Problem;
-		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [] } }));
+		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [], skeleton: '' } }));
 		await page.route('**/leetcode/api/sets/permutations-and-combinations/lesson/2', route => route.fulfill({ json: { html: '<p class="lead">Урок.</p>\n<figure data-figure="test-pane"></figure>', figures: [{ id: 'test-pane', title: 'Рисунок главы', frames: [{ caption: 'Рисунок в окне работы.', rows: [{ cells: [1, 2] }] }] }] } }));
 		await page.goto(`/leetcode/problems/${problem.id}`);
 		const code = page.getByLabel('Код решения', { exact: true }), idea = page.getByLabel('Основная идея', { exact: true });
@@ -694,8 +688,8 @@ for (const row of statements) {
 	test(row.name, async ({ page, baseURL }) => {
 		await signIn(page);
 		const problem = await (await page.request.post('/leetcode/api/problems', { headers: { Origin: new URL(baseURL!).origin }, data: { url: row.url, number: null, title: 'Task', difficulty: 'medium', topics: [], summary: 'Saved hint.' } })).json() as Problem;
-		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [] } }));
-		if (row.text) await page.route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: row.text } }));
+		await page.route('**/leetcode/api/problems/*/tests', route => route.fulfill({ json: { spec: null, source: 'none', standard: [], own: [], skeleton: '' } }));
+		if (row.text) await page.route('**/leetcode/api/problems/*/statement', route => route.fulfill({ json: { html: null, text: row.text, editorial: null } }));
 		await page.goto(`/leetcode/problems/${problem.id}`);
 		await expect(page.getByText(row.shown, { exact: true })).toBeVisible();
 		await expect(page.getByText(row.hidden, { exact: true })).toHaveCount(0);

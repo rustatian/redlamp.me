@@ -1,6 +1,6 @@
 import type { Client } from 'pg';
 import type { BankEntry } from '../shared/leetcode';
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, createGate, watchSiteCSP } from './fixtures';
 
 // cf-678-a of content/problems/cf-678-a/: the smallest x above n that k divides. Its statement has 3 examples.
 const solution = 'n, k = map(int, input().split())\nprint((n // k + 1) * k)\n';
@@ -252,28 +252,28 @@ test('navigation from a contest problem flushes code edits before leaving', asyn
 	const code = page.getByLabel('Код решения', { exact: true });
 	await expect(code).toBeVisible();
 
-	let release!: () => void, entered!: () => void, putCode = '';
-	const held = new Promise<void>(resolve => { release = resolve; });
-	const putStarted = new Promise<void>(resolve => { entered = resolve; });
+	let putCode = '';
+	const held = createGate();
+	const putStarted = createGate();
 	let dialogShown = false;
 	page.on('dialog', dialog => { dialogShown = true; void dialog.dismiss(); });
 
 	await page.route(`**/leetcode/api/contests/${id}/problems/1/code`, async route => {
 		if (route.request().method() !== 'PUT') return route.continue();
 		putCode = (route.request().postDataJSON() as { code: string }).code;
-		entered();
-		await held;
+		putStarted.open();
+		await held.promise;
 		await route.continue();
 	});
 
 	try {
 		await code.fill(solution);
 		await page.getByRole('link', { name: 'Контест', exact: true }).click();
-		await putStarted;
+		await putStarted.promise;
 		await expect(page).toHaveURL(`/leetcode/contests/${id}/1`);
 		expect(putCode).toBe(solution);
 	} finally {
-		release();
+		held.open();
 	}
 
 	await expect(page).toHaveURL(`/leetcode/contests/${id}`);
@@ -357,7 +357,7 @@ test('a problem from an earlier contest can be drawn again when no unseen proble
 });
 
 test('Meet-in-the-Middle requires Olympiad mode in the setup and a finished cf-888-e shows its Codeforces source and editorial', async ({ page, db }) => {
-	await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+	const audit = await watchSiteCSP(page);
 	await signIn(page);
 	await page.goto('/leetcode/contests');
 	await page.getByRole('button', { name: 'В мясорубку', exact: true }).click();
@@ -388,5 +388,5 @@ test('Meet-in-the-Middle requires Olympiad mode in the setup and a finished cf-8
 	await expect(page.getByRole('link', { name: 'Задача на Codeforces ↗', exact: true })).toHaveAttribute('href', 'https://codeforces.com/problemset/problem/888/E');
 	await page.getByRole('button', { name: 'Показать разбор', exact: true }).click();
 	await expect(page.locator('.katex')).not.toHaveCount(0);
-	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+	expect(await audit.violations()).toEqual([]);
 });

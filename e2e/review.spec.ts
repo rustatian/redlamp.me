@@ -41,7 +41,7 @@ test('reveals saved work on request and keeps acceptance after a failed review',
 });
 
 test('uses the local calendar date near midnight', async ({ browser, baseURL, notebook }) => {
-	const context = await browser.newContext({ baseURL, timezoneId: 'America/Los_Angeles' });
+	const context = await browser.newContext({ ...(baseURL !== undefined ? { baseURL } : {}), timezoneId: 'America/Los_Angeles' });
 	const page = await context.newPage();
 	try {
 		await page.clock.install({ time: new Date('2026-10-08T01:00:00Z') });

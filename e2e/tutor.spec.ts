@@ -1,4 +1,4 @@
-import { test, expect, signIn, addMessages } from './fixtures';
+import { test, expect, signIn, addMessages, createGate, watchSiteCSP } from './fixtures';
 import type { Page, Route } from '@playwright/test';
 import type { TutorEvent } from '../shared/leetcode';
 
@@ -17,10 +17,10 @@ const onSend = (page: Page, handler: (route: Route) => Promise<void>) => page.ro
 const messages = (page: Page) => page.getByRole('dialog', { name: 'ИИ-репетитор' }).getByRole('list', { name: 'Сообщения' }).locator(':scope > li');
 
 test('streams an answer, then shows the stored turn', async ({ page, notebook, db }) => {
-	let body: unknown, sent = false, release!: () => void;
-	const held = new Promise<void>(resolve => { release = resolve; });
+	let body: unknown, sent = false;
+	const held = createGate();
 	await page.route(url => url.pathname === '/leetcode/api/tutor/messages', async route => {
-		if (route.request().method() !== 'POST') { if (sent) await held; return route.fallback(); }
+		if (route.request().method() !== 'POST') { if (sent) await held.promise; return route.fallback(); }
 		body = route.request().postDataJSON(); sent = true;
 		await addMessages(db, 'problem', notebook.problem.id, [{ author: 'student', body: 'Where do I start?' }, { author: 'assistant', body: 'Look at the smallest input.' }]);
 		await route.fulfill({ contentType: 'text/event-stream', body: sse({ delta: 'Look at the ' }, { delta: 'smallest input.' }, { done: true }) });
@@ -37,7 +37,7 @@ test('streams an answer, then shows the stored turn', async ({ page, notebook, d
 	await panel.getByRole('button', { name: 'Отправить', exact: true }).click();
 	await expect(panel.locator('[aria-busy="true"]')).toContainText('Look at the smallest input.');
 	await expect(panel.getByRole('status')).toHaveText('Репетитор пишет.');
-	release();
+	held.open();
 	await expect(messages(page)).toHaveCount(2);
 	await expect(messages(page).nth(0)).toContainText('Ты');
 	await expect(messages(page).nth(0)).toContainText('Where do I start?');
@@ -168,7 +168,7 @@ test('keeps the scroll position of the chat while the tutor thinks', async ({ pa
 
 test('draws three diagrams and keeps HTML as text', async ({ page, notebook, db }) => {
 	const alerts: string[] = [];
-	await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+	const audit = await watchSiteCSP(page);
 	page.on('dialog', dialog => { alerts.push(dialog.message()); void dialog.dismiss(); });
 	await page.reload();
 	await onSend(page, async route => {
@@ -186,7 +186,7 @@ test('draws three diagrams and keeps HTML as text', async ({ page, notebook, db 
 	await expect(panel.getByRole('img', { name: 'Grid: 2 строки и 2 столбца. Выделено: строка 2 столбец 2.', exact: true })).toBeVisible();
 	await expect(panel.locator('.answer img')).toHaveCount(0);
 	await expect(panel.getByText('<img src=x onerror=alert(1)>', { exact: true })).toBeVisible();
-	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+	expect(await audit.violations()).toEqual([]);
 	expect(alerts).toEqual([]);
 });
 
@@ -475,12 +475,7 @@ for (const row of shows) {
 }
 
 test('renders CSP-safe KaTeX in lesson quotes while keeping unsafe quote macros and AI prose as plain text', async ({ page, db }) => {
-	await page.addInitScript(() => {
-		Object.assign(window, { violations: 0 });
-		document.addEventListener('securitypolicyviolation', () => {
-			Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 });
-		});
-	});
+	const audit = await watchSiteCSP(page);
 	await addMessages(db, 'set', 'permutations-and-combinations', [
 		{ author: 'student', body: 'Объясни эту часть.', quote: 'Всего \\(C_n^k\\) способов.' },
 		{
@@ -505,5 +500,5 @@ test('renders CSP-safe KaTeX in lesson quotes while keeping unsafe quote macros 
 	await expect(assistantQuote).toContainText('\\(\\vec{v}\\)');
 	await expect(assistantBlock.locator('.answer > p .katex')).toHaveCount(0);
 	await expect(assistantBlock.locator('.answer > p')).toContainText('\\(C_n^k\\)');
-	expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+	expect(await audit.violations()).toEqual([]);
 });

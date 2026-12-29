@@ -1,8 +1,8 @@
-import { test, expect, signIn } from './fixtures';
+import { test, expect, signIn, createGate, loadSetJsons, watchSiteCSP, type Gate } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 import type { Figure, LearningSetDetails, Problem } from '../shared/leetcode';
-import type { FigureJson, ProblemJson, SetJson } from '../shared/schemas';
-import { readdirSync, readFileSync } from 'node:fs';
+import type { FigureJson, ProblemJson } from '../shared/schemas';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 interface SetSpecView {
@@ -18,10 +18,7 @@ interface SetSpecView {
 
 function loadContentSets(): SetSpecView[] {
 	const setsDir = 'content/sets';
-	return readdirSync(setsDir)
-		.map(slug => JSON.parse(readFileSync(path.join(setsDir, slug, 'set.json'), 'utf8')) as SetJson)
-		.sort((a, b) => a.order - b.order)
-		.map(set => ({
+	return loadSetJsons().map(set => ({
 			slug: set.slug,
 			group: set.group,
 			title: set.title,
@@ -565,7 +562,7 @@ for (const row of mathPages) {
 	test(row.name, async ({ page, notebook }) => {
 		const loaded: string[] = [];
 		page.on('response', response => { if (response.ok()) loaded.push(new URL(response.url()).pathname); });
-		await page.addInitScript(() => { Object.assign(window, { violations: 0 }); document.addEventListener('securitypolicyviolation', () => { Object.assign(window, { violations: (window as unknown as { violations: number }).violations + 1 }); }); });
+		const audit = await watchSiteCSP(page);
 		const root = await row.open(page, notebook.problem), formulas = root.locator('.katex');
 		await expect(formulas.locator('annotation')).toHaveText(['\\log_2 8 = 3', 'C_n^k = \\frac{n!}{k!\\,(n-k)!}']);
 		await expect(root.locator('.katex-display .katex')).toHaveCount(1);
@@ -576,7 +573,7 @@ for (const row of mathPages) {
 		await page.evaluate(async () => { await document.fonts.ready; });
 		expect(loaded).toEqual(expect.arrayContaining(['/assets/katex/katex.min.css', '/assets/katex/fonts/KaTeX_Main-Regular.woff2', '/assets/katex/fonts/KaTeX_Math-Italic.woff2']));
 		expect(loaded.some(item => item.startsWith('/assets/math-') && item.endsWith('.js'))).toBe(true);
-		expect(await page.evaluate(() => (window as unknown as { violations: number }).violations)).toBe(0);
+		expect(await audit.violations()).toEqual([]);
 	});
 }
 
@@ -628,12 +625,13 @@ for (const row of samples) {
 		test.slow();
 		await signIn(page);
 		await lessonCode(page, [`<pre><code class="language-python">${row.code}</code></pre>`]);
-		let releasePending: (() => void) | undefined;
+		let pendingGate: Gate | undefined;
 		if (row.name === 'prints the output of a lesson sample') {
-			const gate = new Promise<void>(resolve => { releasePending = resolve; });
+			pendingGate = createGate();
+			const gate = pendingGate;
 			await page.route('**/leetcode/api/python/run', async route => {
 				const response = await route.fetch();
-				await gate;
+				await gate.promise;
 				await route.fulfill({ response });
 			}, { times: 1 });
 		}
@@ -641,9 +639,9 @@ for (const row of samples) {
 		const sample = page.locator('article.lesson pre'), output = sample.getByRole('status');
 		await expect(output).toHaveText('');
 		await sample.getByRole('button', { name: 'Запустить', exact: true }).click();
-		if (releasePending || row.code.includes('while True')) {
+		if (pendingGate || row.code.includes('while True')) {
 			await expect(sample.getByRole('button', { name: 'Запускаем…', exact: true })).toBeDisabled();
-			releasePending?.();
+			pendingGate?.open();
 		}
 		await expect(output).toHaveText(row.output, { timeout: 30_000 });
 		await expect(sample.getByRole('button', { name: 'Запустить', exact: true })).toBeEnabled();
