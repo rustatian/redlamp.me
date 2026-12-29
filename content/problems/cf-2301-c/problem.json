@@ -1,0 +1,30 @@
+{
+  "slug": "cf-2301-c",
+  "title": "Learning Bitwise Operations",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/2301/C",
+    "attribution": "Codeforces, Good Bye 2026"
+  },
+  "pools": [
+    "contest"
+  ],
+  "difficulty": "hard",
+  "rating": 1300,
+  "ratingBand": "hard",
+  "topics": [
+    "Binary Search",
+    "Bit Manipulation",
+    "Divide and Conquer"
+  ],
+  "teaser": "Эрик перепутал побитовое ИЛИ с побитовым И. Найди минимальную разность этих операций на k выбранных числах.",
+  "hints": [],
+  "complexity": {
+    "time": "O(n · B) на набор данных, где B = 20 - число битов элемента (по одному линейному проходу на каждый бит от 19 до 0)",
+    "memory": "O(n) для хранения текущих групп чисел при поуровневом обходе"
+  },
+  "complexityNote": "Время: O(n · B) на набор данных, где B = 20 - число битов элемента (по одному линейному проходу на каждый бит от 19 до 0). Дополнительная память: O(n) для хранения текущих групп чисел при поуровневом обходе.",
+  "spec": {
+    "mode": "stdio"
+  }
+}
