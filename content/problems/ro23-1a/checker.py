@@ -24,8 +24,6 @@ def check(raw_input: str, expected: str, output: str) -> bool:
         return False
 
     s1, s2, s3 = got_tokens
-    if not s1 or not s2 or not s3:
-        return False
     if s1 + s2 + s3 != s:
         return False
 

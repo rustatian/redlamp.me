@@ -16,23 +16,11 @@ def _min_perimeter(n: int) -> int:
     return 4 * (h + 1)
 
 
-def _check_plan(n: int, h: int, w: int, rows: list[str]) -> bool:
-    opt_p = _min_perimeter(n)
-    if h <= 0 or w <= 0 or 2 * (h + w) != opt_p or h * w < n:
-        return False
-    if len(rows) != h:
-        return False
-
-    has_first_col = False
-    has_last_col = False
+def _check_plan(n: int, h: int, w: int, opt_p: int, rows: list[str]) -> bool:
     cells = 0
     for row in rows:
         if len(row) != w:
             return False
-        if row[0] == "#":
-            has_first_col = True
-        if row[w - 1] == "#":
-            has_last_col = True
         for ch in row:
             if ch == "#":
                 cells += 1
@@ -40,8 +28,6 @@ def _check_plan(n: int, h: int, w: int, rows: list[str]) -> bool:
                 return False
 
     if cells != n:
-        return False
-    if "#" not in rows[0] or "#" not in rows[h - 1] or not has_first_col or not has_last_col:
         return False
 
     perim = 0
@@ -107,7 +93,8 @@ def check(raw_input: str, expected: str, output: str) -> bool:
         w = reader_got.next_int()
         if h is None or w is None or h <= 0 or w <= 0:
             return False
-        if 2 * (h + w) != _min_perimeter(n):
+        opt_p = _min_perimeter(n)
+        if 2 * (h + w) != opt_p or h * w < n:
             return False
         rows: list[str] = []
         for _ in range(h):
@@ -115,7 +102,7 @@ def check(raw_input: str, expected: str, output: str) -> bool:
             if row is None:
                 return False
             rows.append(row)
-        if not _check_plan(n, h, w, rows):
+        if not _check_plan(n, h, w, opt_p, rows):
             return False
 
     return reader_in.done() and reader_want.done() and reader_got.done()

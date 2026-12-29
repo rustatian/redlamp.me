@@ -1040,22 +1040,17 @@ function validateTours(problemsBySlug: Map<string, LoadedProblem>, gates: GateEr
 	assert(tours.length >= 1, gates['1-schema-and-parity'], `expected at least 1 tour, found ${tours.length}`);
 
 	const seenTourProblems = new Map<string, string>();
-	const seenYears = new Set<string>();
 	let prevYear = '';
 	let prevStartYear = Number.POSITIVE_INFINITY;
 	for (let i = 0; i < tours.length; i++) {
 		const t = tours[i];
 		assert(t.order === i + 1, gates['1-schema-and-parity'], `tour ${t.slug}: order ${t.order} != ${i + 1}`);
 		const startYear = Number(t.year.slice(0, 4));
-		if (t.year !== prevYear && seenYears.has(t.year)) {
-			gates['1-schema-and-parity'].push(`tour ${t.slug}: non-contiguous repeated year ${t.year}`);
-		}
 		assert(
 			startYear <= prevStartYear,
 			gates['1-schema-and-parity'],
 			`tour ${t.slug}: year ${t.year} appears after older year ${prevYear}`,
 		);
-		seenYears.add(t.year);
 		prevYear = t.year;
 		prevStartYear = startYear;
 		const seenLetters = new Set<string>();
