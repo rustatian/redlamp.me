@@ -37,6 +37,7 @@ def solve() -> None:
                     order.append(v)
 
         size = [1] * (n + 1)
+        size[0] = 0
         heavy = [0] * (n + 1)
         for u in reversed(order):
             p = parent[u]

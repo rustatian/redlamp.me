@@ -8,7 +8,7 @@
   "pools": [
     "poleno"
   ],
-  "difficulty": "hard",
+  "difficulty": "medium",
   "rating": 1000,
   "ratingBand": "medium",
   "topics": [

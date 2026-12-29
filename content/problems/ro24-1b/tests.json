@@ -25,11 +25,11 @@
       "expected": ":)\n:)\n:(\n:)\n"
     },
     {
-      "input": "5\n3\nabc\n1 2\n1 3\nbac\n3\nabc\n1 2\n1 3\ncab\n3\nabc\n1 2\n1 3\nbaac\n4\nabcd\n1 2\n1 3\n1 4\nbad\n4\nabcd\n1 2\n1 3\n1 4\nbcad\n",
+      "input": "5\n3\nabc\n1 2\n1 3\nbac\n3\nabc\n1 2\n1 3\ncab\n3\nabc\n1 2\n1 3\nbaa\n4\nabcd\n1 2\n1 3\n1 4\nbad\n4\nabcd\n1 2\n1 3\n1 4\nbcad\n",
       "expected": ":)\n:)\n:(\n:)\n:(\n"
     },
     {
-      "input": "5\n4\nxbaz\n1 2\n2 3\n1 4\nabxba\n4\nxbaz\n1 2\n2 3\n1 4\nabxz\n4\nxbaz\n1 2\n2 3\n1 4\nzxba\n5\nxbaba\n1 2\n2 3\n1 4\n4 5\nabxba\n5\nxbaba\n1 2\n2 3\n1 4\n4 5\nabxxba\n",
+      "input": "5\n4\nxbaz\n1 2\n2 3\n1 4\nabxa\n4\nxbaz\n1 2\n2 3\n1 4\nabxz\n4\nxbaz\n1 2\n2 3\n1 4\nzxba\n5\nxbaba\n1 2\n2 3\n1 4\n4 5\nabxba\n5\nxbaba\n1 2\n2 3\n1 4\n4 5\nabxxb\n",
       "expected": ":(\n:)\n:)\n:)\n:(\n"
     },
     {
