@@ -1,7 +1,14 @@
-export interface Diagnostic { line: number; column: number; code?: string | null; message: string }
-export interface RunResult { ok: boolean | null; output: string; stdout: string; error: { message: string; line: number | null } | null; ms: number; timeout?: true }
+import type { PythonRunResult, RunnerDiagnostic } from '../shared/leetcode';
 
-const ruffTexts: Record<string, string> = { F821: 'неизвестное имя {}', F841: 'переменная {} не используется', F401: 'импорт {} не используется', F811: 'имя {} определено повторно' };
+export type Diagnostic = RunnerDiagnostic;
+export type RunResult = PythonRunResult;
+
+const ruffTexts: Record<string, string> = {
+	F821: 'неизвестное имя {}',
+	F841: 'переменная {} не используется',
+	F401: 'импорт {} не используется',
+	F811: 'имя {} определено повторно',
+};
 
 function extractBackticked(message: string): string | null {
 	let pos = 0;
@@ -18,6 +25,7 @@ function extractBackticked(message: string): string | null {
 
 // A null code is a syntax error from compile().
 export function diagnosticText(line: number, code: string | null, message: string): string {
-	const name = extractBackticked(message), text = code && ruffTexts[code];
+	const name = extractBackticked(message);
+	const text = code ? ruffTexts[code] : undefined;
 	return `Строка ${line}: ${text && name ? `${text.replace('{}', name)}.` : code ? `замечание Ruff ${code}. ${message}` : `ошибка синтаксиса. ${message}`}`;
 }

@@ -1,27 +1,83 @@
-/// <reference types="vite/client" />
-import { expect, it } from 'vitest';
+import * as parse5 from 'parse5';
+import type { DefaultTreeAdapterTypes } from 'parse5';
+import { afterEach, expect, it, vi } from 'vitest';
+import { validateKatexCsp } from '../shared/katex-validate';
 import { renderMarkdownToHtml } from '../shared/markdown-html';
+import { splitMathSegments } from '../shared/math-segments';
 import type { QuizJson, SetJson } from '../shared/schemas';
-import { MATH_PATTERN, formulaProblem, prepareSafeMath } from './math';
+import { formulaProblem, prepareSafeMath } from './math';
 
-const unpaired = 'a delimiter without its pair', styled = 'a style attribute', untrusted = 'a command that needs the trust option';
-// The problems of the formulas in a lesson or an Editorial, as pairs of the TeX and the error. web/math.ts renders \( \) and \[ \] in one text node outside pre and code.
-// KaTeX in the browser sets the styles of an svg or MathML element with setAttribute. The CSP blocks such a style attribute, so a formula must not need it.
+const unpaired = 'a delimiter without its pair';
+const styled = 'a style attribute';
+const untrusted = 'a command that needs the trust option';
+
+// Collects all KaTeX CSP and delimiter problems from rendered HTML via parse5 DOM traversal.
+// web/math.ts renders \( \) and \[ \] in text nodes outside pre and code.
 function mathProblems(html: string): [string, string][] {
 	// auto-render gives one macros object to all formulas of a page, so a \gdef changes the next formulas.
-	const problems: [string, string][] = [], macros: Record<string, string> = {};
-	for (const part of html.replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, '<>').split(/<[^>]*>/)) {
-		const text = part.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-		const rest = text.replace(MATH_PATTERN, (_, inline: string | undefined, display: string | undefined) => {
-			const tex = inline ?? display!;
-			const problem = formulaProblem(tex, display !== undefined, macros);
-			if (problem !== null) problems.push([tex, problem]);
-			return ' ';
-		});
-		if (/\\[()[\]]/.test(rest)) problems.push([rest.trim(), unpaired]);
-	}
+	const problems: [string, string][] = [];
+	const macros: Record<string, string> = {};
+	const fragment = parse5.parseFragment(html);
+
+	const walk = (node: DefaultTreeAdapterTypes.Node): void => {
+		if (node.nodeName === '#comment') return;
+		if ('tagName' in node && (node.tagName === 'pre' || node.tagName === 'code')) return;
+		if (node.nodeName === '#text' && 'value' in node) {
+			for (const seg of splitMathSegments(node.value)) {
+				if (seg.kind === 'error') {
+					problems.push([node.value.trim(), unpaired]);
+				} else if (seg.kind === 'math') {
+					const problem = validateKatexCsp(seg.tex, seg.displayMode, macros);
+					if (problem !== null) problems.push([seg.tex, problem]);
+				}
+			}
+			return;
+		}
+		if ('childNodes' in node) {
+			for (const child of node.childNodes) walk(child);
+		}
+	};
+
+	walk(fragment);
 	return problems;
 }
+
+// Minimal parse5-backed DOMParser adapter so formulaProblem's browser DOM traversal runs in Node unit tests.
+function stubDomParser(): void {
+	const collectStyled = (node: DefaultTreeAdapterTypes.Node, out: { localName: string; getAttribute: (name: string) => string | null }[]): void => {
+		if ('tagName' in node) {
+			const styleAttr = node.attrs.find(a => a.name === 'style');
+			if (styleAttr) {
+				out.push({
+					localName: node.tagName,
+					getAttribute: name => (name === 'style' ? styleAttr.value : null),
+				});
+			}
+		}
+		if ('childNodes' in node) {
+			for (const child of node.childNodes) collectStyled(child, out);
+		}
+	};
+	class Parse5DomParser {
+		parseFromString(html: string): { body: { querySelectorAll: (selector: string) => { localName: string; getAttribute: (name: string) => string | null }[] } } {
+			const frag = parse5.parseFragment(html);
+			return {
+				body: {
+					querySelectorAll: () => {
+						const found: { localName: string; getAttribute: (name: string) => string | null }[] = [];
+						collectStyled(frag, found);
+						return found;
+					},
+				},
+			};
+		}
+	}
+	vi.stubGlobal('DOMParser', Parse5DomParser);
+}
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 it.each([
 	{ name: 'inline formula', html: '<p>Всего \\(C_n^k = \\frac{n!}{k!\\,(n-k)!}\\) способов.</p>', expected: [] },
@@ -42,6 +98,16 @@ it.each([
 	{ name: 'tall left brace needs a style attribute', html: '<p>\\[\\left\\{\\begin{array}{l} 1 \\\\ 2 \\\\ 3 \\\\ 4 \\\\ 5 \\\\ 6 \\\\ 7 \\\\ 8 \\end{array}\\right.\\]</p>', expected: [['\\left\\{\\begin{array}{l} 1 \\\\ 2 \\\\ 3 \\\\ 4 \\\\ 5 \\\\ 6 \\\\ 7 \\\\ 8 \\end{array}\\right.', styled]] },
 ])('$name', ({ html, expected }) => {
 	expect(mathProblems(html)).toEqual(expected);
+});
+
+it.each([
+	{ name: 'valid inline formula', tex: 'C_n^k', display: false, expected: null },
+	{ name: 'vec triggers SVG style error', tex: '\\vec{v}', display: false, expected: styled },
+	{ name: 'href triggers untrusted command error', tex: '\\href{https://example.com}{x}', display: false, expected: untrusted },
+	{ name: 'invalid syntax returns KaTeX message', tex: '\\frac{1}{2', display: false, expected: expect.stringContaining('KaTeX parse error') },
+])('formulaProblem (DOMParser): $name', ({ tex, display, expected }) => {
+	stubDomParser();
+	expect(formulaProblem(tex, display, {})).toEqual(expected);
 });
 
 const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
@@ -118,7 +184,17 @@ it.each([
 		expected: [
 			{ kind: 'text', text: 'Сломано ' },
 			{ kind: 'text', text: '\\(\\frac{1}{2\\)' },
-			{ kind: 'text', text: ' и \\(x' },
+			{ kind: 'text', text: ' и ' },
+			{ kind: 'text', text: '\\(x' },
+		],
+	},
+	{
+		name: 'preserves stray closing delimiter as plain text',
+		quote: 'Лишний \\) конец',
+		expected: [
+			{ kind: 'text', text: 'Лишний ' },
+			{ kind: 'text', text: '\\)' },
+			{ kind: 'text', text: ' конец' },
 		],
 	},
 	{
@@ -131,7 +207,7 @@ it.each([
 		],
 	},
 ])('prepareSafeMath: $name', ({ quote, expected }) => {
-	expect(prepareSafeMath(quote)).toEqual(expected);
+	expect(prepareSafeMath(quote, validateKatexCsp)).toEqual(expected);
 });
 
 it('keeps tutor-prompt.txt configured for plain-text math in live AI replies', async () => {

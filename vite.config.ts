@@ -122,6 +122,6 @@ export default defineConfig({
 		emptyOutDir: true,
 		assetsInlineLimit: 0,
 		sourcemap: false,
-		target: 'es2022',
+		target: 'es2024',
 	},
 });

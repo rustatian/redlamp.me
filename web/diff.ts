@@ -1,13 +1,13 @@
 // Zero-regex line and inline diff utilities for test comparisons and attempt history.
 
-export interface DiffLine {
+interface DiffLine {
 	kind: 'same' | 'del' | 'add';
 	text: string;
 	oldLine: number | null;
 	newLine: number | null;
 }
 
-export type InlineDiff =
+type InlineDiff =
 	| { mode: 'inline'; prefix: string; expectedMid: string; actualMid: string; suffix: string }
 	| { mode: 'lines'; lines: DiffLine[] };
 

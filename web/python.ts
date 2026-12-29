@@ -1,18 +1,10 @@
-import type { TestCase, TestSpec } from '../shared/leetcode';
+import type { RunnerDiagnostic, TestCase, TestSpec } from '../shared/leetcode';
 import { api } from './api';
 import { diagnosticText, type Diagnostic, type RunResult } from './pythonText';
 
-export { diagnosticText, type Diagnostic, type RunResult } from './pythonText';
+export type { Diagnostic, RunResult } from './pythonText';
 
 export type PythonMode = 'call' | 'stdio';
-export type RunSpec = TestSpec & { checker?: string };
-
-interface RawDiagnostic {
-	line: number;
-	column: number;
-	code: string | null;
-	message: string;
-}
 
 // Sorted Python 3.14 keywords, soft keywords, built-in names, and LeetCode prelude names.
 const PYTHON_WORDS: readonly string[] = [
@@ -60,7 +52,7 @@ export function pythonWords(): readonly string[] {
 }
 
 export async function checkCode(code: string, mode: PythonMode = 'call', signal?: AbortSignal): Promise<Diagnostic[]> {
-	const value = await api<{ diagnostics: RawDiagnostic[] }>('/python/lint', {
+	const value = await api<{ diagnostics: RunnerDiagnostic[] }>('/python/lint', {
 		method: 'POST',
 		body: JSON.stringify({ code, mode }),
 		...(signal ? { signal } : {}),
@@ -79,8 +71,8 @@ export async function formatCode(code: string, signal?: AbortSignal): Promise<st
 		body: JSON.stringify({ code }),
 		...(signal ? { signal } : {}),
 	});
-	if (value.code == null) {
-		throw new Error(value.line != null ? `Не удалось отформатировать: ошибка в строке ${value.line}.` : 'Не удалось отформатировать код.');
+	if (value.code === null) {
+		throw new Error(value.line !== null ? `Не удалось отформатировать: ошибка в строке ${value.line}.` : 'Не удалось отформатировать код.');
 	}
 	return value.code;
 }
@@ -98,9 +90,9 @@ export async function completeCode(code: string, line: number, column: number, m
 // The run stops when onResult returns true or the signal aborts.
 export async function runTests(
 	code: string,
-	spec: RunSpec,
+	spec: TestSpec,
 	tests: TestCase[],
-	onResult: (result: RunResult) => boolean | void,
+	onResult: (result: RunResult) => unknown,
 	seconds = 2,
 	signal?: AbortSignal,
 ): Promise<void> {
@@ -124,6 +116,6 @@ export async function runTests(
 	}
 	for (const result of results) {
 		if (signal?.aborted) return;
-		if (onResult(result)) return;
+		if (onResult(result) === true) return;
 	}
 }
