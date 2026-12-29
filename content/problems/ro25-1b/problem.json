@@ -1,0 +1,31 @@
+{
+  "slug": "ro25-1b",
+  "title": "Неожиданная находка",
+  "source": {
+    "kind": "olympiad",
+    "attribution": "Третий этап республиканской олимпиады по учебному предмету «Информатика», 1 тур, 2024/2025 учебный год"
+  },
+  "pools": [
+    "poleno"
+  ],
+  "difficulty": "hard",
+  "rating": 1600,
+  "ratingBand": "olympiad",
+  "topics": [
+    "Number Theory",
+    "Math",
+    "Prefix Sum",
+    "Sorting",
+    "Binary Search"
+  ],
+  "teaser": "У Казимира растёт m яблонь с положительными уровнями яблочности c_i. За минуту можно изменить один уровень на 1. Сделай произведение всех c_i степенью простого числа.",
+  "hints": [],
+  "complexity": {
+    "time": "O(m log m + M log log M), где M равно ближайшему простому числу не меньше max(c_i): Sorting и Prefix Sum работают за O(m log m), решето за O(M log log M), малые простые проверяются через Binary Search, а большие за один линейный проход Two Pointers",
+    "memory": "O(m + M) на отсортированный список, Prefix Sum и байтовый Array решета до M"
+  },
+  "complexityNote": "Время: O(m log m + M log log M), где M равно ближайшему простому числу не меньше max(c_i): Sorting и Prefix Sum работают за O(m log m), решето за O(M log log M), малые простые проверяются через Binary Search, а большие за один линейный проход Two Pointers. Дополнительная память: O(m + M) на отсортированный список, Prefix Sum и байтовый Array решета до M.",
+  "spec": {
+    "mode": "stdio"
+  }
+}
