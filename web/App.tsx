@@ -8,10 +8,10 @@ import {
 	type SessionUser,
 	type TodayResponse,
 } from '../shared/leetcode';
-import { api, recordVisit } from './api';
+import { recordVisit } from './api';
 import { clock } from './contestTime';
 import { SidebarHoliday } from './Holiday';
-import { queryKeys } from './query';
+import { gameQuery, queryKeys } from './query';
 import { useOsAppearance } from './src/shell/OsAppearanceContext';
 import { useSession } from './src/shell/SessionContext';
 import type { LeaveGuard } from './useCodeDraft';
@@ -186,12 +186,11 @@ export function AuthenticatedNotebookLayout() {
 	const { user, sessionError, isToday, logout, registerLeaveGuard } = useSession();
 
 	// Today populates queryKeys.game in a single GET /today round-trip; other screens fetch /game directly.
-	const gameQuery = useQuery({
-		queryKey: queryKeys.game,
-		queryFn: ({ signal }) => api<Game>('/game', { signal }),
+	const gameQueryResult = useQuery({
+		...gameQuery(),
 		enabled: Boolean(user) && !isToday,
 	});
-	const game = gameQuery.data ?? null;
+	const game = gameQueryResult.data ?? null;
 
 	useEffect(() => {
 		if (!user || user.role !== 'student') return;

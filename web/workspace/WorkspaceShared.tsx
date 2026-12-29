@@ -62,7 +62,9 @@ export function Panes({ left, right }: { left: ReactNode; right: ReactNode }) {
 				}}
 				onPointerMove={event => {
 					if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-					const box = event.currentTarget.parentElement!.getBoundingClientRect();
+					const parent = event.currentTarget.parentElement;
+					if (!parent) return;
+					const box = parent.getBoundingClientRect();
 					move(((event.clientX - box.left - 9) / box.width) * 100);
 				}}
 			/>
@@ -198,69 +200,61 @@ export function SubmissionHistory({ submissions }: { submissions: readonly Submi
 			{submissions.length > 0 ? (
 				<ol className="messages" aria-label="Отправки">
 					{submissions.map((item, index) => {
-						const hasCode = typeof item.code === 'string';
 						const expanded = openIndex === index;
 						const prevCode = index > 0 ? submissions[index - 1].code : undefined;
-						const canDiff = hasCode && typeof prevCode === 'string';
-						const showingDiff = diffIndex === index && canDiff;
+						const showingDiff = diffIndex === index && prevCode !== undefined;
 						const summary = `${new Date(item.createdAt).toLocaleTimeString('ru-RU')} ${verdictText(item)}`;
 						return (
 							<li key={index} className={item.verdict === 'accepted' ? 'pass' : 'fail'}>
-								{hasCode ? (
-									<>
-										<button
-											type="button"
-											className="submission-toggle"
-											aria-expanded={expanded}
-											onClick={() => {
-												setCopyNote('');
-												setOpenIndex(prev => (prev === index ? null : index));
-												if (expanded && diffIndex === index) setDiffIndex(null);
-											}}
-											data-tip="Показать или скрыть отправленный код."
-										>
-											<span>{summary}</span>
-											<span className="small">{expanded ? 'Скрыть код' : 'Код'}</span>
-										</button>
-										{expanded && (
-											<div className="stack submission-code" aria-label={`Код отправки ${index + 1}`}>
-												<div className="row">
-													<button
-														type="button"
-														onClick={async () => {
-															try {
-																await navigator.clipboard.writeText(item.code ?? '');
-																setCopyNote('Код скопирован.');
-															} catch {
-																setCopyNote('Выдели и скопируй код вручную.');
-															}
-														}}
-														data-tip="Скопировать код этой отправки."
-													>
-														Скопировать код
-													</button>
-													{canDiff && (
-														<button
-															type="button"
-															aria-pressed={showingDiff}
-															onClick={() => setDiffIndex(prev => (prev === index ? null : index))}
-															data-tip="Сравнить с предыдущей отправкой."
-														>
-															{showingDiff ? 'Показать код целиком' : 'Сравнить с прошлой'}
-														</button>
-													)}
-													{copyNote && <span role="status">{copyNote}</span>}
-												</div>
-												{showingDiff ? (
-													<LineDiffView before={prevCode!} after={item.code!} label={`Сравнение отправки ${index + 1}`} />
-												) : (
-													<Code language="python" text={item.code!} />
-												)}
-											</div>
+								<button
+									type="button"
+									className="submission-toggle"
+									aria-expanded={expanded}
+									onClick={() => {
+										setCopyNote('');
+										setOpenIndex(prev => (prev === index ? null : index));
+										if (expanded && diffIndex === index) setDiffIndex(null);
+									}}
+									data-tip="Показать или скрыть отправленный код."
+								>
+									<span>{summary}</span>
+									<span className="small">{expanded ? 'Скрыть код' : 'Код'}</span>
+								</button>
+								{expanded && (
+									<div className="stack submission-code" aria-label={`Код отправки ${index + 1}`}>
+										<div className="row">
+											<button
+												type="button"
+												onClick={async () => {
+													try {
+														await navigator.clipboard.writeText(item.code);
+														setCopyNote('Код скопирован.');
+													} catch {
+														setCopyNote('Выдели и скопируй код вручную.');
+													}
+												}}
+												data-tip="Скопировать код этой отправки."
+											>
+												Скопировать код
+											</button>
+											{prevCode !== undefined && (
+												<button
+													type="button"
+													aria-pressed={showingDiff}
+													onClick={() => setDiffIndex(prev => (prev === index ? null : index))}
+													data-tip="Сравнить с предыдущей отправкой."
+												>
+													{showingDiff ? 'Показать код целиком' : 'Сравнить с прошлой'}
+												</button>
+											)}
+											{copyNote && <span role="status">{copyNote}</span>}
+										</div>
+										{showingDiff ? (
+											<LineDiffView before={prevCode} after={item.code} label={`Сравнение отправки ${index + 1}`} />
+										) : (
+											<Code language="python" text={item.code} />
 										)}
-									</>
-								) : (
-									summary
+									</div>
 								)}
 							</li>
 						);

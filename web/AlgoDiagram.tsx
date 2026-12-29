@@ -105,10 +105,12 @@ function LessonDiagram({ figure }: { figure: Figure }) {
 		...Array.from({ length: count }, (_, k) => (tree(k) ? label + 2 ** depth(k) * slot : 0)),
 		...all
 			.filter(row => !row.tree)
-			.flatMap(row => [
-				label + row.cells.length * cell,
-				...pointersOf(row).map(([name, i]) => label + (i + 0.5) * cell + textWidth(`↑ ${name}`)),
-			]),
+			.map(row =>
+				Math.max(
+					label + row.cells.length * cell,
+					...pointersOf(row).map(([name, i]) => label + (i + 0.5) * cell + textWidth(`↑ ${name}`)),
+				),
+			),
 	);
 	const height = top[count] - GAP;
 
@@ -299,7 +301,7 @@ function TutorDiagram({ diagram: d }: { diagram: Diagram }) {
 	);
 }
 
-export type AlgoDiagramProps =
+type AlgoDiagramProps =
 	| { kind: 'lesson'; figure: Figure }
 	| { kind: 'tutor'; diagram: Diagram };
 

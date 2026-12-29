@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Card, QuizAnswerResponse, QuizAttempt, QuizCard, QuizCardResult, QuizDeck, QuizRound, SessionUser } from '../shared/leetcode';
+import type { Card, QuizAnswerResponse, QuizAttempt, QuizCard, QuizCardResult, QuizDeck, SessionUser } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { Code } from './Code';
-import { queryKeys } from './query';
+import { queryKeys, quizQueries } from './query';
 import { pickQueryError, QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { Terms } from './Terms';
 import { plural } from './text';
 
 const shown = (card: Card) => (card.type === 'short' ? card.answer : card.options[card.answer]);
 const formatGiven = (card: QuizCard, given: string | number) =>
-	card.type === 'short' ? String(given) : (card.options[given as number] ?? String(given));
+	card.type === 'short' ? String(given) : typeof given === 'number' ? (card.options[given] ?? String(given)) : String(given);
 const cardCount = (count: number) => plural(count, ['карточка', 'карточки', 'карточек']);
 const typeLabels = { choice: 'Выбор ответа', short: 'Короткий ответ', code: 'Код' };
 const after = (nextAt: string) =>
@@ -24,10 +24,7 @@ export function Quiz({ user, slug }: { user: SessionUser; slug?: string }) {
 }
 
 function DeckList({ user }: { user: SessionUser }) {
-	const decks = useQuery({
-		queryKey: queryKeys.quiz.all,
-		queryFn: ({ signal }) => api<QuizDeck[]>('/quiz', { signal }),
-	});
+	const decks = useQuery(quizQueries.all());
 	return (
 		<div className="stack">
 			<div className="heading">
@@ -71,15 +68,8 @@ function DeckList({ user }: { user: SessionUser }) {
 }
 
 function CardList({ slug }: { slug: string }) {
-	const round = useQuery({
-		queryKey: queryKeys.quiz.round(slug),
-		queryFn: ({ signal }) => api<QuizRound>(`/quiz/${slug}`, { signal }),
-		gcTime: 0,
-	});
-	const cards = useQuery({
-		queryKey: queryKeys.quiz.cards(slug),
-		queryFn: ({ signal }) => api<Card[]>(`/quiz/${slug}/cards`, { signal }),
-	});
+	const round = useQuery(quizQueries.round(slug));
+	const cards = useQuery(quizQueries.cards(slug));
 	const err = pickQueryError(round.error, cards.error);
 	if (!round.data || !cards.data) {
 		return <QueryLoading error={err} loadingText="Открываем колоду..." />;
@@ -140,11 +130,7 @@ function CardList({ slug }: { slug: string }) {
 
 function Round({ slug }: { slug: string }) {
 	const qc = useQueryClient();
-	const round = useQuery({
-		queryKey: queryKeys.quiz.round(slug),
-		queryFn: ({ signal }) => api<QuizRound>(`/quiz/${slug}`, { signal }),
-		gcTime: 0,
-	});
+	const round = useQuery(quizQueries.round(slug));
 	const [answeredResults, setAnsweredResults] = useState<QuizCardResult[]>([]);
 	const [feedback, setFeedback] = useState<QuizCardResult | null>(null);
 	const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
@@ -244,6 +230,7 @@ function Round({ slug }: { slug: string }) {
 								{card.options.map((option, i) => (
 									<button
 										key={i}
+										type="button"
 										className={optionClass(i, option)}
 										disabled={busy || feedback !== null}
 										onClick={event => {
@@ -279,6 +266,7 @@ function Round({ slug }: { slug: string }) {
 										/>
 									</label>
 									<button
+										type="submit"
 										className="primary"
 										disabled={busy || !typed.trim()}
 										data-tip="Записать ответ и проверить его."
@@ -319,6 +307,7 @@ function Round({ slug }: { slug: string }) {
 									</p>
 								</div>
 								<button
+									type="button"
 									className="primary"
 									onClick={() => {
 										setFeedback(null);
@@ -351,7 +340,8 @@ function Round({ slug }: { slug: string }) {
 			{finished && attempt && (
 				<section className="card">
 					{attempt.results.map(result => {
-						const item = cards.find(c => c.id === result.cardId)!;
+						const item = cards.find(c => c.id === result.cardId);
+						if (!item) return null;
 						return (
 							<article className="list-row" key={item.id}>
 								<div className="grow stack">

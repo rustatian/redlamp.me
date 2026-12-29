@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { TASKBAR_HEIGHT } from './src/shell/WindowManagerContext';
 
 const skip = /[\s­​]/, low = (c: string) => c.toLowerCase()[0];
 // The TeX source of a rendered formula with its delimiters, as the lesson HTML and the lesson text of the tutor have it.
@@ -17,12 +18,13 @@ export function watchSelection(root: RefObject<HTMLElement | null>, explain: (te
 	const press = (e: PointerEvent) => { pressing = e.target === button; };
 	const key = (e: KeyboardEvent) => { if (picked && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } };
 	const select = () => {
-		const sel = getSelection(), text = sel?.rangeCount && !sel.isCollapsed && root.current?.contains(sel.getRangeAt(0).commonAncestorContainer) ? selected(sel).replace(/\s+/g, ' ').trim() : '';
-		if (!text || document.activeElement?.closest('input,textarea,select,[contenteditable]')) { if (!pressing) hide(); return; }
+		const sel = getSelection();
+		const text = sel?.rangeCount && !sel.isCollapsed && root.current?.contains(sel.getRangeAt(0).commonAncestorContainer) ? selected(sel).replace(/\s+/g, ' ').trim() : '';
+		if (!sel || !text || document.activeElement?.closest('input,textarea,select,[contenteditable]')) { if (!pressing) hide(); return; }
 		picked = text.slice(0, 2000);
-		const r = sel!.getRangeAt(0).getBoundingClientRect(), gap = matchMedia('(pointer: coarse)').matches ? 32 : 8;
+		const r = sel.getRangeAt(0).getBoundingClientRect(), gap = 8;
 		button.hidden = false;
-		button.style.top = `${Math.max(8, Math.min(r.bottom + gap, innerHeight - 38 - button.offsetHeight - 8)) + scrollY}px`;
+		button.style.top = `${Math.max(8, Math.min(r.bottom + gap, innerHeight - TASKBAR_HEIGHT - button.offsetHeight - 8)) + scrollY}px`;
 		button.style.left = `${Math.max(8, Math.min(r.left, innerWidth - button.offsetWidth - 8)) + scrollX}px`;
 	};
 	button.addEventListener('mousedown', e => e.preventDefault()); // Keep the selection visible.
@@ -57,18 +59,25 @@ export function highlightIn(root: HTMLElement, quote: string): boolean {
 	for (const mark of root.querySelectorAll('mark')) mark.replaceWith(...mark.childNodes);
 	const key = quote.split('').filter(c => !skip.test(c)).map(low).join(''), at: [Text | Element, number][] = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 	let text = '';
-	for (let n; (n = walker.nextNode() as Text | null);) {
-		const parent = n.parentElement!, formula = parent.closest('.katex');
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (!(node instanceof Text)) continue;
+		const parent = node.parentElement;
+		if (!parent) continue;
+		const formula = parent.closest('.katex');
 		if ((formula && parent.localName !== 'annotation') || !(formula ?? parent).checkVisibility() || parent.closest('[data-figure],[data-exercise],.sample')) continue;
-		const data = formula ? tex(formula) : n.data;
-		for (let i = 0; i < data.length; i++) if (!skip.test(data[i])) { text += low(data[i]); at.push([formula ?? n, i]); }
+		const data = formula ? tex(formula) : node.data;
+		for (let i = 0; i < data.length; i++) if (!skip.test(data[i])) { text += low(data[i]); at.push([formula ?? node, i]); }
 	}
 	let lo = Math.min(key.length, 16), hi = key.length, from = -1, size = 0;
-	while (key && lo <= hi) { const mid = (lo + hi) >> 1, i = text.indexOf(key.slice(0, mid)); if (i < 0) hi = mid - 1; else { from = i; size = mid; lo = mid + 1; } }
+	if (key) {
+		while (lo <= hi) { const mid = (lo + hi) >> 1, i = text.indexOf(key.slice(0, mid)); if (i < 0) hi = mid - 1; else { from = i; size = mid; lo = mid + 1; } }
+	}
 	if (from < 0) return false;
 	const runs = new Map<Text, [number, number]>();
 	for (const [n, i] of at.slice(from, from + size)) if (n instanceof Text) { const run = runs.get(n); if (run) run[1] = i + 1; else runs.set(n, [i, i + 1]); }
 	const marks = [...runs].map(([n, [a, b]]) => { const range = document.createRange(), mark = document.createElement('mark'); range.setStart(n, a); range.setEnd(n, b); range.surroundContents(mark); return mark; });
-	(marks[0] ?? (at[from][0] as Element)).scrollIntoView({ block: 'center' });
+	const fallbackTarget = at[from][0];
+	const scrollTarget = marks[0] ?? (fallbackTarget instanceof Element ? fallbackTarget : fallbackTarget.parentElement);
+	scrollTarget?.scrollIntoView({ block: 'center' });
 	return true;
 }

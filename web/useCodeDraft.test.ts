@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { readAttemptRecovery } from './useAttemptDraft';
 import {
 	claimCodeEditor,
 	clearCodeRecoveryIfOwned,
 	codeRecoveryKey,
 	isCodeEditorSuperseded,
-	readAttemptRecovery,
 	readCodeRecovery,
 	releaseCodeEditor,
 	writeCodeRecovery,
@@ -74,7 +74,9 @@ it('readCodeRecovery returns null when storage throws', () => {
 it('writeCodeRecovery stores code, base, and token as JSON', () => {
 	const key = codeRecoveryKey('alice', 'poleno', 'ro26-1a');
 	writeCodeRecovery(key, 'draft', 'server', 'tok-1');
-	expect(JSON.parse(storage.getItem(key)!)).toEqual({ code: 'draft', base: 'server', token: 'tok-1' });
+	const raw = storage.getItem(key);
+	if (raw === null) throw new Error('expected recovery item');
+	expect(JSON.parse(raw)).toEqual({ code: 'draft', base: 'server', token: 'tok-1' });
 });
 
 it('writeCodeRecovery ignores storage write errors', () => {

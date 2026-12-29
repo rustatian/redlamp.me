@@ -32,7 +32,6 @@ export function Login() {
 			const target = new URL(new URLSearchParams(location.search).get('return') ?? '', window.location.origin);
 			const nextHref = isNotebookPagePath(target.pathname) ? target.pathname + target.search : '/leetcode';
 			void navigate(nextHref, { replace: true });
-			window.scrollTo(0, 0);
 		} catch (err) {
 			setError(message(err));
 			setBusy(false);
@@ -66,7 +65,7 @@ export function Login() {
 						{error}
 					</p>
 				)}
-				<button className="primary" disabled={busy} data-tip="Войти с этим именем пользователя и паролем.">
+				<button type="submit" className="primary" disabled={busy} data-tip="Войти с этим именем пользователя и паролем.">
 					Войти
 				</button>
 			</form>

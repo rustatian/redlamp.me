@@ -6,7 +6,7 @@ import { api, apiError, message, send } from './api';
 import { Answer, QuoteText } from './Answer';
 import { Dictation } from './Dictation';
 import { highlightIn, watchSelection } from './lessonTools';
-import { queryKeys } from './query';
+import { queryKeys, tutorQueries } from './query';
 
 const wide = () => matchMedia('(min-width: 1400px)').matches;
 
@@ -57,9 +57,9 @@ export function Tutor({
 }: {
 	context: { kind: TutorKind; id: string };
 	title: string;
-	flush?: () => Promise<unknown> | undefined;
-	lesson?: RefObject<HTMLElement | null>;
-	evaluate?: boolean;
+	flush?: (() => Promise<unknown> | undefined) | undefined;
+	lesson?: RefObject<HTMLElement | null> | undefined;
+	evaluate?: boolean | undefined;
 }) {
 	const qc = useQueryClient();
 	const bridge = lesson !== undefined;
@@ -71,7 +71,8 @@ export function Tutor({
 	const input = useRef<HTMLTextAreaElement>(null);
 	const log = useRef<HTMLDivElement>(null);
 
-	const [open, setOpen] = useState(false);
+	const [initialOpen] = useState(() => stored() && wide());
+	const [open, setOpen] = useState(initialOpen);
 	const [text, setText] = useState('');
 	const [error, setError] = useState('');
 	const [status, setStatus] = useState('');
@@ -85,7 +86,7 @@ export function Tutor({
 
 	const busy = useRef(false);
 	const loadingOlderRef = useRef(false);
-	const unmount = useRef(new AbortController());
+	const unmount = useRef<AbortController | null>(null);
 	const activeReader = useRef<ReadableStreamDefaultReader<string> | null>(null);
 
 	const [older, setOlder] = useState<TutorMessage[]>([]);
@@ -93,8 +94,7 @@ export function Tutor({
 	const [loadingOlder, setLoadingOlder] = useState(false);
 
 	const messagesQuery = useQuery({
-		queryKey,
-		queryFn: ({ signal }) => api<Page<TutorMessage>>(path, { signal }),
+		...tutorQueries.messages(context.kind, context.id),
 		enabled: open,
 	});
 
@@ -102,39 +102,42 @@ export function Tutor({
 	const nextOffset = next === undefined ? messagesQuery.data?.nextOffset : next;
 
 	function show() {
-		if (wide()) dialog.current!.show();
-		else dialog.current!.showModal();
+		const el = dialog.current;
+		if (!el) return;
+		if (wide()) el.show();
+		else el.showModal();
 		setOpen(true);
 		remember(true);
-		input.current!.focus();
+		input.current?.focus();
 	}
 
 	useEffect(() => {
 		// The open attribute restores a docked panel without moving focus away from the page.
-		if (stored() && wide()) {
-			dialog.current!.setAttribute('open', '');
-			setOpen(true);
+		if (initialOpen) {
+			dialog.current?.setAttribute('open', '');
 		}
 		// A docked panel is not modal, so close it when the viewport becomes narrow.
 		const query = matchMedia('(min-width: 1400px)');
 		const narrow = () => {
-			if (!query.matches) dialog.current!.close();
+			if (!query.matches) dialog.current?.close();
 		};
 		query.addEventListener('change', narrow);
 		return () => query.removeEventListener('change', narrow);
-	}, []);
+	}, [initialOpen]);
 
 	const explain = useEffectEvent((selected: string) => {
 		if (busy.current) return;
-		if (!dialog.current!.open) show();
+		if (!dialog.current?.open) show();
 		void ask('Объясни эту часть.', selected);
 	});
 
-	useEffect(() => (bridge ? watchSelection(lesson!, selected => explain(selected)) : undefined), [bridge, lesson]);
+	useEffect(() => (lesson ? watchSelection(lesson, selected => explain(selected)) : undefined), [lesson]);
 
 	function highlight(quote: string) {
-		if (dialog.current!.matches(':modal')) dialog.current!.close();
-		setMarked(highlightIn(lesson!.current!, quote) ? 'Отрывок выделен в уроке.' : 'Этого отрывка нет в тексте урока.');
+		const el = dialog.current;
+		if (el?.matches(':modal')) el.close();
+		const root = lesson?.current;
+		setMarked(root && highlightIn(root, quote) ? 'Отрывок выделен в уроке.' : 'Этого отрывка нет в тексте урока.');
 	}
 
 	useEffect(() => {
@@ -151,10 +154,10 @@ export function Tutor({
 	}, [messagesQuery.data, pending]);
 
 	async function loadOlder() {
-		if (loadingOlderRef.current || nextOffset == null) return;
+		const controller = unmount.current;
+		if (!controller || loadingOlderRef.current || nextOffset === null || nextOffset === undefined) return;
 		loadingOlderRef.current = true;
 		setLoadingOlder(true);
-		const controller = unmount.current;
 		try {
 			const page = await api<Page<TutorMessage>>(`${path}&offset=${nextOffset}`, { signal: controller.signal });
 			if (controller.signal.aborted) return;
@@ -169,9 +172,9 @@ export function Tutor({
 	}
 
 	async function ask(body: string, quote: string | null, evaluateFlag?: true) {
-		if (busy.current) return;
-		busy.current = true;
 		const controller = unmount.current;
+		if (!controller || busy.current) return;
+		busy.current = true;
 		const fromInput = quote === null && !evaluateFlag;
 		if (fromInput) setText('');
 		setPending({ body, quote, answer: '' });
@@ -186,7 +189,8 @@ export function Tutor({
 				signal: controller.signal,
 			});
 			if (!response.ok) throw await apiError(response);
-			const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+			if (!response.body) throw new Error('Ответ прервался. Отправь сообщение ещё раз.');
+			const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
 			activeReader.current = reader;
 			let buffer = '';
 			let answer = '';
@@ -205,7 +209,8 @@ export function Tutor({
 							answer += event.delta;
 							setPending({ body, quote, answer });
 						} else if ('thinking' in event) {
-							setPending(value => (value?.thinking ? value : { body, quote, answer, thinking: true }));
+							const currentAnswer = answer;
+							setPending(value => (value?.thinking ? value : { body, quote, answer: currentAnswer, thinking: true }));
 						} else {
 							end = event;
 						}
@@ -239,9 +244,10 @@ export function Tutor({
 		<>
 			<button
 				ref={trigger}
+				type="button"
 				aria-expanded={open}
 				aria-controls="tutor"
-				onClick={() => (open ? dialog.current!.close() : show())}
+				onClick={() => (open ? dialog.current?.close() : show())}
 				data-tip="Открыть или закрыть чат с ИИ-репетитором."
 			>
 				<Bot size={18} />
@@ -249,8 +255,9 @@ export function Tutor({
 			</button>
 			{evaluate && (
 				<button
+					type="button"
 					onClick={() => {
-						if (!dialog.current!.open) show();
+						if (!dialog.current?.open) show();
 						void ask('Оцени моё решение.', null, true);
 					}}
 					data-tip="Попросить ИИ-репетитора оценить твой код и заметки."
@@ -270,7 +277,7 @@ export function Tutor({
 				onKeyDown={event => {
 					if (event.key === 'Escape') {
 						event.preventDefault();
-						dialog.current!.close();
+						dialog.current?.close();
 					}
 				}}
 			>
@@ -279,13 +286,13 @@ export function Tutor({
 						<h2 id="tutor-title">ИИ-репетитор</h2>
 						<p>{title}</p>
 					</div>
-					<button className="icon-button" onClick={() => dialog.current!.close()} aria-label="Закрыть" data-tip="Закрыть чат.">
+					<button type="button" className="icon-button" onClick={() => dialog.current?.close()} aria-label="Закрыть" data-tip="Закрыть чат.">
 						<X size={18} />
 					</button>
 				</header>
 				<div className="tutor-log" ref={log}>
-					{nextOffset != null && (
-						<button disabled={loadingOlder} onClick={() => void loadOlder()} data-tip="Загрузить более ранние сообщения.">
+					{nextOffset !== null && nextOffset !== undefined && (
+						<button type="button" disabled={loadingOlder} onClick={() => void loadOlder()} data-tip="Загрузить более ранние сообщения.">
 							Более ранние сообщения
 						</button>
 					)}
@@ -298,7 +305,7 @@ export function Tutor({
 								{m.author === 'student' ? (
 									said(m.body, m.quote)
 								) : (
-									<Answer text={m.body} streaming={false} highlight={bridge ? highlight : undefined} />
+									<Answer text={m.body} streaming={false} {...(bridge ? { highlight } : {})} />
 								)}
 							</li>
 						))}
@@ -332,7 +339,7 @@ export function Tutor({
 					className="tutor-compose"
 					onSubmit={event => {
 						event.preventDefault();
-						input.current!.focus();
+						input.current?.focus();
 						void ask(text, null);
 					}}
 				>
@@ -348,7 +355,7 @@ export function Tutor({
 							onKeyDown={event => {
 								if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
 									event.preventDefault();
-									event.currentTarget.form!.requestSubmit();
+									event.currentTarget.form?.requestSubmit();
 								}
 							}}
 						/>
@@ -356,7 +363,7 @@ export function Tutor({
 					</label>
 					<div className="row spread">
 						<small>Отвечает Gemini от Google. Родитель не может читать этот чат.</small>
-						<button className="primary" disabled={Boolean(pending)} data-tip="Отправить сообщение ИИ-репетитору.">
+						<button type="submit" className="primary" disabled={Boolean(pending)} data-tip="Отправить сообщение ИИ-репетитору.">
 							Отправить
 						</button>
 					</div>

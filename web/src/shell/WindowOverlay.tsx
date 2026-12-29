@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type MouseEvent,
+	type PointerEvent,
+	type ReactNode,
+} from 'react';
 import type { GameHandle, GameMountApi } from '../apps/games/types';
 import { WinampWindow } from '../apps/winamp/WinampWindow';
 import {
@@ -142,7 +151,7 @@ function FloatingWindowFrame({
 		wm.registerWindowEl(id, el);
 	}, [id, wm]);
 
-	const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
+	const onDragStart = (event: PointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0) return;
 		if (event.target instanceof Element && event.target.closest('.w95-win-controls')) return;
 		if (state.maximized) return;
@@ -170,7 +179,7 @@ function FloatingWindowFrame({
 		}
 	};
 
-	const onDragMove = (event: React.PointerEvent<HTMLDivElement>) => {
+	const onDragMove = (event: PointerEvent<HTMLDivElement>) => {
 		const drag = dragRef.current;
 		const winEl = sectionRef.current;
 		if (!drag || !winEl || event.pointerId !== drag.pointerId) return;
@@ -184,7 +193,7 @@ function FloatingWindowFrame({
 		winEl.style.top = `${Math.round(clampedTop)}px`;
 	};
 
-	const onDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+	const onDragEnd = (event: PointerEvent<HTMLDivElement>) => {
 		const drag = dragRef.current;
 		if (!drag || event.pointerId !== drag.pointerId) return;
 		if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
@@ -198,12 +207,12 @@ function FloatingWindowFrame({
 		dragRef.current = null;
 	};
 
-	const onTitleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+	const onTitleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
 		if (event.target instanceof Element && event.target.closest('.w95-win-controls')) return;
 		wm.toggleMaximize(id);
 	};
 
-	const onResizeStart = (event: React.PointerEvent<HTMLDivElement>) => {
+	const onResizeStart = (event: PointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0 || state.maximized || !spec.resizable) return;
 		event.stopPropagation();
 		const winEl = sectionRef.current;
@@ -231,7 +240,7 @@ function FloatingWindowFrame({
 		}
 	};
 
-	const onResizeMove = (event: React.PointerEvent<HTMLDivElement>) => {
+	const onResizeMove = (event: PointerEvent<HTMLDivElement>) => {
 		const resize = resizeRef.current;
 		const winEl = sectionRef.current;
 		if (!resize || !winEl || event.pointerId !== resize.pointerId) return;
@@ -244,7 +253,7 @@ function FloatingWindowFrame({
 		winEl.style.height = `${Math.round(nextH)}px`;
 	};
 
-	const onResizeEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+	const onResizeEnd = (event: PointerEvent<HTMLDivElement>) => {
 		const resize = resizeRef.current;
 		if (!resize || event.pointerId !== resize.pointerId) return;
 		if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {

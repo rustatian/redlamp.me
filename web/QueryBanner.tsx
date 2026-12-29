@@ -17,8 +17,8 @@ function QueryErrorAction({
 	retryTip,
 }: {
 	error: unknown;
-	onRetry?: () => void;
-	retryTip?: string;
+	onRetry?: (() => void) | undefined;
+	retryTip?: string | undefined;
 }) {
 	if (!error) return null;
 	if (isUnauthorized(error)) {
@@ -50,8 +50,8 @@ export function QueryLoading({
 }: {
 	error: unknown;
 	loadingText?: string;
-	onRetry?: () => void;
-	retryTip?: string;
+	onRetry?: (() => void) | undefined;
+	retryTip?: string | undefined;
 }) {
 	return (
 		<p role="status">
@@ -67,8 +67,8 @@ export function QueryErrorBanner({
 	retryTip,
 }: {
 	error: unknown;
-	onRetry?: () => void;
-	retryTip?: string;
+	onRetry?: (() => void) | undefined;
+	retryTip?: string | undefined;
 }) {
 	if (!error) return null;
 	return (

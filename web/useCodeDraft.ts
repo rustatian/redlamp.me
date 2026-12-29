@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Attempt, DraftValue, SessionUser } from '../shared/leetcode';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError, message } from './api';
+import { useBeforeUnload } from './useBeforeUnload';
 
 export interface LeaveGuard {
 	flush(): Promise<unknown>;
@@ -9,7 +9,7 @@ export interface LeaveGuard {
 export type RegisterGuard = (guard: LeaveGuard | null) => void;
 
 type CodeRecoveryEntry = { code: string; base: string; token: string };
-export type CodeRecoveryState = { kind: 'restored' | 'stale'; code: string };
+type CodeRecoveryState = { kind: 'restored' | 'stale'; code: string };
 
 function parseCodeRecovery(raw: string | null): CodeRecoveryEntry | null {
 	if (!raw) return null;
@@ -95,13 +95,13 @@ export function releaseCodeEditor(key: string, token: string): void {
 	if (activeCodeEditors.get(key)?.token === token) activeCodeEditors.delete(key);
 }
 
-export interface UseCodeDraftOptions {
+interface UseCodeDraftOptions {
 	initialCode: string;
 	savePath: string;
 	editable: boolean;
-	recoveryKey?: string;
+	recoveryKey?: string | undefined;
 	registerGuard: RegisterGuard;
-	onConflictCode?: (code: string) => void;
+	onConflictCode?: ((code: string) => void) | undefined;
 }
 
 /** Unified debounced code autosave, recovery, supersede protection, and leave guard for Contest and Poleno workspaces. */
@@ -113,7 +113,7 @@ export function useCodeDraft({
 	registerGuard,
 	onConflictCode,
 }: UseCodeDraftOptions) {
-	const editorToken = useRef(crypto.randomUUID());
+	const [editorToken] = useState(() => crypto.randomUUID());
 	const [initialRecovery] = useState(() =>
 		editable && recoveryKey ? readCodeRecovery(recoveryKey, initialCode) : null,
 	);
@@ -136,20 +136,26 @@ export function useCodeDraft({
 	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const alive = useRef(true);
 	const leaving = useRef(false);
-	const saveController = useRef(new AbortController());
+	const saveController = useRef<AbortController | null>(null);
 	const flushing = useRef(0);
 	const editableRef = useRef(editable);
-	editableRef.current = editable;
 	const conflictHandlerRef = useRef(onConflictCode);
-	conflictHandlerRef.current = onConflictCode;
+
+	useLayoutEffect(() => {
+		editableRef.current = editable;
+		conflictHandlerRef.current = onConflictCode;
+	}, [editable, onConflictCode]);
 
 	const dirty = () => editableRef.current && latest.current !== stored.current;
-	const superseded = () =>
-		recoveryKey ? isCodeEditorSuperseded(recoveryKey, editorToken.current, saveController.current.signal) : false;
+	const superseded = () => {
+		if (!recoveryKey) return false;
+		const signal = saveController.current?.signal;
+		return signal ? isCodeEditorSuperseded(recoveryKey, editorToken, signal) : false;
+	};
 
 	const releaseEditor = () => {
 		if (recoveryKey && !alive.current && inFlight.current === null && flushing.current === 0) {
-			releaseCodeEditor(recoveryKey, editorToken.current);
+			releaseCodeEditor(recoveryKey, editorToken);
 		}
 	};
 
@@ -169,18 +175,19 @@ export function useCodeDraft({
 				if (!editableRef.current || sent === stored.current || superseded()) return true;
 				clearTimeout(timer.current);
 				if (alive.current) setStatus('saving');
+				const signal = saveController.current?.signal;
 				await api(savePath, {
 					method: 'PUT',
 					body: JSON.stringify({ code: sent }),
-					signal: saveController.current.signal,
+					...(signal ? { signal } : {}),
 				});
 				if (superseded()) return true;
 				stored.current = sent;
 				if (recoveryKey) {
 					if (latest.current === sent) {
-						clearCodeRecoveryIfOwned(recoveryKey, editorToken.current);
+						clearCodeRecoveryIfOwned(recoveryKey, editorToken);
 					} else if (alive.current) {
-						writeCodeRecovery(recoveryKey, latest.current, stored.current, editorToken.current);
+						writeCodeRecovery(recoveryKey, latest.current, stored.current, editorToken);
 						if (inFlight.current === next) scheduleSave();
 					}
 				} else if (alive.current && latest.current !== sent && inFlight.current === next) {
@@ -196,7 +203,7 @@ export function useCodeDraft({
 				if (superseded()) return true;
 				if (err instanceof ApiError && (err.code === 'contest_over' || err.code === 'solved')) {
 					stored.current = latest.current;
-					if (recoveryKey) clearCodeRecoveryIfOwned(recoveryKey, editorToken.current);
+					if (recoveryKey) clearCodeRecoveryIfOwned(recoveryKey, editorToken);
 					if (alive.current) {
 						conflictHandlerRef.current?.(err.code);
 						setSaveError('');
@@ -238,7 +245,7 @@ export function useCodeDraft({
 	function discard() {
 		leaving.current = true;
 		clearTimeout(timer.current);
-		if (recoveryKey) clearCodeRecoveryIfOwned(recoveryKey, editorToken.current);
+		if (recoveryKey) clearCodeRecoveryIfOwned(recoveryKey, editorToken);
 	}
 
 	function applyChange(value: string) {
@@ -246,9 +253,9 @@ export function useCodeDraft({
 		setCode(value);
 		if (recoveryKey) {
 			if (value !== stored.current || inFlight.current !== null) {
-				writeCodeRecovery(recoveryKey, value, stored.current, editorToken.current);
+				writeCodeRecovery(recoveryKey, value, stored.current, editorToken);
 			} else {
-				clearCodeRecoveryIfOwned(recoveryKey, editorToken.current);
+				clearCodeRecoveryIfOwned(recoveryKey, editorToken);
 			}
 		}
 		if (value === stored.current && inFlight.current === null) setRecovered(false);
@@ -264,7 +271,7 @@ export function useCodeDraft({
 	function markSaved(sent: string) {
 		stored.current = sent;
 		if (recoveryKey && latest.current === sent) {
-			clearCodeRecoveryIfOwned(recoveryKey, editorToken.current);
+			clearCodeRecoveryIfOwned(recoveryKey, editorToken);
 		}
 		setSaveError('');
 		setSaveAuth(false);
@@ -292,42 +299,45 @@ export function useCodeDraft({
 		setSaveAuth(false);
 	}
 
-	const guardActions = useRef<LeaveGuard>({ flush, discard });
-	guardActions.current = { flush, discard };
+	const flushEvent = useEffectEvent(() => flush());
+	const discardEvent = useEffectEvent(() => discard());
 	useEffect(() => {
 		registerGuard({
-			flush: () => guardActions.current.flush(),
-			discard: () => guardActions.current.discard(),
+			flush: () => flushEvent(),
+			discard: () => discardEvent(),
 		});
 		return () => registerGuard(null);
 	}, [registerGuard]);
+
+	useBeforeUnload(() => !leaving.current && (dirty() || inFlight.current !== null));
+
+	const writeRestored = useEffectEvent(() => {
+		if (
+			recoveryKey &&
+			editable &&
+			initialRecovery?.kind === 'restored' &&
+			latest.current === initialRecovery.code &&
+			latest.current !== stored.current
+		) {
+			writeCodeRecovery(recoveryKey, initialRecovery.code, stored.current, editorToken);
+		}
+	});
+	const releaseOnUnmount = useEffectEvent(() => releaseEditor());
 
 	useEffect(() => {
 		alive.current = true;
 		const ctrl = new AbortController();
 		saveController.current = ctrl;
 		if (recoveryKey) {
-			claimCodeEditor(recoveryKey, editorToken.current, () => ctrl.abort());
-			if (
-				editable &&
-				initialRecovery?.kind === 'restored' &&
-				latest.current === initialRecovery.code &&
-				latest.current !== stored.current
-			) {
-				writeCodeRecovery(recoveryKey, initialRecovery.code, stored.current, editorToken.current);
-			}
+			claimCodeEditor(recoveryKey, editorToken, () => ctrl.abort());
+			writeRestored();
 		}
-		function beforeUnload(event: BeforeUnloadEvent) {
-			if (!leaving.current && (dirty() || inFlight.current !== null)) event.preventDefault();
-		}
-		window.addEventListener('beforeunload', beforeUnload);
 		return () => {
 			alive.current = false;
 			clearTimeout(timer.current);
-			releaseEditor();
-			window.removeEventListener('beforeunload', beforeUnload);
+			releaseOnUnmount();
 		};
-	}, []);
+	}, [editorToken, recoveryKey]);
 
 	return {
 		code,
@@ -344,290 +354,5 @@ export function useCodeDraft({
 		markSaved,
 		restoreStale,
 		resetRecovery,
-	};
-}
-
-export type AttemptRecovery = { attemptId: string; baseVersion: number; value: DraftValue; editedAt: string };
-function attemptContent(attempt: DraftValue): DraftValue {
-	return { document: attempt.document };
-}
-
-/** Reads and validates any pending sessionStorage recovery synchronously before first render. */
-export function readAttemptRecovery(
-	enabledForStudent: boolean,
-	key: string,
-	initialId: string,
-	acknowledgedJson: string,
-): { recovery: AttemptRecovery | null; storageError: string } {
-	if (!enabledForStudent) return { recovery: null, storageError: '' };
-	try {
-		const raw = sessionStorage.getItem(key);
-		if (!raw) return { recovery: null, storageError: '' };
-		const saved = JSON.parse(raw) as AttemptRecovery | null;
-		if (
-			saved?.value?.document?.approaches &&
-			(saved.attemptId !== initialId || JSON.stringify(saved.value) !== acknowledgedJson)
-		) {
-			return { recovery: saved, storageError: '' };
-		}
-		if (saved) {
-			sessionStorage.removeItem(key);
-		}
-		return { recovery: null, storageError: '' };
-	} catch {
-		return {
-			recovery: null,
-			storageError: 'Не удалось прочитать копию для восстановления. Не закрывай эту страницу или скопируй работу.',
-		};
-	}
-}
-
-/** Structured attempt autosave with versioned 409 conflict handling, max-wait timer, and session recovery for Practice mode. */
-export function useAttemptDraft(initial: Attempt, user: SessionUser) {
-	const enabled = user.role === 'student' && initial.state === 'draft';
-	const key = `leetcode:draft:${user.username}:${initial.problemId}`;
-	const path = `/problems/${initial.problemId}/attempts/${initial.id}`;
-
-	const [value, setValue] = useState(() => attemptContent(initial));
-	const initialJson = useRef<string | null>(null);
-	initialJson.current ??= JSON.stringify(value);
-	const [initialRecovery] = useState(() =>
-		readAttemptRecovery(user.role === 'student', key, initial.id, initialJson.current!),
-	);
-	const [status, setStatus] = useState<'saved' | 'saving' | 'unsaved' | 'conflict' | 'login_required'>('saved');
-	const [error, setError] = useState('');
-	const [storageError, setStorageError] = useState(initialRecovery.storageError);
-	const [recovery, setRecovery] = useState<AttemptRecovery | null>(initialRecovery.recovery);
-	const [conflict, setConflict] = useState<Attempt | null>(null);
-
-	const latest = useRef(value);
-	const confirmed = useRef(initial);
-	const acknowledged = useRef(initialJson.current);
-	const pending = useRef<Promise<Attempt | null> | null>(null);
-	const blocked = useRef('');
-	const lost = useRef<string | null>(null);
-	const alive = useRef(true);
-	const leaving = useRef(false);
-	const recovering = useRef(Boolean(initialRecovery.recovery));
-	const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-	const maximum = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-	function dirty() {
-		return JSON.stringify(latest.current) !== acknowledged.current;
-	}
-
-	function clearTimers() {
-		clearTimeout(idle.current);
-		clearTimeout(maximum.current);
-		idle.current = undefined;
-		maximum.current = undefined;
-	}
-
-	function store() {
-		try {
-			if (dirty()) {
-				sessionStorage.setItem(
-					key,
-					JSON.stringify({
-						attemptId: initial.id,
-						baseVersion: confirmed.current.version,
-						value: latest.current,
-						editedAt: new Date().toISOString(),
-					}),
-				);
-			} else {
-				sessionStorage.removeItem(key);
-			}
-			return true;
-		} catch {
-			setStorageError('Восстановление после перезагрузки недоступно. Не закрывай эту страницу или скопируй работу.');
-			return false;
-		}
-	}
-
-	function removeRecovery() {
-		try {
-			sessionStorage.removeItem(key);
-		} catch {
-			setStorageError('Восстановление после перезагрузки недоступно.');
-		}
-	}
-
-	function schedule() {
-		if (!dirty()) {
-			clearTimers();
-			return;
-		}
-		if (!enabled || pending.current || blocked.current || recovering.current || !alive.current) return;
-		clearTimeout(idle.current);
-		idle.current = setTimeout(() => {
-			void save();
-		}, 1500);
-		maximum.current ??= setTimeout(() => {
-			void save();
-		}, 10_000);
-	}
-
-	function accept(saved: Attempt, sentText: string) {
-		confirmed.current = saved;
-		acknowledged.current = sentText;
-		lost.current = null;
-		store();
-		setStatus(dirty() ? 'unsaved' : 'saved');
-		setError('');
-	}
-
-	function conflicted(server: Attempt) {
-		setConflict(server);
-		blocked.current = 'conflict';
-		setStatus('conflict');
-	}
-
-	function save(): Promise<Attempt | null> {
-		if (pending.current) return pending.current;
-		if (!enabled || recovering.current || blocked.current) return Promise.resolve(null);
-		clearTimers();
-		setStatus('saving');
-		const sent = latest.current;
-		const sentText = JSON.stringify(sent);
-		pending.current = (async () => {
-			try {
-				const saved = await api<Attempt>(path, {
-					method: 'PUT',
-					body: JSON.stringify({ ...sent, version: confirmed.current.version }),
-				});
-				if (!alive.current) return null;
-				accept(saved, sentText);
-				return saved;
-			} catch (err) {
-				if (!alive.current) return null;
-				if (err instanceof ApiError && err.status === 409) {
-					try {
-						const server = await api<Attempt>(path);
-						const serverText = JSON.stringify(attemptContent(server));
-						if (server.state === 'draft' && (serverText === sentText || serverText === lost.current)) {
-							accept(server, serverText);
-							return server;
-						}
-						conflicted(server);
-					} catch (readErr) {
-						blocked.current = 'failed';
-						setError(message(readErr));
-						setStatus('unsaved');
-					}
-				} else {
-					blocked.current = err instanceof ApiError && err.status === 401 ? 'login' : 'failed';
-					lost.current = sentText;
-					setStatus(blocked.current === 'login' ? 'login_required' : 'unsaved');
-				}
-				setError(message(err));
-				return null;
-			} finally {
-				pending.current = null;
-				schedule();
-			}
-		})();
-		return pending.current;
-	}
-
-	async function flush(): Promise<Attempt | null> {
-		if (recovering.current || blocked.current === 'conflict' || blocked.current === 'login') return null;
-		if (!enabled) return confirmed.current;
-		blocked.current = '';
-		if (pending.current && !(await pending.current)) return null;
-		while (dirty()) {
-			if (!(await save())) return null;
-		}
-		return confirmed.current;
-	}
-
-	function change(next: DraftValue) {
-		latest.current = next;
-		setValue(next);
-		store();
-		if (!pending.current) {
-			setStatus(
-				blocked.current === 'login'
-					? 'login_required'
-					: blocked.current === 'conflict'
-						? 'conflict'
-						: dirty()
-							? 'unsaved'
-							: 'saved',
-			);
-		}
-		schedule();
-	}
-
-	function discard() {
-		leaving.current = true;
-		clearTimers();
-		removeRecovery();
-	}
-
-	async function reload() {
-		if (!confirm('Отказаться от несохранённой копии и использовать копию с сервера?')) return;
-		try {
-			const server = await api<Attempt>(path);
-			confirmed.current = server;
-			latest.current = attemptContent(server);
-			acknowledged.current = JSON.stringify(latest.current);
-			setValue(latest.current);
-			setConflict(null);
-			blocked.current = '';
-			recovering.current = false;
-			setRecovery(null);
-			removeRecovery();
-			setError('');
-			setStatus('saved');
-			return server;
-		} catch (err) {
-			setError(message(err));
-		}
-	}
-
-	function recover() {
-		if (!recovery) return;
-		recovering.current = false;
-		setRecovery(null);
-		if (recovery.baseVersion !== confirmed.current.version || initial.state !== 'draft') {
-			conflicted(confirmed.current);
-			confirmed.current = { ...confirmed.current, version: recovery.baseVersion };
-		}
-		change(attemptContent(recovery.value));
-	}
-
-	function signIn() {
-		if (!store()) return;
-		leaving.current = true;
-		location.assign(`/leetcode/login?return=${encodeURIComponent(location.pathname + location.search)}`);
-	}
-
-	useEffect(() => {
-		alive.current = true;
-		function beforeUnload(event: BeforeUnloadEvent) {
-			if (!leaving.current && (dirty() || recovering.current)) event.preventDefault();
-		}
-		window.addEventListener('beforeunload', beforeUnload);
-		return () => {
-			alive.current = false;
-			clearTimers();
-			window.removeEventListener('beforeunload', beforeUnload);
-		};
-	}, []);
-
-	return {
-		value,
-		change,
-		status,
-		error,
-		storageError,
-		recovery,
-		conflict,
-		flush,
-		recover,
-		reload,
-		signIn,
-		discard,
 	};
 }

@@ -14,7 +14,7 @@ import { useLocation, useNavigate } from 'react-router';
 import type { ContestClock, SessionUser } from '../../../shared/leetcode';
 import { api, ApiError, message } from '../../api';
 import { remaining } from '../../contestTime';
-import { loginHref, queryKeys } from '../../query';
+import { contestQueries, loginHref, queryKeys } from '../../query';
 import type { LeaveGuard } from '../../useCodeDraft';
 import { parseNotebookRoute } from './router';
 
@@ -178,8 +178,7 @@ export function SessionProvider({
 	// Today populates activeContest via GET /today; other signed-in routes query /contests/active directly.
 	const isToday = routeKind === 'notebook' && parseNotebookRoute(location.pathname).screen === 'today';
 	const activeContestQuery = useQuery({
-		queryKey: queryKeys.contests.active,
-		queryFn: ({ signal }) => api<ContestClock | null>('/contests/active', { signal }).catch(() => null),
+		...contestQueries.active(),
 		enabled: Boolean(user) && !isToday,
 	});
 	const contest = user ? (activeContestQuery.data ?? null) : null;

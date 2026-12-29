@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import {
 	acceptCompletion,
 	autocompletion,
@@ -197,30 +197,25 @@ export function CodeField({
 }: {
 	value: string;
 	readOnly: boolean;
-	locked?: boolean;
-	mode?: PythonMode;
-	diagnostics?: readonly Diagnostic[];
+	locked?: boolean | undefined;
+	mode?: PythonMode | undefined;
+	diagnostics?: readonly Diagnostic[] | undefined;
 	onChange: (value: string) => void;
-	onRun?: () => void;
-	onSubmit?: () => void;
+	onRun?: (() => void) | undefined;
+	onSubmit?: (() => void) | undefined;
 }) {
 	const parent = useRef<HTMLDivElement>(null);
-	const change = useRef(onChange);
 	const view = useRef<EditorView>(null);
 	const modeRef = useRef<PythonMode>(mode);
-	const runRef = useRef(onRun);
-	const submitRef = useRef(onSubmit);
-	const formatRef = useRef<() => Promise<void>>(async () => {});
 	const formatController = useRef<AbortController | null>(null);
 	const completionExt = useRef<ReturnType<typeof makeCompletion> | null>(null);
-	completionExt.current ??= makeCompletion(() => modeRef.current);
 
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState('');
-	change.current = onChange;
-	modeRef.current = mode;
-	runRef.current = onRun;
-	submitRef.current = onSubmit;
+
+	useLayoutEffect(() => {
+		modeRef.current = mode;
+	}, [mode]);
 
 	async function format() {
 		const editor = view.current;
@@ -246,13 +241,33 @@ export function CodeField({
 			if (view.current === editor) setPending(false);
 		}
 	}
-	formatRef.current = format;
+
+	const getInitial = useEffectEvent(() => ({ value, readOnly, locked }));
+	const handleChange = useEffectEvent((next: string) => onChange(next));
+	const handleRun = useEffectEvent(() => {
+		if (!onRun) return false;
+		onRun();
+		return true;
+	});
+	const handleSubmit = useEffectEvent(() => {
+		if (!onSubmit) return false;
+		onSubmit();
+		return true;
+	});
+	const triggerFormat = useEffectEvent(() => {
+		void format();
+	});
 
 	useEffect(() => {
+		const host = parent.current;
+		if (!host) return;
+		const initial = getInitial();
+		const completion = (completionExt.current ??= makeCompletion(() => modeRef.current));
+		const cspNonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.nonce;
 		const editor = new EditorView({
-			parent: parent.current!,
+			parent: host,
 			state: EditorState.create({
-				doc: value,
+				doc: initial.value,
 				extensions: [
 					lineNumbers(),
 					past.of(history()),
@@ -272,7 +287,7 @@ export function CodeField({
 							) {
 								if (view.state.readOnly) return false;
 								event.preventDefault();
-								void formatRef.current();
+								triggerFormat();
 								return true;
 							}
 							return false;
@@ -280,52 +295,24 @@ export function CodeField({
 					}),
 					keymap.of([
 						{ key: 'Escape', run: temporarilySetTabFocusMode },
-						{
-							key: 'Mod-Shift-Enter',
-							run: () => {
-								if (!submitRef.current) return false;
-								submitRef.current();
-								return true;
-							},
-						},
-						{
-							key: 'Ctrl-Shift-Enter',
-							run: () => {
-								if (!submitRef.current) return false;
-								submitRef.current();
-								return true;
-							},
-						},
-						{
-							key: 'Mod-Enter',
-							run: () => {
-								if (!runRef.current) return false;
-								runRef.current();
-								return true;
-							},
-						},
-						{
-							key: 'Ctrl-Enter',
-							run: () => {
-								if (!runRef.current) return false;
-								runRef.current();
-								return true;
-							},
-						},
+						{ key: 'Mod-Shift-Enter', run: handleSubmit },
+						{ key: 'Ctrl-Shift-Enter', run: handleSubmit },
+						{ key: 'Mod-Enter', run: handleRun },
+						{ key: 'Ctrl-Enter', run: handleRun },
 						...lintKeymap,
 						...defaultKeymap,
 						...historyKeymap,
 						{ key: 'Tab', run: tab, shift: indentLess },
 					]),
 					EditorView.contentAttributes.of({ 'aria-label': 'Код решения' }),
-					EditorView.cspNonce.of(document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')!.nonce!),
+					...(cspNonce ? [EditorView.cspNonce.of(cspNonce)] : []),
 					EditorView.updateListener.of(update => {
 						if (update.docChanged) setError('');
 						if (update.transactions.some(tr => tr.docChanged && !tr.annotation(Transaction.remote))) {
-							change.current(update.state.doc.toString());
+							handleChange(update.state.doc.toString());
 						}
 					}),
-					lock.of(access(readOnly, locked, completionExt.current!)),
+					lock.of(access(initial.readOnly, initial.locked, completion)),
 				],
 			}),
 		});
@@ -338,8 +325,8 @@ export function CodeField({
 	}, []);
 
 	useEffect(() => {
-		const editor = view.current!;
-		if (value === editor.state.doc.toString()) return;
+		const editor = view.current;
+		if (!editor || value === editor.state.doc.toString()) return;
 		editor.dispatch({
 			changes: { from: 0, to: editor.state.doc.length, insert: value },
 			effects: past.reconfigure([]),
@@ -349,7 +336,10 @@ export function CodeField({
 	}, [value]);
 
 	useEffect(() => {
-		view.current!.dispatch({ effects: lock.reconfigure(access(readOnly, locked, completionExt.current!)) });
+		const editor = view.current;
+		const completion = completionExt.current;
+		if (!editor || !completion) return;
+		editor.dispatch({ effects: lock.reconfigure(access(readOnly, locked, completion)) });
 	}, [readOnly, locked]);
 
 	useEffect(() => {

@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { useRef, useState, type SubmitEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
-import type { ContestDifficulty, Difficulty, Page, Problem, ProblemDetails, SessionUser } from '../shared/leetcode';
+import type { ContestDifficulty, Difficulty, Problem, ProblemDetails, SessionUser } from '../shared/leetcode';
 import { normalizeTopic } from '../shared/topics';
 import { api, message } from './api';
 import { Dictation } from './Dictation';
-import { queryKeys } from './query';
+import { problemQueries, queryKeys } from './query';
 import { QueryErrorBanner } from './QueryBanner';
+import { useModalDialog } from './useModalDialog';
 
 export const difficultyLabels: Record<Difficulty, string> = { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
 export const contestDifficultyLabels: Record<ContestDifficulty, string> = {
@@ -35,21 +36,11 @@ export function ProblemForm({
 	close: () => void;
 	saved: (problem: Problem) => void;
 }) {
-	const dialog = useRef<HTMLDialogElement>(null);
+	const dialog = useModalDialog();
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [lookup, setLookup] = useState('');
 	const looked = useRef('');
-
-	useEffect(() => {
-		const previous = document.activeElement;
-		const element = dialog.current;
-		element?.showModal();
-		return () => {
-			element?.close();
-			if (previous instanceof HTMLElement) previous.focus();
-		};
-	}, []);
 
 	async function fill(input: HTMLInputElement) {
 		const url = input.value.trim();
@@ -61,8 +52,8 @@ export function ProblemForm({
 			const form = input.form;
 			if (!form || !form.isConnected) return;
 			const set = (name: string, value: string) => {
-				const field = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
-				if (field) field.value = value;
+				const field = form.elements.namedItem(name);
+				if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = value;
 			};
 			set('title', details.title);
 			set('number', details.number?.toString() ?? '');
@@ -121,7 +112,8 @@ export function ProblemForm({
 							setLookup('');
 							if (
 								!problem &&
-								(event.nativeEvent as InputEvent).inputType === 'insertFromPaste' &&
+								event.nativeEvent instanceof InputEvent &&
+								event.nativeEvent.inputType === 'insertFromPaste' &&
 								isLeetCodeUrl(event.currentTarget.value)
 							) {
 								void fill(event.currentTarget);
@@ -187,7 +179,7 @@ export function ProblemForm({
 					<button type="button" onClick={close} data-tip="Закрыть форму без сохранения.">
 						Отмена
 					</button>
-					<button className="primary" disabled={busy} data-tip="Сохранить данные задачи.">
+					<button type="submit" className="primary" disabled={busy} data-tip="Сохранить данные задачи.">
 						Сохранить задачу
 					</button>
 				</div>
@@ -200,10 +192,7 @@ export function Problems({ user }: { user: SessionUser }) {
 	const location = useLocation();
 	const navigate = useNavigate();
 	const qc = useQueryClient();
-	const problemsQuery = useQuery({
-		queryKey: queryKeys.problems.list(location.search),
-		queryFn: ({ signal }) => api<Page<Problem>>(`/problems${location.search}`, { signal }),
-	});
+	const problemsQuery = useQuery(problemQueries.list(location.search));
 	const [adding, setAdding] = useState(false);
 	const query = new URLSearchParams(location.search);
 
@@ -216,7 +205,6 @@ export function Problems({ user }: { user: SessionUser }) {
 			if (text) params.set(key, text);
 		}
 		void navigate(params.size ? `/leetcode/problems?${params}` : '/leetcode/problems');
-		window.scrollTo(0, 0);
 	}
 
 	const data = problemsQuery.data;
@@ -228,7 +216,7 @@ export function Problems({ user }: { user: SessionUser }) {
 					<h1>Задачи</h1>
 					<p>Записывай ход мысли, код и выводы.</p>
 				</div>
-				<button className="primary" onClick={() => setAdding(true)} data-tip="Открыть форму для новой задачи.">
+				<button type="button" className="primary" onClick={() => setAdding(true)} data-tip="Открыть форму для новой задачи.">
 					Добавить задачу
 				</button>
 			</div>
@@ -283,7 +271,7 @@ export function Problems({ user }: { user: SessionUser }) {
 					</label>
 				</div>
 				<div className="row">
-					<button data-tip="Показать задачи, которые подходят под фильтры.">Применить фильтры</button>
+					<button type="submit" data-tip="Показать задачи, которые подходят под фильтры.">Применить фильтры</button>
 					<a href="/leetcode/problems">Сбросить фильтры</a>
 				</div>
 			</form>
@@ -330,7 +318,6 @@ export function Problems({ user }: { user: SessionUser }) {
 						void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
 						void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 						void navigate(`/leetcode/problems/${problem.id}`);
-						window.scrollTo(0, 0);
 					}}
 				/>
 			)}

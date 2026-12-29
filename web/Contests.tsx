@@ -1,23 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Skull } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import type { BankEntry, ContestDetail, ContestList, SessionUser } from '../shared/leetcode';
+import type { ContestDetail, SessionUser } from '../shared/leetcode';
 import { api } from './api';
 import { draw, freeDifficulties, type Picked } from './contestDraw';
 import { clock } from './contestTime';
 import { contestDifficultyLabels } from './Problems';
-import { queryKeys } from './query';
+import { contestQueries, queryKeys } from './query';
 import { pickQueryError, QueryErrorBanner, QueryLoading } from './QueryBanner';
 import { plural } from './text';
+import { useModalDialog } from './useModalDialog';
 
 export const points = (count: number) => plural(count, ['очко', 'очка', 'очков']);
 
 export function Contests({ user }: { user: SessionUser }) {
-	const contestsQuery = useQuery({
-		queryKey: queryKeys.contests.all,
-		queryFn: ({ signal }) => api<ContestList>('/contests', { signal }),
-	});
+	const contestsQuery = useQuery(contestQueries.all());
 	const [starting, setStarting] = useState(false);
 
 	const data = contestsQuery.data;
@@ -55,7 +53,7 @@ export function Contests({ user }: { user: SessionUser }) {
 					</a>
 				) : (
 					user.role === 'student' && (
-						<button className="primary" onClick={() => setStarting(true)} data-tip="Выбрать задачи и начать контест на 90 минут.">
+						<button type="button" className="primary" onClick={() => setStarting(true)} data-tip="Выбрать задачи и начать контест на 90 минут.">
 							В мясорубку
 						</button>
 					)
@@ -88,25 +86,28 @@ export function Contests({ user }: { user: SessionUser }) {
 								</tr>
 							</thead>
 							<tbody>
-								{finished.map(c => (
-									<tr key={c.id}>
-										<td>
-											<a href={`/leetcode/contests/${c.id}`}>
-												{new Date(c.startedAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}
-											</a>
-											{c.best && <span className="tag good">Лучший</span>}
-										</td>
-										<td>
-											{c.solved} из {c.total}
-										</td>
-										<td>{c.score}</td>
-										<td>{c.solved ? clock(c.finishSeconds) : '-'}</td>
-										<td className={c.ratingChange! > 0 ? 'up' : c.ratingChange! < 0 ? 'down' : undefined}>
-											{c.ratingChange!.toLocaleString('ru-RU', { signDisplay: 'exceptZero' })}
-										</td>
-										<td>{c.ratingAfter}</td>
-									</tr>
-								))}
+								{finished.map(c => {
+									const delta = c.ratingChange ?? 0;
+									return (
+										<tr key={c.id}>
+											<td>
+												<a href={`/leetcode/contests/${c.id}`}>
+													{new Date(c.startedAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}
+												</a>
+												{c.best && <span className="tag good">Лучший</span>}
+											</td>
+											<td>
+												{c.solved} из {c.total}
+											</td>
+											<td>{c.score}</td>
+											<td>{c.solved ? clock(c.finishSeconds) : '-'}</td>
+											<td className={delta > 0 ? 'up' : delta < 0 ? 'down' : undefined}>
+												{delta.toLocaleString('ru-RU', { signDisplay: 'exceptZero' })}
+											</td>
+											<td>{c.ratingAfter}</td>
+										</tr>
+									);
+								})}
 							</tbody>
 						</table>
 					</div>
@@ -120,18 +121,8 @@ export function Contests({ user }: { user: SessionUser }) {
 }
 
 function Start({ close }: { close: () => void }) {
-	const dialog = useRef<HTMLDialogElement>(null);
+	const dialog = useModalDialog();
 	const [ready, setReady] = useState(false);
-
-	useEffect(() => {
-		const previous = document.activeElement;
-		const element = dialog.current;
-		element?.showModal();
-		return () => {
-			element?.close();
-			if (previous instanceof HTMLElement) previous.focus();
-		};
-	}, []);
 
 	// The setup removes the focused button, so focus moves to the dialog and announces its new title.
 	function agree() {
@@ -148,10 +139,10 @@ function Start({ close }: { close: () => void }) {
 					<Skull size={96} aria-hidden="true" />
 					<h2 id="contest-start-title">Готов умереть?</h2>
 					<div className="row">
-						<button className="primary" onClick={agree} data-tip="Перейти к выбору задач.">
+						<button type="button" className="primary" onClick={agree} data-tip="Перейти к выбору задач.">
 							Да
 						</button>
-						<button onClick={close} data-tip="Закрыть окно.">
+						<button type="button" onClick={close} data-tip="Закрыть окно.">
 							Нет
 						</button>
 					</div>
@@ -164,10 +155,7 @@ function Start({ close }: { close: () => void }) {
 function Setup({ close }: { close: () => void }) {
 	const navigate = useNavigate();
 	const qc = useQueryClient();
-	const index = useQuery({
-		queryKey: queryKeys.contests.bank,
-		queryFn: ({ signal }) => api<{ topics: string[]; problems: BankEntry[] }>('/contests/bank', { signal }),
-	});
+	const index = useQuery(contestQueries.bank());
 	const [picked, setPicked] = useState<Picked[]>([]);
 	const [olympiad, setOlympiad] = useState(false);
 	const [error, setError] = useState<unknown>(null);
@@ -203,7 +191,6 @@ function Setup({ close }: { close: () => void }) {
 			void qc.invalidateQueries({ queryKey: queryKeys.contests.active });
 			void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 			void navigate(`/leetcode/contests/${contest.id}`);
-			window.scrollTo(0, 0);
 		} catch (err) {
 			setError(err);
 			setBusy(false);
@@ -234,6 +221,7 @@ function Setup({ close }: { close: () => void }) {
 						return (
 							<button
 								key={topic}
+								type="button"
 								disabled={!freeDifficulties(bank, picked, topic, olympiad).length}
 								onClick={() => add(topic)}
 								data-tip="Добавить случайную задачу по этой теме."
@@ -255,6 +243,7 @@ function Setup({ close }: { close: () => void }) {
 							<span className={`tag ${p.difficulty}`}>{contestDifficultyLabels[p.difficulty]}</span>
 							<span className="small">{points(p.points)}</span>
 							<button
+								type="button"
 								onClick={() => setPicked(picked.filter(item => item !== p))}
 								aria-label={`Убрать задачу ${i + 1}: ${p.topic}`}
 								data-tip="Убрать задачу и освободить её место."
@@ -268,10 +257,10 @@ function Setup({ close }: { close: () => void }) {
 				<p className="empty">Нажми на тему, чтобы добавить задачу.</p>
 			)}
 			<div className="row">
-				<button className="primary" disabled={!picked.length || busy} onClick={() => void start()} data-tip="Начать контест на 90 минут.">
+				<button type="button" className="primary" disabled={!picked.length || busy} onClick={() => void start()} data-tip="Начать контест на 90 минут.">
 					Начать
 				</button>
-				<button onClick={close} data-tip="Закрыть окно. Выбор задач пропадёт.">
+				<button type="button" onClick={close} data-tip="Закрыть окно. Выбор задач пропадёт.">
 					Закрыть
 				</button>
 			</div>

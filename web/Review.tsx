@@ -2,10 +2,10 @@ import { lazy, Suspense, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
 import { addCalendarDays, localDate } from '../shared/dates';
-import type { Attempt, Page, Problem, Revision, SessionUser, Understanding } from '../shared/leetcode';
+import type { Attempt, SessionUser, Understanding } from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { Dictation } from './Dictation';
-import { queryKeys } from './query';
+import { problemQueries, queryKeys } from './query';
 import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 
 const ReviewSavedWork = lazy(() =>
@@ -40,10 +40,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 	const location = useLocation();
-	const problem = useQuery({
-		queryKey: queryKeys.problems.detail(id),
-		queryFn: ({ signal }) => api<Problem>(`/problems/${id}`, { signal }),
-	});
+	const problem = useQuery(problemQueries.detail(id));
 	const [revealed, setRevealed] = useState(false);
 	const [result, setResult] = useState<Understanding | null>(null);
 	const [date, setDate] = useState('');
@@ -53,14 +50,13 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 	const [busy, setBusy] = useState(false);
 	const [offset, setOffset] = useState(0);
 
-	const history = useQuery({
-		queryKey: queryKeys.problems.reviews(id, offset),
-		queryFn: ({ signal }) => api<Page<Revision>>(`/problems/${id}/reviews?offset=${offset}`, { signal }),
-	});
+	const history = useQuery(problemQueries.reviews(id, offset));
 
 	const pick = new URLSearchParams(location.search).has('pick');
 
 	async function save() {
+		const record = problem.data;
+		if (!record) return;
 		setBusy(true);
 		setError('');
 		setSaved(false);
@@ -68,7 +64,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 			await api(`/problems/${id}/reviews`, {
 				method: 'POST',
 				body: JSON.stringify({
-					version: problem.data!.progressVersion,
+					version: record.progressVersion,
 					result,
 					note,
 					reviewedOn: localDate(),
@@ -93,8 +89,8 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 		const start = () => api(`/problems/${id}/attempts`, { method: 'POST', body: '{}' });
 		try {
 			await start().catch(async err => {
-				if (!(err instanceof ApiError && err.code === 'draft_exists')) throw err;
-				const draft = await api<Attempt>(`/problems/${id}/attempts/${err.fields!.attemptId}`);
+				if (!(err instanceof ApiError && err.code === 'draft_exists' && err.fields?.attemptId)) throw err;
+				const draft = await api<Attempt>(`/problems/${id}/attempts/${err.fields.attemptId}`);
 				await api(`/problems/${id}/attempts/${draft.id}/save`, {
 					method: 'POST',
 					body: JSON.stringify({ version: draft.version }),
@@ -103,7 +99,6 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 			});
 			void qc.invalidateQueries({ queryKey: queryKeys.problems.attempts(id, 0) });
 			void navigate(`/leetcode/problems/${id}`);
-			window.scrollTo(0, 0);
 		} catch (err) {
 			setError(message(err));
 			setBusy(false);
@@ -149,6 +144,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 						<p>Реши задачу заново, не подглядывая в старое решение.</p>
 						{user.role === 'student' && (
 							<button
+								type="button"
 								disabled={busy}
 								onClick={() => void restart()}
 								data-tip="Начать пустую попытку и решить задачу заново."
@@ -163,6 +159,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 					</Suspense>
 				) : (
 					<button
+						type="button"
 						onClick={() => setRevealed(true)}
 						data-tip="Показать последнюю сохранённую попытку."
 					>
@@ -177,6 +174,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 						{results.map(item => (
 							<button
 								key={item.value}
+								type="button"
 								aria-pressed={result === item.value}
 								onClick={() => {
 									setResult(item.value);
@@ -211,6 +209,7 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 					)}
 					{saved && <p role="status">Повторение сохранено.</p>}
 					<button
+						type="button"
 						className="primary"
 						disabled={!result || busy}
 						onClick={() => void save()}
@@ -237,15 +236,18 @@ export function Review({ id, user }: { id: string; user: SessionUser }) {
 				{history.data?.items.length === 0 && <p>Повторений пока нет.</p>}
 				<div className="row">
 					{offset > 0 && (
-						<button onClick={() => setOffset(offset - 50)} data-tip="Показать более новые повторения.">
+						<button type="button" onClick={() => setOffset(offset - 50)} data-tip="Показать более новые повторения.">
 							Новее
 						</button>
 					)}
-					{history.data?.nextOffset != null && (
-						<button onClick={() => setOffset(history.data!.nextOffset!)} data-tip="Показать более старые повторения.">
-							Старее
-						</button>
-					)}
+					{(() => {
+						const nextOffset = history.data?.nextOffset;
+						return nextOffset !== null && nextOffset !== undefined ? (
+							<button type="button" onClick={() => setOffset(nextOffset)} data-tip="Показать более старые повторения.">
+								Старее
+							</button>
+						) : null;
+					})()}
 				</div>
 			</section>
 			<a href={`/leetcode/problems/${id}`}>Назад к тетради</a>

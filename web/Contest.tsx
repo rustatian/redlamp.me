@@ -1,17 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ContestDetail } from '../shared/leetcode';
-import { api } from './api';
 import { clock } from './contestTime';
 import { contestDifficultyLabels } from './Problems';
-import { queryKeys } from './query';
+import { contestQueries } from './query';
 import { QueryErrorBanner, QueryLoading } from './QueryBanner';
 
 // The topbar clock shows the time left. At the end SessionContext invalidates contest queries so results appear immediately.
 export function ContestPage({ id }: { id: string }) {
-	const { data, error } = useQuery({
-		queryKey: queryKeys.contests.detail(id),
-		queryFn: ({ signal }) => api<ContestDetail>(`/contests/${id}`, { signal }),
-	});
+	const { data, error } = useQuery(contestQueries.detail(id));
 	if (!data) {
 		return (
 			<div className="stack">
@@ -28,7 +23,7 @@ export function ContestPage({ id }: { id: string }) {
 					{ label: 'Финиш', value: data.solved ? clock(data.finishSeconds) : '-' },
 					{
 						label: 'Изменение рейтинга',
-						value: data.ratingChange!.toLocaleString('ru-RU', { signDisplay: 'exceptZero' }),
+						value: (data.ratingChange ?? 0).toLocaleString('ru-RU', { signDisplay: 'exceptZero' }),
 					},
 				]),
 	];
