@@ -9,7 +9,6 @@
 		"@hono/node-server": "^2.2.0",
 		"google-auth-library": "11.4.1",
 		"hono": "^5.0.6",
-		"katex": "^0.19.1",
 		"parse5": "^8.1.1",
 		"pg": "^8.23.1",
 		"remark-directive": "^4.0.0",

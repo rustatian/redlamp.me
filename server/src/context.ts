@@ -10,13 +10,12 @@ import type {
 	Role,
 	SessionUser,
 	SetTask,
-	TestSpec as WebTestSpec,
+	TestSpec,
 } from '../../shared/leetcode.ts';
 import type {
 	GlossaryFile,
 	InlineExercise,
 	ProblemSource,
-	TestSpec as SchemaTestSpec,
 	TestsFile,
 	TopicsFile,
 } from '../../shared/schemas.ts';
@@ -49,7 +48,7 @@ export interface LeetCodeClient {
 	singleflight<T>(key: string, fn: () => Promise<T>, signal?: AbortSignal): Promise<T>;
 }
 
-export type RunnerTestSpec = WebTestSpec;
+export type RunnerTestSpec = TestSpec;
 
 export interface RunnerRunError {
 	message: string;
@@ -150,7 +149,7 @@ export interface ContentProblem {
 	teaser: string;
 	hints: readonly string[];
 	complexityNote: string;
-	spec: SchemaTestSpec;
+	spec: TestSpec;
 	statementMd: string;
 	statementHtml: string;
 	editorialMd: string;
@@ -165,7 +164,7 @@ export interface ContentProblem {
 export interface ContentSetTask extends SetTask {
 	slug: string;
 	label: string;
-	tests: WebTestSpec & { cases: { input: string; expected: string | null }[] };
+	tests: TestSpec & { cases: { input: string; expected: string | null }[] };
 }
 
 export interface ContentChapter {
@@ -223,7 +222,7 @@ export interface ContentBankProblem {
 	examples: readonly ContentStdioCase[];
 	tests: readonly ContentStdioCase[];
 	starterCode: string;
-	spec: SchemaTestSpec;
+	spec: TestSpec;
 	checkerCode: string | null;
 	editorial: Editorial;
 }
@@ -244,7 +243,7 @@ export interface ContentPolenoProblem {
 	examples: readonly ContentStdioCase[];
 	tests: readonly ContentStdioCase[];
 	starterCode: string;
-	spec: SchemaTestSpec;
+	spec: TestSpec;
 	editorial: Editorial;
 }
 

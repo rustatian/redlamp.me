@@ -1,7 +1,7 @@
 import { test, expect, signIn } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 import type { Figure, LearningSetDetails, Problem } from '../shared/leetcode';
-import type { Figure as SchemaFigure, ProblemJson, SetJson } from '../shared/schemas';
+import type { FigureJson, ProblemJson, SetJson } from '../shared/schemas';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -31,7 +31,7 @@ function loadContentSets(): SetSpecView[] {
 					const problem = JSON.parse(readFileSync(path.join('content', 'problems', taskSlug, 'problem.json'), 'utf8')) as ProblemJson;
 					return { title: problem.title, note: problem.complexityNote ?? problem.teaser };
 				}),
-				figures: JSON.parse(readFileSync(path.join(setsDir, set.slug, ch.figures), 'utf8')) as SchemaFigure[],
+				figures: JSON.parse(readFileSync(path.join(setsDir, set.slug, ch.figures), 'utf8')) as FigureJson[],
 			})),
 		}));
 }
@@ -278,7 +278,7 @@ test('links the chapters that a chapter needs', async ({ page }) => {
 });
 
 // The pilot Editorial is repository content: its first figure is the first figure of the panel.
-const twoSumFigure = (JSON.parse(readFileSync('content/problems/two-sum-ii-input-array-is-sorted/figures.json', 'utf8')) as SchemaFigure[])[0];
+const twoSumFigure = (JSON.parse(readFileSync('content/problems/two-sum-ii-input-array-is-sorted/figures.json', 'utf8')) as FigureJson[])[0];
 
 test('shows the Editorial of a set task only after the press of its button', async ({ page, baseURL }) => {
 	await signIn(page);

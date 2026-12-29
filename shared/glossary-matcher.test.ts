@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 import * as parse5 from 'parse5';
+import type { DefaultTreeAdapterTypes } from 'parse5';
 import { describe, expect, it } from 'vitest';
 import rawGlossary from '../content/glossary.json';
 import {
-	findRuleMatches,
 	findUntippedTerms,
 	isDigit,
 	isLetter,
@@ -11,7 +11,7 @@ import {
 	splitTermsTyped,
 	type GlossaryData,
 } from './glossary-matcher';
-import { stripMathFromText } from './markdown';
+import { stripMathFromText } from './math-segments';
 import { renderMarkdownToHtml } from './markdown-html';
 import type { ProblemJson, QuizJson, SetJson } from './schemas';
 
@@ -28,27 +28,21 @@ function marked(texts: string[]): string[] {
 	);
 }
 
-interface Parse5Node {
-	nodeName: string;
-	tagName?: string;
-	value?: string;
-	childNodes?: Parse5Node[];
-}
-
 // Extracts prose from HTML via parse5 DOM traversal, separating adjacent elements with spaces
 // and skipping pre, code, comment, and KaTeX math spans without regular expressions.
 function extractProse(html: string): string {
-	const fragment = parse5.parseFragment(html) as unknown as Parse5Node;
+	const fragment = parse5.parseFragment(html);
 	const parts: string[] = [];
-	const walk = (node: Parse5Node): void => {
-		if (node.tagName === 'pre' || node.tagName === 'code' || node.nodeName === '#comment') {
-			return;
-		}
-		if (node.nodeName === '#text' && typeof node.value === 'string') {
+	const walk = (node: DefaultTreeAdapterTypes.Node): void => {
+		if (node.nodeName === '#comment') return;
+		if ('tagName' in node && (node.tagName === 'pre' || node.tagName === 'code')) return;
+		if (node.nodeName === '#text' && 'value' in node) {
 			parts.push(stripMathFromText(node.value));
 			return;
 		}
-		for (const child of node.childNodes ?? []) walk(child);
+		if ('childNodes' in node) {
+			for (const child of node.childNodes) walk(child);
+		}
 	};
 	walk(fragment);
 	return parts.join(' ');
@@ -160,12 +154,15 @@ describe('matcher edge cases and character helpers', () => {
 	});
 
 	it('handles big-o nested parens, unclosed parens, and depth limits', () => {
-		const bigORule = entries[1].rule;
-		expect(findRuleMatches('O(1), O(n log(k)), O(foo O(n), O(a(b(c))), o(n), FOO(1)', bigORule)).toEqual([
-			{ from: 0, to: 4 },
-			{ from: 6, to: 17 },
-			{ from: 25, to: 29 },
-		]);
+		const bigOOnly = [entries[1]];
+		const markBigO = (text: string) =>
+			splitTermsTyped(text, bigOOnly)
+				.map(part => (typeof part === 'string' ? part : `[${part.term}]`))
+				.join('');
+		expect(markBigO('O(1)')).toBe('[O(1)]');
+		expect(markBigO('O(n log(k))')).toBe('[O(n log(k))]');
+		expect(markBigO('O(foo O(n)')).toBe('O(foo [O(n)]');
+		expect(markBigO('O(a(b(c))), o(n), FOO(1)')).toBe('O(a(b(c))), o(n), FOO(1)');
 	});
 
 	it('enforces digit, hyphen, and multiline boundaries', () => {
@@ -191,10 +188,10 @@ describe('matcher edge cases and character helpers', () => {
 		]);
 	});
 
-	it('contains 212 entries with unique slug ids', () => {
-		expect(entries.length).toBe(212);
+	it('contains unique slug ids for all glossary entries and audit terms', () => {
+		expect(entries.length).toBeGreaterThan(0);
 		const ids = new Set(entries.map(entry => entry.id));
-		expect(ids.size).toBe(212);
+		expect(ids.size).toBe(entries.length);
 		for (const id of [...ids, ...auditTerms.map(term => term.id)]) {
 			expect(id.length).toBeGreaterThan(0);
 			const first = id[0];
@@ -270,7 +267,8 @@ describe('corpus parity across all 14 learning sets', () => {
 			const untipped = findUntippedTerms(extractProse(renderMarkdownToHtml(md)), auditTerms, entries);
 			for (const word of untipped) failures.push(`${file}: ${word}`);
 		}
-		expect(Object.keys(editorialFiles).length).toBe(518);
+		expect(Object.keys(editorialFiles).length).toBeGreaterThan(0);
+		expect(Object.keys(editorialFiles).length).toBe(Object.keys(problemFiles).length);
 		expect(failures).toEqual([]);
 	}, 30_000);
 

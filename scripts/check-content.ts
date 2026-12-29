@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import path from 'node:path';
 import type { z } from 'zod';
 import { findUntippedTerms } from '../shared/glossary-matcher.ts';
+import { validateKatexInMarkdown, validateKatexInText } from '../shared/katex-validate.ts';
 import { validateMarkdownHtmlSafety } from '../shared/markdown-html.ts';
 import {
 	extractDirectiveIds,
@@ -15,11 +16,9 @@ import {
 	parseMarkdown,
 	plainTextUtf16Length,
 	startsWithLeadDirective,
-	stripMathFromText,
-	validateKatexInMarkdown,
-	validateKatexInText,
 	type ProseSegment,
 } from '../shared/markdown.ts';
+import { stripMathFromText } from '../shared/math-segments.ts';
 import {
 	BaselineSchema,
 	countOccurrences,
@@ -32,14 +31,14 @@ import {
 	TopicsSchema,
 	TourSchema,
 	type BaselineFile,
-	type Figure,
+	type FigureJson,
 	type GlossaryFile,
 	type ProblemJson,
-	type QuizCard,
+	type QuizCardJson,
 	type QuizJson,
 	type SetChapter,
 	type SetJson,
-	type TestCase,
+	type TestCaseJson,
 	type TestsFile,
 	type TourJson,
 } from '../shared/schemas.ts';
@@ -349,7 +348,7 @@ function countFormalInSegments(segments: ProseSegment[]): number {
 	return count;
 }
 
-function figureTexts(figures: Figure[]): string {
+function figureTexts(figures: FigureJson[]): string {
 	const parts: string[] = [];
 	for (const fig of figures) {
 		parts.push(fig.title);
@@ -363,7 +362,7 @@ function figureTexts(figures: Figure[]): string {
 	return parts.join('\n');
 }
 
-function quizCardTexts(card: QuizCard): string[] {
+function quizCardTexts(card: QuizCardJson): string[] {
 	if (card.type === 'short') {
 		return [card.prompt, card.explain, ...Object.values(card.commonMistakes ?? {}), card.wrongHint];
 	}
@@ -670,7 +669,7 @@ function validateOneProblem(
 	if (metaFormal > 0) actualBaseline.formalRegister[`meta:${slug}`] = metaFormal;
 
 	const seenInputs = new Set<string>();
-	const allCases: TestCase[] = [];
+	const allCases: TestCaseJson[] = [];
 	for (const tc of [...tests.examples, ...tests.standard, ...tests.hidden]) {
 		if (!seenInputs.has(tc.input)) {
 			seenInputs.add(tc.input);
@@ -728,7 +727,7 @@ interface SetValidationState {
 	seenCardIds: Set<string>;
 	seenLessonFigIds: Set<string>;
 	quizzesByDeck: Map<string, QuizJson>;
-	lessonFiguresByDeck: Map<string, Figure[]>;
+	lessonFiguresByDeck: Map<string, FigureJson[]>;
 	glossary: GlossaryFile | null;
 	problemsBySlug: Map<string, LoadedProblem>;
 	gates: GateErrors;
@@ -884,7 +883,7 @@ function validateSets(
 ): {
 	sets: SetJson[];
 	quizzesByDeck: Map<string, QuizJson>;
-	lessonFiguresByDeck: Map<string, Figure[]>;
+	lessonFiguresByDeck: Map<string, FigureJson[]>;
 	totalCards: number;
 	totalLessonFigures: number;
 } {
@@ -909,7 +908,7 @@ function validateSets(
 		seenCardIds: new Set<string>(),
 		seenLessonFigIds: new Set<string>(),
 		quizzesByDeck: new Map<string, QuizJson>(),
-		lessonFiguresByDeck: new Map<string, Figure[]>(),
+		lessonFiguresByDeck: new Map<string, FigureJson[]>(),
 		glossary,
 		problemsBySlug,
 		gates,

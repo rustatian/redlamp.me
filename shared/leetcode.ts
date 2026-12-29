@@ -130,7 +130,7 @@ export function contestPlaces(olympiad = false): Record<ContestDifficulty, numbe
 		? { easy: 1, medium: 2, hard: 0, olympiad: 1 }
 		: { easy: 1, medium: 2, hard: 1, olympiad: 0 };
 }
-export interface ProblemInput {
+interface ProblemInput {
 	url: string;
 	number: number | null;
 	title: string;
@@ -183,7 +183,7 @@ export interface TestCase { input: string; expected: string | null }
 // order: 'exact', 'any' (sort the top-level list), 'any-nested' (sort each inner list, then the outer list).
 // stdio: Codeforces style. input is the stdin text, expected the stdout text; compared token by token. ignoreCase follows the task output rule.
 export type TestSpec = { mode: 'call'; method: string; check?: 'return' | 'arg0' | 'prefix'; order?: 'exact' | 'any' | 'any-nested'; checker?: string } | { mode: 'stdio'; ignoreCase?: boolean; checker?: string };
-export type TaskTests = TestSpec & { cases: TestCase[] };
+type TaskTests = TestSpec & { cases: TestCase[] };
 export interface OwnTest { id: string; input: string; createdAt: string }
 // The answer of the reference solution to an own test: null when the task has no reference.
 export type Expected = { value: string } | { error: 'constraints' | 'input' | 'size' } | null;
@@ -196,13 +196,16 @@ export interface TestRun { approachId: string; passed: number; total: number; co
 export interface SetTask { url: string; number?: number; title: string; difficulty: Difficulty; topics: string[]; note: string; statement?: string; tests?: TaskTests }
 // A lesson figure. The site draws each frame as SVG: rows of cells, with indexes from 0. A tree row draws its cells as a binary tree in heapq order. A placeholder <figure data-figure="id"></figure> in the lesson HTML shows it.
 export interface FigureRow { label?: string; cells: (number | string)[]; marked?: number[]; dimmed?: number[]; pointers?: Partial<Record<string, number>>; window?: [number, number]; tree?: true }
-export interface FigureFrame { caption: string; rows: FigureRow[] }
+interface FigureFrame { caption: string; rows: FigureRow[] }
 export interface Figure { id: string; title: string; frames: FigureFrame[] }
 // The solutions of one problem with their explanations: HTML in the lesson format and its figures in the order of the placeholders.
 export interface Editorial { html: string; figures: Figure[] }
-export interface Chapter { title: string; summary: string; prerequisites?: { set: string; chapter: number }[]; tasks: SetTask[]; cards: Card[]; links: { title: string; url: string; source: string }[]; figures?: Figure[] }
+interface Chapter { title: string; summary: string; prerequisites?: { set: string; chapter: number }[]; tasks: SetTask[]; cards: Card[]; links: { title: string; url: string; source: string }[]; figures?: Figure[] }
 export interface LearningSet { slug: string; title: string; group: string; summary: string; topics: string[]; chapters: Chapter[] }
 export interface ChapterRef { set: string; setTitle: string; number: number; title: string }
+export interface ProblemSets { chapters: ChapterRef[]; sets: Pick<LearningSet, 'slug' | 'title'>[] }
+export interface PythonRunResult { ok: boolean | null; output: string; stdout: string; error: { message: string; line: number | null } | null; ms: number; timeout?: true }
+export interface RunnerDiagnostic { line: number; column: number; code: string | null; message: string }
 export interface LearningSetSummary extends Omit<LearningSet, 'chapters'> { chapterCount: number; taskCount: number; acceptedCount: number }
 export type SetTaskRow = SetTask & { slug: string; label: string; problemId: string | null; accepted: boolean };
 export interface LearningSetDetails extends Omit<LearningSet, 'chapters'> { chapters: { number: number; title: string; summary: string; prerequisites: ChapterRef[]; links: Chapter['links']; tasks: SetTaskRow[]; quiz: QuizDeck }[] }
@@ -251,7 +254,7 @@ export interface ContestProblemRow { position: number; title: string; difficulty
 export interface ContestDetail extends ContestSummary { now: string; problems: ContestProblemRow[] }
 // test is the 1-based number of the failed test. error is the message of an error verdict, else null.
 export interface ContestVerdict { verdict: 'accepted' | 'wrong' | 'timeout' | 'error'; test: number | null; error: string | null }
-export type SubmissionItem = ContestVerdict & { createdAt: string; code?: string };
+export type SubmissionItem = ContestVerdict & { createdAt: string; code: string };
 // statement is null for a problem that is not in the bank. url and editorial are null while the contest is active.
 export interface ContestProblem { position: number; title: string; difficulty: ContestDifficulty; points: number; topic: string; source?: string; statement: string | null; ignoreCase: boolean; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; url: string | null; editorial: Editorial | null; endsAt: string; now: string }
 // used is true when an earlier contest included the problem. /contests/bank omits library problems.

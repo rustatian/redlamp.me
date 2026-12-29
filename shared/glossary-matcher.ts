@@ -4,9 +4,9 @@
 /** HTML comment sentinel appended when server-side rendering has already marked glossary terms. */
 export const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
 
-export type GlossaryBoundary = 'word' | 'code' | 'digit';
+type GlossaryBoundary = 'word' | 'code' | 'digit';
 
-export type WordPattern =
+type WordPattern =
 	| { readonly exact: string; readonly join?: '-' }
 	| { readonly oneOf: readonly string[]; readonly join?: '-' }
 	| { readonly stem: string; readonly suffixes?: readonly string[]; readonly join?: '-' };
@@ -40,7 +40,7 @@ export interface GlossaryData {
 
 export type GlossaryPart = string | { term: string; tip: string; index: number };
 
-export interface TextSpan {
+interface TextSpan {
 	from: number;
 	to: number;
 }
@@ -443,13 +443,6 @@ function findCompiledMatches(text: string, lowerText: string, compiled: Compiled
 	}
 
 	return matches;
-}
-
-export function findRuleMatches(text: string, rule: GlossaryMatcherRule): TextSpan[] {
-	if (text.length === 0) return [];
-	const compiled = compileRule(rule);
-	const lowerText = compiled.caseSensitive ? text : toSameLengthLower(text);
-	return findCompiledMatches(text, lowerText, compiled);
 }
 
 // Splits text at the first match of each glossary entry while preserving overlap precedence.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { validateKatexCsp, validateKatexInMarkdown } from './katex-validate.ts';
 import {
 	extractDirectiveIds,
 	extractHeadings,
@@ -6,12 +7,9 @@ import {
 	extractPythonCodeBlocks,
 	parseMarkdown,
 	plainTextUtf16Length,
-	splitMathSegments,
 	startsWithLeadDirective,
-	stripMathFromText,
-	validateKatexCsp,
-	validateKatexInMarkdown,
 } from './markdown.ts';
+import { splitMathSegments, stripMathFromText } from './math-segments.ts';
 
 describe('parseMarkdown AST queries', () => {
 	it('preserves multi-line prose between unescaped < comparisons and HTML tags (regression #1)', () => {

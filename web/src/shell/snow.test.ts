@@ -139,7 +139,7 @@ describe('Inline theme and holiday first-paint bootstrap', () => {
 				},
 			);
 			expect(dataset.theme).toBe(tc.wantTheme);
-			expect(dataset.appearance).toBe(tc.wantTheme);
+			expect(dataset.appearance).toBeUndefined();
 			expect(dataset.holiday).toBe(tc.wantHoliday);
 		});
 	}

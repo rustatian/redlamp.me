@@ -15,6 +15,7 @@ COPY shared ./shared
 COPY scripts ./scripts
 COPY public ./public
 COPY content/glossary.json ./content/glossary.json
+COPY content/topics.json ./content/topics.json
 COPY server ./server
 RUN pnpm run build \
     && pnpm --filter server deploy --prod /out/server

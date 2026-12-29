@@ -17,8 +17,8 @@ import {
 	TestsSchema,
 	TopicsSchema,
 	TourSchema,
-	type Figure as SchemaFigure,
-	type QuizCard as SchemaQuizCard,
+	type FigureJson,
+	type QuizCardJson,
 } from '../../shared/schemas.ts';
 import { bankDifficulty, bankPoints } from './routes/contest-score.ts';
 import { problemCanonicalUrl, squashSpaces, taskLabel } from './routes/text-utils.ts';
@@ -57,7 +57,7 @@ function readJsonFile<T>(filePath: string, parse: (raw: unknown) => T): T {
 	return parse(raw);
 }
 
-function toWebFigures(figures: readonly SchemaFigure[]): WebFigure[] {
+function toWebFigures(figures: readonly FigureJson[]): WebFigure[] {
 	return figures.map(fig => ({
 		id: fig.id,
 		title: fig.title,
@@ -83,7 +83,7 @@ function toWebFigures(figures: readonly SchemaFigure[]): WebFigure[] {
 	}));
 }
 
-function toWebCard(card: SchemaQuizCard): WebCard {
+function toWebCard(card: QuizCardJson): WebCard {
 	if (card.type === 'choice') {
 		return {
 			id: card.id,

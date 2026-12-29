@@ -3,8 +3,11 @@
 // preserving KaTeX \(...\) and \[...\] delimiters for client-side CSSOM rendering.
 
 import * as parse5 from 'parse5';
+import type { DefaultTreeAdapterTypes } from 'parse5';
 import { GLOSSARY_MARKED_COMMENT, splitTermsTyped, type GlossaryEntry } from './glossary-matcher.ts';
-import { parseMarkdown, splitMathSegments, type MarkdownNode } from './markdown.ts';
+import { isLowerDashAlnum } from './leetcode.ts';
+import { parseMarkdown, type MarkdownNode } from './markdown.ts';
+import { splitMathSegments } from './math-segments.ts';
 import type { InlineExercise } from './schemas.ts';
 
 const ALLOWED_RAW_HTML_TAGS = new Set([
@@ -47,17 +50,6 @@ const VOID_HTML_TAGS = new Set([
 
 const GLOSSARY_SKIP_TAGS = new Set(['pre', 'code', 'a', 'summary', 'dfn']);
 
-export { GLOSSARY_MARKED_COMMENT };
-
-interface Parse5HtmlNode {
-	nodeName?: string;
-	tagName?: string;
-	value?: string;
-	data?: string;
-	attrs?: { name: string; value: string }[];
-	childNodes?: Parse5HtmlNode[];
-}
-
 /** Return true when url uses https:, http:, a root-relative path (/), or a fragment (#). */
 export function isSafeHref(url: string): boolean {
 	const trimmed = url.trim();
@@ -74,21 +66,23 @@ export function isSafeHref(url: string): boolean {
 	return scheme === 'https' || scheme === 'http';
 }
 
-function collectRawHtmlViolations(node: Parse5HtmlNode, label: string, out: string[]): void {
-	if (node.tagName) {
+function collectRawHtmlViolations(node: DefaultTreeAdapterTypes.Node, label: string, out: string[]): void {
+	if ('tagName' in node) {
 		const tag = node.tagName.toLowerCase();
 		if (!ALLOWED_RAW_HTML_TAGS.has(tag)) {
 			out.push(`${label}: disallowed raw HTML tag <${tag}>`);
 		}
-		for (const attr of node.attrs ?? []) {
+		for (const attr of node.attrs) {
 			const name = attr.name.toLowerCase();
 			if (!ALLOWED_RAW_HTML_ATTRS.has(name)) {
 				out.push(`${label}: disallowed raw HTML attribute "${name}" on <${tag}>`);
 			}
 		}
 	}
-	for (const child of node.childNodes ?? []) {
-		collectRawHtmlViolations(child, label, out);
+	if ('childNodes' in node) {
+		for (const child of node.childNodes) {
+			collectRawHtmlViolations(child, label, out);
+		}
 	}
 }
 
@@ -102,7 +96,7 @@ export function validateMarkdownHtmlSafety(tree: MarkdownNode, label: string): s
 				errors.push(`${label}: disallowed link URL ${JSON.stringify(url)}`);
 			}
 		} else if (node.type === 'html' && node.value) {
-			const fragment = parse5.parseFragment(node.value) as unknown as Parse5HtmlNode;
+			const fragment = parse5.parseFragment(node.value);
 			collectRawHtmlViolations(fragment, label, errors);
 		}
 		for (const child of (node.children ?? []) as MarkdownRenderNode[]) {
@@ -113,7 +107,7 @@ export function validateMarkdownHtmlSafety(tree: MarkdownNode, label: string): s
 	return errors;
 }
 
-export interface RenderMarkdownOptions {
+interface RenderMarkdownOptions {
 	exercises?: readonly InlineExercise[];
 	glossary?: readonly GlossaryEntry[];
 }
@@ -152,17 +146,6 @@ function escapeAttr(value: string): string {
 	return out;
 }
 
-function isSimpleId(value: string): boolean {
-	if (value.length === 0) return false;
-	for (let i = 0; i < value.length; i++) {
-		const code = value.charCodeAt(i);
-		const lower = code >= 97 && code <= 122;
-		const digit = code >= 48 && code <= 57;
-		if (!lower && !digit && code !== 45) return false;
-	}
-	return true;
-}
-
 function extractHeadingAnchor(children: MarkdownRenderNode[]): { children: MarkdownRenderNode[]; id?: string } {
 	if (children.length === 0) return { children };
 	const last = children[children.length - 1];
@@ -172,7 +155,7 @@ function extractHeadingAnchor(children: MarkdownRenderNode[]): { children: Markd
 	const open = last.value.lastIndexOf(' {#');
 	if (open < 0) return { children };
 	const id = last.value.slice(open + 3, last.value.length - 1);
-	if (!isSimpleId(id)) return { children };
+	if (!isLowerDashAlnum(id)) return { children };
 	const trimmedText = last.value.slice(0, open).trimEnd();
 	const next = children.slice(0, -1);
 	if (trimmedText.length > 0) {
@@ -373,22 +356,21 @@ function renderGlossaryText(text: string, entries: readonly GlossaryEntry[], see
 }
 
 function serializeWithGlossary(
-	node: Parse5HtmlNode,
+	node: DefaultTreeAdapterTypes.Node,
 	entries: readonly GlossaryEntry[],
 	seen: Set<number>,
 	skip: boolean,
 ): string {
-	if (node.nodeName === '#text') {
-		const raw = node.value ?? '';
-		return skip ? escapeHtml(raw) : renderGlossaryText(raw, entries, seen);
+	if (node.nodeName === '#text' && 'value' in node) {
+		return skip ? escapeHtml(node.value) : renderGlossaryText(node.value, entries, seen);
 	}
-	if (node.nodeName === '#comment') {
-		return `<!--${node.data ?? ''}-->`;
+	if (node.nodeName === '#comment' && 'data' in node) {
+		return `<!--${node.data}-->`;
 	}
-	if (node.tagName) {
+	if ('tagName' in node) {
 		const tag = node.tagName.toLowerCase();
 		let attrs = '';
-		for (const attr of node.attrs ?? []) {
+		for (const attr of node.attrs) {
 			attrs += ` ${attr.name}="${escapeAttr(attr.value)}"`;
 		}
 		if (VOID_HTML_TAGS.has(tag)) {
@@ -396,28 +378,31 @@ function serializeWithGlossary(
 		}
 		const childSkip = skip || GLOSSARY_SKIP_TAGS.has(tag) || hasSkipClass(node.attrs);
 		let inner = '';
-		for (const child of node.childNodes ?? []) {
+		for (const child of node.childNodes) {
 			inner += serializeWithGlossary(child, entries, seen, childSkip);
 		}
 		return `<${tag}${attrs}>${inner}</${tag}>`;
 	}
-	let inner = '';
-	for (const child of node.childNodes ?? []) {
-		inner += serializeWithGlossary(child, entries, seen, skip);
+	if ('childNodes' in node) {
+		let inner = '';
+		for (const child of node.childNodes) {
+			inner += serializeWithGlossary(child, entries, seen, skip);
+		}
+		return inner;
 	}
-	return inner;
+	return '';
 }
 
 /** Pre-mark the first prose use of each glossary entry in rendered HTML without touching code, links, summaries, or KaTeX math. */
 export function markGlossaryInHtml(html: string, entries: readonly GlossaryEntry[]): string {
 	if (html.length === 0 || entries.length === 0) return html;
-	const fragment = parse5.parseFragment(html) as unknown as Parse5HtmlNode;
+	const fragment = parse5.parseFragment(html);
 	const seen = new Set<number>();
 	return `${serializeWithGlossary(fragment, entries, seen, false)}${GLOSSARY_MARKED_COMMENT}`;
 }
 
 /** Render repository Markdown AST to HTML with directives, exercises, figures, and KaTeX delimiters intact. */
-export function renderMarkdownTreeToHtml(tree: MarkdownNode, options: RenderMarkdownOptions = {}): string {
+function renderMarkdownTreeToHtml(tree: MarkdownNode, options: RenderMarkdownOptions = {}): string {
 	if (tree.mathErrors && tree.mathErrors.length > 0) {
 		throw new Error(`malformed KaTeX delimiter: ${tree.mathErrors[0]}`);
 	}

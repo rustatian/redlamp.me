@@ -1,11 +1,13 @@
-import katex from 'katex';
 import * as parse5 from 'parse5';
+import type { DefaultTreeAdapterTypes } from 'parse5';
 import remarkDirective from 'remark-directive';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
+import { isLowerDashAlnum } from './leetcode.ts';
+import { findMathClose, stripMathFromText } from './math-segments.ts';
 
-export interface MarkdownPosition {
+interface MarkdownPosition {
 	start: { line: number; column: number; offset?: number };
 	end: { line: number; column: number; offset?: number };
 }
@@ -23,7 +25,7 @@ export interface MarkdownNode {
 	mathErrors?: string[];
 }
 
-export interface MarkdownHeading {
+interface MarkdownHeading {
 	depth: number;
 	text: string;
 	id?: string;
@@ -34,11 +36,6 @@ export interface ProseSegment {
 	line: number;
 	allowPluralDialogue: boolean;
 }
-
-export type MathSegment =
-	| { kind: 'text'; value: string }
-	| { kind: 'math'; tex: string; displayMode: boolean }
-	| { kind: 'error'; message: string };
 
 interface ProtectedMathEntry {
 	tex: string;
@@ -75,27 +72,12 @@ function countNewlines(s: string): number {
 	return count;
 }
 
-function isAsciiLetter(code: number): boolean {
-	return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
-}
-
-function isSimpleId(value: string): boolean {
-	if (value.length === 0) return false;
-	for (let i = 0; i < value.length; i++) {
-		const code = value.charCodeAt(i);
-		const lower = code >= 97 && code <= 122;
-		const digit = code >= 48 && code <= 57;
-		if (!lower && !digit && code !== 45) return false;
-	}
-	return true;
-}
-
 function stripHeadingAnchor(value: string): { text: string; id?: string } {
 	if (value.endsWith('}')) {
 		const open = value.lastIndexOf(' {#');
 		if (open >= 0) {
 			const candidate = value.slice(open + 3, value.length - 1);
-			if (isSimpleId(candidate)) {
+			if (isLowerDashAlnum(candidate)) {
 				return { text: value.slice(0, open), id: candidate };
 			}
 		}
@@ -119,35 +101,6 @@ function findClosingHtmlTag(lowerSrc: string, start: number, tagName: string): n
 	if (idx < 0) return -1;
 	const gt = lowerSrc.indexOf('>', idx + closeNeedle.length);
 	return gt < 0 ? -1 : gt + 1;
-}
-
-function findMathClose(
-	text: string,
-	bodyStart: number,
-	closeCode: number,
-	rejectHtmlTags: boolean,
-): { end: number; splitByHtmlTag: boolean } {
-	let j = bodyStart;
-	while (j < text.length) {
-		if (rejectHtmlTags && text.charCodeAt(j) === 60 /* '<' */ && j + 1 < text.length) {
-			const afterLt = text.charCodeAt(j + 1);
-			if (
-				isAsciiLetter(afterLt) ||
-				(afterLt === 47 && j + 2 < text.length && isAsciiLetter(text.charCodeAt(j + 2)))
-			) {
-				return { end: -1, splitByHtmlTag: true };
-			}
-		}
-		if (text.charCodeAt(j) === 92 /* '\\' */ && j + 1 < text.length) {
-			if (text.charCodeAt(j + 1) === closeCode) {
-				return { end: j, splitByHtmlTag: false };
-			}
-			j += 2;
-			continue;
-		}
-		j++;
-	}
-	return { end: -1, splitByHtmlTag: false };
 }
 
 function forEachSentinelChunk(
@@ -556,27 +509,19 @@ export function startsWithLeadDirective(tree: MarkdownNode): boolean {
 	return first?.type === 'containerDirective' && first.name === 'lead';
 }
 
-interface Parse5Node {
-	nodeName: string;
-	tagName?: string;
-	value?: string;
-	data?: string;
-	attrs?: { name: string; value: string }[];
-	childNodes?: Parse5Node[];
-	sourceCodeLocation?: { startLine: number; endLine: number };
-}
-
 function collectDialogueLinesFromHtml(html: string, baseLine: number, target: Set<number>): void {
-	const fragment = parse5.parseFragment(html, { sourceCodeLocationInfo: true }) as unknown as Parse5Node;
-	const walk = (node: Parse5Node): void => {
-		if (node.nodeName === '#comment' && typeof node.data === 'string' && node.data.trim() === DIALOGUE_EXEMPTION) {
+	const fragment = parse5.parseFragment(html, { sourceCodeLocationInfo: true });
+	const walk = (node: DefaultTreeAdapterTypes.Node): void => {
+		if (node.nodeName === '#comment' && 'data' in node && node.data.trim() === DIALOGUE_EXEMPTION) {
 			const startOffset = (node.sourceCodeLocation?.startLine ?? 1) - 1;
 			const endOffset = (node.sourceCodeLocation?.endLine ?? 1) - 1;
 			for (let line = baseLine + startOffset; line <= baseLine + endOffset; line++) {
 				target.add(line);
 			}
 		}
-		for (const child of node.childNodes ?? []) walk(child);
+		if ('childNodes' in node) {
+			for (const child of node.childNodes) walk(child);
+		}
 	};
 	walk(fragment);
 }
@@ -595,15 +540,17 @@ function collectDialogueExemptLines(tree: MarkdownNode): Set<number> {
 }
 
 function extractHtmlPlainText(html: string): string {
-	const fragment = parse5.parseFragment(html) as unknown as Parse5Node;
+	const fragment = parse5.parseFragment(html);
 	let out = '';
-	const walk = (node: Parse5Node): void => {
-		if (node.nodeName === '#text' && typeof node.value === 'string') {
+	const walk = (node: DefaultTreeAdapterTypes.Node): void => {
+		if (node.nodeName === '#text' && 'value' in node) {
 			out += node.value;
 			return;
 		}
 		if (node.nodeName === '#comment') return;
-		for (const child of node.childNodes ?? []) walk(child);
+		if ('childNodes' in node) {
+			for (const child of node.childNodes) walk(child);
+		}
 	};
 	walk(fragment);
 	return out;
@@ -634,16 +581,18 @@ function collectHtmlProse(
 	dialogueLines: Set<number>,
 	out: ProseSegment[],
 ): void {
-	const fragment = parse5.parseFragment(html, { sourceCodeLocationInfo: true }) as unknown as Parse5Node;
-	const walk = (node: Parse5Node): void => {
-		if (node.tagName === 'code' || node.tagName === 'pre') return;
+	const fragment = parse5.parseFragment(html, { sourceCodeLocationInfo: true });
+	const walk = (node: DefaultTreeAdapterTypes.Node): void => {
 		if (node.nodeName === '#comment') return;
-		if (node.nodeName === '#text' && typeof node.value === 'string') {
+		if ('tagName' in node && (node.tagName === 'code' || node.tagName === 'pre')) return;
+		if (node.nodeName === '#text' && 'value' in node) {
 			const line = baseLine + ((node.sourceCodeLocation?.startLine ?? 1) - 1);
 			pushLines(stripMathFromText(node.value), line, dialogueLines, out);
 			return;
 		}
-		for (const child of node.childNodes ?? []) walk(child);
+		if ('childNodes' in node) {
+			for (const child of node.childNodes) walk(child);
+		}
 	};
 	walk(fragment);
 }
@@ -735,175 +684,4 @@ export function plainTextUtf16Length(tree: MarkdownNode): number {
 	};
 	visit(tree);
 	return total;
-}
-
-/**
- * Character-by-character scanner for KaTeX `\(...\)` inline math and `\[...\]` display math.
- * Detects unpaired opening and stray closing delimiters without regular expressions.
- */
-export function splitMathSegments(text: string): MathSegment[] {
-	const segments: MathSegment[] = [];
-	let plainStart = 0;
-	let i = 0;
-
-	const flushPlain = (end: number): void => {
-		if (end > plainStart) {
-			segments.push({ kind: 'text', value: text.slice(plainStart, end) });
-		}
-	};
-
-	while (i < text.length) {
-		if (text.charCodeAt(i) !== 92 /* '\\' */ || i + 1 >= text.length) {
-			i++;
-			continue;
-		}
-		const next = text.charCodeAt(i + 1);
-		if (next === 40 /* '(' */ || next === 91 /* '[' */) {
-			flushPlain(i);
-			const displayMode = next === 91;
-			const closeCode = displayMode ? 93 /* ']' */ : 41 /* ')' */;
-			const found = findMathClose(text, i + 2, closeCode, false);
-			if (found.end >= 0) {
-				segments.push({ kind: 'math', tex: text.slice(i + 2, found.end), displayMode });
-				i = found.end + 2;
-				plainStart = i;
-			} else {
-				segments.push({
-					kind: 'error',
-					message: `unpaired opening ${displayMode ? '\\[' : '\\('} delimiter near ${JSON.stringify(text.slice(i, i + 60))}`,
-				});
-				plainStart = text.length;
-				break;
-			}
-			continue;
-		}
-		if (next === 41 /* ')' */ || next === 93 /* ']' */) {
-			flushPlain(i);
-			segments.push({
-				kind: 'error',
-				message: `unpaired closing ${next === 93 ? '\\]' : '\\)'} delimiter near ${JSON.stringify(text.slice(Math.max(0, i - 20), i + 40))}`,
-			});
-			i += 2;
-			plainStart = i;
-			continue;
-		}
-		i += 2;
-	}
-	flushPlain(text.length);
-	return segments;
-}
-
-/** Return text with all `\(...\)` and `\[...\]` math spans replaced by a single space. */
-export function stripMathFromText(text: string): string {
-	let out = '';
-	for (const seg of splitMathSegments(text)) {
-		if (seg.kind === 'text') out += seg.value;
-		else out += ' ';
-	}
-	return out;
-}
-
-/**
- * Render one KaTeX formula with strict CSP settings and verify via `parse5` DOM traversal
- * that no `<svg>` or MathML `<m*>` element carries an inline `style` attribute or trust fallback.
- */
-export function validateKatexCsp(
-	tex: string,
-	displayMode: boolean,
-	macros: Record<string, string>,
-): string | null {
-	let rendered: string;
-	try {
-		rendered = katex.renderToString(tex, {
-			displayMode,
-			throwOnError: true,
-			strict: 'error',
-			trust: false,
-			macros,
-		});
-	} catch (err) {
-		return err instanceof Error ? err.message : String(err);
-	}
-	const fragment = parse5.parseFragment(rendered) as unknown as Parse5Node;
-	const checkNode = (node: Parse5Node): string | null => {
-		if (typeof node.tagName === 'string' && Array.isArray(node.attrs)) {
-			const tag = node.tagName.toLowerCase();
-			for (const attr of node.attrs) {
-				if (attr.name === 'style') {
-					if (tag === 'svg' || (tag.length >= 2 && tag.startsWith('m'))) {
-						return 'a style attribute';
-					}
-					if (attr.value.toLowerCase().includes('color:#cc0000')) {
-						return 'a command that needs the trust option';
-					}
-				}
-			}
-		}
-		for (const child of node.childNodes ?? []) {
-			const err = checkNode(child);
-			if (err !== null) return err;
-		}
-		return null;
-	};
-	return checkNode(fragment);
-}
-
-/** Validate all KaTeX formulas in a plain text string (e.g., quiz card fields) using `parse5` CSP checks. */
-export function validateKatexInText(
-	text: string,
-	where: string,
-	macros: Record<string, string> = {},
-): string[] {
-	const errors: string[] = [];
-	for (const seg of splitMathSegments(text)) {
-		if (seg.kind === 'error') {
-			errors.push(`${where}: ${seg.message}`);
-		} else if (seg.kind === 'math') {
-			const problem = validateKatexCsp(seg.tex, seg.displayMode, macros);
-			if (problem !== null) {
-				errors.push(`${where}: KaTeX error in ${JSON.stringify(seg.tex.slice(0, 60))}: ${problem}`);
-			}
-		}
-	}
-	return errors;
-}
-
-/** Validate all KaTeX formulas across a parsed Markdown AST (including HTML tables) using `parse5`. */
-export function validateKatexInMarkdown(tree: MarkdownNode, where: string): string[] {
-	const macros: Record<string, string> = {};
-	const errors: string[] = [];
-	for (const err of tree.mathErrors ?? []) {
-		errors.push(`${where}: ${err}`);
-	}
-
-	const checkHtmlNode = (html: string): void => {
-		const fragment = parse5.parseFragment(html) as unknown as Parse5Node;
-		const walkHtml = (node: Parse5Node): void => {
-			if (node.tagName === 'code' || node.tagName === 'pre' || node.nodeName === '#comment') return;
-			if (node.nodeName === '#text' && typeof node.value === 'string') {
-				errors.push(...validateKatexInText(node.value, where, macros));
-				return;
-			}
-			for (const child of node.childNodes ?? []) walkHtml(child);
-		};
-		walkHtml(fragment);
-	};
-
-	const visit = (node: MarkdownNode): void => {
-		if (node.type === 'code' || node.type === 'inlineCode' || node.type === 'leafDirective') return;
-		if ((node.type === 'inlineMath' || node.type === 'math') && typeof node.value === 'string') {
-			const problem = validateKatexCsp(node.value, node.type === 'math', macros);
-			if (problem !== null) {
-				errors.push(`${where}: KaTeX error in ${JSON.stringify(node.value.slice(0, 60))}: ${problem}`);
-			}
-			return;
-		}
-		if (node.type === 'html' && typeof node.value === 'string') {
-			checkHtmlNode(node.value);
-			return;
-		}
-		for (const child of node.children ?? []) visit(child);
-	};
-	visit(tree);
-	return errors;
 }
