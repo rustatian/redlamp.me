@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import importlib.util
 import io
 import pathlib
+import signal
 import sys
 import time
 import traceback
+import types
+from collections.abc import Iterator
 from contextlib import redirect_stdout
 from dataclasses import dataclass
 from typing import Any
@@ -34,6 +38,10 @@ OUTPUT_LIMIT_ERROR: str = _COMMON.OUTPUT_LIMIT_ERROR
 
 class _OutputLimitError(Exception):
     """Raised when captured output exceeds the maximum allowed size."""
+
+
+class _CaseTimeoutError(BaseException):
+    """Raised when one batched reference operation exceeds its time limit."""
 
 
 class _BoundedRawOutput(io.RawIOBase):
@@ -92,6 +100,29 @@ class ExecOutputExceeded:
 type ExecOutcome = ExecOk | ExecError | ExecOutputExceeded
 
 
+def _case_alarm_handler(_signum: int, _frame: Any) -> None:
+    raise _CaseTimeoutError("execution exceeded time limit")
+
+
+@contextlib.contextmanager
+def _time_limit(seconds: float) -> Iterator[None]:
+    if not hasattr(signal, "setitimer"):
+        yield
+        return
+    prev_handler = signal.signal(signal.SIGALRM, _case_alarm_handler)
+    signal.setitimer(signal.ITIMER_REAL, max(seconds, 0.001))
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0.0)
+        signal.signal(signal.SIGALRM, prev_handler)
+
+
+def _format_timeout_msg(timeout_sec: float) -> str:
+    sec_text = str(int(timeout_sec)) if float(timeout_sec).is_integer() else f"{timeout_sec:g}"
+    return f"Превышено время ({sec_text} с)"
+
+
 def _failure(exc: BaseException) -> ErrorDetail:
     frames = [
         frame.lineno
@@ -114,7 +145,14 @@ def _call_namespace() -> dict[str, Any]:
     return ns
 
 
-def _execute_code(code: str, spec: dict[str, Any], raw_input: str) -> ExecOutcome:
+def _execute_code(
+    code: str,
+    spec: dict[str, Any],
+    raw_input: str,
+    *,
+    compiled: types.CodeType | None = None,
+    call_ns: dict[str, Any] | None = None,
+) -> ExecOutcome:
     stdio = spec["mode"] == "stdio"
     raw_out = _BoundedRawOutput(MAX_OUTPUT_BYTES)
     text_out = io.TextIOWrapper(
@@ -133,10 +171,16 @@ def _execute_code(code: str, spec: dict[str, Any], raw_input: str) -> ExecOutcom
     )
     start = time.perf_counter()
     try:
-        ns: dict[str, Any] = {"__name__": "__main__"} if stdio else _call_namespace()
+        if stdio:
+            ns: dict[str, Any] = {"__name__": "__main__"}
+        elif call_ns is not None:
+            ns = call_ns
+        else:
+            ns = _call_namespace()
         with redirect_stdout(text_out):
-            compiled = compile(code, FILE, "exec")
-            exec(compiled, ns)
+            if stdio or call_ns is None:
+                code_obj = compile(code, FILE, "exec") if compiled is None else compiled
+                exec(code_obj, ns)
             if not stdio:
                 args = ast.literal_eval(raw_input)
                 result = getattr(ns["Solution"](), spec["method"])(*args)
@@ -153,6 +197,8 @@ def _execute_code(code: str, spec: dict[str, Any], raw_input: str) -> ExecOutcom
                     value = args[0][:result]
                 else:
                     value = result
+    except _CaseTimeoutError:
+        raise
     except _OutputLimitError:
         output_exceeded = True
     except SystemExit as exc:
@@ -206,12 +252,11 @@ def _execute_code(code: str, spec: dict[str, Any], raw_input: str) -> ExecOutcom
     return ExecOk(output=output, stdout=printed_text, ms=elapsed_ms)
 
 
-def _load_reference_hooks(reference_code: str, spec_mode: str | None) -> dict[str, Any]:
+def _load_reference_hooks(compiled: types.CodeType, spec_mode: str | None) -> dict[str, Any]:
     ns: dict[str, Any] = {"__name__": "reference_hooks"}
     if spec_mode == "call":
         exec(PRELUDE, ns)
     with redirect_stdout(io.StringIO()):
-        compiled = compile(reference_code, FILE, "exec")
         exec(compiled, ns)
     return ns
 
@@ -278,9 +323,13 @@ def _reference_eval_mode(payload: dict[str, Any], timeout_sec: float) -> dict[st
     raw_input: str = payload["input"]
     do_validate: bool = bool(payload.get("validate", False))
 
+    compiled: types.CodeType | None = None
+    call_ns: dict[str, Any] | None = None
+
     if do_validate:
         try:
-            hooks = _load_reference_hooks(reference_code, spec.get("mode"))
+            compiled = compile(reference_code, FILE, "exec")
+            hooks = _load_reference_hooks(compiled, spec.get("mode"))
         except BaseException as exc:
             return {
                 "expected": None,
@@ -318,8 +367,16 @@ def _reference_eval_mode(payload: dict[str, Any], timeout_sec: float) -> dict[st
                 "validationError": "error",
                 "error": _failure(exc).to_dict(),
             }
+        if spec.get("mode") == "call":
+            call_ns = hooks
 
-    outcome = _execute_code(reference_code, spec, raw_input)
+    outcome = _execute_code(
+        reference_code,
+        spec,
+        raw_input,
+        compiled=compiled,
+        call_ns=call_ns,
+    )
     if isinstance(outcome, ExecOutputExceeded):
         return {
             "expected": None,
@@ -343,38 +400,99 @@ def _reference_generate_mode(payload: dict[str, Any], timeout_sec: float) -> dic
     _COMMON.apply_rlimits(timeout_sec)
     _COMMON.install_seccomp_sandbox()
     reference_code: str = payload["referenceCode"]
+    spec: dict[str, Any] = payload["spec"]
     seed: int = payload["seed"]
-    spec_mode: str | None = payload.get("specMode")
+    max_inputs: int = int(payload["maxInputs"])
+    case_timeout_sec: float = float(payload["caseTimeoutSec"])
+    gen_timeout_sec: float = float(payload["genTimeoutSec"])
+    deadline = time.monotonic() + timeout_sec
+
     try:
-        hooks = _load_reference_hooks(reference_code, spec_mode)
+        compiled = compile(reference_code, FILE, "exec")
+        hooks = _load_reference_hooks(compiled, spec.get("mode"))
     except BaseException as exc:
-        return {"inputs": None, "error": _failure(exc).to_dict()}
+        return {"cases": None, "error": _failure(exc).to_dict()}
 
     gen_fn = hooks.get("generate_hidden")
     if not callable(gen_fn):
         return {
-            "inputs": None,
+            "cases": None,
             "error": ErrorDetail(
                 message="reference missing generate_hidden(seed)",
                 line=None,
             ).to_dict(),
         }
 
+    gen_limit = min(gen_timeout_sec, max(deadline - time.monotonic(), 0.001))
     try:
-        with redirect_stdout(io.StringIO()):
+        with _time_limit(gen_limit), redirect_stdout(io.StringIO()):
             generated = gen_fn(seed)
+    except _CaseTimeoutError:
+        return {"cases": None, "error": None, "timedOut": True}
     except BaseException as exc:
-        return {"inputs": None, "error": _failure(exc).to_dict()}
+        return {"cases": None, "error": _failure(exc).to_dict()}
 
     if not isinstance(generated, list) or not all(isinstance(item, str) for item in generated):
         return {
-            "inputs": None,
+            "cases": None,
             "error": ErrorDetail(
                 message="generate_hidden(seed) must return a list of strings",
                 line=None,
             ).to_dict(),
         }
-    return {"inputs": generated, "error": None}
+    if len(generated) > max_inputs:
+        return {
+            "cases": None,
+            "error": ErrorDetail(
+                message=f"generate_hidden returned {len(generated)} inputs, limit is {max_inputs}",
+                line=None,
+            ).to_dict(),
+        }
+
+    call_ns = hooks if spec.get("mode") == "call" else None
+    cases: list[dict[str, str]] = []
+    for idx, raw_input in enumerate(generated):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return {"cases": None, "error": None, "budgetExceeded": True}
+        limit = min(case_timeout_sec, remaining)
+        try:
+            with _time_limit(limit):
+                outcome = _execute_code(
+                    reference_code,
+                    spec,
+                    raw_input,
+                    compiled=compiled,
+                    call_ns=call_ns,
+                )
+        except _CaseTimeoutError:
+            if deadline - time.monotonic() <= 0:
+                return {"cases": None, "error": None, "budgetExceeded": True}
+            return {
+                "cases": None,
+                "error": ErrorDetail(
+                    message=f"case {idx + 1}: {_format_timeout_msg(limit)}",
+                    line=None,
+                ).to_dict(),
+            }
+        if isinstance(outcome, ExecOutputExceeded):
+            return {
+                "cases": None,
+                "error": ErrorDetail(
+                    message=f"case {idx + 1}: {outcome.error.message}",
+                    line=None,
+                ).to_dict(),
+            }
+        if isinstance(outcome, ExecError):
+            return {
+                "cases": None,
+                "error": ErrorDetail(
+                    message=f"case {idx + 1}: {outcome.error.message}",
+                    line=None,
+                ).to_dict(),
+            }
+        cases.append({"input": raw_input, "expected": outcome.output})
+    return {"cases": cases, "error": None}
 
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:

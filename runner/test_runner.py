@@ -1230,6 +1230,229 @@ class RunnerServerTest(unittest.TestCase):
         self.assertIsNone(diags[0]["code"])
         self.assertNotIn("invalid-syntax", [d["code"] for d in diags])
 
+    def test_lint_skips_syntax_worker_when_ruff_parses(self) -> None:
+        server_mod = _load_module_from_path("_test_server_lint_opt", SERVER_PATH)
+        self.assertEqual(server_mod.MAX_REQUEST_BUDGET_SEC, 60.0)
+        self.assertEqual(server_mod.DEFAULT_TOOL_TIMEOUT_SEC, 3.0)
+
+        cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=sys.executable,
+            ruff_bin=server_mod._resolve_ruff_bin(),
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=server_mod._resolve_deps_dir(),
+            drop_privs=IS_LINUX_ROOT,
+            python_ld_library_path=server_mod._resolve_python_ld_library_path(sys.executable),
+            tmp_root=server_mod._resolve_tmp_root(IS_LINUX_ROOT),
+        )
+        svc = server_mod.RunnerService(cfg)
+        cases = [
+            ("valid call code", "class Solution:\n    def f(self, nums: List[int]) -> int:\n        return len(nums)\n", "call", 0, []),
+            ("valid stdio code", "x = int(input())\nprint(x + 1)\n", "stdio", 0, []),
+            ("lint warning without syntax error", "print(undef)\n", "stdio", 0, ["F821"]),
+            ("syntax error", "x = 1\ndef f(:\n    pass\n", "call", 1, [None]),
+            ("null byte syntax error", "x = 1\x00\n", "stdio", 1, [None]),
+        ]
+        for label, code, mode, want_syntax_calls, want_codes in cases:
+            with (
+                self.subTest(label),
+                mock.patch.object(
+                    svc,
+                    "_run_syntax_check",
+                    wraps=svc._run_syntax_check,
+                ) as spy_syntax,
+            ):
+                resp = svc.handle_lint(server_mod.LintRequest(code=code, mode=mode))
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(spy_syntax.call_count, want_syntax_calls)
+                self.assertEqual([d["code"] for d in resp.payload["diagnostics"]], want_codes)
+
+    def test_reference_generate_batches_in_single_worker(self) -> None:
+        server_mod = _load_module_from_path("_test_server_ref_batch", SERVER_PATH)
+        cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=sys.executable,
+            ruff_bin=None,
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=None,
+            drop_privs=IS_LINUX_ROOT,
+            python_ld_library_path=server_mod._resolve_python_ld_library_path(sys.executable),
+            tmp_root=server_mod._resolve_tmp_root(IS_LINUX_ROOT),
+        )
+        svc = server_mod.RunnerService(cfg)
+
+        problem_cases = [
+            (
+                "call mode 3sum",
+                (PROBLEMS_DIR / "3sum" / "reference.py").read_text(encoding="utf-8"),
+                {"mode": "call", "method": "threeSum", "order": "any-nested"},
+            ),
+            (
+                "stdio mode cf-1101-g",
+                (PROBLEMS_DIR / "cf-1101-g" / "reference.py").read_text(encoding="utf-8"),
+                {"mode": "stdio"},
+            ),
+        ]
+        for label, ref_code, spec in problem_cases:
+            with (
+                self.subTest(label),
+                mock.patch.object(
+                    svc,
+                    "_run_python_worker",
+                    wraps=svc._run_python_worker,
+                ) as spy_worker,
+            ):
+                resp = svc.handle_reference(
+                    server_mod.ReferenceGenerateRequest(
+                        reference_code=ref_code,
+                        spec=spec,
+                        seed=1,
+                        timeout_sec=5.0,
+                    )
+                )
+                self.assertEqual(resp.status, 200)
+                cases = resp.payload["cases"]
+                self.assertTrue(10 <= len(cases) <= 16)
+                self.assertEqual(spy_worker.call_count, 1)
+
+            # Compare batched outputs against per-input evaluation on the first and last case.
+            sample_inputs = (cases[0]["input"], cases[-1]["input"])
+            eval_resp = svc.handle_reference(
+                server_mod.ReferenceInputsRequest(
+                    reference_code=ref_code,
+                    spec=spec,
+                    inputs=sample_inputs,
+                    validate=False,
+                    timeout_sec=5.0,
+                )
+            )
+            self.assertEqual(eval_resp.status, 200)
+            self.assertEqual(eval_resp.payload["results"][0]["expected"], cases[0]["expected"])
+            self.assertEqual(eval_resp.payload["results"][1]["expected"], cases[-1]["expected"])
+
+        error_cases = [
+            (
+                "eval failure on second generated case",
+                (
+                    "def generate_hidden(seed):\n"
+                    "    return ['1\\n', '2\\n']\n"
+                    "if __name__ == '__main__':\n"
+                    "    if input().strip() == '2':\n"
+                    "        raise ValueError('boom')\n"
+                    "    print('ok')\n"
+                ),
+                {"mode": "stdio"},
+                2.0,
+                422,
+                "case 2:",
+            ),
+            (
+                "output size limit on generated case",
+                (
+                    "def generate_hidden(seed):\n"
+                    "    return ['1\\n']\n"
+                    "if __name__ == '__main__':\n"
+                    "    print('a' * 1_000_005)\n"
+                ),
+                {"mode": "stdio"},
+                2.0,
+                422,
+                "case 1:",
+            ),
+            (
+                "per-case timeout on generated case",
+                (
+                    "def generate_hidden(seed):\n"
+                    "    return ['1\\n']\n"
+                    "if __name__ == '__main__':\n"
+                    "    while True:\n"
+                    "        pass\n"
+                ),
+                {"mode": "stdio"},
+                0.3,
+                422,
+                "case 1:",
+            ),
+        ]
+        for label, code, spec, timeout_sec, want_status, want_substr in error_cases:
+            with (
+                self.subTest(label),
+                mock.patch.object(
+                    svc,
+                    "_run_python_worker",
+                    wraps=svc._run_python_worker,
+                ) as spy_worker,
+            ):
+                resp = svc.handle_reference(
+                    server_mod.ReferenceGenerateRequest(
+                        reference_code=code,
+                        spec=spec,
+                        seed=1,
+                        timeout_sec=timeout_sec,
+                    )
+                )
+                self.assertEqual(resp.status, want_status)
+                self.assertIn(want_substr, resp.payload["error"])
+                self.assertEqual(spy_worker.call_count, 1)
+
+    def test_reference_eval_validate_avoids_double_execution(self) -> None:
+        call_ref = (
+            "import pathlib\n"
+            "marker = pathlib.Path('exec_count.txt')\n"
+            "marker.write_text((marker.read_text() if marker.exists() else '') + '1')\n"
+            "\n"
+            "class Solution:\n"
+            "    def solve(self, x: int) -> str:\n"
+            "        return marker.read_text() + ':' + str(x + 1)\n"
+            "\n"
+            "def validate(raw_input: str) -> None:\n"
+            "    from constraints import Int, parse_call_args\n"
+            "    args = parse_call_args(raw_input, 1)\n"
+            "    Int(args[0], 0, 100)\n"
+        )
+        status, data = self._post_json(
+            "/reference",
+            {
+                "referenceCode": call_ref,
+                "spec": {"mode": "call", "method": "solve"},
+                "inputs": ["[5]", "[200]"],
+                "validate": True,
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertIsNone(data["results"][0]["error"])
+        self.assertIsNone(data["results"][0]["validationError"])
+        self.assertEqual(data["results"][0]["expected"], "'1:6'")
+        self.assertEqual(data["results"][1]["validationError"], "constraints")
+
+        stdio_ref = (
+            "def validate(raw_input: str) -> None:\n"
+            "    from constraints import Reader\n"
+            "    r = Reader(raw_input)\n"
+            "    r.Int(1, 100)\n"
+            "    r.End()\n"
+            "\n"
+            "if __name__ == '__main__':\n"
+            "    print(int(input()) * 2)\n"
+        )
+        status, stdio_data = self._post_json(
+            "/reference",
+            {
+                "referenceCode": stdio_ref,
+                "spec": {"mode": "stdio"},
+                "inputs": ["7\n", "0\n"],
+                "validate": True,
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertIsNone(stdio_data["results"][0]["error"])
+        self.assertEqual(stdio_data["results"][0]["expected"].strip(), "14")
+        self.assertEqual(stdio_data["results"][1]["validationError"], "constraints")
+
     def test_format_valid_and_syntax_error_line(self) -> None:
         status, data = self._post_json("/format", {"code": "x=1;y=[1,2 ,3]\n"})
         self.assertEqual(status, 200)
