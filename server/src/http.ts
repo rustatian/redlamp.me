@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import type { z } from 'zod';
 import { isCalendarDate } from '../../shared/dates.ts';
 import type { Page } from '../../shared/leetcode.ts';
 import { conflict, HttpError, invalidInput } from './errors.ts';
@@ -153,23 +154,38 @@ export function parseMediaType(header: string | null): string {
 	return media.trim().toLowerCase();
 }
 
-/** Read and decode a JSON request body with strict Content-Type and byte cap checks. */
-export async function readJsonBody(c: Context, maxBytes = DEFAULT_MAX_JSON_BYTES): Promise<unknown> {
+interface ParseJsonBodyOptions {
+	maxBytes?: number;
+	message?: string;
+}
+
+/** Read, decode, and validate a JSON request body with strict Content-Type, byte cap, and schema checks. */
+export async function parseJsonBody<T extends z.ZodType>(
+	c: Context,
+	schema: T,
+	options?: ParseJsonBodyOptions,
+): Promise<z.infer<T>> {
 	if (parseMediaType(c.req.header('content-type') ?? null) !== 'application/json') {
 		throw invalidInput('Отправь запрос в формате JSON.');
 	}
-	const raw = await readBodyBytes(c.req.raw, maxBytes);
+	const raw = await readBodyBytes(c.req.raw, options?.maxBytes ?? DEFAULT_MAX_JSON_BYTES);
 	let decodedText: string;
 	try {
 		decodedText = new TextDecoder('utf-8', { fatal: true }).decode(raw);
 	} catch {
 		throw invalidInput('Неверный JSON в запросе.');
 	}
+	let decoded: unknown;
 	try {
-		return JSON.parse(decodedText) as unknown;
+		decoded = JSON.parse(decodedText) as unknown;
 	} catch {
 		throw invalidInput('Неверный JSON в запросе.');
 	}
+	const parsed = schema.safeParse(decoded);
+	if (!parsed.success) {
+		throw invalidInput(options?.message ?? 'Проверь поля запроса.');
+	}
+	return parsed.data;
 }
 
 function parseQueryInteger(

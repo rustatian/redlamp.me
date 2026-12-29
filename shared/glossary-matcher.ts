@@ -1,6 +1,8 @@
 // Typed, zero-regex glossary matching engine.
 // Evaluates word, code, and digit boundaries without regular expressions.
 
+import { isJsSpace } from './whitespace.ts';
+
 /** HTML comment sentinel appended when server-side rendering has already marked glossary terms. */
 export const GLOSSARY_MARKED_COMMENT = '<!--glossary-marked-->';
 
@@ -73,9 +75,7 @@ export function isDigit(ch: string): boolean {
 }
 
 export function isWhitespace(ch: string): boolean {
-	const code = ch.charCodeAt(0);
-	if (code === 32 || (code >= 9 && code <= 13)) return true;
-	return code >= 160 && ch.trim().length === 0;
+	return isJsSpace(ch.charCodeAt(0));
 }
 
 function splitWhitespaceTokens(input: string): string[] {

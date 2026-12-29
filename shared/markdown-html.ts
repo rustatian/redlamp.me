@@ -401,8 +401,9 @@ export function markGlossaryInHtml(html: string, entries: readonly GlossaryEntry
 	return `${serializeWithGlossary(fragment, entries, seen, false)}${GLOSSARY_MARKED_COMMENT}`;
 }
 
-/** Render repository Markdown AST to HTML with directives, exercises, figures, and KaTeX delimiters intact. */
-function renderMarkdownTreeToHtml(tree: MarkdownNode, options: RenderMarkdownOptions = {}): string {
+/** Parse and render repository Markdown source to HTML with directives, exercises, figures, and KaTeX delimiters intact. */
+export function renderMarkdownToHtml(source: string, options: RenderMarkdownOptions = {}): string {
+	const tree = parseMarkdown(source);
 	if (tree.mathErrors && tree.mathErrors.length > 0) {
 		throw new Error(`malformed KaTeX delimiter: ${tree.mathErrors[0]}`);
 	}
@@ -412,9 +413,4 @@ function renderMarkdownTreeToHtml(tree: MarkdownNode, options: RenderMarkdownOpt
 	}
 	const html = renderBlocks((tree.children ?? []) as MarkdownRenderNode[], exercisesById);
 	return options.glossary && options.glossary.length > 0 ? markGlossaryInHtml(html, options.glossary) : html;
-}
-
-/** Parse and render repository Markdown source to HTML. */
-export function renderMarkdownToHtml(source: string, options: RenderMarkdownOptions = {}): string {
-	return renderMarkdownTreeToHtml(parseMarkdown(source), options);
 }

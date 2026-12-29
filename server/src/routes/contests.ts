@@ -13,12 +13,11 @@ import {
 	type ContestProblemRow,
 	type ContestSummary,
 	type ContestVerdict,
-	type SessionUser,
 	type SubmissionItem,
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentBankProblem } from '../context.ts';
 import { conflict, HttpError, invalidInput, notFound, requireRole } from '../errors.ts';
-import { assertUuid, formatTs, readJsonBody } from '../http.ts';
+import { assertUuid, formatTs, parseJsonBody } from '../http.ts';
 import {
 	CONTEST_GRACE_MS,
 	CONTEST_LENGTH_MS,
@@ -252,17 +251,11 @@ async function contestById(ctx: AppContext, id: string, now: Date): Promise<Cont
 /** Run 1-step server-side judging and persist a contest submission. */
 async function submitContestSolution(
 	ctx: AppContext,
-	user: SessionUser,
 	contestId: string,
 	position: number,
 	code: string,
 	signal?: AbortSignal,
 ): Promise<SubmissionItem> {
-	requireRole(user, 'student');
-	assertUuid(contestId);
-	if (!Number.isInteger(position) || position < 1 || position > 4) {
-		throw notFound('Такого запроса к тетради нет.');
-	}
 	const now = ctx.now();
 	const nowText = formatTs(now);
 
@@ -355,16 +348,12 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		requireRole(user, 'student');
 		const now = ctx.now();
-		const raw = await readJsonBody(c);
-		const parsed = StartContestSchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Выбери от 1 до 4 задач.');
-		}
-		const olympiad = parsed.data.olympiad === true;
+		const body = await parseJsonBody(c, StartContestSchema, { message: 'Выбери от 1 до 4 задач.' });
+		const olympiad = body.olympiad === true;
 		const free = contestPlaces(olympiad);
 		const picks: { problem: ContentBankProblem; topic: string }[] = [];
 		const seenSlugs = new Set<string>();
-		for (const item of parsed.data.problems) {
+		for (const item of body.problems) {
 			const bankProblem = ctx.content.bankBySlug.get(item.slug);
 			if (!bankProblem || !bankProblem.topics.includes(item.topic) || seenSlugs.has(item.slug)) {
 				throw invalidInput('Выбери каждую задачу из банка один раз и с её темой.');
@@ -585,15 +574,14 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 			throw conflict('solved', 'Эта задача уже решена.');
 		}
 
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
 
 		await ctx.db.tx(async tx => {
 			await tx.query('UPDATE contest_problems SET code = $1 WHERE contest_id = $2 AND position = $3', [
-				parsed.data.code,
+				code,
 				id,
 				position,
 			]);
@@ -615,12 +603,11 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const id = assertUuid(c.req.param('id'));
 		const position = parsePositionOrNotFound(c.req.param('pos'));
 		requireRole(user, 'student');
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
-		const result = await submitContestSolution(ctx, user, id, position, parsed.data.code, c.req.raw.signal);
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
+		const result = await submitContestSolution(ctx, id, position, code, c.req.raw.signal);
 		return c.json(result, 201);
 	});
 	api.all('/contests/:id/problems/:pos/submit', methodNotAllowed(['POST']));

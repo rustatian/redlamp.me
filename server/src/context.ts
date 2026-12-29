@@ -129,7 +129,6 @@ export interface ContentProblem {
 	pools: readonly ('set' | 'contest' | 'poleno')[];
 	difficulty: Difficulty;
 	rating: number | null;
-	ratingBand: ContestDifficulty | null;
 	topics: readonly string[];
 	teaser: string;
 	hints: readonly string[];
@@ -193,7 +192,6 @@ export interface ContentBankProblem {
 	slug: string;
 	title: string;
 	rating: number;
-	ratingBand: ContestDifficulty;
 	difficulty: ContestDifficulty;
 	points: number;
 	topics: readonly string[];
@@ -213,7 +211,6 @@ export interface ContentPolenoProblem {
 	letter: string;
 	title: string;
 	rating: number;
-	ratingBand: ContestDifficulty;
 	difficulty: ContestDifficulty;
 	topics: readonly string[];
 	source: string;

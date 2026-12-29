@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Role, SessionUser } from '../../shared/leetcode.ts';
 import type { AccountEntry, AppContext, AppEnv, LoginLimiter } from './context.ts';
 import { HttpError, invalidInput, methodNotAllowedError } from './errors.ts';
-import { isHex64, readJsonBody } from './http.ts';
+import { isHex64, parseJsonBody } from './http.ts';
 import { deriveScryptHex, isValidUsername } from './password.ts';
 
 export const SITE_COOKIE = '__Host-redlamp-leetcode';
@@ -297,12 +297,7 @@ async function handleSignIn(c: Context<AppEnv>, ctx: AppContext, remoteAddr?: st
 	if (!ctx.logins.allow(ip, ctx.now())) {
 		throw new HttpError(429, 'rate_limited', 'Слишком много попыток входа. Попробуй снова через минуту.');
 	}
-	const raw = await readJsonBody(c, 4096);
-	const parsed = SignInSchema.safeParse(raw);
-	if (!parsed.success) {
-		throw invalidInput('Проверь поля запроса.');
-	}
-	const { username, password } = parsed.data;
+	const { username, password } = await parseJsonBody(c, SignInSchema, { maxBytes: 4096 });
 	if (username.length > 40 || username.trim().length === 0 || password.length > 256) {
 		throw invalidInput('Проверь текстовые поля.');
 	}

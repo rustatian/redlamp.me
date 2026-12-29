@@ -130,7 +130,6 @@ function makeContent(problems: ContentProblem[]): ContentStore {
 					letter: 'A',
 					title: p.title,
 					rating: 1500,
-					ratingBand: 'hard' as const,
 					difficulty: 'hard' as const,
 					topics: p.topics,
 					source: 'Olympiad',

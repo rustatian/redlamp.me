@@ -6,12 +6,11 @@ import type {
 	PolenoProblem,
 	PolenoProblemRow,
 	PolenoTour,
-	SessionUser,
 	SubmissionItem,
 } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv } from '../context.ts';
-import { invalidInput, notFound, requireRole } from '../errors.ts';
-import { formatTs, readJsonBody } from '../http.ts';
+import { notFound, requireRole } from '../errors.ts';
+import { formatTs, parseJsonBody } from '../http.ts';
 import {
 	CodeBodySchema,
 	judgeHiddenCases,
@@ -23,12 +22,10 @@ import { methodNotAllowed } from './problems.ts';
 /** Run 1-step server-side judging and persist a Poleno submission (supports repeat accepts). */
 async function submitPolenoSolution(
 	ctx: AppContext,
-	user: SessionUser,
 	slug: string,
 	code: string,
 	signal?: AbortSignal,
 ): Promise<SubmissionItem> {
-	requireRole(user, 'student');
 	const problem = ctx.content.polenoBySlug.get(slug);
 	if (!problem) {
 		throw notFound('Такой задачи нет.');
@@ -162,17 +159,16 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		if (!ctx.content.polenoBySlug.has(slug)) {
 			throw notFound('Такой задачи нет.');
 		}
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
 		const nowText = formatTs(ctx.now());
 		await ctx.db.query(
 			`INSERT INTO poleno_code (slug, code, updated_at)
 			 VALUES ($1, $2, $3)
 			 ON CONFLICT (slug) DO UPDATE SET code = EXCLUDED.code, updated_at = EXCLUDED.updated_at`,
-			[slug, parsed.data.code, nowText],
+			[slug, code, nowText],
 		);
 		return c.body(null, 204);
 	});
@@ -183,12 +179,11 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		const user = c.get('user');
 		requireRole(user, 'student');
 		const slug = c.req.param('slug');
-		const raw = await readJsonBody(c, MAX_CODE_BODY_BYTES);
-		const parsed = CodeBodySchema.safeParse(raw);
-		if (!parsed.success) {
-			throw invalidInput('Проверь текстовые поля.');
-		}
-		const result = await submitPolenoSolution(ctx, user, slug, parsed.data.code, c.req.raw.signal);
+		const { code } = await parseJsonBody(c, CodeBodySchema, {
+			maxBytes: MAX_CODE_BODY_BYTES,
+			message: 'Проверь текстовые поля.',
+		});
+		const result = await submitPolenoSolution(ctx, slug, code, c.req.raw.signal);
 		return c.json(result, 201);
 	});
 	api.all('/poleno/:slug/submit', methodNotAllowed(['POST']));
