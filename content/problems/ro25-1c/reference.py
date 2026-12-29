@@ -75,19 +75,9 @@ def solve() -> None:
                 continue
             cc = col_costs[a]
             s_win = sum(cc[:p])
-            if s_win < best_lr[0][length]:
-                best_lr[0][length] = s_win
-                if last_blen_lr[0][length] == blen:
-                    tl = trans_by_l[0]
-                    for idx in range(len(tl) - 1, -1, -1):
-                        if tl[idx][0] == length and tl[idx][1] == blen:
-                            tl[idx] = (length, blen, s_win)
-                            break
-                else:
-                    last_blen_lr[0][length] = blen
-                    trans_by_l[0].append((length, blen, s_win))
-            for l_pos in range(1, n - length + 1):
-                s_win += cc[l_pos + p - 1] - cc[l_pos - 1]
+            for l_pos in range(n - length + 1):
+                if l_pos > 0:
+                    s_win += cc[l_pos + p - 1] - cc[l_pos - 1]
                 r_pos = l_pos + length
                 if s_win < best_lr[l_pos][r_pos]:
                     best_lr[l_pos][r_pos] = s_win

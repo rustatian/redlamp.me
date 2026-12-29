@@ -54,13 +54,14 @@ solve()
 test('Полено sits after Мясорубка and lists all Olympiad tours and problems', async ({ page }) => {
 	const tours = loadTourJsons();
 	const totalProblems = tours.reduce((sum, tour) => sum + tour.problems.length, 0);
-	const years: { year: string; count: number }[] = [];
+	const years: { year: string; count: number; tourTitles: string[] }[] = [];
 	for (const tour of tours) {
 		const last = years.at(-1);
 		if (last && last.year === tour.year) {
 			last.count += tour.problems.length;
+			last.tourTitles.push(tour.title);
 		} else {
-			years.push({ year: tour.year, count: tour.problems.length });
+			years.push({ year: tour.year, count: tour.problems.length, tourTitles: [tour.title] });
 		}
 	}
 	await signIn(page);
@@ -69,14 +70,10 @@ test('Полено sits after Мясорубка and lists all Olympiad tours an
 	expect(links.indexOf('Полено')).toBe(links.indexOf('Мясорубка') + 1);
 	await expect(page.getByRole('heading', { name: 'Полено', exact: true })).toBeVisible();
 	await expect(page.locator('section[aria-labelledby^="poleno-year-"] h2')).toHaveText(years.map(y => `${y.year} учебный год`));
-	for (const { year, count } of years) {
+	for (const { year, count, tourTitles } of years) {
 		const yearSection = page.locator(`section[aria-labelledby="poleno-year-${year.replace('/', '-')}"]`);
 		await expect(yearSection.getByText(`Решено: 0 из ${count}`, { exact: true })).toBeVisible();
-	}
-	await expect(page.locator('#poleno-tour-ro26-day1')).toHaveText(/2025\/2026 - 1 тур/);
-	await expect(page.locator('#poleno-tour-ro26-day2')).toHaveText(/2025\/2026 - 2 тур/);
-	for (const tour of tours) {
-		await expect(page.locator(`#poleno-tour-${tour.slug}`)).toHaveText(tour.title);
+		await expect(yearSection.locator('h3')).toHaveText(tourTitles);
 	}
 	await expect(page.getByRole('link', { name: /Садовник с Марса/ })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Безвремение/ })).toBeVisible();

@@ -17,6 +17,9 @@ if str(LIB_DIR) not in sys.path:
     sys.path.insert(0, str(LIB_DIR))
 
 from constraints import (  # noqa: E402
+    INT64_MAX,
+    INT64_MIN,
+    LOWER,
     CheckParentTree,
     CheckTree,
     ConstraintError,
@@ -25,11 +28,11 @@ from constraints import (  # noqa: E402
     InputError,
     Int,
     Ints,
-    LOWER,
     Need,
     Pairs,
     Reader,
     Str,
+    TokenReader,
     parse_call_args,
     parse_int_token,
     split_tokens,
@@ -138,9 +141,8 @@ class TestConstraintsPrimitives(unittest.TestCase):
             ("[1, 2]", 1),
             ("not python", 1),
         ]:
-            with self.subTest(raw=bad):
-                with self.assertRaises(InputError):
-                    parse_call_args(bad, arity)
+            with self.subTest(raw=bad), self.assertRaises(InputError):
+                parse_call_args(bad, arity)
 
     def test_reader_unsigned(self) -> None:
         cases = [
@@ -157,8 +159,8 @@ class TestConstraintsPrimitives(unittest.TestCase):
         ]
         for name, stdin, want_fail, want in cases:
             with self.subTest(name=name):
-                def run() -> list[int]:
-                    r = Reader(stdin)
+                def run(raw: str = stdin) -> list[int]:
+                    r = Reader(raw)
                     vals = [r.Int(0, 100), r.Int(0, 100)]
                     r.End()
                     return vals
@@ -186,6 +188,50 @@ class TestConstraintsPrimitives(unittest.TestCase):
                         Reader(stdin).Signed(-100, 100)
                 else:
                     self.assertEqual(Reader(stdin).Signed(-100, 100), want)
+
+    def test_token_reader(self) -> None:
+        self.assertEqual(INT64_MIN, -(1 << 63))
+        self.assertEqual(INT64_MAX, (1 << 63) - 1)
+
+        empty = TokenReader(" \t\r\n\u00a0\ufeff ")
+        self.assertTrue(empty.done())
+        self.assertIsNone(empty.next())
+        self.assertIsNone(empty.next_int())
+        self.assertTrue(empty.done())
+
+        seq = TokenReader("\ufeffYES\u00a0-42\t007\u3000end\n")
+        self.assertFalse(seq.done())
+        self.assertEqual(seq.next(), "YES")
+        self.assertEqual(seq.next_int(), -42)
+        self.assertEqual(seq.next_int(0, 10), 7)
+        self.assertEqual(seq.next(), "end")
+        self.assertTrue(seq.done())
+        self.assertIsNone(seq.next())
+        self.assertIsNone(seq.next_int())
+
+        int_cases = [
+            ("int64 min", str(INT64_MIN), INT64_MIN, INT64_MAX, INT64_MIN),
+            ("int64 max", str(INT64_MAX), INT64_MIN, INT64_MAX, INT64_MAX),
+            ("below int64 min", str(INT64_MIN - 1), INT64_MIN, INT64_MAX, None),
+            ("above int64 max", str(INT64_MAX + 1), INT64_MIN, INT64_MAX, None),
+            ("negative zero", "-0", INT64_MIN, INT64_MAX, 0),
+            ("custom lo exact", "-5", -5, 5, -5),
+            ("custom hi exact", "5", -5, 5, 5),
+            ("below custom lo", "-6", -5, 5, None),
+            ("above custom hi", "6", -5, 5, None),
+            ("plus sign rejected", "+5", -10, 10, None),
+            ("minus alone rejected", "-", -10, 10, None),
+            ("double minus rejected", "--5", -10, 10, None),
+            ("decimal rejected", "5.0", -10, 10, None),
+            ("alpha rejected", "abc", -10, 10, None),
+            ("5000 digit rejected", "9" * 5000, INT64_MIN, INT64_MAX, None),
+            ("empty token stream", "", INT64_MIN, INT64_MAX, None),
+        ]
+        for name, raw, lo, hi, want in int_cases:
+            with self.subTest(name=name):
+                reader = TokenReader(raw)
+                self.assertEqual(reader.next_int(lo, hi), want)
+                self.assertTrue(reader.done())
 
 
 class TestSetNegativeConstraintFixtures(unittest.TestCase):
@@ -370,6 +416,251 @@ class TestRo26Checker(unittest.TestCase):
             ("malformed expected invalid verdict", sample2_in, "MAYBE\n", "MAYBE\n", False),
             ("malformed input trailing token", sample2_in + "99\n", sample2_want, sample2_want, False),
             ("malformed expected trailing token", sample2_in, sample2_want + "extra\n", sample2_want, False),
+        ]
+        for name, raw_in, want, got, ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestRo231AChecker(unittest.TestCase):
+    """Verifies ro23-1a custom checker accepts any valid three-part extreme split."""
+
+    def test_check_ro23_1a(self) -> None:
+        checker_path = CONTENT_DIR / "problems" / "ro23-1a" / "checker.py"
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_ro23_1a")
+        check = mod.check
+
+        cases = [
+            ("exact sample 1 middle largest", "petrvasiliyanna\n", "petr vasiliy anna", "petr vasiliy anna", True),
+            ("exact sample 2 middle smallest", "petrannavasiliy\n", "petr anna vasiliy", "petr anna vasiliy", True),
+            ("exact sample 4 all equal", "aaa\n", "a a a", "a a a", True),
+            ("alternate split middle smallest", "petrvasiliyanna\n", "petr vasiliy anna", "p e trvasiliyanna", True),
+            ("alternate split middle largest", "petrvasiliyanna\n", "petr vasiliy anna", "pe trvasiliyann a", True),
+            ("alternate split sample 2", "petrannavasiliy\n", "petr anna vasiliy", "p e trannavasiliy", True),
+            ("alternate equal boundary split", "abba\n", "a bb a", "ab b a", True),
+            ("impossible sample accepted", "abc\n", ":(", ":(\n", True),
+            ("impossible descending accepted", "cba\n", ":(\n", ":(", True),
+            ("impossible rejects split", "abc\n", ":(", "a b c", False),
+            ("impossible rejects trailing token", "abc\n", ":(", ":( extra", False),
+            ("solvable rejects impossible", "petrvasiliyanna\n", "petr vasiliy anna", ":(", False),
+            ("strictly increasing split rejected", "abcc\n", "ab c c", "a bc c", False),
+            ("strictly decreasing split rejected", "cabba\n", "c a bba", "ca bb a", False),
+            ("changed character rejected", "petrvasiliyanna\n", "petr vasiliy anna", "petr vasiliy anns", False),
+            ("reordered pieces rejected", "petrvasiliyanna\n", "petr vasiliy anna", "anna vasiliy petr", False),
+            ("missing character rejected", "petrvasiliyanna\n", "petr vasiliy anna", "petr vasiliy ann", False),
+            ("two tokens output rejected", "petrvasiliyanna\n", "petr vasiliy anna", "petr vasiliyanna", False),
+            ("four tokens output rejected", "petrvasiliyanna\n", "petr vasiliy anna", "petr vasiliy an na", False),
+            ("empty output rejected", "petrvasiliyanna\n", "petr vasiliy anna", "", False),
+            ("trailing token output rejected", "aaa\n", "a a a", "a a a extra", False),
+            ("malformed empty input rejected", "", ":(", ":(", False),
+            ("malformed short input rejected", "ab\n", ":(", ":(", False),
+            ("malformed trailing input token rejected", "aaa bbb\n", "a a a", "a a a", False),
+            ("malformed empty expected rejected", "aaa\n", "", "a a a", False),
+            ("malformed two-token expected rejected", "aaa\n", "a aa", "a a a", False),
+            ("malformed four-token expected rejected", "aaaa\n", "a a a a", "a a aa", False),
+        ]
+        for name, raw_in, want, got, ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestRo231CChecker(unittest.TestCase):
+    """Verifies ro23-1c custom checker accepts any valid shortest gcd-graph path."""
+
+    def test_check_ro23_1c(self) -> None:
+        checker_path = CONTENT_DIR / "problems" / "ro23-1c" / "checker.py"
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_ro23_1c")
+        check = mod.check
+
+        sample1_in = "7\n2 14 9 6 8 15 11\n5 6\n"
+        sample1_want = "3\n5 4 6\n"
+        sample2_in = "7\n2 14 9 6 8 15 11\n5 7\n"
+        alt_in = "4\n2 6 10 15\n1 4\n"
+        alt_want = "3\n1 2 4\n"
+        coprime_in = "4\n2 6 7 15\n1 4\n"
+
+        cases = [
+            ("exact sample 1", sample1_in, sample1_want, "3\n5 4 6\n", True),
+            ("exact sample 2 impossible", sample2_in, "-1\n", "-1\n", True),
+            ("trivial single vertex s equals t", "1\n1\n1 1\n", "1\n1\n", "1\n1\n", True),
+            ("canonical shortest path on alt graph", alt_in, alt_want, "3\n1 2 4\n", True),
+            ("alternate shortest path 1 3 4 vs 1 2 4", alt_in, alt_want, "3\n1 3 4\n", True),
+            ("single line whitespace formatting accepted", alt_in, alt_want, "3 1 3 4", True),
+            ("impossible rejects path output", sample2_in, "-1\n", "2\n5 7\n", False),
+            ("impossible rejects trailing token", sample2_in, "-1\n", "-1 0\n", False),
+            ("impossible rejects empty output", sample2_in, "-1\n", "", False),
+            ("solvable rejects minus one", alt_in, alt_want, "-1\n", False),
+            ("non-shortest valid path rejected", alt_in, alt_want, "4\n1 2 3 4\n", False),
+            ("too short claimed path rejected", alt_in, alt_want, "2\n1 4\n", False),
+            ("repeated vertex rejected", alt_in, alt_want, "3\n1 1 4\n", False),
+            ("coprime edge rejected", coprime_in, alt_want, "3\n1 3 4\n", False),
+            ("wrong start vertex rejected", alt_in, alt_want, "3\n2 3 4\n", False),
+            ("wrong end vertex rejected", alt_in, alt_want, "3\n1 2 3\n", False),
+            ("reversed path rejected", alt_in, alt_want, "3\n4 2 1\n", False),
+            ("zero vertex index rejected", alt_in, alt_want, "3\n1 0 4\n", False),
+            ("high vertex index rejected", alt_in, alt_want, "3\n1 5 4\n", False),
+            ("negative vertex index rejected", alt_in, alt_want, "3\n1 -2 4\n", False),
+            ("truncated output rejected", alt_in, alt_want, "3\n1 2\n", False),
+            ("empty output rejected", alt_in, alt_want, "", False),
+            ("non-integer length rejected", alt_in, alt_want, "abc\n1 2 4\n", False),
+            ("non-integer vertex rejected", alt_in, alt_want, "3\n1 x 4\n", False),
+            ("trailing token in output rejected", alt_in, alt_want, "3\n1 2 4 99\n", False),
+            ("malformed empty input rejected", "", "-1\n", "-1\n", False),
+            ("malformed input n zero rejected", "0\n1 1\n", "-1\n", "-1\n", False),
+            ("malformed input non-positive weight rejected", "2\n2 0\n1 2\n", "-1\n", "-1\n", False),
+            ("malformed input truncated weights rejected", "3\n2 6\n1 2\n", "-1\n", "-1\n", False),
+            ("malformed input s out of bounds rejected", "2\n2 4\n0 2\n", "2\n1 2\n", "2\n1 2\n", False),
+            ("malformed input t out of bounds rejected", "2\n2 4\n1 3\n", "2\n1 2\n", "2\n1 2\n", False),
+            ("malformed input trailing token rejected", alt_in + "99\n", alt_want, alt_want, False),
+            ("malformed expected empty rejected", alt_in, "", alt_want, False),
+            ("malformed expected impossible trailing token rejected", sample2_in, "-1 2\n", "-1\n", False),
+            ("malformed expected zero length rejected", alt_in, "0\n", "0\n", False),
+            ("malformed expected length above n rejected", alt_in, "5\n1 2 3 4 1\n", alt_want, False),
+            ("malformed expected truncated path rejected", alt_in, "3\n1 2\n", alt_want, False),
+            ("malformed expected trailing token rejected", alt_in, alt_want + "99\n", alt_want, False),
+        ]
+        for name, raw_in, want, got, ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestRo231DChecker(unittest.TestCase):
+    """Verifies ro23-1d custom checker validates optimal plans for u=1 and exact pairs for u=2."""
+
+    def test_check_ro23_1d(self) -> None:
+        checker_path = CONTENT_DIR / "problems" / "ro23-1d" / "checker.py"
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_ro23_1d")
+        check = mod.check
+
+        sample1_in = "3 1\n1\n2\n7\n"
+        sample1_want = "1 1\n#\n1 2\n##\n3 3\n.#.\n###\n###\n"
+        sample2_in = "3 2\n1000000007\n1\n2\n7\n"
+        sample2_want = "4 1\n6 2\n12 22\n"
+        n7_in = "1 1\n7\n"
+        n7_want = "3 3\n###\n###\n#..\n"
+        n8_in = "1 1\n8\n"
+        n8_want = "3 3\n###\n###\n##.\n"
+
+        cases = [
+            ("u=1 exact sample 1", sample1_in, sample1_want, sample1_want, True),
+            (
+                "u=1 rotated and shifted optimal sample 1",
+                sample1_in,
+                sample1_want,
+                "1 1\n#\n2 1\n#\n#\n3 3\n###\n###\n#..\n",
+                True,
+            ),
+            (
+                "u=1 alternate bounding box 2x4 for n=7",
+                n7_in,
+                n7_want,
+                "2 4\n####\n###.\n",
+                True,
+            ),
+            (
+                "u=1 rotated bounding box 4x2 for n=7",
+                n7_in,
+                n7_want,
+                "4 2\n##\n##\n##\n.#\n",
+                True,
+            ),
+            ("u=1 exact 3x3 for n=8", n8_in, n8_want, n8_want, True),
+            ("u=1 alternate bounding box 2x4 for n=8", n8_in, n8_want, "2 4\n####\n####\n", True),
+            ("u=1 rotated bounding box 4x2 for n=8", n8_in, n8_want, "4 2\n##\n##\n##\n##\n", True),
+            ("u=1 shifted corner 3x3 for n=8", n8_in, n8_want, "3 3\n.##\n###\n###\n", True),
+            ("u=1 perfect square n=4", "1 1\n4\n", "2 2\n##\n##\n", "2 2\n##\n##\n", True),
+            ("u=1 h*(h+1) branch n=5 rotated", "1 1\n5\n", "2 3\n###\n##.\n", "3 2\n.#\n##\n##\n", True),
+            ("u=1 non-minimal perimeter bounding box rejected", "1 1\n4\n", "2 2\n##\n##\n", "1 4\n####\n", False),
+            ("u=1 bounding box area below n rejected", n7_in, n7_want, "1 5\n#####\n", False),
+            ("u=1 notched plan with extra perimeter rejected", n7_in, n7_want, "2 4\n####\n#.##\n", False),
+            ("u=1 disconnected plan rejected", n7_in, n7_want, "3 3\n#.#\n.##\n###\n", False),
+            ("u=1 plan with interior hole rejected", n8_in, n8_want, "3 3\n###\n#.#\n###\n", False),
+            ("u=1 non-tight padded rows rejected", n7_in, n7_want, "4 3\n...\n###\n###\n#..\n", False),
+            ("u=1 non-tight padded column rejected", n7_in, n7_want, "3 4\n.###\n.###\n.#..\n", False),
+            ("u=1 wrong cell count too many rejected", n7_in, n7_want, "3 3\n###\n###\n##.\n", False),
+            ("u=1 wrong cell count too few rejected", n7_in, n7_want, "3 3\n###\n###\n...\n", False),
+            ("u=1 wrong row width rejected", n7_in, n7_want, "3 3\n###\n##\n##.\n", False),
+            ("u=1 invalid grid character rejected", n7_in, n7_want, "3 3\n###\n###\n#x.\n", False),
+            ("u=1 zero height rejected", n7_in, n7_want, "0 3\n", False),
+            ("u=1 zero width rejected", n7_in, n7_want, "3 0\n", False),
+            ("u=1 truncated rows rejected", n7_in, n7_want, "3 3\n###\n###\n", False),
+            ("u=1 empty output rejected", n7_in, n7_want, "", False),
+            ("u=1 trailing token in output rejected", "1 1\n1\n", "1 1\n#\n", "1 1\n#\nextra\n", False),
+            ("u=2 exact sample 2", sample2_in, sample2_want, sample2_want, True),
+            ("u=2 wrong perimeter rejected", sample2_in, sample2_want, "4 1\n6 2\n14 22\n", False),
+            ("u=2 wrong count rejected", sample2_in, sample2_want, "4 1\n6 2\n12 21\n", False),
+            ("u=2 truncated output rejected", sample2_in, sample2_want, "4 1\n6 2\n12\n", False),
+            ("u=2 non-integer token rejected", sample2_in, sample2_want, "4 1\n6 2\n12 abc\n", False),
+            ("u=2 trailing token in output rejected", sample2_in, sample2_want, sample2_want + "0\n", False),
+            ("malformed empty input rejected", "", "", "", False),
+            ("malformed input t zero rejected", "0 1\n", "", "", False),
+            ("malformed input invalid u rejected", "1 3\n1\n", "1 1\n#\n", "1 1\n#\n", False),
+            ("malformed u=1 input n zero rejected", "1 1\n0\n", "1 1\n#\n", "1 1\n#\n", False),
+            ("malformed u=1 input trailing token rejected", "1 1\n1\n2\n", "1 1\n#\n", "1 1\n#\n", False),
+            ("malformed u=1 expected bad dimensions rejected", n7_in, "0 3\n", n7_want, False),
+            ("malformed u=1 expected truncated rows rejected", n7_in, "3 3\n###\n", n7_want, False),
+            ("malformed u=1 expected trailing token rejected", "1 1\n1\n", "1 1\n#\nextra\n", "1 1\n#\n", False),
+            ("malformed u=2 input mod <= 1 rejected", "1 2\n1\n1\n", "4 1\n", "4 1\n", False),
+            ("malformed u=2 input n zero rejected", "1 2\n1000000007\n0\n", "4 1\n", "4 1\n", False),
+            ("malformed u=2 input trailing token rejected", sample2_in + "9\n", sample2_want, sample2_want, False),
+            ("malformed u=2 expected truncated rejected", sample2_in, "4 1\n6 2\n12\n", sample2_want, False),
+            ("malformed u=2 expected trailing token rejected", sample2_in, sample2_want + "9\n", sample2_want, False),
+        ]
+        for name, raw_in, want, got, ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_in, want, got), ok)
+
+
+class TestRo241AChecker(unittest.TestCase):
+    """Verifies ro24-1a custom checker accepts any optimal string with four distinct letter counts."""
+
+    def test_check_ro24_1a(self) -> None:
+        checker_path = CONTENT_DIR / "problems" / "ro24-1a" / "checker.py"
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_ro24_1a")
+        check = mod.check
+
+        s1_in = "7\nabacaba\n"
+        s2_in = "12\nabacababaddd\n"
+
+        cases = [
+            ("exact sample 1 zero edits", s1_in, "abacaba", "abacaba", True),
+            ("exact sample 2 one edit", s2_in, "abacababadda", "abacababadda", True),
+            ("alternate optimal sample 2 change c to d", s2_in, "abacababadda", "abadababaddd", True),
+            ("alternate optimal sample 2 change d to b", s2_in, "abacababadda", "abacabababdd", True),
+            ("alternate optimal n=6 all a", "6\naaaaaa\n", "cddaaa", "aaabbc", True),
+            ("alternate optimal n=6 ties broken differently", "6\naabbcc\n", "cabbcc", "aaabcc", True),
+            ("impossible n=1 accepted", "1\na\n", ":(", ":(\n", True),
+            ("impossible n=5 boundary accepted", "5\naabbc\n", ":(", ":(", True),
+            ("impossible n=5 rejects string", "5\naabbc\n", ":(", "aabbc", False),
+            ("solvable n=6 rejects impossible", "6\naaabbc\n", "aaabbc", ":(", False),
+            ("suboptimal edit cost 1 vs 0 rejected", s1_in, "abacaba", "abadaba", False),
+            ("suboptimal edit cost 2 vs 1 rejected", s2_in, "abacababadda", "bbacababadda", False),
+            ("tied counts zero edits rejected", s2_in, "abacababadda", "abacababaddd", False),
+            ("tied counts one edit rejected", "6\naabbcc\n", "cabbcc", "aabbcd", False),
+            ("output too short rejected", s1_in, "abacaba", "abacab", False),
+            ("output too long rejected", s1_in, "abacaba", "abacabaa", False),
+            ("invalid alphabet uppercase rejected", s1_in, "abacaba", "Abacaba", False),
+            ("invalid alphabet letter e rejected", s1_in, "abacaba", "abaeaba", False),
+            ("invalid alphabet digit rejected", s1_in, "abacaba", "aba1aba", False),
+            ("empty output rejected", s1_in, "abacaba", "", False),
+            ("trailing token in output rejected", s1_in, "abacaba", "abacaba extra", False),
+            ("malformed empty input rejected", "", ":(", ":(", False),
+            ("malformed input missing string rejected", "7\n", "abacaba", "abacaba", False),
+            ("malformed input trailing token rejected", "7\nabacaba extra\n", "abacaba", "abacaba", False),
+            ("malformed input non-integer n rejected", "abc\nabacaba\n", "abacaba", "abacaba", False),
+            ("malformed input negative n rejected", "-7\nabacaba\n", "abacaba", "abacaba", False),
+            ("malformed input zero n rejected", "0\na\n", ":(", ":(", False),
+            ("malformed input length mismatch rejected", "8\nabacaba\n", "abacaba", "abacaba", False),
+            ("malformed expected empty rejected", s1_in, "", "abacaba", False),
+            ("malformed expected trailing token rejected", s1_in, "abacaba extra", "abacaba", False),
+            ("malformed expected impossible on n>=6 rejected", "6\naaabbc\n", ":(", ":(", False),
+            ("malformed expected non-sad on n<6 rejected", "5\naabbc\n", "aabbc", ":(", False),
+            ("malformed expected wrong length rejected", s1_in, "abacab", "abacaba", False),
+            ("malformed expected invalid alphabet rejected", s1_in, "abaeaba", "abacaba", False),
         ]
         for name, raw_in, want, got, ok in cases:
             with self.subTest(name=name):
