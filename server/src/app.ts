@@ -128,8 +128,9 @@ export async function pingWithRetry(
 			if (i === attempts - 1 || signal?.aborted) {
 				throw lastErr;
 			}
+			const waitMs = delayMs;
 			await new Promise<void>(resolve => {
-				const timer = setTimeout(resolve, delayMs);
+				const timer = setTimeout(resolve, waitMs);
 				const onAbort = () => {
 					clearTimeout(timer);
 					resolve();
@@ -278,7 +279,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
 		await next();
 		// Ensure custom Response objects returned by routes also carry notebook security headers.
 		setNotebookHeadersOnHeaders(c.res.headers);
-		return;
+		return undefined;
 	});
 
 	app.all('/leetcode/api/session', c => handleSessionRoute(c, getRemoteAddr?.(c)));

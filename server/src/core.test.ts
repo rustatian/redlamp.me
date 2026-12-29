@@ -205,12 +205,13 @@ describe('runnerClient and leetcodeClient', () => {
 				fetchImpl: async () => response(),
 			});
 			const err = await client.format({ code: 'x=1' }).catch(e => e);
-			expect(err).toMatchObject({ status: wantStatus, code: wantCode });
-			if (wantMsg) expect(err.message).toBe(wantMsg);
-			if (wantLoggedErr) {
-				expect(errSpy).toHaveBeenCalledTimes(1);
-				expect(JSON.parse(String(errSpy.mock.calls[0][0]))).toMatchObject({ err: wantLoggedErr });
-			}
+			expect(err).toMatchObject({
+				status: wantStatus,
+				code: wantCode,
+				...(wantMsg ? { message: wantMsg } : {}),
+			});
+			const logged = errSpy.mock.calls.map(args => (JSON.parse(String(args[0])) as { err?: string }).err);
+			expect(logged).toEqual(wantLoggedErr ? [wantLoggedErr] : []);
 		} finally {
 			errSpy.mockRestore();
 		}

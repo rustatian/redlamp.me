@@ -337,12 +337,12 @@ export function registerContestRoutes(api: Hono<AppEnv>): void {
 		const now = ctx.now();
 		const nowText = formatTs(now);
 		const { contests, rating, bestRating } = await readContests(ctx, now);
-		const items: ContestSummary[] = new Array(contests.length);
+		const items: ContestSummary[] = [];
 		let best: ContestSummary | null = null;
 		let active: ContestClock | null = null;
-		for (let i = 0; i < contests.length; i++) {
+		for (let i = contests.length - 1; i >= 0; i--) {
 			const summary = toSummary(contests[i]);
-			items[contests.length - 1 - i] = summary;
+			items.push(summary);
 			if (summary.best) best = summary;
 			if (summary.active) active = { id: summary.id, endsAt: summary.endsAt, now: nowText };
 		}

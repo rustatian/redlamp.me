@@ -57,16 +57,14 @@ describe('Minesweeper engine', () => {
 		{ name: 'expert board is 16x30 with 99 mines', key: 'expert', rows: 16, cols: 30, mines: 99 },
 	];
 
-	for (const tc of difficultyCases) {
-		it(tc.name, () => {
-			const state = mine.createGame(tc.key);
-			expect(state.rows).toBe(tc.rows);
-			expect(state.cols).toBe(tc.cols);
-			expect(state.mines).toBe(tc.mines);
-			expect(state.cells.length).toBe(tc.rows * tc.cols);
-			expect(state.status).toBe('ready');
-		});
-	}
+	it.each(difficultyCases)('$name', tc => {
+		const state = mine.createGame(tc.key);
+		expect(state.rows).toBe(tc.rows);
+		expect(state.cols).toBe(tc.cols);
+		expect(state.mines).toBe(tc.mines);
+		expect(state.cells.length).toBe(tc.rows * tc.cols);
+		expect(state.status).toBe('ready');
+	});
 
 	const counterCases = [
 		{ name: 'zero pads to 000', value: 0, want: '000' },
@@ -78,11 +76,9 @@ describe('Minesweeper engine', () => {
 		{ name: 'values below -99 clamp to -99', value: -250, want: '-99' },
 	];
 
-	for (const tc of counterCases) {
-		it(tc.name, () => {
-			expect(mine.formatCounter(tc.value)).toBe(tc.want);
-		});
-	}
+	it.each(counterCases)('$name', tc => {
+		expect(mine.formatCounter(tc.value)).toBe(tc.want);
+	});
 
 	const firstClickCases = [
 		{ name: 'top-left first click is always safe', safeIndex: 0 },
@@ -90,17 +86,15 @@ describe('Minesweeper engine', () => {
 		{ name: 'bottom-right first click is always safe', safeIndex: 80 },
 	];
 
-	for (const tc of firstClickCases) {
-		it(tc.name, () => {
-			const state = mine.createGame('beginner');
-			mine.revealCell(state, tc.safeIndex, () => 0.17);
-			const mineCount = state.cells.filter(c => c.mine).length;
-			expect(mineCount).toBe(10);
-			expect(state.cells[tc.safeIndex].mine).toBe(false);
-			expect(state.cells[tc.safeIndex].state).toBe('revealed');
-			expect(state.status).toBe('playing');
-		});
-	}
+	it.each(firstClickCases)('$name', tc => {
+		const state = mine.createGame('beginner');
+		mine.revealCell(state, tc.safeIndex, () => 0.17);
+		const mineCount = state.cells.filter(c => c.mine).length;
+		expect(mineCount).toBe(10);
+		expect(state.cells[tc.safeIndex].mine).toBe(false);
+		expect(state.cells[tc.safeIndex].state).toBe('revealed');
+		expect(state.status).toBe('playing');
+	});
 
 	it('flood-fills zero region and wins when only mine remains', () => {
 		const state = createCustomMineBoard(3, 3, [8]);
@@ -193,11 +187,9 @@ describe('Solitaire engine', () => {
 		{ name: 'Three skips rank on Ace and is rejected', card: { suit: 'spades', rank: 3, faceUp: true, id: 'spades-3' }, pile: [{ suit: 'spades', rank: 1, faceUp: true, id: 'spades-1' }], want: false },
 	];
 
-	for (const tc of foundationCases) {
-		it(tc.name, () => {
-			expect(sol.canPlaceOnFoundation(tc.card, tc.pile)).toBe(tc.want);
-		});
-	}
+	it.each(foundationCases)('$name', tc => {
+		expect(sol.canPlaceOnFoundation(tc.card, tc.pile)).toBe(tc.want);
+	});
 
 	const tableauCases: { name: string; card: sol.Card; pile: sol.Card[]; want: boolean }[] = [
 		{ name: 'King fits empty tableau column', card: { suit: 'hearts', rank: 13, faceUp: true, id: 'hearts-13' }, pile: [], want: true },
@@ -208,11 +200,9 @@ describe('Solitaire engine', () => {
 		{ name: 'Red 6 is rejected on face-down Black 7', card: { suit: 'hearts', rank: 6, faceUp: true, id: 'hearts-6' }, pile: [{ suit: 'spades', rank: 7, faceUp: false, id: 'spades-7' }], want: false },
 	];
 
-	for (const tc of tableauCases) {
-		it(tc.name, () => {
-			expect(sol.canPlaceOnTableau(tc.card, tc.pile)).toBe(tc.want);
-		});
-	}
+	it.each(tableauCases)('$name', tc => {
+		expect(sol.canPlaceOnTableau(tc.card, tc.pile)).toBe(tc.want);
+	});
 
 	it('draws 3 cards at a time and recycles waste back to stock', () => {
 		const state = sol.dealGame({ drawCount: 3, deck: sol.createDeck() });
@@ -306,13 +296,11 @@ describe('SkiFree engine', () => {
 		{ name: 'fast mode outruns Yeti chase speed', dir: 0, fast: true, wantVx: 0, wantVy: 429 },
 	];
 
-	for (const tc of velocityCases) {
-		it(tc.name, () => {
-			const v = ski.directionVelocity(tc.dir, tc.fast);
-			expect(Math.round(v.vx)).toBe(tc.wantVx);
-			expect(Math.round(v.vy)).toBe(tc.wantVy);
-		});
-	}
+	it.each(velocityCases)('$name', tc => {
+		const v = ski.directionVelocity(tc.dir, tc.fast);
+		expect(Math.round(v.vx)).toBe(tc.wantVx);
+		expect(Math.round(v.vy)).toBe(tc.wantVy);
+	});
 
 	it('fast downhill speed exceeds Yeti chase speed while normal speed is slower', () => {
 		const normal = ski.directionVelocity(0, false).vy;

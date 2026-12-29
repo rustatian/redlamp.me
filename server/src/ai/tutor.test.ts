@@ -431,7 +431,7 @@ describe('tutor routes', () => {
 	});
 
 	it('emits periodic thinking heartbeat, rejects concurrent thread send with 409, and finishes persistence on disconnect', async () => {
-		const { promise: secondGate, resolve: releaseSecond } = Promise.withResolvers<void>();
+		const { promise: secondGate, resolve: releaseSecond } = Promise.withResolvers<undefined>();
 		const inserted: unknown[][] = [];
 		const db = makeDb((sql, values) => {
 			if (sql.includes('INSERT INTO tutor_messages')) inserted.push(values ?? []);
@@ -481,8 +481,8 @@ describe('tutor routes', () => {
 		await reader.cancel();
 
 		// Release upstream; background task must finish and persist full turn even after disconnect.
-		releaseSecond();
-		await Promise.all([...ctx.activeTutorTasks]);
+		releaseSecond(undefined);
+		await Promise.all(ctx.activeTutorTasks);
 		expect(inserted).toHaveLength(2);
 		expect(inserted[1][4]).toBe('First Second');
 		expect(ctx.tutorLocks.size).toBe(0);
@@ -553,7 +553,7 @@ describe('tutor routes', () => {
 			});
 			expect(res.status).toBe(200);
 			const events = parseSse(await res.text());
-			await Promise.all([...ctx.activeTutorTasks]);
+			await Promise.all(ctx.activeTutorTasks);
 			expect(events).toContainEqual({ delta: 'Answer' });
 			expect(events.some(ev => 'done' in ev)).toBe(false);
 			expect(events[events.length - 1]).toMatchObject({ error: { code: 'ai_interrupted' } });

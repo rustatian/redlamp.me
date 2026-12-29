@@ -93,7 +93,7 @@ function makeCompletion(getMode: () => PythonMode) {
 		const names = await completeCode(
 			context.state.doc.toString(),
 			line.number,
-			[...line.text.slice(0, scan.from - line.from)].length,
+			Array.from(line.text.slice(0, scan.from - line.from)).length,
 			getMode(),
 			controller.signal,
 		).catch(() => null);

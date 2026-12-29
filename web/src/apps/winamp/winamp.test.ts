@@ -79,12 +79,8 @@ describe('Winamp engine', () => {
 			if (deck.state.repeat !== tc.repeat) deck.toggleRepeat();
 			if (deck.state.shuffle !== tc.shuffle) deck.toggleShuffle();
 			const got = tc.op === 'next' ? deck.next(() => 0) : deck.prev();
-			if (tc.wantIndex === null) {
-				expect(got).toBeNull();
-			} else {
-				expect(deck.state.index).toBe(tc.wantIndex);
-				expect(got?.id).toBe(TRACKS[tc.wantIndex].id);
-			}
+			expect(got?.id ?? null).toBe(tc.wantIndex === null ? null : TRACKS[tc.wantIndex].id);
+			expect(deck.state.index).toBe(tc.wantIndex ?? tc.start);
 		});
 	}
 

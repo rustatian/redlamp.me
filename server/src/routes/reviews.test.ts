@@ -195,7 +195,7 @@ describe('reviews pure date and spread helpers', () => {
 		expect(day1).toHaveLength(5);
 		expect(detailLookupIds).toHaveLength(5);
 		expect(day1.slice(0, 3).map(p => p.slug)).toEqual(['p-practice', 'p-help', 'p-ind-old']);
-		expect([...day1.slice(3).map(p => p.slug)].sort()).toEqual(['p-ind-a', 'p-ind-b']);
+		expect(day1.slice(3).map(p => p.slug).sort()).toEqual(['p-ind-a', 'p-ind-b']);
 		expect(day1.every(p => p.problemId !== null)).toBe(true);
 		expect(day1[0].topics).toEqual(['Hash Table']);
 

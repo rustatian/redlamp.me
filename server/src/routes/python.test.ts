@@ -339,12 +339,13 @@ describe('python routes', () => {
 		expect(body.results.map(r => r.ok)).toEqual([true, false, true]);
 	});
 
-	it('enforces 405 method allowlists across python routes', async () => {
-		const app = makeApp(makeCtx(makeRunner()));
-		for (const url of ['/python/run', '/python/lint', '/python/format', '/python/complete']) {
+	it.each(['/python/run', '/python/lint', '/python/format', '/python/complete'])(
+		'enforces 405 method allowlist on %s',
+		async url => {
+			const app = makeApp(makeCtx(makeRunner()));
 			const res = await app.request(url, { method: 'GET' });
-			expect(res.status, url).toBe(405);
-			expect(res.headers.get('allow'), url).toBe('POST');
-		}
-	});
+			expect(res.status).toBe(405);
+			expect(res.headers.get('allow')).toBe('POST');
+		},
+	);
 });

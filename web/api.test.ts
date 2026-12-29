@@ -92,31 +92,28 @@ it('recordVisit deduplicates concurrent requests for the same UTC day', async ()
 	await expect(Promise.all([first, second])).resolves.toEqual([sampleGame, sampleGame]);
 });
 
-it('recordVisit falls back to in-memory deduplication when sessionStorage.getItem or setItem throws', async () => {
-	const cases = [
-		{
-			name: 'getItem throws SecurityError',
-			day: '2026-12-29',
-			storage: {
-				getItem: () => { throw new Error('SecurityError'); },
-				setItem: () => { throw new Error('SecurityError'); },
-			},
+it.each([
+	{
+		name: 'getItem throws SecurityError',
+		day: '2026-12-29',
+		storage: {
+			getItem: () => { throw new Error('SecurityError'); },
+			setItem: () => { throw new Error('SecurityError'); },
 		},
-		{
-			name: 'getItem returns null and setItem throws QuotaExceededError',
-			day: '2026-12-30',
-			storage: {
-				getItem: () => null,
-				setItem: () => { throw new Error('QuotaExceededError'); },
-			},
+	},
+	{
+		name: 'getItem returns null and setItem throws QuotaExceededError',
+		day: '2026-12-30',
+		storage: {
+			getItem: () => null,
+			setItem: () => { throw new Error('QuotaExceededError'); },
 		},
-	];
-	for (const tc of cases) {
-		vi.stubGlobal('sessionStorage', tc.storage);
-		const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
-		await expect(recordVisit('student-test', tc.day), tc.name).resolves.toBeNull();
-		await expect(recordVisit('student-test', tc.day), tc.name).resolves.toBeNull();
-		expect(fetchMock, tc.name).toHaveBeenCalledTimes(1);
-		fetchMock.mockRestore();
-	}
+	},
+])('recordVisit falls back to in-memory deduplication: $name', async ({ day, storage }) => {
+	vi.stubGlobal('sessionStorage', storage);
+	const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
+	await expect(recordVisit('student-test', day)).resolves.toBeNull();
+	await expect(recordVisit('student-test', day)).resolves.toBeNull();
+	expect(fetchMock).toHaveBeenCalledTimes(1);
+	fetchMock.mockRestore();
 });

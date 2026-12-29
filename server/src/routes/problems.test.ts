@@ -330,10 +330,10 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 	});
 
 	it('caches LeetCode metadata in problem_leetcode_cache, repairs corrupt rows, and coalesces concurrent misses', async () => {
-		const { promise: gate, resolve: release } = Promise.withResolvers<void>();
-		const { promise: fetchStarted, resolve: started } = Promise.withResolvers<void>();
+		const { promise: gate, resolve: release } = Promise.withResolvers<undefined>();
+		const { promise: fetchStarted, resolve: started } = Promise.withResolvers<undefined>();
 		const lc = createMockLeetCode(async () => {
-			started();
+			started(undefined);
 			await gate;
 			return {
 				metaData: JSON.stringify({
@@ -352,7 +352,7 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 		await schemaDb.db.query(
 			"INSERT INTO problem_leetcode_cache (slug, statement_text, starter_code, tests_json, fetched_at) VALUES ('two-sum', 'Old', 'old', '{}'::jsonb, now())",
 		);
-		await expect(readLeetCodeCache(schemaDb.db, 'two-sum')).rejects.toThrow();
+		await expect(readLeetCodeCache(schemaDb.db, 'two-sum')).rejects.toThrow(Error);
 
 		const leaderController = new AbortController();
 		const leaderPromise = getLeetCodeMeta(h.ctx, 'two-sum', leaderController.signal);
@@ -363,7 +363,7 @@ describe.skipIf(!TEST_DB_URL)('problems Postgres integration', () => {
 		// Two followers share the in-flight GraphQL request.
 		const f1 = getLeetCodeMeta(h.ctx, 'two-sum');
 		const f2 = getLeetCodeMeta(h.ctx, 'two-sum');
-		release();
+		release(undefined);
 		const [r1, r2] = await Promise.all([f1, f2]);
 
 		expect(lc.calls).toHaveLength(1);

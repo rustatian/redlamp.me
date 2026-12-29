@@ -99,8 +99,7 @@ it.each([
 	const key = codeRecoveryKey('alice', 'poleno', 'ro26-1a');
 	if (raw !== null) storage.setItem(key, raw);
 	clearCodeRecoveryIfOwned(key, token);
-	expect(storage.getItem(key) !== null).toBe(keep);
-	if (keep) expect(storage.getItem(key)).toBe(raw);
+	expect(storage.getItem(key)).toBe(keep ? raw : null);
 });
 
 it.each([

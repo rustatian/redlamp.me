@@ -409,8 +409,11 @@ describe('contest routes', () => {
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(row.body),
 			});
-			expect(res.status, row.name).toBe(400);
-			expect(await res.json(), row.name).toMatchObject({ error: { code: 'contest_slots' } });
+			expect({ case: row.name, status: res.status }).toEqual({ case: row.name, status: 400 });
+			expect({ case: row.name, body: await res.json() }).toMatchObject({
+				case: row.name,
+				body: { error: { code: 'contest_slots' } },
+			});
 		}
 	});
 
