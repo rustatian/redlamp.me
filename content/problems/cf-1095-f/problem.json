@@ -1,0 +1,33 @@
+{
+  "slug": "cf-1095-f",
+  "title": "Make It Connected",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1095/F"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "Graph Theory",
+    "Greedy",
+    "Sorting",
+    "Union Find",
+    "Tree"
+  ],
+  "teaser": "Каждой вершине дано число a_i: любую пару можно соединить за a_x + a_y, а также есть выгодные спецпредложения. Найди минимум монет для связности.",
+  "hints": [
+    "Перебирать все n*(n - 1)/2 пар вершин нельзя при n = 200 000.",
+    "Выбери вершину u* с минимальным значением a[u*]. Любое неявное ребро (x, y) весом a[x] + a[y] не лучше двух рёбер (u*, x) и (u*, y).",
+    "Оставь только n - 1 рёбер от u* к остальным вершинам и m спецпредложений, затем запусти обычный Kruskal."
+  ],
+  "complexity": {
+    "time": "O((n + m) log(n + m)) в худшем случае для Sorting не более n - 1 + m рёбер и цикла Kruskal",
+    "memory": "O(n + m) для списка рёбер и DSU"
+  },
+  "complexityNote": "Codeforces, рейтинг 1900. Вместо всех пар оставляем только n - 1 рёбер от вершины с минимальным a[u*] и m спецпредложений, затем запускаем Kruskal с Path Compression и Union by Size. Время: O((n + m) log(n + m)). Память: O(n + m).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "slug": "min-cost-to-connect-all-points",
+  "title": "Min Cost to Connect All Points",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/min-cost-to-connect-all-points/",
+    "number": 1584
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Array",
+    "Union Find",
+    "Graph Theory",
+    "Sorting",
+    "Tree"
+  ],
+  "teaser": "Даны точки на плоскости. Цена соединения пары равна манхэттенскому расстоянию. Найди минимальную сумму, чтобы связать все точки.",
+  "hints": [
+    "Представь каждую точку как вершину, а каждую пару точек (i, j) соедини ребром веса |x_i - x_j| + |y_i - y_j|.",
+    "Задача сводится к поиску Minimum Spanning Tree на полном Graph из n вершин и n*(n - 1)/2 рёбер.",
+    "Запусти Kruskal: отсортируй все рёбра по весу, добавляй ребро через Union Find, пока не соберёшь n - 1 рёбер."
+  ],
+  "complexity": {
+    "time": "O(n^2 log n) в худшем случае для Kruskal по всем n(n - 1)/2 рёбрам",
+    "memory": "O(n^2) для списка всех рёбер"
+  },
+  "complexityNote": "Строим все n(n - 1)/2 рёбра с весом |x_i - x_j| + |y_i - y_j| и запускаем Kruskal с ранним выходом при n - 1 добавленных рёбрах. Время: O(n^2 log n), где n = len(points). Память: O(n^2). Для очень плотных Graph альтернатива - алгоритм Prim за O(n^2) времени и O(n) памяти.",
+  "spec": {
+    "mode": "call",
+    "method": "minCostConnectPoints"
+  }
+}

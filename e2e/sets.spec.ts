@@ -107,6 +107,8 @@ const chapters = [
 	{ name: 'graphs 1', slug: 'graphs', number: 1, count: 4 },
 	{ name: 'graphs 2', slug: 'graphs', number: 2, count: 3 },
 	{ name: 'graphs 3', slug: 'graphs', number: 3, count: 3 },
+	{ name: 'kruskal mst 1', slug: 'kruskal-mst', number: 1, count: 4 },
+	{ name: 'kruskal mst 2', slug: 'kruskal-mst', number: 2, count: 5 },
 ];
 for (const item of chapters) {
 	test(`opens every problem internally from ${item.name}`, async ({ page, db }) => {
@@ -119,7 +121,11 @@ for (const item of chapters) {
 		for (const task of chapter.tasks) {
 			const problemRow = row(page, task.title), title = problemRow.getByRole('link', { name: task.title, exact: true });
 			await expect(title).toHaveAttribute('href', /^\/leetcode\//);
-			await expect(problemRow.getByRole('link', { name: `${task.label} ↗`, exact: true })).toHaveAttribute('href', task.url);
+			if (task.url !== null) {
+				await expect(problemRow.getByRole('link', { name: `${task.label} ↗`, exact: true })).toHaveAttribute('href', task.url);
+			} else {
+				await expect(problemRow.getByText(task.label, { exact: true })).toBeVisible();
+			}
 			await title.click();
 			await expect(page).toHaveURL(/\/leetcode\/problems\/[a-f0-9-]{36}$/);
 			const workspace = new URL(page.url()).pathname;
@@ -127,7 +133,11 @@ for (const item of chapters) {
 			await expect(page.getByRole('heading', { name: 'Пример 1', exact: true })).toBeVisible();
 			await expect(page.getByLabel('Основная идея', { exact: true })).toBeVisible();
 			await expect(page.locator('article.lesson')).toHaveCount(2);
-			await expect(page.getByRole('link', { name: task.slug.startsWith('cf-') ? 'Codeforces ↗' : 'LeetCode ↗', exact: true })).toHaveAttribute('href', task.url);
+			if (task.url !== null) {
+				await expect(page.getByRole('link', { name: task.slug.startsWith('cf-') ? 'Codeforces ↗' : 'LeetCode ↗', exact: true })).toHaveAttribute('href', task.url);
+			} else {
+				await expect(page.getByRole('link', { name: /^(Codeforces|LeetCode) ↗$/ })).toHaveCount(0);
+			}
 			await page.locator('h2').getByRole('link', { name: `Глава ${item.number}. ${chapter.title}`, exact: true }).click();
 			await expect(page).toHaveURL(path);
 			await expect(title).toHaveAttribute('href', workspace);
@@ -152,7 +162,7 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 	await signIn(page);
 	await page.getByRole('link', { name: 'Лекции', exact: true }).click();
 	const nodes = lectures(page);
-	await expect(nodes.locator('.path-number')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14']);
+	await expect(nodes.locator('.path-number')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']);
 	await expect(nodes.nth(2).getByRole('heading', { level: 3 })).toHaveText('Bitmasks');
 	await expect(nodes.getByRole('heading', { level: 3 })).toHaveText(content.map(set => set.title));
 	// The card of each lecture starts with its group.
@@ -187,8 +197,8 @@ test('shows the lectures as one numbered path in the display order', async ({ pa
 
 // The place of each number circle as [row, column]. A wide window has 3 lectures in a row, and the next row goes back. A narrow window has one column.
 const layouts = [
-	{ name: 'a desktop window', width: 1440, places: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2], [3, 1], [3, 0], [4, 0], [4, 1]] },
-	{ name: 'a narrow window', width: 900, places: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0], [13, 0]] },
+	{ name: 'a desktop window', width: 1440, places: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2], [3, 1], [3, 0], [4, 0], [4, 1], [4, 2]] },
+	{ name: 'a narrow window', width: 900, places: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0], [13, 0], [14, 0]] },
 ];
 for (const row of layouts) {
 	test(`lays the path out as a snake in ${row.name}`, async ({ page }) => {
@@ -210,7 +220,7 @@ for (const row of layouts) {
 // solvedSets accepts all problems of these sets. A quiz is [deck, passed]. progress is [number, problems, quizzes] of some lectures.
 const later = 'Впереди';
 const paths = [
-	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [3, 'Задач принято 0 из 14', 'Квизов пройдено 0 из 4'], [10, 'Задач принято 0 из 8', 'Квизов пройдено 0 из 2'], [11, 'Задач принято 0 из 12', 'Квизов пройдено 0 из 3'], [12, 'Задач принято 0 из 23', 'Квизов пройдено 0 из 5'], [13, 'Задач принято 0 из 11', 'Квизов пройдено 0 из 3'], [14, 'Задач принято 0 из 10', 'Квизов пройдено 0 из 3']] },
+	{ name: 'new student starts at the first lecture', role: 'student', solved: [], solvedSets: [], quizzes: [], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 0 из 2'], [3, 'Задач принято 0 из 14', 'Квизов пройдено 0 из 4'], [10, 'Задач принято 0 из 8', 'Квизов пройдено 0 из 2'], [11, 'Задач принято 0 из 12', 'Квизов пройдено 0 из 3'], [12, 'Задач принято 0 из 23', 'Квизов пройдено 0 из 5'], [13, 'Задач принято 0 из 11', 'Квизов пройдено 0 из 3'], [14, 'Задач принято 0 из 10', 'Квизов пройдено 0 из 3'], [15, 'Задач принято 0 из 9', 'Квизов пройдено 0 из 2']] },
 	{ name: 'passed root quizzes finish the root lecture', role: 'student', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
 	{ name: 'parent sees the path of the student', role: 'parent', solved: ['subsets'], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', true], ['permutations-and-combinations-1', true]], statuses: ['Пройдена', 'Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 2 из 2'], [2, 'Задач принято 1 из 19', 'Квизов пройдено 1 из 4']] },
 	{ name: 'failed quiz does not finish a lecture', role: 'student', solved: [], solvedSets: [], quizzes: [['complexity-1', true], ['complexity-2', false]], statuses: ['Текущая'], progress: [[1, 'Практика в уроке', 'Квизов пройдено 1 из 2']] },

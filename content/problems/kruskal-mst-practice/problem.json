@@ -1,0 +1,34 @@
+{
+  "slug": "kruskal-mst-practice",
+  "title": "Тренажёр: допиши алгоритм Kruskal",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Graph Theory",
+    "Union Find",
+    "Greedy",
+    "Sorting",
+    "Tree"
+  ],
+  "teaser": "Готовый класс DSU уже написан. Допиши только тело алгоритма Kruskal: упорядочи рёбра по весу, пропускай циклы и собери вес MST.",
+  "hints": [
+    "Если n == 1, верни 0: для одной вершины не нужно ни одного ребра.",
+    "Сделай Sorting списка рёбер по весу: sorted(edges, key=lambda edge: edge[2]).",
+    "Проходи по (u, v, w): если dsu.union(u, v) вернул True, прибавь w к total и увеличь used; при used == n - 1 можно выйти из цикла. В конце верни total, если used == n - 1, иначе -1."
+  ],
+  "complexity": {
+    "time": "O(E log E + V) в худшем случае, где V = n и E = len(edges) (Sorting рёбер доминирует над операциями Union Find)",
+    "memory": "O(V + E) для копии списка рёбер при Sorting и структур DSU"
+  },
+  "complexityNote": "Учебный тренажёр по алгоритму Kruskal: класс DSU уже дан, ты дописываешь только minimumSpanningCost. Упорядочи рёбра по весу, бери каждое ребро, которое соединяет две разные группы, и проверь used == n - 1. Время: O(E log E + V), где V = n и E = len(edges). Память: O(V + E).",
+  "spec": {
+    "mode": "call",
+    "method": "minimumSpanningCost"
+  }
+}

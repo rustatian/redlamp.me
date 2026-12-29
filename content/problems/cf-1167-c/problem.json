@@ -1,0 +1,31 @@
+{
+  "slug": "cf-1167-c",
+  "title": "News Distribution",
+  "source": {
+    "kind": "codeforces",
+    "url": "https://codeforces.com/problemset/problem/1167/C"
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Union Find",
+    "Graph Theory",
+    "Depth-First Search"
+  ],
+  "teaser": "Пользователи состоят в нескольких группах друзей и передают новость дальше. Для каждого пользователя узнай, сколько человек получат новость.",
+  "hints": [
+    "Не соединяй все пары внутри одной группы: для группы размера k это даст k*(k - 1)/2 рёбер и превысит время.",
+    "В каждой непустой группе достаточно объединить первого участника со всеми остальными: это всего k - 1 вызовов union.",
+    "После обработки всех групп ответ для пользователя i равен size[find(i)]."
+  ],
+  "complexity": {
+    "time": "O((n + S) * alpha(n)) амортизированно, где n - число пользователей, S - сумма размеров всех групп и alpha(n) - Inverse Ackermann Function",
+    "memory": "O(n) для parent и size"
+  },
+  "complexityNote": "Codeforces, рейтинг 1400. В каждой непустой группе связываем первого участника со всеми остальными в Union Find с Path Compression и Union by Size, затем для каждого i выводим size[find(i)]. Время: O((n + S) * alpha(n)) амортизированно, где n - число пользователей, S - сумма размеров всех групп, alpha(n) - Inverse Ackermann Function. Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

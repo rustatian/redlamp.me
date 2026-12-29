@@ -1,0 +1,34 @@
+{
+  "slug": "find-if-path-exists-in-graph",
+  "title": "Find if Path Exists in Graph",
+  "source": {
+    "kind": "leetcode",
+    "url": "https://leetcode.com/problems/find-if-path-exists-in-graph/",
+    "number": 1971
+  },
+  "pools": [
+    "set"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Union Find",
+    "Graph Theory",
+    "Depth-First Search",
+    "Breadth-First Search"
+  ],
+  "teaser": "Дан неориентированный Graph и две вершины. Проверь, существует ли путь от первой вершины до второй.",
+  "hints": [
+    "Путь между source и destination существует тогда и только тогда, когда обе вершины лежат в одной Connected Component.",
+    "Прочитай все рёбра и объедини концы каждого ребра с помощью Union Find (с Path Compression и Union by Size).",
+    "В конце просто сравни dsu.find(source) == dsu.find(destination). Не забудь случай source == destination."
+  ],
+  "complexity": {
+    "time": "O(n + E * alpha(n)) амортизированно, где n - число вершин, E = len(edges) и alpha(n) - Inverse Ackermann Function",
+    "memory": "O(n) для parent и size"
+  },
+  "complexityNote": "Объединяем все рёбра в Union Find с Path Compression и Union by Size, затем проверяем find(source) == find(destination). Время: O(n + E * alpha(n)) амортизированно, где n - число вершин, E = len(edges), alpha(n) - Inverse Ackermann Function. Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "validPath"
+  }
+}
