@@ -42,14 +42,14 @@ function resolvePythonBin(explicit?: string): string {
 				stdio: ['ignore', 'pipe', 'pipe'],
 			});
 			const parsed = parsePythonVersion(out);
-			if (parsed && parsed.major === 3 && parsed.minor >= 12) {
+			if (parsed && parsed.major === 3 && parsed.minor === 14) {
 				return candidate;
 			}
 		} catch {
 			// Try the next candidate.
 		}
 	}
-	throw new Error('Python 3.12+ binary was not found for runner/server.py');
+	throw new Error('Python 3.14 binary was not found for runner/server.py');
 }
 
 function extractBoundPort(logText: string): number | null {

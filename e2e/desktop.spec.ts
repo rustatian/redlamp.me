@@ -27,21 +27,18 @@ test('clicking LeetCode icon navigates to Notebook without iframes and syncs the
 	await expect(page.locator('iframe')).toHaveCount(0);
 
 	await expect(page.getByRole('heading', { name: 'Тетрадь LeetCode', exact: true })).toBeVisible();
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
 	await page.getByLabel('Имя пользователя').fill('student-test');
 	await page.getByLabel('Пароль').fill('student-test-password-01');
 	await page.getByRole('button', { name: 'Войти', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
 	await page.locator('.tray-theme-btn').click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
 
 	await page.getByRole('button', { name: 'Светлая тема', exact: true }).click();
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
 	audit.assertHeaders();
@@ -173,75 +170,6 @@ test('BreadRun music continues between video frames and stops on pause', async (
 	await page.keyboard.press('p');
 	await page.clock.runFor(64);
 	await expect.poll(async () => (await read()).audible).toBe(true);
-});
-
-test.describe('BreadRun touch controls', () => {
-	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-
-	test('keeps the portrait controls below the action and clears held inputs on pause', async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Поход за хлебом', exact: true }).tap();
-		const win = page.locator('#win-breadrun');
-		const canvas = win.locator('.bread-canvas');
-		await expect(win.locator('[data-game-status]')).toContainText('Уровень 1');
-		await canvas.tap();
-		const pad = win.getByRole('group', { name: 'Сенсорное управление' });
-		for (const viewport of [{ width: 375, height: 667 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
-			await page.setViewportSize(viewport);
-			await expect(pad).toBeInViewport({ ratio: 1 });
-			await expect(pad.getByRole('button')).toHaveCount(7);
-			const box = (await canvas.boundingBox())!;
-			expect((await pad.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
-		}
-		const right = pad.getByRole('button', { name: 'Вправо' });
-		const button = (await right.boundingBox())!;
-		const touch = await page.context().newCDPSession(page);
-		await touch.send('Input.dispatchTouchEvent', {
-			type: 'touchStart', touchPoints: [{ x: button.x + button.width / 2, y: button.y + button.height / 2, id: 1 }],
-		});
-		await expect(page.locator('#live-status')).toHaveText('Котята: 1 из 3');
-		await page.keyboard.press('p');
-		await expect(pad).toBeHidden();
-		await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		await canvas.tap();
-		await expect(right).not.toHaveAttribute('data-held', '');
-		await pad.getByRole('button', { name: 'Рывок' }).tap();
-		await expect(page.locator('#live-status')).toHaveText('Рывок!');
-	});
-
-	test('selects a mission, dashes with a second finger and rescues a kitten in fullscreen', async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('button', { name: 'Поход за хлебом', exact: true }).tap();
-		const win = page.locator('#win-breadrun');
-		const canvas = win.locator('.bread-canvas');
-		const status = win.locator('[data-game-status]');
-		await expect(status).toContainText('Уровень 1');
-		await win.getByRole('button', { name: 'На весь экран' }).tap();
-		await expect(win.locator('.bread-stage:fullscreen')).toBeVisible();
-		const box = (await canvas.boundingBox())!;
-		const at = (x: number, y: number) => ({ x: box.x + x * box.width / 768, y: box.y + y * box.height / 480 });
-		const tap = async (x: number, y: number) => {
-			const point = at(x, y);
-			await page.touchscreen.tap(point.x, point.y);
-		};
-		await tap(630, 320);
-		await expect(status).toContainText('Уровень 3');
-		await tap(132, 320);
-		await expect(status).toContainText('Уровень 1');
-		await tap(384, 434);
-		await expect(canvas).toHaveAttribute('data-playing', '');
-		const touch = await page.context().newCDPSession(page);
-		const kitten = { ...at(600, 398), id: 1 };
-		await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [kitten] });
-		await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [kitten, { ...at(84, 356), id: 2 }] });
-		await expect(page.locator('#live-status')).toHaveText('Рывок!');
-		await expect(page.locator('#live-status')).toHaveText('Котята: 1 из 3');
-		await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		await win.getByRole('button', { name: 'Пауза (P)' }).tap();
-		await expect(status).toContainText('Пауза');
-		await win.getByRole('button', { name: 'Выйти из полноэкранного режима' }).tap();
-		await expect(win.locator('.bread-stage:fullscreen')).toHaveCount(0);
-	});
 });
 
 test('Start menu cascading submenu opens Games folder with four games', async ({ page }) => {

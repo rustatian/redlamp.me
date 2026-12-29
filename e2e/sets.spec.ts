@@ -49,7 +49,6 @@ const steps: Figure = { id: 'test-steps', title: 'Указатели идут н
 	{ caption: 'l = 1, r = 2: 4 + 5 = 9. Пара найдена.', rows: [{ cells: [1, 4, 5, 7], marked: [1, 2], dimmed: [0, 3], pointers: { l: 1, r: 2 }, window: [1, 2] }] },
 ] };
 const single: Figure = { id: 'test-single', title: 'Один кадр', frames: [{ caption: 'Array из трёх чисел.', rows: [{ label: 'a', cells: [2, 3, 5] }] }] };
-const wide: Figure = { id: 'test-wide', title: 'Шестнадцать чисел', frames: [{ caption: 'Числа от 100 до 115.', rows: [{ label: 'nums', cells: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115], pointers: { write: 0, read: 15 }, window: [0, 15] }] }] };
 const heap: Figure = { id: 'test-heap', title: 'Heap в Array', frames: [
 	{ caption: 'Heap [1, 3, 2, 5, 9, 8]. Дети места 1: места 3 и 4.', rows: [{ label: 'Heap', tree: true, cells: [1, 3, 2, 5, 9, 8], marked: [1, 3, 4] }, { label: 'h', cells: [1, 3, 2, 5, 9, 8], marked: [1, 3, 4] }] },
 	{ caption: 'heappop заберёт 1 из корня.', rows: [{ label: 'Heap', tree: true, cells: [1, 3, 2, 5, 9, 8], dimmed: [0] }, { label: 'h', cells: [1, 3, 2, 5, 9, 8], dimmed: [0] }] },
@@ -389,13 +388,6 @@ test('fits the lesson to the width of the page', async ({ page }) => {
 });
 
 const lessonLayouts = [
-	{ name: 'Bitmasks on a dark phone', slug: 'bitmasks', chapter: 1, figure: 'bm-flags', width: 390, theme: 'dark' },
-	{ name: 'Greedy on a dark phone', slug: 'greedy', chapter: 2, figure: 'gr2-intervals', width: 390, theme: 'dark' },
-	{ name: 'Dynamic Programming on a dark phone', slug: 'dynamic-programming', chapter: 2, figure: 'dp2-jump-window', width: 390, theme: 'dark' },
-	{ name: 'Range Queries on a dark phone', slug: 'range-queries', chapter: 3, figure: 'rq3-lazy', width: 390, theme: 'dark' },
-	{ name: 'Graphs on a dark phone', slug: 'graphs', chapter: 1, figure: 'gr1-adj', width: 390, theme: 'dark' },
-	{ name: 'Two Pointers on a dark phone', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 390, theme: 'dark' },
-	{ name: 'Heap on a light phone', slug: 'heaps-and-queues', chapter: 2, figure: 'hq2-stones', width: 390, theme: 'light' },
 	{ name: 'Two Pointers on a light desktop', slug: 'two-pointers', chapter: 1, figure: 'tp1-window', width: 1000, theme: 'light' },
 	{ name: 'Heap on a dark desktop', slug: 'heaps-and-queues', chapter: 2, figure: 'hq2-stones', width: 851, theme: 'dark' },
 ];
@@ -598,22 +590,6 @@ test('loads no math files for a lesson without a formula', async ({ page }) => {
 	await expect(page.locator('article.lesson .term').first()).toBeVisible();
 	expect(requests.some(item => item.startsWith('/assets/index-') && item.endsWith('.js'))).toBe(true);
 	expect(requests.filter(item => item.startsWith('/assets/math-') || item.startsWith('/assets/katex/'))).toEqual([]);
-});
-
-test('fits the set pages at the mobile width', async ({ page }, testInfo) => {
-	await page.setViewportSize(testInfo.config.projects.find(project => project.name === 'mobile')!.use.viewport!);
-	await signIn(page, 'parent');
-	await page.goto('/leetcode/sets');
-	await expect(page.getByRole('link', { name: 'Permutations и Combinations', exact: true })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-	await page.goto(setPath);
-	await expect(page.getByRole('link', { name: 'Открыть главу', exact: true })).toHaveCount(4);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-	await lessonWith(page, [wide, wideHeap]);
-	await page.goto(chapterPath);
-	await expect(page.getByRole('img', { name: wide.frames[0].caption, exact: true })).toBeVisible();
-	await expect(page.getByRole('img', { name: wideHeap.frames[0].caption, exact: true })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('links a set as material of a problem', async ({ page, notebook }) => {

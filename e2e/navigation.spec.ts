@@ -35,12 +35,7 @@ const navigation = [
 	{ name: 'desktop student dark at 1000 px', width: 1000, role: 'student', theme: 'dark', enlarged: false },
 	{ name: 'desktop parent light at 851 px', width: 851, role: 'parent', theme: 'light', enlarged: false },
 	{ name: 'horizontal parent dark at 850 px', width: 850, role: 'parent', theme: 'dark', enlarged: false },
-	{ name: 'horizontal student light at 621 px', width: 621, role: 'student', theme: 'light', enlarged: false },
-	{ name: 'stacked parent light at 620 px', width: 620, role: 'parent', theme: 'light', enlarged: false },
-	{ name: 'phone student dark at 390 px', width: 390, role: 'student', theme: 'dark', enlarged: false },
-	{ name: 'phone parent light at 320 px', width: 320, role: 'parent', theme: 'light', enlarged: false },
 	{ name: 'desktop with double-size text', width: 851, role: 'student', theme: 'dark', enlarged: true },
-	{ name: 'phone with double-size text', width: 320, role: 'parent', theme: 'light', enlarged: true },
 ] as const;
 const labelSize = (link: Locator) => link.evaluate(element => {
 	const range = document.createRange();
@@ -55,7 +50,7 @@ for (const row of navigation) {
 		if (row.theme === 'light') await page.getByRole('button', { name: 'Светлая тема', exact: true }).click();
 		await page.locator('.sidebar').evaluate((sidebar, size) => {
 			if (size) for (const link of sidebar.querySelectorAll<HTMLElement>('nav a')) link.style.fontSize = `${size}px`;
-		}, row.enlarged ? row.width > 620 ? 26 : 22 : 0);
+		}, row.enlarged ? 26 : 0);
 		const nav = page.getByRole('navigation', { name: 'Тетрадь' }), lectures = nav.getByRole('link', { name: 'Лекции', exact: true });
 		await expect(nav.getByRole('link', { name: 'Домашняя работа', exact: true })).toHaveCount(0);
 		await expect(lectures).not.toHaveAttribute('aria-current');

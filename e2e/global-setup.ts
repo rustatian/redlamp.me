@@ -1,27 +1,39 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { cp } from 'node:fs/promises';
-import { build } from 'esbuild';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { buildServer } from '../scripts/build.ts';
 import { startRunnerProcess } from './runner-process';
 
 const RUNNER_STATE_PATH = '.playwright/runner.json';
 
-// Builds the Node server once and starts one shared runner/server.py for the Playwright run.
+function latestMtimeMs(targetPath: string): number {
+	const stat = statSync(targetPath);
+	if (!stat.isDirectory()) return stat.mtimeMs;
+	let latest = stat.mtimeMs;
+	for (const entry of readdirSync(targetPath, { withFileTypes: true })) {
+		const childMtime = latestMtimeMs(path.join(targetPath, entry.name));
+		if (childMtime > latest) latest = childMtime;
+	}
+	return latest;
+}
+
+function isServerBuildFresh(): boolean {
+	const outputs = ['server/dist/index.mjs', 'server/dist/migrate.mjs', 'server/dist/prompts'];
+	if (outputs.some(out => !existsSync(out))) return false;
+	const oldestOutput = Math.min(...outputs.map(out => statSync(out).mtimeMs));
+	const newestSource = Math.max(latestMtimeMs('server/src'), latestMtimeMs('shared'));
+	return oldestOutput >= newestSource;
+}
+
+// Ensures the Node server bundle is up to date and starts one shared runner/server.py for the Playwright run.
 // Each test spawns its own server with an isolated PostgreSQL schema in e2e/fixtures.ts.
 export default async function globalSetup(): Promise<() => Promise<void>> {
 	if (!process.env.TEST_DATABASE_URL) {
 		throw new Error('Set TEST_DATABASE_URL to a PostgreSQL connection string, for example postgres://postgres:test@127.0.0.1:54329/postgres?sslmode=disable.');
 	}
 
-	await build({
-		entryPoints: ['server/src/index.ts', 'server/src/migrate.ts'],
-		outdir: 'server/dist',
-		outExtension: { '.js': '.mjs' },
-		bundle: true,
-		platform: 'node',
-		format: 'esm',
-		packages: 'external',
-	});
-	await cp('server/src/ai/prompts', 'server/dist/prompts', { recursive: true });
+	if (!isServerBuildFresh()) {
+		await buildServer();
+	}
 
 	mkdirSync('.playwright', { recursive: true });
 	const externalRunnerUrl = process.env.RUNNER_URL?.trim();

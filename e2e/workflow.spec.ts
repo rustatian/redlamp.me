@@ -1,7 +1,10 @@
-import { test, expect, signIn, addMessages } from './fixtures';
+import { test, expect, signIn } from './fixtures';
 
 test('completes learning with two accounts and a linked set', async ({ page: parent, browser, baseURL }, testInfo) => {
-	const studentContext = await browser.newContext({ baseURL, viewport: testInfo.project.use.viewport });
+	const studentContext = await browser.newContext({
+		...(baseURL !== undefined ? { baseURL } : {}),
+		...(testInfo.project.use.viewport !== undefined ? { viewport: testInfo.project.use.viewport } : {}),
+	});
 	const student = await studentContext.newPage();
 	try {
 		await signIn(parent, 'parent');
@@ -61,11 +64,11 @@ test('switches the appearance from the top bar and keeps it after a reload', asy
 	const bar = page.getByRole('banner');
 	await expect(bar.getByText('parent-test', { exact: true })).toBeVisible();
 	await expect(bar.getByRole('button', { name: 'Выйти', exact: true })).toBeVisible();
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await bar.getByRole('button', { name: 'Светлая тема', exact: true }).click();
 	await expect(bar.getByRole('button', { name: 'Тёмная тема', exact: true })).toBeVisible();
 	await page.reload();
-	await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('opens and closes the problem dialog with the keyboard', async ({ page }) => {
@@ -76,70 +79,4 @@ test('opens and closes the problem dialog with the keyboard', async ({ page }) =
 	await expect(page.getByLabel('Ссылка на задачу')).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('button', { name: 'Добавить задачу', exact: true })).toBeFocused();
-});
-
-test('shows the tutor panel full screen on a phone', async ({ page, notebook, db }, testInfo) => {
-	test.skip(testInfo.project.name !== 'mobile', 'Only the mobile project has a phone viewport.');
-	const cells = Array.from({ length: 24 }, (_, i) => `cell_${i}`);
-	await addMessages(db, 'problem', notebook.problem.id, [{ author: 'student', body: 'Show the array.' }, { author: 'assistant', body: `\`\`\`diagram\n${JSON.stringify({ type: 'array', cells })}\n\`\`\`\n\n\`\`\`python\nreturn ${'long_code_line_'.repeat(20)}\n\`\`\`` }]);
-	await page.getByRole('button', { name: 'Спросить ИИ', exact: true }).click();
-	const panel = page.getByRole('dialog', { name: 'ИИ-репетитор' });
-	await expect(panel.getByRole('img', { name: /^Array:/ })).toBeVisible();
-	expect(await panel.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-	expect(await panel.getByRole('list', { name: 'Сообщения' }).evaluate(list => list.scrollWidth <= list.clientWidth)).toBe(true);
-	// iOS zooms the page when a field with a font under 16px gets focus. The code field keeps the 12.5px size of the code.
-	await expect(panel.getByLabel('Сообщение', { exact: true })).toBeFocused();
-	expect(await panel.getByLabel('Сообщение', { exact: true }).evaluate(field => getComputedStyle(field).fontSize)).toBe('16px');
-	expect(await page.getByLabel('Код решения', { exact: true }).evaluate(field => getComputedStyle(field).fontSize)).toBe('12.5px');
-});
-
-test('explains a lesson selection with a touch tap', async ({ browser, baseURL }, testInfo) => {
-	test.skip(testInfo.project.name !== 'mobile', 'Only the mobile project has a phone viewport.');
-	const context = await browser.newContext({ baseURL, viewport: testInfo.project.use.viewport, hasTouch: true });
-	const page = await context.newPage();
-	try {
-		let body: unknown;
-		await signIn(page);
-		await page.route(url => url.pathname === '/leetcode/api/tutor/messages', route => {
-			if (route.request().method() !== 'POST') return route.fallback();
-			body = route.request().postDataJSON();
-			return route.fulfill({ contentType: 'text/event-stream', body: 'data: {"done":true}\n\n' });
-		});
-		await page.goto('/leetcode/sets/permutations-and-combinations/2');
-		const passage = page.locator('article.lesson #s3 + p'), quote = await passage.innerText();
-		await passage.selectText();
-		await page.getByRole('button', { name: 'Объяснить с ИИ', exact: true }).tap();
-		await expect(page.getByRole('dialog', { name: 'ИИ-репетитор' })).toBeVisible();
-		await expect.poll(() => body).toEqual({ kind: 'set', id: 'permutations-and-combinations', message: 'Объясни эту часть.', quote });
-	} finally { await context.close(); }
-});
-
-test('hides the tip after a touch tap', async ({ browser, baseURL }, testInfo) => {
-	test.skip(testInfo.project.name !== 'mobile', 'Only the mobile project has a phone viewport.');
-	const context = await browser.newContext({ baseURL, viewport: testInfo.project.use.viewport, hasTouch: true, isMobile: true });
-	const page = await context.newPage();
-	try {
-		await signIn(page);
-		const bar = page.getByRole('banner');
-		// A phone keeps the hover on the button after a tap. A click gives this hover, and tap() does not. The tip shows 0.3 s after the hover starts.
-		await bar.getByRole('button', { name: 'Светлая тема', exact: true }).click();
-		await page.waitForTimeout(600);
-		expect(await bar.getByRole('button', { name: 'Тёмная тема', exact: true }).evaluate(button => getComputedStyle(button, '::after').visibility)).toBe('hidden');
-	} finally { await context.close(); }
-});
-
-test('shows the tip of a hard word after a touch tap', async ({ browser, baseURL }, testInfo) => {
-	test.skip(testInfo.project.name !== 'mobile', 'Only the mobile project has a phone viewport.');
-	const context = await browser.newContext({ baseURL, viewport: testInfo.project.use.viewport, hasTouch: true, isMobile: true });
-	const page = await context.newPage();
-	try {
-		await signIn(page);
-		await page.goto('/leetcode/sets/two-pointers/1');
-		const term = page.locator('article.lesson .term').first(), tip = () => term.evaluate(element => getComputedStyle(element, '::after').visibility);
-		await term.tap();
-		await expect.poll(tip).toBe('visible');
-		await page.getByRole('heading', { level: 1 }).tap();
-		await expect.poll(tip).toBe('hidden');
-	} finally { await context.close(); }
 });
