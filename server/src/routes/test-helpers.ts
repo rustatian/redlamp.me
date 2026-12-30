@@ -103,7 +103,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 	const decks: ContentDeck[] = [];
 	const setTasksBySlug = new Map<string, ContentSetTask>();
 	const problems: ContentProblem[] = [];
-	const seenProblemSlugs = new Set<string>();
 
 	for (let sIdx = 0; sIdx < setInputs.length; sIdx++) {
 		const sIn = setInputs[sIdx];
@@ -134,8 +133,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				if (t.statement !== undefined) task.statement = t.statement;
 				if (!setTasksBySlug.has(t.slug)) {
 					setTasksBySlug.set(t.slug, task);
-				}
-				if (!seenProblemSlugs.has(t.slug)) {
 					const source = isCustom
 						? ({ kind: 'custom', attribution: 'Test custom task' } as const)
 						: t.slug.startsWith('cf-')
@@ -165,7 +162,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 						checkerCode: null,
 					};
 					problems.push(cp);
-					seenProblemSlugs.add(cp.slug);
 				}
 				return task;
 			});
