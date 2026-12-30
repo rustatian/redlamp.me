@@ -21,9 +21,11 @@ test('Полено sub-tabs navigate between Туры and Топка with Poleno
 	// Keep 6 sidebar links intact.
 	await expect(page.getByRole('navigation', { name: 'Тетрадь' }).getByRole('link')).toHaveCount(6);
 
-	// All three Topka sets appear on /leetcode/poleno/topka.
+	// All five Topka sets appear on /leetcode/poleno/topka.
 	await expect(page.getByRole('link', { name: 'Арифметика остатков и комбинаторика' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Префиксы, указатели и Binary Search' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Монотонный Stack, скобки и сжатие матриц' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Жадный выбор, инварианты и конструктивы' })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Теория чисел для олимпиад' }).click();
 	await expect(page).toHaveURL(/\/leetcode\/poleno\/topka\/olympiad-number-theory$/);
@@ -120,6 +122,57 @@ test('Полено sub-tabs navigate between Туры and Топка with Poleno
 		'/leetcode/poleno/topka/olympiad-prefixes-search/1',
 	);
 	await expect(page.locator('a[href="/leetcode/poleno/ro24-2c"]')).toBeVisible();
+
+	// Verify Set 4 (olympiad-stack-matrix) chapters, prerequisites, Poleno links, sample execution, and quiz back-link.
+	await page.goto('/leetcode/poleno/topka/olympiad-stack-matrix/1');
+	await expect(page.getByRole('heading', { name: /Глава 1\. Монотонный Stack/ })).toBeVisible();
+	await expect(page.locator('a[href="/leetcode/poleno/ro24-2b"]')).toBeVisible();
+	await expect(page.locator('.katex')).not.toHaveCount(0);
+	const smSample = page.locator('article.lesson pre:has(.sample)').first();
+	await smSample.getByRole('button', { name: 'Запустить', exact: true }).click();
+	await expect(smSample.locator('output')).toContainText('left: [-1, -1, 1, 1, 3, -1] ok: True', { timeout: 30_000 });
+	await page.getByRole('link', { name: 'Пройти квиз', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/quiz\/olympiad-stack-matrix-1$/);
+	await expect(page.getByRole('link', { name: 'Закончить', exact: true })).toHaveAttribute(
+		'href',
+		'/leetcode/poleno/topka/olympiad-stack-matrix/1',
+	);
+	await page.goto('/leetcode/poleno/topka/olympiad-stack-matrix/2');
+	await expect(page.locator('a[href="/leetcode/poleno/ro24-2a"]')).toBeVisible();
+	await page.goto('/leetcode/poleno/topka/olympiad-stack-matrix/3');
+	await expect(page.getByRole('region', { name: 'Перед этой главой' }).getByRole('link').first()).toHaveAttribute(
+		'href',
+		'/leetcode/poleno/topka/olympiad-prefixes-search/1',
+	);
+	await expect(page.locator('a[href="/leetcode/poleno/ro26-2c"]')).toBeVisible();
+
+	// Verify Set 5 (olympiad-greedy-constructive) chapters, prerequisites, Poleno links, sample execution, and quiz back-link.
+	await page.goto('/leetcode/poleno/topka/olympiad-greedy-constructive/1');
+	await expect(page.getByRole('heading', { name: /Глава 1\. Жадный выбор/ })).toBeVisible();
+	await expect(page.locator('a[href="/leetcode/poleno/ro24-1a"]')).toBeVisible();
+	await expect(page.locator('.katex')).not.toHaveCount(0);
+	const gcSample = page.locator('article.lesson pre:has(.sample)').first();
+	await gcSample.getByRole('button', { name: 'Запустить', exact: true }).click();
+	await expect(gcSample.locator('output')).toContainText('intervals: 3', { timeout: 30_000 });
+	await page.getByRole('link', { name: 'Пройти квиз', exact: true }).click();
+	await expect(page).toHaveURL(/\/leetcode\/quiz\/olympiad-greedy-constructive-1$/);
+	await expect(page.getByRole('link', { name: 'Закончить', exact: true })).toHaveAttribute(
+		'href',
+		'/leetcode/poleno/topka/olympiad-greedy-constructive/1',
+	);
+	await page.goto('/leetcode/poleno/topka/olympiad-greedy-constructive/2');
+	await expect(page.getByRole('region', { name: 'Перед этой главой' }).getByRole('link')).toHaveAttribute(
+		'href',
+		'/leetcode/poleno/topka/olympiad-prefixes-search/1',
+	);
+	await expect(page.locator('a[href="/leetcode/poleno/ro23-1a"]')).toBeVisible();
+	await expect(page.locator('a[href="/leetcode/poleno/ro26-1a"]')).toBeVisible();
+	await page.goto('/leetcode/poleno/topka/olympiad-greedy-constructive/3');
+	await expect(page.getByRole('region', { name: 'Перед этой главой' }).getByRole('link')).toHaveAttribute(
+		'href',
+		'/leetcode/poleno/topka/olympiad-greedy-constructive/1',
+	);
+	await expect(page.locator('a[href="/leetcode/poleno/ro25-2b"]')).toBeVisible();
 
 	// Main /quiz must not list Topka decks.
 	await page.goto('/leetcode/quiz');

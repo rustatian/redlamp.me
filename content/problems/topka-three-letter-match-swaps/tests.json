@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "aabc\nbcaa\n",
+      "expected": "2\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "aabc\nbcaa\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "abc\nbca\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "abcabc\nbcabca\n",
+      "expected": "4\n"
+    },
+    {
+      "input": "a\nb\n",
+      "expected": "-1\n"
+    },
+    {
+      "input": "abc\nabc\n",
+      "expected": "0\n"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,32 @@
+{
+  "slug": "topka-min-weighted-wait",
+  "title": "Минимальный взвешенный штраф завершения",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Greedy",
+    "Sorting",
+    "Math"
+  ],
+  "teaser": "Выбери порядок работ [длительность, вес], минимизирующий сумму w_i * T_i.",
+  "hints": [
+    "Сравни две соседние работы (d_a, w_a) и (d_b, w_b) доказательством обменом.",
+    "Порядок (a, b) выгоднее (b, a), когда d_a * w_b < d_b * w_a.",
+    "Используй functools.cmp_to_key для точного целого сравнения без float."
+  ],
+  "complexity": {
+    "time": "O(n log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Sorting по целой функции сравнения d_a * w_b < d_b * w_a и один проход суммирования. Время: O(n log n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "minWeightedCompletion"
+  }
+}

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "sm3-col-compress",
+    "title": "Сжатие столбцов c1=1..c2=2 в список row_sum",
+    "frames": [
+      {
+        "caption": "Исходная Matrix 3 x 3; выделяем столбцы 1 и 2.",
+        "rows": [
+          { "label": "r=0", "cells": [1, -2, 3], "marked": [1, 2], "dimmed": [0] },
+          { "label": "r=1", "cells": [4, 5, -1], "marked": [1, 2], "dimmed": [0] },
+          { "label": "r=2", "cells": [-3, 2, 2], "marked": [1, 2], "dimmed": [0] }
+        ]
+      },
+      {
+        "caption": "Получился 1D список row_sum = [1, 4, 4]; Kadane's Algorithm даёт максимум 9 (вся полоса).",
+        "rows": [
+          { "label": "row_sum", "cells": [1, 4, 4], "marked": [0, 1, 2] },
+          { "label": "best", "cells": [9], "marked": [0] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sm3-row-min-stack",
+    "title": "Двумерный скобочный шаг для столбцов c1=0..c2=1 (строки \"((\" и \")(\")",
+    "frames": [
+      {
+        "caption": "r=0 (\"((\"): row_sum = +2, row_min = 0. Кладём (0, 1), limit = 0, pref = 2.",
+        "rows": [
+          { "label": "r=0", "cells": ["(", "("], "marked": [0, 1] },
+          { "label": "st", "cells": ["(0,1)"], "marked": [0] }
+        ]
+      },
+      {
+        "caption": "r=1 (\")(\"): row_sum = 0, row_min = -1. Кладём (2, 1), limit = 2 - 1 = 1 -> снимаем (2, 1), pref = 2 != 0.",
+        "rows": [
+          { "label": "r=1", "cells": [")", "("], "marked": [0, 1] },
+          { "label": "st", "cells": ["(0,1)"], "dimmed": [0] }
+        ]
+      }
+    ]
+  }
+]

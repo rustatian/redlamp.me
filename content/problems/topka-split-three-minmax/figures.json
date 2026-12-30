@@ -1,0 +1,48 @@
+[
+  {
+    "id": "ed-topka-split-three",
+    "title": "Сравнение \"cabaa\" (YES) и \"abbbbc\" (NO)",
+    "frames": [
+      {
+        "caption": "\"cabaa\": s1=\"c\", s2=\"a\", s3=\"baa\" (\"a\" <= обеих).",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "c",
+              "a",
+              "baa"
+            ],
+            "marked": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "caption": "\"abbbbc\": \"b\" > \"a\", но \"b\" < \"c\"; ни один разрез не подходит.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "b",
+              "b",
+              "b",
+              "c"
+            ],
+            "dimmed": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "[\")(()())\"]",
+      "expected": "4"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\")(()())\"]",
+      "expected": "4"
+    },
+    {
+      "input": "[\"()()\"]",
+      "expected": "3"
+    },
+    {
+      "input": "[\"((()))\"]",
+      "expected": "3"
+    },
+    {
+      "input": "[\")(\"]",
+      "expected": "0"
+    },
+    {
+      "input": "[\"(()(()\"]",
+      "expected": "2"
+    }
+  ],
+  "hidden": []
+}

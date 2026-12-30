@@ -1,0 +1,37 @@
+[
+  {
+    "id": "ed-topka-zero-submat",
+    "title": "Поиск отрезков с суммой target = 0 через seen",
+    "frames": [
+      {
+        "caption": "Для c1=0..c2=0: row_sum = [0, 1, 0], pref = [0, 1, 1]; seen[0] и seen[1] дают 2 ответа.",
+        "rows": [
+          {
+            "label": "col0",
+            "cells": [
+              0,
+              1,
+              0
+            ],
+            "marked": [
+              0,
+              2
+            ]
+          },
+          {
+            "label": "pref",
+            "cells": [
+              0,
+              1,
+              1
+            ],
+            "marked": [
+              0,
+              2
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

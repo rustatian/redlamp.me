@@ -1,0 +1,32 @@
+{
+  "slug": "topka-sum-subarray-minimums",
+  "title": "Сумма минимумов всех Subarray по модулю",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Stack",
+    "Array",
+    "Counting",
+    "Math"
+  ],
+  "teaser": "Найди сумму минимумов по всем непустым Subarray, не посчитав равные минимумы дважды.",
+  "hints": [
+    "Каждый элемент a[i] является левым минимумом на (i - left[i]) * (right[i] - i) отрезках.",
+    "Чтобы не потерять и не задвоить отрезки с равными минимумами, слева снимай по строгому >, а справа по >=.",
+    "Складывай вклад a[i] * (i - left[i]) * (right[i] - i) по модулю 10^9 + 7."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Два прохода монотонным Stack с асимметричным сравнением > и >=. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

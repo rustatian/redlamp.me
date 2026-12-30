@@ -1,0 +1,40 @@
+[
+  {
+    "id": "gc3-mirror-pairs",
+    "title": "Классификация зеркальных пар на s = \"abccba\" и s = \"abcabc\"",
+    "frames": [
+      {
+        "caption": "Для \"abcabc\" пары (0, 5)=(a,c), (1, 4)=(b,b), (2, 3)=(c,a): M = 2 (две пары ac).",
+        "rows": [
+          { "label": "s", "cells": ["a", "b", "c", "a", "b", "c"], "marked": [0, 2, 3, 5], "dimmed": [1, 4] },
+          { "label": "пары", "cells": ["ac", "ok", "ca"], "marked": [0, 2], "dimmed": [1] }
+        ]
+      },
+      {
+        "caption": "Меняем s[0]='a' и s[2]='c' -> \"cbaabc\" (Palindrome за 1 обмен = (2 + 1) // 2).",
+        "rows": [
+          { "label": "s'", "cells": ["c", "b", "a", "a", "b", "c"], "marked": [0, 2, 3, 5] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gc3-triple-swap",
+    "title": "Разрешение нечётной тройки {(a, b), (a, c), (b, c)} за 2 обмена",
+    "frames": [
+      {
+        "caption": "Шаг 1: меняем b из (a, b) с a из (a, c) -> получаем (a, a), (b, c), (b, c).",
+        "rows": [
+          { "label": "до", "cells": ["a,b", "a,c", "b,c"], "marked": [0, 1] },
+          { "label": "после1", "cells": ["a,a", "b,c", "b,c"], "marked": [1, 2] }
+        ]
+      },
+      {
+        "caption": "Шаг 2: меняем b из второй пары с c из третьей -> (a, a), (b, b), (c, c).",
+        "rows": [
+          { "label": "после2", "cells": ["a,a", "b,b", "c,c"], "marked": [0, 1, 2] }
+        ]
+      }
+    ]
+  }
+]

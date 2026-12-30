@@ -1,0 +1,31 @@
+{
+  "slug": "topka-mono-stack-practice",
+  "title": "Тренажёр: допиши монотонный Stack и span",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Stack",
+    "Array"
+  ],
+  "teaser": "Каркас готов. Допиши left_smaller и right_smaller, чтобы получить ширину влияния каждого элемента.",
+  "hints": [
+    "В left_smaller иди слева направо и снимай из Stack индексы, пока a[st[-1]] >= a[i].",
+    "В right_smaller иди справа налево и снимай из Stack индексы, пока a[st[-1]] >= a[i]; при пустом Stack ставь n.",
+    "Ширина влияния равна right[i] - left[i] - 1."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Каждый индекс добавляется и снимается из Stack не более одного раза. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "nearestSmallerSpans"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "slug": "topka-zero-sum-submatrices",
+  "title": "Количество Submatrix с заданной суммой target",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Matrix",
+    "Prefix Sum",
+    "Hash Table",
+    "Counting"
+  ],
+  "teaser": "Сожми матрицу по паре столбцов и посчитай отрезки с суммой target через Hash Table.",
+  "hints": [
+    "Зафиксируй пару столбцов (c1, c2) и инкрементально обновляй row_sum[r].",
+    "В одномерном row_sum число отрезков с суммой target считается через seen = {0: 1}.",
+    "На каждом шаге прибавляй seen.get(pref - target, 0) до записи seen[pref] += 1."
+  ],
+  "complexity": {
+    "time": "O(h * w^2)",
+    "memory": "O(h)"
+  },
+  "complexityNote": "Сжатие столбцов и подсчёт Prefix Sum в Hash Table за O(h) в среднем. Время: O(h * w^2). Память: O(h).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

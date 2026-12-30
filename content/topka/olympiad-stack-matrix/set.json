@@ -1,0 +1,143 @@
+{
+  "slug": "olympiad-stack-matrix",
+  "order": 4,
+  "group": "Stack и матрицы",
+  "title": "Монотонный Stack, скобки и сжатие матриц",
+  "summary": "Осваиваем монотонный Stack для границ минимума и гистограмм, скобочный баланс на отрезках и цепочках из m элементов, а также сжатие матрицы по паре столбцов для 2D Kadane's Algorithm и 2D Stack.",
+  "topics": [
+    "Stack",
+    "Prefix Sum",
+    "Matrix",
+    "Array",
+    "String",
+    "Greedy",
+    "Counting",
+    "Range Minimum/Maximum Query"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "monotonic-stack-and-spans",
+      "title": "Монотонный Stack и границы влияния каждого элемента",
+      "summary": "Выводим поиск ближайшего меньшего слева и справа за O(n), переходим от длины отрезка к границам влияния элемента (span), строим суффиксный максимум и считаем наибольший прямоугольник в гистограмме.",
+      "file": "chapters/01-monotonic-stack-and-spans.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [],
+      "tasks": [
+        "topka-mono-stack-practice",
+        "topka-largest-histogram-area",
+        "topka-sum-subarray-minimums"
+      ],
+      "polenoTasks": [
+        "ro24-2b"
+      ],
+      "links": [
+        {
+          "title": "Stacks (USACO Guide)",
+          "url": "https://usaco.guide/gold/stacks",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "All nearest smaller values (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/All_nearest_smaller_values",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Stack (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%A1%D1%82%D0%B5%D0%BA",
+          "source": "Википедия"
+        },
+        {
+          "title": "Using Lists as Stacks (Python Docs)",
+          "url": "https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-stacks",
+          "source": "Python Docs (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "brackets-balance-and-chain-matching",
+      "title": "Скобочный баланс, минимум префикса и цепочки из m элементов",
+      "summary": "Разбираем условие правильной скобочной строки и Subarray через префиксный баланс и монотонный Stack пар (баланс, счётчик), а затем обобщаем баланс на разбиение строки чисел на непересекающиеся цепочки длины m.",
+      "file": "chapters/02-brackets-balance-and-chain-matching.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [],
+      "tasks": [
+        "topka-bracket-subarrays-practice",
+        "topka-longest-valid-brackets",
+        "topka-disjoint-chain-split"
+      ],
+      "polenoTasks": [
+        "ro24-2a"
+      ],
+      "links": [
+        {
+          "title": "Правильная скобочная последовательность (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%9F%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F_%D1%81%D0%BA%D0%BE%D0%B1%D0%BE%D1%87%D0%BD%D0%B0%D1%8F_%D0%BF%D0%BE%D1%81%D0%BB%D0%B5%D0%B4%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE%D1%81%D1%82%D1%8C",
+          "source": "Википедия"
+        },
+        {
+          "title": "Balanced Bracket Sequences (cp-algorithms)",
+          "url": "https://cp-algorithms.com/combinatorics/bracket_sequences.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Minimum Stack / Minimum Queue (cp-algorithms)",
+          "url": "https://cp-algorithms.com/data_structures/stack_queue_modification.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Stack (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A1%D1%82%D0%B5%D0%BA",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "matrix-column-compression-and-2d-stack",
+      "title": "Сжатие матрицы по паре столбцов: 2D Kadane's Algorithm и 2D Stack",
+      "summary": "Сводим двумерную Matrix к одномерному списку по строкам за O(h * w^2): находим Submatrix с максимальной суммой через Kadane's Algorithm, наибольший прямоугольник из единиц через гистограмму и считаем правильные скобочные Submatrix.",
+      "file": "chapters/03-matrix-column-compression-and-2d-stack.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-prefixes-search",
+          "chapter": 1
+        },
+        {
+          "set": "olympiad-stack-matrix",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-max-submatrix-practice",
+        "topka-max-ones-rectangle",
+        "topka-zero-sum-submatrices"
+      ],
+      "polenoTasks": [
+        "ro26-2c"
+      ],
+      "links": [
+        {
+          "title": "Maximum subarray problem (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Maximum_subarray_problem",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "More on Prefix Sums (USACO Guide)",
+          "url": "https://usaco.guide/silver/more-prefix-sums",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "2D Prefix Sum на Python (Habr)",
+          "url": "https://habr.com/ru/articles/901190/",
+          "source": "Habr"
+        }
+      ]
+    }
+  ]
+}

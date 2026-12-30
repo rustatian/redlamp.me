@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "3\n6 3\n2 2 1 3 1 3\n2 1 3\n6 3\n2 1 1 3 2 3\n2 1 3\n5 3\n2 1 3 2 1\n2 1 3\n",
+      "expected": "YES 2\nNO 1\nNO 1\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "3\n6 3\n2 2 1 3 1 3\n2 1 3\n6 3\n2 1 1 3 2 3\n2 1 3\n5 3\n2 1 3 2 1\n2 1 3\n",
+      "expected": "YES 2\nNO 1\nNO 1\n"
+    },
+    {
+      "input": "2\n2 2\n1 1\n1 2\n2 2\n2 1\n1 2\n",
+      "expected": "NO 0\nNO 0\n"
+    },
+    {
+      "input": "1\n4 1\n1 1 1 1\n1\n",
+      "expected": "YES 4\n"
+    },
+    {
+      "input": "2\n6 3\n1 2 3 3 2 1\n1 2 3\n6 3\n1 2 1 3 2 3\n1 2 3\n",
+      "expected": "NO 1\nYES 2\n"
+    }
+  ],
+  "hidden": []
+}

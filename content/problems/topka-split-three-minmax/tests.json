@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "4\ndcba\nabbbbc\ncabaa\nabac\n",
+      "expected": "NO\nNO\nYES\nYES\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\ndcba\nabbbbc\ncabaa\nabac\n",
+      "expected": "NO\nNO\nYES\nYES\n"
+    },
+    {
+      "input": "4\naaa\naba\naab\nbaa\n",
+      "expected": "YES\nYES\nYES\nYES\n"
+    },
+    {
+      "input": "3\nabc\ncba\nazb\n",
+      "expected": "NO\nNO\nYES\n"
+    },
+    {
+      "input": "2\nedcba\nacbbc\n",
+      "expected": "NO\nYES\n"
+    }
+  ],
+  "hidden": []
+}
