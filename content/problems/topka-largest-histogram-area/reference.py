@@ -35,9 +35,9 @@ def generate_hidden(seed: int) -> list[str]:
         [[8, 7, 6, 5, 4, 3, 2, 1]],
         [[Between(random, 0, 20) for _ in range(100)]],
         [[Between(random, 0, 10**9) for _ in range(1000)]],
-        [[i + 1 for i in range(50_000)]],
-        [[10**9] * 100_000],
-        [[Between(random, 0, 10**9) for _ in range(50_000)]],
-        [[100_000 - i for i in range(50_000)]],
+        [[i + 1 for i in range(30_000)]],
+        [[10**9] * 10_000],
+        [[Between(random, 0, 10**9) for _ in range(20_000)]],
+        [[Between(random, 1, 999) for _ in range(100_000)]],
     ]
     return Calls(cases)

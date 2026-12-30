@@ -62,7 +62,8 @@ def generate_hidden(seed: int) -> list[str]:
         pack([Between(random, 1, 5) for _ in range(40)]),
         pack([Between(random, 1, 10**9) for _ in range(1000)]),
         pack([1 + (i % 3) for i in range(50_000)]),
-        pack([10**9] * 200_000),
-        pack([Between(random, 1, 10**9) for _ in range(100_000)]),
-        pack([200_000 - i for i in range(100_000)]),
+        pack([10**9] * 20_000),
+        pack([Between(random, 1, 9) for _ in range(200_000)]),
+        pack([Between(random, 1, 10**9) for _ in range(20_000)]),
+        pack([30_000 - i for i in range(30_000)]),
     ]

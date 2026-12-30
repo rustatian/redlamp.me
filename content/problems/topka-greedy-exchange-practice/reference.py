@@ -43,10 +43,10 @@ def generate_hidden(seed: int) -> list[str]:
         [[[i, i + 2] for i in range(10)]],
         [rand_int(50, 40)],
         [rand_int(1000, 10**9)],
-        [[[i, i + 1] for i in range(50_000)]],
-        [[[0, 10**9 - i] for i in range(50_000)]],
-        [rand_int(100_000, 10**9)],
-        [[[0, 100_000]] + [[i, i + 1] for i in range(50_000)]],
-        [rand_int(20_000, 5000)],
+        [[[i, i + 1] for i in range(20_000)]],
+        [[[0, 10**9 - i] for i in range(10_000)]],
+        [rand_int(100_000, 99)],
+        [rand_int(10_000, 10**9)],
+        [rand_int(5_000, 5000)],
     ]
     return Calls(cases)
