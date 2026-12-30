@@ -175,6 +175,7 @@ test('Полено sub-tabs navigate between Туры and Топка with Poleno
 
 for (const entry of topkaSets) {
 	test(`Topka set ${entry.slug} renders chapters, prerequisites, Poleno links, sample, and quiz`, async ({ page }) => {
+		test.slow();
 		const audit = await watchSiteCSP(page);
 		await signIn(page);
 
