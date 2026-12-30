@@ -1,0 +1,31 @@
+{
+  "slug": "topka-rolling-hash-practice",
+  "title": "Тренажёр: допиши двойной Rolling Hash",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "String",
+    "Hash Function"
+  ],
+  "teaser": "Каркас готов. Допиши build_double_hash и sub_hash для быстрого сравнения Substring.",
+  "hints": [
+    "В build_double_hash считай префиксы h1, h2 и степени p1, p2 по модулям 1_000_000_007 и 1_000_000_009.",
+    "В sub_hash для полуинтервала [l, r) вычисли (h[r] - h[l] * p[r - l]) % M и упакуй x * M2 + y.",
+    "В запросе с включительными границами [l1, r1] и [l2, r2] передавай полуинтервалы [l1, r1 + 1) и [l2, r2 + 1)."
+  ],
+  "complexity": {
+    "time": "O(n + q)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Двойной Prefix Hash строится за O(n), каждый запрос сравнения выполняется за O(1). Время: O(n + q). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "compareSubstrings"
+  }
+}

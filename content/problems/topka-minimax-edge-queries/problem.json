@@ -1,0 +1,32 @@
+{
+  "slug": "topka-minimax-edge-queries",
+  "title": "Число связных пар при пороге веса (offline DSU)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Union Find",
+    "Sorting",
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "teaser": "Отсортируй рёбра и запросы по весу и посчитай число связных пар u < v через DSU.",
+  "hints": [
+    "Отсортируй рёбра по весу w, а индексы запросов order по queries[i].",
+    "Двигай указатель idx по рёбрам с w <= lim и объединяй концы в DSU.",
+    "При слиянии компонент размерами a и b прибавляй a * b к pairs и пиши ans[qi] = pairs."
+  ],
+  "complexity": {
+    "time": "O(m log m + q log q + n)",
+    "memory": "O(n + m + q)"
+  },
+  "complexityNote": "Offline Sorting рёбер и запросов и один проход с DSU. Время: O(m log m + q log q + n). Память: O(n + m + q).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

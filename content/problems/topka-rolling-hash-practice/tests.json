@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "[\"abacaba\", [[0, 2, 4, 6], [0, 1, 1, 2], [2, 2, 6, 6]]]",
+      "expected": "[True, False, True]"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"abacaba\", [[0, 2, 4, 6], [0, 1, 1, 2], [2, 2, 6, 6]]]",
+      "expected": "[True, False, True]"
+    },
+    {
+      "input": "[\"a\", [[0, 0, 0, 0]]]",
+      "expected": "[True]"
+    },
+    {
+      "input": "[\"abcab\", [[0, 1, 3, 4], [0, 1, 1, 2], [0, 1, 0, 2]]]",
+      "expected": "[True, False, False]"
+    },
+    {
+      "input": "[\"aaaa\", [[0, 2, 1, 3], [0, 0, 3, 3]]]",
+      "expected": "[True, True]"
+    }
+  ],
+  "hidden": []
+}

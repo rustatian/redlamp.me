@@ -1,0 +1,31 @@
+{
+  "slug": "topka-best-periodic-window",
+  "title": "Лучшая периодическая Substring через Sliding Window",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "String",
+    "Sliding Window",
+    "Counting"
+  ],
+  "teaser": "Найди Substring длины a * p, которую можно сделать p-периодической за минимум замен символов.",
+  "hints": [
+    "Для каждого стартового столбца pos вычисли col_cost[pos] = a - max_freq по a позициям с шагом p.",
+    "Сумма p соседних столбцов col_cost[l..l+p-1] равна числу замен для окна [l..l+a*p-1].",
+    "Двигай окно через Sliding Window за O(1): win += col_cost[l + p - 1] - col_cost[l - 1]."
+  ],
+  "complexity": {
+    "time": "O(n * a)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Предподсчёт стоимости каждого столбца за O(n * a) и один проход Sliding Window за O(n). Время: O(n * a). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

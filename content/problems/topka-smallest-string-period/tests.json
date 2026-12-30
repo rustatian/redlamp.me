@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "[\"abcabc\"]",
+      "expected": "3"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"abcabc\"]",
+      "expected": "3"
+    },
+    {
+      "input": "[\"aba\"]",
+      "expected": "3"
+    },
+    {
+      "input": "[\"aaaa\"]",
+      "expected": "1"
+    },
+    {
+      "input": "[\"ababac\"]",
+      "expected": "6"
+    },
+    {
+      "input": "[\"a\"]",
+      "expected": "1"
+    }
+  ],
+  "hidden": []
+}

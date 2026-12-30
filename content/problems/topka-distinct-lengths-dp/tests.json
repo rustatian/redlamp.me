@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "[\"aa\", [\"a\", \"a\"]]",
+      "expected": "4"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"aa\", [\"a\", \"a\"]]",
+      "expected": "4"
+    },
+    {
+      "input": "[\"abab\", [\"a\", \"b\", \"ab\", \"a\"]]",
+      "expected": "9"
+    },
+    {
+      "input": "[\"abc\", [\"ab\", \"bc\"]]",
+      "expected": "0"
+    },
+    {
+      "input": "[\"aaaa\", [\"a\", \"aa\"]]",
+      "expected": "5"
+    }
+  ],
+  "hidden": []
+}

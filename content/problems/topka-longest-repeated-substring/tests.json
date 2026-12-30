@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "banana\n",
+      "expected": "3\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "banana\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "abcd\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "aaaa\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "abacaba\n",
+      "expected": "3\n"
+    },
+    {
+      "input": "aa\n",
+      "expected": "1\n"
+    }
+  ],
+  "hidden": []
+}

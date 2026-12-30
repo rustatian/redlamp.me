@@ -1,0 +1,32 @@
+{
+  "slug": "topka-iterative-components",
+  "title": "Connected Component через итеративный DFS",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Depth-First Search",
+    "Graph Theory",
+    "Stack"
+  ],
+  "teaser": "Без рекурсии найди количество Connected Component и размер самой большой из них.",
+  "hints": [
+    "Замени рекурсивный DFS на явный Stack st = [start].",
+    "Помечай visited[v] = 1 до добавления в st.",
+    "Считай количество компонент и максимум их размеров."
+  ],
+  "complexity": {
+    "time": "O(n + m)",
+    "memory": "O(n + m)"
+  },
+  "complexityNote": "Итеративный DFS посещает каждую вершину и каждое ребро не более одного раза. Время: O(n + m). Память: O(n + m).",
+  "spec": {
+    "mode": "call",
+    "method": "componentStats"
+  }
+}

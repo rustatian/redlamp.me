@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "[\"ababa\", 2]",
+      "expected": "2"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"ababa\", 2]",
+      "expected": "2"
+    },
+    {
+      "input": "[\"aaaaa\", 3]",
+      "expected": "1"
+    },
+    {
+      "input": "[\"abcdef\", 6]",
+      "expected": "1"
+    },
+    {
+      "input": "[\"ababab\", 2]",
+      "expected": "2"
+    },
+    {
+      "input": "[\"a\", 1]",
+      "expected": "1"
+    }
+  ],
+  "hidden": []
+}

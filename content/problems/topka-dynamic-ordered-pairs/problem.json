@@ -1,0 +1,32 @@
+{
+  "slug": "topka-dynamic-ordered-pairs",
+  "title": "Упорядоченные пары после каждого ребра",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Union Find",
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "teaser": "После каждого добавленного ребра посчитай сумму квадратов размеров всех компонент (включая (u, u)).",
+  "hints": [
+    "Начни с ordered = n (каждая вершина образует пару (u, u)).",
+    "При слиянии разных компонент размерами a и b прибавляй 2 * a * b.",
+    "Если ra == rb, значение ordered не меняется."
+  ],
+  "complexity": {
+    "time": "O(n + m * alpha(n))",
+    "memory": "O(n)"
+  },
+  "complexityNote": "DSU с инкрементальным обновлением суммы квадратов размеров. Время: O(n + m * alpha(n)). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "orderedPairsAfterEdges"
+  }
+}

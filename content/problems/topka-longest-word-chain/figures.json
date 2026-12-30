@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ed-topka-word-chain",
+    "title": "Выбор между \"apple\" и \"apply\" в Trie",
+    "frames": [
+      {
+        "caption": "Оба узла достижимы по узлам с end = 1 и имеют длину 5; \"apple\" меньше в Lexicographic Order.",
+        "rows": [
+          {
+            "label": "путь",
+            "cells": [
+              "a",
+              "ap",
+              "app",
+              "appl",
+              "apple/apply"
+            ],
+            "marked": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

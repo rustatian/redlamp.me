@@ -1,0 +1,33 @@
+{
+  "slug": "topka-distinct-lengths-dp",
+  "title": "Число разбиений строки на слова словаря",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Dynamic Programming",
+    "String",
+    "Hash Function",
+    "Hash Table"
+  ],
+  "teaser": "Сгруппируй двойные хеши словаря по длинам (их не больше sqrt(2S)) и посчитай число разбиений с кратностями.",
+  "hints": [
+    "Не клади слова в set: дубликаты в словаре дают разные последовательности индексов.",
+    "Храни dict by_len[len(w)][hash(w)] += 1; список lengths содержит не более sqrt(2S) длин.",
+    "В DP на позиции i перебирай lw из sorted(by_len), делай break при lw > i и прибавляй dp[i - lw] * cnt."
+  ],
+  "complexity": {
+    "time": "O(|t| * sqrt(S) + S)",
+    "memory": "O(|t| + n)"
+  },
+  "complexityNote": "Не более sqrt(2S) уникальных длин слов и O(1) проверка двойного хеша. Время: O(|t| * sqrt(S) + S) в среднем. Память: O(|t| + n).",
+  "spec": {
+    "mode": "call",
+    "method": "countDictSplits"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "slug": "topka-smallest-string-period",
+  "title": "Наименьший точный период строки",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "String",
+    "Hash Function",
+    "Math"
+  ],
+  "teaser": "Найди наименьший делитель длины строки p, при котором s состоит из повторений s[:p].",
+  "hints": [
+    "Построй двойной Prefix Hash для строки s.",
+    "Перебирай делители p в порядке возрастания от 1 до n // 2 (или собери пары (d, n // d) до isqrt(n) и отсортируй их по возрастанию): строка имеет точный период p, когда n % p == 0 и hash(0, n - p) == hash(p, n).",
+    "Верни первый подходящий p, а если ни один делитель p <= n // 2 не подошёл, верни n."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Двойной Prefix Hash за O(n) и проверка делителей длины за O(1) каждый. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "smallestExactPeriod"
+  }
+}

@@ -95,6 +95,61 @@ const topkaSets: TopkaSetCheck[] = [
 			},
 		],
 	},
+	{
+		slug: 'olympiad-strings-hashing',
+		title: 'Строки: Rolling Hash, Trie и периоды',
+		chapters: [
+			{
+				number: 1,
+				heading: /Глава 1\. Полиномиальный Rolling Hash/,
+				prerequisites: [
+					'/leetcode/poleno/topka/olympiad-mod-comb/1',
+					'/leetcode/poleno/topka/olympiad-prefixes-search/1',
+				],
+				polenoTasks: [],
+				sampleOutput: 'aba eq: True ab vs ba: False',
+			},
+			{
+				number: 2,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-mod-comb/1'],
+				polenoTasks: ['ro26-1c'],
+			},
+			{
+				number: 3,
+				prerequisites: [
+					'/leetcode/poleno/topka/olympiad-prefixes-search/2',
+					'/leetcode/poleno/topka/olympiad-strings-hashing/1',
+				],
+				polenoTasks: ['ro25-1c'],
+			},
+		],
+	},
+	{
+		slug: 'olympiad-graphs-dsu',
+		title: 'Graph: неявный BFS, Union Find и Kruskal',
+		chapters: [
+			{
+				number: 1,
+				heading: /Глава 1\. Итеративный BFS, DFS/,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-number-theory/2'],
+				polenoTasks: ['ro23-1c'],
+				sampleOutput: 'path: [0, 1, 3, 4]',
+			},
+			{
+				number: 2,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-mod-comb/3'],
+				polenoTasks: ['ro26-1d'],
+			},
+			{
+				number: 3,
+				prerequisites: [
+					'/leetcode/poleno/topka/olympiad-greedy-constructive/1',
+					'/leetcode/poleno/topka/olympiad-graphs-dsu/1',
+				],
+				polenoTasks: ['ro26-2b'],
+			},
+		],
+	},
 ];
 
 test('Полено sub-tabs navigate between Туры and Топка with Poleno sidebar active', async ({ page }) => {

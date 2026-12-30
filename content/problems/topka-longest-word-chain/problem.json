@@ -1,0 +1,31 @@
+{
+  "slug": "topka-longest-word-chain",
+  "title": "Самое длинное слово со всеми префиксами в словаре",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Trie",
+    "String",
+    "Lexicographic Order"
+  ],
+  "teaser": "Найди в словаре самое длинное слово, каждый непустой префикс которого тоже есть в словаре.",
+  "hints": [
+    "Вставь все слова в Trie и отмечай end[u] = 1 в конце каждого слова.",
+    "Пройди итеративно от корня по узлам с end[v] == 1 в списке order, посчитай depth[v] и максимум best_len; если best_len == 0, выведи NONE.",
+    "В обратном порядке по order отметь can_reach_max[u] = 1 для узлов, ведущих на глубину best_len, затем жадно спустись по наименьшей букве ch среди детей с can_reach_max[v] == 1."
+  ],
+  "complexity": {
+    "time": "O(S)",
+    "memory": "O(S)"
+  },
+  "complexityNote": "Вставка всех слов в Trie, итеративный BFS-обход достижимых узлов-слов, обратный проход can_reach_max и жадное восстановление наименьшего слова. Время: O(S). Память: O(S).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

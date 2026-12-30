@@ -1,0 +1,36 @@
+[
+  {
+    "id": "ed-topka-trie",
+    "title": "Узел \"ca\" при вставке дубликата \"ca\"",
+    "frames": [
+      {
+        "caption": "Для [ca, cat, car, dog, ca] в узле \"ca\" лежат end_cnt = 2 и pref_cnt = 4.",
+        "rows": [
+          {
+            "label": "узлы",
+            "cells": [
+              "root(p=5)",
+              "c(p=4)",
+              "ca(e=2,p=4)"
+            ],
+            "marked": [
+              2
+            ]
+          },
+          {
+            "label": "ответы",
+            "cells": [
+              "ca:[2,4]",
+              "cat:[1,1]",
+              "do:[0,1]",
+              "x:[0,0]"
+            ],
+            "marked": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

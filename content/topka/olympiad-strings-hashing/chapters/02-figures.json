@@ -1,0 +1,37 @@
+[
+  {
+    "id": "sh2-trie-build",
+    "title": "Trie для словаря [\"ca\", \"cat\", \"car\", \"dog\"]",
+    "frames": [
+      {
+        "caption": "Узел \"ca\" (id = 2) общий для \"ca\", \"cat\" и \"car\": pref_cnt = 3, end_cnt = 1.",
+        "rows": [
+          { "label": "уровень 0", "cells": ["root (p=4)"], "marked": [0] },
+          { "label": "уровень 1", "cells": ["c (p=3)", "d (p=1)"], "marked": [0] },
+          { "label": "уровень 2", "cells": ["ca (e=1,p=3)", "do (p=1)"], "marked": [0] },
+          { "label": "уровень 3", "cells": ["cat (e=1)", "car (e=1)", "dog (e=1)"] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sh2-sqrt-lengths",
+    "title": "Почему различных длин не больше sqrt(2S) при S = 10",
+    "frames": [
+      {
+        "caption": "Даже самые короткие разные длины 1 + 2 + 3 + 4 уже дают сумму 10.",
+        "rows": [
+          { "label": "длины", "cells": [1, 2, 3, 4], "marked": [0, 1, 2, 3] },
+          { "label": "сумма", "cells": [1, 3, 6, 10], "marked": [3] }
+        ]
+      },
+      {
+        "caption": "Пятая длина >= 5 дала бы сумму >= 15 > 10, поэтому k <= 4.",
+        "rows": [
+          { "label": "длины", "cells": [1, 2, 3, 4, 5], "dimmed": [4] },
+          { "label": "сумма", "cells": [1, 3, 6, 10, 15], "dimmed": [4] }
+        ]
+      }
+    ]
+  }
+]

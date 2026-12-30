@@ -1,0 +1,31 @@
+{
+  "slug": "topka-dsu-practice",
+  "title": "Тренажёр: допиши Union Find (DSU)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Union Find",
+    "Graph Theory"
+  ],
+  "teaser": "Каркас готов. Допиши find (Path Compression) и union (Union by Size) и отслеживай число компонент.",
+  "hints": [
+    "В find(x) в цикле while parent[x] != x делай parent[x] = parent[parent[x]]; x = parent[x].",
+    "В union(a, b) сразу проверь if ra == rb: return; иначе подвешивай меньшее дерево под большее.",
+    "После каждого настоящего слияния уменьши components на 1 и обнови max_size."
+  ],
+  "complexity": {
+    "time": "O(n + m * alpha(n))",
+    "memory": "O(n)"
+  },
+  "complexityNote": "DSU с итеративным Path Compression и Union by Size. Время: O(n + m * alpha(n)). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "trackComponents"
+  }
+}

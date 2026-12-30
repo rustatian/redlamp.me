@@ -1,0 +1,33 @@
+{
+  "slug": "topka-bfs-path-practice",
+  "title": "Тренажёр: допиши BFS с кратчайшим расстоянием",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Breadth-First Search",
+    "Graph Theory",
+    "Shortest Path",
+    "Queue"
+  ],
+  "teaser": "Каркас готов. Допиши обход BFS для кратчайшего пути между вершинами s и t.",
+  "hints": [
+    "Сразу проверь s == t -> верни 0.",
+    "Используй collections.deque([s]) и dist = [-1] * n с dist[s] = 0.",
+    "Отмечай dist[v] = dist[u] + 1 перед q.append(v); если встретил t, сразу верни dist[v]."
+  ],
+  "complexity": {
+    "time": "O(n + m)",
+    "memory": "O(n + m)"
+  },
+  "complexityNote": "Каждая вершина и каждое ребро в BFS просматриваются не более одного раза. Время: O(n + m). Память: O(n + m).",
+  "spec": {
+    "mode": "call",
+    "method": "shortestPathEdges"
+  }
+}
