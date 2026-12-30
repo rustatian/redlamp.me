@@ -26,6 +26,7 @@
   "complexityNote": "Каждый запрос [l, r] вычисляется за O(1) через bit_length и сдвиги. Время: O(q). Память: O(1) дополнительно.",
   "spec": {
     "mode": "call",
-    "method": "rangeBitwiseAndQueries"
+    "method": "rangeBitwiseAndQueries",
+    "checker": "topka-range-and-practice"
   }
 }

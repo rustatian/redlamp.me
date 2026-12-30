@@ -25,7 +25,6 @@ def euler_tour(n: int, edges: list[tuple[int, int]]) -> tuple[list[int], list[in
     tout = [0] * n
     parent = [-1] * n
     it = [0] * n
-    timer = 0
     st = [0]
     tin[0] = 0
     timer = 1
@@ -216,7 +215,7 @@ print("disjoint:", ans)
 
 ## 5. Как решать задачи этой главы {#s5}
 
-1. В тренажёре **Тренажёр: допиши Fenwick Tree (BIT)** реализуй `add`, `prefix` и `range_sum`.
+1. В тренажёре **Тренажёр: допиши Fenwick Tree (BIT)** реализуй `add` и `prefix`.
 2. В задаче о расстояниях на **Tree** посчитай `depth[u] + depth[v] - 2 * depth[lca(u, v)]` через **Binary Lifting** или **HLD**.
 3. В задаче о максимуме непересекающихся путей объедини **HLD**, **Euler Tour** и разностный **Fenwick Tree**.
 4. Переходи к задаче из Полена `ro25-2c`.

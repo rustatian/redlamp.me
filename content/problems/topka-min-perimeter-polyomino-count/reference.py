@@ -20,8 +20,7 @@ def main() -> None:
         s_mins.append(sm)
         a_mid = sm // 2
         d = a_mid * (sm - a_mid) - n
-        if d > d_max:
-            d_max = d
+        d_max = max(d_max, d)
 
     p4 = [0] * (d_max + 1)
     p4[0] = 1

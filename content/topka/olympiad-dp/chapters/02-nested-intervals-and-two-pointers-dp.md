@@ -52,7 +52,7 @@ print("filtered:", res)
 - либо без перекрытия: `min_{r_p < l_k - 1} (dp[p] - r_p) + (l_k - 1) + 1`;
 - либо с перекрытием: `min_{r_p >= l_k - 1} dp[p] + 1`.
 
-Так как `r_p` и `l_k` строго растут, граница `ptr` движется только вправо (**Two Pointers**!), а `pref_min = min(dp[p] - r_p)` копится на лету! Итог: \(O(m)\) вместо \(O(m^2)\)!
+Так как `r_p` и `l_k` строго растут, граница `ptr` движется только вправо (**Two Pointers**!), а `pref_gap = min(dp[p] - r_p)` копится на лету. Переходы без перекрытия занимают \(O(m)\), а с перекрытием сканируются циклом по `p` от `ptr` до `k - 1`, поэтому итог равен \(O(m^2)\) в худшем случае!
 
 ```python
 def min_single_cover(n: int, segs: list[tuple[int, int]]) -> int:
@@ -71,17 +71,14 @@ def min_single_cover(n: int, segs: list[tuple[int, int]]) -> int:
         lk, rk = filtered[k]
         while ptr < k and filtered[ptr][1] < lk - 1:
             cand = dp[ptr] - filtered[ptr][1]
-            if cand < pref_gap:
-                pref_gap = cand
+            pref_gap = min(pref_gap, cand)
             ptr += 1
         best = pref_gap + lk - 1
         for p in range(ptr, k):
-            if dp[p] < best:
-                best = dp[p]
+            best = min(best, dp[p])
         dp[k] = best + 1
         tail = dp[k] + (n - rk)
-        if tail < ans:
-            ans = tail
+        ans = min(ans, tail)
     return ans
 
 
@@ -96,7 +93,7 @@ print("single:", min_single_cover(10, [(1, 4), (3, 7), (9, 10)]))
 
 Почему здесь можно перейти с \(O(m^3)\) на \(O(m^2)\)? При фиксированном `j` и растущем `k = j + 1..m` порог `r_i < l_k - 1` (когда `i` уже не дотягивается до `k`!) сдвигается **только вправо** (**Two Pointers** `ptr`):
 
-- для всех `i < ptr` (`r_i < l_k - 1`) платим за дырку между `r_i` и `l_k - 1`, то есть нужен минимум `(dp[i][j] - r_i) + (l_k - 1)`;
+- для всех `i < ptr` (`r_i < l_k - 1`) платим за дырку между `cur(i, j)` и `l_k - 1`, то есть нужен минимум `(dp[i][j] - cur(i, j)) + (l_k - 1)`;
 - для всех `i >= ptr` (`r_i >= l_k - 1`) дырки нет, нужен просто минимум `dp[i][j]` (храним суффиксные минимумы `suf[ptr]`)!
 
 ::figure{id="dp2-two-ptrs"}
@@ -119,7 +116,6 @@ def min_double_cover(n: int, segs: list[tuple[int, int]]) -> int:
     inf = 10**18
     dp = [[inf] * (m + 1) for _ in range(m + 1)]
     finish = [0] * (m + 1)
-    finish[0] = 0
     ans = 2 * n
     prev_ptr = 0
     best_prev_gap = 0  # p = 0: finish[0] - 2 * rs[0] = 0
@@ -128,43 +124,35 @@ def min_double_cover(n: int, segs: list[tuple[int, int]]) -> int:
         lj, rj = ls[j], rs[j]
         while prev_ptr < j and rs[prev_ptr] < lj - 1:
             g = finish[prev_ptr] - 2 * rs[prev_ptr]
-            if g < best_prev_gap:
-                best_prev_gap = g
+            best_prev_gap = min(best_prev_gap, g)
             prev_ptr += 1
         # Вариант 1: j начинает новую группу (i = 0)
         start_val = best_prev_gap + 2 * (lj - 1)
-        if start_val + 1 < dp[0][j]:
-            dp[0][j] = start_val + 1
-        if start_val + 2 < dp[j][j]:
-            dp[j][j] = start_val + 2
+        dp[0][j] = min(dp[0][j], start_val + 1)
+        dp[j][j] = min(dp[j][j], start_val + 2)
 
         # Вариант 2: j перекрывается с более ранним p
         for p in range(prev_ptr, j):
             # Берём j один раз поверх p (только если j покрывает до r_p)
             cost_one = finish[p] + 1
-            if cost_one < dp[p][j]:
-                dp[p][j] = cost_one
+            dp[p][j] = min(dp[p][j], cost_one)
             # Или j два раза подряд после p
-            gap = max(0, lj - 1 - rs[p])
-            cost_two = finish[p] + gap + 2
-            if cost_two < dp[j][j]:
-                dp[j][j] = cost_two
+            cost_two = finish[p] + 2
+            dp[j][j] = min(dp[j][j], cost_two)
 
         # Пересчёт finish[j] (докрываем всё до rj дважды)
         fj = inf
         for i in range(j + 1):
-            cur = rs[i] if rs[i] > lj - 1 else lj - 1
+            cur = max(rs[i], lj - 1)
             v = dp[i][j] + (rj - cur)
-            if v < fj:
-                fj = v
+            fj = min(fj, v)
         finish[j] = fj
-        if fj + 2 * (n - rj) < ans:
-            ans = fj + 2 * (n - rj)
+        ans = min(ans, fj + 2 * (n - rj))
 
         # Продвигаем (i, j) -> (j, k) через Two Pointers
         suf = [inf] * (j + 2)
         for i in range(j, -1, -1):
-            suf[i] = dp[i][j] if dp[i][j] < suf[i + 1] else suf[i + 1]
+            suf[i] = min(dp[i][j], suf[i + 1])
         ptr = 0
         pref_gap = inf
         for k in range(j + 1, m + 1):
@@ -172,16 +160,12 @@ def min_double_cover(n: int, segs: list[tuple[int, int]]) -> int:
             if lk - 1 > rj:
                 break
             while ptr <= j and rs[ptr] < lk - 1:
-                cur_val = rs[ptr] if rs[ptr] > lj - 1 else lj - 1
+                cur_val = max(rs[ptr], lj - 1)
                 g = dp[ptr][j] - cur_val
-                if g < pref_gap:
-                    pref_gap = g
+                pref_gap = min(pref_gap, g)
                 ptr += 1
-            best_tr = pref_gap + lk - 1
-            if suf[ptr] < best_tr:
-                best_tr = suf[ptr]
-            if best_tr + 1 < dp[j][k]:
-                dp[j][k] = best_tr + 1
+            best_tr = min(pref_gap + lk - 1, suf[ptr])
+            dp[j][k] = min(dp[j][k], best_tr + 1)
     return ans
 
 

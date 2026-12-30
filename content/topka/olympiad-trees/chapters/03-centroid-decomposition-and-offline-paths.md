@@ -230,22 +230,20 @@ def centroid_best_queries(
             b1[d], b1_br[d], b2[d] = best_v, best_b, sec_v
 
         for x, qi in q_at[c]:
-            lim = x - 1 if x - 1 < max_d else max_d
+            lim = min(max_d, x - 1)
             cand = val[c] + b1[lim]
-            if cand > ans[qi]:
-                ans[qi] = cand
+            ans[qi] = max(ans[qi], cand)
         for bi, nodes in enumerate(branches):
             for u, d, s_u in nodes:
                 for x, qi in q_at[u]:
                     rem = x - d - 1
                     if rem < 0:
                         continue
-                    lim = rem if rem < max_d else max_d
+                    lim = min(max_d, rem)
                     other = b2[lim] if b1_br[lim] == bi else b1[lim]
                     if other > neg_inf:
                         cand = s_u + val[c] + other
-                        if cand > ans[qi]:
-                            ans[qi] = cand
+                        ans[qi] = max(ans[qi], cand)
         removed[c] = 1
         for nb in adj[c]:
             if not removed[nb]:

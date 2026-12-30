@@ -39,8 +39,7 @@ def main() -> None:
             idx = ord(s[j]) - 97
             v = cnt[idx] + 1
             cnt[idx] = v
-            if v > best:
-                best = v
+            best = max(best, v)
             length = i - j
             cost = len(str(length)) + 1
             if cost > q:
@@ -50,8 +49,7 @@ def main() -> None:
             cur = dp[i]
             for c in range(cost, q + 1):
                 cand = prev[c - cost] + edits
-                if cand < cur[c]:
-                    cur[c] = cand
+                cur[c] = min(cur[c], cand)
     ans = dp[n][q]
     sys.stdout.write(f"{-1 if ans >= inf else ans}\n")
 

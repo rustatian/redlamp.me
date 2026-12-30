@@ -42,10 +42,8 @@ def main() -> None:
             if up[v] + mid2 + best_down >= m:
                 sys.stdout.write("YES\n")
                 return
-            if up[v] > best_up:
-                best_up = up[v]
-            if down[v] > best_down:
-                best_down = down[v]
+            best_up = max(best_up, up[v])
+            best_down = max(best_down, down[v])
         add_up = 1 if (best_up < m and ch == target[best_up]) else 0
         add_down = 1 if (best_down < m and ch == target[m - 1 - best_down]) else 0
         up[u] = best_up + add_up

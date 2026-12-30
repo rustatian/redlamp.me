@@ -21,10 +21,10 @@
     "Двигай указатель ptr вправо через Two Pointers и помни, что ответ ограничен сверху n (покрыть все клетки по одной)."
   ],
   "complexity": {
-    "time": "O(m log m)",
+    "time": "O(m^2)",
     "memory": "O(m)"
   },
-  "complexityNote": "Удаление вложенных отрезков и DP с Two Pointers. Время: O(m log m) (или O(m^2) на перекрытии). Память: O(m).",
+  "complexityNote": "Удаление вложенных отрезков и DP с Two Pointers. Время: O(m^2) в худшем случае при m <= 3000. Память: O(m).",
   "spec": {
     "mode": "stdio"
   }

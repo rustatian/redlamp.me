@@ -52,8 +52,7 @@ def main() -> None:
                 best2 = cand
         down[u] = val[u] + best1
         total = val[u] + best1 + best2
-        if total > ans:
-            ans = total
+        ans = max(ans, total)
     sys.stdout.write(f"{ans}\n")
 
 

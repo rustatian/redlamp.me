@@ -9,9 +9,7 @@ class SegTree:
         for i, v in enumerate(nums):
             self.tree[size + i] = v
         for i in range(size - 1, 0, -1):
-            a = self.tree[i << 1]
-            b = self.tree[(i << 1) | 1]
-            self.tree[i] = a if a < b else b
+            self.tree[i] = min(self.tree[i << 1], self.tree[(i << 1) | 1])
 
     def set_val(self, idx: int, val: int) -> None:
         # TODO: обнови лист idx + self.size и пересчитай всех предков до корня 1.

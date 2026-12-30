@@ -11,7 +11,7 @@ class SegTree:
         for i in range(size - 1, 0, -1):
             a = self.tree[i << 1]
             b = self.tree[(i << 1) | 1]
-            self.tree[i] = a if a < b else b
+            self.tree[i] = min(b, a)
 
     def set_val(self, idx: int, val: int) -> None:
         i = idx + self.size
@@ -20,7 +20,7 @@ class SegTree:
         while i:
             a = self.tree[i << 1]
             b = self.tree[(i << 1) | 1]
-            self.tree[i] = a if a < b else b
+            self.tree[i] = min(b, a)
             i >>= 1
 
     def query(self, l: int, r: int) -> int:
@@ -29,13 +29,11 @@ class SegTree:
         ans = self.inf
         while l < r:
             if l & 1:
-                if self.tree[l] < ans:
-                    ans = self.tree[l]
+                ans = min(ans, self.tree[l])
                 l += 1
             if r & 1:
                 r -= 1
-                if self.tree[r] < ans:
-                    ans = self.tree[r]
+                ans = min(ans, self.tree[r])
             l >>= 1
             r >>= 1
         return ans

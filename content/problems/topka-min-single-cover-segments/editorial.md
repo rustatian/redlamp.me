@@ -35,17 +35,14 @@ def main() -> None:
         lk, rk = filtered[k]
         while ptr < k and filtered[ptr][1] < lk - 1:
             cand = dp[ptr] - filtered[ptr][1]
-            if cand < pref_gap:
-                pref_gap = cand
+            pref_gap = min(pref_gap, cand)
             ptr += 1
         best = pref_gap + lk - 1
         for p in range(ptr, k):
-            if dp[p] < best:
-                best = dp[p]
+            best = min(best, dp[p])
         dp[k] = best + 1
         tail = dp[k] + (n - rk)
-        if tail < ans:
-            ans = tail
+        ans = min(ans, tail)
     sys.stdout.write(f"{ans}\n")
 
 

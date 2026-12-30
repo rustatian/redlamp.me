@@ -25,9 +25,8 @@
 ```python
 class SegTreeMin:
     def __init__(self, nums: list[int]) -> None:
-        self.n = len(nums)
         size = 1
-        while size < self.n:
+        while size < len(nums):
             size <<= 1
         self.size = size
         inf = 10**18
@@ -35,18 +34,14 @@ class SegTreeMin:
         for i, v in enumerate(nums):
             self.tree[size + i] = v
         for i in range(size - 1, 0, -1):
-            a = self.tree[i << 1]
-            b = self.tree[(i << 1) | 1]
-            self.tree[i] = a if a < b else b
+            self.tree[i] = min(self.tree[i << 1], self.tree[(i << 1) | 1])
 
     def set_val(self, idx: int, val: int) -> None:
         i = idx + self.size
         self.tree[i] = val
         i >>= 1
         while i:
-            a = self.tree[i << 1]
-            b = self.tree[(i << 1) | 1]
-            self.tree[i] = a if a < b else b
+            self.tree[i] = min(self.tree[i << 1], self.tree[(i << 1) | 1])
             i >>= 1
 
     def query(self, l: int, r: int) -> int:
@@ -55,13 +50,11 @@ class SegTreeMin:
         ans = 10**18
         while l < r:
             if l & 1:
-                if self.tree[l] < ans:
-                    ans = self.tree[l]
+                ans = min(ans, self.tree[l])
                 l += 1
             if r & 1:
                 r -= 1
-                if self.tree[r] < ans:
-                    ans = self.tree[r]
+                ans = min(ans, self.tree[r])
             l >>= 1
             r >>= 1
         return ans
