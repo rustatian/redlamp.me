@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ed-topka-gcd-pairs",
+    "title": "Сведение (N, d) к pref[N // d]",
+    "frames": [
+      {
+        "caption": "Для (3, 1): N // d = 3, pref[3] = 1 + 1 + 2 = 4.",
+        "rows": [
+          { "label": "k", "cells": [1, 2, 3, 4, 5] },
+          { "label": "pref[k]", "cells": [1, 2, 4, 6, 10], "marked": [2] }
+        ]
+      },
+      {
+        "caption": "Для (5, 2) и (10, 5): N // d = 2, pref[2] = 2.",
+        "rows": [
+          { "label": "k", "cells": [1, 2, 3, 4, 5] },
+          { "label": "pref[k]", "cells": [1, 2, 4, 6, 10], "marked": [1] }
+        ]
+      }
+    ]
+  }
+]

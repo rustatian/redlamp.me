@@ -113,12 +113,14 @@ export function spreadDays(
 async function handleDistribute(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const today = await readTodayBody(c);
+	const topkaSlugs = ctx.content.topkaProblemSlugs;
 	const acceptedCond = `archived_at IS NULL AND ${SOLVED_SQL}`;
 	const rows = await ctx.db.query<{ id: string; next_review_date: string | null; progress_version: string | number }>(
 		`SELECT id, next_review_date::text AS next_review_date, progress_version
 		 FROM problems p
-		 WHERE ${acceptedCond}
+		 WHERE ${acceptedCond} AND NOT (p.slug = ANY($1::text[]))
 		 ORDER BY p.id`,
+		[topkaSlugs],
 	);
 	const problems: SpreadProblem[] = rows.rows.map(r => ({
 		id: r.id,
@@ -148,9 +150,9 @@ async function handleDistribute(c: Context<AppEnv>): Promise<Response> {
 				`UPDATE problems p
 				 SET next_review_date = u.day, progress_version = p.progress_version + 1, updated_at = $1
 				 FROM unnest($2::uuid[], $3::date[], $4::bigint[]) AS u(id, day, ver)
-				 WHERE p.id = u.id AND p.progress_version = u.ver AND ${acceptedCond}
+				 WHERE p.id = u.id AND p.progress_version = u.ver AND ${acceptedCond} AND NOT (p.slug = ANY($5::text[]))
 				 RETURNING p.next_review_date::text AS next_review_date`,
-				[now, ids, dayVals, versions],
+				[now, ids, dayVals, versions, topkaSlugs],
 			);
 			return updated.rows.map(r => r.next_review_date);
 		});

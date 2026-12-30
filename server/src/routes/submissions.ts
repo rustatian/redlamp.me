@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { hasWork, type Attempt, type Judgement } from '../../../shared/leetcode.ts';
+import { isLearningPool } from '../../../shared/schemas.ts';
 import type { AppContext, AppEnv } from '../context.ts';
 import { conflict, HttpError, notFound, requireRole } from '../errors.ts';
 import { assertUuid, cutPreview, formatTs, isUuid, MAX_SAFE_INTEGER, parseJsonBody } from '../http.ts';
@@ -29,6 +30,7 @@ const ProblemSolvedSchema = z.strictObject({
 async function acceptAttempt(
 	ctx: AppContext,
 	problemId: string,
+	slug: string,
 	attemptId: string,
 	version: number,
 	nowText: string,
@@ -61,7 +63,9 @@ async function acceptAttempt(
 			'UPDATE problems SET understanding = $1, progress_version = progress_version + 1, updated_at = $2 WHERE id = $3',
 			[attempt.understanding, nowText, problemId],
 		);
-		await refreshGame(ctx, tx);
+		if (!ctx.content.isTopkaProblem(slug)) {
+			await refreshGame(ctx, tx);
+		}
 		return attempt;
 	});
 }
@@ -83,7 +87,7 @@ async function judgeProblemAttempt(
 	}
 	const slug = probRes.rows[0].slug;
 	const contentProblem = ctx.content.getProblem(slug);
-	if (!contentProblem || !contentProblem.pools.includes('set') || !contentProblem.hasGenerator) {
+	if (!contentProblem || !isLearningPool(contentProblem.pools) || !contentProblem.hasGenerator) {
 		throw new HttpError(404, 'no_judge', 'У этой задачи нет скрытых тестов.');
 	}
 
@@ -135,7 +139,7 @@ async function judgeProblemAttempt(
 	}
 
 	const nowText = formatTs(ctx.now());
-	const attempt = await acceptAttempt(ctx, problemId, attemptId, version, nowText);
+	const attempt = await acceptAttempt(ctx, problemId, slug, attemptId, version, nowText);
 	return { verdict: 'accepted', failed: null, attempt };
 }
 
@@ -166,8 +170,9 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		if (probRes.rows.length === 0) {
 			throw notFound('Такой задачи нет.');
 		}
-		const contentProblem = ctx.content.getProblem(probRes.rows[0].slug);
-		if (contentProblem && contentProblem.pools.includes('set') && contentProblem.hasGenerator) {
+		const slug = probRes.rows[0].slug;
+		const contentProblem = ctx.content.getProblem(slug);
+		if (contentProblem && isLearningPool(contentProblem.pools) && contentProblem.hasGenerator) {
 			throw conflict('judged', 'Эту задачу проверяют скрытые тесты. Нажми «Отправить».');
 		}
 
@@ -179,7 +184,7 @@ export function registerSubmissionRoutes(api: Hono<AppEnv>): void {
 		if (!hasWork(draft.document)) {
 			throw new HttpError(400, 'empty_attempt', 'Добавь объяснение, заметки или код перед отправкой.');
 		}
-		const attempt = await acceptAttempt(ctx, problemId, draft.id, draft.version, formatTs(ctx.now()));
+		const attempt = await acceptAttempt(ctx, problemId, slug, draft.id, draft.version, formatTs(ctx.now()));
 		return c.json(attempt, 200);
 	});
 	api.all('/problems/:id/solved', methodNotAllowed(['POST']));

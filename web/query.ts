@@ -24,6 +24,8 @@ import type {
 	Revision,
 	TestRun,
 	TodayResponse,
+	TopkaList,
+	TopkaSetDetails,
 	TutorKind,
 	TutorMessage,
 	WorkspaceScope,
@@ -81,6 +83,11 @@ export const queryKeys = {
 	poleno: {
 		all: ['poleno'] as const,
 		problem: (slug: string) => ['poleno', slug] as const,
+	},
+	topka: {
+		all: ['topka'] as const,
+		detail: (slug: string) => ['topka', slug] as const,
+		lesson: (slug: string, number: number) => ['topka', slug, 'lesson', number] as const,
 	},
 	tutor: {
 		messages: (kind: TutorKind, id: string) => ['tutor', kind, id] as const,
@@ -242,6 +249,24 @@ export const polenoQueries = {
 			queryKey: queryKeys.poleno.problem(slug),
 			queryFn: ({ signal }) => api<PolenoProblem>(`/poleno/${slug}`, { signal }),
 			gcTime: 0,
+		}),
+};
+
+export const topkaQueries = {
+	all: () =>
+		queryOptions({
+			queryKey: queryKeys.topka.all,
+			queryFn: ({ signal }) => api<TopkaList>('/poleno/topka', { signal }),
+		}),
+	detail: (slug: string) =>
+		queryOptions({
+			queryKey: queryKeys.topka.detail(slug),
+			queryFn: ({ signal }) => api<TopkaSetDetails>(`/poleno/topka/${slug}`, { signal }),
+		}),
+	lesson: (slug: string, number: number) =>
+		queryOptions({
+			queryKey: queryKeys.topka.lesson(slug, number),
+			queryFn: ({ signal }) => api<{ html: string; figures: Figure[] }>(`/poleno/topka/${slug}/lesson/${number}`, { signal }),
 		}),
 };
 

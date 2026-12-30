@@ -8,7 +8,7 @@ import path from 'node:path';
 import { Client } from 'pg';
 import { hashPasswordScrypt } from '../server/src/password';
 import type { Attempt, Problem, Role, TutorKind } from '../shared/leetcode';
-import type { SetJson, TourJson } from '../shared/schemas';
+import type { SetJson, TopkaSetJson, TourJson } from '../shared/schemas';
 
 // The Node bundles that e2e/global-setup.ts builds.
 const SERVER_DIST = 'server/dist';
@@ -65,6 +65,15 @@ export function loadSetJsons(): SetJson[] {
 	const setsDir = 'content/sets';
 	return readdirSync(setsDir)
 		.map(slug => JSON.parse(readFileSync(path.join(setsDir, slug, 'set.json'), 'utf8')) as SetJson)
+		.sort((a, b) => a.order - b.order);
+}
+
+export function loadTopkaJsons(): TopkaSetJson[] {
+	const topkaDir = 'content/topka';
+	if (!existsSync(topkaDir)) return [];
+	return readdirSync(topkaDir, { withFileTypes: true })
+		.filter(entry => entry.isDirectory())
+		.map(entry => JSON.parse(readFileSync(path.join(topkaDir, entry.name, 'set.json'), 'utf8')) as TopkaSetJson)
 		.sort((a, b) => a.order - b.order);
 }
 

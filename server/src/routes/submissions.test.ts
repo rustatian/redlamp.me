@@ -7,7 +7,7 @@ import { HttpError } from '../errors.ts';
 import type * as GameModule from './game.ts';
 import { refreshGame } from './game.ts';
 import { registerSubmissionRoutes } from './submissions.ts';
-import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
+import { createStubContentStore, createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 
 const { realRefreshGame } = vi.hoisted(() => ({
 	realRefreshGame: { fn: null as null | typeof GameModule.refreshGame },
@@ -119,7 +119,6 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 }
 
 function makeContent(problems: ContentProblem[]): ContentStore {
-	const bySlug = new Map(problems.map(p => [p.slug, p]));
 	const polenoBySlug = new Map(
 		problems
 			.filter(p => p.pools.includes('poleno'))
@@ -145,25 +144,7 @@ function makeContent(problems: ContentProblem[]): ContentStore {
 				},
 			]),
 	);
-	return {
-		problems,
-		sets: [],
-		decks: [],
-		decksBySlug: new Map(),
-		bank: [],
-		bankBySlug: new Map(),
-		poleno: [],
-		polenoBySlug,
-		topics: { topics: [], contextualAliases: [] },
-		dictationVocabulary: [],
-		getProblem: slug => bySlug.get(slug),
-		getSet: () => undefined,
-		getChapter: () => undefined,
-		getSetTask: () => undefined,
-		getChaptersOf: () => [],
-		getEditorial: () => undefined,
-		normalizeTopics: v => [...v],
-	};
+	return createStubContentStore({ problems, polenoBySlug });
 }
 
 function makeCtx(db: DbPool, content: ContentStore, runner: RunnerClient): AppContext {

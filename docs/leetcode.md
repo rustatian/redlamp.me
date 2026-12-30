@@ -236,6 +236,16 @@ The batch tooling is not in the repository. A new batch must meet these rules:
 - Tour content lives in `content/tours/*.json` and `content/problems/<slug>/`. A problem with more than one valid output sets `spec.checker` in `problem.json` and provides `checker.py` in the problem directory, executed on `redlamp-runner` `/check` for both visible runs and submissions.
 - Every **Полено** problem requires an Editorial in `content/problems/<slug>/editorial.md` and `figures.json`. Run `pnpm run check:content` from the repository root to verify all schemas, editorials, custom checkers, and Python 3.14 solutions.
 
+### Топка
+
+**Топка** holds self-sufficient Olympiad lectures inside **Полено** without depending on **Лекции** (`content/sets/`).
+
+- Two sub-tabs sit under **Полено**: **Туры** (`/leetcode/poleno`) and **Топка** (`/leetcode/poleno/topka`). The six sidebar links remain unchanged, and **Полено** stays active across `/leetcode/poleno/topka*`.
+- Content lives in `content/topka/<slug>/` (`set.json`, chapter Markdown, `-figures.json`, `-quiz.json`) with problems in `pools: ["topka"]` under `content/problems/<slug>/`. Prerequisites and citations inside **Топка** reference only earlier **Топка** chapters and titles.
+- Each chapter reuses `Lesson`, `AlgoDiagram`, `Sample`, `Quiz`, `Tutor`, and `PracticeWorkspace` (with the side-by-side lesson pane), and lists matching Olympiad problems from `polenoTasks` with live solved and wrong counts from `poleno_submissions`.
+- **Топка** reuses PostgreSQL tables `problems`, `attempts`, `quiz_attempts`, `quiz_rounds`, and `tutor_messages` (`context_kind = 'set'`) with slugs disjoint from `content/sets/`. **Топка** problems and quiz decks are excluded from `GET /leetcode/api/today`, `GET /leetcode/api/quiz`, XP, levels, and all 16 badges.
+- Read endpoints are `GET /leetcode/api/poleno/topka`, `GET /leetcode/api/poleno/topka/:slug`, and `GET /leetcode/api/poleno/topka/:slug/lesson/:number`. `pnpm run check:content` enforces all 10 gates across `content/topka/` and `pools: ["topka"]`.
+
 ## Editorials
 
 An Editorial is the solutions of one problem with their explanations and figures. A learning set task, a bank problem, or a **Полено** problem can have one Editorial. The Editorials are content in the repository. A deployment publishes them.

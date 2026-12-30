@@ -1,6 +1,7 @@
 export type Role = 'parent' | 'student';
 export interface SessionUser { role: Role; username: string }
 export interface Page<T> { items: T[]; nextOffset: number | null }
+export type LectureTrack = 'set' | 'topka';
 export type NotebookRoute =
 	| { screen: 'today' }
 	| { screen: 'problems' }
@@ -11,6 +12,8 @@ export type NotebookRoute =
 	| { screen: 'contest-problem'; id: string; position: number }
 	| { screen: 'poleno' }
 	| { screen: 'poleno-problem'; slug: string }
+	| { screen: 'topka'; slug?: string; chapter?: number }
+	| { screen: 'topka-problem'; slug: string; taskSlug: string }
 	| { screen: 'sets'; slug?: string; chapter?: number }
 	| { screen: 'set-problem'; slug: string; taskSlug: string }
 	| { screen: 'quiz'; slug?: string };
@@ -108,6 +111,20 @@ export function parseNotebookRouteStrict(pathname: string): NotebookRoute | null
 
 	if (section === 'poleno') {
 		if (parts.length === 1) return { screen: 'poleno' };
+		if (parts[1] === 'topka') {
+			if (parts.length === 2) return { screen: 'topka' };
+			if (parts.length === 3 && isLowerDashAlnum(parts[2])) {
+				return { screen: 'topka', slug: parts[2] };
+			}
+			if (parts.length === 4 && isLowerDashAlnum(parts[2])) {
+				const chapter = parseChapterIndex(parts[3]);
+				if (chapter !== null) return { screen: 'topka', slug: parts[2], chapter };
+			}
+			if (parts.length === 5 && isLowerDashAlnum(parts[2]) && parts[3] === 'problems' && isLowerDashAlnum(parts[4])) {
+				return { screen: 'topka-problem', slug: parts[2], taskSlug: parts[4] };
+			}
+			return null;
+		}
 		if (parts.length === 2 && isLowerDashAlnum(parts[1])) {
 			return { screen: 'poleno-problem', slug: parts[1] };
 		}
@@ -202,7 +219,12 @@ export interface Figure { id: string; title: string; frames: FigureFrame[] }
 export interface Editorial { html: string; figures: Figure[] }
 interface Chapter { title: string; summary: string; prerequisites?: { set: string; chapter: number }[]; tasks: SetTask[]; cards: Card[]; links: { title: string; url: string; source: string }[]; figures?: Figure[] }
 export interface LearningSet { slug: string; title: string; group: string; summary: string; topics: string[]; chapters: Chapter[] }
-export interface ChapterRef { set: string; setTitle: string; number: number; title: string }
+export interface ChapterRef { set: string; setTitle: string; number: number; title: string; track?: LectureTrack }
+export function chapterHref(ref: Pick<ChapterRef, 'set' | 'number' | 'track'>): string {
+	return ref.track === 'topka'
+		? `/leetcode/poleno/topka/${ref.set}/${ref.number}`
+		: `/leetcode/sets/${ref.set}/${ref.number}`;
+}
 export interface ProblemSets { chapters: ChapterRef[]; sets: Pick<LearningSet, 'slug' | 'title'>[] }
 export interface PythonRunResult { ok: boolean | null; output: string; stdout: string; error: { message: string; line: number | null } | null; ms: number; timeout?: true }
 export interface RunnerDiagnostic { line: number; column: number; code: string | null; message: string }
@@ -262,6 +284,9 @@ export interface BankEntry { slug: string; rating: number; topics: string[]; dif
 export interface PolenoProblemRow { slug: string; letter: string; title: string; difficulty: ContestDifficulty; topics: string[]; solved: boolean; wrong: number }
 export interface PolenoTour { slug: string; year: string; title: string; source: string; problems: PolenoProblemRow[] }
 export interface PolenoList { tours: PolenoTour[] }
+export interface TopkaList { sets: LearningSetSummary[]; decks: QuizDeck[] }
+export type TopkaChapterDetails = LearningSetDetails['chapters'][number] & { polenoTasks: PolenoProblemRow[] };
+export interface TopkaSetDetails extends Omit<LearningSet, 'chapters'> { chapters: TopkaChapterDetails[] }
 export interface PolenoProblem { slug: string; letter: string; title: string; difficulty: ContestDifficulty; topics: string[]; source: string; statement: string; ignoreCase: boolean; checker?: string; examples: { input: string; output: string }[]; code: string; solved: boolean; submissions: SubmissionItem[]; editorial: Editorial | null }
 export function newApproach(): Approach {
 	return { id: crypto.randomUUID(), label: '', idea: '', correctness: '', timeComplexity: '', spaceComplexity: '', edgeCases: '', mistakes: '', language: '', code: '' };

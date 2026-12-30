@@ -210,20 +210,29 @@ describe('matcher edge cases and character helpers', () => {
 });
 
 const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
+const topkaSetFiles = import.meta.glob<SetJson>('../content/topka/*/set.json', { import: 'default', eager: true });
 const chapterFiles = import.meta.glob<string>('../content/sets/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
+const topkaChapterFiles = import.meta.glob<string>('../content/topka/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
 const quizFiles = import.meta.glob<QuizJson>('../content/sets/*/chapters/*-quiz.json', { import: 'default', eager: true });
+const topkaQuizFiles = import.meta.glob<QuizJson>('../content/topka/*/chapters/*-quiz.json', { import: 'default', eager: true });
 const problemFiles = import.meta.glob<ProblemJson>('../content/problems/*/problem.json', { import: 'default', eager: true });
 const statementFiles = import.meta.glob<string>('../content/problems/*/statement.md', { query: '?raw', import: 'default', eager: true });
 const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial.md', { query: '?raw', import: 'default', eager: true });
 
 const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
+const topkaSets = Object.values(topkaSetFiles).sort((a, b) => a.order - b.order);
 
-describe('corpus parity across all 15 learning sets', () => {
-	it.each(sets.map(item => ({ name: item.slug, item })))('$name has 0 untipped hard words', ({ item }) => {
+describe('corpus parity across all learning sets and topka sets', () => {
+	it.each([
+		...sets.map(item => ({ name: item.slug, item, folder: 'sets' as const })),
+		...topkaSets.map(item => ({ name: `topka:${item.slug}`, item, folder: 'topka' as const })),
+	])('$name has 0 untipped hard words', ({ item, folder }) => {
 		const texts: [string, string][] = [['summary', item.summary]];
+		const chaptersMap = folder === 'topka' ? topkaChapterFiles : chapterFiles;
+		const quizzesMap = folder === 'topka' ? topkaQuizFiles : quizFiles;
 		for (const chapter of item.chapters) {
-			const lessonMd = chapterFiles[`../content/sets/${item.slug}/${chapter.file}`] ?? '';
-			const quiz = quizFiles[`../content/sets/${item.slug}/${chapter.quiz}`];
+			const lessonMd = chaptersMap[`../content/${folder}/${item.slug}/${chapter.file}`] ?? '';
+			const quiz = quizzesMap[`../content/${folder}/${item.slug}/${chapter.quiz}`];
 			const lessonHtml = renderMarkdownToHtml(lessonMd, { exercises: quiz?.exercises ?? [] });
 			texts.push([`chapter ${chapter.number} summary`, chapter.summary]);
 			texts.push([`chapter ${chapter.number} lesson`, extractProse(lessonHtml)]);

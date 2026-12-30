@@ -14,7 +14,7 @@ import type {
 	TestCase,
 	TestSpec,
 } from '../../shared/leetcode.ts';
-import type { ProblemSource, TestsFile, TopicsFile } from '../../shared/schemas.ts';
+import type { ProblemPool, ProblemSource, TestsFile, TopicsFile } from '../../shared/schemas.ts';
 
 export interface QueryExecutor {
 	query<T extends QueryResultRow = QueryResultRow>(text: string, values?: unknown[]): Promise<QueryResult<T>>;
@@ -126,7 +126,7 @@ export interface ContentProblem {
 	url: string | null;
 	number: number | null;
 	label: string;
-	pools: readonly ('set' | 'contest' | 'poleno')[];
+	pools: readonly ProblemPool[];
 	difficulty: Difficulty;
 	rating: number | null;
 	topics: readonly string[];
@@ -174,6 +174,14 @@ export interface ContentSet {
 	summary: string;
 	topics: readonly string[];
 	chapters: readonly ContentChapter[];
+}
+
+export interface ContentTopkaChapter extends ContentChapter {
+	polenoTaskSlugs: readonly string[];
+}
+
+export interface ContentTopkaSet extends Omit<ContentSet, 'chapters'> {
+	chapters: readonly ContentTopkaChapter[];
 }
 
 export interface ContentDeck {
@@ -237,8 +245,11 @@ export interface ContentPolenoTour {
 export interface ContentStore {
 	problems: readonly ContentProblem[];
 	sets: readonly ContentSet[];
+	topkaSets: readonly ContentTopkaSet[];
 	decks: readonly ContentDeck[];
-	decksBySlug: ReadonlyMap<string, ContentDeck>;
+	topkaDecks: readonly ContentDeck[];
+	topkaProblemSlugs: readonly string[];
+	topkaDeckSlugs: readonly string[];
 	bank: readonly ContentBankProblem[];
 	bankBySlug: ReadonlyMap<string, ContentBankProblem>;
 	poleno: readonly ContentPolenoTour[];
@@ -247,10 +258,17 @@ export interface ContentStore {
 	dictationVocabulary: readonly string[];
 	getProblem(slug: string): ContentProblem | undefined;
 	getSet(slug: string): ContentSet | undefined;
+	getTopkaSet(slug: string): ContentTopkaSet | undefined;
+	getTopkaChapter(setSlug: string, number: number): ContentTopkaChapter | undefined;
+	getAnySet(slug: string): ContentSet | ContentTopkaSet | undefined;
 	getChapter(setSlug: string, number: number): ContentChapter | undefined;
+	getAnyChapter(setSlug: string, number: number): ContentChapter | undefined;
+	getDeck(slug: string): ContentDeck | undefined;
 	getSetTask(problemSlug: string): ContentSetTask | undefined;
 	getChaptersOf(problemSlug: string): ChapterRef[];
 	getEditorial(slug: string): Editorial | undefined;
+	isTopkaProblem(slug: string): boolean;
+	isTopkaDeck(slug: string): boolean;
 	normalizeTopics(values: readonly string[], slug?: string): string[];
 }
 

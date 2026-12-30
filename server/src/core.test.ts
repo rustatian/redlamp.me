@@ -695,12 +695,17 @@ describe('content store loading', () => {
 			e.isDirectory(),
 		).length;
 		const diskTours = readdirSync(path.join(contentDir, 'tours')).filter(name => name.endsWith('.json')).length;
+		const diskTopkaSets = readdirSync(path.join(contentDir, 'topka'), { withFileTypes: true }).filter(e =>
+			e.isDirectory(),
+		).length;
 
 		const store = getSharedContent();
 		expect(store.problems.length).toBeGreaterThanOrEqual(1);
 		expect(store.problems.length).toBe(diskProblems);
 		expect(store.sets.length).toBeGreaterThanOrEqual(1);
 		expect(store.sets.length).toBe(diskSets);
+		expect(store.topkaSets.length).toBe(diskTopkaSets);
+		expect(store.topkaDecks.length).toBeGreaterThanOrEqual(store.topkaSets.length);
 		expect(store.decks.length).toBeGreaterThanOrEqual(store.sets.length);
 		expect(store.bank.length).toBeGreaterThanOrEqual(1);
 		expect(store.poleno.length).toBeGreaterThanOrEqual(1);

@@ -1,0 +1,32 @@
+{
+  "slug": "topka-three-factors-split",
+  "title": "Три разных множителя",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Number Theory",
+    "Math",
+    "Greedy"
+  ],
+  "teaser": "Определи, можно ли разбить число n на произведение трёх различных целых чисел не меньше 2.",
+  "hints": [
+    "Выбирай первый делитель a как можно меньшим: начни с 2 и ищи до sqrt(n).",
+    "Когда нашёл a, замени n на n // a и ищи второй делитель b > a до sqrt(n).",
+    "После этого оставшееся число c = n // b должно быть строго больше b."
+  ],
+  "complexity": {
+    "time": "O(t * sqrt(n))",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Жадно находим два наименьших различных делителя через Trial Division и проверяем, что остаток больше второго. Время: O(t * sqrt(n)). Память: O(1).",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": false
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-single-phi-queries",
+  "title": "Функция Эйлера для больших чисел",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Number Theory",
+    "Math"
+  ],
+  "teaser": "Вычисли значение функции Эйлера phi(x) для нескольких больших чисел до 10^10 без построения решета.",
+  "hints": [
+    "Для x до 10^10 решето не поместится в память, поэтому используй Trial Division до sqrt(x).",
+    "Для каждого найденного простого делителя d сначала полностью раздели x на d, а затем обнови res = res // d * (d - 1).",
+    "После цикла не забудь проверить остаток if x > 1 и выполнить res = res // x * (x - 1)."
+  ],
+  "complexity": {
+    "time": "O(n * sqrt(M))",
+    "memory": "O(n) для ответа"
+  },
+  "complexityNote": "Каждое большое число обрабатывается отдельно через Trial Division с целой формулой res = res // d * (d - 1). Время: O(n * sqrt(M)). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "computeTotients"
+  }
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ed-topka-spf-trace",
+    "title": "Сбор различных простых для x = 12 по SPF",
+    "frames": [
+      {
+        "caption": "x = 12: spf[12] = 2. Добавляем 2, делим на 2 до конца: 12 -> 6 -> 3.",
+        "rows": [
+          { "label": "x", "cells": [12, 6, 3], "marked": [0, 1] },
+          { "label": "primes", "cells": [2] }
+        ]
+      },
+      {
+        "caption": "x = 3: spf[3] = 3. Добавляем 3, делим: 3 -> 1. Цикл окончен, сумма 2 + 3 = 5.",
+        "rows": [
+          { "label": "x", "cells": [3, 1], "marked": [0] },
+          { "label": "primes", "cells": [2, 3], "marked": [1] }
+        ]
+      }
+    ]
+  }
+]

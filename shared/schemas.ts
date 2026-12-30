@@ -198,11 +198,17 @@ const ComplexitySchema = z.strictObject({
 	memory: NonBlankString,
 });
 
+export type ProblemPool = 'set' | 'contest' | 'poleno' | 'topka';
+
+export function isLearningPool(pools: readonly string[]): boolean {
+	return pools.includes('set') || pools.includes('topka');
+}
+
 export const ProblemSchema = z.strictObject({
 	slug: SlugString,
 	title: NonBlankString,
 	source: SourceSchema,
-	pools: z.array(z.enum(['set', 'contest', 'poleno'])).min(1),
+	pools: z.array(z.enum(['set', 'contest', 'poleno', 'topka'])).min(1),
 	difficulty: z.enum(['easy', 'medium', 'hard']),
 	rating: z.number().int().min(800).max(2500).refine(n => n % 100 === 0, 'rating must be a multiple of 100').optional(),
 	ratingBand: z.enum(['easy', 'medium', 'hard', 'olympiad']).optional(),
@@ -220,6 +226,9 @@ export const ProblemSchema = z.strictObject({
 	}
 	if (poolSet.has('set') && poolSet.has('contest')) {
 		ctx.addIssue({ code: 'custom', path: ['pools'], message: 'set and contest pools must be disjoint' });
+	}
+	if (poolSet.has('topka') && poolSet.size > 1) {
+		ctx.addIssue({ code: 'custom', path: ['pools'], message: 'topka pool must be disjoint from other pools' });
 	}
 	if (poolSet.has('contest') || poolSet.has('poleno')) {
 		if (data.rating === undefined) {
@@ -322,6 +331,18 @@ export const SetSchema = z.strictObject({
 	summary: NonBlankString,
 	topics: z.array(AsciiPrintableString).min(1),
 	chapters: z.array(ChapterSchema).min(1),
+});
+
+const TopkaChapterSchema = ChapterSchema.extend({
+	polenoTasks: z.array(SlugString),
+}).superRefine((chapter, ctx) => {
+	if (new Set(chapter.polenoTasks).size !== chapter.polenoTasks.length) {
+		ctx.addIssue({ code: 'custom', path: ['polenoTasks'], message: 'duplicate polenoTasks entries' });
+	}
+});
+
+export const TopkaSetSchema = SetSchema.extend({
+	chapters: z.array(TopkaChapterSchema).min(1),
 });
 
 export function countOccurrences(haystack: string, needle: string): number {
@@ -446,6 +467,7 @@ export type TestsFile = z.infer<typeof TestsSchema>;
 export type FigureJson = z.infer<typeof FigureSchema>;
 export type SetChapter = z.infer<typeof ChapterSchema>;
 export type SetJson = z.infer<typeof SetSchema>;
+export type TopkaSetJson = z.infer<typeof TopkaSetSchema>;
 export type QuizCardJson = z.infer<typeof QuizCardSchema>;
 export type InlineExercise = z.infer<typeof InlineExerciseSchema>;
 export type QuizJson = z.infer<typeof QuizSchema>;

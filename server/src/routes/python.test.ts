@@ -4,6 +4,7 @@ import type { PythonRunResult, Role, SessionUser } from '../../../shared/leetcod
 import type { AppContext, AppEnv, ContentProblem, ContentStore, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
 import { registerPythonRoutes } from './python.ts';
+import { createStubContentStore } from './test-helpers.ts';
 
 function makeApp(ctx: AppContext, role: Role = 'student') {
 	const app = new Hono<AppEnv>();
@@ -38,26 +39,7 @@ function makeRunner(overrides: Partial<RunnerClient> = {}): RunnerClient {
 }
 
 function makeContent(problems: ContentProblem[] = []): ContentStore {
-	const bySlug = new Map(problems.map(p => [p.slug, p]));
-	return {
-		problems,
-		sets: [],
-		decks: [],
-		decksBySlug: new Map(),
-		bank: [],
-		bankBySlug: new Map(),
-		poleno: [],
-		polenoBySlug: new Map(),
-		topics: { topics: [], contextualAliases: [] },
-		dictationVocabulary: [],
-		getProblem: slug => bySlug.get(slug),
-		getSet: () => undefined,
-		getChapter: () => undefined,
-		getSetTask: () => undefined,
-		getChaptersOf: () => [],
-		getEditorial: () => undefined,
-		normalizeTopics: v => [...v],
-	};
+	return createStubContentStore({ problems });
 }
 
 function makeCtx(runner: RunnerClient, content = makeContent()): AppContext {

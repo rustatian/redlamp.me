@@ -122,3 +122,6 @@ _Avoid_: XP, level.
 
 **Полено**:
 The untimed practice section of Olympiad tours located after **Мясорубка**. A student opens any problem directly, saves code, submits against hidden tests, and opens its **Editorial** at any time. Problems in **Полено** do not affect contest rating, XP, or the library.
+
+**Топка**:
+The self-sufficient Olympiad lecture track inside **Полено**, organized in sub-tab **Топка** (`/leetcode/poleno/topka`). Each set follows the prerequisite and trainer pattern with informal Russian explanations, quizzes, and linked Olympiad problems from **Полено**. Progress in **Топка** does not affect **Сегодня**, **Лекции**, **Квиз**, XP, levels, or badges.

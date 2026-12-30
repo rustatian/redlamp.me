@@ -5,7 +5,7 @@ import type { Editorial, Role, SessionUser } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentPolenoTour, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
 import { registerPolenoRoutes } from './poleno.ts';
-import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
+import { createStubContentStore, createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 
 const EDITORIAL: Editorial = { html: '<p>Разбор Полено.</p>', figures: [] };
 
@@ -81,26 +81,10 @@ function makeDb(handler: (sql: string, values?: unknown[]) => { rows: unknown[];
 }
 
 function makeContent(): ContentStore {
-	const polenoBySlug = new Map(TOURS.flatMap(t => t.problems.map(p => [p.slug, p] as const)));
-	return {
-		problems: [],
-		sets: [],
-		decks: [],
-		decksBySlug: new Map(),
-		bank: [],
-		bankBySlug: new Map(),
+	return createStubContentStore({
 		poleno: TOURS,
-		polenoBySlug,
-		topics: { topics: [], contextualAliases: [] },
-		dictationVocabulary: [],
-		getProblem: () => undefined,
-		getSet: () => undefined,
-		getChapter: () => undefined,
-		getSetTask: () => undefined,
-		getChaptersOf: () => [],
 		getEditorial: slug => (slug === 'ro26-1a' ? EDITORIAL : undefined),
-		normalizeTopics: v => [...v],
-	};
+	});
 }
 
 function makeApp(ctx: AppContext, role: Role = 'student') {

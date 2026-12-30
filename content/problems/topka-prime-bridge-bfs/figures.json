@@ -1,0 +1,29 @@
+[
+  {
+    "id": "ed-topka-prime-bfs",
+    "title": "Пошаговый BFS для [6, 15, 35, 77]",
+    "frames": [
+      {
+        "caption": "Старт: dist[0] = 0.",
+        "rows": [
+          { "label": "число", "cells": [6, 15, 35, 77], "marked": [0] },
+          { "label": "dist", "cells": [0, -1, -1, -1], "marked": [0] }
+        ]
+      },
+      {
+        "caption": "Из 0 через ведро 3 попадаем в 1 (dist[1] = 1).",
+        "rows": [
+          { "label": "число", "cells": [6, 15, 35, 77], "marked": [1] },
+          { "label": "dist", "cells": [0, 1, -1, -1], "marked": [1] }
+        ]
+      },
+      {
+        "caption": "Из 1 через ведро 5 попадаем в 2 (dist[2] = 2), затем через 7 в 3 (dist[3] = 3).",
+        "rows": [
+          { "label": "число", "cells": [6, 15, 35, 77], "marked": [2, 3] },
+          { "label": "dist", "cells": [0, 1, 2, 3], "marked": [3] }
+        ]
+      }
+    ]
+  }
+]

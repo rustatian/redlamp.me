@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Role, SessionUser, TutorEvent } from '../../../shared/leetcode.ts';
 import type { AppContext, AppEnv, ContentSet, ContentStore, DbPool, RunnerClient } from '../context.ts';
 import { HttpError } from '../errors.ts';
-import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from '../routes/test-helpers.ts';
+import { createStubContentStore, createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from '../routes/test-helpers.ts';
 import {
 	buildTutorContext,
 	EVALUATE_PROMPT,
@@ -95,29 +95,14 @@ function makeDb(handler: (sql: string, values?: unknown[]) => { rows: unknown[];
 }
 
 function makeContent(): ContentStore {
-	const setsBySlug = new Map([[SET_SLUG, SAMPLE_SET]]);
-	return {
-		problems: [],
+	return createStubContentStore({
 		sets: [SAMPLE_SET],
-		decks: [],
-		decksBySlug: new Map(),
-		bank: [],
-		bankBySlug: new Map(),
-		poleno: [],
-		polenoBySlug: new Map(),
-		topics: { topics: [], contextualAliases: [] },
-		dictationVocabulary: [],
-		getProblem: () => undefined,
-		getSet: slug => setsBySlug.get(slug),
-		getChapter: (setSlug, num) => setsBySlug.get(setSlug)?.chapters[num - 1],
-		getSetTask: () => undefined,
 		getChaptersOf: slug =>
 			slug === 'subsets'
 				? [{ set: SET_SLUG, setTitle: SAMPLE_SET.title, number: 2, title: 'Backtracking' }]
 				: [],
-		getEditorial: () => undefined,
 		normalizeTopics: values => [...new Set(values.map(v => (v === 'HashTable' ? 'Hash Table' : v)))],
-	};
+	});
 }
 
 function makeApp(ctx: AppContext, role: Role = 'student') {

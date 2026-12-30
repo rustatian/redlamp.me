@@ -31,6 +31,8 @@ const PolenoProblemWorkspace = lazy(() =>
 const Contests = lazy(() => import('./Contests').then(m => ({ default: m.Contests })));
 const ContestPage = lazy(() => import('./Contest').then(m => ({ default: m.ContestPage })));
 const Poleno = lazy(() => import('./Poleno').then(m => ({ default: m.Poleno })));
+const Topka = lazy(() => import('./Topka').then(m => ({ default: m.Topka })));
+const TopkaProblem = lazy(() => import('./Topka').then(m => ({ default: m.TopkaProblem })));
 const Sets = lazy(() => import('./Sets').then(m => ({ default: m.Sets })));
 const SetProblem = lazy(() => import('./Sets').then(m => ({ default: m.SetProblem })));
 const Quiz = lazy(() => import('./Quiz').then(m => ({ default: m.Quiz })));
@@ -91,12 +93,17 @@ function Layout({
 					</span>
 				</a>
 				<nav aria-label="Тетрадь">
-					{navigation.map(({ path, label, Icon }) => (
-						<a key={path} href={`/leetcode${path}`} aria-current={pathname === `/leetcode${path}` ? 'page' : undefined}>
-							<Icon size={18} />
-							{label}
-						</a>
-					))}
+					{navigation.map(({ path, label, Icon }) => {
+						const active =
+							pathname === `/leetcode${path}` ||
+							(path === '/poleno' && pathname.startsWith('/leetcode/poleno/topka'));
+						return (
+							<a key={path} href={`/leetcode${path}`} aria-current={active ? 'page' : undefined}>
+								<Icon size={18} />
+								{label}
+							</a>
+						);
+					})}
 				</nav>
 				<SidebarHoliday />
 			</aside>
@@ -260,6 +267,16 @@ export function NotebookRouteView() {
 			return <Poleno />;
 		case 'poleno-problem':
 			return <PolenoProblemWorkspace key={route.slug} slug={route.slug} user={user} registerGuard={registerLeaveGuard} />;
+		case 'topka':
+			return (
+				<Topka
+					user={user}
+					{...(route.slug !== undefined ? { slug: route.slug } : {})}
+					{...(route.chapter !== undefined ? { chapter: route.chapter } : {})}
+				/>
+			);
+		case 'topka-problem':
+			return <TopkaProblem key={`${route.slug}/${route.taskSlug}`} slug={route.slug} taskSlug={route.taskSlug} />;
 		case 'sets':
 			return (
 				<Sets

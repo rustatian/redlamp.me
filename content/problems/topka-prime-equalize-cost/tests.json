@@ -1,0 +1,13 @@
+{
+  "examples": [
+    { "input": "3\n6 12 4\n", "expected": "2\n" },
+    { "input": "4\n1 2 4 8\n", "expected": "4\n" }
+  ],
+  "standard": [
+    { "input": "3\n6 12 4\n", "expected": "2\n" },
+    { "input": "4\n1 2 4 8\n", "expected": "4\n" },
+    { "input": "4\n1 1 1 17\n", "expected": "1\n" },
+    { "input": "5\n2 3 5 7 11\n", "expected": "5\n" }
+  ],
+  "hidden": []
+}

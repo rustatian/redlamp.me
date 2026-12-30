@@ -6,7 +6,6 @@ import { escapeIdentifier, Pool, type PoolClient } from 'pg';
 import type {
 	Card,
 	ChapterRef,
-	Editorial,
 	Figure,
 	Role,
 	SessionUser,
@@ -101,12 +100,9 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 	const normalizeTopics = createTopicsNormalizer(topicsFile);
 
 	const sets: ContentSet[] = [];
-	const setsBySlug = new Map<string, ContentSet>();
 	const decks: ContentDeck[] = [];
-	const decksBySlug = new Map<string, ContentDeck>();
 	const setTasksBySlug = new Map<string, ContentSetTask>();
 	const problems: ContentProblem[] = [];
-	const problemsBySlug = new Map<string, ContentProblem>();
 
 	for (let sIdx = 0; sIdx < setInputs.length; sIdx++) {
 		const sIn = setInputs[sIdx];
@@ -137,8 +133,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				if (t.statement !== undefined) task.statement = t.statement;
 				if (!setTasksBySlug.has(t.slug)) {
 					setTasksBySlug.set(t.slug, task);
-				}
-				if (!problemsBySlug.has(t.slug)) {
 					const source = isCustom
 						? ({ kind: 'custom', attribution: 'Test custom task' } as const)
 						: t.slug.startsWith('cf-')
@@ -168,7 +162,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 						checkerCode: null,
 					};
 					problems.push(cp);
-					problemsBySlug.set(cp.slug, cp);
 				}
 				return task;
 			});
@@ -196,7 +189,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				cards,
 			};
 			decks.push(deck);
-			decksBySlug.set(deck.slug, deck);
 
 			return {
 				setSlug: sIn.slug,
@@ -225,27 +217,13 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			chapters,
 		};
 		sets.push(set);
-		setsBySlug.set(set.slug, set);
 	}
 
-	return {
+	return createStubContentStore({
 		problems,
 		sets,
 		decks,
-		decksBySlug,
-		bank: [],
-		bankBySlug: new Map(),
-		poleno: [],
-		polenoBySlug: new Map(),
 		topics: topicsFile,
-		dictationVocabulary: [],
-		getProblem: slug => problemsBySlug.get(slug),
-		getSet: slug => setsBySlug.get(slug),
-		getChapter: (setSlug, number) => {
-			const set = setsBySlug.get(setSlug);
-			if (!set || number < 1 || number > set.chapters.length) return undefined;
-			return set.chapters[number - 1];
-		},
 		getSetTask: slug => setTasksBySlug.get(slug),
 		getChaptersOf: problemSlug => {
 			const out: ChapterRef[] = [];
@@ -263,8 +241,67 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			}
 			return out;
 		},
-		getEditorial: (): Editorial | undefined => undefined,
 		normalizeTopics,
+	});
+}
+
+export function createStubContentStore(overrides: Partial<ContentStore> = {}): ContentStore {
+	const problems = overrides.problems ?? [];
+	const sets = overrides.sets ?? [];
+	const topkaSets = overrides.topkaSets ?? [];
+	const decks = overrides.decks ?? [];
+	const topkaDecks = overrides.topkaDecks ?? [];
+	const bank = overrides.bank ?? [];
+	const poleno = overrides.poleno ?? [];
+
+	const problemsBySlug = new Map(problems.map(p => [p.slug, p]));
+	const setsBySlug = new Map(sets.map(s => [s.slug, s]));
+	const topkaSetsBySlug = new Map(topkaSets.map(s => [s.slug, s]));
+	const decksBySlug = new Map(decks.map(d => [d.slug, d]));
+	const topkaDecksBySlug = new Map(topkaDecks.map(d => [d.slug, d]));
+	const bankBySlug = overrides.bankBySlug ?? new Map(bank.map(b => [b.slug, b]));
+	const polenoBySlug = overrides.polenoBySlug ?? new Map(poleno.flatMap(t => t.problems.map(p => [p.slug, p] as const)));
+	const topkaProblemSlugs =
+		overrides.topkaProblemSlugs ?? problems.filter(p => p.pools?.includes('topka')).map(p => p.slug);
+	const topkaProblemSlugSet = new Set(topkaProblemSlugs);
+	const topkaDeckSlugs = overrides.topkaDeckSlugs ?? topkaDecks.map(d => d.slug);
+
+	const chapterAt = <T extends ContentSet>(set: T | undefined, number: number): T['chapters'][number] | undefined => {
+		if (!set || !Number.isInteger(number) || number < 1 || number > set.chapters.length) {
+			return undefined;
+		}
+		return set.chapters[number - 1];
+	};
+
+	return {
+		problems,
+		sets,
+		topkaSets,
+		decks,
+		topkaDecks,
+		topkaProblemSlugs,
+		topkaDeckSlugs,
+		bank,
+		bankBySlug,
+		poleno,
+		polenoBySlug,
+		topics: overrides.topics ?? { topics: [], contextualAliases: [] },
+		dictationVocabulary: overrides.dictationVocabulary ?? [],
+		getProblem: overrides.getProblem ?? (slug => problemsBySlug.get(slug)),
+		getSet: overrides.getSet ?? (slug => setsBySlug.get(slug)),
+		getTopkaSet: overrides.getTopkaSet ?? (slug => topkaSetsBySlug.get(slug)),
+		getTopkaChapter: overrides.getTopkaChapter ?? ((setSlug, number) => chapterAt(topkaSetsBySlug.get(setSlug), number)),
+		getAnySet: overrides.getAnySet ?? (slug => setsBySlug.get(slug) ?? topkaSetsBySlug.get(slug)),
+		getChapter: overrides.getChapter ?? ((setSlug, number) => chapterAt(setsBySlug.get(setSlug), number)),
+		getAnyChapter:
+			overrides.getAnyChapter ?? ((setSlug, number) => chapterAt(setsBySlug.get(setSlug) ?? topkaSetsBySlug.get(setSlug), number)),
+		getDeck: overrides.getDeck ?? (slug => decksBySlug.get(slug) ?? topkaDecksBySlug.get(slug)),
+		getSetTask: overrides.getSetTask ?? (() => undefined),
+		getChaptersOf: overrides.getChaptersOf ?? (() => []),
+		getEditorial: overrides.getEditorial ?? (() => undefined),
+		isTopkaProblem: overrides.isTopkaProblem ?? (slug => topkaProblemSlugSet.has(slug)),
+		isTopkaDeck: overrides.isTopkaDeck ?? (slug => topkaDecksBySlug.has(slug)),
+		normalizeTopics: overrides.normalizeTopics ?? (values => [...values]),
 	};
 }
 

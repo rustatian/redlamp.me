@@ -6,6 +6,7 @@ import type {
 	Editorial,
 	Figure as WebFigure,
 	FigureRow as WebFigureRow,
+	LectureTrack,
 	TestSpec,
 } from '../../shared/leetcode.ts';
 import { escapeHtml, renderMarkdownToHtml } from '../../shared/markdown-html.ts';
@@ -18,11 +19,15 @@ import {
 	SetSchema,
 	TestsSchema,
 	TopicsSchema,
+	TopkaSetSchema,
 	TourSchema,
 	type FigureJson,
+	type GlossaryFile,
 	type ProblemJson,
 	type QuizCardJson,
+	type SetJson,
 	type TopicsFile,
+	type TopkaSetJson,
 } from '../../shared/schemas.ts';
 import { createTopicNormalizer } from '../../shared/topics.ts';
 import { squashSpaces } from '../../shared/whitespace.ts';
@@ -36,6 +41,8 @@ import type {
 	ContentSet,
 	ContentSetTask,
 	ContentStore,
+	ContentTopkaChapter,
+	ContentTopkaSet,
 } from './context.ts';
 import { bankPoints } from './routes/contest-score.ts';
 import { problemCanonicalUrl, taskLabel } from './routes/text-utils.ts';
@@ -218,6 +225,93 @@ export function resolveContentDir(explicit?: string): string {
 	throw new Error('content directory not found (set --content or CONTENT_DIR)');
 }
 
+interface SetLoaderSharedState {
+	glossaryEntries: GlossaryFile['entries'];
+	problemsBySlug: ReadonlyMap<string, ContentProblem>;
+	setTasksBySlug: Map<string, ContentSetTask>;
+	chaptersByProblemSlug: Map<string, ChapterRef[]>;
+}
+
+function loadChapterRecord<TChapter extends SetJson['chapters'][number]>(
+	dir: string,
+	setJson: Pick<SetJson, 'slug' | 'title'>,
+	ch: TChapter,
+	track: LectureTrack,
+	state: SetLoaderSharedState,
+): { chapter: ContentChapter; deck: ContentDeck } {
+	const lessonMd = readFileSync(path.join(dir, ch.file), 'utf8');
+	const figs = readJsonFile(path.join(dir, ch.figures), raw => FiguresFileSchema.parse(raw));
+	const quiz = readJsonFile(path.join(dir, ch.quiz), raw => QuizSchema.parse(raw));
+	const exercises = quiz.exercises ?? [];
+	const getLessonHtml = lazyString(() =>
+		renderMarkdownToHtml(lessonMd, { exercises, glossary: state.glossaryEntries }),
+	);
+	const webFigures = toWebFigures(figs);
+	const cards = quiz.cards.map(toWebCard);
+	const deckSlug = `${setJson.slug}-${ch.number}`;
+	const chapterRef: ChapterRef = {
+		set: setJson.slug,
+		setTitle: setJson.title,
+		number: ch.number,
+		title: ch.title,
+		...(track === 'topka' ? { track: 'topka' as const } : {}),
+	};
+
+	const tasks: ContentSetTask[] = ch.tasks.map(taskSlug => {
+		const problem = state.problemsBySlug.get(taskSlug);
+		if (!problem) {
+			throw new Error(`${track} ${setJson.slug} chapter ${ch.number} references unknown problem "${taskSlug}"`);
+		}
+		const task: ContentSetTask = {
+			slug: problem.slug,
+			label: problem.label,
+			url: problem.url,
+			...(problem.number !== null ? { number: problem.number } : {}),
+			title: problem.title,
+			difficulty: problem.difficulty,
+			topics: [...problem.topics],
+			note: problem.complexityNote,
+			get statement() {
+				return problem.statementHtml;
+			},
+			spec: problem.spec,
+			cases: problem.tests.standard.map(tc => ({ input: tc.input, expected: tc.expected })),
+		};
+		if (!state.setTasksBySlug.has(problem.slug)) {
+			state.setTasksBySlug.set(problem.slug, task);
+		}
+		const refs = state.chaptersByProblemSlug.get(problem.slug) ?? [];
+		refs.push(chapterRef);
+		state.chaptersByProblemSlug.set(problem.slug, refs);
+		return task;
+	});
+
+	const deck: ContentDeck = {
+		slug: deckSlug,
+		title: `${setJson.title}, глава ${ch.number}`,
+		chapter: chapterRef,
+		cards,
+	};
+	const chapter: ContentChapter = {
+		setSlug: setJson.slug,
+		setTitle: setJson.title,
+		number: ch.number,
+		slug: ch.slug,
+		deckSlug,
+		title: ch.title,
+		summary: ch.summary,
+		prerequisites: ch.prerequisites.map(p => ({ set: p.set, chapter: p.chapter })),
+		links: ch.links.map(l => ({ title: l.title, url: l.url, source: l.source })),
+		tasks,
+		get lessonHtml() {
+			return getLessonHtml();
+		},
+		figures: webFigures,
+		cards,
+	};
+	return { chapter, deck };
+}
+
 /** Load and validate the entire content/ tree once at server startup. */
 export function loadContentStore(contentDir: string): ContentStore {
 	const topics = readJsonFile(path.join(contentDir, 'topics.json'), raw => TopicsSchema.parse(raw));
@@ -315,82 +409,21 @@ export function loadContentStore(contentDir: string): ContentStore {
 	const decksBySlug = new Map<string, ContentDeck>();
 	const setTasksBySlug = new Map<string, ContentSetTask>();
 	const chaptersByProblemSlug = new Map<string, ChapterRef[]>();
+	const loaderState: SetLoaderSharedState = {
+		glossaryEntries: glossary.entries,
+		problemsBySlug,
+		setTasksBySlug,
+		chaptersByProblemSlug,
+	};
 
 	for (const { dir, json: setJson } of rawSets) {
 		const chapters: ContentChapter[] = [];
 		for (const ch of setJson.chapters) {
-			const lessonMd = readFileSync(path.join(dir, ch.file), 'utf8');
-			const figs = readJsonFile(path.join(dir, ch.figures), raw => FiguresFileSchema.parse(raw));
-			const quiz = readJsonFile(path.join(dir, ch.quiz), raw => QuizSchema.parse(raw));
-			const exercises = quiz.exercises ?? [];
-			const getLessonHtml = lazyString(() => renderMarkdownToHtml(lessonMd, { exercises, glossary: glossary.entries }));
-			const webFigures = toWebFigures(figs);
-			const cards = quiz.cards.map(toWebCard);
-			const deckSlug = `${setJson.slug}-${ch.number}`;
-			const chapterRef: ChapterRef = {
-				set: setJson.slug,
-				setTitle: setJson.title,
-				number: ch.number,
-				title: ch.title,
-			};
-
-			const tasks: ContentSetTask[] = ch.tasks.map(taskSlug => {
-				const problem = problemsBySlug.get(taskSlug);
-				if (!problem) {
-					throw new Error(`set ${setJson.slug} chapter ${ch.number} references unknown problem "${taskSlug}"`);
-				}
-				const task: ContentSetTask = {
-					slug: problem.slug,
-					label: problem.label,
-					url: problem.url,
-					...(problem.number !== null ? { number: problem.number } : {}),
-					title: problem.title,
-					difficulty: problem.difficulty,
-					topics: [...problem.topics],
-					note: problem.complexityNote,
-					get statement() {
-						return problem.statementHtml;
-					},
-					spec: problem.spec,
-					cases: problem.tests.standard.map(tc => ({ input: tc.input, expected: tc.expected })),
-				};
-				if (!setTasksBySlug.has(problem.slug)) {
-					setTasksBySlug.set(problem.slug, task);
-				}
-				const refs = chaptersByProblemSlug.get(problem.slug) ?? [];
-				refs.push(chapterRef);
-				chaptersByProblemSlug.set(problem.slug, refs);
-				return task;
-			});
-
-			const deck: ContentDeck = {
-				slug: deckSlug,
-				title: `${setJson.title}, глава ${ch.number}`,
-				chapter: chapterRef,
-				cards,
-			};
+			const { chapter, deck } = loadChapterRecord(dir, setJson, ch, 'set', loaderState);
 			decks.push(deck);
 			decksBySlug.set(deck.slug, deck);
-
-			chapters.push({
-				setSlug: setJson.slug,
-				setTitle: setJson.title,
-				number: ch.number,
-				slug: ch.slug,
-				deckSlug,
-				title: ch.title,
-				summary: ch.summary,
-				prerequisites: ch.prerequisites.map(p => ({ set: p.set, chapter: p.chapter })),
-				links: ch.links.map(l => ({ title: l.title, url: l.url, source: l.source })),
-				tasks,
-				get lessonHtml() {
-					return getLessonHtml();
-				},
-				figures: webFigures,
-				cards,
-			});
+			chapters.push(chapter);
 		}
-
 		const loadedSet: ContentSet = {
 			slug: setJson.slug,
 			order: setJson.order,
@@ -447,6 +480,9 @@ export function loadContentStore(contentDir: string): ContentStore {
 	const polenoBySlug = new Map<string, ContentPolenoProblem>();
 	for (const tour of rawTours) {
 		const tourProblems: ContentPolenoProblem[] = tour.problems.map(ref => {
+			if (ref.slug === 'topka') {
+				throw new Error(`tour ${tour.slug} uses reserved slug "topka"`);
+			}
 			const p = problemsBySlug.get(ref.slug);
 			if (!p) {
 				throw new Error(`tour ${tour.slug} references unknown problem "${ref.slug}"`);
@@ -487,11 +523,77 @@ export function loadContentStore(contentDir: string): ContentStore {
 		});
 	}
 
+	// 5. Load Topka sets from content/topka/<slug>/ (disjoint from content/sets/).
+	const topkaRoot = path.join(contentDir, 'topka');
+	const rawTopkaSets: { dir: string; json: TopkaSetJson }[] = existsSync(topkaRoot)
+		? sortedDirNames(topkaRoot).map(slug => {
+				const dir = path.join(topkaRoot, slug);
+				return {
+					dir,
+					json: readJsonFile(path.join(dir, 'set.json'), raw => TopkaSetSchema.parse(raw)),
+				};
+			})
+		: [];
+	rawTopkaSets.sort((a, b) => a.json.order - b.json.order);
+
+	const topkaSets: ContentTopkaSet[] = [];
+	const topkaSetsBySlug = new Map<string, ContentTopkaSet>();
+	const topkaDecks: ContentDeck[] = [];
+	const topkaDecksBySlug = new Map<string, ContentDeck>();
+	for (const { dir, json: setJson } of rawTopkaSets) {
+		if (setsBySlug.has(setJson.slug)) {
+			throw new Error(`topka set "${setJson.slug}" collides with a learning set slug`);
+		}
+		if (topkaSetsBySlug.has(setJson.slug)) {
+			throw new Error(`duplicate topka set slug "${setJson.slug}"`);
+		}
+		const chapters: ContentTopkaChapter[] = [];
+		for (const ch of setJson.chapters) {
+			for (const polenoSlug of ch.polenoTasks) {
+				if (!polenoBySlug.has(polenoSlug)) {
+					throw new Error(`topka ${setJson.slug} chapter ${ch.number} references unknown poleno task "${polenoSlug}"`);
+				}
+			}
+			const { chapter, deck } = loadChapterRecord(dir, setJson, ch, 'topka', loaderState);
+			if (decksBySlug.has(deck.slug) || topkaDecksBySlug.has(deck.slug)) {
+				throw new Error(`topka deck "${deck.slug}" collides with an existing deck slug`);
+			}
+			topkaDecks.push(deck);
+			topkaDecksBySlug.set(deck.slug, deck);
+			chapters.push({ ...chapter, polenoTaskSlugs: [...ch.polenoTasks] });
+		}
+		const loadedTopka: ContentTopkaSet = {
+			slug: setJson.slug,
+			order: setJson.order,
+			group: setJson.group,
+			title: setJson.title,
+			summary: setJson.summary,
+			topics: [...setJson.topics],
+			chapters,
+		};
+		topkaSets.push(loadedTopka);
+		topkaSetsBySlug.set(loadedTopka.slug, loadedTopka);
+	}
+
+	const topkaProblemSlugs = problems.filter(p => p.pools.includes('topka')).map(p => p.slug);
+	const topkaProblemSlugSet = new Set(topkaProblemSlugs);
+	const topkaDeckSlugs = topkaDecks.map(d => d.slug);
+
+	function chapterAt<T extends ContentSet>(set: T | undefined, number: number): T['chapters'][number] | undefined {
+		if (!set || !Number.isInteger(number) || number < 1 || number > set.chapters.length) {
+			return undefined;
+		}
+		return set.chapters[number - 1];
+	}
+
 	return {
 		problems,
 		sets,
+		topkaSets,
 		decks,
-		decksBySlug,
+		topkaDecks,
+		topkaProblemSlugs,
+		topkaDeckSlugs,
 		bank,
 		bankBySlug,
 		poleno,
@@ -500,16 +602,17 @@ export function loadContentStore(contentDir: string): ContentStore {
 		dictationVocabulary,
 		getProblem: slug => problemsBySlug.get(slug),
 		getSet: slug => setsBySlug.get(slug),
-		getChapter: (setSlug, number) => {
-			const set = setsBySlug.get(setSlug);
-			if (!set || !Number.isInteger(number) || number < 1 || number > set.chapters.length) {
-				return undefined;
-			}
-			return set.chapters[number - 1];
-		},
+		getTopkaSet: slug => topkaSetsBySlug.get(slug),
+		getTopkaChapter: (setSlug, number) => chapterAt(topkaSetsBySlug.get(setSlug), number),
+		getAnySet: slug => setsBySlug.get(slug) ?? topkaSetsBySlug.get(slug),
+		getChapter: (setSlug, number) => chapterAt(setsBySlug.get(setSlug), number),
+		getAnyChapter: (setSlug, number) => chapterAt(setsBySlug.get(setSlug) ?? topkaSetsBySlug.get(setSlug), number),
+		getDeck: slug => decksBySlug.get(slug) ?? topkaDecksBySlug.get(slug),
 		getSetTask: slug => setTasksBySlug.get(slug),
 		getChaptersOf: slug => [...(chaptersByProblemSlug.get(slug) ?? [])],
 		getEditorial: slug => problemsBySlug.get(slug)?.editorial,
+		isTopkaProblem: slug => topkaProblemSlugSet.has(slug),
+		isTopkaDeck: slug => topkaDecksBySlug.has(slug),
 		normalizeTopics,
 	};
 }

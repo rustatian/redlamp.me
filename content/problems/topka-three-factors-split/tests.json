@@ -1,0 +1,12 @@
+{
+  "examples": [
+    { "input": "3\n24\n64\n12\n", "expected": "YES\nYES\nNO\n" }
+  ],
+  "standard": [
+    { "input": "3\n24\n64\n12\n", "expected": "YES\nYES\nNO\n" },
+    { "input": "4\n18\n30\n36\n100\n", "expected": "NO\nYES\nYES\nYES\n" },
+    { "input": "3\n2\n23\n999999937\n", "expected": "NO\nNO\nNO\n" },
+    { "input": "2\n1000000000\n27\n", "expected": "YES\nNO\n" }
+  ],
+  "hidden": []
+}

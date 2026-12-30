@@ -1,0 +1,31 @@
+{
+  "slug": "topka-gcd-factor-practice",
+  "title": "Тренажёр: допиши GCD и разложение на простые",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Number Theory",
+    "Math"
+  ],
+  "teaser": "Каркас решения уже написан. Допиши только функции my_gcd и prime_factors без вызова math.gcd.",
+  "hints": [
+    "В my_gcd(a, b) крути цикл while b != 0 и заменяй пару на a, b = b, a % b. В конце верни a.",
+    "В prime_factors(n) перебирай делитель d начиная с 2, пока d * d <= n. Внутри дели n на d циклом while n % d == 0 и добавляй d в список.",
+    "После завершения внешнего цикла в prime_factors(n) обязательно проверь if n > 1 и добавь оставшееся число n."
+  ],
+  "complexity": {
+    "time": "O(log(min(a, b)) + sqrt(a))",
+    "memory": "O(log a) для списка простых множителей"
+  },
+  "complexityNote": "Учебный тренажёр по алгоритму Евклида и Trial Division: ты дописываешь my_gcd и prime_factors. Каркас считает LCM и собирает ответ. Время: O(log(min(a, b)) + sqrt(a)). Память: O(log a).",
+  "spec": {
+    "mode": "call",
+    "method": "analyzePair"
+  }
+}

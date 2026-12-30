@@ -1,0 +1,32 @@
+{
+  "slug": "topka-linear-sieve-phi-practice",
+  "title": "Тренажёр: допиши линейное решето для phi",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Number Theory",
+    "Prefix Sum",
+    "Math"
+  ],
+  "teaser": "Каркас Prefix Sum и ответа на запросы уже готов. Допиши только функцию build_phi с линейным решетом Эйлера.",
+  "hints": [
+    "Задай phi = [0] * (limit + 1), phi[1] = 1 и пустой список primes. Иди по i от 2 до limit.",
+    "Если phi[i] == 0, то i простое: запиши phi[i] = i - 1 и добавь i в primes.",
+    "Во внутреннем цикле по p из primes остановись при i * p > limit; при i % p == 0 запиши phi[x] = phi[i] * p и сделай break, иначе запиши phi[x] = phi[i] * (p - 1)."
+  ],
+  "complexity": {
+    "time": "O(M + q)",
+    "memory": "O(M) для phi и Prefix Sum"
+  },
+  "complexityNote": "Учебный тренажёр по линейному решету Эйлера: ты дописываешь build_phi, а каркас отвечает на запросы о числе взаимно простых пар через Prefix Sum. Время: O(M + q). Память: O(M).",
+  "spec": {
+    "mode": "call",
+    "method": "coprimePairsUpTo"
+  }
+}
