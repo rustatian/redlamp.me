@@ -150,6 +150,85 @@ const topkaSets: TopkaSetCheck[] = [
 			},
 		],
 	},
+	{
+		slug: 'olympiad-trees',
+		title: 'Tree: Subtree DP, Euler Tour, LCA и Centroid Decomposition',
+		chapters: [
+			{
+				number: 1,
+				heading: /Глава 1\. Итеративный обход Tree/,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-graphs-dsu/1'],
+				polenoTasks: ['ro24-1b'],
+				sampleOutput: 'sub: [5, 3, 1, 1, 1] depth: [0, 1, 1, 2, 2]',
+			},
+			{
+				number: 2,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-prefixes-search/1'],
+				polenoTasks: ['ro25-2c'],
+			},
+			{
+				number: 3,
+				prerequisites: [
+					'/leetcode/poleno/topka/olympiad-trees/1',
+					'/leetcode/poleno/topka/olympiad-prefixes-search/1',
+				],
+				polenoTasks: ['ro25-1d'],
+			},
+		],
+	},
+	{
+		slug: 'olympiad-range-bits',
+		title: 'Битовые трюки, Segment Tree и Lazy Propagation',
+		chapters: [
+			{
+				number: 1,
+				heading: /Глава 1\. Побитовые операции/,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-mod-comb/3'],
+				polenoTasks: ['ro23-1b'],
+				sampleOutput: '[12, 15]: fast=12 brute=12 ok=True',
+			},
+			{
+				number: 2,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-prefixes-search/1'],
+				polenoTasks: [],
+			},
+			{
+				number: 3,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-range-bits/1'],
+				polenoTasks: ['ro23-2c'],
+			},
+		],
+	},
+	{
+		slug: 'olympiad-dp',
+		title: 'DP: разбиения, интервалы, свёртки и отсечения',
+		chapters: [
+			{
+				number: 1,
+				heading: /Глава 1\. Unbounded Knapsack/,
+				prerequisites: ['/leetcode/poleno/topka/olympiad-mod-comb/2'],
+				polenoTasks: ['ro23-1d'],
+				sampleOutput: 'p[0..5]: [1, 1, 2, 3, 5, 7]',
+			},
+			{
+				number: 2,
+				prerequisites: [
+					'/leetcode/poleno/topka/olympiad-prefixes-search/2',
+					'/leetcode/poleno/topka/olympiad-greedy-constructive/1',
+				],
+				polenoTasks: ['ro24-1d'],
+			},
+			{
+				number: 3,
+				prerequisites: [
+					'/leetcode/poleno/topka/olympiad-strings-hashing/2',
+					'/leetcode/poleno/topka/olympiad-strings-hashing/3',
+					'/leetcode/poleno/topka/olympiad-mod-comb/2',
+				],
+				polenoTasks: ['ro26-1c', 'ro25-1c', 'ro26-2d'],
+			},
+		],
+	},
 ];
 
 test('Полено sub-tabs navigate between Туры and Топка with Poleno sidebar active', async ({ page }) => {

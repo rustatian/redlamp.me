@@ -1,0 +1,31 @@
+{
+  "slug": "topka-range-and-zero-count",
+  "title": "Счётчик нулей при range AND на 3-битных числах",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Segment Tree",
+    "Bit Manipulation",
+    "Data Structures"
+  ],
+  "teaser": "Обработай операции range AND с маской 0..7 и запросы количества нулей на отрезке.",
+  "hints": [
+    "В каждом узле итеративного Segment Tree храни список из 8 счётчиков cnt[0..7].",
+    "Отложенный тег lazy[p] инициализируй 7 (нейтральная маска); при apply(p, mask) перекладывай nxt[c & mask] += cnt[c].",
+    "При push проверяй lazy[i] != 7, применяй к детям и сбрасывай lazy[i] = 7."
+  ],
+  "complexity": {
+    "time": "O((n + q) * 8 log n)",
+    "memory": "O(n * 8)"
+  },
+  "complexityNote": "Итеративный Segment Tree с 8 счётчиками цветов и отложенным & mask. Время: O((n + q) log n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

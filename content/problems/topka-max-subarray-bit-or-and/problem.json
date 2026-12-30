@@ -1,0 +1,31 @@
+{
+  "slug": "topka-max-subarray-bit-or-and",
+  "title": "Число Subarray с побитовым AND равным target",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Bit Manipulation",
+    "Hash Table"
+  ],
+  "teaser": "Посчитай количество непустых Subarray, у которых побитовый AND всех элементов равен target.",
+  "hints": [
+    "В фиксированном правом конце r значения суффиксных AND могут только терять единичные биты.",
+    "Среди всех суффиксов для 30-битных чисел не более 31 различного значения AND.",
+    "Храни словарь prev[val] = count и обновляй cur[val & x] += count на каждом шаге."
+  ],
+  "complexity": {
+    "time": "O(n * 31)",
+    "memory": "O(31)"
+  },
+  "complexityNote": "Не более 31 различного значения суффиксного AND на позицию r. Время: O(n * 31). Память: O(1) дополнительно (до 31 ключа).",
+  "spec": {
+    "mode": "call",
+    "method": "countSubarraysWithAndTarget"
+  }
+}

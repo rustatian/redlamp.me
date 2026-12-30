@@ -1,0 +1,31 @@
+{
+  "slug": "topka-centroid-max-path-queries",
+  "title": "Максимум суммы пути от v длиной <= x (Centroid)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Divide and Conquer",
+    "Prefix Sum"
+  ],
+  "teaser": "Для каждого запроса (v, x) найди наибольшую сумму простого пути из v, содержащего от 1 до x вершин.",
+  "hints": [
+    "Инициализируй ans[qi] = val[v] (путь длины 1 всегда допустим).",
+    "В центроиде c храни топ-2 суммы из разных ветвей b1, b1_br, b2 по глубинам (в d = 0 положи (0, -1)).",
+    "Построй префиксные топ-2 по глубинам и обновляй запросы из c и из каждой ветви bi с выбором b2 при b1_br[lim] == bi."
+  ],
+  "complexity": {
+    "time": "O((n + q) log n)",
+    "memory": "O(n + q)"
+  },
+  "complexityNote": "Offline-запросы в итеративном Centroid Decomposition с префиксными топ-2 ветвями. Время: O((n + q) log n). Память: O(n + q).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

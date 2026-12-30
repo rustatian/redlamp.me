@@ -726,6 +726,8 @@ describe('content store loading', () => {
 		).toBe(true);
 		expect(store.getProblem('course-schedule-ii')?.checkerCode).toBeTruthy();
 		expect(store.getSetTask('course-schedule-ii')?.spec.checker).toBe('course-schedule-ii');
+		expect(store.getProblem('topka-range-and-practice')?.checkerCode).toBeTruthy();
+		expect(store.getSetTask('topka-range-and-practice')?.spec.checker).toBe('topka-range-and-practice');
 		expect(store.normalizeTopics(['Хеш-таблица'])).toEqual(['Hash Table']);
 		expect(store.normalizeTopics(['перебор'], 'n-queens')).toEqual(['Backtracking']);
 		expect(store.normalizeTopics(['сортировка подсчётом'], 'top-k-frequent-words')).toEqual(['Bucket Sort']);

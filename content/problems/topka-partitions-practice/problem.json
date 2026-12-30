@@ -1,0 +1,32 @@
+{
+  "slug": "topka-partitions-practice",
+  "title": "Тренажёр: разбиения числа через Unbounded Knapsack",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Dynamic Programming",
+    "Combinatorics",
+    "Math"
+  ],
+  "teaser": "Каркас готов. Посчитай таблицу числа разбиений p[0..dMax] по модулю mod.",
+  "hints": [
+    "Начни с базы dp = [0] * (dMax + 1) и dp[0] = 1.",
+    "Внешний цикл по номиналу k = 1..dMax, внутренний цикл по сумме s слева направо k..dMax.",
+    "Прибавляй dp[s] = (dp[s] + dp[s - k]) % mod."
+  ],
+  "complexity": {
+    "time": "O(dMax^2)",
+    "memory": "O(dMax)"
+  },
+  "complexityNote": "Unbounded Knapsack с проходом слева направо по сумме s. Время: O(dMax^2). Память: O(dMax).",
+  "spec": {
+    "mode": "call",
+    "method": "countPartitionsUpTo"
+  }
+}

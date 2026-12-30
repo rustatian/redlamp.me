@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "4\nabxc\nabc\n0 1\n1 2\n1 3\n",
+      "expected": "YES\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "4\nabxc\nabc\n0 1\n1 2\n1 3\n",
+      "expected": "YES\n"
+    },
+    {
+      "input": "1\na\nb\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "4\nabxc\nacx\n0 1\n1 2\n1 3\n",
+      "expected": "NO\n"
+    },
+    {
+      "input": "3\nabc\ncba\n0 1\n1 2\n",
+      "expected": "YES\n"
+    }
+  ],
+  "hidden": []
+}

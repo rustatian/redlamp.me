@@ -1,0 +1,144 @@
+{
+  "slug": "olympiad-range-bits",
+  "order": 9,
+  "group": "Биты и отрезки",
+  "title": "Битовые трюки, Segment Tree и Lazy Propagation",
+  "summary": "Разбираем теорему об общем префиксе для Range AND и обратную задачу поиска m >= n, итеративный Segment Tree с Lazy Propagation и аффинными тегами, а также переход к соседним XOR-разностям для подсчёта блоков равных цветов.",
+  "topics": [
+    "Bit Manipulation",
+    "Segment Tree",
+    "Data Structures",
+    "Math",
+    "Prefix Sum"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "bitwise-operations-and-range-and-theorem",
+      "title": "Побитовые операции и теорема об общем префиксе Range AND",
+      "summary": "Повторяем битовые трюки, доказываем, что AND на отрезке [n, m] сохраняет общий старший префикс, решаем обратную задачу с ловушкой переноса разряда и считаем число различных суффиксных AND.",
+      "file": "chapters/01-bitwise-operations-and-range-and-theorem.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-mod-comb",
+          "chapter": 3
+        }
+      ],
+      "tasks": [
+        "topka-range-and-practice",
+        "topka-min-range-and-target",
+        "topka-max-subarray-bit-or-and"
+      ],
+      "polenoTasks": [
+        "ro23-1b"
+      ],
+      "links": [
+        {
+          "title": "Bitwise operation (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Bitwise_operation",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "int.bit_length (Python docs)",
+          "url": "https://docs.python.org/3.14/library/stdtypes.html#int.bit_length",
+          "source": "Python docs (англ.)"
+        },
+        {
+          "title": "Bitwise operations (Python docs)",
+          "url": "https://docs.python.org/3.14/library/stdtypes.html#bitwise-operations-on-integer-types",
+          "source": "Python docs (англ.)"
+        },
+        {
+          "title": "Bit Manipulation (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/bit-manipulation.html#clear-the-right-most-set-bit",
+          "source": "cp-algorithms (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "iterative-segment-tree-and-lazy-propagation",
+      "title": "Итеративный Segment Tree и Lazy Propagation",
+      "summary": "Строим быстрый нижний Segment Tree без рекурсии, добавляем отложенные обновления (Lazy Propagation) с функциями apply/push/pull и учимся правильно компоновать аффинные операции (mul, add) на отрезке.",
+      "file": "chapters/02-iterative-segment-tree-and-lazy-propagation.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-prefixes-search",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-segtree-practice",
+        "topka-lazy-range-add-sum",
+        "topka-lazy-affine-range-sum"
+      ],
+      "polenoTasks": [],
+      "links": [
+        {
+          "title": "Дерево отрезков (Алгоритмика)",
+          "url": "https://ru.algorithmica.org/cs/segment-tree/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Segment Tree (cp-algorithms)",
+          "url": "https://cp-algorithms.com/data_structures/segment_tree.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Lazy Propagation (Алгоритмика)",
+          "url": "https://ru.algorithmica.org/cs/segment-tree/lazy-propagation/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Range Update Range Query (USACO Guide)",
+          "url": "https://usaco.guide/plat/RURQ",
+          "source": "USACO Guide (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "adjacent-xor-differences-and-bitwise-lazy",
+      "title": "Соседние XOR-разности и побитовый Lazy Propagation",
+      "summary": "Сводим число блоков равных цветов к нулям в соседних XOR-разностях d_i = a_i ^ a_{i+1}, выводим формулу композиции битовых тегов (A, B) для v -> (v & A) ^ B и строим Segment Tree с 8 счётчиками цветов.",
+      "file": "chapters/03-adjacent-xor-differences-and-bitwise-lazy.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-range-bits",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-bitwise-tag-practice",
+        "topka-range-and-zero-count",
+        "topka-color-blocks-bitwise"
+      ],
+      "polenoTasks": [
+        "ro23-2c"
+      ],
+      "links": [
+        {
+          "title": "Segment Tree Lazy Propagation (cp-algorithms)",
+          "url": "https://cp-algorithms.com/data_structures/segment_tree.html#range-updates-lazy-propagation",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Point Update Range Sum (USACO Guide)",
+          "url": "https://usaco.guide/gold/PURS",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Exclusive or (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Exclusive_or",
+          "source": "Wikipedia (англ.)"
+        }
+      ]
+    }
+  ]
+}

@@ -1200,6 +1200,41 @@ class RunnerServerTest(unittest.TestCase):
             with self.subTest(case=name):
                 self.assertEqual(row["ok"], want_ok)
 
+    def test_check_topka_range_and_custom_checker(self) -> None:
+        checker_code = (PROBLEMS_DIR / "topka-range-and-practice" / "checker.py").read_text(encoding="utf-8")
+        hi = (1 << 60) - 1
+        cases = [
+            ("exact 60-bit match accepted", f"[[[{hi},{hi}]]]", f"[{hi}]", f"[{hi}]", True),
+            ("60-bit off by one rejected", f"[[[{hi},{hi}]]]", f"[{hi}]", f"[{hi - 1}]", False),
+            ("bool rejected", "[[[1,1]]]", "[1]", "[True]", False),
+            ("float rejected", "[[[12,12]]]", "[12]", "[12.0]", False),
+            ("tuple rejected", "[[[12,12]]]", "[12]", "(12,)", False),
+            ("unhashable set literal rejected", "[[[0,0]]]", "[0]", "{[1]}", False),
+            ("unhashable dict literal rejected", "[[[0,0]]]", "[0]", "{[1]: 2}", False),
+            ("complex overflow literal rejected", "[[[0,0]]]", "[0]", f"[{'1' + '0' * 309}+1j]", False),
+        ]
+        status, data = self._post_json(
+            "/check",
+            {
+                "spec": {
+                    "mode": "call",
+                    "method": "rangeBitwiseAndQueries",
+                    "checker": "topka-range-and-practice",
+                },
+                "checkerCode": checker_code,
+                "items": [
+                    {"input": inp, "expected": want, "output": got}
+                    for _, inp, want, got, _ in cases
+                ],
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(len(data["results"]), len(cases))
+        for (name, _, _, _, want_ok), row in zip(cases, data["results"], strict=True):
+            with self.subTest(case=name):
+                self.assertEqual(row["ok"], want_ok)
+                self.assertNotIn("error", row)
+
     def test_lint_call_vs_stdio_and_syntax_dedup(self) -> None:
         call_code = (
             "class Solution:\n"

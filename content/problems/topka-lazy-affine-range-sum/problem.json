@@ -1,0 +1,31 @@
+{
+  "slug": "topka-lazy-affine-range-sum",
+  "title": "Аффинные обновления (mul, add) и сумма на отрезке",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Segment Tree",
+    "Data Structures",
+    "Math"
+  ],
+  "teaser": "Поддерживай операции x -> x * mul + add на отрезке и сумму по модулю 10^9 + 7.",
+  "hints": [
+    "Храни два отложенных списка lazy_m (нейтральное значение 1) и lazy_a (нейтральное значение 0).",
+    "При наложении тега (nm, na) на узел p обновляй tree[p] = (tree[p] * nm + na * length[p]) % MOD.",
+    "Композиция тегов: lazy_m[p] = lazy_m[p] * nm % MOD, lazy_a[p] = (lazy_a[p] * nm + na) % MOD."
+  ],
+  "complexity": {
+    "time": "O(n + q log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Итеративный Lazy Segment Tree с некоммутативной композицией (mul, add). Время: O(n + q log n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

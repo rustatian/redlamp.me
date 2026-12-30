@@ -1,0 +1,30 @@
+{
+  "slug": "topka-min-range-and-target",
+  "title": "Минимальное m >= n с целевым Range AND",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Bit Manipulation",
+    "Math"
+  ],
+  "teaser": "Найди наименьшее m не меньше n, чтобы побитовый AND всех чисел от n до m точно совпал с x (или выведи -1).",
+  "hints": [
+    "Сразу проверь (n & x) != x -> -1, затем n == x -> n.",
+    "Вычисли hi = (n ^ x).bit_length() - 1, step = 1 << (hi + 1) и кандидата m = (n & ~(step - 1)) + step.",
+    "Обязательно перепроверь range_and(n, m) == x (ловушка переноса: n = 14, x = 8 -> m = 16 -> -1)."
+  ],
+  "complexity": {
+    "time": "O(t)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Битовые операции за O(1) на каждый тест без перебора. Время: O(t). Память: O(1) дополнительно.",
+  "spec": {
+    "mode": "stdio"
+  }
+}

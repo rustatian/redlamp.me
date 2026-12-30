@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ed-tr2-lca",
+    "title": "LCA(3, 4) = 1 и LCA(3, 2) = 0",
+    "frames": [
+      {
+        "caption": "dist(u, v) = depth[u] + depth[v] - 2 * depth[LCA].",
+        "rows": [
+          {
+            "label": "запрос",
+            "cells": [
+              "(3,4)->2",
+              "(3,2)->3",
+              "(0,4)->2"
+            ],
+            "marked": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

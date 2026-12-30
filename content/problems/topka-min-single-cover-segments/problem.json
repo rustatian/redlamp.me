@@ -1,0 +1,31 @@
+{
+  "slug": "topka-min-single-cover-segments",
+  "title": "Минимальная цена одинарного покрытия [1..n]",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Dynamic Programming",
+    "Sorting",
+    "Two Pointers"
+  ],
+  "teaser": "Покрой все клетки от 1 до n хотя бы по одному разу за минимум ходов (одна клетка или любой отрезок).",
+  "hints": [
+    "Удали вложенные отрезки через Sorting по (l, -r) и r > max_r.",
+    "Если отрезок k не перекрывает p (r_p < l_k - 1), цена равна dp[p] - r_p + (l_k - 1) + 1; иначе dp[p] + 1.",
+    "Двигай указатель ptr вправо через Two Pointers и помни, что ответ ограничен сверху n (покрыть все клетки по одной)."
+  ],
+  "complexity": {
+    "time": "O(m^2)",
+    "memory": "O(m)"
+  },
+  "complexityNote": "Удаление вложенных отрезков и DP с Two Pointers. Время: O(m^2) в худшем случае при m <= 3000. Память: O(m).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

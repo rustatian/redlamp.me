@@ -1,0 +1,31 @@
+{
+  "slug": "topka-lca-distance-queries",
+  "title": "Расстояния между вершинами Tree через LCA",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Data Structures",
+    "Breadth-First Search"
+  ],
+  "teaser": "Отвечай на запросы расстояния между парами вершин (u, v) в большом Tree без квадратичного перебора.",
+  "hints": [
+    "Собери parent, depth и BFS order от корня 0 без рекурсии.",
+    "Построй итеративный HLD (sub, heavy, head) для поиска LCA(u, v) за O(log n) и O(n) памяти.",
+    "Расстояние между u и v равно depth[u] + depth[v] - 2 * depth[lca(u, v)]."
+  ],
+  "complexity": {
+    "time": "O(n + q log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Итеративный HLD на O(n) памяти и поиск LCA за O(log n). Время: O(n + q log n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "slug": "olympiad-dp",
+  "order": 10,
+  "group": "Олимпиадное DP",
+  "title": "DP: разбиения, интервалы, свёртки и отсечения",
+  "summary": "Осваиваем Unbounded Knapsack и разбиения числа по четырём углам, фильтрацию вложенных отрезков с ускорением интервального DP через Two Pointers, а также свёртку групп и отсечение Pareto frontier.",
+  "topics": [
+    "Dynamic Programming",
+    "Combinatorics",
+    "Sorting",
+    "Two Pointers",
+    "Greedy",
+    "String",
+    "Math",
+    "Constructive Algorithms"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "unbounded-knapsack-and-four-corners",
+      "title": "Unbounded Knapsack, разбиения числа и четыре угла",
+      "summary": "Сравниваем порядок циклов в 0/1 и Unbounded Knapsack, считаем разбиения числа p[d] и вырезания из четырёх углов p4[d] четырьмя проходами без формальных производящих функций.",
+      "file": "chapters/01-unbounded-knapsack-and-four-corners.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-mod-comb",
+          "chapter": 2
+        }
+      ],
+      "tasks": [
+        "topka-partitions-practice",
+        "topka-k-corner-partitions",
+        "topka-min-perimeter-polyomino-count"
+      ],
+      "polenoTasks": [
+        "ro23-1d"
+      ],
+      "links": [
+        {
+          "title": "Knapsack DP (USACO Guide)",
+          "url": "https://usaco.guide/gold/knapsack",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Knapsack Problem (cp-algorithms)",
+          "url": "https://cp-algorithms.com/dynamic_programming/knapsack.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Partition (number theory) (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Partition_(number_theory)",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Разбиение числа (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%A0%D0%B0%D0%B7%D0%B1%D0%B8%D0%B5%D0%BD%D0%B8%D0%B5_%D1%87%D0%B8%D1%81%D0%BB%D0%B0",
+          "source": "Википедия"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "nested-intervals-and-two-pointers-dp",
+      "title": "Вложенные отрезки и ускорение интервального DP через Two Pointers",
+      "summary": "Убираем вложенные отрезки через Sorting по (l, -r), чтобы оба конца строго росли, решаем одинарное покрытие и ускоряем двойное покрытие с O(m^3) до O(m^2) префиксными и суффиксными минимумами.",
+      "file": "chapters/02-nested-intervals-and-two-pointers-dp.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-prefixes-search",
+          "chapter": 2
+        },
+        {
+          "set": "olympiad-greedy-constructive",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-drop-nested-practice",
+        "topka-min-single-cover-segments",
+        "topka-min-double-cover-segments"
+      ],
+      "polenoTasks": [
+        "ro24-1d"
+      ],
+      "links": [
+        {
+          "title": "Introduction to DP (USACO Guide)",
+          "url": "https://usaco.guide/gold/intro-dp",
+          "source": "USACO Guide (англ.)"
+        },
+        {
+          "title": "Introduction to Dynamic Programming (cp-algorithms)",
+          "url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Динамическое программирование (Алгоритмика)",
+          "url": "https://ru.algorithmica.org/cs/general-dynamic/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "Динамическое программирование (brestprog)",
+          "url": "https://brestprog.by/topics/dp/",
+          "source": "brestprog"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "convolution-dp-and-pareto-pruning",
+      "title": "Свёртки в DP и отсечение состояний Pareto frontier",
+      "summary": "Учимся выбрасывать доминируемые пары (стоимость, правки) с помощью Pareto frontier и верхней границы ub, считаем пошаговую свёртку групп new_dp[s + x] и связываем идеи ro26-1c, ro25-1c и ro26-2d.",
+      "file": "chapters/03-convolution-dp-and-pareto-pruning.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-strings-hashing",
+          "chapter": 2
+        },
+        {
+          "set": "olympiad-strings-hashing",
+          "chapter": 3
+        },
+        {
+          "set": "olympiad-mod-comb",
+          "chapter": 2
+        }
+      ],
+      "tasks": [
+        "topka-pareto-frontier-practice",
+        "topka-group-convolution-dp",
+        "topka-min-edits-budget-encode"
+      ],
+      "polenoTasks": [
+        "ro26-1c",
+        "ro25-1c",
+        "ro26-2d"
+      ],
+      "links": [
+        {
+          "title": "Dynamic programming (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Dynamic_programming",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Мемоизация и порядок переходов (Алгоритмика)",
+          "url": "https://ru.algorithmica.org/cs/general-dynamic/memoization/",
+          "source": "Алгоритмика"
+        },
+        {
+          "title": "itertools.accumulate (Python docs)",
+          "url": "https://docs.python.org/3.14/library/itertools.html#itertools.accumulate",
+          "source": "Python docs (англ.)"
+        },
+        {
+          "title": "Задача о рюкзаке (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0_%D0%BE_%D1%80%D1%8E%D0%BA%D0%B7%D0%B0%D0%BA%D0%B5",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    }
+  ]
+}
