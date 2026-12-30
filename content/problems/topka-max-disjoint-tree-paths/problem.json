@@ -1,0 +1,32 @@
+{
+  "slug": "topka-max-disjoint-tree-paths",
+  "title": "Максимум непересекающихся путей на Tree",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Greedy",
+    "Data Structures",
+    "Depth-First Search"
+  ],
+  "teaser": "Выбери наибольшее число пар (u, v), чьи простые пути в Tree не имеют общих вершин.",
+  "hints": [
+    "Сгруппируй пары по их LCA w = lca(u, v) через итеративный HLD.",
+    "Построй итеративный Euler Tour (tin, tout) и разностный Fenwick Tree для проверки занятости вершин.",
+    "Обрабатывай корзины w в reversed(order): если обе вершины u и v свободны, возьми пару, пометь [tin[w]+1, tout[w]+1] и сделай break."
+  ],
+  "complexity": {
+    "time": "O((n + m) log n)",
+    "memory": "O(n + m)"
+  },
+  "complexityNote": "HLD, Euler Tour и разностный Fenwick Tree снизу вверх. Время: O((n + m) log n). Память: O(n + m).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-tree-max-path-sum",
+  "title": "Максимальная сумма простого пути в Tree",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Dynamic Programming",
+    "Breadth-First Search"
+  ],
+  "teaser": "Найди непустой простой путь в Tree с наибольшей суммой весов вершин (веса могут быть отрицательными).",
+  "hints": [
+    "Собери BFS order от корня 0 и иди по reversed(order).",
+    "В каждой вершине u храни две лучшие положительные ветви best1 >= best2 >= 0 от разных детей.",
+    "Обновляй ans значением val[u] + best1 + best2 и передавай наверх down[u] = val[u] + best1."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Итеративный Subtree DP по reversed(order) с выбором двух лучших ветвей. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "slug": "topka-lazy-range-add-sum",
+  "title": "Прибавление на отрезке и сумма (Lazy Propagation)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Segment Tree",
+    "Data Structures"
+  ],
+  "teaser": "Поддерживай прибавление целого числа на отрезке и запрос суммы отрезка без квадратичного перебора.",
+  "hints": [
+    "Используй итеративный Lazy Segment Tree на 2 * size узлов с length[i], tree[i] и lazy[i].",
+    "Перед обновлением и запросом [l, r) делай _push(l + size) и _push(r + size - 1).",
+    "В _pull(p) пересчитывай tree[p] = tree[2*p] + tree[2*p+1] + lazy[p] * length[p]."
+  ],
+  "complexity": {
+    "time": "O(n + q log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Итеративный Lazy Propagation с операциями apply/push/pull. Время: O(n + q log n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

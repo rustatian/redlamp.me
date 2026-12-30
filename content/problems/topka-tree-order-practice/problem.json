@@ -1,0 +1,32 @@
+{
+  "slug": "topka-tree-order-practice",
+  "title": "Тренажёр: допиши BFS order и размеры поддеревьев",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Tree",
+    "Breadth-First Search",
+    "Dynamic Programming"
+  ],
+  "teaser": "Каркас готов. Построй порядок BFS от корня 0 и верни размер поддерева и глубину каждой вершины без рекурсии.",
+  "hints": [
+    "Добавляй непосещённых соседей v != parent[u] в список order и сразу ставь parent[v] = u и depth[v] = depth[u] + 1.",
+    "Пройди по reversed(order) и для каждой вершины с p = parent[u] != -1 прибавь sub[p] += sub[u].",
+    "Верни [[sub[i], depth[i]] for i in range(n)]."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Один проход BFS и один обратный проход по order. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "subtreeSizesAndDepths"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-tree-path-subsequence",
+  "title": "Есть ли Subsequence на простом пути в Tree",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Tree",
+    "Dynamic Programming",
+    "String"
+  ],
+  "teaser": "Проверь, существует ли в Tree простой путь, на котором буквы содержат строку t как Subsequence.",
+  "hints": [
+    "Считай up[v] (длина лучшего префикса t снизу вверх к v) и down[v] (длина лучшего суффикса t сверху вниз из v).",
+    "В вершине u проверяй обе склейки (best_up, ch[u], down[v]) и (up[v], ch[u], best_down) строго до обновления best_up и best_down.",
+    "Если длина префикса p, плюс 1 (при p < len(t) и ch[u] == t[p]), плюс длина суффикса q >= len(t), выводи YES."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Один итеративный проход BFS order и один обратный проход Subtree DP. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

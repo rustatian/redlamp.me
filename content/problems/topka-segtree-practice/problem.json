@@ -1,0 +1,31 @@
+{
+  "slug": "topka-segtree-practice",
+  "title": "Тренажёр: допиши итеративный Segment Tree",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Segment Tree",
+    "Data Structures"
+  ],
+  "teaser": "Каркас готов. Допиши set_val и query в нижнем итеративном Segment Tree для минимума на полуинтервале.",
+  "hints": [
+    "В set_val обнови self.tree[idx + self.size] = val и поднимайся вверх i >>= 1, пересчитывая min детей.",
+    "В query сдвинь l += self.size и r += self.size; пока l < r проверяй l & 1 и r & 1.",
+    "Если l & 1, учти self.tree[l] и сделай l += 1; если r & 1, сделай r -= 1 и учти self.tree[r]."
+  ],
+  "complexity": {
+    "time": "O(n + q log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Итеративный Segment Tree на 2 * size элементов. Время: O(n + q log n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "segmentTreeRangeMin"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-fenwick-practice",
+  "title": "Тренажёр: допиши Fenwick Tree (BIT)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Data Structures",
+    "Prefix Sum"
+  ],
+  "teaser": "Каркас готов. Допиши add и prefix в Fenwick Tree с 1-индексацией для запросов суммы отрезка.",
+  "hints": [
+    "В add(idx, delta) двигайся вверх: while i <= self.n: self.bit[i] += delta; i += i & -i.",
+    "В prefix(idx) двигайся вниз: while i > 0: s += self.bit[i]; i -= i & -i.",
+    "Сумма включительного отрезка [l, r] равна self.prefix(r) - self.prefix(l - 1)."
+  ],
+  "complexity": {
+    "time": "O((n + q) log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Каждое обновление и запрос суммы в Fenwick Tree выполняется за O(log n). Время: O((n + q) log n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "fenwickProcess"
+  }
+}

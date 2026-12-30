@@ -1,0 +1,32 @@
+{
+  "slug": "topka-tree-centroid-practice",
+  "title": "Тренажёр: найди центроиды Tree",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Tree",
+    "Divide and Conquer",
+    "Breadth-First Search"
+  ],
+  "teaser": "Найди все вершины Tree, после удаления которых размер любой оставшейся части не превосходит половины вершин.",
+  "hints": [
+    "Собери BFS order от 0 и посчитай sub[u] в reversed(order).",
+    "После удаления вершины u размеры частей равны n - sub[u] (сверху) и sub[v] для каждого ребёнка v.",
+    "Добавь u в ответ (в порядке возрастания номеров), если все эти размеры <= n // 2."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Один BFS, подсчёт размеров поддеревьев и линейная проверка максимума части. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "findTreeCentroids"
+  }
+}

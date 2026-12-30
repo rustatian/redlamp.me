@@ -1,0 +1,32 @@
+{
+  "slug": "topka-pareto-frontier-practice",
+  "title": "Тренажёр: отсечение Pareto frontier",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Sorting",
+    "Greedy",
+    "Dynamic Programming"
+  ],
+  "teaser": "Удали доминируемые пары (cost, edits) и все пары, не проходящие верхнюю границу ub.",
+  "hints": [
+    "Отсортируй пары по возрастанию (cost, edits).",
+    "Пропускай все пары, у которых edits >= ub.",
+    "Веди best_e = 10**18 и оставляй пару только если e < best_e."
+  ],
+  "complexity": {
+    "time": "O(m log m)",
+    "memory": "O(m)"
+  },
+  "complexityNote": "Sorting по (cost, edits) и один линейный проход с best_e. Время: O(m log m). Память: O(m).",
+  "spec": {
+    "mode": "call",
+    "method": "pruneParetoFrontier"
+  }
+}

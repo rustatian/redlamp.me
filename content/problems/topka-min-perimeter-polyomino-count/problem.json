@@ -1,0 +1,31 @@
+{
+  "slug": "topka-min-perimeter-polyomino-count",
+  "title": "Число фигур минимального периметра (мост к ro23-1d)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Dynamic Programming",
+    "Combinatorics",
+    "Math"
+  ],
+  "teaser": "Для каждого n найди число связных клеточных фигур минимального периметра по модулю mod.",
+  "hints": [
+    "Найди минимальный полупериметр s_min из h = math.isqrt(n): 2*h, 2*h+1 или 2*h+2.",
+    "Предпосчитай таблицу p4[0..d_max] четырьмя проходами разбиений.",
+    "Суммируй p4[a * b - n] по парам a <= b, a + b == s_min, a * b >= n (с множителем 2 при a != b)."
+  ],
+  "complexity": {
+    "time": "O(D^2 + t * n^(1/4))",
+    "memory": "O(D)"
+  },
+  "complexityNote": "Один предпосчёт p4 до D <= 634 и быстрый перебор сторон a <= b для каждого запроса. Время: O(D^2 + t * n^(1/4)). Память: O(D).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

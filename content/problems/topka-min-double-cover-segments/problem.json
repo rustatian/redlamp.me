@@ -1,0 +1,31 @@
+{
+  "slug": "topka-min-double-cover-segments",
+  "title": "Двойное покрытие отрезками (мост к ro24-1d)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Dynamic Programming",
+    "Sorting",
+    "Two Pointers"
+  ],
+  "teaser": "Покрой каждую клетку [1..n] хотя бы по два раза за минимум ходов, применяя отрезки и одиночные клетки.",
+  "hints": [
+    "Удали вложенные отрезки через Sorting по (l, -r); каждый оставшийся отрезок нужен не более двух раз.",
+    "Состояние dp[i][j] хранит минимум ходов с предпоследним отрезком i и последним j (finish[j] покрывает [1..r_j] дважды).",
+    "Ускорь переход (i, j) -> (j, k) через Two Pointers ptr (r_ptr < l_k - 1), pref_gap = min(dp[i][j] - cur) и suf[ptr]."
+  ],
+  "complexity": {
+    "time": "O(m^2)",
+    "memory": "O(m^2)"
+  },
+  "complexityNote": "Удаление вложенных отрезков и 2D DP с ускорением через Two Pointers и суффиксные минимумы. Время: O(m^2). Память: O(m^2).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "dp2-drop-nested",
+    "title": "Filtering отрезков после Sorting по (l, -r)",
+    "frames": [
+      {
+        "caption": "Оставляем только (1, 5) и (4, 7): вложенные (1, 3), (2, 4) и (5, 6) отброшены.",
+        "rows": [
+          { "label": "отрезки", "cells": ["(1,5)", "(1,3)", "(2,4)", "(4,7)", "(5,6)"], "marked": [0, 3], "dimmed": [1, 2, 4] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dp2-two-ptrs",
+    "title": "Разбиение i по порогу r_i < l_k - 1 через Two Pointers",
+    "frames": [
+      {
+        "caption": "Слева от ptr копится минимум dp[i][j] - cur; справа берётся суффиксный минимум suf[ptr].",
+        "rows": [
+          { "label": "i", "cells": [0, 1, 2, 3, 4], "marked": [0, 1], "dimmed": [2, 3, 4] },
+          { "label": "режим", "cells": ["pref_gap", "pref_gap", "suf", "suf", "suf"], "marked": [2] }
+        ]
+      }
+    ]
+  }
+]

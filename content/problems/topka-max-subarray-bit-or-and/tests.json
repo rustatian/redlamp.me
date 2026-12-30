@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "[[7, 6, 4, 5, 4], 4]",
+      "expected": "11"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[[7, 6, 4, 5, 4], 4]",
+      "expected": "11"
+    },
+    {
+      "input": "[[1, 1, 1], 1]",
+      "expected": "6"
+    },
+    {
+      "input": "[[1, 2, 4], 0]",
+      "expected": "3"
+    },
+    {
+      "input": "[[8, 12, 10], 8]",
+      "expected": "4"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-color-blocks-bitwise",
+  "title": "Блоки равных цветов при and/or/xor (мост к ro23-2c)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Segment Tree",
+    "Bit Manipulation",
+    "Data Structures"
+  ],
+  "teaser": "Обновляй 3-битные цвета на отрезке операциями and/or/xor и отвечай на число блоков одинакового цвета.",
+  "hints": [
+    "Сразу обработай n == 1: любой запрос блока возвращает 1.",
+    "Держи два дерева: значения a[i] с битовыми тегами (A, B) и соседние XOR-разности d[i] = a[i] ^ a[i+1] с 8 счётчиками и lazy & mask.",
+    "На [l, r]: обнови внутренние d[l..r-1] (and -> x, or -> 7 ^ x, xor -> ничего), затем пересчитай граничные точки d[l-1] и d[r]."
+  ],
+  "complexity": {
+    "time": "O((n + q) log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Два итеративных Lazy Segment Tree над значениями и соседними XOR-разностями. Время: O((n + q) log n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "ed-tr2-bit",
+    "title": "Обновление позиций 2 (+5) и 4 (-2)",
+    "frames": [
+      {
+        "caption": "prefix(4) - prefix(0) = 3, prefix(3) - prefix(1) = 5.",
+        "rows": [
+          {
+            "label": "idx",
+            "cells": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "label": "val",
+            "cells": [
+              0,
+              5,
+              0,
+              -2,
+              0
+            ],
+            "marked": [
+              1,
+              3
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

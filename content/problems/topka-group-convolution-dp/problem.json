@@ -1,0 +1,32 @@
+{
+  "slug": "topka-group-convolution-dp",
+  "title": "Пошаговая свёртка весов групп (мост к ro26-2d)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Dynamic Programming",
+    "Combinatorics",
+    "Math"
+  ],
+  "teaser": "Вычисли распределение суммарного индекса при независимом выборе по одному элементу из каждой группы.",
+  "hints": [
+    "Инициализируй dp = [1] (пустая сумма 0 имеет вес 1).",
+    "Для очередной группы opts создай nxt длины len(dp) + len(opts) - 1.",
+    "Пропускай нулевые записи и прибавляй nxt[s + x] = (nxt[s + x] + v * w) % MOD."
+  ],
+  "complexity": {
+    "time": "O(sum len(dp) * len(opts))",
+    "memory": "O(sum len(opts))"
+  },
+  "complexityNote": "Пошаговая свёртка списков весов с пропуском нулей. Время: O(L^2). Память: O(L).",
+  "spec": {
+    "mode": "call",
+    "method": "convolveGroupWeights"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-bitwise-tag-practice",
+  "title": "Тренажёр: композиция битовых тегов (A, B)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Bit Manipulation",
+    "Segment Tree"
+  ],
+  "teaser": "Сверни последовательность операций and, or, xor для 3-битных чисел в один тег (A, B) и примени его к списку.",
+  "hints": [
+    "Начни с нейтрального тега (a, b) = (7, 0) для кодировки v -> (v & a) ^ b.",
+    "Переводи операции: and x -> (x, 0), or x -> (7 ^ x, x), xor x -> (7, x).",
+    "Композиция поверх (a, b): a, b = a & na, (b & na) ^ nb."
+  ],
+  "complexity": {
+    "time": "O(n + |ops|)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Свёртка всех операций в один тег (a, b) и один проход по числам. Время: O(n + |ops|). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "applyBitwiseTagSequence"
+  }
+}

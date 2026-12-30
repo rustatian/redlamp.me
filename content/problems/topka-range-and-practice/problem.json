@@ -1,0 +1,31 @@
+{
+  "slug": "topka-range-and-practice",
+  "title": "Тренажёр: допиши Range AND за O(1)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Bit Manipulation",
+    "Math"
+  ],
+  "teaser": "Каркас готов. Посчитай побитовый AND всех целых чисел на каждом отрезке [l, r] через общий старший префикс.",
+  "hints": [
+    "Найди число различающихся младших разрядов k = (l ^ r).bit_length().",
+    "Обнули младшие k битов выражением (l >> k) << k.",
+    "Проверь случай l == r: (l ^ l).bit_length() равно 0, результат равен l."
+  ],
+  "complexity": {
+    "time": "O(q)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Каждый запрос [l, r] вычисляется за O(1) через bit_length и сдвиги. Время: O(q). Память: O(1) дополнительно.",
+  "spec": {
+    "mode": "call",
+    "method": "rangeBitwiseAndQueries"
+  }
+}

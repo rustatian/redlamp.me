@@ -1,0 +1,31 @@
+{
+  "slug": "topka-drop-nested-practice",
+  "title": "Тренажёр: фильтрация вложенных отрезков",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Sorting",
+    "Greedy"
+  ],
+  "teaser": "Удали все отрезки, целиком лежащие внутри другого отрезка, чтобы оба конца строго возрастали.",
+  "hints": [
+    "Отсортируй отрезки по ключу lambda s: (s[0], -s[1]).",
+    "Веди max_r = -1; добавляй [l, r] в ответ только если r > max_r.",
+    "После добавления обновляй max_r = r."
+  ],
+  "complexity": {
+    "time": "O(m log m)",
+    "memory": "O(m)"
+  },
+  "complexityNote": "Sorting по (l, -r) и один линейный проход с max_r. Время: O(m log m). Память: O(m).",
+  "spec": {
+    "mode": "call",
+    "method": "filterMaximalIntervals"
+  }
+}
