@@ -123,13 +123,19 @@ def kruskal_check(n: int, edges: list[tuple[int, int, int]]) -> int:
     return total if merges == n - 1 else -1
 
 
+def to_clique_edges(groups: list[tuple[int, list[int]]]) -> list[tuple[int, int, int]]:
+    edges: list[tuple[int, int, int]] = []
+    for w, nodes in groups:
+        for i in range(len(nodes)):
+            for j in range(i + 1, len(nodes)):
+                edges.append((w, nodes[i], nodes[j]))
+    return edges
+
+
 groups = [(2, [0, 1, 2]), (1, [1, 3]), (3, [2, 3])]
-clique_edges = []
-for w, nodes in groups:
-    for i in range(len(nodes)):
-        for j in range(i + 1, len(nodes)):
-            clique_edges.append((w, nodes[i], nodes[j]))
-print("bucket:", bucket_mst(4, groups), "ok:", bucket_mst(4, groups) == kruskal_check(4, clique_edges))
+same_w = [(2, [0, 1]), (2, [2, 3]), (5, [1, 2])]
+print("bucket:", bucket_mst(4, groups), "ok:", bucket_mst(4, groups) == kruskal_check(4, to_clique_edges(groups)))
+print("same_w:", bucket_mst(4, same_w), "ok:", bucket_mst(4, same_w) == kruskal_check(4, to_clique_edges(same_w)))
 ```
 
 ## 3. Запросы достижимости с порогом веса (offline DSU) {#s3}

@@ -93,6 +93,7 @@ def generate_hidden(seed: int) -> list[str]:
         pack(["".join(alpha[Between(random, 0, 2)] for _ in range(Between(random, 1, 4))) for _ in range(500)]),
         pack(["z" * i for i in range(1, 300)] + ["a"]),
         pack(["".join(alpha[Between(random, 0, 25)] for _ in range(2)) for _ in range(1000)] + ["z"]),
+        pack(["a" * i for i in range(1, 447)]),
         pack(["a" * 10_000, "a", "ab"]),
         pack(["ab"] * 39_999 + ["a"]),
     ]

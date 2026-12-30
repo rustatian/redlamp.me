@@ -224,7 +224,7 @@ const expectedSamples = [
 	{ name: 'olympiad-graphs-dsu/chapter2 sample 2', output: '(0, 1) -> ordered=7 ok=True\n(2, 3) -> ordered=9 ok=True\n(1, 2) -> ordered=17 ok=True\n(0, 3) -> ordered=17 ok=True\n' },
 	{ name: 'olympiad-graphs-dsu/chapter2 sample 3', output: 'fast: [0, 0, 4, 10] ok: True\n' },
 	{ name: 'olympiad-graphs-dsu/chapter3 sample 1', output: 'connected: 6\nn=1: 0\ndisconnected: -1\n' },
-	{ name: 'olympiad-graphs-dsu/chapter3 sample 2', output: 'bucket: 5 ok: True\n' },
+	{ name: 'olympiad-graphs-dsu/chapter3 sample 2', output: 'bucket: 5 ok: True\nsame_w: 9 ok: True\n' },
 	{ name: 'olympiad-graphs-dsu/chapter3 sample 3', output: 'pairs: [0, 1, 3, 6]\n' },
 	{ name: 'starter code of a Codeforces task', output: '0\n0\n' },
 ];
