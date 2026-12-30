@@ -5,9 +5,10 @@ B1, B2 = 131, 137
 
 
 def main() -> None:
-    s = sys.stdin.read().strip()
+    data = sys.stdin.read().split()
+    if not data:
+        return
     # TODO: построй двойной Prefix Hash и найди максимум L через Binary Search.
-    pass
 
 
 if __name__ == "__main__":

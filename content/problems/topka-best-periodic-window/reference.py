@@ -54,7 +54,7 @@ def generate_hidden(seed: int) -> list[str]:
         return Lines([f"{a} {p}", s])
 
     return [
-        pack(2, 1, "ab"),
+        pack(2, 1250, "".join(alpha[Between(random, 0, 3)] for _ in range(5000))),
         pack(2, 1, "aa"),
         pack(3, 1, "abbb"),
         pack(2, 3, "abcdef"),
@@ -63,5 +63,6 @@ def generate_hidden(seed: int) -> list[str]:
         pack(5, 4, "".join(alpha[Between(random, 0, 2)] for _ in range(80))),
         pack(2, 50, "".join(alpha[Between(random, 0, 3)] for _ in range(5000))),
         pack(10, 10, "".join(alpha[Between(random, 0, 4)] for _ in range(5000))),
-        pack(500, 10, "abcdefghij" * 500),
+        pack(50, 50, "".join(alpha[Between(random, 0, 4)] for _ in range(5000))),
+        pack(3, 1000, "".join(alpha[Between(random, 0, 2)] for _ in range(5000))),
     ]

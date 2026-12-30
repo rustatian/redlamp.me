@@ -31,11 +31,12 @@ def generate_hidden(seed: int) -> list[str]:
     alpha = "abcdefghijklmnopqrstuvwxyz"
     return Calls([
         ["a", 1],
-        ["abcd", 4],
-        ["ababab", 2],
-        ["abacba", 2],
-        ["aaaa", 1],
-        ["abcabd", 3],
+        ["z", 1],
+        ["abcdef", 3],
+        ["aabbcc", 2],
+        ["xyzxyzxyw", 3],
+        ["abcdefgh" * 5, 8],
+        ["ab" * 10_000, 10_000],
         ["".join(alpha[Between(random, 0, 2)] for _ in range(60)), 6],
         ["".join(alpha[Between(random, 0, 25)] for _ in range(100_000)), 1],
         ["abcde" * 20_000, 5],

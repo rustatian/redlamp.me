@@ -37,12 +37,14 @@ def generate_hidden(seed: int) -> list[str]:
     random = Mulberry32(seed)
     alpha = "abcdefghijklmnopqrstuvwxyz"
     return Calls([
-        ["a"],
-        ["aba"],
+        ["z"],
+        ["ab"],
+        ["bb"],
+        ["abcdefghijklmnoqp"],
         ["ababab"],
-        ["ababac"],
-        ["aaaa"],
         ["abcabx"],
+        ["abac" * 20_790],
+        ["x" * 99_990 + "y"],
         ["abc" * 33_333],
         ["a" * 99_999 + "b"],
         ["a" * 100_000],

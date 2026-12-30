@@ -16,39 +16,43 @@
 3. При запросе спускаемся по буквам `q`: если ребра нет, `[0, 0]`, иначе `[end_cnt[u], pref_cnt[u]]`.
 
 ```python no-run
+class Trie:
+    def __init__(self) -> None:
+        self.children: list[dict[str, int]] = [{}]
+        self.end_cnt = [0]
+        self.pref_cnt = [0]
+
+    def insert_word(self, word: str) -> None:
+        u = 0
+        self.pref_cnt[0] += 1
+        for ch in word:
+            nxt = self.children[u].get(ch)
+            if nxt is None:
+                nxt = len(self.children)
+                self.children[u][ch] = nxt
+                self.children.append({})
+                self.end_cnt.append(0)
+                self.pref_cnt.append(0)
+            u = nxt
+            self.pref_cnt[u] += 1
+        self.end_cnt[u] += 1
+
+    def query_counts(self, q: str) -> list[int]:
+        u = 0
+        for ch in q:
+            nxt = self.children[u].get(ch)
+            if nxt is None:
+                return [0, 0]
+            u = nxt
+        return [self.end_cnt[u], self.pref_cnt[u]]
+
+
 class Solution:
     def triePrefixQueries(self, words: list[str], queries: list[str]) -> list[list[int]]:
-        children: list[dict[str, int]] = [{}]
-        end_cnt = [0]
-        pref_cnt = [0]
-
-        def insert_word(word: str) -> None:
-            u = 0
-            pref_cnt[0] += 1
-            for ch in word:
-                nxt = children[u].get(ch)
-                if nxt is None:
-                    nxt = len(children)
-                    children[u][ch] = nxt
-                    children.append({})
-                    end_cnt.append(0)
-                    pref_cnt.append(0)
-                u = nxt
-                pref_cnt[u] += 1
-            end_cnt[u] += 1
-
-        def query_counts(q: str) -> list[int]:
-            u = 0
-            for ch in q:
-                nxt = children[u].get(ch)
-                if nxt is None:
-                    return [0, 0]
-                u = nxt
-            return [end_cnt[u], pref_cnt[u]]
-
+        trie = Trie()
         for w in words:
-            insert_word(w)
-        return [query_counts(q) for q in queries]
+            trie.insert_word(w)
+        return [trie.query_counts(q) for q in queries]
 ```
 
 **Время:** O(S + Q) в среднем. **Дополнительная память:** O(S) на узлы **Trie**.
