@@ -958,6 +958,7 @@ class TestTopkaRangeAndChecker(unittest.TestCase):
             ("malformed text rejected", "", "[1]", "not a list", False),
             ("unhashable set literal rejected", "", "[0]", "{[1]}", False),
             ("unhashable dict literal rejected", "", "[0]", "{[1]: 2}", False),
+            ("complex overflow literal rejected", "", "[0]", f"[{'1' + '0' * 309}+1j]", False),
         ]
         for name, raw_input, expected, output, want_ok in cases:
             with self.subTest(name=name):

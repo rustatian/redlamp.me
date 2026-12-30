@@ -1211,6 +1211,7 @@ class RunnerServerTest(unittest.TestCase):
             ("tuple rejected", "[[[12,12]]]", "[12]", "(12,)", False),
             ("unhashable set literal rejected", "[[[0,0]]]", "[0]", "{[1]}", False),
             ("unhashable dict literal rejected", "[[[0,0]]]", "[0]", "{[1]: 2}", False),
+            ("complex overflow literal rejected", "[[[0,0]]]", "[0]", f"[{'1' + '0' * 309}+1j]", False),
         ]
         status, data = self._post_json(
             "/check",
