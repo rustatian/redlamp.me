@@ -6,7 +6,6 @@ import { escapeIdentifier, Pool, type PoolClient } from 'pg';
 import type {
 	Card,
 	ChapterRef,
-	Editorial,
 	Figure,
 	Role,
 	SessionUser,
@@ -101,12 +100,10 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 	const normalizeTopics = createTopicsNormalizer(topicsFile);
 
 	const sets: ContentSet[] = [];
-	const setsBySlug = new Map<string, ContentSet>();
 	const decks: ContentDeck[] = [];
-	const decksBySlug = new Map<string, ContentDeck>();
 	const setTasksBySlug = new Map<string, ContentSetTask>();
 	const problems: ContentProblem[] = [];
-	const problemsBySlug = new Map<string, ContentProblem>();
+	const seenProblemSlugs = new Set<string>();
 
 	for (let sIdx = 0; sIdx < setInputs.length; sIdx++) {
 		const sIn = setInputs[sIdx];
@@ -138,7 +135,7 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				if (!setTasksBySlug.has(t.slug)) {
 					setTasksBySlug.set(t.slug, task);
 				}
-				if (!problemsBySlug.has(t.slug)) {
+				if (!seenProblemSlugs.has(t.slug)) {
 					const source = isCustom
 						? ({ kind: 'custom', attribution: 'Test custom task' } as const)
 						: t.slug.startsWith('cf-')
@@ -168,7 +165,7 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 						checkerCode: null,
 					};
 					problems.push(cp);
-					problemsBySlug.set(cp.slug, cp);
+					seenProblemSlugs.add(cp.slug);
 				}
 				return task;
 			});
@@ -196,7 +193,6 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 				cards,
 			};
 			decks.push(deck);
-			decksBySlug.set(deck.slug, deck);
 
 			return {
 				setSlug: sIn.slug,
@@ -225,42 +221,14 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			chapters,
 		};
 		sets.push(set);
-		setsBySlug.set(set.slug, set);
 	}
 
-	return {
+	return createStubContentStore({
 		problems,
 		sets,
-		topkaSets: [],
 		decks,
-		topkaDecks: [],
-		topkaProblemSlugs: [],
-		topkaDeckSlugs: [],
-		bank: [],
-		bankBySlug: new Map(),
-		poleno: [],
-		polenoBySlug: new Map(),
 		topics: topicsFile,
-		dictationVocabulary: [],
-		getProblem: slug => problemsBySlug.get(slug),
-		getSet: slug => setsBySlug.get(slug),
-		getTopkaSet: () => undefined,
-		getTopkaChapter: () => undefined,
-		getAnySet: slug => setsBySlug.get(slug),
-		getChapter: (setSlug, number) => {
-			const set = setsBySlug.get(setSlug);
-			if (!set || number < 1 || number > set.chapters.length) return undefined;
-			return set.chapters[number - 1];
-		},
-		getAnyChapter: (setSlug, number) => {
-			const set = setsBySlug.get(setSlug);
-			if (!set || number < 1 || number > set.chapters.length) return undefined;
-			return set.chapters[number - 1];
-		},
-		getDeck: slug => decksBySlug.get(slug),
 		getSetTask: slug => setTasksBySlug.get(slug),
-		isTopkaProblem: () => false,
-		isTopkaDeck: () => false,
 		getChaptersOf: problemSlug => {
 			const out: ChapterRef[] = [];
 			for (const set of sets) {
@@ -277,9 +245,8 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 			}
 			return out;
 		},
-		getEditorial: (): Editorial | undefined => undefined,
 		normalizeTopics,
-	};
+	});
 }
 
 export function createStubContentStore(overrides: Partial<ContentStore> = {}): ContentStore {

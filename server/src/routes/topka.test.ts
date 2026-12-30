@@ -313,6 +313,25 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 		expect(emptyDistRes.status).toBe(200);
 		expect(await emptyDistRes.json()).toEqual({ count: 0, from: null, to: null });
 
+		// Unmask passed_tests, first_try, earned_badges insert, and recallPicks filters before seeding regular problem or reviews.
+		const preGameRes = await app.request('/game');
+		expect(preGameRes.status).toBe(200);
+		const preGame = (await preGameRes.json()) as { xp: number; level: number; badges: { id: string; earned: boolean }[] };
+		expect(preGame.xp).toBe(0);
+		expect(preGame.level).toBe(1);
+		expect(preGame.badges.filter(b => b.earned)).toEqual([]);
+		expect((await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges')).rows).toEqual([]);
+
+		const preTodayRes = await app.request('/today?today=2026-12-30');
+		expect(preTodayRes.status).toBe(200);
+		const preToday = (await preTodayRes.json()) as {
+			dashboard: { counts: { recorded: number; solved: number; dueReviews: number }; recallPicks: { slug: string }[] };
+			game: { xp: number };
+		};
+		expect(preToday.game.xp).toBe(0);
+		expect(preToday.dashboard.counts).toMatchObject({ recorded: 0, solved: 0, dueReviews: 0 });
+		expect(preToday.dashboard.recallPicks.some(p => p.slug.startsWith('topka-'))).toBe(false);
+
 		// 2. Seed one solved regular problem for a positive XP baseline so failed_runs cannot be masked by Math.max(0, ...).
 		const regCreateRes = await app.request('/problems', {
 			method: 'POST',
@@ -365,7 +384,7 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 		const baselineRes = await app.request('/game');
 		expect(baselineRes.status).toBe(200);
 		const baseline = (await baselineRes.json()) as { xp: number; level: number; badges: { id: string; earned: boolean }[] };
-		expect(baseline.xp).toBeGreaterThanOrEqual(20);
+		expect(baseline.xp).toBe(30);
 		const baselineEarned = baseline.badges.filter(b => b.earned).map(b => b.id);
 		expect(baselineEarned).not.toContain('three-day-streak');
 		expect(baselineEarned).not.toContain('first-hard');

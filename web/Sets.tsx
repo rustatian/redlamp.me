@@ -91,7 +91,7 @@ export function TrackProblem({
 
 export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string }) {
 	const details = useQuery(setQueries.detail(slug));
-	return <TrackProblem taskSlug={taskSlug} details={details} invalidateKey={queryKeys.sets.detail(slug)} />;
+	return <TrackProblem taskSlug={taskSlug} details={details} invalidateKey={queryKeys.sets.all} />;
 }
 
 export function Sets({ user, slug, chapter }: { user: SessionUser; slug?: string; chapter?: number }) {

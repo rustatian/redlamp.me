@@ -36,7 +36,6 @@ import {
 	type InlineExercise,
 	type ProblemJson,
 	type QuizCardJson,
-	type QuizJson,
 	type SetChapter,
 	type SetJson,
 	type TestCaseJson,
@@ -762,7 +761,7 @@ interface SetValidationState {
 	seenTaskOwner: Map<string, string>;
 	seenCardIds: Set<string>;
 	seenLessonFigIds: Set<string>;
-	quizzesByDeck: Map<string, QuizJson>;
+	deckSlugs: Set<string>;
 	glossary: GlossaryFile | null;
 	problemsBySlug: Map<string, LoadedProblem>;
 	gates: GateErrors;
@@ -813,7 +812,7 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 	const quiz = readJsonValidated(path.join(setDir, ch.quiz), QuizSchema, gates['1-schema-and-parity']);
 	if (lessonMd === null || !figs || !quiz) return;
 
-	state.quizzesByDeck.set(deck, quiz);
+	state.deckSlugs.add(deck);
 
 	const lessonTree = parseMarkdown(lessonMd);
 	const folder = state.contentFolder;
@@ -948,7 +947,7 @@ function validateTrackSets<TChapter extends SetChapter>(
 ): {
 	sets: TrackSet<TChapter>[];
 	seenSetSlugs: Set<string>;
-	quizzesByDeck: Map<string, QuizJson>;
+	deckSlugs: Set<string>;
 } {
 	const {
 		track,
@@ -1004,7 +1003,7 @@ function validateTrackSets<TChapter extends SetChapter>(
 		seenTaskOwner: new Map<string, string>(),
 		seenCardIds,
 		seenLessonFigIds,
-		quizzesByDeck: new Map<string, QuizJson>(),
+		deckSlugs: new Set<string>(),
 		glossary,
 		problemsBySlug,
 		gates,
@@ -1070,7 +1069,7 @@ function validateTrackSets<TChapter extends SetChapter>(
 	return {
 		sets,
 		seenSetSlugs,
-		quizzesByDeck: state.quizzesByDeck,
+		deckSlugs: state.deckSlugs,
 	};
 }
 
@@ -1275,7 +1274,7 @@ function main(): void {
 		seenLessonFigIds,
 		gates,
 		disallowedSetSlugs: mainResult.seenSetSlugs,
-		disallowedDeckSlugs: new Set(mainResult.quizzesByDeck.keys()),
+		disallowedDeckSlugs: mainResult.deckSlugs,
 		onChapter: (ch, deck) => {
 			for (const polenoSlug of ch.polenoTasks) {
 				assert(
@@ -1291,9 +1290,9 @@ function main(): void {
 
 	const bankCount = [...problemsBySlug.values()].filter(p => p.json.pools.includes('contest')).length;
 	assert(
-		mainResult.quizzesByDeck.size >= 1,
+		mainResult.deckSlugs.size >= 1,
 		gates['1-schema-and-parity'],
-		`expected at least 1 quiz deck, found ${mainResult.quizzesByDeck.size}`,
+		`expected at least 1 quiz deck, found ${mainResult.deckSlugs.size}`,
 	);
 	assert(seenCardIds.size >= 1, gates['1-schema-and-parity'], `expected at least 1 quiz card, found ${seenCardIds.size}`);
 	assert(
@@ -1307,7 +1306,7 @@ function main(): void {
 
 	console.log('check-content summary:');
 	console.log(
-		`  problems=${problemsBySlug.size} sets=${mainResult.sets.length} chapters=${mainResult.quizzesByDeck.size} topkaSets=${topkaResult.sets.length} topkaChapters=${topkaResult.quizzesByDeck.size} cards=${seenCardIds.size} lessonFigures=${seenLessonFigIds.size} tours=${tours.length} bank=${bankCount}`,
+		`  problems=${problemsBySlug.size} sets=${mainResult.sets.length} chapters=${mainResult.deckSlugs.size} topkaSets=${topkaResult.sets.length} topkaChapters=${topkaResult.deckSlugs.size} cards=${seenCardIds.size} lessonFigures=${seenLessonFigIds.size} tours=${tours.length} bank=${bankCount}`,
 	);
 	console.log(
 		`  python=${pyStats.pythonVersion} parity=${pyStats.problemsPassed}/${problemsBySlug.size} editorialBlocks=${pyStats.editorialBlocks} uniqueCases=${pyStats.totalCases} generatedCases=${pyStats.generatedCases} constraintsTest=${skipExec ? 'SKIP' : pyStats.constraintsPassed ? 'PASS' : 'FAIL'}`,
