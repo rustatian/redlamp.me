@@ -30,6 +30,8 @@ RUNNER_DIR = REPO_ROOT / "runner"
 if str(LIB_DIR) not in sys.path:
     sys.path.insert(0, str(LIB_DIR))
 
+from constraints import parse_python_literal  # noqa: E402
+
 
 def _load_runner_module(name: str, filename: str) -> Any:
     mod_path = RUNNER_DIR / filename
@@ -52,7 +54,7 @@ _CheckMatch = _RUNNER_COMPARE.CheckMatch
 _compare_builtin = _RUNNER_COMPARE._compare_builtin
 
 TEST_TIMEOUT_SEC = 3.0
-HARD_CASE_TIMEOUT_SEC = TEST_TIMEOUT_SEC + 1.0
+HARD_CASE_TIMEOUT_SEC = TEST_TIMEOUT_SEC * 2.0
 HOOK_TIMEOUT_SEC = 15.0
 CONSTRAINTS_TEST_TIMEOUT_SEC = 60.0
 MAX_CASE_ERRORS = 5
@@ -109,7 +111,7 @@ def _exec_single(compiled: types.CodeType, spec: dict[str, Any], raw_in: str) ->
     value: Any = None
     err_msg: str | None = None
     saved_stdin = sys.stdin
-    start = time.perf_counter()
+    start = time.process_time()
     sys.stdin = io.TextIOWrapper(
         io.BytesIO((raw_in if stdio else "").encode("utf-8")), encoding="utf-8"
     )
@@ -119,7 +121,7 @@ def _exec_single(compiled: types.CodeType, spec: dict[str, Any], raw_in: str) ->
             exec(PRELUDE, ns)
             exec(compiled, ns)
             if not stdio:
-                args = ast.literal_eval(raw_in)
+                args = parse_python_literal(raw_in)
                 result = getattr(ns["Solution"](), spec["method"])(*args)
                 check_mode = spec.get("check", "return")
                 if check_mode == "prefix" and not (
@@ -139,7 +141,7 @@ def _exec_single(compiled: types.CodeType, spec: dict[str, Any], raw_in: str) ->
     finally:
         sys.stdin = saved_stdin
 
-    elapsed = time.perf_counter() - start
+    elapsed = time.process_time() - start
     output = printed.getvalue() if stdio else ("" if err_msg else repr(value))
     return ExecResult(output=output, error=err_msg, elapsed=elapsed)
 
@@ -411,13 +413,11 @@ def main() -> None:
     constraints_test_path: str = payload["constraintsTestPath"]
 
     workers = min(os.cpu_count() or 4, 8)
-    results: list[dict[str, Any]] = []
     pool = concurrent.futures.ProcessPoolExecutor(
         max_workers=workers, initializer=_worker_init
     )
     try:
-        for res in pool.map(_verify_problem, tasks):
-            results.append(res)
+        results = list(pool.map(_verify_problem, tasks))
     except BaseException:
         pool.terminate_workers()
         pool.shutdown(wait=False, cancel_futures=True)

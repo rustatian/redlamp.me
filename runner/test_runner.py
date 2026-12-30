@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import errno
 import http.client
 import importlib.util
@@ -1234,6 +1235,7 @@ class RunnerServerTest(unittest.TestCase):
         server_mod = _load_module_from_path("_test_server_lint_opt", SERVER_PATH)
         self.assertEqual(server_mod.MAX_REQUEST_BUDGET_SEC, 60.0)
         self.assertEqual(server_mod.DEFAULT_TOOL_TIMEOUT_SEC, 3.0)
+        self.assertEqual(server_mod.DEFAULT_COMPLETE_TIMEOUT_SEC, 6.0)
 
         cfg = server_mod.RunnerConfig(
             host="127.0.0.1",
@@ -1842,6 +1844,126 @@ class RunnerServerTest(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertEqual(data["names"], [])
+
+    def test_complete_timeout_and_non_root_worker_slots(self) -> None:
+        server_mod = _load_module_from_path("_test_server_complete_slots", SERVER_PATH)
+        cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=sys.executable,
+            ruff_bin=None,
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=None,
+            drop_privs=False,
+        )
+        svc = server_mod.RunnerService(cfg)
+
+        with mock.patch.object(
+            svc,
+            "_run_python_worker_json",
+            return_value=server_mod.ParseOk({"names": ["popleft"]}),
+        ) as run_mock:
+            resp = svc.handle_complete(
+                server_mod.CompleteRequest(code="q.", line=1, column=2, mode="call")
+            )
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(resp.payload, {"names": ["popleft"]})
+        run_mock.assert_called_once()
+        self.assertEqual(run_mock.call_args.args[1], ["--timeout", "6.0"])
+        self.assertEqual(
+            run_mock.call_args.kwargs["timeout_sec"],
+            server_mod.DEFAULT_COMPLETE_TIMEOUT_SEC,
+        )
+
+        cases = [
+            ("non-root 1 cpu clamps to 1", False, 1, 1),
+            ("non-root unknown cpu falls back to 1", False, None, 1),
+            ("non-root 4 cpus gets 2 slots", False, 4, 2),
+            ("non-root 16 cpus clamps to 4 slots", False, 16, 4),
+            ("root drop_privs stays serialized at 1", True, 4, 1),
+        ]
+        def _assert_worker_slots(
+            drop_privs: bool,
+            cpu_count: int | None,
+            expected_slots: int,
+        ) -> None:
+            case_cfg = dataclasses.replace(cfg, drop_privs=drop_privs)
+            with mock.patch.object(server_mod.os, "cpu_count", return_value=cpu_count):
+                case_svc = server_mod.RunnerService(case_cfg)
+            lock_under_test = (
+                case_svc._sandbox_lock if drop_privs else case_svc._worker_slots
+            )
+
+            lock = threading.Lock()
+            active = 0
+            max_active = 0
+            total_entered = 0
+            errors: list[BaseException] = []
+            filled = threading.Event()
+            release = threading.Event()
+
+            def _fake_locked(*_args: Any, **_kwargs: Any) -> Any:
+                nonlocal active, max_active, total_entered
+                with lock:
+                    active += 1
+                    total_entered += 1
+                    if active > max_active:
+                        max_active = active
+                    if active == expected_slots:
+                        filled.set()
+                release.wait(timeout=5.0)
+                with lock:
+                    active -= 1
+                return server_mod.SubprocessCompleted(
+                    returncode=0,
+                    stdout=b"{}",
+                    stderr=b"",
+                    elapsed_ms=1,
+                )
+
+            def _worker() -> None:
+                try:
+                    case_svc._run_sandboxed([sys.executable], b"", 1.0, 1024)
+                except BaseException as exc:
+                    with lock:
+                        errors.append(exc)
+                    filled.set()
+
+            with mock.patch.object(
+                case_svc, "_run_sandboxed_locked", side_effect=_fake_locked
+            ):
+                threads = [
+                    threading.Thread(target=_worker)
+                    for _ in range(expected_slots + 1)
+                ]
+                for thread in threads:
+                    thread.start()
+                filled_ok = False
+                acquired: bool | None = None
+                try:
+                    filled_ok = filled.wait(timeout=5.0)
+                    if filled_ok:
+                        acquired = lock_under_test.acquire(blocking=False)
+                        if acquired:
+                            lock_under_test.release()
+                finally:
+                    release.set()
+                    for thread in threads:
+                        thread.join(timeout=5.0)
+            self.assertEqual(errors, [])
+            self.assertEqual([t for t in threads if t.is_alive()], [])
+            self.assertTrue(
+                filled_ok,
+                f"expected {expected_slots} workers to enter simultaneously",
+            )
+            self.assertIs(acquired, False, "lock still had free capacity")
+            self.assertEqual(total_entered, expected_slots + 1)
+            self.assertEqual(max_active, expected_slots)
+
+        for label, drop_privs, cpu_count, expected_slots in cases:
+            with self.subTest(label):
+                _assert_worker_slots(drop_privs, cpu_count, expected_slots)
 
 
 if __name__ == "__main__":

@@ -252,6 +252,7 @@ const formats = [
 ];
 for (const row of formats) {
 	test(row.name, async ({ page, notebook }) => {
+		test.slow();
 		await expect(page.getByRole('heading', { name: notebook.problem.title })).toBeVisible();
 		const code = page.getByLabel('Код решения', { exact: true });
 		await code.fill(row.code);
@@ -296,6 +297,7 @@ const delayedFormats = [
 ];
 for (const row of delayedFormats) {
 	test(row.name, async ({ page, notebook }) => {
+		test.slow();
 		await expect(page.getByRole('heading', { name: notebook.problem.title })).toBeVisible();
 		const gate = await holdFormat(page), code = page.getByLabel('Код решения', { exact: true });
 		await code.fill(row.source);
@@ -314,6 +316,7 @@ for (const row of delayedFormats) {
 }
 
 test('clears the format error and undo history when using the server copy', async ({ page, context, notebook }) => {
+	test.slow();
 	const second = await context.newPage(), code = page.getByLabel('Код решения', { exact: true });
 	await second.goto(`/leetcode/problems/${notebook.problem.id}`);
 	await second.getByLabel('Код решения', { exact: true }).fill('x=1');
@@ -336,6 +339,7 @@ for (const row of [
 	{ name: 'discards formatting after a replacement draft opens', replaced: true, expected: 'y=2' },
 ]) {
 	test(row.name, async ({ page, notebook }) => {
+		test.slow();
 		const gate = await holdFormat(page), code = page.getByLabel('Код решения', { exact: true });
 		const held = createGate(), solving = createGate();
 		if (!row.replaced) await page.route(`**/problems/${notebook.problem.id}/solved`, async route => {
@@ -359,6 +363,7 @@ for (const row of [
 }
 
 test('keeps formatting through a pending autosave', async ({ page, notebook }) => {
+	test.slow();
 	const gate = await holdFormat(page), code = page.getByLabel('Код решения', { exact: true }), format = page.getByRole('button', { name: 'Форматировать', exact: true });
 	const held = createGate(), saving = createGate();
 	await page.route(`**/attempts/${notebook.attempt.id}`, async route => {

@@ -110,8 +110,10 @@ export async function startRunnerProcess(options: RunnerProcessOptions = {}): Pr
 	const startupTimeoutMs = options.startupTimeoutMs ?? DEFAULT_STARTUP_TIMEOUT_MS;
 	const stopTimeoutMs = options.stopTimeoutMs ?? DEFAULT_STOP_TIMEOUT_MS;
 
+	const runAsNobody = process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0;
 	const child = spawn(pythonBin, ['-I', '-B', serverPath, '--listen', '127.0.0.1:0'], {
 		stdio: ['ignore', 'ignore', 'pipe'],
+		...(runAsNobody ? { uid: 65534, gid: 65534 } : {}),
 	});
 
 	const state: { spawnError: Error | null } = { spawnError: null };

@@ -37,6 +37,7 @@ from constraints import (  # noqa: E402
     TokenReader,
     parse_call_args,
     parse_int_token,
+    parse_python_literal,
     split_tokens,
 )
 from gen import (  # noqa: E402
@@ -145,6 +146,34 @@ class TestConstraintsPrimitives(unittest.TestCase):
         ]:
             with self.subTest(raw=bad), self.assertRaises(InputError):
                 parse_call_args(bad, arity)
+
+    def test_parse_python_literal_parity(self) -> None:
+        valid_cases = [
+            '[[1, 2, 3], ["a", "b"], [True, False, None]]',
+            '[[1, -2, 3], "hello\\nworld"]',
+            "(1, (2, 3), 'single')",
+            '["true", "false", "null", "\\u0041"]',
+            "[" + str(list(range(2000))) + ', "ok"]',
+        ]
+        for raw in valid_cases:
+            self.assertEqual(parse_python_literal(raw), ast.literal_eval(raw))
+        raw_slash = '["\\/"]'
+        with self.assertWarns(SyntaxWarning):
+            parsed_slash = parse_python_literal(raw_slash)
+        with self.assertWarns(SyntaxWarning):
+            expected_slash = ast.literal_eval(raw_slash)
+        self.assertEqual(parsed_slash, ["\\/"])
+        self.assertEqual(parsed_slash, expected_slash)
+        self.assertEqual(parse_call_args('[[1, 2], "x"]', 2), [[1, 2], "x"])
+        self.assertEqual(parse_call_args("(True, False, None)", 3), [True, False, None])
+        for bad in ["[true, 1]", "[false, 1]", "[null, 1]", "[NaN, 1]", "[Infinity, 1]", "[-Infinity, 1]"]:
+            with self.subTest(raw=bad), self.assertRaises(InputError):
+                parse_call_args(bad, 2)
+        for bad_ws in ["\n [1, 2]", "\r\n\t[1, 2]", " \n [1, 2]", "\t\r\n [1, 2]"]:
+            with self.subTest(raw=bad_ws), self.assertRaises(IndentationError):
+                parse_python_literal(bad_ws)
+            with self.subTest(raw=bad_ws), self.assertRaises(InputError):
+                parse_call_args(bad_ws, 2)
 
     def test_reader_unsigned(self) -> None:
         cases = [

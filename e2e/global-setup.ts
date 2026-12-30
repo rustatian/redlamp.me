@@ -30,7 +30,7 @@ function isServerBuildFresh(): boolean {
 }
 
 // Ensures the Node server bundle is up to date and starts one shared runner/server.py for the Playwright run.
-// Each test spawns its own server with an isolated PostgreSQL schema in e2e/fixtures.ts.
+// Each Playwright worker spawns one server with an isolated PostgreSQL schema in e2e/fixtures.ts, and each test drains requests, rotates X-Forwarded-For, and truncates tables.
 export default async function globalSetup(): Promise<() => Promise<void>> {
 	if (!process.env.TEST_DATABASE_URL) {
 		throw new Error('Set TEST_DATABASE_URL to a PostgreSQL connection string, for example postgres://postgres:test@127.0.0.1:54329/postgres?sslmode=disable.');
