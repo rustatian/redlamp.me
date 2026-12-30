@@ -126,6 +126,8 @@ export async function computeGame(
 	q: QueryExecutor,
 	preloadedAccepted?: ReadonlySet<string>,
 ): Promise<{ game: Game; missing: BadgeId[] }> {
+	const topkaProblemSlugs = ctx.content.topkaProblemSlugs;
+	const topkaDeckSlugs = ctx.content.topkaDeckSlugs;
 	const totalsRes = await q.query<GameTotalsRow>(
 		`SELECT
 		   count(*) AS accepted,
@@ -135,13 +137,33 @@ export async function computeGame(
 		     WHERE EXISTS(SELECT 1 FROM attempts a WHERE a.problem_id = p.id AND a.state = 'saved' AND a.understanding = 'independent')
 		        OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id = p.id AND r.result = 'independent')
 		   ) AS independent,
-		   (SELECT count(*) FROM (SELECT DISTINCT problem_id, reviewed_on FROM reviews) recalls) AS recalls,
+		   (SELECT count(*) FROM (
+		     SELECT DISTINCT r.problem_id, r.reviewed_on
+		     FROM reviews r
+		     JOIN problems rp ON rp.id = r.problem_id
+		     WHERE NOT (rp.slug = ANY($1::text[]))
+		   ) recalls) AS recalls,
 		   (SELECT count(*) FROM card_answers WHERE correct)
-		     + (SELECT coalesce(sum(best), 0)::bigint FROM (SELECT max(correct) AS best FROM quiz_attempts WHERE passed GROUP BY deck) decks) AS cards,
-		   (SELECT count(DISTINCT problem_id) FROM test_runs WHERE passed = total AND total > 0) AS passed_tests,
-		   (SELECT coalesce(sum(least(fails, 3)), 0)::bigint FROM (SELECT count(*) AS fails FROM test_runs WHERE passed < total GROUP BY problem_id, run_on) days) AS failed_runs,
+		     + (SELECT coalesce(sum(best), 0)::bigint FROM (
+		       SELECT max(correct) AS best
+		       FROM quiz_attempts
+		       WHERE passed AND NOT (deck = ANY($2::text[]))
+		       GROUP BY deck
+		     ) decks) AS cards,
+		   (SELECT count(DISTINCT tr.problem_id)
+		     FROM test_runs tr
+		     JOIN problems tp ON tp.id = tr.problem_id
+		     WHERE tr.passed = tr.total AND tr.total > 0 AND NOT (tp.slug = ANY($1::text[]))) AS passed_tests,
+		   (SELECT coalesce(sum(least(fails, 3)), 0)::bigint FROM (
+		     SELECT count(*) AS fails
+		     FROM test_runs tr
+		     JOIN problems tp ON tp.id = tr.problem_id
+		     WHERE tr.passed < tr.total AND NOT (tp.slug = ANY($1::text[]))
+		     GROUP BY tr.problem_id, tr.run_on
+		   ) days) AS failed_runs,
 		   (SELECT count(*) FROM test_runs r
-		     WHERE r.passed = r.total AND r.total > 0
+		     JOIN problems tp ON tp.id = r.problem_id
+		     WHERE r.passed = r.total AND r.total > 0 AND NOT (tp.slug = ANY($1::text[]))
 		       AND NOT EXISTS (
 		         SELECT 1 FROM test_runs o
 		         WHERE o.problem_id = r.problem_id
@@ -149,12 +171,17 @@ export async function computeGame(
 		       )) AS first_try,
 		   count(*) FILTER (WHERE p.slug LIKE 'cf-%') AS codeforces
 		 FROM problems p
-		 WHERE ${SOLVED_SQL}`,
+		 WHERE ${SOLVED_SQL} AND NOT (p.slug = ANY($1::text[]))`,
+		[topkaProblemSlugs, topkaDeckSlugs],
 	);
 	const row = totalsRes.rows[0];
 
 	const saveDaysRes = await q.query<{ day: string }>(
-		"SELECT DISTINCT to_char(saved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day FROM attempts WHERE state = 'saved' AND saved_at IS NOT NULL",
+		`SELECT DISTINCT to_char(a.saved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day
+		 FROM attempts a
+		 JOIN problems p ON p.id = a.problem_id
+		 WHERE a.state = 'saved' AND a.saved_at IS NOT NULL AND NOT (p.slug = ANY($1::text[]))`,
+		[topkaProblemSlugs],
 	);
 	const longestRes = await q.query<{ longest: string | number }>(
 		'SELECT coalesce(max(n), 0) AS longest FROM (SELECT count(*) AS n FROM (SELECT day - (row_number() OVER (ORDER BY day))::int AS run FROM visits) runs GROUP BY run) lengths',

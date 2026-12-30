@@ -30,12 +30,36 @@ export function groupPolenoToursByYear(tours: readonly PolenoTour[]): PolenoYear
 	return groups;
 }
 
+export function PolenoNav({ active }: { active: 'tours' | 'topka' }) {
+	return (
+		<nav className="row" aria-label="Разделы Полена">
+			<a
+				className="button"
+				href="/leetcode/poleno"
+				aria-current={active === 'tours' ? 'page' : undefined}
+				data-tip="Открыть олимпиадные туры прошлых лет."
+			>
+				Туры
+			</a>
+			<a
+				className="button"
+				href="/leetcode/poleno/topka"
+				aria-current={active === 'topka' ? 'page' : undefined}
+				data-tip="Открыть олимпиадные лекции Топки."
+			>
+				Топка
+			</a>
+		</nav>
+	);
+}
+
 export function Poleno() {
 	const { data, error } = useQuery(polenoQueries.all());
 	if (!data) {
 		return (
 			<div className="stack">
 				<h1>Полено</h1>
+				<PolenoNav active="tours" />
 				<QueryLoading error={error} loadingText="Открываем задачи..." />
 			</div>
 		);
@@ -49,6 +73,7 @@ export function Poleno() {
 					<p>Задачи олимпиад для спокойной практики. Разбор можно открыть в любой момент.</p>
 				</div>
 			</div>
+			<PolenoNav active="tours" />
 			<QueryErrorBanner error={error} />
 			{yearGroups.map(group => {
 				const yearHeadingId = `poleno-year-${group.year.replace('/', '-')}`;

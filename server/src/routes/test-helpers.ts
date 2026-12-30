@@ -231,8 +231,12 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 	return {
 		problems,
 		sets,
+		topkaSets: [],
 		decks,
 		decksBySlug,
+		topkaDecks: [],
+		topkaProblemSlugs: [],
+		topkaDeckSlugs: [],
 		bank: [],
 		bankBySlug: new Map(),
 		poleno: [],
@@ -241,12 +245,23 @@ export function createTestContentStore(setInputs: readonly TestSetInput[] = defa
 		dictationVocabulary: [],
 		getProblem: slug => problemsBySlug.get(slug),
 		getSet: slug => setsBySlug.get(slug),
+		getTopkaSet: () => undefined,
+		getTopkaChapter: () => undefined,
+		getAnySet: slug => setsBySlug.get(slug),
 		getChapter: (setSlug, number) => {
 			const set = setsBySlug.get(setSlug);
 			if (!set || number < 1 || number > set.chapters.length) return undefined;
 			return set.chapters[number - 1];
 		},
+		getAnyChapter: (setSlug, number) => {
+			const set = setsBySlug.get(setSlug);
+			if (!set || number < 1 || number > set.chapters.length) return undefined;
+			return set.chapters[number - 1];
+		},
+		getDeck: slug => decksBySlug.get(slug),
 		getSetTask: slug => setTasksBySlug.get(slug),
+		isTopkaProblem: () => false,
+		isTopkaDeck: () => false,
 		getChaptersOf: problemSlug => {
 			const out: ChapterRef[] = [];
 			for (const set of sets) {

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { isLearningPool } from '../../../shared/schemas.ts';
 import {
 	parseContestPosition,
 	type Editorial,
@@ -231,7 +232,7 @@ async function computeExpectedAnswers(
 ): Promise<Expected[]> {
 	if (inputs.length === 0) return [];
 	const contentProblem = ctx.content.getProblem(slug);
-	if (!contentProblem || !contentProblem.pools.includes('set') || contentProblem.referenceCode.trim() === '') {
+	if (!contentProblem || !isLearningPool(contentProblem.pools) || contentProblem.referenceCode.trim() === '') {
 		return inputs.map(() => null);
 	}
 	let refResp: { results: RunnerReferenceEvalItem[] };
@@ -394,8 +395,9 @@ export function registerTestRoutes(api: Hono<AppEnv>): void {
 				 SELECT 'first-try'
 				 WHERE NOT EXISTS (SELECT 1 FROM earned_badges WHERE id = 'first-try')
 				   AND NOT EXISTS (SELECT 1 FROM test_runs WHERE problem_id = $1 AND id <> $2)
+				   AND EXISTS (SELECT 1 FROM problems p WHERE p.id = $1 AND NOT (p.slug = ANY($3::text[])))
 				 ON CONFLICT DO NOTHING`,
-				[problemId, runId],
+				[problemId, runId, ctx.content.topkaProblemSlugs],
 			);
 		});
 		return c.json(runValue, 201);

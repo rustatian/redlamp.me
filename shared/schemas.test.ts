@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	expectedRatingBand,
 	FigureSchema,
+	isLearningPool,
 	ProblemSchema,
 	QuizCardSchema,
+	TopkaSetSchema,
 	TourSchema,
 	isAsciiPrintable,
 	isHttpsUrl,
@@ -128,6 +130,64 @@ describe('ProblemSchema', () => {
 				pools: ['contest'],
 				rating: 1200,
 				ratingBand: 'easy',
+			}).success,
+		).toBe(false);
+	});
+
+	it('accepts disjoint topka pool and rejects mixing topka with other pools', () => {
+		expect(
+			ProblemSchema.safeParse({
+				...baseProblem,
+				slug: 'topka-gcd-factor-practice',
+				source: { kind: 'custom', attribution: 'Авторская задача тренажёра redlamp.me' },
+				pools: ['topka'],
+			}).success,
+		).toBe(true);
+		expect(ProblemSchema.safeParse({ ...baseProblem, pools: ['topka', 'set'] }).success).toBe(false);
+		expect(ProblemSchema.safeParse({ ...baseProblem, pools: ['topka', 'contest'], rating: 1000, ratingBand: 'medium' }).success).toBe(false);
+		expect(ProblemSchema.safeParse({ ...baseProblem, pools: ['topka', 'poleno'], rating: 1000, ratingBand: 'medium' }).success).toBe(false);
+		expect(isLearningPool(['set'])).toBe(true);
+		expect(isLearningPool(['topka'])).toBe(true);
+		expect(isLearningPool(['contest'])).toBe(false);
+		expect(isLearningPool(['poleno'])).toBe(false);
+	});
+});
+
+describe('TopkaSetSchema', () => {
+	const baseTopkaSet = {
+		slug: 'olympiad-number-theory',
+		order: 1,
+		group: 'Теория чисел',
+		title: 'Теория чисел для олимпиад',
+		summary: 'Разбираем теорию чисел с нуля.',
+		topics: ['Number Theory'],
+		chapters: [
+			{
+				number: 1,
+				slug: 'gcd-and-factorization',
+				title: 'GCD и разложение',
+				summary: 'Алгоритм Евклида и делители.',
+				file: 'chapters/01-gcd.md',
+				figures: 'chapters/01-figures.json',
+				quiz: 'chapters/01-quiz.json',
+				prerequisites: [],
+				tasks: ['topka-gcd-factor-practice'],
+				polenoTasks: ['ro25-2a', 'ro23-2a'],
+				links: [
+					{ title: 'A', url: 'https://example.com/a', source: 'Example' },
+					{ title: 'B', url: 'https://example.com/b', source: 'Example' },
+					{ title: 'C', url: 'https://example.com/c', source: 'Example' },
+				],
+			},
+		],
+	};
+
+	it('accepts a valid Topka set and rejects duplicate polenoTasks', () => {
+		expect(TopkaSetSchema.safeParse(baseTopkaSet).success).toBe(true);
+		expect(
+			TopkaSetSchema.safeParse({
+				...baseTopkaSet,
+				chapters: [{ ...baseTopkaSet.chapters[0], polenoTasks: ['ro25-2a', 'ro25-2a'] }],
 			}).success,
 		).toBe(false);
 	});

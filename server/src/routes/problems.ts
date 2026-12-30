@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import type { Difficulty, Problem, ProblemDetails, Understanding } from '../../../shared/leetcode.ts';
-import { isSlug } from '../../../shared/schemas.ts';
+import { isLearningPool, isSlug } from '../../../shared/schemas.ts';
 import type { AppContext, AppEnv, ContentStore, QueryExecutor } from '../context.ts';
 import { conflict, HttpError, invalidInput, methodNotAllowedError, notFound } from '../errors.ts';
 import {
@@ -275,7 +275,7 @@ function buildProblemMetadata(
 	if (data.url === null) {
 		const candidateSlug = existingSlug ?? data.slug;
 		const cp = candidateSlug ? content.getProblem(candidateSlug) : undefined;
-		if (!cp || !cp.pools.includes('set') || cp.source.kind !== 'custom' || cp.url !== null) {
+		if (!cp || !isLearningPool(cp.pools) || cp.source.kind !== 'custom' || cp.url !== null) {
 			throw new HttpError(400, 'invalid_url', INVALID_URL_MESSAGE);
 		}
 		slug = cp.slug;
@@ -504,7 +504,7 @@ async function updateProblem(c: Context<AppEnv>): Promise<Response> {
 		}
 		assertRowChanged(updatedRowCount);
 
-		if (existing.solved && (existing.difficulty === 'hard' || value.difficulty === 'hard')) {
+		if (!ctx.content.isTopkaProblem(existing.slug) && existing.solved && (existing.difficulty === 'hard' || value.difficulty === 'hard')) {
 			await tx.query("INSERT INTO earned_badges (id) VALUES ('first-hard') ON CONFLICT DO NOTHING");
 		}
 	});

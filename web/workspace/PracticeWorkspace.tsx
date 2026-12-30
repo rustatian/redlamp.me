@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDayMonth, localDate } from '../../shared/dates';
 import {
+	chapterHref,
 	hasWork,
 	type Approach,
 	type Attempt,
@@ -17,7 +18,7 @@ import { CodeField } from '../Code';
 import { Dictation } from '../Dictation';
 import { Materials } from '../Materials';
 import { difficultyLabels, ProblemForm } from '../Problems';
-import { problemQueries, queryKeys, setQueries } from '../query';
+import { problemQueries, queryKeys, setQueries, topkaQueries } from '../query';
 import { pickQueryError, QueryErrorBanner, QueryLoading } from '../QueryBanner';
 import { Failure, OwnTests, Runner } from '../Runner';
 import { EditorialPanel, Lesson } from '../Sets';
@@ -623,10 +624,16 @@ export function PracticeWorkspace({
 	});
 	const problemSets = useQuery(problemQueries.sets(id));
 	const chapter = problemSets.data?.chapters[0];
-	const lesson = useQuery({
+	const isTopkaChapter = chapter?.track === 'topka';
+	const setLesson = useQuery({
 		...setQueries.lesson(chapter?.set ?? '', chapter?.number ?? 0),
-		enabled: Boolean(chapter),
+		enabled: Boolean(chapter) && !isTopkaChapter,
 	});
+	const topkaLesson = useQuery({
+		...topkaQueries.lesson(chapter?.set ?? '', chapter?.number ?? 0),
+		enabled: Boolean(chapter) && isTopkaChapter,
+	});
+	const lesson = isTopkaChapter ? topkaLesson : setLesson;
 	const statementQuery = useQuery(problemQueries.statement(id));
 	const statement = statementQuery.data;
 
@@ -713,6 +720,7 @@ export function PracticeWorkspace({
 		void qc.invalidateQueries({ queryKey: queryKeys.game });
 		void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 		void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
+		void qc.invalidateQueries({ queryKey: queryKeys.topka.all });
 	}
 
 	async function archive() {
@@ -759,7 +767,7 @@ export function PracticeWorkspace({
 	const chapterPane = chapter && lesson.data && (
 		<section className="stack">
 			<h2>
-				<a href={`/leetcode/sets/${chapter.set}/${chapter.number}`}>
+				<a href={chapterHref(chapter)}>
 					Глава {chapter.number}. {chapter.title}
 				</a>
 			</h2>

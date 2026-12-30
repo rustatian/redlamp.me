@@ -4,25 +4,23 @@ import {
 	type ChapterRef,
 	type LearningSetDetails,
 	type LearningSetSummary,
+	type LectureTrack,
 	type ProblemSets,
 	type QuizDeck,
 	type SetTaskRow,
 } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv, QueryExecutor } from '../context.ts';
+import type { AppContext, AppEnv, ContentSet, QueryExecutor } from '../context.ts';
 import { notFound, requireRole } from '../errors.ts';
 import { assertUuid } from '../http.ts';
 import { acceptedSetSlugs } from './game.ts';
 import { getProblem, methodNotAllowed, SOLVED_SQL } from './problems.ts';
 import { loadQuizDecks } from './quiz.ts';
 
-export async function loadSetSummaries(
-	ctx: AppContext,
-	q: QueryExecutor,
-	preloadedAccepted?: ReadonlySet<string>,
-): Promise<LearningSetSummary[]> {
-	const acceptedSet = preloadedAccepted ?? (await acceptedSetSlugs(ctx, q));
-
-	return ctx.content.sets.map(set => {
+export function loadTrackSetSummaries(
+	sets: readonly ContentSet[],
+	acceptedSet: ReadonlySet<string>,
+): LearningSetSummary[] {
+	return sets.map(set => {
 		let taskCount = 0;
 		let acceptedCount = 0;
 		for (const chapter of set.chapters) {
@@ -46,19 +44,21 @@ export async function loadSetSummaries(
 	});
 }
 
-async function listSets(c: Context<AppEnv>): Promise<Response> {
-	const ctx = c.get('ctx');
-	const summaries = await loadSetSummaries(ctx, ctx.db);
-	return c.json(summaries, 200);
+export async function loadSetSummaries(
+	ctx: AppContext,
+	q: QueryExecutor,
+	preloadedAccepted?: ReadonlySet<string>,
+): Promise<LearningSetSummary[]> {
+	const acceptedSet = preloadedAccepted ?? (await acceptedSetSlugs(ctx, q));
+	return loadTrackSetSummaries(ctx.content.sets, acceptedSet);
 }
 
-async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
-	const ctx = c.get('ctx');
-	const set = ctx.content.getSet(c.req.param('slug') ?? '');
-	if (!set) {
-		throw notFound('Такого набора нет.');
-	}
-
+export async function loadTrackSetDetails(
+	ctx: AppContext,
+	set: ContentSet,
+	decks: readonly QuizDeck[],
+	track: LectureTrack,
+): Promise<LearningSetDetails> {
 	const slugs = set.chapters.flatMap(ch => ch.tasks.map(t => t.slug));
 	const library = new Map<string, { problemId: string; accepted: boolean }>();
 	if (slugs.length > 0) {
@@ -71,7 +71,6 @@ async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
 		}
 	}
 
-	const decks = await loadQuizDecks(ctx, ctx.db);
 	const deckByChapter = new Map<number, QuizDeck>();
 	for (const deck of decks) {
 		if (deck.chapter.set === set.slug) {
@@ -79,7 +78,7 @@ async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
 		}
 	}
 
-	const details: LearningSetDetails = {
+	return {
 		slug: set.slug,
 		title: set.title,
 		group: set.group,
@@ -88,13 +87,15 @@ async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
 		chapters: set.chapters.map((chapter, idx) => {
 			const chapterNum = idx + 1;
 			const prerequisites: ChapterRef[] = chapter.prerequisites.map(need => {
-				const otherSet = ctx.content.getSet(need.set);
-				const otherChapter = ctx.content.getChapter(need.set, need.chapter);
+				const otherSet = track === 'topka' ? ctx.content.getTopkaSet(need.set) : ctx.content.getSet(need.set);
+				const otherChapter =
+					track === 'topka' ? ctx.content.getTopkaChapter(need.set, need.chapter) : ctx.content.getChapter(need.set, need.chapter);
 				return {
 					set: need.set,
 					setTitle: otherSet?.title ?? '',
 					number: need.chapter,
 					title: otherChapter?.title ?? '',
+					...(track === 'topka' ? { track: 'topka' as const } : {}),
 				};
 			});
 			const tasks: SetTaskRow[] = chapter.tasks.map(task => {
@@ -117,7 +118,13 @@ async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
 			const quiz = deckByChapter.get(chapterNum) ?? {
 				slug: chapter.deckSlug,
 				title: `${set.title}, глава ${String(chapterNum)}`,
-				chapter: { set: set.slug, setTitle: set.title, number: chapterNum, title: chapter.title },
+				chapter: {
+					set: set.slug,
+					setTitle: set.title,
+					number: chapterNum,
+					title: chapter.title,
+					...(track === 'topka' ? { track: 'topka' as const } : {}),
+				},
 				cardCount: chapter.cards.length,
 				best: null,
 				bestTotal: null,
@@ -134,6 +141,22 @@ async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
 			};
 		}),
 	};
+}
+
+async function listSets(c: Context<AppEnv>): Promise<Response> {
+	const ctx = c.get('ctx');
+	const summaries = await loadSetSummaries(ctx, ctx.db);
+	return c.json(summaries, 200);
+}
+
+async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
+	const ctx = c.get('ctx');
+	const set = ctx.content.getSet(c.req.param('slug') ?? '');
+	if (!set) {
+		throw notFound('Такого набора нет.');
+	}
+	const decks = await loadQuizDecks(ctx, ctx.db);
+	const details = await loadTrackSetDetails(ctx, set, decks, 'set');
 	return c.json(details, 200);
 }
 

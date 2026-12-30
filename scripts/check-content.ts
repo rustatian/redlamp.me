@@ -23,11 +23,13 @@ import {
 	countOccurrences,
 	FiguresFileSchema,
 	GlossarySchema,
+	isLearningPool,
 	ProblemSchema,
 	QuizSchema,
 	SetSchema,
 	TestsSchema,
 	TopicsSchema,
+	TopkaSetSchema,
 	TourSchema,
 	type FigureJson,
 	type GlossaryFile,
@@ -39,6 +41,7 @@ import {
 	type SetJson,
 	type TestCaseJson,
 	type TestsFile,
+	type TopkaSetJson,
 	type TourJson,
 } from '../shared/schemas.ts';
 
@@ -570,7 +573,7 @@ function validateOneProblem(
 		);
 	}
 
-	const isSet = pJson.pools.includes('set');
+	const isSet = isLearningPool(pJson.pools);
 	if (isSet) {
 		assert(
 			tests.standard.length >= 4 && tests.standard.length <= 6,
@@ -753,6 +756,8 @@ function validateProblems(
 }
 
 interface SetValidationState {
+	track: 'set' | 'topka';
+	contentFolder: 'sets' | 'topka';
 	validSetTitles: Set<string>;
 	earlierChapters: Set<string>;
 	seenTaskOwner: Map<string, string>;
@@ -814,7 +819,8 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 	state.lessonFiguresByDeck.set(deck, figs);
 
 	const lessonTree = parseMarkdown(lessonMd);
-	gates['6-katex-csp'].push(...validateMarkdownHtmlSafety(lessonTree, `sets/${set.slug}/${ch.file}`));
+	const folder = state.contentFolder;
+	gates['6-katex-csp'].push(...validateMarkdownHtmlSafety(lessonTree, `${folder}/${set.slug}/${ch.file}`));
 	const lessonSegments = extractProseSegments(lessonTree);
 	const lessonProse = lessonSegments.map(s => s.text).join('\n');
 
@@ -834,9 +840,9 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 	for (const taskSlug of ch.tasks) {
 		const prob = problemsBySlug.get(taskSlug);
 		assert(
-			prob !== undefined && prob.json.pools.includes('set'),
+			prob !== undefined && prob.json.pools.includes(state.track),
 			gates['1-schema-and-parity'],
-			`${deck}: unknown or non-set task ${taskSlug}`,
+			`${deck}: unknown or non-${state.track} task ${taskSlug}`,
 		);
 		assert(
 			!state.seenTaskOwner.has(taskSlug),
@@ -867,18 +873,18 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 		state.seenCardIds.add(card.id);
 	}
 
-	checkRelativeCitations(lessonSegments, `sets/${set.slug}/${ch.file}`, gates['3-citation-clarity']);
+	checkRelativeCitations(lessonSegments, `${folder}/${set.slug}/${ch.file}`, gates['3-citation-clarity']);
 	for (const cited of extractExplicitCitations(lessonProse)) {
 		assert(
 			state.validSetTitles.has(cited),
 			gates['3-citation-clarity'],
-			`${deck}: citation «${cited}» does not match any set title`,
+			`${deck}: citation «${cited}» does not match any ${state.track} set title`,
 		);
 	}
 
-	gates['6-katex-csp'].push(...validateKatexInMarkdown(lessonTree, `sets/${set.slug}/${ch.file}`));
+	gates['6-katex-csp'].push(...validateKatexInMarkdown(lessonTree, `${folder}/${set.slug}/${ch.file}`));
 	for (const entry of figureTextEntries(figs)) {
-		gates['6-katex-csp'].push(...validateKatexInText(entry.text, `sets/${set.slug}/${ch.figures}#${entry.label}`));
+		gates['6-katex-csp'].push(...validateKatexInText(entry.text, `${folder}/${set.slug}/${ch.figures}#${entry.label}`));
 	}
 	for (const card of quiz.cards) {
 		for (const text of quizCardTexts(card)) {
@@ -910,11 +916,11 @@ function validateOneChapter(target: ChapterValidationTarget, state: SetValidatio
 	const allCardText = quiz.cards.flatMap(quizCardTexts).join('\n');
 	checkRussianDsNames(
 		`${lessonProse}\n${ch.summary}\n${allCardText}\n${figureTexts(figs)}`,
-		`set/${deck}`,
+		`${state.track}/${deck}`,
 		gates['9-glossary-and-ds'],
 	);
 
-	checkFormalSegments(lessonSegments, `sets/${set.slug}/${ch.file}`, gates['10-informal-register']);
+	checkFormalSegments(lessonSegments, `${state.contentFolder}/${set.slug}/${ch.file}`, gates['10-informal-register']);
 	checkFormalText(stripMathFromText(allCardText), `quiz/${deck}`, gates['10-informal-register']);
 }
 
@@ -925,8 +931,11 @@ function validateSets(
 	gates: GateErrors,
 ): {
 	sets: SetJson[];
+	seenSetSlugs: Set<string>;
 	quizzesByDeck: Map<string, QuizJson>;
 	lessonFiguresByDeck: Map<string, FigureJson[]>;
+	seenCardIds: Set<string>;
+	seenLessonFigIds: Set<string>;
 	totalCards: number;
 	totalLessonFigures: number;
 } {
@@ -951,6 +960,8 @@ function validateSets(
 	assert(sets.length >= 1, gates['1-schema-and-parity'], `expected at least 1 set, found ${sets.length}`);
 
 	const state: SetValidationState = {
+		track: 'set',
+		contentFolder: 'sets',
 		validSetTitles: new Set(sets.map(s => s.title)),
 		earlierChapters: new Set<string>(),
 		seenTaskOwner: new Map<string, string>(),
@@ -994,6 +1005,7 @@ function validateSets(
 	}
 
 	for (const [slug, data] of problemsBySlug) {
+		if (data.json.pools.includes('topka')) continue;
 		for (const cited of extractExplicitCitations(data.editorialProse)) {
 			assert(
 				state.validSetTitles.has(cited),
@@ -1005,11 +1017,122 @@ function validateSets(
 
 	return {
 		sets,
+		seenSetSlugs,
 		quizzesByDeck: state.quizzesByDeck,
 		lessonFiguresByDeck: state.lessonFiguresByDeck,
+		seenCardIds: state.seenCardIds,
+		seenLessonFigIds: state.seenLessonFigIds,
 		totalCards: state.seenCardIds.size,
 		totalLessonFigures: state.seenLessonFigIds.size,
 	};
+}
+
+function validateTopka(
+	canonicalTopics: Set<string>,
+	glossary: GlossaryFile | null,
+	problemsBySlug: Map<string, LoadedProblem>,
+	tourProblemSlugs: Set<string>,
+	mainSetSlugs: Set<string>,
+	mainDeckSlugs: Set<string>,
+	seenCardIds: Set<string>,
+	seenLessonFigIds: Set<string>,
+	gates: GateErrors,
+): { sets: TopkaSetJson[]; deckCount: number } {
+	const topkaRoot = path.join(contentDir, 'topka');
+	const setDirs = existsSync(topkaRoot)
+		? readdirSync(topkaRoot, { withFileTypes: true })
+				.filter(d => d.isDirectory())
+				.map(d => d.name)
+				.sort()
+		: [];
+
+	const sets: TopkaSetJson[] = [];
+	const seenTopkaSlugs = new Set<string>();
+	for (const dir of setDirs) {
+		const parsed = readJsonValidated(path.join(topkaRoot, dir, 'set.json'), TopkaSetSchema, gates['1-schema-and-parity']);
+		if (parsed) {
+			assert(parsed.slug === dir, gates['1-schema-and-parity'], `topka ${dir}: set.json slug ${parsed.slug} != directory`);
+			assert(!mainSetSlugs.has(parsed.slug), gates['1-schema-and-parity'], `topka ${parsed.slug}: collides with learning set slug`);
+			assert(!seenTopkaSlugs.has(parsed.slug), gates['1-schema-and-parity'], `topka ${parsed.slug}: duplicate topka set slug`);
+			seenTopkaSlugs.add(parsed.slug);
+			sets.push(parsed);
+		}
+	}
+	sets.sort((a, b) => a.order - b.order);
+
+	const state: SetValidationState = {
+		track: 'topka',
+		contentFolder: 'topka',
+		validSetTitles: new Set(sets.map(s => s.title)),
+		earlierChapters: new Set<string>(),
+		seenTaskOwner: new Map<string, string>(),
+		seenCardIds,
+		seenLessonFigIds,
+		quizzesByDeck: new Map<string, QuizJson>(),
+		lessonFiguresByDeck: new Map<string, FigureJson[]>(),
+		glossary,
+		problemsBySlug,
+		gates,
+	};
+	const seenGroups = new Set<string>();
+	let prevGroup = '';
+
+	for (let sIdx = 0; sIdx < sets.length; sIdx++) {
+		const set = sets[sIdx];
+		const setDir = path.join(topkaRoot, set.slug);
+		assert(set.order === sIdx + 1, gates['1-schema-and-parity'], `topka ${set.slug}: order ${set.order} != ${sIdx + 1}`);
+		if (set.group !== prevGroup && seenGroups.has(set.group)) {
+			gates['1-schema-and-parity'].push(`topka ${set.slug}: non-contiguous repeated group ${set.group}`);
+		}
+		seenGroups.add(set.group);
+		prevGroup = set.group;
+
+		for (const topic of set.topics) {
+			assert(canonicalTopics.has(topic), gates['1-schema-and-parity'], `topka ${set.slug}: unknown topic ${topic}`);
+		}
+		if (glossary) {
+			checkUntippedHardWords(stripMathFromText(set.summary), `topka/${set.slug} summary`, glossary, gates['9-glossary-and-ds']);
+		}
+		checkRussianDsNames(`${set.summary}\n${set.title}`, `topka/${set.slug}`, gates['9-glossary-and-ds']);
+		checkFormalText(stripMathFromText(set.summary), `topka/${set.slug} summary`, gates['10-informal-register']);
+
+		const setUrls = new Set<string>();
+		const seenChapSlugs = new Set<string>();
+		for (let cIdx = 0; cIdx < set.chapters.length; cIdx++) {
+			const ch = set.chapters[cIdx];
+			const deck = `${set.slug}-${ch.number}`;
+			assert(!mainDeckSlugs.has(deck), gates['1-schema-and-parity'], `topka ${deck}: collides with learning set deck`);
+			for (const polenoSlug of ch.polenoTasks) {
+				assert(
+					tourProblemSlugs.has(polenoSlug),
+					gates['1-schema-and-parity'],
+					`topka ${deck}: unknown poleno task ${polenoSlug}`,
+				);
+			}
+			validateOneChapter(
+				{ set, setDir, chapter: ch, index: cIdx, setUrls, seenChapSlugs },
+				state,
+			);
+		}
+	}
+
+	for (const [slug, data] of problemsBySlug) {
+		if (!data.json.pools.includes('topka')) continue;
+		assert(
+			state.seenTaskOwner.has(slug),
+			gates['1-schema-and-parity'],
+			`topka problem ${slug} is not assigned to any topka chapter`,
+		);
+		for (const cited of extractExplicitCitations(data.editorialProse)) {
+			assert(
+				state.validSetTitles.has(cited),
+				gates['3-citation-clarity'],
+				`editorial/${slug}: citation «${cited}» does not match any topka set title`,
+			);
+		}
+	}
+
+	return { sets, deckCount: state.quizzesByDeck.size };
 }
 
 function validateTours(problemsBySlug: Map<string, LoadedProblem>, gates: GateErrors): TourJson[] {
@@ -1055,6 +1178,7 @@ function validateTours(problemsBySlug: Map<string, LoadedProblem>, gates: GateEr
 		prevStartYear = startYear;
 		const seenLetters = new Set<string>();
 		for (const ref of t.problems) {
+			assert(ref.slug !== 'topka', gates['1-schema-and-parity'], `tour ${t.slug}: reserved problem slug "topka"`);
 			assert(
 				!seenLetters.has(ref.letter),
 				gates['1-schema-and-parity'],
@@ -1183,13 +1307,25 @@ function main(): void {
 	const canonicalTopics = validateTopics(gates);
 	const glossary = validateGlossary(gates);
 	const { problemsBySlug, pythonTasks } = validateProblems(canonicalTopics, glossary, gates);
-	const { sets, quizzesByDeck, totalCards, totalLessonFigures } = validateSets(
+	const { sets, seenSetSlugs, quizzesByDeck, seenCardIds, seenLessonFigIds, totalCards, totalLessonFigures } = validateSets(
 		canonicalTopics,
 		glossary,
 		problemsBySlug,
 		gates,
 	);
 	const tours = validateTours(problemsBySlug, gates);
+	const tourProblemSlugs = new Set(tours.flatMap(t => t.problems.map(p => p.slug)));
+	const topkaResult = validateTopka(
+		canonicalTopics,
+		glossary,
+		problemsBySlug,
+		tourProblemSlugs,
+		seenSetSlugs,
+		new Set(quizzesByDeck.keys()),
+		seenCardIds,
+		seenLessonFigIds,
+		gates,
+	);
 
 	const bankCount = [...problemsBySlug.values()].filter(p => p.json.pools.includes('contest')).length;
 	assert(quizzesByDeck.size >= 1, gates['1-schema-and-parity'], `expected at least 1 quiz deck, found ${quizzesByDeck.size}`);
@@ -1201,7 +1337,7 @@ function main(): void {
 
 	console.log('check-content summary:');
 	console.log(
-		`  problems=${problemsBySlug.size} sets=${sets.length} chapters=${quizzesByDeck.size} cards=${totalCards} lessonFigures=${totalLessonFigures} tours=${tours.length} bank=${bankCount}`,
+		`  problems=${problemsBySlug.size} sets=${sets.length} chapters=${quizzesByDeck.size} topkaSets=${topkaResult.sets.length} topkaChapters=${topkaResult.deckCount} cards=${seenCardIds.size} lessonFigures=${seenLessonFigIds.size} tours=${tours.length} bank=${bankCount}`,
 	);
 	console.log(
 		`  python=${pyStats.pythonVersion} parity=${pyStats.problemsPassed}/${problemsBySlug.size} editorialBlocks=${pyStats.editorialBlocks} uniqueCases=${pyStats.totalCases} generatedCases=${pyStats.generatedCases} constraintsTest=${skipExec ? 'SKIP' : pyStats.constraintsPassed ? 'PASS' : 'FAIL'}`,

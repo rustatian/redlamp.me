@@ -34,8 +34,12 @@ interface DeckStateRow {
 	total: string | number | null;
 }
 
-/** Load all quiz decks with their best passed attempt and active 1-hour pause end time. */
-export async function loadQuizDecks(ctx: AppContext, q: QueryExecutor): Promise<QuizDeck[]> {
+/** Load quiz decks with their best passed attempt and active 1-hour pause end time. */
+export async function loadQuizDecks(
+	ctx: AppContext,
+	q: QueryExecutor,
+	deckList: readonly ContentDeck[] = ctx.content.decks,
+): Promise<QuizDeck[]> {
 	const res = await q.query<DeckStateRow>(`
 		WITH latest AS (
 			SELECT deck, max(created_at) AS last
@@ -57,7 +61,7 @@ export async function loadQuizDecks(ctx: AppContext, q: QueryExecutor): Promise<
 		states.set(row.deck, row);
 	}
 	const nowMs = ctx.now().getTime();
-	return ctx.content.decks.map(deck => {
+	return deckList.map(deck => {
 		const row = states.get(deck.slug);
 		let best: number | null = null;
 		let bestTotal: number | null = null;
@@ -187,7 +191,7 @@ async function loadRound(
 }
 
 function getDeckOrThrow(ctx: AppContext, slug: string): ContentDeck {
-	const deck = ctx.content.decksBySlug.get(slug);
+	const deck = ctx.content.getDeck(slug);
 	if (!deck) {
 		throw notFound('Такой колоды нет.');
 	}
@@ -198,8 +202,8 @@ async function handleGetDeck(c: Context<AppEnv>): Promise<Response> {
 	const ctx = c.get('ctx');
 	const user = c.get('user');
 	const deck = getDeckOrThrow(ctx, c.req.param('slug') ?? '');
-	const summaries = await loadQuizDecks(ctx, ctx.db);
-	const summary = summaries.find(item => item.slug === deck.slug);
+	const summaries = await loadQuizDecks(ctx, ctx.db, [deck]);
+	const summary = summaries[0];
 	const nextAt = summary?.nextAt ?? null;
 	let results: QuizCardResult[] = [];
 	if (user.role === 'student' && nextAt === null) {
@@ -300,7 +304,7 @@ async function handleAnswer(c: Context<AppEnv>): Promise<Response> {
 			[crypto.randomUUID(), deck.slug, correct, total, passed, nowIso],
 		);
 		await tx.query('DELETE FROM quiz_rounds WHERE deck = $1', [deck.slug]);
-		if (passed) {
+		if (passed && !ctx.content.isTopkaDeck(deck.slug)) {
 			await refreshGame(ctx, tx);
 		}
 		status = 201;

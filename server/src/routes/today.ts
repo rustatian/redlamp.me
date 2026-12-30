@@ -106,6 +106,7 @@ export async function recallPicks(
 	q: QueryExecutor,
 	today: string,
 ): Promise<RecallPick[]> {
+	const topkaSlugs = ctx.content.topkaProblemSlugs;
 	const scanRes = await q.query<RecallCandidateRow>(
 		`SELECT p.id, p.slug, p.understanding,
 		        CASE
@@ -127,8 +128,9 @@ export async function recallPicks(
 		          OR EXISTS(SELECT 1 FROM reviews r WHERE r.problem_id = p.id AND r.reviewed_on = $1),
 		          false
 		        ) AS skip
-		 FROM problems p`,
-		[today],
+		 FROM problems p
+		 WHERE NOT (p.slug = ANY($2::text[]))`,
+		[today, topkaSlugs],
 	);
 
 	const needsPractice: RecallCandidateRow[] = [];
@@ -243,6 +245,7 @@ export async function recallPicks(
 }
 
 async function readDashboard(ctx: AppContext, q: QueryExecutor, today: string): Promise<Dashboard> {
+	const topkaSlugs = ctx.content.topkaProblemSlugs;
 	const countsRes = await q.query<DashboardCountsRow>(
 		`SELECT
 		   count(*) AS recorded,
@@ -250,15 +253,16 @@ async function readDashboard(ctx: AppContext, q: QueryExecutor, today: string): 
 		   count(*) FILTER (WHERE ${SOLVED_SQL} AND p.understanding = 'independent') AS independent,
 		   count(*) FILTER (WHERE p.next_review_date <= $1) AS due_reviews
 		 FROM problems p
-		 WHERE p.archived_at IS NULL`,
-		[today],
+		 WHERE p.archived_at IS NULL AND NOT (p.slug = ANY($2::text[]))`,
+		[today, topkaSlugs],
 	);
 	const cRow = countsRes.rows[0];
 
 	const topicRows = await q.query<TopicSourceRow>(
 		`SELECT p.slug, p.topics, p.understanding
 		 FROM problems p
-		 WHERE p.archived_at IS NULL AND ${SOLVED_SQL}`,
+		 WHERE p.archived_at IS NULL AND ${SOLVED_SQL} AND NOT (p.slug = ANY($1::text[]))`,
+		[topkaSlugs],
 	);
 	const byTopic = new Map<string, { topic: string; solved: number; independent: number }>();
 	for (const row of topicRows.rows) {
@@ -283,9 +287,10 @@ async function readDashboard(ctx: AppContext, q: QueryExecutor, today: string): 
 		        a.created_at, a.updated_at, a.saved_at, p.title AS problem_title
 		 FROM attempts a
 		 JOIN problems p ON p.id = a.problem_id
-		 WHERE a.state = 'draft' AND p.archived_at IS NULL AND NOT ${SOLVED_SQL}
+		 WHERE a.state = 'draft' AND p.archived_at IS NULL AND NOT ${SOLVED_SQL} AND NOT (p.slug = ANY($1::text[]))
 		 ORDER BY a.updated_at DESC, a.id
 		 LIMIT 5`,
+		[topkaSlugs],
 	);
 	const drafts: (AttemptSummary & { problemTitle: string })[] = draftRows.rows.map(row => ({
 		id: row.id,
@@ -303,10 +308,10 @@ async function readDashboard(ctx: AppContext, q: QueryExecutor, today: string): 
 	const dueRows = await q.query<ProblemRow>(
 		`SELECT ${PROBLEM_COLUMNS}
 		 FROM problems p
-		 WHERE p.archived_at IS NULL AND p.next_review_date <= $1
+		 WHERE p.archived_at IS NULL AND p.next_review_date <= $1 AND NOT (p.slug = ANY($2::text[]))
 		 ORDER BY p.next_review_date, p.id
 		 LIMIT 10`,
-		[today],
+		[today, topkaSlugs],
 	);
 	const dueReviews = dueRows.rows.map(row => mapProblemRow(row, ctx.content));
 	const picks = await recallPicks(ctx, q, today);

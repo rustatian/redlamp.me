@@ -1,14 +1,17 @@
 import crypto from 'node:crypto';
 import type { Hono } from 'hono';
-import type {
-	ContestVerdict,
-	PolenoList,
-	PolenoProblem,
-	PolenoProblemRow,
-	PolenoTour,
-	SubmissionItem,
+import {
+	parseChapterIndex,
+	type ContestVerdict,
+	type PolenoList,
+	type PolenoProblem,
+	type PolenoProblemRow,
+	type PolenoTour,
+	type SubmissionItem,
+	type TopkaList,
+	type TopkaSetDetails,
 } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv } from '../context.ts';
+import type { AppContext, AppEnv, QueryExecutor } from '../context.ts';
 import { notFound, requireRole } from '../errors.ts';
 import { formatTs, parseJsonBody } from '../http.ts';
 import {
@@ -17,7 +20,30 @@ import {
 	MAX_CODE_BODY_BYTES,
 	outcomeToContestVerdict,
 } from './judge-cases.ts';
-import { methodNotAllowed } from './problems.ts';
+import { methodNotAllowed, SOLVED_SQL } from './problems.ts';
+import { loadQuizDecks } from './quiz.ts';
+import { loadTrackSetDetails, loadTrackSetSummaries } from './sets.ts';
+
+async function loadPolenoStats(q: QueryExecutor): Promise<Map<string, { solved: boolean; wrong: number }>> {
+	const { rows } = await q.query<{ slug: string; solved: boolean; wrong: string | number }>(
+		"SELECT slug, bool_or(verdict = 'accepted') AS solved, count(*) FILTER (WHERE verdict <> 'accepted') AS wrong FROM poleno_submissions GROUP BY slug",
+	);
+	const statsBySlug = new Map<string, { solved: boolean; wrong: number }>();
+	for (const row of rows) {
+		statsBySlug.set(row.slug, { solved: Boolean(row.solved), wrong: Number(row.wrong) });
+	}
+	return statsBySlug;
+}
+
+async function acceptedTopkaSlugs(ctx: AppContext, q: QueryExecutor): Promise<Set<string>> {
+	const allSlugs = ctx.content.topkaSets.flatMap(set => set.chapters.flatMap(ch => ch.tasks.map(t => t.slug)));
+	if (allSlugs.length === 0) return new Set();
+	const res = await q.query<{ slug: string }>(
+		`SELECT p.slug FROM problems p WHERE p.slug = ANY($1::text[]) AND ${SOLVED_SQL}`,
+		[allSlugs],
+	);
+	return new Set(res.rows.map(r => r.slug));
+}
 
 /** Run 1-step server-side judging and persist a Poleno submission (supports repeat accepts). */
 async function submitPolenoSolution(
@@ -63,17 +89,11 @@ async function submitPolenoSolution(
 	return { ...verdict, createdAt: nowText, code };
 }
 
-/** Register Poleno Olympiad tour list, problem view, code autosave, and 1-step submit routes. */
+/** Register Poleno Olympiad tour list, Topka learning sets, problem view, code autosave, and 1-step submit routes. */
 export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 	api.get('/poleno', async c => {
 		const ctx = c.get('ctx');
-		const { rows } = await ctx.db.query<{ slug: string; solved: boolean; wrong: string | number }>(
-			"SELECT slug, bool_or(verdict = 'accepted') AS solved, count(*) FILTER (WHERE verdict <> 'accepted') AS wrong FROM poleno_submissions GROUP BY slug",
-		);
-		const statsBySlug = new Map<string, { solved: boolean; wrong: number }>();
-		for (const row of rows) {
-			statsBySlug.set(row.slug, { solved: Boolean(row.solved), wrong: Number(row.wrong) });
-		}
+		const statsBySlug = await loadPolenoStats(ctx.db);
 		const tours: PolenoTour[] = ctx.content.poleno.map(tour => ({
 			slug: tour.slug,
 			year: tour.year,
@@ -96,6 +116,77 @@ export function registerPolenoRoutes(api: Hono<AppEnv>): void {
 		return c.json(payload, 200);
 	});
 	api.all('/poleno', methodNotAllowed(['GET']));
+
+	api.get('/poleno/topka', async c => {
+		const ctx = c.get('ctx');
+		const accepted = await acceptedTopkaSlugs(ctx, ctx.db);
+		const sets = loadTrackSetSummaries(ctx.content.topkaSets, accepted);
+		const decks = await loadQuizDecks(ctx, ctx.db, ctx.content.topkaDecks);
+		const payload: TopkaList = { sets, decks };
+		return c.json(payload, 200);
+	});
+	api.all('/poleno/topka', methodNotAllowed(['GET']));
+
+	api.get('/poleno/topka/:slug', async c => {
+		const ctx = c.get('ctx');
+		const set = ctx.content.getTopkaSet(c.req.param('slug') ?? '');
+		if (!set) {
+			throw notFound('Такого набора нет.');
+		}
+		const decks = await loadQuizDecks(ctx, ctx.db, ctx.content.topkaDecks);
+		const base = await loadTrackSetDetails(ctx, set, decks, 'topka');
+		const statsBySlug = await loadPolenoStats(ctx.db);
+		const details: TopkaSetDetails = {
+			...base,
+			chapters: base.chapters.map((chapter, idx) => {
+				const polenoTasks: PolenoProblemRow[] = [];
+				for (const slug of set.chapters[idx].polenoTaskSlugs) {
+					const p = ctx.content.polenoBySlug.get(slug);
+					if (!p) continue;
+					const stats = statsBySlug.get(slug);
+					polenoTasks.push({
+						slug: p.slug,
+						letter: p.letter,
+						title: p.title,
+						difficulty: p.difficulty,
+						topics: [...p.topics],
+						solved: stats?.solved ?? false,
+						wrong: stats?.wrong ?? 0,
+					});
+				}
+				return {
+					number: chapter.number,
+					title: chapter.title,
+					summary: chapter.summary,
+					prerequisites: chapter.prerequisites,
+					links: chapter.links,
+					tasks: chapter.tasks,
+					quiz: chapter.quiz,
+					polenoTasks,
+				};
+			}),
+		};
+		return c.json(details, 200);
+	});
+	api.all('/poleno/topka/:slug', methodNotAllowed(['GET']));
+
+	api.get('/poleno/topka/:slug/lesson/:number', c => {
+		const ctx = c.get('ctx');
+		const set = ctx.content.getTopkaSet(c.req.param('slug') ?? '');
+		if (!set) {
+			throw notFound('Такого набора нет.');
+		}
+		const num = parseChapterIndex(c.req.param('number') ?? '');
+		if (num === null) {
+			throw notFound('Такой главы нет.');
+		}
+		const chapter = ctx.content.getTopkaChapter(set.slug, num);
+		if (!chapter) {
+			throw notFound('Такой главы нет.');
+		}
+		return c.json({ html: chapter.lessonHtml, figures: [...chapter.figures] }, 200);
+	});
+	api.all('/poleno/topka/:slug/lesson/:number', methodNotAllowed(['GET']));
 
 	api.get('/poleno/:slug', async c => {
 		const ctx = c.get('ctx');

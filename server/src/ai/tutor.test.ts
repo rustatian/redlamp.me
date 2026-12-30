@@ -99,8 +99,12 @@ function makeContent(): ContentStore {
 	return {
 		problems: [],
 		sets: [SAMPLE_SET],
+		topkaSets: [],
 		decks: [],
 		decksBySlug: new Map(),
+		topkaDecks: [],
+		topkaProblemSlugs: [],
+		topkaDeckSlugs: [],
 		bank: [],
 		bankBySlug: new Map(),
 		poleno: [],
@@ -109,13 +113,20 @@ function makeContent(): ContentStore {
 		dictationVocabulary: [],
 		getProblem: () => undefined,
 		getSet: slug => setsBySlug.get(slug),
+		getTopkaSet: () => undefined,
+		getTopkaChapter: () => undefined,
+		getAnySet: slug => setsBySlug.get(slug),
 		getChapter: (setSlug, num) => setsBySlug.get(setSlug)?.chapters[num - 1],
+		getAnyChapter: (setSlug, num) => setsBySlug.get(setSlug)?.chapters[num - 1],
+		getDeck: () => undefined,
 		getSetTask: () => undefined,
 		getChaptersOf: slug =>
 			slug === 'subsets'
 				? [{ set: SET_SLUG, setTitle: SAMPLE_SET.title, number: 2, title: 'Backtracking' }]
 				: [],
 		getEditorial: () => undefined,
+		isTopkaProblem: () => false,
+		isTopkaDeck: () => false,
 		normalizeTopics: values => [...new Set(values.map(v => (v === 'HashTable' ? 'Hash Table' : v)))],
 	};
 }

@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Card, QuizAnswerResponse, QuizAttempt, QuizCard, QuizCardResult, QuizDeck, SessionUser } from '../shared/leetcode';
+import {
+	chapterHref,
+	type Card,
+	type QuizAnswerResponse,
+	type QuizAttempt,
+	type QuizCard,
+	type QuizCardResult,
+	type QuizDeck,
+	type SessionUser,
+} from '../shared/leetcode';
 import { api, ApiError, message } from './api';
 import { Code } from './Code';
 import { queryKeys, quizQueries } from './query';
@@ -74,6 +83,9 @@ function CardList({ slug }: { slug: string }) {
 	if (!round.data || !cards.data) {
 		return <QueryLoading error={err} loadingText="Открываем колоду..." />;
 	}
+	const isTopka = round.data.chapter.track === 'topka';
+	const backHref = isTopka ? chapterHref(round.data.chapter) : '/leetcode/quiz';
+	const backLabel = isTopka ? 'К главе' : 'Назад';
 	return (
 		<div className="stack">
 			<div className="heading">
@@ -81,8 +93,8 @@ function CardList({ slug }: { slug: string }) {
 					<h1>{round.data.title}</h1>
 					<p>{cardCount(cards.data.length)}.</p>
 				</div>
-				<a className="button" href="/leetcode/quiz" data-tip="Вернуться к списку колод.">
-					Назад
+				<a className="button" href={backHref} data-tip={isTopka ? 'Вернуться к главе Топки.' : 'Вернуться к списку колод.'}>
+					{backLabel}
 				</a>
 			</div>
 			<section className="card">
@@ -143,6 +155,10 @@ function Round({ slug }: { slug: string }) {
 		return <QueryLoading error={round.error} loadingText="Открываем колоду..." />;
 	}
 
+	const isTopka = round.data.chapter.track === 'topka';
+	const backHref = isTopka ? chapterHref(round.data.chapter) : '/leetcode/quiz';
+	const backLabel = isTopka ? 'К главе' : 'К колодам';
+	const chapterSetSlug = round.data.chapter.set;
 	const cards = round.data.cards;
 	const byId = new Map<string, QuizCardResult>();
 	for (const item of round.data.results ?? []) byId.set(item.cardId, item);
@@ -172,6 +188,8 @@ function Round({ slug }: { slug: string }) {
 				setAttempt(response.attempt);
 				void qc.invalidateQueries({ queryKey: queryKeys.quiz.all, exact: true });
 				void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
+				void qc.invalidateQueries({ queryKey: queryKeys.topka.all });
+				void qc.invalidateQueries({ queryKey: queryKeys.topka.detail(chapterSetSlug) });
 				void qc.invalidateQueries({ queryKey: queryKeys.game });
 				void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 			}
@@ -211,8 +229,8 @@ function Round({ slug }: { slug: string }) {
 				</div>
 				<a
 					className="button"
-					href="/leetcode/quiz"
-					data-tip="Вернуться к списку колод. Отвеченные карточки сохранятся."
+					href={backHref}
+					data-tip={isTopka ? 'Вернуться к главе Топки. Отвеченные карточки сохранятся.' : 'Вернуться к списку колод. Отвеченные карточки сохранятся.'}
 				>
 					Закончить
 				</a>
@@ -334,7 +352,7 @@ function Round({ slug }: { slug: string }) {
 						<p>Нужно не меньше 80 % верных ответов. Ниже разбор всех карточек. Перечитай главу.</p>
 					)}
 					<p>{after(nextAt)}.</p>
-					<a href="/leetcode/quiz">К колодам</a>
+					<a href={backHref}>{backLabel}</a>
 				</section>
 			)}
 			{finished && attempt && (

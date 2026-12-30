@@ -111,8 +111,11 @@ it.each([
 });
 
 const setFiles = import.meta.glob<SetJson>('../content/sets/*/set.json', { import: 'default', eager: true });
+const topkaSetFiles = import.meta.glob<SetJson>('../content/topka/*/set.json', { import: 'default', eager: true });
 const lessonFiles = import.meta.glob<string>('../content/sets/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
+const topkaLessonFiles = import.meta.glob<string>('../content/topka/*/chapters/*.md', { query: '?raw', import: 'default', eager: true });
 const quizFiles = import.meta.glob<QuizJson>('../content/sets/*/chapters/*-quiz.json', { import: 'default', eager: true });
+const topkaQuizFiles = import.meta.glob<QuizJson>('../content/topka/*/chapters/*-quiz.json', { import: 'default', eager: true });
 const editorialFiles = import.meta.glob<string>('../content/problems/*/editorial.md', { query: '?raw', import: 'default', eager: true });
 
 function problemSlugFromEditorialPath(filePath: string): string {
@@ -121,6 +124,7 @@ function problemSlugFromEditorialPath(filePath: string): string {
 }
 
 const sets = Object.values(setFiles).sort((a, b) => a.order - b.order);
+const topkaSets = Object.values(topkaSetFiles).sort((a, b) => a.order - b.order);
 
 // The title holds the whole name: vitest cuts a long $name.
 it.each([
@@ -128,6 +132,11 @@ it.each([
 		const md = lessonFiles[`../content/sets/${set.slug}/${chapter.file}`];
 		const quiz = quizFiles[`../content/sets/${set.slug}/${chapter.quiz}`];
 		return [`${set.slug} chapter ${chapter.number} formulas render`, md, quiz?.exercises ?? []] as const;
+	})),
+	...topkaSets.flatMap(set => set.chapters.map(chapter => {
+		const md = topkaLessonFiles[`../content/topka/${set.slug}/${chapter.file}`];
+		const quiz = topkaQuizFiles[`../content/topka/${set.slug}/${chapter.quiz}`];
+		return [`topka ${set.slug} chapter ${chapter.number} formulas render`, md, quiz?.exercises ?? []] as const;
 	})),
 	...Object.entries(editorialFiles).map(([file, md]) => [`${problemSlugFromEditorialPath(file)} formulas render`, md, []] as const),
 ])('%s', (_label, md, exercises) => {

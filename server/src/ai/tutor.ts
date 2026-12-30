@@ -176,7 +176,7 @@ export async function buildTutorContext(
 	signal?: AbortSignal,
 ): Promise<string> {
 	if (kind === 'set') {
-		const set = ctx.content.getSet(id);
+		const set = ctx.content.getAnySet(id);
 		if (!set) {
 			throw notFound('Такого набора нет.');
 		}
@@ -238,7 +238,7 @@ export async function buildTutorContext(
 	const chapters = ctx.content.getChaptersOf(problem.slug);
 	if (chapters.length > 0) {
 		const ref = chapters[0];
-		const chapter = ctx.content.getChapter(ref.set, ref.number);
+		const chapter = ctx.content.getAnyChapter(ref.set, ref.number);
 		if (chapter) {
 			parts.push(
 				`Chapter: ${ref.setTitle}, глава ${ref.number}. ${ref.title}\n${clipText(lessonText(chapter.lessonHtml, quote), 27_000)}`,
@@ -348,7 +348,7 @@ export function registerTutorRoutes(api: Hono<AppEnv>): void {
 		const { kind, id } = parsedThread.data;
 
 		if (kind === 'set') {
-			if (!ctx.content.getSet(id)) {
+			if (!ctx.content.getAnySet(id)) {
 				throw notFound('Такого набора нет.');
 			}
 		} else {

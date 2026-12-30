@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SessionUser } from '../shared/leetcode';
+import { chapterHref, type SessionUser } from '../shared/leetcode';
 import { api } from './api';
 import { problemQueries, queryKeys, setQueries } from './query';
 import { pickQueryError, QueryErrorBanner } from './QueryBanner';
@@ -42,7 +42,7 @@ export function Materials({ problemId, user }: { problemId: string; user: Sessio
 			<QueryErrorBanner error={pickQueryError(error, links.error, sets.error)} />
 			{chapters?.map(c => (
 				<div className="row" key={`${c.set}/${c.number}`}>
-					<a href={`/leetcode/sets/${c.set}/${c.number}`}>
+					<a href={chapterHref(c)}>
 						Глава {c.number}. {c.title}
 					</a>
 					<small>{c.setTitle}</small>
