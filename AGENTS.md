@@ -11,3 +11,5 @@
 - Preserve the established tone of an existing game when updating art or gameplay; follow the user's explicit direction on tone.
 - Inspect pixel-art characters, animals, props, scenery, and Cyrillic lettering at play size and in enlarged animation crops against approved cast references. Keep hands, faces, silhouettes, and secondary assets at consistent detail.
 - For sprite combat, inspect approach, contact, and recovery at play size so the player can see which enemy attacks and what makes contact on the damage frame.
+- Bump `"version"` in `package.json` inside every PR that changes the site or notebook (minor for features, patch for fixes) before requesting review, and create and push a signed annotated SemVer tag (`git tag -s vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`) on `main` after every PR merge.
+- Keep `Топка` (`/leetcode/poleno/topka`) self-sufficient from `content/sets/` (`Лекции`) and strictly isolated from `Сегодня`, `/quiz`, `POST /reviews/distribute`, XP, levels, and badges. Write `Топка` material for a 16-year-old (in 2026) Olympiad student without university math.
