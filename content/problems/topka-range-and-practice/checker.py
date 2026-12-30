@@ -8,7 +8,7 @@ import ast
 def _parse_int_list(raw: str) -> list[int] | None:
     try:
         value = ast.literal_eval(raw.strip())
-    except (ValueError, SyntaxError, MemoryError, RecursionError):
+    except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
         return None
     if not isinstance(value, list):
         return None

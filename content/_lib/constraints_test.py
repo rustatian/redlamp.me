@@ -936,5 +936,33 @@ class TestGenHelpers(unittest.TestCase):
         self.assertEqual(len(ShuffleEdges(rng, [[1, 2], [2, 3]], True)), 2)
 
 
+class TestTopkaRangeAndChecker(unittest.TestCase):
+    """Verifies topka-range-and-practice checker compares 60-bit integer lists exactly."""
+
+    def test_check_exact_60_bit_int_list(self) -> None:
+        checker_path = CONTENT_DIR / "problems" / "topka-range-and-practice" / "checker.py"
+        self.assertTrue(checker_path.is_file(), f"missing {checker_path}")
+        mod = _load_module(checker_path, "checker_topka_range_and_practice")
+        check = mod.check
+
+        hi = (1 << 60) - 1
+        cases = [
+            ("exact 60-bit max match", "", f"[{hi}]", f"[{hi}]", True),
+            ("exact 2^60 match", "", f"[{1 << 60}]", f"[{1 << 60}]", True),
+            ("60-bit off by one rejected", "", f"[{hi}]", f"[{hi - 1}]", False),
+            ("2^53 off by one rejected", "", f"[{1 << 53}]", f"[{(1 << 53) + 1}]", False),
+            ("bool element rejected", "", "[1]", "[True]", False),
+            ("float element rejected", "", "[12]", "[12.0]", False),
+            ("tuple rejected", "", "[12]", "(12,)", False),
+            ("wrong list length rejected", "", "[1]", "[1, 2]", False),
+            ("malformed text rejected", "", "[1]", "not a list", False),
+            ("unhashable set literal rejected", "", "[0]", "{[1]}", False),
+            ("unhashable dict literal rejected", "", "[0]", "{[1]: 2}", False),
+        ]
+        for name, raw_input, expected, output, want_ok in cases:
+            with self.subTest(name=name):
+                self.assertEqual(check(raw_input, expected, output), want_ok)
+
+
 if __name__ == "__main__":
     unittest.main()
