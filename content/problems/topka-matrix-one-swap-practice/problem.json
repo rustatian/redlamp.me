@@ -1,0 +1,32 @@
+{
+  "slug": "topka-matrix-one-swap-practice",
+  "title": "Тренажёр: допиши проверку одного обмена в Matrix",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Matrix",
+    "Math",
+    "Constructive Algorithms"
+  ],
+  "teaser": "Каркас готов. Проверь 4 случая плохих строк и столбцов после одного обмена двух клеток.",
+  "hints": [
+    "Если h != w, верни total == 0 (неквадратная Matrix из нулей!).",
+    "При h == w проверь total % h == 0 и собери bad_r и bad_c (отклонение от T = total // h).",
+    "Ответ True только в случаях (0, 0), (2, 2), (2, 0) и (0, 2) при точном совпадении разности значений."
+  ],
+  "complexity": {
+    "time": "O(h * w)",
+    "memory": "O(h + w)"
+  },
+  "complexityNote": "Считаем суммы строк и столбцов и проверяем 4 конфигурации плохих индексов. Время: O(h * w). Память: O(h + w).",
+  "spec": {
+    "mode": "call",
+    "method": "canBalanceOneSwap"
+  }
+}

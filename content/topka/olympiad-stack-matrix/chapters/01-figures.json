@@ -1,0 +1,49 @@
+[
+  {
+    "id": "sm1-mono-stack",
+    "title": "Поиск ближайшего меньшего слева на a = [4, 2, 5, 3, 6, 1]",
+    "frames": [
+      {
+        "caption": "i = 2 (a[2] = 5): снимать некого, вершина 1 (a[1] = 2 < 5), left[2] = 1.",
+        "rows": [
+          { "label": "a", "cells": [4, 2, 5, 3, 6, 1], "marked": [1, 2], "dimmed": [0], "pointers": [["i", 2]] },
+          { "label": "st", "cells": [1, 2], "marked": [1] }
+        ]
+      },
+      {
+        "caption": "i = 3 (a[3] = 3): индекс 2 (5 >= 3) снят, вершина снова 1 (2 < 3), left[3] = 1.",
+        "rows": [
+          { "label": "a", "cells": [4, 2, 5, 3, 6, 1], "marked": [1, 3], "dimmed": [0, 2], "pointers": [["i", 3]] },
+          { "label": "st", "cells": [1, 3], "marked": [1] }
+        ]
+      },
+      {
+        "caption": "i = 5 (a[5] = 1): снимаем 4, 3, 1, Stack опустел, поэтому left[5] = -1.",
+        "rows": [
+          { "label": "a", "cells": [4, 2, 5, 3, 6, 1], "marked": [5], "dimmed": [0, 1, 2, 3, 4], "pointers": [["i", 5]] },
+          { "label": "st", "cells": [5], "marked": [0] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sm1-span-suffix",
+    "title": "Обновление ans[span] и суффиксный максимум",
+    "frames": [
+      {
+        "caption": "После записи только в точки span[i] остались пустые нули при k = 2 и k = 4.",
+        "rows": [
+          { "label": "k", "cells": [1, 2, 3, 4, 5, 6] },
+          { "label": "ans", "cells": [6, 0, 3, 0, 2, 1], "dimmed": [1, 3] }
+        ]
+      },
+      {
+        "caption": "Проход справа налево ans[k] = max(ans[k], ans[k + 1]) заполняет все длины.",
+        "rows": [
+          { "label": "k", "cells": [1, 2, 3, 4, 5, 6] },
+          { "label": "ans", "cells": [6, 3, 3, 2, 2, 1], "marked": [1, 3] }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "ceabaacb\n",
+      "expected": "2\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "ceabaacb\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "aab\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "aaabbbcc\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "abc\n",
+      "expected": "2\n"
+    },
+    {
+      "input": "a\n",
+      "expected": "0\n"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-longest-valid-brackets",
+  "title": "Самый длинный правильный скобочный Subarray",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Stack",
+    "String"
+  ],
+  "teaser": "Найди максимальную длину непрерывного правильного отрезка из '(' и ')'.",
+  "hints": [
+    "Храни в Stack индексы несопоставленных скобок и начни с барьера [-1].",
+    "При '(' клади индекс i. При ')' сначала сними вершину.",
+    "Если Stack опустел, положи i как новый барьер; иначе обнови ответ длиной i - st[-1]."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Один проход со Stack индексов и барьером начала последнего корректного блока. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "longestValidBracketRun"
+  }
+}

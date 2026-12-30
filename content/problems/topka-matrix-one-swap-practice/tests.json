@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "input": "[[[2, 1, 1], [1, 5, 4], [1, 4, 2]]]",
+      "expected": "True"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[[[2, 1, 1], [1, 5, 4], [1, 4, 2]]]",
+      "expected": "True"
+    },
+    {
+      "input": "[[[0, 0, 0], [0, 0, 0]]]",
+      "expected": "True"
+    },
+    {
+      "input": "[[[1, 1, 1], [1, 1, 1]]]",
+      "expected": "False"
+    },
+    {
+      "input": "[[[3, 2], [2, 1]]]",
+      "expected": "False"
+    },
+    {
+      "input": "[[[5, 2], [2, 5]]]",
+      "expected": "True"
+    },
+    {
+      "input": "[[[3, 1], [2, 4]]]",
+      "expected": "False"
+    }
+  ],
+  "hidden": []
+}

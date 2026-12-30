@@ -1,0 +1,32 @@
+{
+  "slug": "topka-split-three-minmax",
+  "title": "Проверка разбиения строки на три части",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "String",
+    "Greedy",
+    "Constructive Algorithms",
+    "Lexicographic Order"
+  ],
+  "teaser": "Определи, можно ли разрезать строку s на s1 + s2 + s3 так, чтобы s2 была минимальной или максимальной.",
+  "hints": [
+    "Для случая s2 <= s1 и s2 <= s3 проверь существование k in [1, n - 2] с s[k] <= s[0] и s[k] <= s[k + 1].",
+    "Для случая s2 >= s1 и s2 >= s3 проверь шаблоны s[0] + s[1] + s[2:], s[:k] + s[k] + s[k+1:], s[:k] + s[k:n-1] + s[n-1] и s[0] + s[1:n-1] + s[n-1].",
+    "Осторожно с равенством префиксов: 'a' < 'ab' в Lexicographic Order."
+  ],
+  "complexity": {
+    "time": "O(sum |s|)",
+    "memory": "O(max |s|)"
+  },
+  "complexityNote": "Каждая строка проверяется линейным проходом по коротким каноническим шаблонам. Время: O(sum |s|). Память: O(max |s|).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "topka-disjoint-chain-split",
+  "title": "Разбиение на цепочки длины m",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Greedy",
+    "Array",
+    "Counting"
+  ],
+  "teaser": "Проверь, распадается ли список на копии шаблона b, а если нет - найди максимум полных копий.",
+  "hints": [
+    "Перенумеруй значения через pos[b[j]] = j (0..m-1).",
+    "В одном проходе увеличивай cnt[x] только если x == 0 или cnt[x - 1] > cnt[x]; иначе отметь bad = True и пропусти элемент.",
+    "Если not bad and n % m == 0 and cnt[0] == cnt[m - 1], выведи YES и n // m, иначе NO и cnt[m - 1]."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(m)"
+  },
+  "complexityNote": "Суммарно по всем тестам один линейный проход со счётчиками ролей. Время: O(sum n). Память: O(m).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

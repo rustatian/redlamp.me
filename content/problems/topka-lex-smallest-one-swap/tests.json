@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "input": "[\"bacaa\"]",
+      "expected": "'aacab'"
+    }
+  ],
+  "standard": [
+    {
+      "input": "[\"bacaa\"]",
+      "expected": "'aacab'"
+    },
+    {
+      "input": "[\"abcde\"]",
+      "expected": "'abcde'"
+    },
+    {
+      "input": "[\"cbba\"]",
+      "expected": "'abbc'"
+    },
+    {
+      "input": "[\"aabba\"]",
+      "expected": "'aaabb'"
+    },
+    {
+      "input": "[\"z\"]",
+      "expected": "'z'"
+    }
+  ],
+  "hidden": []
+}

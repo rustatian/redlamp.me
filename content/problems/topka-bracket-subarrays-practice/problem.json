@@ -1,0 +1,33 @@
+{
+  "slug": "topka-bracket-subarrays-practice",
+  "title": "Тренажёр: допиши подсчёт правильных скобочных Subarray",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Stack",
+    "String",
+    "Prefix Sum",
+    "Counting"
+  ],
+  "teaser": "Каркас готов. Допиши проход со Stack пар [баланс, счётчик] для подсчёта правильных отрезков.",
+  "hints": [
+    "Начни со Stack [[0, 1]] и bal = 0.",
+    "На каждом символе сдвинь bal на +1 для '(' или -1 для ')', затем сними из Stack пары с st[-1][0] > bal.",
+    "Если st[-1][0] == bal, прибавь st[-1][1] к ответу и увеличь счётчик на 1; иначе положи [bal, 1]."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Один проход со Stack пар [баланс, счётчик]. Время: O(n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "countValidBracketSubarrays"
+  }
+}

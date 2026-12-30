@@ -1,0 +1,32 @@
+{
+  "slug": "topka-max-submatrix-practice",
+  "title": "Тренажёр: допиши сжатие матрицы и 2D Kadane's Algorithm",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Matrix",
+    "Array",
+    "Prefix Sum"
+  ],
+  "teaser": "Каркас готов. Допиши kadane_1d и сжатие столбцов для поиска Submatrix с максимальной суммой.",
+  "hints": [
+    "В kadane_1d начни с cur = best = row_sum[0], затем cur = max(x, cur + x).",
+    "На каждом новом c1 сбрось row_sum = [0] * h, а при росте c2 прибавляй grid[r][c2].",
+    "Не ставь best = 0: вся Matrix может состоять из отрицательных чисел."
+  ],
+  "complexity": {
+    "time": "O(h * w^2)",
+    "memory": "O(h)"
+  },
+  "complexityNote": "Перебираем пары столбцов (c1, c2) и запускаем Kadane's Algorithm по сжатым строкам. Время: O(h * w^2). Память: O(h).",
+  "spec": {
+    "mode": "call",
+    "method": "maxSubmatrixSum"
+  }
+}

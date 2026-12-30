@@ -1,0 +1,32 @@
+{
+  "slug": "topka-min-deletions-distinct-freq",
+  "title": "Минимум удалений для различных частот",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Greedy",
+    "String",
+    "Counting",
+    "Sorting"
+  ],
+  "teaser": "Удали минимум букв в строке так, чтобы все оставшиеся частоты были попарно различны.",
+  "hints": [
+    "Посчитай частоту каждой буквы Counter(s) и отсортируй значения по убыванию.",
+    "Держи верхнюю допустимую частоту cap (начни с первой частоты).",
+    "Каждую следующую частоту f уменьши до min(f, cap), прибавив f - target к ответу, и обнови cap = max(0, target - 1)."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Счётчик максимум по 26 буквам, их Sorting за O(1). Время: O(n). Память: O(1) дополнительно (кроме входной строки).",
+  "spec": {
+    "mode": "stdio"
+  }
+}
