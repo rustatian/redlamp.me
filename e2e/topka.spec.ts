@@ -1,6 +1,7 @@
 import { test, expect, signIn, watchSiteCSP } from './fixtures';
 
 test('Полено sub-tabs navigate between Туры and Топка with Poleno sidebar active', async ({ page }) => {
+	test.slow();
 	const audit = await watchSiteCSP(page);
 	await signIn(page);
 	await page.goto('/leetcode/poleno');
@@ -33,8 +34,9 @@ test('Полено sub-tabs navigate between Туры and Топка with Poleno
 	await expect(page.locator('.katex')).not.toHaveCount(0);
 
 	// Run the first runnable Python sample in chapter 1.
-	await page.getByRole('button', { name: 'Запустить', exact: true }).first().click();
-	await expect(page.getByText('sq = (2**53 + 1)**2 | float: False isqrt: True')).toBeVisible({ timeout: 60_000 });
+	const sample = page.locator('article.lesson pre:has(.sample)').first();
+	await sample.getByRole('button', { name: 'Запустить', exact: true }).click();
+	await expect(sample.locator('output')).toContainText('sq = (2**53 + 1)**2 | float: False isqrt: True', { timeout: 30_000 });
 
 	// Open a Topka trainer in PracticeWorkspace and verify side-by-side Topka lesson pane and Materials link.
 	await page.getByRole('link', { name: /Тренажёр: допиши GCD и разложение на простые/ }).click();

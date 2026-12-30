@@ -467,7 +467,6 @@ export type TestsFile = z.infer<typeof TestsSchema>;
 export type FigureJson = z.infer<typeof FigureSchema>;
 export type SetChapter = z.infer<typeof ChapterSchema>;
 export type SetJson = z.infer<typeof SetSchema>;
-export type TopkaChapter = z.infer<typeof TopkaChapterSchema>;
 export type TopkaSetJson = z.infer<typeof TopkaSetSchema>;
 export type QuizCardJson = z.infer<typeof QuizCardSchema>;
 export type InlineExercise = z.infer<typeof InlineExerciseSchema>;

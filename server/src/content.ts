@@ -579,12 +579,18 @@ export function loadContentStore(contentDir: string): ContentStore {
 	const topkaProblemSlugSet = new Set(topkaProblemSlugs);
 	const topkaDeckSlugs = topkaDecks.map(d => d.slug);
 
+	function chapterAt<T extends ContentSet>(set: T | undefined, number: number): T['chapters'][number] | undefined {
+		if (!set || !Number.isInteger(number) || number < 1 || number > set.chapters.length) {
+			return undefined;
+		}
+		return set.chapters[number - 1];
+	}
+
 	return {
 		problems,
 		sets,
 		topkaSets,
 		decks,
-		decksBySlug,
 		topkaDecks,
 		topkaProblemSlugs,
 		topkaDeckSlugs,
@@ -597,28 +603,10 @@ export function loadContentStore(contentDir: string): ContentStore {
 		getProblem: slug => problemsBySlug.get(slug),
 		getSet: slug => setsBySlug.get(slug),
 		getTopkaSet: slug => topkaSetsBySlug.get(slug),
-		getTopkaChapter: (setSlug, number) => {
-			const set = topkaSetsBySlug.get(setSlug);
-			if (!set || !Number.isInteger(number) || number < 1 || number > set.chapters.length) {
-				return undefined;
-			}
-			return set.chapters[number - 1];
-		},
+		getTopkaChapter: (setSlug, number) => chapterAt(topkaSetsBySlug.get(setSlug), number),
 		getAnySet: slug => setsBySlug.get(slug) ?? topkaSetsBySlug.get(slug),
-		getChapter: (setSlug, number) => {
-			const set = setsBySlug.get(setSlug);
-			if (!set || !Number.isInteger(number) || number < 1 || number > set.chapters.length) {
-				return undefined;
-			}
-			return set.chapters[number - 1];
-		},
-		getAnyChapter: (setSlug, number) => {
-			const set = setsBySlug.get(setSlug) ?? topkaSetsBySlug.get(setSlug);
-			if (!set || !Number.isInteger(number) || number < 1 || number > set.chapters.length) {
-				return undefined;
-			}
-			return set.chapters[number - 1];
-		},
+		getChapter: (setSlug, number) => chapterAt(setsBySlug.get(setSlug), number),
+		getAnyChapter: (setSlug, number) => chapterAt(setsBySlug.get(setSlug) ?? topkaSetsBySlug.get(setSlug), number),
 		getDeck: slug => decksBySlug.get(slug) ?? topkaDecksBySlug.get(slug),
 		getSetTask: slug => setTasksBySlug.get(slug),
 		getChaptersOf: slug => [...(chaptersByProblemSlug.get(slug) ?? [])],

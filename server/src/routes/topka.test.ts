@@ -10,6 +10,7 @@ import { registerGameRoutes } from './game.ts';
 import { registerPolenoRoutes } from './poleno.ts';
 import { registerProblemsRoutes } from './problems.ts';
 import { registerQuizRoutes } from './quiz.ts';
+import { registerReviewsRoutes } from './reviews.ts';
 import { registerSetsRoutes } from './sets.ts';
 import { registerSubmissionRoutes } from './submissions.ts';
 import { registerTestRoutes } from './tests.ts';
@@ -62,6 +63,7 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 	registerQuizRoutes(app);
 	registerProblemsRoutes(app);
 	registerAttemptsRoutes(app);
+	registerReviewsRoutes(app);
 	registerSubmissionRoutes(app);
 	registerTestRoutes(app);
 	registerGameRoutes(app);
@@ -173,11 +175,34 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 		// Tutor thread resolves topka set id through kind='set'.
 		const tutorRes = await app.request('/tutor/messages?kind=set&id=olympiad-number-theory');
 		expect(tutorRes.status).toBe(200);
+
+		// Student cannot fetch raw quiz answers; parent has read-only access to Topka and cards.
+		expect((await app.request('/quiz/olympiad-number-theory-1/cards')).status).toBe(403);
+		const parentApp = makeApp(ctx, 'parent');
+		expect((await parentApp.request('/poleno/topka')).status).toBe(200);
+		expect((await parentApp.request('/poleno/topka/olympiad-number-theory')).status).toBe(200);
+		expect((await parentApp.request('/poleno/topka/olympiad-number-theory/lesson/1')).status).toBe(200);
+		const parentCardsRes = await parentApp.request('/quiz/olympiad-number-theory-1/cards');
+		expect(parentCardsRes.status).toBe(200);
+		const parentCards = (await parentCardsRes.json()) as unknown[];
+		const deck = content.getDeck('olympiad-number-theory-1');
+		if (!deck) throw new Error('expected topka deck olympiad-number-theory-1');
+		expect(parentCards).toHaveLength(deck.cards.length);
+		expect(
+			(
+				await parentApp.request(`/quiz/${deck.slug}/answer`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ cardId: deck.cards[0].id, answer: deck.cards[0].answer }),
+				})
+			).status,
+		).toBe(403);
 	});
 
-	it('judges topka trainer, passes topka quiz, and guarantees zero XP, badge, /quiz, and /today leakage', async () => {
+	it('judges topka trainer, passes topka quiz, and guarantees zero XP, badge, /quiz, /reviews, and /today leakage', async () => {
 		const content = getContent();
 		const runner = makeRunner();
+		let currentNow = new Date('2026-12-30T10:00:00.000Z');
 		const ctx: AppContext = {
 			db: schemaDb.db,
 			content,
@@ -191,7 +216,7 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 			activeTutorTasks: new Set(),
 			tutorLocks: new Set(),
 			thinkingEveryMs: 10_000,
-			now: () => new Date('2026-12-30T10:00:00.000Z'),
+			now: () => currentNow,
 			randomInt: () => 0,
 		};
 		const app = makeApp(ctx, 'student');
@@ -277,8 +302,156 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 			}),
 		});
 		expect(patchRes.status).toBe(200);
+		const patchedTopka1 = (await patchRes.json()) as { version: number };
 
-		// 2. Complete Topka chapter 1 quiz with all right answers.
+		// With only an accepted Topka problem, POST /reviews/distribute must schedule nothing.
+		const emptyDistRes = await app.request('/reviews/distribute', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ today: '2026-12-30' }),
+		});
+		expect(emptyDistRes.status).toBe(200);
+		expect(await emptyDistRes.json()).toEqual({ count: 0, from: null, to: null });
+
+		// 2. Seed one solved regular problem for a positive XP baseline so failed_runs cannot be masked by Math.max(0, ...).
+		const regCreateRes = await app.request('/problems', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				url: null,
+				slug: 'dsu-basics-practice',
+				number: null,
+				title: 'Тренажёр: допиши find и union в Union Find',
+				difficulty: 'easy',
+				topics: ['Union Find', 'Graph Theory'],
+				summary: 'Практика Union Find',
+			}),
+		});
+		expect(regCreateRes.status).toBe(201);
+		const regProblem = (await regCreateRes.json()) as { id: string };
+		const regAttRes = await app.request(`/problems/${regProblem.id}/attempts`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({}),
+		});
+		expect(regAttRes.status).toBe(201);
+		const regAttempt = (await regAttRes.json()) as { id: string; version: number };
+		expect(
+			(
+				await app.request(`/problems/${regProblem.id}/runs`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						attemptId: regAttempt.id,
+						approachId: crypto.randomUUID(),
+						codeHash: 'b'.repeat(64),
+						passed: 2,
+						total: 2,
+						runOn: '2026-12-30',
+					}),
+				})
+			).status,
+		).toBe(201);
+		expect(
+			(
+				await app.request(`/problems/${regProblem.id}/judge`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ attemptId: regAttempt.id, version: regAttempt.version, code: 'ok()' }),
+				})
+			).status,
+		).toBe(200);
+
+		const baselineRes = await app.request('/game');
+		expect(baselineRes.status).toBe(200);
+		const baseline = (await baselineRes.json()) as { xp: number; level: number; badges: { id: string; earned: boolean }[] };
+		expect(baseline.xp).toBeGreaterThanOrEqual(20);
+		const baselineEarned = baseline.badges.filter(b => b.earned).map(b => b.id);
+		expect(baselineEarned).not.toContain('three-day-streak');
+		expect(baselineEarned).not.toContain('first-hard');
+		const baselineDbBadges = (await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id')).rows;
+
+		// 3. Cross saveDaysRes (three-day-streak), recalls, dueReviews, drafts, and failed_runs Topka guards.
+		for (const ts of ['2026-12-28T10:00:00.000Z', '2026-12-29T10:00:00.000Z', '2026-12-30T10:00:00.000Z']) {
+			currentNow = new Date(ts);
+			const dayAttRes = await app.request(`/problems/${problem.id}/attempts`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({}),
+			});
+			expect(dayAttRes.status).toBe(201);
+			const dayAtt = (await dayAttRes.json()) as { id: string; version: number };
+			const saveRes = await app.request(`/problems/${problem.id}/attempts/${dayAtt.id}/save`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ version: dayAtt.version }),
+			});
+			expect(saveRes.status).toBe(200);
+		}
+		currentNow = new Date('2026-12-30T10:00:00.000Z');
+
+		const topka1RevRes = await app.request(`/problems/${problem.id}/reviews`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				version: patchedTopka1.version,
+				result: 'independent',
+				note: 'Повторил GCD',
+				reviewedOn: '2026-12-30',
+				nextReviewDate: '2026-12-30',
+			}),
+		});
+		expect(topka1RevRes.status).toBe(201);
+
+		const create2Res = await app.request('/problems', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				url: null,
+				slug: 'topka-exact-root-tower',
+				number: null,
+				title: 'Точный корень и башня степеней',
+				difficulty: 'medium',
+				topics: ['Number Theory', 'Binary Search'],
+				summary: 'Точный корень',
+			}),
+		});
+		expect(create2Res.status).toBe(201);
+		const topka2 = (await create2Res.json()) as { id: string; version: number };
+		const draft2Res = await app.request(`/problems/${topka2.id}/attempts`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({}),
+		});
+		expect(draft2Res.status).toBe(201);
+		const draft2 = (await draft2Res.json()) as { id: string };
+		const failRunRes = await app.request(`/problems/${topka2.id}/runs`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				attemptId: draft2.id,
+				approachId: crypto.randomUUID(),
+				codeHash: 'c'.repeat(64),
+				passed: 1,
+				total: 5,
+				runOn: '2026-12-30',
+			}),
+		});
+		expect(failRunRes.status).toBe(201);
+		const topka2RevRes = await app.request(`/problems/${topka2.id}/reviews`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				version: topka2.version,
+				result: 'needs_practice',
+				note: 'Нужна практика',
+				reviewedOn: '2026-12-29',
+				nextReviewDate: '2026-12-29',
+			}),
+		});
+		expect(topka2RevRes.status).toBe(201);
+
+		// 4. Complete Topka chapter 1 quiz with all right answers.
 		const deck = content.getDeck('olympiad-number-theory-1');
 		if (!deck) throw new Error('expected topka deck olympiad-number-theory-1');
 		const quizListRes = await app.request('/quiz');
@@ -292,37 +465,82 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 			chapter: { set: 'olympiad-number-theory', number: 1, track: 'topka' },
 		});
 
-		for (const card of deck.cards) {
+		const lastCard = deck.cards[deck.cards.length - 1];
+		for (const card of deck.cards.slice(0, -1)) {
 			const ansRes = await app.request(`/quiz/${deck.slug}/answer`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ cardId: card.id, answer: card.answer }),
 			});
-			expect([200, 201]).toContain(ansRes.status);
+			const ansBody = (await ansRes.json()) as { attempt: null };
+			expect(ansRes.status).toBe(200);
+			expect(ansBody.attempt).toBeNull();
 		}
+		const finalAnsRes = await app.request(`/quiz/${deck.slug}/answer`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ cardId: lastCard.id, answer: lastCard.answer }),
+		});
+		const finalAnsBody = (await finalAnsRes.json()) as { attempt: { passed: boolean; correct: number; total: number } | null };
+		expect(finalAnsRes.status).toBe(201);
+		expect(finalAnsBody.attempt).toMatchObject({
+			passed: true,
+			correct: deck.cards.length,
+			total: deck.cards.length,
+		});
 
-		// 3. Assert strict isolation across /game and /today.
+		// 5. POST /reviews/distribute must schedule only the regular problem and leave Topka review dates untouched.
+		const distRes = await app.request('/reviews/distribute', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ today: '2026-12-30' }),
+		});
+		expect(distRes.status).toBe(200);
+		expect(await distRes.json()).toEqual({ count: 1, from: expect.any(String), to: expect.any(String) });
+		const datesDb = await schemaDb.db.query<{ slug: string; next_review_date: string | null }>(
+			'SELECT slug, next_review_date::text AS next_review_date FROM problems WHERE slug = ANY($1::text[]) ORDER BY slug',
+			[['topka-exact-root-tower', 'topka-gcd-factor-practice']],
+		);
+		expect(datesDb.rows).toEqual([
+			{ slug: 'topka-exact-root-tower', next_review_date: '2026-12-29' },
+			{ slug: 'topka-gcd-factor-practice', next_review_date: '2026-12-30' },
+		]);
+
+		// 6. Assert strict isolation across /game and /today.
 		const gameRes = await app.request('/game');
 		expect(gameRes.status).toBe(200);
 		const game = (await gameRes.json()) as { xp: number; level: number; badges: { id: string; earned: boolean }[] };
-		expect(game.xp).toBe(0);
-		expect(game.level).toBe(1);
-		expect(game.badges.filter(b => b.earned)).toEqual([]);
+		expect(game.xp).toBe(baseline.xp);
+		expect(game.level).toBe(baseline.level);
+		expect(game.badges.filter(b => b.earned).map(b => b.id)).toEqual(baselineEarned);
 
-		const badgesDb = await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges');
-		expect(badgesDb.rows).toEqual([]);
+		const badgesDb = await schemaDb.db.query<{ id: string }>('SELECT id FROM earned_badges ORDER BY id');
+		expect(badgesDb.rows).toEqual(baselineDbBadges);
 
 		const todayRes = await app.request('/today?today=2026-12-30');
 		expect(todayRes.status).toBe(200);
 		const today = (await todayRes.json()) as {
-			dashboard: { counts: { recorded: number; solved: number }; recallPicks: { slug: string }[] };
+			dashboard: {
+				counts: { recorded: number; solved: number; dueReviews: number };
+				topics: { topic: string }[];
+				drafts: unknown[];
+				dueReviews: unknown[];
+				recallPicks: { slug: string }[];
+			};
 			sets: { slug: string }[];
 			decks: { slug: string }[];
 			game: { xp: number };
 		};
-		expect(today.game.xp).toBe(0);
-		expect(today.dashboard.counts.recorded).toBe(0);
-		expect(today.dashboard.counts.solved).toBe(0);
+		expect(today.game.xp).toBe(baseline.xp);
+		expect(today.dashboard.counts.recorded).toBe(1);
+		expect(today.dashboard.counts.solved).toBe(1);
+		expect(today.dashboard.counts.dueReviews).toBe(0);
+		const topicNames = today.dashboard.topics.map(t => t.topic);
+		expect(topicNames).not.toContain('Number Theory');
+		expect(topicNames).not.toContain('Math');
+		expect(topicNames).not.toContain('Binary Search');
+		expect(today.dashboard.drafts).toEqual([]);
+		expect(today.dashboard.dueReviews).toEqual([]);
 		expect(today.dashboard.recallPicks.some(p => p.slug.startsWith('topka-'))).toBe(false);
 		expect(today.sets.some(s => s.slug === 'olympiad-number-theory')).toBe(false);
 		expect(today.decks.some(d => d.slug.startsWith('olympiad-number-theory-'))).toBe(false);

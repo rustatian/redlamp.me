@@ -12,7 +12,7 @@ import {
 	type ProblemResult,
 } from './contest-score.ts';
 import { registerContestRoutes } from './contests.ts';
-import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
+import { createStubContentStore, createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 
 const CONTEST_ID = '00000000-0000-4000-8000-000000000001';
 const MINUTE = 60_000;
@@ -143,37 +143,10 @@ function makeDb(handler: (sql: string, values?: unknown[]) => { rows: unknown[];
 }
 
 function makeContent(bank: ContentBankProblem[] = BANK): ContentStore {
-	const bankBySlug = new Map(bank.map(p => [p.slug, p]));
-	return {
-		problems: [],
-		sets: [],
-		topkaSets: [],
-		decks: [],
-		decksBySlug: new Map(),
-		topkaDecks: [],
-		topkaProblemSlugs: [],
-		topkaDeckSlugs: [],
+	return createStubContentStore({
 		bank,
-		bankBySlug,
-		poleno: [],
-		polenoBySlug: new Map(),
-		topics: { topics: [], contextualAliases: [] },
-		dictationVocabulary: [],
-		getProblem: () => undefined,
-		getSet: () => undefined,
-		getTopkaSet: () => undefined,
-		getTopkaChapter: () => undefined,
-		getAnySet: () => undefined,
-		getChapter: () => undefined,
-		getAnyChapter: () => undefined,
-		getDeck: () => undefined,
-		getSetTask: () => undefined,
-		getChaptersOf: () => [],
 		getEditorial: slug => (slug === 'cf-101-a' ? EDITORIAL : undefined),
-		isTopkaProblem: () => false,
-		isTopkaDeck: () => false,
-		normalizeTopics: v => [...v],
-	};
+	});
 }
 
 function makeApp(ctx: AppContext, role: Role = 'student') {

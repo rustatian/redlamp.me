@@ -160,9 +160,10 @@ async function getSetDetails(c: Context<AppEnv>): Promise<Response> {
 	return c.json(details, 200);
 }
 
-function getLesson(c: Context<AppEnv>): Response {
+export function serveTrackLesson(c: Context<AppEnv>, track: LectureTrack): Response {
 	const ctx = c.get('ctx');
-	const set = ctx.content.getSet(c.req.param('slug') ?? '');
+	const slug = c.req.param('slug') ?? '';
+	const set = track === 'topka' ? ctx.content.getTopkaSet(slug) : ctx.content.getSet(slug);
 	if (!set) {
 		throw notFound('Такого набора нет.');
 	}
@@ -170,7 +171,7 @@ function getLesson(c: Context<AppEnv>): Response {
 	if (num === null) {
 		throw notFound('Такой главы нет.');
 	}
-	const chapter = ctx.content.getChapter(set.slug, num);
+	const chapter = track === 'topka' ? ctx.content.getTopkaChapter(set.slug, num) : ctx.content.getChapter(set.slug, num);
 	if (!chapter) {
 		throw notFound('Такой главы нет.');
 	}
@@ -227,7 +228,7 @@ export function registerSetsRoutes(api: Hono<AppEnv>): void {
 	api.get('/sets/:slug', getSetDetails);
 	api.all('/sets/:slug', methodNotAllowed(['GET']));
 
-	api.get('/sets/:slug/lesson/:number', getLesson);
+	api.get('/sets/:slug/lesson/:number', c => serveTrackLesson(c, 'set'));
 	api.all('/sets/:slug/lesson/:number', methodNotAllowed(['GET']));
 
 	api.get('/problems/:id/sets', getProblemSets);

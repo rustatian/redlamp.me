@@ -1,10 +1,18 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, CircleDashed, CirclePlay } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { GLOSSARY_MARKED_COMMENT } from '../shared/glossary-matcher';
-import type { Editorial, Figure, SessionUser } from '../shared/leetcode';
+import {
+	chapterHref,
+	type Editorial,
+	type Figure,
+	type LearningSetDetails,
+	type LearningSetSummary,
+	type QuizDeck,
+	type SessionUser,
+} from '../shared/leetcode';
 import { AlgoDiagram } from './AlgoDiagram';
 import { message } from './api';
 import { highlight } from './highlight';
@@ -38,10 +46,21 @@ function normalizeAnswer(value: string): string {
 	return out;
 }
 
-export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string }) {
+type TrackSetDetails<TChapter extends LearningSetDetails['chapters'][number]> = Omit<LearningSetDetails, 'chapters'> & {
+	chapters: TChapter[];
+};
+
+export function TrackProblem({
+	taskSlug,
+	details,
+	invalidateKey,
+}: {
+	taskSlug: string;
+	details: { data?: LearningSetDetails | undefined; error: unknown };
+	invalidateKey: readonly unknown[];
+}) {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
-	const details = useQuery(setQueries.detail(slug));
 	const [error, setError] = useState<unknown>(null);
 	const task = details.data?.chapters.flatMap(chapter => chapter.tasks).find(item => item.slug === taskSlug);
 
@@ -52,7 +71,7 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 			problem => {
 				if (!current) return;
 				void qc.invalidateQueries({ queryKey: queryKeys.problems.lists });
-				void qc.invalidateQueries({ queryKey: queryKeys.sets.detail(slug) });
+				void qc.invalidateQueries({ queryKey: invalidateKey });
 				void navigate(`/leetcode/problems/${problem.id}`, { replace: true });
 			},
 			err => {
@@ -62,12 +81,17 @@ export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string 
 		return () => {
 			current = false;
 		};
-	}, [task, navigate, qc, slug]);
+	}, [task, navigate, qc, invalidateKey]);
 
 	const activeError = pickQueryError(error, details.error);
 	if (activeError) return <QueryErrorBanner error={activeError} />;
 	if (details.data && !task) return <p role="alert">Такой задачи в наборе нет.</p>;
 	return <p role="status">Открываем задачу...</p>;
+}
+
+export function SetProblem({ slug, taskSlug }: { slug: string; taskSlug: string }) {
+	const details = useQuery(setQueries.detail(slug));
+	return <TrackProblem taskSlug={taskSlug} details={details} invalidateKey={queryKeys.sets.detail(slug)} />;
 }
 
 export function Sets({ user, slug, chapter }: { user: SessionUser; slug?: string; chapter?: number }) {
@@ -85,12 +109,61 @@ const pathStates = {
 	later: [CircleDashed, 'Впереди'],
 } as const;
 
+export function LecturePath({
+	sets,
+	decks,
+	basePath,
+	ariaLabel,
+}: {
+	sets: LearningSetSummary[] | null;
+	decks: QuizDeck[] | null;
+	basePath: string;
+	ariaLabel: string;
+}) {
+	const { passed, done, current } = lectureProgress(sets, decks);
+	if (done.length === 0 || !sets) return null;
+	return (
+		<ol className="path" aria-label={ariaLabel}>
+			{sets.map((s, i) => {
+				const state = done[i] ? 'done' : i === current ? 'current' : 'later';
+				const [Icon, label] = pathStates[state];
+				const first = s.group !== sets[i - 1]?.group;
+				return (
+					<li className={state} key={s.slug}>
+						{i < done.length - 1 && <span className="path-line" aria-hidden="true" />}
+						<span className="path-number">{i + 1}</span>
+						<article className="card card-pad stack">
+							{first ? <h2>{s.group}</h2> : <p>{s.group}</p>}
+							<h3>
+								<a href={`${basePath}/${s.slug}`}>{s.title}</a>
+							</h3>
+							<p>
+								<Terms text={s.summary} />
+							</p>
+							<p className="path-status small">
+								<Icon size={14} aria-hidden="true" />
+								{label}
+							</p>
+							<div className="row small">
+								<span>
+									{s.taskCount ? `Задач принято ${s.acceptedCount} из ${s.taskCount}` : 'Практика в уроке'}
+								</span>
+								<span>
+									Квизов пройдено {passed.get(s.slug) ?? 0} из {s.chapterCount}
+								</span>
+							</div>
+						</article>
+					</li>
+				);
+			})}
+		</ol>
+	);
+}
+
 function SetList() {
 	const sets = useQuery(setQueries.all());
 	const decks = useQuery(quizQueries.all());
-	const { passed, done, current } = lectureProgress(sets.data ?? null, decks.data ?? null);
 	const err = pickQueryError(sets.error, decks.error);
-	const list = sets.data;
 
 	return (
 		<div className="stack">
@@ -101,51 +174,35 @@ function SetList() {
 				</div>
 			</div>
 			<QueryErrorBanner error={err} />
-			{done.length > 0 && list && (
-				<ol className="path" aria-label="Путь по лекциям">
-					{list.map((s, i) => {
-						const state = done[i] ? 'done' : i === current ? 'current' : 'later';
-						const [Icon, label] = pathStates[state];
-						const first = s.group !== list[i - 1]?.group;
-						return (
-							<li className={state} key={s.slug}>
-								{i < done.length - 1 && <span className="path-line" aria-hidden="true" />}
-								<span className="path-number">{i + 1}</span>
-								<article className="card card-pad stack">
-									{first ? <h2>{s.group}</h2> : <p>{s.group}</p>}
-									<h3>
-										<a href={`/leetcode/sets/${s.slug}`}>{s.title}</a>
-									</h3>
-									<p>
-										<Terms text={s.summary} />
-									</p>
-									<p className="path-status small">
-										<Icon size={14} aria-hidden="true" />
-										{label}
-									</p>
-									<div className="row small">
-										<span>
-											{s.taskCount ? `Задач принято ${s.acceptedCount} из ${s.taskCount}` : 'Практика в уроке'}
-										</span>
-										<span>
-											Квизов пройдено {passed.get(s.slug) ?? 0} из {s.chapterCount}
-										</span>
-									</div>
-								</article>
-							</li>
-						);
-					})}
-				</ol>
-			)}
+			<LecturePath sets={sets.data ?? null} decks={decks.data ?? null} basePath="/leetcode/sets" ariaLabel="Путь по лекциям" />
 		</div>
 	);
 }
 
-function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
-	const details = useQuery(setQueries.detail(slug));
-	const set = details.data;
+export function TrackOverview<TChapter extends LearningSetDetails['chapters'][number]>({
+	slug,
+	user,
+	basePath,
+	set,
+	error,
+	subNav,
+	renderChapterExtra,
+}: {
+	slug: string;
+	user: SessionUser;
+	basePath: string;
+	set: TrackSetDetails<TChapter> | undefined;
+	error: unknown;
+	subNav?: ReactNode | undefined;
+	renderChapterExtra?: ((chapter: TChapter) => ReactNode) | undefined;
+}) {
 	if (!set) {
-		return <QueryLoading error={details.error} loadingText="Открываем набор..." />;
+		return (
+			<div className="stack">
+				{subNav}
+				<QueryLoading error={error} loadingText="Открываем набор..." />
+			</div>
+		);
 	}
 	return (
 		<div className="stack">
@@ -158,7 +215,8 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 				</div>
 				<div className="row">{user.role === 'student' && <Tutor context={{ kind: 'set', id: slug }} title={set.title} />}</div>
 			</div>
-			<QueryErrorBanner error={details.error} />
+			{subNav}
+			<QueryErrorBanner error={error} />
 			<p>Иди по порядку: каждая глава опирается на предыдущую.</p>
 			<section className="card">
 				{set.chapters.map(c => (
@@ -166,7 +224,7 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 						<span className="small">Глава {c.number}</span>
 						<div className="grow">
 							<h2>
-								<a href={`/leetcode/sets/${slug}/${c.number}`}>{c.title}</a>
+								<a href={`${basePath}/${slug}/${c.number}`}>{c.title}</a>
 							</h2>
 							<p className="small">
 								<Terms text={c.summary} />
@@ -176,11 +234,12 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 									? `Задач принято ${c.tasks.filter(t => t.accepted).length} из ${c.tasks.length}`
 									: 'Практика в уроке'}
 							</p>
+							{renderChapterExtra?.(c)}
 							<p className="small">Квиз. {deckStatus(c.quiz)}</p>
 						</div>
 						<a
 							className="button"
-							href={`/leetcode/sets/${slug}/${c.number}`}
+							href={`${basePath}/${slug}/${c.number}`}
 							data-tip="Открыть урок и задачи этой главы."
 						>
 							Открыть главу
@@ -192,24 +251,56 @@ function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 	);
 }
 
-function ChapterPage({ slug, number, user }: { slug: string; number: number; user: SessionUser }) {
+function SetOverview({ slug, user }: { slug: string; user: SessionUser }) {
 	const details = useQuery(setQueries.detail(slug));
-	const lesson = useQuery(setQueries.lesson(slug, number));
+	return <TrackOverview slug={slug} user={user} basePath="/leetcode/sets" set={details.data} error={details.error} />;
+}
+
+export function TrackChapterPage<TChapter extends LearningSetDetails['chapters'][number]>({
+	slug,
+	number,
+	user,
+	basePath,
+	set,
+	detailsError,
+	lesson,
+	lessonError,
+	subNav,
+	renderExtraSections,
+}: {
+	slug: string;
+	number: number;
+	user: SessionUser;
+	basePath: string;
+	set: TrackSetDetails<TChapter> | undefined;
+	detailsError: unknown;
+	lesson: { html: string; figures: Figure[] } | undefined;
+	lessonError: unknown;
+	subNav?: ReactNode | undefined;
+	renderExtraSections?: ((chapter: TChapter) => ReactNode) | undefined;
+}) {
 	const article = useRef<HTMLElement>(null);
-	const set = details.data;
 	const chapter = set?.chapters.find(c => c.number === number);
 
 	if (!set) {
-		return <QueryLoading error={details.error} loadingText="Открываем набор..." />;
+		return (
+			<div className="stack">
+				{subNav}
+				<QueryLoading error={detailsError} loadingText="Открываем набор..." />
+			</div>
+		);
 	}
 	if (!chapter) {
 		return (
-			<p role="alert">
-				Такой главы нет. <a href={`/leetcode/sets/${slug}`}>К набору</a>
-			</p>
+			<div className="stack">
+				{subNav}
+				<p role="alert">
+					Такой главы нет. <a href={`${basePath}/${slug}`}>К набору</a>
+				</p>
+			</div>
 		);
 	}
-	const chapterError = pickQueryError(details.error, lesson.error);
+	const chapterError = pickQueryError(detailsError, lessonError);
 	return (
 		<div className="stack">
 			<div className="heading">
@@ -227,6 +318,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 					</div>
 				)}
 			</div>
+			{subNav}
 			<QueryErrorBanner error={chapterError} />
 			{chapter.prerequisites.length > 0 && (
 				<section className="card card-pad stack" aria-label="Перед этой главой">
@@ -234,7 +326,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 					<ul>
 						{chapter.prerequisites.map(c => (
 							<li key={`${c.set}/${c.number}`}>
-								<a href={`/leetcode/sets/${c.set}/${c.number}`}>
+								<a href={chapterHref(c)}>
 									Глава {c.number}. {c.title}
 								</a>{' '}
 								<small>{c.setTitle}</small>
@@ -243,7 +335,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 					</ul>
 				</section>
 			)}
-			{lesson.data && <Lesson html={lesson.data.html} figures={lesson.data.figures} ref={article} />}
+			{lesson && <Lesson html={lesson.html} figures={lesson.figures} ref={article} />}
 			{chapter.tasks.length > 0 && (
 				<section className="card">
 					<header className="card-head">
@@ -260,7 +352,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 							)}
 							<div className="grow">
 								<h3>
-									<a href={t.problemId ? `/leetcode/problems/${t.problemId}` : `/leetcode/sets/${slug}/problems/${t.slug}`}>
+									<a href={t.problemId ? `/leetcode/problems/${t.problemId}` : `${basePath}/${slug}/problems/${t.slug}`}>
 										{t.title}
 									</a>
 								</h3>
@@ -272,6 +364,7 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 					))}
 				</section>
 			)}
+			{renderExtraSections?.(chapter)}
 			<section className="card card-pad stack">
 				<h2>Квиз главы</h2>
 				<p>{deckStatus(chapter.quiz)}</p>
@@ -300,20 +393,37 @@ function ChapterPage({ slug, number, user }: { slug: string; number: number; use
 			</section>
 			<nav className="row" aria-label="Главы">
 				{number > 1 && (
-					<a className="button" href={`/leetcode/sets/${slug}/${number - 1}`} data-tip="Перейти к предыдущей главе.">
+					<a className="button" href={`${basePath}/${slug}/${number - 1}`} data-tip="Перейти к предыдущей главе.">
 						Предыдущая глава
 					</a>
 				)}
-				<a className="button" href={`/leetcode/sets/${slug}`} data-tip="Вернуться к списку глав набора.">
+				<a className="button" href={`${basePath}/${slug}`} data-tip="Вернуться к списку глав набора.">
 					К набору
 				</a>
 				{number < set.chapters.length && (
-					<a className="button" href={`/leetcode/sets/${slug}/${number + 1}`} data-tip="Перейти к следующей главе.">
+					<a className="button" href={`${basePath}/${slug}/${number + 1}`} data-tip="Перейти к следующей главе.">
 						Следующая глава
 					</a>
 				)}
 			</nav>
 		</div>
+	);
+}
+
+function ChapterPage({ slug, number, user }: { slug: string; number: number; user: SessionUser }) {
+	const details = useQuery(setQueries.detail(slug));
+	const lesson = useQuery(setQueries.lesson(slug, number));
+	return (
+		<TrackChapterPage
+			slug={slug}
+			number={number}
+			user={user}
+			basePath="/leetcode/sets"
+			set={details.data}
+			detailsError={details.error}
+			lesson={lesson.data}
+			lessonError={lesson.error}
+		/>
 	);
 }
 

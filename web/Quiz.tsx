@@ -158,7 +158,6 @@ function Round({ slug }: { slug: string }) {
 	const isTopka = round.data.chapter.track === 'topka';
 	const backHref = isTopka ? chapterHref(round.data.chapter) : '/leetcode/quiz';
 	const backLabel = isTopka ? 'К главе' : 'К колодам';
-	const chapterSetSlug = round.data.chapter.set;
 	const cards = round.data.cards;
 	const byId = new Map<string, QuizCardResult>();
 	for (const item of round.data.results ?? []) byId.set(item.cardId, item);
@@ -189,7 +188,6 @@ function Round({ slug }: { slug: string }) {
 				void qc.invalidateQueries({ queryKey: queryKeys.quiz.all, exact: true });
 				void qc.invalidateQueries({ queryKey: queryKeys.sets.all });
 				void qc.invalidateQueries({ queryKey: queryKeys.topka.all });
-				void qc.invalidateQueries({ queryKey: queryKeys.topka.detail(chapterSetSlug) });
 				void qc.invalidateQueries({ queryKey: queryKeys.game });
 				void qc.invalidateQueries({ queryKey: queryKeys.today.all });
 			}

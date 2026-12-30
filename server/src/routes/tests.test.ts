@@ -15,7 +15,7 @@ import type {
 import { HttpError } from '../errors.ts';
 import { computeGame } from './game.ts';
 import { extractExampleOutputs, jsonToPythonLiteral } from './leetcodeCache.ts';
-import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
+import { createStubContentStore, createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 import { registerTestRoutes, STDIN_SKELETON } from './tests.ts';
 import { htmlText, problemCanonicalUrl } from './text-utils.ts';
 
@@ -74,9 +74,7 @@ function makeContent(opts: {
 	editorials?: Map<string, Editorial>;
 } = {}): ContentStore {
 	const problems = opts.problems ?? [];
-	const bySlug = new Map(problems.map(p => [p.slug, p]));
 	const bank = opts.bank ?? [];
-	const bankBySlug = new Map(bank.map(p => [p.slug, p]));
 	const setTasks = opts.setTasks ?? new Map<string, ContentSetTask>();
 	const editorials = opts.editorials ?? new Map<string, Editorial>();
 	const polenoBySlug = new Map(
@@ -104,36 +102,13 @@ function makeContent(opts: {
 				},
 			]),
 	);
-	return {
+	return createStubContentStore({
 		problems,
-		sets: [],
-		topkaSets: [],
-		decks: [],
-		decksBySlug: new Map(),
-		topkaDecks: [],
-		topkaProblemSlugs: [],
-		topkaDeckSlugs: [],
 		bank,
-		bankBySlug,
-		poleno: [],
 		polenoBySlug,
-		topics: { topics: [], contextualAliases: [] },
-		dictationVocabulary: [],
-		getProblem: slug => bySlug.get(slug),
-		getSet: () => undefined,
-		getTopkaSet: () => undefined,
-		getTopkaChapter: () => undefined,
-		getAnySet: () => undefined,
-		getChapter: () => undefined,
-		getAnyChapter: () => undefined,
-		getDeck: () => undefined,
 		getSetTask: slug => setTasks.get(slug),
-		getChaptersOf: () => [],
 		getEditorial: slug => editorials.get(slug),
-		isTopkaProblem: () => false,
-		isTopkaDeck: () => false,
-		normalizeTopics: v => [...v],
-	};
+	});
 }
 
 function makeCtx(db: DbPool, content: ContentStore, runner?: RunnerClient, leetcode?: AppContext['leetcode']): AppContext {

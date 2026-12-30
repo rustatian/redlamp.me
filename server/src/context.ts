@@ -247,7 +247,6 @@ export interface ContentStore {
 	sets: readonly ContentSet[];
 	topkaSets: readonly ContentTopkaSet[];
 	decks: readonly ContentDeck[];
-	decksBySlug: ReadonlyMap<string, ContentDeck>;
 	topkaDecks: readonly ContentDeck[];
 	topkaProblemSlugs: readonly string[];
 	topkaDeckSlugs: readonly string[];

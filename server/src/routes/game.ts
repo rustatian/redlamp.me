@@ -1,7 +1,7 @@
 import type { Context, Hono } from 'hono';
 import { addCalendarDays, isCalendarDate } from '../../../shared/dates.ts';
 import type { BadgeId, Game } from '../../../shared/leetcode.ts';
-import type { AppContext, AppEnv, QueryExecutor } from '../context.ts';
+import type { AppContext, AppEnv, ContentSet, QueryExecutor } from '../context.ts';
 import { requireRole } from '../errors.ts';
 import { formatDate } from '../http.ts';
 import { methodNotAllowed, SOLVED_SQL } from './problems.ts';
@@ -103,9 +103,9 @@ function gameOf(t: GameTotals): Game {
 	};
 }
 
-export async function acceptedSetSlugs(ctx: AppContext, q: QueryExecutor): Promise<Set<string>> {
+export async function acceptedTrackSlugs(sets: readonly ContentSet[], q: QueryExecutor): Promise<Set<string>> {
 	const allSlugs: string[] = [];
-	for (const set of ctx.content.sets) {
+	for (const set of sets) {
 		for (const chapter of set.chapters) {
 			for (const task of chapter.tasks) {
 				allSlugs.push(task.slug);
@@ -118,6 +118,10 @@ export async function acceptedSetSlugs(ctx: AppContext, q: QueryExecutor): Promi
 		[allSlugs],
 	);
 	return new Set(res.rows.map(r => r.slug));
+}
+
+export function acceptedSetSlugs(ctx: AppContext, q: QueryExecutor): Promise<Set<string>> {
+	return acceptedTrackSlugs(ctx.content.sets, q);
 }
 
 /** Compute live XP, level, badges, and newly earned badges without writing to Postgres. */

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { parseMarkdown, type MarkdownNode } from '../shared/markdown';
-import { loadSetJsons, resolveRunnerUrl } from './fixtures';
+import { loadSetJsons, loadTopkaJsons, resolveRunnerUrl } from './fixtures';
 
 const expectedSamples = [
 	{ name: 'complexity/chapter1 sample 1', output: '8\n' },
@@ -163,6 +163,15 @@ const expectedSamples = [
 	{ name: 'kruskal-mst/chapter1 sample 1', output: 'True True True False\n[0, 0, 0, 3, 3, 5]\nTrue False\n' },
 	{ name: 'kruskal-mst/chapter1 sample 2', output: 'до find(4): [0, 0, 1, 2, 3]\nкорень: 0 после find(4): [0, 0, 0, 0, 0]\n' },
 	{ name: 'kruskal-mst/chapter2 sample 1', output: 'вес MST: 8\nрёбра: [(0, 2, 1), (1, 2, 2), (2, 3, 2), (1, 4, 3)]\n' },
+	{ name: 'olympiad-number-theory/chapter1 sample 1', output: 'n = 10**16 - 1 | float: 100000000 isqrt: 99999999\nsq = (2**53 + 1)**2 | float: False isqrt: True\n' },
+	{ name: 'olympiad-number-theory/chapter1 sample 2', output: 'gcd: 6 math.gcd: 6\nlcm: 144 math.lcm: 144\n' },
+	{ name: 'olympiad-number-theory/chapter1 sample 3', output: '84 -> [2, 2, 3, 7]\n26 -> [2, 13]\n97 -> [97]\n' },
+	{ name: 'olympiad-number-theory/chapter2 sample 1', output: '[2, 3, 5, 7, 11, 13, 17, 19]\n' },
+	{ name: 'olympiad-number-theory/chapter2 sample 2', output: 'spf[12]: 2 84 -> [2, 2, 3, 7] 99 -> [3, 3, 11]\n' },
+	{ name: 'olympiad-number-theory/chapter2 sample 3', output: 'путь 0 -> 4: 1\n' },
+	{ name: 'olympiad-number-theory/chapter3 sample 1', output: 'phi(1) = 1\nphi(6) = 2\nphi(8) = 4\nphi(9) = 6\nphi(12) = 4\nphi(36) = 12\n' },
+	{ name: 'olympiad-number-theory/chapter3 sample 2', output: '[1, 1, 2, 2, 4, 2, 6, 4, 6, 4, 10, 4]\n' },
+	{ name: 'olympiad-number-theory/chapter3 sample 3', output: 'gcd(a, b) == 1 при N=3: 4\ngcd(a, b) == 2 при N=5: 2\n' },
 	{ name: 'starter code of a Codeforces task', output: '0\n0\n' },
 ];
 
@@ -182,16 +191,21 @@ function extractRunnableSamples(tree: MarkdownNode): string[] {
 	return blocks;
 }
 
-const setsDir = 'content/sets';
-const content = loadSetJsons();
-const lessons = content.flatMap(set => set.chapters.flatMap(chapter => {
-	const md = readFileSync(path.join(setsDir, set.slug, chapter.file), 'utf8');
-	return extractRunnableSamples(parseMarkdown(md)).map((code, index) => ({
-		name: `${set.slug}/chapter${chapter.number} sample ${index + 1}`,
-		code,
-		input: '',
+function loadTrackSamples(dir: string, sets: ReturnType<typeof loadSetJsons>) {
+	return sets.flatMap(set => set.chapters.flatMap(chapter => {
+		const md = readFileSync(path.join(dir, set.slug, chapter.file), 'utf8');
+		return extractRunnableSamples(parseMarkdown(md)).map((code, index) => ({
+			name: `${set.slug}/chapter${chapter.number} sample ${index + 1}`,
+			code,
+			input: '',
+		}));
 	}));
-}));
+}
+
+const lessons = [
+	...loadTrackSamples('content/sets', loadSetJsons()),
+	...loadTrackSamples('content/topka', loadTopkaJsons()),
+];
 // The starter code of a Codeforces task is a function for one test, called once for each test. The placeholder returns 0.
 const starter = 'def ans():\n    N = int(input())\n    a = list(map(int, input().split()))\n    # Посчитай ответ и верни его.\n    return 0\n\nt = int(input())\na = [ans() for _ in range(t)]\nfor res in a:\n    print(res)\n';
 const samples = [...lessons, { name: 'starter code of a Codeforces task', code: starter, input: '2\n3\n1 2 3\n1\n5\n' }];
