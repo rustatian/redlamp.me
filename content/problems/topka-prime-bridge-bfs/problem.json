@@ -1,0 +1,33 @@
+{
+  "slug": "topka-prime-bridge-bfs",
+  "title": "Кратчайший путь по общим простым делителям",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Number Theory",
+    "Breadth-First Search",
+    "Graph Theory",
+    "Shortest Path"
+  ],
+  "teaser": "Найди кратчайший путь от первого числа списка до последнего, если шаг разрешён между числами с общим делителем больше 1.",
+  "hints": [
+    "Переход между позициями i и j разрешён ровно тогда, когда у a[i] и a[j] есть общий простой делитель p.",
+    "С помощью таблицы SPF сложи каждую позицию i в вёдра buckets[p] для всех уникальных простых делителей числа a[i].",
+    "Запусти BFS от позиции 0 с очередью deque и множеством used_prime, чтобы каждое ведро buckets[p] читалось ровно один раз."
+  ],
+  "complexity": {
+    "time": "O(M log log M + n log M)",
+    "memory": "O(M + n log M)"
+  },
+  "complexityNote": "Не строим квадратичный Graph: связываем позиции через вёдра простых делителей и запускаем BFS с флагом used_prime. Время: O(M log log M + n log M). Память: O(M + n log M).",
+  "spec": {
+    "mode": "stdio",
+    "ignoreCase": false
+  }
+}

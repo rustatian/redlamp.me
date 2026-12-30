@@ -1,0 +1,31 @@
+{
+  "slug": "topka-spf-sieve-practice",
+  "title": "Тренажёр: допиши build_spf и разложение по SPF",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Number Theory",
+    "Math"
+  ],
+  "teaser": "Каркас решения уже готов. Допиши только функции build_spf и distinct_primes для быстрого разложения списка чисел.",
+  "hints": [
+    "В build_spf(limit) начни со списка spf = list(range(limit + 1)). Иди по p от 2 до math.isqrt(limit).",
+    "Если spf[p] == p, обнови все кратные m от p * p до limit с шагом p, записывая spf[m] = p только при spf[m] == m.",
+    "В distinct_primes(x, spf) бери p = spf[x], добавляй p в результат и дели x на p циклом while x % p == 0, чтобы каждое простое попало в список один раз."
+  ],
+  "complexity": {
+    "time": "O(M log log M + n log M)",
+    "memory": "O(M) для таблицы spf"
+  },
+  "complexityNote": "Учебный тренажёр по таблице SPF: ты дописываешь build_spf и distinct_primes. Время: O(M log log M + n log M), где M = max(nums). Память: O(M).",
+  "spec": {
+    "mode": "call",
+    "method": "sumDistinctPrimes"
+  }
+}

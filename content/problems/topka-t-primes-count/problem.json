@@ -1,0 +1,31 @@
+{
+  "slug": "topka-t-primes-count",
+  "title": "Числа с тремя делителями",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Number Theory",
+    "Math"
+  ],
+  "teaser": "Посчитай, сколько чисел в списке имеют ровно три различных положительных делителя.",
+  "hints": [
+    "Делители идут парами (d, x // d). Нечётное число делителей бывает только когда x является точным квадратом.",
+    "Для x = r * r уже есть делители 1, r и x. Чтобы других делителей не было, r должно быть простым.",
+    "Построй решето Эратосфена до 10^6 и проверяй r = math.isqrt(x), r * r == x и is_prime[r]."
+  ],
+  "complexity": {
+    "time": "O(M log log M + n)",
+    "memory": "O(M) для bytearray-решета"
+  },
+  "complexityNote": "Ровно три делителя имеют только квадраты простых чисел. С решетом до sqrt(max(nums)) и math.isqrt проверяем каждое число за O(1). Время: O(M log log M + n). Память: O(M).",
+  "spec": {
+    "mode": "call",
+    "method": "countThreeDivisors"
+  }
+}

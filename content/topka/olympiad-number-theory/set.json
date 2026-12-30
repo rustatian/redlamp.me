@@ -1,0 +1,160 @@
+{
+  "slug": "olympiad-number-theory",
+  "order": 1,
+  "group": "Теория чисел",
+  "title": "Теория чисел для олимпиад",
+  "summary": "Разбираем теорию чисел с нуля без вузовских доказательств: учимся быстро считать GCD, точный корень isqrt, находить простые числа через решето Эратосфена и SPF, строить Graph по простым делителям, вычислять функцию Эйлера и запускать линейное решето.",
+  "topics": [
+    "Number Theory",
+    "Math",
+    "Breadth-First Search",
+    "Prefix Sum",
+    "Greedy"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "gcd-isqrt-and-factorization",
+      "title": "GCD, алгоритм Евклида, math.isqrt и разложение на простые",
+      "summary": "Разбираем, как находить делители за корень, не терять точность при извлечении квадратного корня из больших чисел, мгновенно считать GCD и LCM алгоритмом Евклида и раскладывать число на простые множители пробным делением.",
+      "file": "chapters/01-gcd-isqrt-and-factorization.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [],
+      "tasks": [
+        "topka-gcd-factor-practice",
+        "topka-exact-root-tower",
+        "topka-three-factors-split"
+      ],
+      "polenoTasks": [
+        "ro25-2a",
+        "ro23-2a"
+      ],
+      "links": [
+        {
+          "title": "Euclidean algorithm (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/euclid-algorithm.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Euclidean algorithm (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Euclidean_algorithm",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Алгоритм Евклида (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%90%D0%BB%D0%B3%D0%BE%D1%80%D0%B8%D1%82%D0%BC_%D0%95%D0%B2%D0%BA%D0%BB%D0%B8%D0%B4%D0%B0",
+          "source": "Википедия"
+        },
+        {
+          "title": "Модуль math в Python: isqrt, gcd, lcm",
+          "url": "https://docs.python.org/3/library/math.html",
+          "source": "Python Docs (англ.)"
+        },
+        {
+          "title": "Integer factorization (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/factorization.html",
+          "source": "cp-algorithms (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "sieves-spf-and-factor-graphs",
+      "title": "Решето Эратосфена, SPF и Graph через простые делители",
+      "summary": "Учимся заранее отмечать все простые числа до границы N, строить таблицу наименьшего простого делителя SPF для разложения за O(log x) и заменять квадратичный Graph по условию gcd > 1 на быстрый BFS по вёдрам простых.",
+      "file": "chapters/02-sieves-spf-and-factor-graphs.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [],
+      "tasks": [
+        "topka-spf-sieve-practice",
+        "topka-t-primes-count",
+        "topka-prime-equalize-cost",
+        "topka-prime-bridge-bfs"
+      ],
+      "polenoTasks": [
+        "ro23-1c",
+        "ro23-2b",
+        "ro25-1b"
+      ],
+      "links": [
+        {
+          "title": "Sieve of Eratosthenes (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Sieve of Eratosthenes (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Sieve_of_Eratosthenes",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Решето Эратосфена (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%A0%D0%B5%D1%88%D0%B5%D1%82%D0%BE_%D0%AD%D1%80%D0%B0%D1%82%D0%BE%D1%81%D1%84%D0%B5%D0%BD%D0%B0",
+          "source": "Википедия"
+        },
+        {
+          "title": "Решето Эратосфена (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A0%D0%B5%D1%88%D0%B5%D1%82%D0%BE_%D0%AD%D1%80%D0%B0%D1%82%D0%BE%D1%81%D1%84%D0%B5%D0%BD%D0%B0",
+          "source": "Викиконспекты ИТМО"
+        },
+        {
+          "title": "Trial division (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Trial_division",
+          "source": "Wikipedia (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "euler-totient-and-linear-sieve",
+      "title": "Функция Эйлера phi(n) и линейное решето",
+      "summary": "Выводим формулу функции Эйлера phi(n) на сетке чисел от 1 до 12, пишем линейное решето, где каждое составное число отмечается ровно один раз, и отвечаем за O(1) на запросы о числе пар с заданным GCD через Prefix Sum.",
+      "file": "chapters/03-euler-totient-and-linear-sieve.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-number-theory",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-linear-sieve-phi-practice",
+        "topka-single-phi-queries",
+        "topka-gcd-pairs-queries"
+      ],
+      "polenoTasks": [
+        "ro24-1c"
+      ],
+      "links": [
+        {
+          "title": "Euler's totient function (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/phi-function.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Linear Sieve (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/prime-sieve-linear.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Euler's totient function (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Euler%27s_totient_function",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Функция Эйлера (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%A4%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D1%8F_%D0%AD%D0%B9%D0%BB%D0%B5%D1%80%D0%B0",
+          "source": "Википедия"
+        },
+        {
+          "title": "Функция Эйлера (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A4%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D1%8F_%D0%AD%D0%B9%D0%BB%D0%B5%D1%80%D0%B0",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    }
+  ]
+}

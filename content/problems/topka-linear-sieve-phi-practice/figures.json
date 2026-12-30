@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ed-topka-linear-phi",
+    "title": "Вычисление phi и Prefix Sum для N = 1..5",
+    "frames": [
+      {
+        "caption": "Значения phi для 1..5: [1, 1, 2, 2, 4].",
+        "rows": [
+          { "label": "k", "cells": [1, 2, 3, 4, 5] },
+          { "label": "phi[k]", "cells": [1, 1, 2, 2, 4], "marked": [0, 1, 2] }
+        ]
+      },
+      {
+        "caption": "Prefix Sum pref[k]: [1, 2, 4, 6, 10]. Ответ для [1, 2, 3] равен [1, 2, 4].",
+        "rows": [
+          { "label": "k", "cells": [1, 2, 3, 4, 5] },
+          { "label": "pref[k]", "cells": [1, 2, 4, 6, 10], "marked": [0, 1, 2] }
+        ]
+      }
+    ]
+  }
+]
