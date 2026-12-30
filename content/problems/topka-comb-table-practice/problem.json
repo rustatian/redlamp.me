@@ -1,0 +1,33 @@
+{
+  "slug": "topka-comb-table-practice",
+  "title": "Тренажёр: допиши таблицы Factorial и C(n, k)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Combinatorics",
+    "Combinations",
+    "Factorial",
+    "Math"
+  ],
+  "teaser": "Каркас решения уже готов. Допиши build_fact_tables и ncr с защитой от неверного k.",
+  "hints": [
+    "В build_fact_tables(limit, mod) сначала посчитай fact[i] = fact[i - 1] * i % mod для i от 1 до limit.",
+    "Посчитай inv_fact[limit] = pow(fact[limit], mod - 2, mod), затем обратным циклом inv_fact[i - 1] = inv_fact[i] * i % mod.",
+    "В ncr сначала проверь if k < 0 or k > n: return 0, иначе верни fact[n] * inv_fact[k] % mod * inv_fact[n - k] % mod."
+  ],
+  "complexity": {
+    "time": "O(N + Q + log MOD)",
+    "memory": "O(N)"
+  },
+  "complexityNote": "Учебный тренажёр по таблицам fact и inv_fact: ты строишь таблицы за линейное время и отвечаешь на каждый запрос за O(1). Время: O(N + Q + log MOD). Память: O(N).",
+  "spec": {
+    "mode": "call",
+    "method": "sumCombinations"
+  }
+}

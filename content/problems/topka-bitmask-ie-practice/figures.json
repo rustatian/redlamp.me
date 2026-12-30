@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ed-topka-bitmask-ie",
+    "title": "Inclusion-Exclusion для n = 12 и divs = [2, 3]",
+    "frames": [
+      {
+        "caption": "mask = 01 -> {2}, sz = 1 (+): bad = 0 + 6 = 6.",
+        "rows": [
+          { "label": "mask", "cells": ["01", "lcm=2", "+6"], "marked": [2] }
+        ]
+      },
+      {
+        "caption": "mask = 10 -> {3}, sz = 1 (+): bad = 6 + 4 = 10.",
+        "rows": [
+          { "label": "mask", "cells": ["10", "lcm=3", "+4"], "marked": [2] }
+        ]
+      },
+      {
+        "caption": "mask = 11 -> {2, 3}, sz = 2 (-): bad = 10 - 2 = 8. Ответ 12 - 8 = 4.",
+        "rows": [
+          { "label": "итог", "cells": ["bad=8", "good=4"], "marked": [1] }
+        ]
+      }
+    ]
+  }
+]

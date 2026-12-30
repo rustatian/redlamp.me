@@ -1,0 +1,31 @@
+{
+  "slug": "topka-sweep-union-length",
+  "title": "Длина объединения отрезков и пик перекрытий",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Sorting",
+    "Implementation"
+  ],
+  "teaser": "Найди общую длину объединения закрытых отрезков и максимальное число перекрытий в одной точке.",
+  "hints": [
+    "Создай события (l, 0) для начала и (r, 1) для конца каждого отрезка.",
+    "Отсортируй события: при одинаковой координате начало (0) пойдёт раньше конца (1).",
+    "Перед изменением active прибавь x - prev_x к union_len, если раньше было active > 0."
+  ],
+  "complexity": {
+    "time": "O(n log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Сортируем 2n событий Sweep Line и делаем один проход слева направо. Время: O(n log n). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "coveredLengthAndPeak"
+  }
+}

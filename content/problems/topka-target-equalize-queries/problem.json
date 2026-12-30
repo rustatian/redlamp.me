@@ -1,0 +1,31 @@
+{
+  "slug": "topka-target-equalize-queries",
+  "title": "Сумма расстояний до цели x по запросам",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Prefix Sum",
+    "Sorting",
+    "Binary Search"
+  ],
+  "teaser": "Для каждого запроса x посчитай сумму |a_i - x| по всему списку за логарифмическое время.",
+  "hints": [
+    "Отсортируй список a и построй Prefix Sum p длины n + 1 с p[0] = 0.",
+    "Найди границу pos = bisect.bisect_left(a, x).",
+    "Слева вклад равен x * pos - p[pos], справа (p[n] - p[pos]) - x * (n - pos)."
+  ],
+  "complexity": {
+    "time": "O((n + q) log n)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Sorting и Prefix Sum строятся один раз, каждый запрос разбивает числа через bisect_left. Время: O((n + q) log n). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

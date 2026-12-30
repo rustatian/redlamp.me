@@ -1,0 +1,149 @@
+{
+  "slug": "olympiad-prefixes-search",
+  "order": 3,
+  "group": "Префиксы и поиск",
+  "title": "Префиксы, указатели и Binary Search",
+  "summary": "Разбираем приёмы быстрого ответа на запросы и поиска границы: 1D и 2D Prefix Sum, точное сравнение средних без float, Two Pointers, Sliding Window, события Sweep Line, Binary Search по ответу и подсчёт инверсий в Merge Sort.",
+  "topics": [
+    "Prefix Sum",
+    "Matrix",
+    "Two Pointers",
+    "Sliding Window",
+    "Binary Search",
+    "Divide and Conquer",
+    "Sorting"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "prefix-sums-2d-and-exact-averages",
+      "title": "1D и 2D Prefix Sum и точное сравнение средних без float",
+      "summary": "Учимся отвечать на запросы суммы на отрезке и в прямоугольнике за O(1), заменять деление средних на целое перекрёстное умножение и быстро считать сумму расстояний |a[i] - x| через Sorting и bisect_left.",
+      "file": "chapters/01-prefix-sums-2d-and-exact-averages.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [],
+      "tasks": [
+        "topka-prefix2d-practice",
+        "topka-exact-average-transfer",
+        "topka-target-equalize-queries"
+      ],
+      "polenoTasks": [
+        "ro26-2a"
+      ],
+      "links": [
+        {
+          "title": "Prefix sum (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Prefix_sum",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Prefix Sum (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%9F%D1%80%D0%B5%D1%84%D0%B8%D0%BA%D1%81%D0%BD%D0%B0%D1%8F_%D1%81%D1%83%D0%BC%D0%BC%D0%B0",
+          "source": "Википедия"
+        },
+        {
+          "title": "itertools.accumulate в Python",
+          "url": "https://docs.python.org/3/library/itertools.html#itertools.accumulate",
+          "source": "Python Docs (англ.)"
+        },
+        {
+          "title": "Модуль bisect в Python",
+          "url": "https://docs.python.org/3/library/bisect.html",
+          "source": "Python Docs (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "two-pointers-and-sweep-line",
+      "title": "Two Pointers, Sliding Window и события Sweep Line",
+      "summary": "Разбираем линейный подсчёт подходящих Subarray через Two Pointers и Sliding Window, объединение отрезков событиями Sweep Line и подсчёт допустимых отрезков на огромной прямой с запрещёнными парами.",
+      "file": "chapters/02-two-pointers-and-sweep-line.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [],
+      "tasks": [
+        "topka-two-pointers-count-practice",
+        "topka-sweep-union-length",
+        "topka-sparse-forbidden-segments"
+      ],
+      "polenoTasks": [
+        "ro26-1b",
+        "ro25-1b"
+      ],
+      "links": [
+        {
+          "title": "Length of the union of segments (cp-algorithms)",
+          "url": "https://cp-algorithms.com/geometry/length-of-segments-union.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Sweep line algorithm (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Sweep_line_algorithm",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Sweep Line (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%90%D0%BB%D0%B3%D0%BE%D1%80%D0%B8%D1%82%D0%BC_%D0%B7%D0%B0%D0%BC%D0%B5%D1%82%D0%B0%D1%8E%D1%89%D0%B5%D0%B9_%D0%BF%D1%80%D1%8F%D0%BC%D0%BE%D0%B9",
+          "source": "Википедия"
+        },
+        {
+          "title": "Sorting Techniques в Python",
+          "url": "https://docs.python.org/3/howto/sorting.html",
+          "source": "Python Docs (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "binary-search-answer-and-inversions",
+      "title": "Binary Search по ответу и подсчёт инверсий в Merge Sort",
+      "summary": "Учимся выбирать правильную середину в Binary Search по ответу (минимум и максимум), проверять осуществимость жадным проходом и считать число Subarray со средним меньше x через итеративный Merge Sort.",
+      "file": "chapters/03-binary-search-answer-and-inversions.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-prefixes-search",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-bsearch-merge-practice",
+        "topka-ship-packages-days",
+        "topka-subarrays-mean-below"
+      ],
+      "polenoTasks": [
+        "ro24-2c"
+      ],
+      "links": [
+        {
+          "title": "Binary search (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Binary_search",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Binary Search (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B2%D0%BE%D0%B8%D1%87%D0%BD%D1%8B%D0%B9_%D0%BF%D0%BE%D0%B8%D1%81%D0%BA",
+          "source": "Википедия"
+        },
+        {
+          "title": "Merge sort (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Merge_sort",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Inversion (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Inversion_(discrete_mathematics)",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Merge Sort (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A1%D0%BE%D1%80%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%BA%D0%B0_%D1%81%D0%BB%D0%B8%D1%8F%D0%BD%D0%B8%D0%B5%D0%BC",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    }
+  ]
+}

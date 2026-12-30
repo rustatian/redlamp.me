@@ -1,0 +1,12 @@
+{
+  "examples": [
+    { "input": "4\naabbc\naabb\nabc\na\n", "expected": "2\n2\n0\n1\n" }
+  ],
+  "standard": [
+    { "input": "4\naabbc\naabb\nabc\na\n", "expected": "2\n2\n0\n1\n" },
+    { "input": "3\naaaa\naaaabbbb\naabbb\n", "expected": "1\n6\n2\n" },
+    { "input": "2\nab\naaabbcc\n", "expected": "0\n6\n" },
+    { "input": "1\nzzzzzzzzzz\n", "expected": "1\n" }
+  ],
+  "hidden": []
+}

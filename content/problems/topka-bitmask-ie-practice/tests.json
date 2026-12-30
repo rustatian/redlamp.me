@@ -1,0 +1,14 @@
+{
+  "examples": [
+    { "input": "[12, [2, 3]]", "expected": "4" },
+    { "input": "[100, [2, 3, 5]]", "expected": "26" }
+  ],
+  "standard": [
+    { "input": "[12, [2, 3]]", "expected": "4" },
+    { "input": "[100, [2, 3, 5]]", "expected": "26" },
+    { "input": "[24, [4, 6]]", "expected": "16" },
+    { "input": "[10, [2, 4, 8]]", "expected": "5" },
+    { "input": "[1, [2, 3]]", "expected": "1" }
+  ],
+  "hidden": []
+}

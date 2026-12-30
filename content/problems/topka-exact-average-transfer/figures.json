@@ -1,0 +1,29 @@
+[
+  {
+    "id": "ed-topka-exact-avg",
+    "title": "Перенос [5, 2, 1] в группу (countA=2, sumA=6)",
+    "frames": [
+      {
+        "caption": "k = 1, pref = 5: 5 * 2 = 10 > 1 * 6 = 6. Подходит (best = 1).",
+        "rows": [
+          { "label": "desc", "cells": [5, 2, 1], "marked": [0] },
+          { "label": "сравнение", "cells": ["10 > 6"], "marked": [0] }
+        ]
+      },
+      {
+        "caption": "k = 2, pref = 7: 7 * 2 = 14 > 2 * 6 = 12. Подходит (best = 2).",
+        "rows": [
+          { "label": "desc", "cells": [5, 2, 1], "marked": [0, 1] },
+          { "label": "сравнение", "cells": ["14 > 12"], "marked": [0] }
+        ]
+      },
+      {
+        "caption": "k = 3, pref = 8: 8 * 2 = 16 <= 3 * 6 = 18. Стоп, ответ 2.",
+        "rows": [
+          { "label": "desc", "cells": [5, 2, 1], "dimmed": [2] },
+          { "label": "сравнение", "cells": ["16 <= 18"], "dimmed": [0] }
+        ]
+      }
+    ]
+  }
+]

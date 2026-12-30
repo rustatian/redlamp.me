@@ -1,0 +1,33 @@
+{
+  "slug": "topka-bitmask-ie-practice",
+  "title": "Тренажёр: допиши Inclusion-Exclusion по Bitmask",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Bit Manipulation",
+    "Combinatorics",
+    "Number Theory",
+    "Math"
+  ],
+  "teaser": "Каркас решения уже готов. Допиши count_not_divisible через Bitmask и Inclusion-Exclusion.",
+  "hints": [
+    "Перебери все непустые маски mask от 1 до (1 << len(divs)) - 1.",
+    "Для выбранных бит считай cur_lcm = math.lcm(cur_lcm, divs[i]) и сразу делай break при cur_lcm > n.",
+    "Если cur_lcm <= n, прибавляй n // cur_lcm при нечётном mask.bit_count() и вычитай при чётном; в конце верни n - bad."
+  ],
+  "complexity": {
+    "time": "O(m * 2^m)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Учебный тренажёр по Inclusion-Exclusion: ты перебираешь все 2^m - 1 непустых Bitmask делителей. Время: O(m * 2^m). Память: O(1).",
+  "spec": {
+    "mode": "call",
+    "method": "countNotDivisible"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "slug": "topka-geometric-mod-sum",
+  "title": "Сумма геометрической прогрессии по простому модулю",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "Ответь на q запросов о сумме первых k членов геометрической прогрессии по простому модулю.",
+  "hints": [
+    "Если r mod p равен 1, все k слагаемых одинаковы и равны a mod p.",
+    "Если r mod p равен 0, выживает только первый член a mod p.",
+    "В остальных случаях умножь a * (pow(r, k, p) - 1) % p на обратный элемент pow(r - 1, p - 2, p)."
+  ],
+  "complexity": {
+    "time": "O(q * log p)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Каждый запрос разбирает случаи r mod p = 0 и 1, иначе делит через Modular Inverse. Время: O(q * log p). Память: O(1).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

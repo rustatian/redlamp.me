@@ -1,0 +1,158 @@
+{
+  "slug": "olympiad-mod-comb",
+  "order": 2,
+  "group": "Комбинаторика",
+  "title": "Арифметика остатков и комбинаторика",
+  "summary": "Разбираем арифметику по модулю без вузовской алгебры: учимся быстро считать степени через Binary Exponentiation, делить по простому модулю через Modular Inverse, готовить таблицы Factorial и C(n, k), применять Stars and Bars и считать объединения через Bitmask Inclusion-Exclusion.",
+  "topics": [
+    "Math",
+    "Combinatorics",
+    "Combinations",
+    "Factorial",
+    "Bit Manipulation",
+    "Number Theory"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "remainders-binpow-and-mod-inverse",
+      "title": "Остатки, Binary Exponentiation и деление по простому модулю",
+      "summary": "Учимся работать с остатками и отрицательными разностями в Python, возводить число в степень за O(log e) через Binary Exponentiation и заменять деление на умножение на Modular Inverse по простому модулю.",
+      "file": "chapters/01-remainders-binpow-and-mod-inverse.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-number-theory",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-binpow-inv-practice",
+        "topka-cyclic-shift-pairs",
+        "topka-geometric-mod-sum"
+      ],
+      "polenoTasks": [
+        "ro25-1a"
+      ],
+      "links": [
+        {
+          "title": "Binary Exponentiation (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/binary-exp.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Modular Inverse (cp-algorithms)",
+          "url": "https://cp-algorithms.com/algebra/module-inverse.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Modular arithmetic (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Modular_arithmetic",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Modular Arithmetic (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%A1%D1%80%D0%B0%D0%B2%D0%BD%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BF%D0%BE_%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8E",
+          "source": "Википедия"
+        },
+        {
+          "title": "Binary Exponentiation (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%91%D1%8B%D1%81%D1%82%D1%80%D0%BE%D0%B5_%D0%B2%D0%BE%D0%B7%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5_%D0%B2_%D1%81%D1%82%D0%B5%D0%BF%D0%B5%D0%BD%D1%8C",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "factorials-combinations-and-stars-bars",
+      "title": "Factorial, C(n, k) по модулю и метод Stars and Bars",
+      "summary": "Выводим формулу числа сочетаний на маленьких примерах, строим таблицы fact и inv_fact за линейное время, раскладываем одинаковые предметы по коробкам через Stars and Bars и считаем palindromes.",
+      "file": "chapters/02-factorials-combinations-and-stars-bars.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [],
+      "tasks": [
+        "topka-comb-table-practice",
+        "topka-candies-lower-bounds",
+        "topka-palindrome-runs-count"
+      ],
+      "polenoTasks": [
+        "ro26-2d",
+        "ro23-1d"
+      ],
+      "links": [
+        {
+          "title": "Binomial Coefficients (cp-algorithms)",
+          "url": "https://cp-algorithms.com/combinatorics/binomial-coefficients.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Stars and bars (cp-algorithms)",
+          "url": "https://cp-algorithms.com/combinatorics/stars_and_bars.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Binomial coefficient (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Binomial_coefficient",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Stars and bars (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Stars_and_bars_(combinatorics)",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Binomial Coefficient (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%91%D0%B8%D0%BD%D0%BE%D0%BC%D0%B8%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9_%D0%BA%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82",
+          "source": "Википедия"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "bitmask-inclusion-exclusion",
+      "title": "Bitmask и формула Inclusion-Exclusion",
+      "summary": "Учимся перебирать все Subset через Bitmask, выводить принцип Inclusion-Exclusion на маленьких кругах, считать числа без запрещённых делителей и решать задачи с верхними границами на коробки.",
+      "file": "chapters/03-bitmask-inclusion-exclusion.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-mod-comb",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-bitmask-ie-practice",
+        "topka-bounded-boxes-ways",
+        "topka-all-colors-subarrays"
+      ],
+      "polenoTasks": [
+        "ro26-1d"
+      ],
+      "links": [
+        {
+          "title": "The Inclusion-Exclusion Principle (cp-algorithms)",
+          "url": "https://cp-algorithms.com/combinatorics/inclusion-exclusion.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Inclusion-exclusion principle (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Inclusion%E2%80%93exclusion_principle",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Inclusion-Exclusion (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%A4%D0%BE%D1%80%D0%BC%D1%83%D0%BB%D0%B0_%D0%B2%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B9-%D0%B8%D1%81%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%B8%D0%B9",
+          "source": "Википедия"
+        },
+        {
+          "title": "Встроенная функция pow в Python",
+          "url": "https://docs.python.org/3/library/functions.html#pow",
+          "source": "Python Docs (англ.)"
+        }
+      ]
+    }
+  ]
+}

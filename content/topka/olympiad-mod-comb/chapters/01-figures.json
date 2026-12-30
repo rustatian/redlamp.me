@@ -1,0 +1,59 @@
+[
+  {
+    "id": "mc1-shift-key",
+    "title": "Канонический ключ сдвига по модулю w = 7",
+    "frames": [
+      {
+        "caption": "Последовательность 1: [5, 6, 1]. Вычитаем первый элемент 5 по модулю 7.",
+        "rows": [
+          { "label": "seq1", "cells": [5, 6, 1], "marked": [0] },
+          { "label": "key1", "cells": ["-", 1, 3], "marked": [1, 2] }
+        ]
+      },
+      {
+        "caption": "Последовательность 2: [2, 3, 5]. Вычитаем первый элемент 2 по модулю 7.",
+        "rows": [
+          { "label": "seq2", "cells": [2, 3, 5], "marked": [0] },
+          { "label": "key2", "cells": ["-", 1, 3], "marked": [1, 2] }
+        ]
+      },
+      {
+        "caption": "Оба ключа равны (1, 3): сдвиг +4 mod 7 переводит seq1 в seq2.",
+        "rows": [
+          { "label": "key1", "cells": [1, 3], "marked": [0, 1] },
+          { "label": "key2", "cells": [1, 3], "marked": [0, 1] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mc1-binpow-trace",
+    "title": "Шаги Binary Exponentiation для 3^13 mod 1000",
+    "frames": [
+      {
+        "caption": "Старт: exp = 13 (биты 1101), base = 3, res = 1. Младший бит 1: res = 1 * 3 = 3.",
+        "rows": [
+          { "label": "состояние", "cells": ["exp=13", "bit=1", "base=3", "res=3"], "marked": [1, 3] }
+        ]
+      },
+      {
+        "caption": "exp = 6 (биты 110), base = 9. Младший бит 0: res не меняем.",
+        "rows": [
+          { "label": "состояние", "cells": ["exp=6", "bit=0", "base=9", "res=3"], "dimmed": [1] }
+        ]
+      },
+      {
+        "caption": "exp = 3 (биты 11), base = 81. Младший бит 1: res = 3 * 81 = 243.",
+        "rows": [
+          { "label": "состояние", "cells": ["exp=3", "bit=1", "base=81", "res=243"], "marked": [1, 3] }
+        ]
+      },
+      {
+        "caption": "exp = 1, base = 81*81 % 1000 = 561. Бит 1: res = 243 * 561 % 1000 = 323. Готово!",
+        "rows": [
+          { "label": "состояние", "cells": ["exp=0", "bit=1", "base=561", "res=323"], "marked": [3] }
+        ]
+      }
+    ]
+  }
+]
