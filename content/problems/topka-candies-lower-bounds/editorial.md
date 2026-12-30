@@ -32,7 +32,7 @@ class Solution:
         return num * pow(den, MOD - 2, MOD) % MOD
 ```
 
-**Время:** O(min(rem, k) + log MOD). **Дополнительная память:** O(1).
+**Время:** O(k + log MOD) (`sum(mins)` работает за `O(k)`, цикл по биномиальному коэффициенту за `O(min(rem, k))`, `pow` за `O(log MOD)`). **Дополнительная память:** O(1).
 
 ### Типичные ошибки
 

@@ -50,5 +50,7 @@ def generate_hidden(seed: int) -> list[str]:
         [7, make_shifted_group(7, [1, 1, 1, 1], 12) + make_shifted_group(7, [1, 2, 1, 2], 12)],
         [13, [[Between(random, 1, 13) for _ in range(Between(random, 1, 5))] for _ in range(200)]],
         [10**6, [[1, 10**6] * 5, [5, 4] * 5, [2, 1] * 5, [1, 2] * 5]],
+        [10**9, [[Between(random, 1, 10**9) for _ in range(5)] for _ in range(2000)]],
+        [10**9, make_shifted_group(10**9, [Between(random, 1, 10**9) for _ in range(50)], 100) + [[Between(random, 1, 10**9) for _ in range(50)] for _ in range(100)]],
     ]
     return Calls(cases)

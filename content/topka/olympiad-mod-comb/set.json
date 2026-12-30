@@ -148,8 +148,8 @@
           "source": "Википедия"
         },
         {
-          "title": "Встроенная функция pow в Python",
-          "url": "https://docs.python.org/3/library/functions.html#pow",
+          "title": "math.lcm в Python",
+          "url": "https://docs.python.org/3/library/math.html#math.lcm",
           "source": "Python Docs (англ.)"
         }
       ]

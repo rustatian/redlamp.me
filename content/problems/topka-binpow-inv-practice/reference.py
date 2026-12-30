@@ -40,7 +40,6 @@ def generate_hidden(seed: int) -> list[str]:
     from gen import Between, Calls, Mulberry32
 
     random = Mulberry32(seed)
-    primes = [3, 5, 7, 11, 13, 97, 1009, 998_244_353, 1_000_000_007, 1_000_000_009]
     cases = [
         [1, 1, 0, 1, 3],
         [2, 10**9, 10**18, 998_244_352, 998_244_353],
@@ -51,7 +50,7 @@ def generate_hidden(seed: int) -> list[str]:
         [Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 0, 10**18), Between(random, 1, 998_244_352), 998_244_353],
         [Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 0, 10**18), Between(random, 1, 1_000_000_006), 1_000_000_007],
         [Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 1, 10**18), Between(random, 1, 12), 13],
-        [Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 1, primes[4] - 1), primes[4]],
+        [Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 1, 12), 13],
         [Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 0, 10**18), Between(random, 1, 1_000_000_006), 1_000_000_007],
         [Between(random, 1, 10**9), Between(random, 1, 10**9), Between(random, 10**17, 10**18), Between(random, 1, 998_244_352), 998_244_353],
     ]

@@ -79,19 +79,20 @@ print("all:", rect_sum(0, 0, 1, 2), "sub:", rect_sum(1, 1, 1, 2), "col1:", rect_
 
 ```python
 count_a = 10**9
-sum_a = 10**15
+sum_a = 10**17
 k = 1
-item_equal = 10**6
-item_above = 10**6 + 1
+item_equal = 10**8
+item_above = 10**8 + 1
 
 float_eq = (sum_a + item_equal) / (count_a + k) > sum_a / count_a
 int_eq = item_equal * count_a > k * sum_a
+float_above = (sum_a + item_above) / (count_a + k) > sum_a / count_a
 int_above = item_above * count_a > k * sum_a
 print("equal -> float:", float_eq, "int:", int_eq)
-print("above -> int:", int_above)
+print("above -> float:", float_above, "int:", int_above)
 ```
 
-Код печатает `equal -> float: False int: False` и `above -> int: True`. А на ещё больших числах (около \(10^{16}\)) `float` уже начинает путать равенство и строгое неравенство, в то время как целое умножение в Python не ошибается никогда.
+Код печатает `equal -> float: False int: False` и `above -> float: False int: True`. Видишь: на `sum_a = 10**17` деление `float` теряет точность и возвращает `False` там, где точный ответ `True`, а целое перекрёстное умножение в Python не ошибается никогда.
 
 ## 3. Сумма расстояний |a[i] - x| через Sorting и bisect_left {#s3}
 

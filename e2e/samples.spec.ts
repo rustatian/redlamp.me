@@ -182,7 +182,7 @@ const expectedSamples = [
 	{ name: 'olympiad-mod-comb/chapter3 sample 2', output: 'ie: 5 brute: 5\n' },
 	{ name: 'olympiad-mod-comb/chapter3 sample 3', output: 'ie: 1 brute: 1\n' },
 	{ name: 'olympiad-prefixes-search/chapter1 sample 1', output: 'all: 21 sub: 11 col1: 7\n' },
-	{ name: 'olympiad-prefixes-search/chapter1 sample 2', output: 'equal -> float: False int: False\nabove -> int: True\n' },
+	{ name: 'olympiad-prefixes-search/chapter1 sample 2', output: 'equal -> float: False int: False\nabove -> float: False int: True\n' },
 	{ name: 'olympiad-prefixes-search/chapter1 sample 3', output: 'x=0: fast=11, brute=11\nx=5: fast=6, brute=6\nx=10: fast=19, brute=19\n' },
 	{ name: 'olympiad-prefixes-search/chapter2 sample 1', output: 'fast: 6 best: 2 brute: 6\n' },
 	{ name: 'olympiad-prefixes-search/chapter2 sample 2', output: 'union_len: 7 max_overlap: 2\n' },

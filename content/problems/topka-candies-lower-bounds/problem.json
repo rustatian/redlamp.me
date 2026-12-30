@@ -22,10 +22,10 @@
     "Оставшиеся rem конфет раздай по k детям через Stars and Bars: C(rem + k - 1, k - 1) по модулю 10^9 + 7."
   ],
   "complexity": {
-    "time": "O(rem + k + log MOD)",
+    "time": "O(k + log MOD)",
     "memory": "O(1)"
   },
-  "complexityNote": "Сводим задачу к одному биномиальному коэффициенту через Stars and Bars. Время: O(rem + k + log MOD). Память: O(1).",
+  "complexityNote": "Сводим задачу к одному биномиальному коэффициенту через Stars and Bars. Время: O(k + log MOD). Память: O(1).",
   "spec": {
     "mode": "call",
     "method": "countDistributions"
