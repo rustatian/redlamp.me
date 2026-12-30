@@ -20,7 +20,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
-from contextlib import nullcontext, suppress
+from contextlib import suppress
 from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -59,6 +59,7 @@ DEFAULT_REF_TIMEOUT_SEC = 5.0
 DEFAULT_GEN_TIMEOUT_SEC = 15.0
 DEFAULT_CHECK_TIMEOUT_SEC = 5.0
 DEFAULT_TOOL_TIMEOUT_SEC = 3.0
+DEFAULT_COMPLETE_TIMEOUT_SEC = 6.0
 MAX_TIMEOUT_SEC = 30.0
 MAX_SEED = 0xFFFFFFFF
 
@@ -625,6 +626,9 @@ class RunnerService:
     def __init__(self, config: RunnerConfig) -> None:
         self._config = config
         self._sandbox_lock = threading.Lock()
+        self._worker_slots = threading.BoundedSemaphore(
+            max(1, min((os.cpu_count() or 2) // 2, 4))
+        )
         self._active_lock = threading.Lock()
         self._active_pids: set[int] = set()
         self._active_tmpdirs: set[pathlib.Path] = set()
@@ -673,7 +677,7 @@ class RunnerService:
         max_stdout_bytes: int,
         extra_env: dict[str, str] | None = None,
     ) -> SubprocessOutcome:
-        lock_ctx = self._sandbox_lock if self._config.drop_privs else nullcontext()
+        lock_ctx = self._sandbox_lock if self._config.drop_privs else self._worker_slots
         with lock_ctx:
             return self._run_sandboxed_locked(
                 cmd,
@@ -1432,7 +1436,7 @@ class RunnerService:
         return _error_response(self._process_crash_message(outcome))
 
     def handle_complete(self, req: CompleteRequest) -> HttpJsonResponse:
-        extra_args = ["--timeout", str(DEFAULT_TOOL_TIMEOUT_SEC)]
+        extra_args = ["--timeout", str(DEFAULT_COMPLETE_TIMEOUT_SEC)]
         if self._config.deps_dir is not None:
             extra_args.extend(["--deps-dir", str(self._config.deps_dir)])
         res = self._run_python_worker_json(
@@ -1444,7 +1448,7 @@ class RunnerService:
                 "column": req.column,
                 "mode": req.mode,
             },
-            timeout_sec=DEFAULT_TOOL_TIMEOUT_SEC,
+            timeout_sec=DEFAULT_COMPLETE_TIMEOUT_SEC,
             max_stdout_bytes=MAX_TOOL_STDOUT_BYTES,
             op_name="complete",
         )

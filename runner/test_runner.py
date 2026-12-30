@@ -1234,6 +1234,7 @@ class RunnerServerTest(unittest.TestCase):
         server_mod = _load_module_from_path("_test_server_lint_opt", SERVER_PATH)
         self.assertEqual(server_mod.MAX_REQUEST_BUDGET_SEC, 60.0)
         self.assertEqual(server_mod.DEFAULT_TOOL_TIMEOUT_SEC, 3.0)
+        self.assertEqual(server_mod.DEFAULT_COMPLETE_TIMEOUT_SEC, 6.0)
 
         cfg = server_mod.RunnerConfig(
             host="127.0.0.1",
@@ -1842,6 +1843,88 @@ class RunnerServerTest(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertEqual(data["names"], [])
+
+    def test_complete_timeout_and_non_root_worker_slots(self) -> None:
+        server_mod = _load_module_from_path("_test_server_complete_slots", SERVER_PATH)
+        cfg = server_mod.RunnerConfig(
+            host="127.0.0.1",
+            port=0,
+            python_bin=sys.executable,
+            ruff_bin=None,
+            app_dir=APP_DIR,
+            lib_dir=LIB_DIR,
+            deps_dir=None,
+            drop_privs=False,
+        )
+        with mock.patch.object(server_mod.os, "cpu_count", return_value=4):
+            svc = server_mod.RunnerService(cfg)
+
+        with mock.patch.object(
+            svc,
+            "_run_python_worker_json",
+            return_value=server_mod.ParseOk({"names": ["popleft"]}),
+        ) as run_mock:
+            resp = svc.handle_complete(
+                server_mod.CompleteRequest(code="q.", line=1, column=2, mode="call")
+            )
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(resp.payload, {"names": ["popleft"]})
+        run_mock.assert_called_once()
+        self.assertEqual(run_mock.call_args.args[1], ["--timeout", "6.0"])
+        self.assertEqual(
+            run_mock.call_args.kwargs["timeout_sec"],
+            server_mod.DEFAULT_COMPLETE_TIMEOUT_SEC,
+        )
+
+        lock = threading.Lock()
+        active = 0
+        max_active = 0
+        two_started = threading.Event()
+        release = threading.Event()
+
+        def _fake_locked(*_args: Any, **_kwargs: Any) -> Any:
+            nonlocal active, max_active
+            with lock:
+                active += 1
+                if active > max_active:
+                    max_active = active
+                if active == 2:
+                    two_started.set()
+            release.wait(timeout=5.0)
+            with lock:
+                active -= 1
+            return server_mod.SubprocessCompleted(
+                returncode=0,
+                stdout=b"{}",
+                stderr=b"",
+                elapsed_ms=1,
+            )
+
+        with mock.patch.object(svc, "_run_sandboxed_locked", side_effect=_fake_locked):
+            threads = [
+                threading.Thread(
+                    target=svc._run_sandboxed,
+                    args=([sys.executable], b"", 1.0, 1024),
+                )
+                for _ in range(3)
+            ]
+            for thread in threads:
+                thread.start()
+            try:
+                self.assertTrue(
+                    two_started.wait(timeout=5.0),
+                    "expected two non-root workers to enter simultaneously",
+                )
+                # Give the third thread a moment to block on _worker_slots.
+                time.sleep(0.05)
+                with lock:
+                    self.assertEqual(max_active, 2)
+            finally:
+                release.set()
+                for thread in threads:
+                    thread.join(timeout=5.0)
+                    self.assertFalse(thread.is_alive())
+        self.assertEqual(max_active, 2)
 
 
 if __name__ == "__main__":

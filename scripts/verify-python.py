@@ -53,7 +53,7 @@ _utf16_len = _RUNNER_COMMON.utf16_len
 _CheckMatch = _RUNNER_COMPARE.CheckMatch
 _compare_builtin = _RUNNER_COMPARE._compare_builtin
 
-TEST_TIMEOUT_SEC = 3.0
+TEST_TIMEOUT_SEC = 5.0
 HARD_CASE_TIMEOUT_SEC = TEST_TIMEOUT_SEC + 1.0
 HOOK_TIMEOUT_SEC = 15.0
 CONSTRAINTS_TEST_TIMEOUT_SEC = 60.0
@@ -413,18 +413,12 @@ def main() -> None:
     constraints_test_path: str = payload["constraintsTestPath"]
 
     workers = min(os.cpu_count() or 4, 8)
-    ordered_tasks = sorted(
-        tasks,
-        key=lambda t: (len(t.get("editorialBlocks", [])) + 1)
-        * (len(t.get("cases", [])) + (16 if t.get("isSet") else 0)),
-        reverse=True,
-    )
     results_by_slug: dict[str, dict[str, Any]] = {}
     pool = concurrent.futures.ProcessPoolExecutor(
         max_workers=workers, initializer=_worker_init
     )
     try:
-        for res in pool.map(_verify_problem, ordered_tasks):
+        for res in pool.map(_verify_problem, tasks):
             results_by_slug[res["slug"]] = res
     except BaseException:
         pool.terminate_workers()

@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { createServer as createHttpServer, request as httpRequest } from 'node:http';
+import { createServer as createHttpServer, request as httpRequest, type ClientRequest, type IncomingMessage } from 'node:http';
 import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
 import { Client, escapeIdentifier } from 'pg';
@@ -181,15 +181,21 @@ export const test = base.extend<
 					await new Promise(resolve => setTimeout(resolve, 50));
 				}
 
+				const DRAIN_TIMEOUT_MS = 10_000;
+				const inFlight = new Map<ClientRequest, string>();
 				let activeRequests = 0;
 				let currentIp = '10.0.0.1';
 				const drainWaiters: (() => void)[] = [];
 				proxy = createHttpServer((req, res) => {
 					activeRequests++;
 					let finished = false;
+					let gotResponse = false;
+					let resClosed = false;
+					let upstreamResRef: IncomingMessage | undefined;
 					const finish = () => {
 						if (finished) return;
 						finished = true;
+						inFlight.delete(upstreamReq);
 						activeRequests--;
 						if (activeRequests === 0) {
 							for (const waiter of drainWaiters.splice(0)) waiter();
@@ -208,20 +214,25 @@ export const test = base.extend<
 							headers,
 						},
 						upstreamRes => {
-							if (!res.writableEnded) {
-								res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
-								upstreamRes.pipe(res);
-							}
+							gotResponse = true;
+							upstreamResRef = upstreamRes;
 							upstreamRes.once('end', finish);
 							upstreamRes.once('close', finish);
 							upstreamRes.once('error', () => {
 								res.destroy();
 								finish();
 							});
+							if (resClosed || res.destroyed || res.writableEnded) {
+								upstreamRes.resume();
+								return;
+							}
+							res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
+							upstreamRes.pipe(res);
 						},
 					);
+					inFlight.set(upstreamReq, `${req.method ?? 'GET'} ${req.url ?? '/'}`);
 					upstreamReq.once('error', () => {
-						if (!res.headersSent && !res.writableEnded) {
+						if (!res.headersSent && !res.writableEnded && !res.destroyed) {
 							res.writeHead(502);
 							res.end('Bad Gateway');
 						} else {
@@ -229,8 +240,37 @@ export const test = base.extend<
 						}
 						finish();
 					});
+					upstreamReq.once('close', () => {
+						if (!gotResponse) finish();
+					});
 					req.once('error', () => {
+						req.unpipe(upstreamReq);
 						upstreamReq.destroy();
+						finish();
+					});
+					req.once('close', () => {
+						if (!req.complete) {
+							req.unpipe(upstreamReq);
+							upstreamReq.destroy();
+							finish();
+						}
+					});
+					res.once('error', () => {
+						resClosed = true;
+						if (upstreamResRef) {
+							upstreamResRef.unpipe(res);
+							upstreamResRef.resume();
+						} else {
+							upstreamReq.destroy();
+							finish();
+						}
+					});
+					res.once('close', () => {
+						resClosed = true;
+						if (!res.writableFinished && upstreamResRef) {
+							upstreamResRef.unpipe(res);
+							upstreamResRef.resume();
+						}
 					});
 					req.pipe(upstreamReq);
 				});
@@ -255,9 +295,27 @@ export const test = base.extend<
 					origin,
 					db: activeDb,
 					beginTest: async (ip: string) => {
-						if (activeRequests > 0) {
+						const deadline = Date.now() + DRAIN_TIMEOUT_MS;
+						for (;;) {
+							if (activeRequests === 0) break;
+							const remaining = deadline - Date.now();
+							if (remaining <= 0) {
+								const stuck = [...inFlight.values()].join(', ');
+								for (const req of inFlight.keys()) req.destroy();
+								throw new Error(`Worker proxy still had ${activeRequests} active request(s) after ${DRAIN_TIMEOUT_MS} ms: ${stuck}`);
+							}
 							await new Promise<void>(resolve => {
-								drainWaiters.push(resolve);
+								let settled = false;
+								const done = () => {
+									if (settled) return;
+									settled = true;
+									clearTimeout(timer);
+									const idx = drainWaiters.indexOf(done);
+									if (idx >= 0) drainWaiters.splice(idx, 1);
+									resolve();
+								};
+								const timer = setTimeout(done, remaining);
+								drainWaiters.push(done);
 							});
 						}
 						currentIp = ip;
