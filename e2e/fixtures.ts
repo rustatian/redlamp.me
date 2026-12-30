@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
-import { Client } from 'pg';
+import { Client, escapeIdentifier } from 'pg';
 import { hashPasswordScrypt } from '../server/src/password';
 import type { Attempt, Problem, Role, TutorKind } from '../shared/leetcode';
 import type { SetJson, TopkaSetJson, TourJson } from '../shared/schemas';
@@ -123,16 +123,31 @@ async function freePort() {
 	return port;
 }
 
-// Each test gets a new schema and its own server, so the sign-in limit of the server (10 attempts in 60 seconds for each address) applies to one test only.
-export const test = base.extend<{ server: { origin: string; schema: string }; db: Client; notebook: { problem: Problem; attempt: Attempt } }>({
-	server: async ({ browserName }, use, testInfo) => {
+interface WorkerServer {
+	origin: string;
+	schema: string;
+	db: Client;
+	resetDb: () => Promise<void>;
+	logLength: () => number;
+	logSlice: (start: number) => string;
+}
+
+let testSeq = 0;
+
+// Each Playwright worker owns one PostgreSQL schema and one Node server; each test truncates tables and gets a unique X-Forwarded-For IP.
+export const test = base.extend<
+	{ server: { origin: string; schema: string }; db: Client; notebook: { problem: Problem; attempt: Attempt } },
+	{ workerServer: WorkerServer }
+>({
+	workerServer: [async ({ browserName }, use) => {
 		if (browserName !== 'chromium') throw new Error('Use Chromium for these checks.');
 		const schema = `e2e_${randomBytes(8).toString('hex')}`, port = await freePort(), origin = `http://localhost:${port}`;
 		const url = databaseUrlWithSchema(process.env.TEST_DATABASE_URL!, schema);
 		const runnerUrl = resolveRunnerUrl();
 		const accounts = await getTestAccountsJson();
-		await admin(`CREATE SCHEMA ${schema}`);
+		await admin(`CREATE SCHEMA ${escapeIdentifier(schema)}`);
 		let log = '';
+		let dbClient: Client | undefined;
 		try {
 			execFileSync(process.execPath, [`${SERVER_DIST}/migrate.mjs`, '--database-url', url], { stdio: 'pipe' });
 			// Without VERTEX_PROJECT the server has no tutor client. The proxy on the discard port refuses each request to leetcode.com.
@@ -161,8 +176,27 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 					if (Date.now() >= readyDeadline) throw new Error(`The server does not answer:\n${log}`);
 					await new Promise(resolve => setTimeout(resolve, 50));
 				}
-				await use({ origin, schema });
+				dbClient = new Client({ connectionString: process.env.TEST_DATABASE_URL, options: `-c search_path=${schema}` });
+				await dbClient.connect();
+				const tableRes = await dbClient.query<{ tablename: string }>(
+					"SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename <> 'schema_migrations' ORDER BY tablename",
+					[schema],
+				);
+				const tables = tableRes.rows.map(row => escapeIdentifier(row.tablename));
+				const truncateSql = tables.length > 0 ? `TRUNCATE ${tables.join(', ')} RESTART IDENTITY CASCADE` : '';
+				const activeDb = dbClient;
+				await use({
+					origin,
+					schema,
+					db: activeDb,
+					resetDb: async () => {
+						if (truncateSql) await activeDb.query(truncateSql);
+					},
+					logLength: () => log.length,
+					logSlice: (start: number) => log.slice(start),
+				});
 			} finally {
+				await dbClient?.end().catch(() => {});
 				if ((api.exitCode ?? api.signalCode) === null) {
 					api.kill('SIGTERM');
 				}
@@ -183,15 +217,28 @@ export const test = base.extend<{ server: { origin: string; schema: string }; db
 				}
 			}
 		} finally {
-			if (testInfo.status !== testInfo.expectedStatus) await testInfo.attach('server log', { body: log, contentType: 'text/plain' });
-			await admin(`DROP SCHEMA ${schema} CASCADE`);
+			await admin(`DROP SCHEMA ${escapeIdentifier(schema)} CASCADE`);
+		}
+	}, { scope: 'worker' }],
+	extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+		const seq = testSeq++;
+		const ip = `10.${(testInfo.parallelIndex % 250) + 1}.${Math.floor(seq / 254) % 256}.${(seq % 254) + 1}`;
+		await use({ ...extraHTTPHeaders, 'X-Forwarded-For': ip });
+	},
+	server: async ({ workerServer }, use, testInfo) => {
+		await workerServer.resetDb();
+		const logStart = workerServer.logLength();
+		try {
+			await use({ origin: workerServer.origin, schema: workerServer.schema });
+		} finally {
+			if (testInfo.status !== testInfo.expectedStatus) {
+				await testInfo.attach('server log', { body: workerServer.logSlice(logStart), contentType: 'text/plain' });
+			}
 		}
 	},
 	baseURL: async ({ server }, use) => { await use(server.origin); },
-	db: async ({ server }, use) => {
-		const db = new Client({ connectionString: process.env.TEST_DATABASE_URL, options: `-c search_path=${server.schema}` });
-		await db.connect();
-		try { await use(db); } finally { await db.end(); }
+	db: async ({ server: _server, workerServer }, use) => {
+		await use(workerServer.db);
 	},
 	notebook: async ({ page, baseURL }, use) => {
 		await signIn(page);

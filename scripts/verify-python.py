@@ -30,6 +30,8 @@ RUNNER_DIR = REPO_ROOT / "runner"
 if str(LIB_DIR) not in sys.path:
     sys.path.insert(0, str(LIB_DIR))
 
+from constraints import parse_python_literal  # noqa: E402
+
 
 def _load_runner_module(name: str, filename: str) -> Any:
     mod_path = RUNNER_DIR / filename
@@ -119,7 +121,7 @@ def _exec_single(compiled: types.CodeType, spec: dict[str, Any], raw_in: str) ->
             exec(PRELUDE, ns)
             exec(compiled, ns)
             if not stdio:
-                args = ast.literal_eval(raw_in)
+                args = parse_python_literal(raw_in)
                 result = getattr(ns["Solution"](), spec["method"])(*args)
                 check_mode = spec.get("check", "return")
                 if check_mode == "prefix" and not (
@@ -411,21 +413,30 @@ def main() -> None:
     constraints_test_path: str = payload["constraintsTestPath"]
 
     workers = min(os.cpu_count() or 4, 8)
-    results: list[dict[str, Any]] = []
-    pool = concurrent.futures.ProcessPoolExecutor(
-        max_workers=workers, initializer=_worker_init
+    ordered_tasks = sorted(
+        tasks,
+        key=lambda t: (len(t.get("editorialBlocks", [])) + 1)
+        * (len(t.get("cases", [])) + (16 if t.get("isSet") else 0)),
+        reverse=True,
     )
-    try:
-        for res in pool.map(_verify_problem, tasks):
-            results.append(res)
-    except BaseException:
-        pool.terminate_workers()
-        pool.shutdown(wait=False, cancel_futures=True)
-        raise
-    else:
-        pool.shutdown(wait=True)
+    results_by_slug: dict[str, dict[str, Any]] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as test_pool:
+        constraints_future = test_pool.submit(_run_constraints_tests, constraints_test_path)
+        pool = concurrent.futures.ProcessPoolExecutor(
+            max_workers=workers, initializer=_worker_init
+        )
+        try:
+            for res in pool.map(_verify_problem, ordered_tasks):
+                results_by_slug[res["slug"]] = res
+        except BaseException:
+            pool.terminate_workers()
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
+        else:
+            pool.shutdown(wait=True)
+        constraints_result = constraints_future.result()
 
-    constraints_result = _run_constraints_tests(constraints_test_path)
+    results = [results_by_slug[t["slug"]] for t in tasks]
     output = {
         "pythonVersion": sys.version.split()[0],
         "results": results,

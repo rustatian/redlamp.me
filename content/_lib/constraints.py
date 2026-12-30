@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import functools
+import json
 import math
 from collections import deque
 from typing import Any
@@ -79,10 +80,29 @@ def _charset(allowed: str) -> frozenset[str]:
     return frozenset(allowed)
 
 
+def _reject_json_constant(token: str) -> Any:
+    raise ValueError(token)
+
+
+def parse_python_literal(raw_input: str) -> Any:
+    """Parse a Python literal with a C-accelerated JSON fast path that preserves ast.literal_eval semantics."""
+    if (
+        "true" not in raw_input
+        and "false" not in raw_input
+        and "null" not in raw_input
+        and "\\u" not in raw_input
+    ):
+        try:
+            return json.loads(raw_input, parse_constant=_reject_json_constant)
+        except (ValueError, RecursionError):
+            pass
+    return ast.literal_eval(raw_input)
+
+
 def parse_call_args(raw_input: str, arity: int) -> list[Any]:
     """Parse a call-mode Python literal argument list and verify its arity."""
     try:
-        value = ast.literal_eval(raw_input)
+        value = parse_python_literal(raw_input)
     except (SyntaxError, ValueError, TypeError, MemoryError, RecursionError) as exc:
         raise InputError("the input is not a list of the arguments") from exc
     if not isinstance(value, (list, tuple)) or len(value) != arity:

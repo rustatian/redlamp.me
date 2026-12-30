@@ -86,7 +86,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --init
-    timeout-minutes: 60
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # Each browser test starts the Node.js server with its own schema in PostgreSQL 18 against a shared local runner.
     services:
       postgres:
@@ -120,4 +124,9 @@ jobs:
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run test:browser
+      - name: Build app and server bundles
+        run: pnpm run build
+      - name: Run Playwright E2E shard
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: pnpm exec playwright test --shard="${SHARD}/4"
