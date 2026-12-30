@@ -1,0 +1,31 @@
+{
+  "slug": "topka-all-colors-subarrays",
+  "title": "Все цвета в Subarray через Bitmask Inclusion-Exclusion",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Bit Manipulation",
+    "Combinatorics",
+    "Math"
+  ],
+  "teaser": "Посчитай, сколько Subarray содержат каждый цвет от 1 до t хотя бы один раз.",
+  "hints": [
+    "Вместо прямого подсчёта перебери Bitmask разрешённых цветов mask от 1 до (1 << t) - 1.",
+    "Для данной маски иди по списку: подряд идущий кусок длины run из разрешённых цветов добавляет run к сумме.",
+    "Складывай сумму со знаком +1 при чётном t - mask.bit_count() и со знаком -1 при нечётном."
+  ],
+  "complexity": {
+    "time": "O(n * 2^t)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Формула Inclusion-Exclusion по числу запрещённых цветов требует одного линейного прохода на каждую Bitmask. Время: O(n * 2^t). Память: O(n).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

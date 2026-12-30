@@ -1,0 +1,33 @@
+{
+  "slug": "topka-bounded-boxes-ways",
+  "title": "Коробки с верхней границей вместимости",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Combinatorics",
+    "Combinations",
+    "Factorial",
+    "Math"
+  ],
+  "teaser": "Посчитай, сколькими способами разложить n одинаковых шаров по k коробкам вместимости limit.",
+  "hints": [
+    "Нарушение ограничения для одной коробки это x_i >= limit + 1.",
+    "Выбери j переполненных коробок C(k, j) способами и заранее положи в каждую limit + 1 шар.",
+    "Оставшиеся rem = n - j * (limit + 1) шаров раздай через Stars and Bars и чередуй знаки (-1)^j."
+  ],
+  "complexity": {
+    "time": "O(n + k + log MOD)",
+    "memory": "O(n + k)"
+  },
+  "complexityNote": "Сводим задачу с верхней границей к сумме Stars and Bars по числу переполненных коробок j. Время: O(n + k + log MOD). Память: O(n + k).",
+  "spec": {
+    "mode": "call",
+    "method": "countBoundedWays"
+  }
+}

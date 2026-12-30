@@ -1,0 +1,31 @@
+{
+  "slug": "topka-two-pointers-count-practice",
+  "title": "Тренажёр: допиши Two Pointers для подсчёта Subarray",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Two Pointers",
+    "Sliding Window"
+  ],
+  "teaser": "Каркас решения уже готов. Допиши analyze_windows для подсчёта подходящих Subarray и их максимальной длины.",
+  "hints": [
+    "Держи окно [l..r] с текущей суммой cur. На каждом шаге добавляй nums[r] к cur.",
+    "Пока cur > limit, вычитай nums[l] и увеличивай l (даже если l станет r + 1).",
+    "Длина допустимого окна равна win_len = r - l + 1: добавляй её к count и обновляй max_len."
+  ],
+  "complexity": {
+    "time": "O(n)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Учебный тренажёр по Two Pointers и Sliding Window: оба указателя проходят список слева направо ровно один раз. Время: O(n). Память: O(1).",
+  "spec": {
+    "mode": "call",
+    "method": "countBoundedSubarrays"
+  }
+}

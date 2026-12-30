@@ -1,0 +1,60 @@
+[
+  {
+    "id": "mc2-fact-inv-table",
+    "title": "Обратный проход inv_fact по модулю 7 (до N = 4)",
+    "frames": [
+      {
+        "caption": "Считаем fact[0..4] % 7: [1, 1, 2, 6, 3]. Один вызов pow(3, 5, 7) = 5.",
+        "rows": [
+          { "label": "fact", "cells": [1, 1, 2, 6, 3], "marked": [4] },
+          { "label": "inv_fact", "cells": ["?", "?", "?", "?", 5], "marked": [4] }
+        ]
+      },
+      {
+        "caption": "Шаг i = 4: inv_fact[3] = inv_fact[4] * 4 % 7 = 20 % 7 = 6.",
+        "rows": [
+          { "label": "fact", "cells": [1, 1, 2, 6, 3] },
+          { "label": "inv_fact", "cells": ["?", "?", "?", 6, 5], "marked": [3] }
+        ]
+      },
+      {
+        "caption": "Шаг i = 3: inv_fact[2] = inv_fact[3] * 3 % 7 = 18 % 7 = 4.",
+        "rows": [
+          { "label": "fact", "cells": [1, 1, 2, 6, 3] },
+          { "label": "inv_fact", "cells": ["?", "?", 4, 6, 5], "marked": [2] }
+        ]
+      },
+      {
+        "caption": "Итог: inv_fact = [1, 1, 4, 6, 5]. Проверяем: fact[i] * inv_fact[i] % 7 == 1.",
+        "rows": [
+          { "label": "fact", "cells": [1, 1, 2, 6, 3] },
+          { "label": "inv_fact", "cells": [1, 1, 4, 6, 5], "marked": [0, 1, 2, 3, 4] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mc2-stars-bars",
+    "title": "Stars and Bars: n = 4 конфеты и k = 3 коробки",
+    "frames": [
+      {
+        "caption": "6 позиций (n + k - 1 = 4 + 3 - 1). Выбираем 2 места для перегородок |.",
+        "rows": [
+          { "label": "пример 1", "cells": ["*", "*", "|", "*", "|", "*"], "marked": [2, 4] }
+        ]
+      },
+      {
+        "caption": "Соседние перегородки дают пустую коробку: (3, 0, 1).",
+        "rows": [
+          { "label": "пример 2", "cells": ["*", "*", "*", "|", "|", "*"], "marked": [3, 4] }
+        ]
+      },
+      {
+        "caption": "Перегородки в начале дают (0, 0, 4). Всего способов C(6, 2) = 15.",
+        "rows": [
+          { "label": "пример 3", "cells": ["|", "|", "*", "*", "*", "*"], "marked": [0, 1] }
+        ]
+      }
+    ]
+  }
+]

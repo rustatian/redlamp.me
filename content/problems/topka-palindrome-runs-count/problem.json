@@ -1,0 +1,32 @@
+{
+  "slug": "topka-palindrome-runs-count",
+  "title": "Сколько уникальных palindromes можно сложить",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Combinatorics",
+    "Factorial",
+    "String",
+    "Math"
+  ],
+  "teaser": "Для каждой строки посчитай число различных palindromes из её букв по модулю 10^9 + 7.",
+  "hints": [
+    "Палиндром существует, только если не больше одной буквы встречается нечётное число раз.",
+    "Левая половина строки полностью задаёт правую, поэтому считай только уникальные левые половины.",
+    "Раздели Factorial длины половины на произведение Factorial всех половин частот через inv_fact."
+  ],
+  "complexity": {
+    "time": "O(S + log MOD)",
+    "memory": "O(S)"
+  },
+  "complexityNote": "Таблицы fact и inv_fact строятся один раз до половины максимальной длины строки. Время: O(S + log MOD) (S - суммарная длина строк). Память: O(S).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

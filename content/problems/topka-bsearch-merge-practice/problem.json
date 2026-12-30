@@ -1,0 +1,32 @@
+{
+  "slug": "topka-bsearch-merge-practice",
+  "title": "Тренажёр: допиши Merge Sort и Binary Search по ответу",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Binary Search",
+    "Divide and Conquer",
+    "Sorting"
+  ],
+  "teaser": "Каркас решения уже готов. Допиши count_inversions через Merge Sort и min_max_chunk_sum.",
+  "hints": [
+    "В count_inversions иди снизу вверх step = 1, 2, 4, ...; при a[i] > a[j] прибавляй m - i к inv.",
+    "В min_max_chunk_sum задай lo = max(nums) и hi = sum(nums).",
+    "Проверяй, можно ли разбить nums не больше чем на parts отрезков с суммой <= mid, и сдвигай нижнюю середину (lo + hi) // 2."
+  ],
+  "complexity": {
+    "time": "O(n log n + n log S)",
+    "memory": "O(n)"
+  },
+  "complexityNote": "Учебный тренажёр по итеративному Merge Sort и Binary Search по ответу. Время: O(n log n + n log S). Память: O(n).",
+  "spec": {
+    "mode": "call",
+    "method": "countInversionsAndSplit"
+  }
+}

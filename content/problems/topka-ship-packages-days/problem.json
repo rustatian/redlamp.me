@@ -1,0 +1,31 @@
+{
+  "slug": "topka-ship-packages-days",
+  "title": "Минимальная вместимость корабля за D дней",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Binary Search",
+    "Greedy"
+  ],
+  "teaser": "Найди минимальную грузоподъёмность корабля, чтобы перевезти все грузы по порядку за days дней.",
+  "hints": [
+    "Нижняя граница вместимости равна max(weights), верхняя равна sum(weights).",
+    "Для проверки cap жадно грузи коробки подряд, пока load + w <= cap, иначе начинай новый день.",
+    "Используй нижнюю середину mid = (lo + hi) // 2 и при успехе делай hi = mid."
+  ],
+  "complexity": {
+    "time": "O(n log S)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Binary Search по ответу от max(weights) до sum(weights) с линейной жадной проверкой. Время: O(n log S). Память: O(1).",
+  "spec": {
+    "mode": "call",
+    "method": "minShipCapacity"
+  }
+}

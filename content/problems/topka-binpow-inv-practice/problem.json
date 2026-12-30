@@ -1,0 +1,31 @@
+{
+  "slug": "topka-binpow-inv-practice",
+  "title": "Тренажёр: допиши Binary Exponentiation и Modular Inverse",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Math",
+    "Number Theory"
+  ],
+  "teaser": "Каркас решения уже готов. Допиши только функции binpow и mod_inv без вызова встроенной pow.",
+  "hints": [
+    "В binpow(base, exp, mod) начни с res = 1 % mod и base %= mod. Пока exp > 0, при exp & 1 умножай res на base по модулю mod.",
+    "В конце каждого шага возводи base в квадрат по модулю mod и делай exp >>= 1.",
+    "В mod_inv(x, p) просто верни binpow(x, p - 2, p), ведь p простое и 1 <= x < p."
+  ],
+  "complexity": {
+    "time": "O(log e + log p)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Учебный тренажёр по Binary Exponentiation и Modular Inverse: ты дописываешь binpow и mod_inv, а каркас собирает ответ. Время: O(log e + log p). Память: O(1).",
+  "spec": {
+    "mode": "call",
+    "method": "modEvaluate"
+  }
+}

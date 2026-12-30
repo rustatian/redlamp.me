@@ -1,0 +1,27 @@
+[
+  {
+    "id": "ed-topka-pal-count",
+    "title": "Сборка palindromes из строки aabbc",
+    "frames": [
+      {
+        "caption": "Частоты a:2, b:2, c:1. Буква c ставится в центр.",
+        "rows": [
+          { "label": "половина", "cells": ["a", "b"], "marked": [0, 1] },
+          { "label": "центр", "cells": ["c"] }
+        ]
+      },
+      {
+        "caption": "Вариант 1: левая часть ab -> ab + c + ba = abcba.",
+        "rows": [
+          { "label": "строка", "cells": ["a", "b", "c", "b", "a"], "marked": [0, 1] }
+        ]
+      },
+      {
+        "caption": "Вариант 2: левая часть ba -> ba + c + ab = bacab. Всего 2.",
+        "rows": [
+          { "label": "строка", "cells": ["b", "a", "c", "a", "b"], "marked": [0, 1] }
+        ]
+      }
+    ]
+  }
+]

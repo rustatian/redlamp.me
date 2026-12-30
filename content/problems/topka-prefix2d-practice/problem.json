@@ -1,0 +1,31 @@
+{
+  "slug": "topka-prefix2d-practice",
+  "title": "Тренажёр: допиши 2D Prefix Sum",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Prefix Sum",
+    "Matrix"
+  ],
+  "teaser": "Каркас решения уже готов. Допиши build_prefix_2d и rect_sum для запросов прямоугольников.",
+  "hints": [
+    "Создай таблицу pref размером (rows + 1) x (cols + 1), заполненную нулями.",
+    "В build_prefix_2d считай pref[r + 1][c + 1] = pref[r][c + 1] + pref[r + 1][c] - pref[r][c] + grid[r][c].",
+    "В rect_sum верни pref[r2 + 1][c2 + 1] - pref[r1][c2 + 1] - pref[r2 + 1][c1] + pref[r1][c1]."
+  ],
+  "complexity": {
+    "time": "O(R * C + Q)",
+    "memory": "O(R * C)"
+  },
+  "complexityNote": "Учебный тренажёр по 2D Prefix Sum: ты строишь таблицу с нулевой границей и отвечаешь на каждый запрос за O(1). Время: O(R * C + Q). Память: O(R * C).",
+  "spec": {
+    "mode": "call",
+    "method": "querySubmatrices"
+  }
+}

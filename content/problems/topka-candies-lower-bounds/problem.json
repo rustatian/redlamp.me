@@ -1,0 +1,33 @@
+{
+  "slug": "topka-candies-lower-bounds",
+  "title": "Раздача конфет с нижними границами",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Combinatorics",
+    "Combinations",
+    "Factorial",
+    "Math"
+  ],
+  "teaser": "Посчитай, сколькими способами можно раздать n одинаковых конфет k детям при заданных минимумах.",
+  "hints": [
+    "Сначала выдай каждому ребёнку его обязательный минимум mins[i].",
+    "Посчитай свободный остаток rem = n - sum(mins). Если rem < 0, верни 0.",
+    "Оставшиеся rem конфет раздай по k детям через Stars and Bars: C(rem + k - 1, k - 1) по модулю 10^9 + 7."
+  ],
+  "complexity": {
+    "time": "O(k + log MOD)",
+    "memory": "O(1)"
+  },
+  "complexityNote": "Сводим задачу к одному биномиальному коэффициенту через Stars and Bars. Время: O(k + log MOD). Память: O(1).",
+  "spec": {
+    "mode": "call",
+    "method": "countDistributions"
+  }
+}

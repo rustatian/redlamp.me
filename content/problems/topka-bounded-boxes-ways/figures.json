@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ed-topka-bounded-boxes",
+    "title": "Inclusion-Exclusion для n = 6, k = 3, limit = 3",
+    "frames": [
+      {
+        "caption": "j = 0 нарушений (+): всего без границ C(8, 2) = 28.",
+        "rows": [
+          { "label": "j=0", "cells": ["+28"], "marked": [0] }
+        ]
+      },
+      {
+        "caption": "j = 1 переполненная коробка (>= 4) (-): 3 * C(2 + 2, 2) = 18.",
+        "rows": [
+          { "label": "j=1", "cells": ["-18"], "dimmed": [0] }
+        ]
+      },
+      {
+        "caption": "j = 2 требует >= 8 шаров (> 6), стоп. Итог 28 - 18 = 10.",
+        "rows": [
+          { "label": "ответ", "cells": [28, -18, 10], "marked": [2] }
+        ]
+      }
+    ]
+  }
+]
