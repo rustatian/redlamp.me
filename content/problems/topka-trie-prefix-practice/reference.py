@@ -38,8 +38,8 @@ def validate(raw_input: str) -> None:
 
     args = parse_call_args(raw_input, 2)
     words, queries = args[0], args[1]
-    Need(isinstance(words, (list, tuple)) and 1 <= len(words) <= 50_000)
-    Need(isinstance(queries, (list, tuple)) and 1 <= len(queries) <= 50_000)
+    Need(isinstance(words, (list, tuple)) and 1 <= len(words) <= 100_000)
+    Need(isinstance(queries, (list, tuple)) and 1 <= len(queries) <= 100_000)
     sw = 0
     for w in words:
         Str(w, LOWER, 1, 100_000)

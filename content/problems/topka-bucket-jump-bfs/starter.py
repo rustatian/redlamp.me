@@ -8,7 +8,7 @@ def main() -> None:
     k = int(data[1])
     s = int(data[2])
     t = int(data[3])
-    # TODO: построй корзины маршрутов и найди минимум пересадок от s до t с флагом used_route.
+    # TODO: построй корзины маршрутов и найди минимум шагов от s до t с флагом used_route.
     pass
 
 

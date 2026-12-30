@@ -12,7 +12,7 @@
 
 1. Если `n == 1`, возвращаем `0`.
 2. Создаём **DSU** на `n` вершин.
-3. Проходим `p = 1..len(groups)`: для группы `grp` с `len(grp) >= 2` соединяем `grp[0]` со всеми `v` из `grp[1:]`.
+3. Проходим `p = 1..len(groups)`: для группы `grp` с `len(grp) >= 2` соединяем `grp[0]` со всеми `grp[i]` для `i = 1..len(grp)-1`.
 4. При каждом настоящем слиянии добавляем `p` к `total` и останавливаемся при `merges == n - 1`.
 
 ```python no-run
@@ -28,8 +28,8 @@ class Solution:
             if len(grp) < 2:
                 continue
             anchor = grp[0]
-            for v in grp[1:]:
-                ra, rb = anchor, v
+            for i in range(1, len(grp)):
+                ra, rb = anchor, grp[i]
                 while parent[ra] != ra:
                     parent[ra] = parent[parent[ra]]
                     ra = parent[ra]
@@ -48,7 +48,7 @@ class Solution:
         return -1
 ```
 
-**Время:** O((n + k + S) * alpha(n)). **Дополнительная память:** O(n + k + S).
+**Время:** O((n + k + S) * alpha(n)), где `S = sum |grp|`. **Дополнительная память:** O(n).
 
 ### Типичные ошибки
 

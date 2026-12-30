@@ -52,8 +52,7 @@ def validate(raw_input: str) -> None:
         l1 = Int(q[0], 0, n - 1)
         r1 = Int(q[1], l1, n - 1)
         l2 = Int(q[2], 0, n - 1)
-        r2 = Int(q[3], l2, n - 1)
-        Need(r1 < n and r2 < n)
+        Int(q[3], l2, n - 1)
 
 
 def generate_hidden(seed: int) -> list[str]:
@@ -83,7 +82,8 @@ def generate_hidden(seed: int) -> list[str]:
         ["".join(alpha[Between(random, 0, 1)] for _ in range(500)), rand_queries(500, 500)],
         ["abab" * 100, [[0, 199, 200, 399], [0, 199, 198, 397], [0, 198, 200, 399]]],
         [s_rep, [[0, 49_999, 3, 50_002], [0, 49_999, 1, 50_000], [0, 99_998, 0, 99_998]]],
-        [s_rand, rand_queries(50_000, 20_000)],
+        [s_rand, rand_queries(50_000, 5_000)],
+        ["a" * 100_000, [[i, i + 79_999, 10_000 - i, 89_999 - i] for i in range(10_000)]],
         ["a" * 100_000, [[0, 99_998, 1, 99_999], [0, 0, 99_999, 99_999], [0, 49_999, 50_000, 99_999]]],
         ["".join(alpha[Between(random, 0, 25)] for _ in range(100_000)), [[0, 5, 10, 15], [100, 200, 100, 200]]],
     ])

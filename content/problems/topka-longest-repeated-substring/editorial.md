@@ -37,8 +37,6 @@ def main() -> None:
         p2[i + 1] = p2[i] * B2 % M2
 
     def has_dup(length: int) -> bool:
-        if length == 0:
-            return True
         pw1 = p1[length]
         pw2 = p2[length]
         seen: set[int] = set()

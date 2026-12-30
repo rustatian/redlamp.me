@@ -31,12 +31,10 @@ def smallest_exact_period(s: str) -> int:
         h2[i + 1] = (h2[i] * B2 + c) % M2
         p1[i + 1] = p1[i] * B1 % M1
         p2[i + 1] = p2[i] * B2 % M2
-    for p in range(1, n + 1):
+    for p in range(1, n // 2 + 1):
         if n % p != 0:
             continue
         L = n - p
-        if L == 0:
-            return n
         x1 = h1[L]
         y1 = h2[L]
         x2 = (h1[n] - h1[p] * p1[L]) % M1

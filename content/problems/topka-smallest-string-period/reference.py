@@ -15,11 +15,9 @@ class Solution:
             h2[i + 1] = (h2[i] * B2 + c) % M2
             p1[i + 1] = p1[i] * B1 % M1
             p2[i + 1] = p2[i] * B2 % M2
-        for p in range(1, n + 1):
+        for p in range(1, n // 2 + 1):
             if n % p != 0:
                 continue
-            if p == n:
-                return n
             L = n - p
             if h1[L] == (h1[n] - h1[p] * p1[L]) % M1 and h2[L] == (h2[n] - h2[p] * p2[L]) % M2:
                 return p

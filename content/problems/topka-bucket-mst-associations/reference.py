@@ -10,8 +10,8 @@ class Solution:
             if len(grp) < 2:
                 continue
             anchor = grp[0]
-            for v in grp[1:]:
-                ra, rb = anchor, v
+            for i in range(1, len(grp)):
+                ra, rb = anchor, grp[i]
                 while parent[ra] != ra:
                     parent[ra] = parent[parent[ra]]
                     ra = parent[ra]

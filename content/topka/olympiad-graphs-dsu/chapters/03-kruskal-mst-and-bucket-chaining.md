@@ -72,9 +72,9 @@ print("disconnected:", kruskal_mst(4, [(1, 0, 1), (2, 2, 3)]))
 def bucket_mst(n: int, groups: list[tuple[int, list[int]]]) -> int:
     if n == 1:
         return 0
-    buckets: dict[int, list[int]] = {}
+    buckets: dict[int, list[list[int]]] = {}
     for w, nodes in groups:
-        buckets.setdefault(w, []).extend(nodes)
+        buckets.setdefault(w, []).append(nodes)
     parent = list(range(n))
     size = [1] * n
     merges = 0
@@ -87,21 +87,21 @@ def bucket_mst(n: int, groups: list[tuple[int, list[int]]]) -> int:
         return x
 
     for w in sorted(buckets):
-        grp = buckets[w]
-        if len(grp) < 2:
-            continue
-        anchor = grp[0]
-        for v in grp[1:]:
-            ra, rb = find(anchor), find(v)
-            if ra != rb:
-                if size[ra] < size[rb]:
-                    ra, rb = rb, ra
-                parent[rb] = ra
-                size[ra] += size[rb]
-                total += w
-                merges += 1
-                if merges == n - 1:
-                    return total
+        for grp in buckets[w]:
+            if len(grp) < 2:
+                continue
+            anchor = grp[0]
+            for v in grp[1:]:
+                ra, rb = find(anchor), find(v)
+                if ra != rb:
+                    if size[ra] < size[rb]:
+                        ra, rb = rb, ra
+                    parent[rb] = ra
+                    size[ra] += size[rb]
+                    total += w
+                    merges += 1
+                    if merges == n - 1:
+                        return total
     return -1
 
 

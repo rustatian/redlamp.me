@@ -85,7 +85,7 @@ def generate_hidden(seed: int) -> list[str]:
         pack(5, 0, 4, [[0, 1, 2], [2, 3, 4]]),
         pack(6, 0, 5, [[0, 1], [2, 3], [4, 5]]),
         pack(10, 0, 9, [[0, 1, 2], [2, 3, 4], [4, 5, 6], [6, 7, 8], [8, 9]]),
-        pack(50_000, 0, 49_999, [list(range(50_000))]),
+        pack(50_000, 0, 49_999, [list(range(49_999)), [49_998, 49_999]]),
         pack(20_000, 0, 19_999, [[i, i + 1] for i in range(19_999)]),
         pack(1000, 0, 999, [[Between(random, 0, 999) for _ in range(10)] for _ in range(200)]),
         pack(5000, 0, 4999, [[0, 100], [100, 200], [i for i in range(5000)]]),

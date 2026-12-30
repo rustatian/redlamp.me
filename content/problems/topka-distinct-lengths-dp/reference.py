@@ -56,7 +56,7 @@ def validate(raw_input: str) -> None:
     Need(isinstance(words, (list, tuple)) and 1 <= len(words) <= 10_000)
     s_len = 0
     for w in words:
-        Str(w, LOWER, 1, 10_000)
+        Str(w, LOWER, 1, 20_000)
         s_len += len(w)
     Need(s_len <= 20_000)
 
