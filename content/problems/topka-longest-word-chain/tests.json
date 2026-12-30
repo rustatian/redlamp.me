@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "6\na\nap\napp\nappl\napple\napply\n",
+      "expected": "apple\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "6\na\nap\napp\nappl\napple\napply\n",
+      "expected": "apple\n"
+    },
+    {
+      "input": "2\nab\nabc\n",
+      "expected": "NONE\n"
+    },
+    {
+      "input": "4\nb\na\nbb\naa\n",
+      "expected": "aa\n"
+    },
+    {
+      "input": "3\na\nap\napple\n",
+      "expected": "ap\n"
+    }
+  ],
+  "hidden": []
+}

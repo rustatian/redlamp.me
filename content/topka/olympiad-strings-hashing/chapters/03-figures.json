@@ -1,0 +1,30 @@
+[
+  {
+    "id": "sh3-period-hash",
+    "title": "Проверка периода p = 3 на строке \"abcabc\" через Prefix Hash",
+    "frames": [
+      {
+        "caption": "Сравниваем Substring [0, 3) и [3, 6): оба равны \"abc\" и 6 % 3 == 0.",
+        "rows": [
+          { "label": "s", "cells": ["a", "b", "c", "a", "b", "c"], "marked": [0, 1, 2] },
+          { "label": "сдвиг", "cells": ["a", "b", "c", "a", "b", "c"], "marked": [3, 4, 5] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sh3-column-vote",
+    "title": "Голосование столбцов для \"abacba\" при p = 2, a = 3",
+    "frames": [
+      {
+        "caption": "Раскладываем в сетку 3 x 2: столбцы [a, a, b] (1 замена) и [b, c, a] (2 замены).",
+        "rows": [
+          { "label": "r=0", "cells": ["a", "b"], "marked": [0] },
+          { "label": "r=1", "cells": ["a", "c"], "marked": [0] },
+          { "label": "r=2", "cells": ["b", "a"], "dimmed": [0, 1] },
+          { "label": "замены", "cells": [1, 2], "marked": [0, 1] }
+        ]
+      }
+    ]
+  }
+]

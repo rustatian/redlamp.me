@@ -1,0 +1,30 @@
+{
+  "slug": "topka-offline-edge-deletions",
+  "title": "Число компонент при удалении рёбер (offline DSU)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Union Find",
+    "Graph Theory"
+  ],
+  "teaser": "Разверни время назад: построй итоговый DSU и добавляй удалённые рёбра с конца к началу.",
+  "hints": [
+    "Отметь bytearray removed[idx] = 1 для всех рёбер из списка удалений.",
+    "Построй DSU из рёбер, у которых removed[idx] == 0.",
+    "Иди по удалениям в обратном порядке: сначала запиши текущее comps в ответ (число компонент ПОСЛЕ удаления), затем выполни union(u, v)."
+  ],
+  "complexity": {
+    "time": "O(n + m * alpha(n))",
+    "memory": "O(n + m)"
+  },
+  "complexityNote": "Один проход для построения начального DSU и один обратный проход по удалениям. Время: O(n + m * alpha(n)). Память: O(n + m).",
+  "spec": {
+    "mode": "stdio"
+  }
+}

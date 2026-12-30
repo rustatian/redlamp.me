@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ed-topka-per-win",
+    "title": "Sliding Window по col_cost для \"abxabcyabc\" (a=2, p=3)",
+    "frames": [
+      {
+        "caption": "Окно l = 0 покрывает col_cost[0..2] = [0, 0, 1], сумма 1.",
+        "rows": [
+          {
+            "label": "col",
+            "cells": [
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "marked": [
+              0,
+              1,
+              2
+            ],
+            "window": [
+              0,
+              2
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "slug": "topka-bucket-mst-associations",
+  "title": "MST по группам с общим весом (без клики)",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "Union Find",
+    "Greedy",
+    "Graph Theory",
+    "Tree"
+  ],
+  "teaser": "Каждая группа nodes задаёт клику веса p. Построй MST цепочкой внутри корзин веса p.",
+  "hints": [
+    "Проверь n == 1 -> верни 0.",
+    "Сложи вершины в корзины buckets[p] по возрастанию p (1..max_p) без построения всех пар.",
+    "Внутри каждой корзины соединяй только group[0] с каждым v из group[1:] через DSU."
+  ],
+  "complexity": {
+    "time": "O((n + max_p + S) * alpha(n))",
+    "memory": "O(n + max_p + S)"
+  },
+  "complexityNote": "Цепочка внутри корзин p = 1..max_p вместо квадратичных клик. Время: O((n + max_p + S) * alpha(n)). Память: O(n + max_p + S).",
+  "spec": {
+    "mode": "call",
+    "method": "minGroupConnectCost"
+  }
+}

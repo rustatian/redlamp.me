@@ -1,0 +1,45 @@
+[
+  {
+    "id": "ed-topka-small-period",
+    "title": "Точный период p = 3 в \"abcabc\"",
+    "frames": [
+      {
+        "caption": "Substring [0, 3) и [3, 6) совпадают и 6 делится на 3.",
+        "rows": [
+          {
+            "label": "s",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "a",
+              "b",
+              "c"
+            ],
+            "marked": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "label": "сдвиг",
+            "cells": [
+              "a",
+              "b",
+              "c",
+              "a",
+              "b",
+              "c"
+            ],
+            "marked": [
+              3,
+              4,
+              5
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

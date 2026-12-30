@@ -1,0 +1,31 @@
+{
+  "slug": "topka-trie-prefix-practice",
+  "title": "Тренажёр: допиши Trie для слов и префиксов",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Trie",
+    "String"
+  ],
+  "teaser": "Каркас готов. Допиши insert_word и query_counts в итеративном Trie без рекурсии.",
+  "hints": [
+    "В insert_word двигай u = 0 по символам word; при отсутствии перехода создавай новый узел с {} и нулями.",
+    "На каждом шаге увеличивай pref_cnt[u] += 1, а после цикла end_cnt[u] += 1.",
+    "В query_counts при отсутствии перехода возвращай [0, 0], иначе [end_cnt[u], pref_cnt[u]]."
+  ],
+  "complexity": {
+    "time": "O(S + Q)",
+    "memory": "O(S)"
+  },
+  "complexityNote": "Каждая буква словаря и каждого запроса обрабатывается за O(1) в среднем. Время: O(S + Q). Память: O(S).",
+  "spec": {
+    "mode": "call",
+    "method": "triePrefixQueries"
+  }
+}

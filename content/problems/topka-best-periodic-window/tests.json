@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "input": "2 3\nabxabcyabc\n",
+      "expected": "1\n"
+    }
+  ],
+  "standard": [
+    {
+      "input": "2 3\nabxabcyabc\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "2 1\nab\n",
+      "expected": "1\n"
+    },
+    {
+      "input": "3 1\nabcaaa\n",
+      "expected": "0\n"
+    },
+    {
+      "input": "2 2\nabcd\n",
+      "expected": "2\n"
+    }
+  ],
+  "hidden": []
+}

@@ -1,0 +1,155 @@
+{
+  "slug": "olympiad-strings-hashing",
+  "order": 6,
+  "group": "Строки и хеши",
+  "title": "Строки: Rolling Hash, Trie и периоды",
+  "summary": "Осваиваем полиномиальный Rolling Hash с двойным модулем и Binary Search по LCP, структуру Trie вместе с границей корня из суммы длин для DP по разбиению строки, а также проверку периодов и голосование столбцов с Sliding Window.",
+  "topics": [
+    "String",
+    "Hash Function",
+    "Hash Table",
+    "Trie",
+    "Dynamic Programming",
+    "Sliding Window",
+    "Prefix Sum",
+    "Math"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "polynomial-rolling-hash-and-double-hashing",
+      "title": "Полиномиальный Rolling Hash, Prefix Hash и двойной модуль",
+      "summary": "Выводим формулу Prefix Hash из десятичной записи числа, считаем вероятность коллизии и переходим к двойному модулю, сравниваем Substring за O(1) и находим наибольший общий префикс через Binary Search.",
+      "file": "chapters/01-polynomial-rolling-hash-and-double-hashing.md",
+      "figures": "chapters/01-figures.json",
+      "quiz": "chapters/01-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-mod-comb",
+          "chapter": 1
+        },
+        {
+          "set": "olympiad-prefixes-search",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-rolling-hash-practice",
+        "topka-distinct-fixed-substrings",
+        "topka-longest-repeated-substring"
+      ],
+      "polenoTasks": [],
+      "links": [
+        {
+          "title": "String Hashing (cp-algorithms)",
+          "url": "https://cp-algorithms.com/string/string-hashing.html",
+          "source": "cp-algorithms (англ.)"
+        },
+        {
+          "title": "Rolling hash (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Rolling_hash",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Rabin-Karp algorithm (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Rabin%E2%80%93Karp_algorithm",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Хеширование (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%A5%D0%B5%D1%88%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5",
+          "source": "Википедия"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "trie-and-sqrt-distinct-lengths",
+      "title": "Trie, корень из суммы длин и DP по разбиению строки",
+      "summary": "Строим префиксное дерево Trie для поиска слов и префиксов, доказываем границу различных длин <= sqrt(2S) и применяем группировку ключей с кратностями в DP разбиения строки.",
+      "file": "chapters/02-trie-and-sqrt-distinct-lengths.md",
+      "figures": "chapters/02-figures.json",
+      "quiz": "chapters/02-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-mod-comb",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-trie-prefix-practice",
+        "topka-distinct-lengths-dp",
+        "topka-longest-word-chain"
+      ],
+      "polenoTasks": [
+        "ro26-1c"
+      ],
+      "links": [
+        {
+          "title": "Trie (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Trie",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Префиксное дерево (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%9F%D1%80%D0%B5%D1%84%D0%B8%D0%BA%D1%81%D0%BD%D0%BE%D0%B5_%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D0%BE",
+          "source": "Википедия"
+        },
+        {
+          "title": "Бор (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%91%D0%BE%D1%80",
+          "source": "Викиконспекты ИТМО"
+        },
+        {
+          "title": "Prefix function (cp-algorithms)",
+          "url": "https://cp-algorithms.com/string/prefix-function.html",
+          "source": "cp-algorithms (англ.)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "periodic-strings-and-column-voting",
+      "title": "Периодические строки, голосование столбцов и сжатие блоков",
+      "summary": "Проверяем период строки за O(1) через Prefix Hash, считаем минимум замен до периода p голосованием по столбцам сетки a x p и ускоряем поиск периодических Subarray через Sliding Window.",
+      "file": "chapters/03-periodic-strings-and-column-voting.md",
+      "figures": "chapters/03-figures.json",
+      "quiz": "chapters/03-quiz.json",
+      "prerequisites": [
+        {
+          "set": "olympiad-prefixes-search",
+          "chapter": 2
+        },
+        {
+          "set": "olympiad-strings-hashing",
+          "chapter": 1
+        }
+      ],
+      "tasks": [
+        "topka-period-vote-practice",
+        "topka-smallest-string-period",
+        "topka-best-periodic-window"
+      ],
+      "polenoTasks": [
+        "ro25-1c"
+      ],
+      "links": [
+        {
+          "title": "Run-length encoding (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Run-length_encoding",
+          "source": "Wikipedia (англ.)"
+        },
+        {
+          "title": "Кодирование длин серий (Википедия)",
+          "url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%BE%D0%B4%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5_%D0%B4%D0%BB%D0%B8%D0%BD_%D1%81%D0%B5%D1%80%D0%B8%D0%B9",
+          "source": "Википедия"
+        },
+        {
+          "title": "Хеш-таблица (Викиконспекты ИТМО)",
+          "url": "https://neerc.ifmo.ru/wiki/index.php?title=%D0%A5%D0%B5%D1%88-%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D0%B0",
+          "source": "Викиконспекты ИТМО"
+        }
+      ]
+    }
+  ]
+}

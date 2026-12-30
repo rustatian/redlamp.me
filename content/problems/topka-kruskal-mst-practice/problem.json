@@ -1,0 +1,33 @@
+{
+  "slug": "topka-kruskal-mst-practice",
+  "title": "Тренажёр: допиши Kruskal's Algorithm",
+  "source": {
+    "kind": "custom",
+    "attribution": "Авторская задача тренажёра redlamp.me"
+  },
+  "pools": [
+    "topka"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "Union Find",
+    "Greedy",
+    "Sorting",
+    "Graph Theory"
+  ],
+  "teaser": "Каркас готов. Отсортируй рёбра по весу и построй Minimum Spanning Tree через DSU.",
+  "hints": [
+    "Сразу проверь n == 1 -> верни 0.",
+    "Отсортируй рёбра по весу e[2] и объединяй концы через dsu.union.",
+    "Остановись, когда merges == n - 1; если после цикла merges < n - 1, верни -1."
+  ],
+  "complexity": {
+    "time": "O(m log m + n)",
+    "memory": "O(n + m)"
+  },
+  "complexityNote": "Sorting рёбер по весу и проход с DSU. Время: O(m log m + n). Память: O(n + m).",
+  "spec": {
+    "mode": "call",
+    "method": "minSpanningTreeCost"
+  }
+}
