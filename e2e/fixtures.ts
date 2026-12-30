@@ -3,6 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createServer as createHttpServer, request as httpRequest } from 'node:http';
 import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
 import { Client, escapeIdentifier } from 'pg';
@@ -125,29 +126,32 @@ async function freePort() {
 
 interface WorkerServer {
 	origin: string;
-	schema: string;
 	db: Client;
-	resetDb: () => Promise<void>;
+	beginTest: (ip: string) => Promise<void>;
 	logLength: () => number;
 	logSlice: (start: number) => string;
 }
 
 let testSeq = 0;
 
-// Each Playwright worker owns one PostgreSQL schema and one Node server; each test truncates tables and gets a unique X-Forwarded-For IP.
+// Each Playwright worker owns one PostgreSQL schema, one Node server, and one local proxy that drains in-flight requests and injects X-Forwarded-For across all contexts.
 export const test = base.extend<
-	{ server: { origin: string; schema: string }; db: Client; notebook: { problem: Problem; attempt: Attempt } },
+	{ server: { origin: string; db: Client }; db: Client; notebook: { problem: Problem; attempt: Attempt } },
 	{ workerServer: WorkerServer }
 >({
 	workerServer: [async ({ browserName }, use) => {
 		if (browserName !== 'chromium') throw new Error('Use Chromium for these checks.');
-		const schema = `e2e_${randomBytes(8).toString('hex')}`, port = await freePort(), origin = `http://localhost:${port}`;
+		const schema = `e2e_${randomBytes(8).toString('hex')}`;
+		const apiPort = await freePort();
+		const proxyPort = await freePort();
+		const origin = `http://localhost:${proxyPort}`;
 		const url = databaseUrlWithSchema(process.env.TEST_DATABASE_URL!, schema);
 		const runnerUrl = resolveRunnerUrl();
 		const accounts = await getTestAccountsJson();
 		await admin(`CREATE SCHEMA ${escapeIdentifier(schema)}`);
 		let log = '';
 		let dbClient: Client | undefined;
+		let proxy: ReturnType<typeof createHttpServer> | undefined;
 		try {
 			execFileSync(process.execPath, [`${SERVER_DIST}/migrate.mjs`, '--database-url', url], { stdio: 'pipe' });
 			// Without VERTEX_PROJECT the server has no tutor client. The proxy on the discard port refuses each request to leetcode.com.
@@ -161,7 +165,7 @@ export const test = base.extend<
 			};
 			const api = spawn(
 				process.execPath,
-				['--use-env-proxy', `${SERVER_DIST}/index.mjs`, '--listen', `127.0.0.1:${port}`, '--database-url', url, '--assets', 'dist', '--content', 'content'],
+				['--use-env-proxy', `${SERVER_DIST}/index.mjs`, '--listen', `127.0.0.1:${apiPort}`, '--database-url', url, '--assets', 'dist', '--content', 'content'],
 				{ env, stdio: ['ignore', 'ignore', 'pipe'] },
 			);
 			const exited = once(api, 'exit');
@@ -170,12 +174,74 @@ export const test = base.extend<
 				const readyDeadline = Date.now() + 15_000;
 				for (;;) {
 					if ((api.exitCode ?? api.signalCode) !== null) throw new Error(`The server stopped:\n${log}`);
-					const ready = await fetch(`http://127.0.0.1:${port}/ready`, { signal: AbortSignal.timeout(1_000) })
+					const ready = await fetch(`http://127.0.0.1:${apiPort}/ready`, { signal: AbortSignal.timeout(1_000) })
 						.then(res => res.ok, () => false);
 					if (ready) break;
 					if (Date.now() >= readyDeadline) throw new Error(`The server does not answer:\n${log}`);
 					await new Promise(resolve => setTimeout(resolve, 50));
 				}
+
+				let activeRequests = 0;
+				let currentIp = '10.0.0.1';
+				const drainWaiters: (() => void)[] = [];
+				proxy = createHttpServer((req, res) => {
+					activeRequests++;
+					let finished = false;
+					const finish = () => {
+						if (finished) return;
+						finished = true;
+						activeRequests--;
+						if (activeRequests === 0) {
+							for (const waiter of drainWaiters.splice(0)) waiter();
+						}
+					};
+					const headers = { ...req.headers };
+					if (headers['x-forwarded-for'] === undefined) {
+						headers['x-forwarded-for'] = currentIp;
+					}
+					const upstreamReq = httpRequest(
+						{
+							hostname: '127.0.0.1',
+							port: apiPort,
+							method: req.method,
+							path: req.url,
+							headers,
+						},
+						upstreamRes => {
+							if (!res.writableEnded) {
+								res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
+								upstreamRes.pipe(res);
+							}
+							upstreamRes.once('end', finish);
+							upstreamRes.once('close', finish);
+							upstreamRes.once('error', () => {
+								res.destroy();
+								finish();
+							});
+						},
+					);
+					upstreamReq.once('error', () => {
+						if (!res.headersSent && !res.writableEnded) {
+							res.writeHead(502);
+							res.end('Bad Gateway');
+						} else {
+							res.destroy();
+						}
+						finish();
+					});
+					req.once('error', () => {
+						upstreamReq.destroy();
+					});
+					req.pipe(upstreamReq);
+				});
+				await new Promise<void>((resolve, reject) => {
+					proxy!.once('error', reject);
+					proxy!.listen(proxyPort, '127.0.0.1', () => {
+						proxy!.off('error', reject);
+						resolve();
+					});
+				});
+
 				dbClient = new Client({ connectionString: process.env.TEST_DATABASE_URL, options: `-c search_path=${schema}` });
 				await dbClient.connect();
 				const tableRes = await dbClient.query<{ tablename: string }>(
@@ -187,15 +253,26 @@ export const test = base.extend<
 				const activeDb = dbClient;
 				await use({
 					origin,
-					schema,
 					db: activeDb,
-					resetDb: async () => {
+					beginTest: async (ip: string) => {
+						if (activeRequests > 0) {
+							await new Promise<void>(resolve => {
+								drainWaiters.push(resolve);
+							});
+						}
+						currentIp = ip;
 						if (truncateSql) await activeDb.query(truncateSql);
 					},
 					logLength: () => log.length,
 					logSlice: (start: number) => log.slice(start),
 				});
 			} finally {
+				if (proxy) {
+					proxy.closeAllConnections();
+					await new Promise<void>(resolve => {
+						proxy!.close(() => resolve());
+					});
+				}
 				await dbClient?.end().catch(() => {});
 				if ((api.exitCode ?? api.signalCode) === null) {
 					api.kill('SIGTERM');
@@ -220,16 +297,13 @@ export const test = base.extend<
 			await admin(`DROP SCHEMA ${escapeIdentifier(schema)} CASCADE`);
 		}
 	}, { scope: 'worker' }],
-	extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+	server: async ({ workerServer }, use, testInfo) => {
 		const seq = testSeq++;
 		const ip = `10.${(testInfo.parallelIndex % 250) + 1}.${Math.floor(seq / 254) % 256}.${(seq % 254) + 1}`;
-		await use({ ...extraHTTPHeaders, 'X-Forwarded-For': ip });
-	},
-	server: async ({ workerServer }, use, testInfo) => {
-		await workerServer.resetDb();
+		await workerServer.beginTest(ip);
 		const logStart = workerServer.logLength();
 		try {
-			await use({ origin: workerServer.origin, schema: workerServer.schema });
+			await use({ origin: workerServer.origin, db: workerServer.db });
 		} finally {
 			if (testInfo.status !== testInfo.expectedStatus) {
 				await testInfo.attach('server log', { body: workerServer.logSlice(logStart), contentType: 'text/plain' });
@@ -237,8 +311,8 @@ export const test = base.extend<
 		}
 	},
 	baseURL: async ({ server }, use) => { await use(server.origin); },
-	db: async ({ server: _server, workerServer }, use) => {
-		await use(workerServer.db);
+	db: async ({ server }, use) => {
+		await use(server.db);
 	},
 	notebook: async ({ page, baseURL }, use) => {
 		await signIn(page);

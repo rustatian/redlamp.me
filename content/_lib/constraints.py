@@ -91,6 +91,8 @@ def parse_python_literal(raw_input: str) -> Any:
         and "false" not in raw_input
         and "null" not in raw_input
         and "\\u" not in raw_input
+        and "\\/" not in raw_input
+        and not raw_input.lstrip(" \t").startswith(("\n", "\r"))
     ):
         try:
             return json.loads(raw_input, parse_constant=_reject_json_constant)

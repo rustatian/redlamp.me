@@ -91,7 +91,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    # Each browser test starts the Node.js server with its own schema in PostgreSQL 18 against a shared local runner.
+    # Each Playwright worker starts one Node.js server with its own schema in PostgreSQL 18 against a shared local runner, and each test truncates tables.
     services:
       postgres:
         image: postgres:18.7
@@ -129,4 +129,7 @@ jobs:
       - name: Run Playwright E2E shard
         env:
           SHARD: ${{ matrix.shard }}
-        run: pnpm exec playwright test --shard="${SHARD}/4"
+        run: pnpm exec playwright test --project=desktop --shard="${SHARD}/4"
+      - name: Run lesson Python samples
+        if: matrix.shard == 4
+        run: pnpm exec playwright test --project=samples

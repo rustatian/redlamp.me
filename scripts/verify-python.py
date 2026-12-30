@@ -420,22 +420,20 @@ def main() -> None:
         reverse=True,
     )
     results_by_slug: dict[str, dict[str, Any]] = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as test_pool:
-        constraints_future = test_pool.submit(_run_constraints_tests, constraints_test_path)
-        pool = concurrent.futures.ProcessPoolExecutor(
-            max_workers=workers, initializer=_worker_init
-        )
-        try:
-            for res in pool.map(_verify_problem, ordered_tasks):
-                results_by_slug[res["slug"]] = res
-        except BaseException:
-            pool.terminate_workers()
-            pool.shutdown(wait=False, cancel_futures=True)
-            raise
-        else:
-            pool.shutdown(wait=True)
-        constraints_result = constraints_future.result()
+    pool = concurrent.futures.ProcessPoolExecutor(
+        max_workers=workers, initializer=_worker_init
+    )
+    try:
+        for res in pool.map(_verify_problem, ordered_tasks):
+            results_by_slug[res["slug"]] = res
+    except BaseException:
+        pool.terminate_workers()
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    else:
+        pool.shutdown(wait=True)
 
+    constraints_result = _run_constraints_tests(constraints_test_path)
     results = [results_by_slug[t["slug"]] for t in tasks]
     output = {
         "pythonVersion": sys.version.split()[0],

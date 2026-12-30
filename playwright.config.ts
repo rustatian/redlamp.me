@@ -11,6 +11,7 @@ export default defineConfig({
 	reporter: [['list'], ['html', { outputFolder: '.playwright/report', open: 'never' }]],
 	use: { trace: 'retain-on-failure', screenshot: 'only-on-failure' },
 	projects: [
-		{ name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 1000 } } },
+		{ name: 'desktop', testIgnore: /samples\.spec\.ts/, use: { browserName: 'chromium', viewport: { width: 1440, height: 1000 } } },
+		{ name: 'samples', testMatch: /samples\.spec\.ts/ },
 	],
 });
