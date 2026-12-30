@@ -1876,55 +1876,102 @@ class RunnerServerTest(unittest.TestCase):
             server_mod.DEFAULT_COMPLETE_TIMEOUT_SEC,
         )
 
-        lock = threading.Lock()
-        active = 0
-        max_active = 0
-        two_started = threading.Event()
-        release = threading.Event()
-
-        def _fake_locked(*_args: Any, **_kwargs: Any) -> Any:
-            nonlocal active, max_active
-            with lock:
-                active += 1
-                if active > max_active:
-                    max_active = active
-                if active == 2:
-                    two_started.set()
-            release.wait(timeout=5.0)
-            with lock:
-                active -= 1
-            return server_mod.SubprocessCompleted(
-                returncode=0,
-                stdout=b"{}",
-                stderr=b"",
-                elapsed_ms=1,
-            )
-
-        with mock.patch.object(svc, "_run_sandboxed_locked", side_effect=_fake_locked):
-            threads = [
-                threading.Thread(
-                    target=svc._run_sandboxed,
-                    args=([sys.executable], b"", 1.0, 1024),
+        cases = [
+            ("non-root 1 cpu clamps to 1", False, 1, 1),
+            ("non-root unknown cpu falls back to 1", False, None, 1),
+            ("non-root 4 cpus gets 2 slots", False, 4, 2),
+            ("non-root 16 cpus clamps to 4 slots", False, 16, 4),
+            ("root drop_privs stays serialized at 1", True, 4, 1),
+        ]
+        for label, drop_privs, cpu_count, expected_slots in cases:
+            with self.subTest(label):
+                case_cfg = server_mod.RunnerConfig(
+                    host="127.0.0.1",
+                    port=0,
+                    python_bin=sys.executable,
+                    ruff_bin=None,
+                    app_dir=APP_DIR,
+                    lib_dir=LIB_DIR,
+                    deps_dir=None,
+                    drop_privs=drop_privs,
                 )
-                for _ in range(3)
-            ]
-            for thread in threads:
-                thread.start()
-            try:
-                self.assertTrue(
-                    two_started.wait(timeout=5.0),
-                    "expected two non-root workers to enter simultaneously",
+                with mock.patch.object(server_mod.os, "cpu_count", return_value=cpu_count):
+                    case_svc = server_mod.RunnerService(case_cfg)
+                lock_under_test = (
+                    case_svc._sandbox_lock if drop_privs else case_svc._worker_slots
                 )
-                # Give the third thread a moment to block on _worker_slots.
-                time.sleep(0.05)
-                with lock:
-                    self.assertEqual(max_active, 2)
-            finally:
-                release.set()
-                for thread in threads:
-                    thread.join(timeout=5.0)
-                    self.assertFalse(thread.is_alive())
-        self.assertEqual(max_active, 2)
+
+                lock = threading.Lock()
+                active = 0
+                max_active = 0
+                total_entered = 0
+                errors: list[BaseException] = []
+                filled = threading.Event()
+                release = threading.Event()
+
+                def _fake_locked(
+                    *_args: Any,
+                    _lock: threading.Lock = lock,
+                    _filled: threading.Event = filled,
+                    _release: threading.Event = release,
+                    _expected: int = expected_slots,
+                    **_kwargs: Any,
+                ) -> Any:
+                    nonlocal active, max_active, total_entered
+                    with _lock:
+                        active += 1
+                        total_entered += 1
+                        if active > max_active:
+                            max_active = active
+                        if active == _expected:
+                            _filled.set()
+                    _release.wait(timeout=5.0)
+                    with _lock:
+                        active -= 1
+                    return server_mod.SubprocessCompleted(
+                        returncode=0,
+                        stdout=b"{}",
+                        stderr=b"",
+                        elapsed_ms=1,
+                    )
+
+                def _worker(
+                    _svc: Any = case_svc,
+                    _lock: threading.Lock = lock,
+                    _errors: list[BaseException] = errors,
+                ) -> None:
+                    try:
+                        _svc._run_sandboxed([sys.executable], b"", 1.0, 1024)
+                    except BaseException as exc:
+                        with _lock:
+                            _errors.append(exc)
+
+                with mock.patch.object(
+                    case_svc, "_run_sandboxed_locked", side_effect=_fake_locked
+                ):
+                    threads = [
+                        threading.Thread(target=_worker)
+                        for _ in range(expected_slots + 1)
+                    ]
+                    for thread in threads:
+                        thread.start()
+                    try:
+                        self.assertTrue(
+                            filled.wait(timeout=5.0),
+                            f"expected {expected_slots} workers to enter simultaneously",
+                        )
+                        acquired = lock_under_test.acquire(blocking=False)
+                        if acquired:
+                            lock_under_test.release()
+                        self.assertFalse(acquired, "lock still had free capacity")
+                    finally:
+                        release.set()
+                        for thread in threads:
+                            thread.join(timeout=5.0)
+                            self.assertFalse(thread.is_alive())
+                self.assertEqual(errors, [])
+                self.assertEqual(total_entered, expected_slots + 1)
+                self.assertEqual(max_active, expected_slots)
 
 
 if __name__ == "__main__":

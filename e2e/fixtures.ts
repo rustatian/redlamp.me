@@ -183,23 +183,26 @@ export const test = base.extend<
 
 				const DRAIN_TIMEOUT_MS = 10_000;
 				const inFlight = new Map<ClientRequest, string>();
-				let activeRequests = 0;
 				let currentIp = '10.0.0.1';
 				const drainWaiters: (() => void)[] = [];
 				proxy = createHttpServer((req, res) => {
-					activeRequests++;
-					let finished = false;
-					let gotResponse = false;
 					let resClosed = false;
 					let upstreamResRef: IncomingMessage | undefined;
 					const finish = () => {
-						if (finished) return;
-						finished = true;
-						inFlight.delete(upstreamReq);
-						activeRequests--;
-						if (activeRequests === 0) {
+						if (!inFlight.delete(upstreamReq)) return;
+						if (inFlight.size === 0) {
 							for (const waiter of drainWaiters.splice(0)) waiter();
 						}
+					};
+					const abortUpstream = () => {
+						req.unpipe(upstreamReq);
+						upstreamReq.destroy();
+						finish();
+					};
+					const drainUpstreamRes = () => {
+						if (!upstreamResRef) return;
+						upstreamResRef.unpipe(res);
+						upstreamResRef.resume();
 					};
 					const headers = { ...req.headers };
 					if (headers['x-forwarded-for'] === undefined) {
@@ -214,7 +217,6 @@ export const test = base.extend<
 							headers,
 						},
 						upstreamRes => {
-							gotResponse = true;
 							upstreamResRef = upstreamRes;
 							upstreamRes.once('end', finish);
 							upstreamRes.once('close', finish);
@@ -241,36 +243,20 @@ export const test = base.extend<
 						finish();
 					});
 					upstreamReq.once('close', () => {
-						if (!gotResponse) finish();
+						if (!upstreamResRef) finish();
 					});
-					req.once('error', () => {
-						req.unpipe(upstreamReq);
-						upstreamReq.destroy();
-						finish();
-					});
+					req.once('error', abortUpstream);
 					req.once('close', () => {
-						if (!req.complete) {
-							req.unpipe(upstreamReq);
-							upstreamReq.destroy();
-							finish();
-						}
+						if (!req.complete) abortUpstream();
 					});
 					res.once('error', () => {
 						resClosed = true;
-						if (upstreamResRef) {
-							upstreamResRef.unpipe(res);
-							upstreamResRef.resume();
-						} else {
-							upstreamReq.destroy();
-							finish();
-						}
+						if (upstreamResRef) drainUpstreamRes();
+						else abortUpstream();
 					});
 					res.once('close', () => {
 						resClosed = true;
-						if (!res.writableFinished && upstreamResRef) {
-							upstreamResRef.unpipe(res);
-							upstreamResRef.resume();
-						}
+						if (!res.writableFinished) drainUpstreamRes();
 					});
 					req.pipe(upstreamReq);
 				});
@@ -297,12 +283,12 @@ export const test = base.extend<
 					beginTest: async (ip: string) => {
 						const deadline = Date.now() + DRAIN_TIMEOUT_MS;
 						for (;;) {
-							if (activeRequests === 0) break;
+							if (inFlight.size === 0) break;
 							const remaining = deadline - Date.now();
 							if (remaining <= 0) {
-								const stuck = [...inFlight.values()].join(', ');
+								const stuck = [...inFlight.values()];
 								for (const req of inFlight.keys()) req.destroy();
-								throw new Error(`Worker proxy still had ${activeRequests} active request(s) after ${DRAIN_TIMEOUT_MS} ms: ${stuck}`);
+								throw new Error(`Worker proxy still had ${stuck.length} active request(s) after ${DRAIN_TIMEOUT_MS} ms: ${stuck.join(', ')}`);
 							}
 							await new Promise<void>(resolve => {
 								let settled = false;
