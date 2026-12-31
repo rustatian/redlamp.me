@@ -2,8 +2,9 @@ import { cp } from 'node:fs/promises';
 import path from 'node:path';
 import { build as esbuild } from 'esbuild';
 import { build as viteBuild } from 'vite';
+import { CONTENT_BUNDLE_FILENAME, writeContentBundle } from '../server/src/content.ts';
 
-/** Bundle the Node.js server entrypoints and copy AI prompt templates into server/dist. */
+/** Bundle the Node.js server entrypoints, copy AI prompt templates, and write the validated content bundle into server/dist. */
 export async function buildServer(): Promise<void> {
 	await esbuild({
 		entryPoints: ['server/src/index.ts', 'server/src/migrate.ts'],
@@ -15,6 +16,7 @@ export async function buildServer(): Promise<void> {
 		packages: 'external',
 	});
 	await cp('server/src/ai/prompts', 'server/dist/prompts', { recursive: true });
+	writeContentBundle('content', path.join('server/dist', CONTENT_BUNDLE_FILENAME));
 }
 
 async function buildAll(): Promise<void> {

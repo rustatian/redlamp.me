@@ -18,13 +18,13 @@ function latestMtimeMs(targetPath: string): number {
 
 function isServerBuildFresh(): boolean {
 	const promptOutputs = readdirSync('server/src/ai/prompts').map(name => path.join('server/dist/prompts', name));
-	const outputs = ['server/dist/index.mjs', 'server/dist/migrate.mjs', ...promptOutputs];
+	const outputs = ['server/dist/index.mjs', 'server/dist/migrate.mjs', 'server/dist/content-bundle.json', ...promptOutputs];
 	if (outputs.some(out => !existsSync(out))) return false;
 	const oldestOutput = Math.min(...outputs.map(out => statSync(out).mtimeMs));
 	const newestSource = Math.max(
 		latestMtimeMs('server/src'),
 		latestMtimeMs('shared'),
-		latestMtimeMs('content/topics.json'),
+		latestMtimeMs('content'),
 	);
 	return oldestOutput >= newestSource;
 }

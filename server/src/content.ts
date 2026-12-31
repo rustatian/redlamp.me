@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type {
 	Card as WebCard,
@@ -25,9 +26,12 @@ import {
 	type GlossaryFile,
 	type ProblemJson,
 	type QuizCardJson,
+	type QuizJson,
 	type SetJson,
+	type TestsFile,
 	type TopicsFile,
 	type TopkaSetJson,
+	type TourJson,
 } from '../../shared/schemas.ts';
 import { createTopicNormalizer } from '../../shared/topics.ts';
 import { squashSpaces } from '../../shared/whitespace.ts';
@@ -209,16 +213,97 @@ export function createTopicsNormalizer(topics: TopicsFile): (values: readonly st
 	};
 }
 
+export const CONTENT_BUNDLE_FILENAME = 'content-bundle.json';
+export const CONTENT_BUNDLE_VERSION = 1;
+
+export interface ContentBundleProblem {
+	problem: ProblemJson;
+	tests: TestsFile;
+	figures: FigureJson[];
+	statementMd: string;
+	editorialMd: string;
+	starterCode: string;
+	referenceCode: string;
+	checkerCode: string | null;
+}
+
+export interface ContentBundleChapter<TChapter extends SetJson['chapters'][number] = SetJson['chapters'][number]> {
+	meta: TChapter;
+	lessonMd: string;
+	figures: FigureJson[];
+	quiz: QuizJson;
+}
+
+export interface ContentBundleSet {
+	set: Omit<SetJson, 'chapters'>;
+	chapters: ContentBundleChapter<SetJson['chapters'][number]>[];
+}
+
+export interface ContentBundleTopkaSet {
+	set: Omit<TopkaSetJson, 'chapters'>;
+	chapters: ContentBundleChapter<TopkaSetJson['chapters'][number]>[];
+}
+
+export interface ContentBundle {
+	version: typeof CONTENT_BUNDLE_VERSION;
+	topics: TopicsFile;
+	glossary: GlossaryFile;
+	problems: ContentBundleProblem[];
+	sets: ContentBundleSet[];
+	tours: TourJson[];
+	topkaSets: ContentBundleTopkaSet[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFile(filePath: string): boolean {
+	try {
+		return statSync(filePath).isFile();
+	} catch {
+		return false;
+	}
+}
+
+/** Return the JSON bundle path when contentPath is a .json bundle file or a directory containing content-bundle.json. */
+export function resolveContentBundleFile(contentPath: string): string | null {
+	if (!contentPath) return null;
+	let st: ReturnType<typeof statSync>;
+	try {
+		st = statSync(contentPath);
+	} catch {
+		return null;
+	}
+	if (st.isFile()) {
+		return contentPath.endsWith('.json') ? contentPath : null;
+	}
+	if (st.isDirectory()) {
+		const candidate = path.join(contentPath, CONTENT_BUNDLE_FILENAME);
+		return isFile(candidate) ? candidate : null;
+	}
+	return null;
+}
+
+function isContentSource(candidate: string): boolean {
+	return resolveContentBundleFile(candidate) !== null || existsSync(path.join(candidate, 'topics.json'));
+}
+
 export function resolveContentDir(explicit?: string): string {
+	if (explicit !== undefined && explicit.length > 0) {
+		if (isContentSource(explicit)) {
+			return explicit;
+		}
+		throw new Error(`content source not found at ${explicit}`);
+	}
 	const candidates = [
-		explicit,
 		process.env.CONTENT_DIR,
 		path.resolve(process.cwd(), 'content'),
 		path.resolve(import.meta.dirname, '..', '..', 'content'),
 		path.resolve(import.meta.dirname, '..', 'content'),
 	];
 	for (const candidate of candidates) {
-		if (candidate && existsSync(path.join(candidate, 'topics.json'))) {
+		if (candidate && isContentSource(candidate)) {
 			return candidate;
 		}
 	}
@@ -232,26 +317,131 @@ interface SetLoaderSharedState {
 	chaptersByProblemSlug: Map<string, ChapterRef[]>;
 }
 
-function loadChapterRecord<TChapter extends SetJson['chapters'][number]>(
+function readChapterBundle<TChapter extends SetJson['chapters'][number]>(
 	dir: string,
-	setJson: Pick<SetJson, 'slug' | 'title'>,
 	ch: TChapter,
+): ContentBundleChapter<TChapter> {
+	return {
+		meta: ch,
+		lessonMd: readFileSync(path.join(dir, ch.file), 'utf8'),
+		figures: readJsonFile(path.join(dir, ch.figures), raw => FiguresFileSchema.parse(raw)),
+		quiz: readJsonFile(path.join(dir, ch.quiz), raw => QuizSchema.parse(raw)),
+	};
+}
+
+function readContentBundleFromDir(contentDir: string): ContentBundle {
+	const topics = readJsonFile(path.join(contentDir, 'topics.json'), raw => TopicsSchema.parse(raw));
+	const glossary = readJsonFile(path.join(contentDir, 'glossary.json'), raw => GlossarySchema.parse(raw));
+
+	const problemsRoot = path.join(contentDir, 'problems');
+	const problems: ContentBundleProblem[] = sortedDirNames(problemsRoot).map(slug => {
+		const dir = path.join(problemsRoot, slug);
+		const checkerPath = path.join(dir, 'checker.py');
+		return {
+			problem: readJsonFile(path.join(dir, 'problem.json'), raw => ProblemSchema.parse(raw)),
+			tests: readJsonFile(path.join(dir, 'tests.json'), raw => TestsSchema.parse(raw)),
+			figures: readJsonFile(path.join(dir, 'figures.json'), raw => FiguresFileSchema.parse(raw)),
+			statementMd: readFileSync(path.join(dir, 'statement.md'), 'utf8'),
+			editorialMd: readFileSync(path.join(dir, 'editorial.md'), 'utf8'),
+			starterCode: readFileSync(path.join(dir, 'starter.py'), 'utf8'),
+			referenceCode: readFileSync(path.join(dir, 'reference.py'), 'utf8'),
+			checkerCode: existsSync(checkerPath) ? readFileSync(checkerPath, 'utf8') : null,
+		};
+	});
+
+	const setsRoot = path.join(contentDir, 'sets');
+	const rawSets = sortedDirNames(setsRoot).map(slug => {
+		const dir = path.join(setsRoot, slug);
+		return {
+			dir,
+			json: readJsonFile(path.join(dir, 'set.json'), raw => SetSchema.parse(raw)),
+		};
+	});
+	rawSets.sort((a, b) => a.json.order - b.json.order);
+	const sets: ContentBundleSet[] = rawSets.map(({ dir, json }) => {
+		const { chapters, ...meta } = json;
+		return {
+			set: meta,
+			chapters: chapters.map(ch => readChapterBundle(dir, ch)),
+		};
+	});
+
+	const toursRoot = path.join(contentDir, 'tours');
+	const tours = sortedJsonFiles(toursRoot).map(file =>
+		readJsonFile(path.join(toursRoot, file), raw => TourSchema.parse(raw)),
+	);
+	tours.sort((a, b) => a.order - b.order);
+
+	const topkaRoot = path.join(contentDir, 'topka');
+	const rawTopkaSets: { dir: string; json: TopkaSetJson }[] = existsSync(topkaRoot)
+		? sortedDirNames(topkaRoot).map(slug => {
+				const dir = path.join(topkaRoot, slug);
+				return {
+					dir,
+					json: readJsonFile(path.join(dir, 'set.json'), raw => TopkaSetSchema.parse(raw)),
+				};
+			})
+		: [];
+	rawTopkaSets.sort((a, b) => a.json.order - b.json.order);
+	const topkaSets: ContentBundleTopkaSet[] = rawTopkaSets.map(({ dir, json }) => {
+		const { chapters, ...meta } = json;
+		return {
+			set: meta,
+			chapters: chapters.map(ch => readChapterBundle(dir, ch)),
+		};
+	});
+
+	return {
+		version: CONTENT_BUNDLE_VERSION,
+		topics,
+		glossary,
+		problems,
+		sets,
+		tours,
+		topkaSets,
+	};
+}
+
+function parseContentBundle(raw: unknown, sourceLabel: string): ContentBundle {
+	if (!isRecord(raw)) {
+		throw new Error(`invalid content bundle ${sourceLabel}: expected object`);
+	}
+	if (raw.version !== CONTENT_BUNDLE_VERSION) {
+		throw new Error(
+			`invalid content bundle ${sourceLabel}: unsupported version ${JSON.stringify(raw.version)} (expected ${CONTENT_BUNDLE_VERSION})`,
+		);
+	}
+	if (!isRecord(raw.topics) || !Array.isArray(raw.topics.topics) || !Array.isArray(raw.topics.contextualAliases)) {
+		throw new Error(`invalid content bundle ${sourceLabel}: invalid topics section`);
+	}
+	if (!isRecord(raw.glossary) || !Array.isArray(raw.glossary.entries) || !Array.isArray(raw.glossary.auditTerms)) {
+		throw new Error(`invalid content bundle ${sourceLabel}: invalid glossary section`);
+	}
+	for (const key of ['problems', 'sets', 'tours', 'topkaSets'] as const) {
+		if (!Array.isArray(raw[key])) {
+			throw new Error(`invalid content bundle ${sourceLabel}: expected array for "${key}"`);
+		}
+	}
+	return raw as unknown as ContentBundle;
+}
+
+function buildChapterRecord(
+	setMeta: Pick<SetJson, 'slug' | 'title'>,
+	entry: ContentBundleChapter,
 	track: LectureTrack,
 	state: SetLoaderSharedState,
-): { chapter: ContentChapter; deck: ContentDeck } {
-	const lessonMd = readFileSync(path.join(dir, ch.file), 'utf8');
-	const figs = readJsonFile(path.join(dir, ch.figures), raw => FiguresFileSchema.parse(raw));
-	const quiz = readJsonFile(path.join(dir, ch.quiz), raw => QuizSchema.parse(raw));
-	const exercises = quiz.exercises ?? [];
+): { chapterFields: Omit<ContentChapter, 'lessonHtml'>; getLessonHtml: () => string; deck: ContentDeck } {
+	const ch = entry.meta;
+	const exercises = entry.quiz.exercises ?? [];
 	const getLessonHtml = lazyString(() =>
-		renderMarkdownToHtml(lessonMd, { exercises, glossary: state.glossaryEntries }),
+		renderMarkdownToHtml(entry.lessonMd, { exercises, glossary: state.glossaryEntries }),
 	);
-	const webFigures = toWebFigures(figs);
-	const cards = quiz.cards.map(toWebCard);
-	const deckSlug = `${setJson.slug}-${ch.number}`;
+	const webFigures = toWebFigures(entry.figures);
+	const cards = entry.quiz.cards.map(toWebCard);
+	const deckSlug = `${setMeta.slug}-${ch.number}`;
 	const chapterRef: ChapterRef = {
-		set: setJson.slug,
-		setTitle: setJson.title,
+		set: setMeta.slug,
+		setTitle: setMeta.title,
 		number: ch.number,
 		title: ch.title,
 		...(track === 'topka' ? { track: 'topka' as const } : {}),
@@ -260,7 +450,7 @@ function loadChapterRecord<TChapter extends SetJson['chapters'][number]>(
 	const tasks: ContentSetTask[] = ch.tasks.map(taskSlug => {
 		const problem = state.problemsBySlug.get(taskSlug);
 		if (!problem) {
-			throw new Error(`${track} ${setJson.slug} chapter ${ch.number} references unknown problem "${taskSlug}"`);
+			throw new Error(`${track} ${setMeta.slug} chapter ${ch.number} references unknown problem "${taskSlug}"`);
 		}
 		const task: ContentSetTask = {
 			slug: problem.slug,
@@ -288,13 +478,13 @@ function loadChapterRecord<TChapter extends SetJson['chapters'][number]>(
 
 	const deck: ContentDeck = {
 		slug: deckSlug,
-		title: `${setJson.title}, глава ${ch.number}`,
+		title: `${setMeta.title}, глава ${ch.number}`,
 		chapter: chapterRef,
 		cards,
 	};
-	const chapter: ContentChapter = {
-		setSlug: setJson.slug,
-		setTitle: setJson.title,
+	const chapterFields: Omit<ContentChapter, 'lessonHtml'> = {
+		setSlug: setMeta.slug,
+		setTitle: setMeta.title,
 		number: ch.number,
 		slug: ch.slug,
 		deckSlug,
@@ -303,19 +493,14 @@ function loadChapterRecord<TChapter extends SetJson['chapters'][number]>(
 		prerequisites: ch.prerequisites.map(p => ({ set: p.set, chapter: p.chapter })),
 		links: ch.links.map(l => ({ title: l.title, url: l.url, source: l.source })),
 		tasks,
-		get lessonHtml() {
-			return getLessonHtml();
-		},
 		figures: webFigures,
 		cards,
 	};
-	return { chapter, deck };
+	return { chapterFields, getLessonHtml, deck };
 }
 
-/** Load and validate the entire content/ tree once at server startup. */
-export function loadContentStore(contentDir: string): ContentStore {
-	const topics = readJsonFile(path.join(contentDir, 'topics.json'), raw => TopicsSchema.parse(raw));
-	const glossary = readJsonFile(path.join(contentDir, 'glossary.json'), raw => GlossarySchema.parse(raw));
+function buildContentStore(bundle: ContentBundle): ContentStore {
+	const { topics, glossary } = bundle;
 	const normalizeTopics = createTopicsNormalizer(topics);
 
 	const vocabSeen = new Set<string>();
@@ -329,29 +514,17 @@ export function loadContentStore(contentDir: string): ContentStore {
 	for (const term of BASE_DICTATION_TERMS) pushVocab(term);
 	for (const topic of topics.topics) pushVocab(topic.name);
 
-	// 1. Load all problems from content/problems/<slug>/
-	const problemsRoot = path.join(contentDir, 'problems');
 	const problems: ContentProblem[] = [];
 	const problemsBySlug = new Map<string, ContentProblem>();
 
-	for (const slug of sortedDirNames(problemsRoot)) {
-		const dir = path.join(problemsRoot, slug);
-		const pJson = readJsonFile(path.join(dir, 'problem.json'), raw => ProblemSchema.parse(raw));
-		const tests = readJsonFile(path.join(dir, 'tests.json'), raw => TestsSchema.parse(raw));
-		const figs = readJsonFile(path.join(dir, 'figures.json'), raw => FiguresFileSchema.parse(raw));
-		const statementMd = readFileSync(path.join(dir, 'statement.md'), 'utf8');
-		const editorialMd = readFileSync(path.join(dir, 'editorial.md'), 'utf8');
-		const starterCode = readFileSync(path.join(dir, 'starter.py'), 'utf8');
-		const referenceCode = readFileSync(path.join(dir, 'reference.py'), 'utf8');
-		const checkerPath = path.join(dir, 'checker.py');
-		const checkerCode = existsSync(checkerPath) ? readFileSync(checkerPath, 'utf8') : null;
-
+	for (const entry of bundle.problems) {
+		const pJson = entry.problem;
 		const number = pJson.source.kind === 'leetcode' ? (pJson.source.number ?? null) : null;
 		const url = pJson.source.url ?? (pJson.source.kind === 'custom' ? null : problemCanonicalUrl(pJson.slug));
-		const getStatementHtml = lazyString(() => renderMarkdownToHtml(statementMd, { glossary: glossary.entries }));
+		const getStatementHtml = lazyString(() => renderMarkdownToHtml(entry.statementMd, { glossary: glossary.entries }));
 		const editorialCredit = pJson.editorialCredit;
 		const getEditorialHtml = lazyString(() => {
-			const body = renderMarkdownToHtml(editorialMd, { glossary: glossary.entries });
+			const body = renderMarkdownToHtml(entry.editorialMd, { glossary: glossary.entries });
 			if (!editorialCredit) return body;
 			const creditHtml = `<p class="small">${escapeHtml(editorialCredit)}</p>`;
 			return body ? `${body}\n${creditHtml}` : creditHtml;
@@ -360,7 +533,7 @@ export function loadContentStore(contentDir: string): ContentStore {
 			get html() {
 				return getEditorialHtml();
 			},
-			figures: toWebFigures(figs),
+			figures: toWebFigures(entry.figures),
 		};
 
 		const loaded: ContentProblem = {
@@ -382,26 +555,15 @@ export function loadContentStore(contentDir: string): ContentStore {
 				return getStatementHtml();
 			},
 			editorial,
-			tests,
-			starterCode,
-			referenceCode,
-			hasGenerator: referenceCode.includes('def generate_hidden('),
-			checkerCode,
+			tests: entry.tests,
+			starterCode: entry.starterCode,
+			referenceCode: entry.referenceCode,
+			hasGenerator: entry.referenceCode.includes('def generate_hidden('),
+			checkerCode: entry.checkerCode,
 		};
 		problems.push(loaded);
 		problemsBySlug.set(loaded.slug, loaded);
 	}
-
-	// 2. Load all learning sets, chapters, and quiz decks from content/sets/<slug>/
-	const setsRoot = path.join(contentDir, 'sets');
-	const rawSets = sortedDirNames(setsRoot).map(slug => {
-		const dir = path.join(setsRoot, slug);
-		return {
-			dir,
-			json: readJsonFile(path.join(dir, 'set.json'), raw => SetSchema.parse(raw)),
-		};
-	});
-	rawSets.sort((a, b) => a.json.order - b.json.order);
 
 	const sets: ContentSet[] = [];
 	const setsBySlug = new Map<string, ContentSet>();
@@ -416,28 +578,32 @@ export function loadContentStore(contentDir: string): ContentStore {
 		chaptersByProblemSlug,
 	};
 
-	for (const { dir, json: setJson } of rawSets) {
+	for (const { set: setMeta, chapters: rawChapters } of bundle.sets) {
 		const chapters: ContentChapter[] = [];
-		for (const ch of setJson.chapters) {
-			const { chapter, deck } = loadChapterRecord(dir, setJson, ch, 'set', loaderState);
+		for (const ch of rawChapters) {
+			const { chapterFields, getLessonHtml, deck } = buildChapterRecord(setMeta, ch, 'set', loaderState);
 			decks.push(deck);
 			decksBySlug.set(deck.slug, deck);
-			chapters.push(chapter);
+			chapters.push({
+				...chapterFields,
+				get lessonHtml() {
+					return getLessonHtml();
+				},
+			});
 		}
 		const loadedSet: ContentSet = {
-			slug: setJson.slug,
-			order: setJson.order,
-			group: setJson.group,
-			title: setJson.title,
-			summary: setJson.summary,
-			topics: [...setJson.topics],
+			slug: setMeta.slug,
+			order: setMeta.order,
+			group: setMeta.group,
+			title: setMeta.title,
+			summary: setMeta.summary,
+			topics: [...setMeta.topics],
 			chapters,
 		};
 		sets.push(loadedSet);
 		setsBySlug.set(loadedSet.slug, loadedSet);
 	}
 
-	// 3. Build contest bank from problems in the 'contest' pool.
 	const bank: ContentBankProblem[] = [];
 	const bankBySlug = new Map<string, ContentBankProblem>();
 	for (const p of problems) {
@@ -469,16 +635,9 @@ export function loadContentStore(contentDir: string): ContentStore {
 		bankBySlug.set(entry.slug, entry);
 	}
 
-	// 4. Load Poleno tours from content/tours/*.json.
-	const toursRoot = path.join(contentDir, 'tours');
-	const rawTours = sortedJsonFiles(toursRoot).map(file =>
-		readJsonFile(path.join(toursRoot, file), raw => TourSchema.parse(raw)),
-	);
-	rawTours.sort((a, b) => a.order - b.order);
-
 	const poleno: ContentPolenoTour[] = [];
 	const polenoBySlug = new Map<string, ContentPolenoProblem>();
-	for (const tour of rawTours) {
+	for (const tour of bundle.tours) {
 		const tourProblems: ContentPolenoProblem[] = tour.problems.map(ref => {
 			if (ref.slug === 'topka') {
 				throw new Error(`tour ${tour.slug} uses reserved slug "topka"`);
@@ -523,52 +682,45 @@ export function loadContentStore(contentDir: string): ContentStore {
 		});
 	}
 
-	// 5. Load Topka sets from content/topka/<slug>/ (disjoint from content/sets/).
-	const topkaRoot = path.join(contentDir, 'topka');
-	const rawTopkaSets: { dir: string; json: TopkaSetJson }[] = existsSync(topkaRoot)
-		? sortedDirNames(topkaRoot).map(slug => {
-				const dir = path.join(topkaRoot, slug);
-				return {
-					dir,
-					json: readJsonFile(path.join(dir, 'set.json'), raw => TopkaSetSchema.parse(raw)),
-				};
-			})
-		: [];
-	rawTopkaSets.sort((a, b) => a.json.order - b.json.order);
-
 	const topkaSets: ContentTopkaSet[] = [];
 	const topkaSetsBySlug = new Map<string, ContentTopkaSet>();
 	const topkaDecks: ContentDeck[] = [];
 	const topkaDecksBySlug = new Map<string, ContentDeck>();
-	for (const { dir, json: setJson } of rawTopkaSets) {
-		if (setsBySlug.has(setJson.slug)) {
-			throw new Error(`topka set "${setJson.slug}" collides with a learning set slug`);
+	for (const { set: setMeta, chapters: rawChapters } of bundle.topkaSets) {
+		if (setsBySlug.has(setMeta.slug)) {
+			throw new Error(`topka set "${setMeta.slug}" collides with a learning set slug`);
 		}
-		if (topkaSetsBySlug.has(setJson.slug)) {
-			throw new Error(`duplicate topka set slug "${setJson.slug}"`);
+		if (topkaSetsBySlug.has(setMeta.slug)) {
+			throw new Error(`duplicate topka set slug "${setMeta.slug}"`);
 		}
 		const chapters: ContentTopkaChapter[] = [];
-		for (const ch of setJson.chapters) {
-			for (const polenoSlug of ch.polenoTasks) {
+		for (const ch of rawChapters) {
+			for (const polenoSlug of ch.meta.polenoTasks) {
 				if (!polenoBySlug.has(polenoSlug)) {
-					throw new Error(`topka ${setJson.slug} chapter ${ch.number} references unknown poleno task "${polenoSlug}"`);
+					throw new Error(`topka ${setMeta.slug} chapter ${ch.meta.number} references unknown poleno task "${polenoSlug}"`);
 				}
 			}
-			const { chapter, deck } = loadChapterRecord(dir, setJson, ch, 'topka', loaderState);
+			const { chapterFields, getLessonHtml, deck } = buildChapterRecord(setMeta, ch, 'topka', loaderState);
 			if (decksBySlug.has(deck.slug) || topkaDecksBySlug.has(deck.slug)) {
 				throw new Error(`topka deck "${deck.slug}" collides with an existing deck slug`);
 			}
 			topkaDecks.push(deck);
 			topkaDecksBySlug.set(deck.slug, deck);
-			chapters.push({ ...chapter, polenoTaskSlugs: [...ch.polenoTasks] });
+			chapters.push({
+				...chapterFields,
+				polenoTaskSlugs: [...ch.meta.polenoTasks],
+				get lessonHtml() {
+					return getLessonHtml();
+				},
+			});
 		}
 		const loadedTopka: ContentTopkaSet = {
-			slug: setJson.slug,
-			order: setJson.order,
-			group: setJson.group,
-			title: setJson.title,
-			summary: setJson.summary,
-			topics: [...setJson.topics],
+			slug: setMeta.slug,
+			order: setMeta.order,
+			group: setMeta.group,
+			title: setMeta.title,
+			summary: setMeta.summary,
+			topics: [...setMeta.topics],
 			chapters,
 		};
 		topkaSets.push(loadedTopka);
@@ -615,4 +767,33 @@ export function loadContentStore(contentDir: string): ContentStore {
 		isTopkaDeck: slug => topkaDecksBySlug.has(slug),
 		normalizeTopics,
 	};
+}
+
+/** Validate the entire content/ tree, verify cross-references, and write one compact JSON bundle. */
+export function writeContentBundle(contentDir: string, outPath: string): ContentBundle {
+	const bundle = readContentBundleFromDir(contentDir);
+	buildContentStore(bundle);
+	mkdirSync(path.dirname(outPath), { recursive: true });
+	writeFileSync(outPath, JSON.stringify(bundle));
+	return bundle;
+}
+
+/** Load the content store from a prebuilt JSON bundle or validate and load the raw content/ tree. */
+export function loadContentStore(contentPath: string): ContentStore {
+	const bundleFile = resolveContentBundleFile(contentPath);
+	if (bundleFile !== null) {
+		const raw = JSON.parse(readFileSync(bundleFile, 'utf8')) as unknown;
+		return buildContentStore(parseContentBundle(raw, bundleFile));
+	}
+	return buildContentStore(readContentBundleFromDir(contentPath));
+}
+
+/** Load the content store asynchronously when reading a prebuilt JSON bundle so DB init can overlap I/O. */
+export async function loadContentStoreAsync(contentPath: string): Promise<ContentStore> {
+	const bundleFile = resolveContentBundleFile(contentPath);
+	if (bundleFile !== null) {
+		const raw = JSON.parse(await readFile(bundleFile, 'utf8')) as unknown;
+		return buildContentStore(parseContentBundle(raw, bundleFile));
+	}
+	return buildContentStore(readContentBundleFromDir(contentPath));
 }

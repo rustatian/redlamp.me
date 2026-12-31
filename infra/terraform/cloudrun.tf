@@ -92,9 +92,9 @@ resource "google_cloud_run_v2_service" "api" {
 
       startup_probe {
         initial_delay_seconds = 0
-        timeout_seconds       = 5
-        period_seconds        = 5
-        failure_threshold     = 6
+        timeout_seconds       = 2
+        period_seconds        = 2
+        failure_threshold     = 20
 
         http_get {
           path = "/ready"
