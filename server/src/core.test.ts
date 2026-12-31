@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { escapeIdentifier } from 'pg';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { renderMarkdownToHtml } from '../../shared/markdown-html.ts';
 import { INLINE_THEME_SCRIPT } from '../../shared/theme-bootstrap.ts';
 import { createApp } from './app.ts';
 import {
@@ -20,12 +21,11 @@ import {
 	CONTENT_BUNDLE_VERSION,
 	createTopicsNormalizer,
 	loadContentStore,
-	loadContentStoreAsync,
 	resolveContentBundleFile,
 	resolveContentDir,
 	writeContentBundle,
 } from './content.ts';
-import type { AppContext, DbPool } from './context.ts';
+import type { AppContext, ContentStore, DbPool } from './context.ts';
 import { generateAccounts, hashPasswordScrypt, isValidUsername } from './password.ts';
 import { openDatabaseUrl, wrapPool } from './db.ts';
 import { createLeetCodeClient } from './leetcode.ts';
@@ -34,6 +34,14 @@ import { createTestSchemaDb, TEST_DB_URL } from './routes/test-helpers.ts';
 import { createRunnerClient } from './runnerClient.ts';
 import { createShellRenderer } from './shell.ts';
 import { buildWwwRedirect, createStaticHandler, SVG_CSP } from './static.ts';
+
+vi.mock('../../shared/markdown-html.ts', async importOriginal => {
+	const actual = await importOriginal<{ renderMarkdownToHtml: typeof renderMarkdownToHtml }>();
+	return {
+		...actual,
+		renderMarkdownToHtml: vi.fn(actual.renderMarkdownToHtml),
+	};
+});
 
 function mockDb(pingImpl: () => Promise<void> = async () => {}): DbPool {
 	return {
@@ -376,10 +384,10 @@ describe('runnerClient and leetcodeClient', () => {
 	});
 });
 
-let cachedContent: ReturnType<typeof loadContentStore> | null = null;
-function getSharedContent(): ReturnType<typeof loadContentStore> {
+let cachedContent: ContentStore | null = null;
+async function getSharedContent(): Promise<ContentStore> {
 	if (!cachedContent) {
-		cachedContent = loadContentStore(resolveContentDir());
+		cachedContent = await loadContentStore(resolveContentDir());
 	}
 	return cachedContent;
 }
@@ -526,7 +534,7 @@ describe('static handler, shell, and app probes', () => {
 	});
 
 	it('serves SPA routes, 301 legacy redirects, /live, /ready, CSRF checks, and login shell via createApp', async () => {
-		const content = getSharedContent();
+		const content = await getSharedContent();
 		const ctx: AppContext = {
 			db: mockDb(),
 			content,
@@ -695,7 +703,155 @@ describe('static handler, shell, and app probes', () => {
 });
 
 describe('content store loading', () => {
-	it('loads all problems, sets, decks, bank problems, and Poleno tours matching disk layout', () => {
+	function writeJson(filePath: string, value: unknown): void {
+		mkdirSync(path.dirname(filePath), { recursive: true });
+		writeFileSync(filePath, JSON.stringify(value));
+	}
+
+	function createMinimalContentFixture(rootDir: string): void {
+		writeJson(path.join(rootDir, 'topics.json'), {
+			topics: [{ name: 'Arrays', aliases: ['arr'] }],
+			contextualAliases: [{ alias: 'search', slugs: ['set-task'], canonical: 'Arrays' }],
+		});
+		writeJson(path.join(rootDir, 'glossary.json'), {
+			entries: [{ id: 'invariant', tip: 'Подсказка.', rule: { stems: ['инвариант'] } }],
+			auditTerms: [{ id: 'invariant', rule: { stems: ['инвариант'] } }],
+		});
+
+		const problems = [
+			{
+				slug: 'set-task',
+				title: 'Set Task',
+				source: { kind: 'custom', attribution: 'Custom' },
+				pools: ['set'],
+				difficulty: 'easy',
+				topics: ['Arrays'],
+				teaser: 'Short teaser',
+				hints: [],
+				spec: { mode: 'call', method: 'solve' },
+			},
+			{
+				slug: 'contest-poleno-task',
+				title: 'Contest Task',
+				source: { kind: 'olympiad', attribution: 'Test Olympiad' },
+				pools: ['contest', 'poleno'],
+				difficulty: 'easy',
+				rating: 800,
+				ratingBand: 'easy',
+				topics: ['Arrays'],
+				teaser: 'Short teaser',
+				hints: [],
+				spec: { mode: 'stdio' },
+			},
+			{
+				slug: 'topka-task',
+				title: 'Topka Task',
+				source: { kind: 'custom', attribution: 'Custom' },
+				pools: ['topka'],
+				difficulty: 'easy',
+				topics: ['Arrays'],
+				teaser: 'Short teaser',
+				hints: [],
+				spec: { mode: 'stdio' },
+			},
+		];
+		for (const problem of problems) {
+			const pDir = path.join(rootDir, 'problems', problem.slug);
+			writeJson(path.join(pDir, 'problem.json'), problem);
+			writeJson(path.join(pDir, 'tests.json'), {
+				examples: [{ input: '1', expected: '1' }],
+				standard: [{ input: '1', expected: '1' }],
+				hidden: [{ input: '1', expected: '1' }],
+			});
+			writeJson(path.join(pDir, 'figures.json'), []);
+			writeFileSync(path.join(pDir, 'statement.md'), `${problem.slug} statement with инвариант.`);
+			writeFileSync(path.join(pDir, 'editorial.md'), `${problem.slug} editorial.`);
+			writeFileSync(path.join(pDir, 'starter.py'), 'def solve(x):\n    return x\n');
+			writeFileSync(path.join(pDir, 'reference.py'), 'def solve(x):\n    return x\n');
+		}
+
+		const links = [
+			{ title: 'L1', url: 'https://example.com/1', source: 'Example' },
+			{ title: 'L2', url: 'https://example.com/2', source: 'Example' },
+			{ title: 'L3', url: 'https://example.com/3', source: 'Example' },
+		];
+		const quiz = {
+			cards: Array.from({ length: 6 }, (_, i) => ({
+				id: `c${i}`,
+				type: 'short',
+				prompt: `Q${i}`,
+				answer: String(i),
+				explain: `E${i}`,
+				wrongHint: `H${i}`,
+			})),
+		};
+
+		const setDir = path.join(rootDir, 'sets', 'intro');
+		writeJson(path.join(setDir, 'set.json'), {
+			slug: 'intro',
+			order: 1,
+			group: 'Basics',
+			title: 'Intro Set',
+			summary: 'Summary.',
+			topics: ['Arrays'],
+			chapters: [
+				{
+					number: 1,
+					slug: 'ch1',
+					title: 'Ch 1',
+					summary: 'Ch summary.',
+					file: 'ch1.md',
+					figures: 'ch1.figs.json',
+					quiz: 'ch1.quiz.json',
+					prerequisites: [],
+					tasks: ['set-task'],
+					links,
+				},
+			],
+		});
+		writeFileSync(path.join(setDir, 'ch1.md'), 'Intro lesson.');
+		writeJson(path.join(setDir, 'ch1.figs.json'), []);
+		writeJson(path.join(setDir, 'ch1.quiz.json'), quiz);
+
+		writeJson(path.join(rootDir, 'tours', 'tour-1.json'), {
+			slug: 'tour-1',
+			order: 1,
+			year: '2025/2026',
+			title: 'Tour 1',
+			source: 'Test Olympiad',
+			problems: [{ letter: 'A', slug: 'contest-poleno-task' }],
+		});
+
+		const topkaDir = path.join(rootDir, 'topka', 'topka-intro');
+		writeJson(path.join(topkaDir, 'set.json'), {
+			slug: 'topka-intro',
+			order: 1,
+			group: 'Olympiad',
+			title: 'Topka Intro',
+			summary: 'Summary.',
+			topics: ['Arrays'],
+			chapters: [
+				{
+					number: 1,
+					slug: 'ch1',
+					title: 'Topka Ch 1',
+					summary: 'Topka ch summary.',
+					file: 'ch1.md',
+					figures: 'ch1.figs.json',
+					quiz: 'ch1.quiz.json',
+					prerequisites: [],
+					tasks: ['topka-task'],
+					polenoTasks: ['contest-poleno-task'],
+					links,
+				},
+			],
+		});
+		writeFileSync(path.join(topkaDir, 'ch1.md'), 'Topka lesson.');
+		writeJson(path.join(topkaDir, 'ch1.figs.json'), []);
+		writeJson(path.join(topkaDir, 'ch1.quiz.json'), quiz);
+	}
+
+	it('loads all problems, sets, decks, bank problems, and Poleno tours matching disk layout', async () => {
 		const contentDir = resolveContentDir();
 		const diskProblems = readdirSync(path.join(contentDir, 'problems'), { withFileTypes: true }).filter(e =>
 			e.isDirectory(),
@@ -708,7 +864,7 @@ describe('content store loading', () => {
 			e.isDirectory(),
 		).length;
 
-		const store = getSharedContent();
+		const store = await getSharedContent();
 		expect(store.problems.length).toBeGreaterThanOrEqual(1);
 		expect(store.problems.length).toBe(diskProblems);
 		expect(store.sets.length).toBeGreaterThanOrEqual(1);
@@ -766,137 +922,238 @@ describe('content store loading', () => {
 		expect(normalize(['перебор'], 'other-task')).toEqual(['перебор']);
 	});
 
-	it('keeps HTML rendering properties as lazy getters across problems, sets, and topka chapters', () => {
-		const store = getSharedContent();
-		expect(Object.getOwnPropertyDescriptor(store.problems[0], 'statementHtml')?.get).toBeTypeOf('function');
-		expect(Object.getOwnPropertyDescriptor(store.problems[0].editorial, 'html')?.get).toBeTypeOf('function');
-		expect(Object.getOwnPropertyDescriptor(store.sets[0].chapters[0], 'lessonHtml')?.get).toBeTypeOf('function');
-		expect(Object.getOwnPropertyDescriptor(store.topkaSets[0].chapters[0], 'lessonHtml')?.get).toBeTypeOf('function');
+	it('defers and memoizes Markdown HTML rendering across all lazy getters', async () => {
+		const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-lazy-'));
+		const fixtureDir = path.join(tmpDir, 'content');
+		const bundlePath = path.join(tmpDir, CONTENT_BUNDLE_FILENAME);
+		const renderSpy = vi.mocked(renderMarkdownToHtml);
+		try {
+			createMinimalContentFixture(fixtureDir);
+			renderSpy.mockClear();
+
+			writeContentBundle(fixtureDir, bundlePath);
+			expect(JSON.parse(readFileSync(bundlePath, 'utf8')).version).toBe(CONTENT_BUNDLE_VERSION);
+			expect(renderSpy).toHaveBeenCalledTimes(0);
+
+			await loadContentStore(fixtureDir);
+			expect(renderSpy).toHaveBeenCalledTimes(0);
+
+			const store = await loadContentStore(bundlePath);
+			expect(renderSpy).toHaveBeenCalledTimes(0);
+
+			const setTask = store.getProblem('set-task');
+			const topkaTask = store.getProblem('topka-task');
+			if (!setTask || !topkaTask) {
+				throw new Error('expected fixture problems in store');
+			}
+			const reads = [
+				{ read: () => setTask.statementHtml, expectedCalls: 1 },
+				{ read: () => store.sets[0].chapters[0].tasks[0].statement, expectedCalls: 1 },
+				{ read: () => setTask.editorial.html, expectedCalls: 2 },
+				{ read: () => store.sets[0].chapters[0].lessonHtml, expectedCalls: 3 },
+				{ read: () => store.topkaSets[0].chapters[0].lessonHtml, expectedCalls: 4 },
+				{ read: () => store.bank[0].statement, expectedCalls: 5 },
+				{ read: () => store.poleno[0].problems[0].statement, expectedCalls: 5 },
+				{ read: () => topkaTask.statementHtml, expectedCalls: 6 },
+			];
+			for (const entry of reads) {
+				const first = entry.read();
+				const second = entry.read();
+				expect(second).toBe(first);
+				expect(renderSpy).toHaveBeenCalledTimes(entry.expectedCalls);
+			}
+		} finally {
+			rmSync(tmpDir, { recursive: true, force: true });
+		}
 	});
 
-	it('writes and loads a prebuilt content bundle matching the raw content directory', async () => {
+	it('loads minimal fixture identically from raw directory, bundle file, and bundle directory', async () => {
+		const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-bundle-modes-'));
+		const fixtureDir = path.join(tmpDir, 'content');
+		const bundleDir = path.join(tmpDir, 'bundle');
+		const bundlePath = path.join(bundleDir, CONTENT_BUNDLE_FILENAME);
+		try {
+			createMinimalContentFixture(fixtureDir);
+			writeContentBundle(fixtureDir, bundlePath);
+
+			const raw = await loadContentStore(fixtureDir);
+			const cases = [
+				{ mode: 'bundle file', target: bundlePath },
+				{ mode: 'bundle dir', target: bundleDir },
+				{ mode: 'raw dir', target: fixtureDir },
+			];
+			const snapshot = (store: ContentStore, mode: string) => ({
+				mode,
+				problems: store.problems.map(p => p.slug),
+				sets: store.sets.map(s => s.slug),
+				topkaSets: store.topkaSets.map(s => s.slug),
+				decks: store.decks.map(d => d.slug),
+				topkaDecks: store.topkaDecks.map(d => d.slug),
+				bank: store.bank.map(p => p.slug),
+				poleno: store.poleno.map(t => t.slug),
+				topkaPolenoTasks: store.topkaSets[0].chapters[0].polenoTaskSlugs,
+				topkaLesson: store.topkaSets[0].chapters[0].lessonHtml,
+			});
+
+			for (const tc of cases) {
+				const actual = await loadContentStore(tc.target);
+				expect(snapshot(actual, tc.mode)).toEqual(snapshot(raw, tc.mode));
+			}
+		} finally {
+			rmSync(tmpDir, { recursive: true, force: true });
+		}
+	});
+
+	it('writes and loads a real-corpus bundle directory matching the raw content directory', async () => {
 		const contentDir = resolveContentDir();
-		const expected = getSharedContent();
+		const expected = await getSharedContent();
 		const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-bundle-'));
 		const bundlePath = path.join(tmpDir, CONTENT_BUNDLE_FILENAME);
 		try {
-			const written = writeContentBundle(contentDir, bundlePath);
-			expect(written.version).toBe(CONTENT_BUNDLE_VERSION);
-
-			const loaders = [
-				{ name: 'sync bundle file', load: async () => loadContentStore(bundlePath) },
-				{ name: 'sync bundle dir', load: async () => loadContentStore(tmpDir) },
-				{ name: 'async bundle file', load: async () => loadContentStoreAsync(bundlePath) },
-			];
-
-			for (const entry of loaders) {
-				const actual = await entry.load();
-				expect({
-					loader: entry.name,
-					problems: actual.problems.map(p => p.slug),
-					sets: actual.sets.map(s => s.slug),
-					topkaSets: actual.topkaSets.map(s => s.slug),
-					decks: actual.decks.map(d => d.slug),
-					topkaDecks: actual.topkaDecks.map(d => d.slug),
-					bank: actual.bank.map(p => p.slug),
-					poleno: actual.poleno.map(t => t.slug),
-					topkaProblemSlugs: actual.topkaProblemSlugs,
-					topkaDeckSlugs: actual.topkaDeckSlugs,
-					dictationVocabulary: actual.dictationVocabulary,
-					customUrl: actual.getProblem('dsu-basics-practice')?.url,
-					customLabel: actual.getProblem('dsu-basics-practice')?.label,
-					courseChecker: actual.getProblem('course-schedule-ii')?.checkerCode,
-					topkaChecker: actual.getProblem('topka-range-and-practice')?.checkerCode,
-					twoPointersLesson: actual.getSet('two-pointers')?.chapters[0].lessonHtml,
-					cfStatement: actual.getProblem('cf-750-a')?.statementHtml,
-					cfEditorial: actual.getEditorial('cf-1742-a')?.html,
-					threeSumPointers: actual.getEditorial('3sum')?.figures[0].frames[0].rows[0].pointers,
-					topicHash: actual.normalizeTopics(['Хеш-таблица']),
-					topicBacktracking: actual.normalizeTopics(['перебор'], 'n-queens'),
-					topkaLessonIsLazyGetter: typeof Object.getOwnPropertyDescriptor(actual.topkaSets[0].chapters[0], 'lessonHtml')?.get,
-				}).toEqual({
-					loader: entry.name,
-					problems: expected.problems.map(p => p.slug),
-					sets: expected.sets.map(s => s.slug),
-					topkaSets: expected.topkaSets.map(s => s.slug),
-					decks: expected.decks.map(d => d.slug),
-					topkaDecks: expected.topkaDecks.map(d => d.slug),
-					bank: expected.bank.map(p => p.slug),
-					poleno: expected.poleno.map(t => t.slug),
-					topkaProblemSlugs: expected.topkaProblemSlugs,
-					topkaDeckSlugs: expected.topkaDeckSlugs,
-					dictationVocabulary: expected.dictationVocabulary,
-					customUrl: null,
-					customLabel: 'Тренажёр',
-					courseChecker: expected.getProblem('course-schedule-ii')?.checkerCode,
-					topkaChecker: expected.getProblem('topka-range-and-practice')?.checkerCode,
-					twoPointersLesson: expected.getSet('two-pointers')?.chapters[0].lessonHtml,
-					cfStatement: expected.getProblem('cf-750-a')?.statementHtml,
-					cfEditorial: expected.getEditorial('cf-1742-a')?.html,
-					threeSumPointers: { i: 0, l: 1, r: 5 },
-					topicHash: ['Hash Table'],
-					topicBacktracking: ['Backtracking'],
-					topkaLessonIsLazyGetter: 'function',
-				});
-			}
+			writeContentBundle(contentDir, bundlePath);
+			const actual = await loadContentStore(tmpDir);
+			expect({
+				problems: actual.problems.map(p => p.slug),
+				sets: actual.sets.map(s => s.slug),
+				topkaSets: actual.topkaSets.map(s => s.slug),
+				decks: actual.decks.map(d => d.slug),
+				topkaDecks: actual.topkaDecks.map(d => d.slug),
+				bank: actual.bank.map(p => p.slug),
+				poleno: actual.poleno.map(t => t.slug),
+				topkaProblemSlugs: actual.topkaProblemSlugs,
+				topkaDeckSlugs: actual.topkaDeckSlugs,
+				dictationVocabulary: actual.dictationVocabulary,
+				courseChecker: actual.getProblem('course-schedule-ii')?.checkerCode,
+				topkaChecker: actual.getProblem('topka-range-and-practice')?.checkerCode,
+				topkaPolenoTasks: actual.topkaSets[0].chapters[0].polenoTaskSlugs,
+				topkaLesson: actual.topkaSets[0].chapters[0].lessonHtml,
+			}).toEqual({
+				problems: expected.problems.map(p => p.slug),
+				sets: expected.sets.map(s => s.slug),
+				topkaSets: expected.topkaSets.map(s => s.slug),
+				decks: expected.decks.map(d => d.slug),
+				topkaDecks: expected.topkaDecks.map(d => d.slug),
+				bank: expected.bank.map(p => p.slug),
+				poleno: expected.poleno.map(t => t.slug),
+				topkaProblemSlugs: expected.topkaProblemSlugs,
+				topkaDeckSlugs: expected.topkaDeckSlugs,
+				dictationVocabulary: expected.dictationVocabulary,
+				courseChecker: expected.getProblem('course-schedule-ii')?.checkerCode,
+				topkaChecker: expected.getProblem('topka-range-and-practice')?.checkerCode,
+				topkaPolenoTasks: expected.topkaSets[0].chapters[0].polenoTaskSlugs,
+				topkaLesson: expected.topkaSets[0].chapters[0].lessonHtml,
+			});
 		} finally {
 			rmSync(tmpDir, { recursive: true, force: true });
 		}
 	}, 30_000);
 
-	it('resolves explicit content bundle files, bundle directories, raw directories, and missing paths', () => {
+	it('resolves content bundle files, directories, CONTENT_DIR precedence, and invalid inputs', () => {
 		const contentDir = resolveContentDir();
 		const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-content-resolve-'));
-		const bundlePath = path.join(tmpDir, CONTENT_BUNDLE_FILENAME);
+		const bundleDir = path.join(tmpDir, 'bundle');
+		const bundlePath = path.join(bundleDir, CONTENT_BUNDLE_FILENAME);
+		const emptyDir = path.join(tmpDir, 'empty');
+		const textFile = path.join(tmpDir, 'notes.txt');
 		const missingPath = path.join(tmpDir, 'does-not-exist');
+		const prevEnv = process.env.CONTENT_DIR;
 		try {
+			mkdirSync(bundleDir, { recursive: true });
+			mkdirSync(emptyDir, { recursive: true });
 			writeFileSync(bundlePath, '{}');
-			const validCases = [
-				{ input: bundlePath, expectedBundle: bundlePath },
-				{ input: tmpDir, expectedBundle: bundlePath },
-				{ input: contentDir, expectedBundle: null },
-			];
+			writeFileSync(textFile, 'not json');
 
-			for (const tc of validCases) {
-				expect(resolveContentBundleFile(tc.input)).toBe(tc.expectedBundle);
-				expect(resolveContentDir(tc.input)).toBe(tc.input);
+			const bundleFileCases = [
+				{ input: bundlePath, expected: bundlePath },
+				{ input: bundleDir, expected: bundlePath },
+				{ input: contentDir, expected: null },
+				{ input: missingPath, expected: null },
+				{ input: textFile, expected: null },
+				{ input: emptyDir, expected: null },
+			];
+			for (const tc of bundleFileCases) {
+				expect(resolveContentBundleFile(tc.input)).toBe(tc.expected);
 			}
-			expect(resolveContentBundleFile(missingPath)).toBeNull();
-			expect(() => resolveContentDir(missingPath)).toThrow('content source not found');
+
+			const resolveCases = [
+				{ env: undefined, explicit: bundlePath, expected: bundlePath },
+				{ env: undefined, explicit: bundleDir, expected: bundleDir },
+				{ env: undefined, explicit: contentDir, expected: contentDir },
+				{ env: undefined, explicit: '', expected: contentDir },
+				{ env: bundleDir, explicit: undefined, expected: bundleDir },
+				{ env: bundlePath, explicit: undefined, expected: bundlePath },
+				{ env: bundleDir, explicit: contentDir, expected: contentDir },
+				{ env: missingPath, explicit: undefined, expected: contentDir },
+			];
+			for (const tc of resolveCases) {
+				if (tc.env === undefined) delete process.env.CONTENT_DIR;
+				else process.env.CONTENT_DIR = tc.env;
+				expect(resolveContentDir(tc.explicit)).toBe(tc.expected);
+			}
+
+			process.env.CONTENT_DIR = bundleDir;
+			for (const invalid of [missingPath, textFile, emptyDir]) {
+				expect(() => resolveContentDir(invalid)).toThrow('content source not found');
+			}
 		} finally {
+			if (prevEnv === undefined) delete process.env.CONTENT_DIR;
+			else process.env.CONTENT_DIR = prevEnv;
 			rmSync(tmpDir, { recursive: true, force: true });
 		}
 	});
 
-	it('rejects invalid content bundles for sync and async loaders', async () => {
+	it('rejects top-level and nested invalid content bundles via Zod schema validation', async () => {
 		const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'redlamp-invalid-bundle-'));
+		const fixtureDir = path.join(tmpDir, 'content');
+		const baseBundlePath = path.join(tmpDir, 'base.json');
 		try {
-			const validBase = {
-				version: CONTENT_BUNDLE_VERSION,
-				topics: { topics: [], contextualAliases: [] },
-				glossary: { entries: [], auditTerms: [] },
-				problems: [],
-				sets: [],
-				tours: [],
-				topkaSets: [],
-			};
-			const invalidCases = [
-				{ payload: { ...validBase, version: 2 }, error: 'unsupported version' },
-				{ payload: [], error: 'expected object' },
-				{ payload: { ...validBase, problems: 'bad' }, error: 'expected array for "problems"' },
-				{ payload: { ...validBase, sets: null }, error: 'expected array for "sets"' },
-				{ payload: { ...validBase, tours: {} }, error: 'expected array for "tours"' },
-				{ payload: { ...validBase, topkaSets: 42 }, error: 'expected array for "topkaSets"' },
-				{ payload: { ...validBase, topics: { topics: [] } }, error: 'invalid topics section' },
-				{ payload: { ...validBase, glossary: { auditTerms: [] } }, error: 'invalid glossary section' },
+			createMinimalContentFixture(fixtureDir);
+			writeContentBundle(fixtureDir, baseBundlePath);
+			const base = JSON.parse(readFileSync(baseBundlePath, 'utf8')) as Record<string, unknown>;
+			const problems = base.problems as Record<string, unknown>[];
+			const sets = base.sets as { set: Record<string, unknown>; chapters: { meta: Record<string, unknown> }[] }[];
+			const firstProblem = problems[0].problem as Record<string, unknown>;
+			const firstProblemWithoutStatement = { ...problems[0] };
+			delete firstProblemWithoutStatement.statementMd;
+
+			const invalidPayloads: unknown[] = [
+				{ ...base, version: 2 },
+				[],
+				{ ...base, problems: 'bad' },
+				{ ...base, sets: null },
+				{ ...base, tours: {} },
+				{ ...base, topkaSets: 42 },
+				{ ...base, topics: { topics: [] } },
+				{ ...base, glossary: { entries: [{}], auditTerms: [] } },
+				{ ...base, problems: [firstProblemWithoutStatement] },
+				{ ...base, problems: [{ ...problems[0], problem: { ...firstProblem, spec: { mode: 'bogus' } } }] },
+				{
+					...base,
+					sets: [
+						{
+							...sets[0],
+							chapters: [
+								{
+									...sets[0].chapters[0],
+									meta: {
+										...sets[0].chapters[0].meta,
+										links: [
+											{ title: 'Bad', url: 'http://example.com/insecure', source: 'Example' },
+											{ title: 'L2', url: 'https://example.com/2', source: 'Example' },
+											{ title: 'L3', url: 'https://example.com/3', source: 'Example' },
+										],
+									},
+								},
+							],
+						},
+					],
+				},
 			];
 
-			for (let i = 0; i < invalidCases.length; i++) {
-				const tc = invalidCases[i];
+			for (let i = 0; i < invalidPayloads.length; i++) {
 				const filePath = path.join(tmpDir, `invalid-${i}.json`);
-				writeFileSync(filePath, JSON.stringify(tc.payload));
-				expect(() => loadContentStore(filePath)).toThrow(tc.error);
-				await expect(loadContentStoreAsync(filePath)).rejects.toThrow(tc.error);
+				writeFileSync(filePath, JSON.stringify(invalidPayloads[i]));
+				await expect(loadContentStore(filePath)).rejects.toThrow('invalid content bundle');
 			}
 		} finally {
 			rmSync(tmpDir, { recursive: true, force: true });
@@ -1330,7 +1587,7 @@ describe('migrate validation and PostgreSQL integration', () => {
 			);
 			if (!accounts) throw new Error('expected valid accounts');
 			let currentNow = new Date('2026-10-07T12:00:00.000Z');
-			const content = getSharedContent();
+			const content = await getSharedContent();
 			const makeSessionApp = (overrideAccounts = accounts) => {
 				const ctx: AppContext = {
 					db: schemaDb.db,

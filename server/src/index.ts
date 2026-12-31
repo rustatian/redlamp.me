@@ -12,7 +12,7 @@ import {
 	parseAccounts,
 	validatePublicOrigin,
 } from './auth.ts';
-import { loadContentStoreAsync, resolveContentBundleFile, resolveContentDir } from './content.ts';
+import { loadContentStore, resolveContentBundleFile, resolveContentDir } from './content.ts';
 import type { AppContext } from './context.ts';
 import { openCloudSql, openDatabaseUrl, type ManagedDbPool } from './db.ts';
 import { createLeetCodeClient } from './leetcode.ts';
@@ -136,7 +136,7 @@ async function run(): Promise<void> {
 	const contentPromise = (async () => {
 		const contentSource = resolveContentBundleFile(contentDir) !== null ? 'bundle' : 'directory';
 		const loadStart = performance.now();
-		const content = await loadContentStoreAsync(contentDir);
+		const content = await loadContentStore(contentDir);
 		const contentLoadMs = Math.round(performance.now() - loadStart);
 		logJson('INFO', 'startup phase', { phase: 'content_load', source: contentSource, ms: contentLoadMs });
 		return { content, contentSource, contentLoadMs };

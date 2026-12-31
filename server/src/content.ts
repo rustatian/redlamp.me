@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { z } from 'zod';
 import type {
 	Card as WebCard,
 	ChapterRef,
@@ -26,11 +27,8 @@ import {
 	type GlossaryFile,
 	type ProblemJson,
 	type QuizCardJson,
-	type QuizJson,
 	type SetJson,
-	type TestsFile,
 	type TopicsFile,
-	type TopkaSetJson,
 	type TourJson,
 } from '../../shared/schemas.ts';
 import { createTopicNormalizer } from '../../shared/topics.ts';
@@ -216,47 +214,59 @@ export function createTopicsNormalizer(topics: TopicsFile): (values: readonly st
 export const CONTENT_BUNDLE_FILENAME = 'content-bundle.json';
 export const CONTENT_BUNDLE_VERSION = 1;
 
-export interface ContentBundleProblem {
-	problem: ProblemJson;
-	tests: TestsFile;
-	figures: FigureJson[];
-	statementMd: string;
-	editorialMd: string;
-	starterCode: string;
-	referenceCode: string;
-	checkerCode: string | null;
-}
+const SetMetaSchema = SetSchema.omit({ chapters: true });
+const TopkaSetMetaSchema = TopkaSetSchema.omit({ chapters: true });
+const SetChapterMetaSchema = SetSchema.shape.chapters.element;
+const TopkaChapterMetaSchema = TopkaSetSchema.shape.chapters.element;
 
-export interface ContentBundleChapter<TChapter extends SetJson['chapters'][number] = SetJson['chapters'][number]> {
-	meta: TChapter;
-	lessonMd: string;
-	figures: FigureJson[];
-	quiz: QuizJson;
-}
+const ContentBundleProblemSchema = z.strictObject({
+	problem: ProblemSchema,
+	tests: TestsSchema,
+	figures: FiguresFileSchema,
+	statementMd: z.string(),
+	editorialMd: z.string(),
+	starterCode: z.string(),
+	referenceCode: z.string(),
+	checkerCode: z.string().nullable(),
+});
 
-export interface ContentBundleSet {
-	set: Omit<SetJson, 'chapters'>;
-	chapters: ContentBundleChapter<SetJson['chapters'][number]>[];
-}
+const ContentBundleSetChapterSchema = z.strictObject({
+	meta: SetChapterMetaSchema,
+	lessonMd: z.string(),
+	figures: FiguresFileSchema,
+	quiz: QuizSchema,
+});
 
-export interface ContentBundleTopkaSet {
-	set: Omit<TopkaSetJson, 'chapters'>;
-	chapters: ContentBundleChapter<TopkaSetJson['chapters'][number]>[];
-}
+const ContentBundleTopkaChapterSchema = z.strictObject({
+	meta: TopkaChapterMetaSchema,
+	lessonMd: z.string(),
+	figures: FiguresFileSchema,
+	quiz: QuizSchema,
+});
 
-export interface ContentBundle {
-	version: typeof CONTENT_BUNDLE_VERSION;
-	topics: TopicsFile;
-	glossary: GlossaryFile;
-	problems: ContentBundleProblem[];
-	sets: ContentBundleSet[];
-	tours: TourJson[];
-	topkaSets: ContentBundleTopkaSet[];
-}
+const ContentBundleSchema = z.strictObject({
+	version: z.literal(CONTENT_BUNDLE_VERSION),
+	topics: TopicsSchema,
+	glossary: GlossarySchema,
+	problems: z.array(ContentBundleProblemSchema),
+	sets: z.array(
+		z.strictObject({
+			set: SetMetaSchema,
+			chapters: z.array(ContentBundleSetChapterSchema).min(1),
+		}),
+	),
+	tours: z.array(TourSchema),
+	topkaSets: z.array(
+		z.strictObject({
+			set: TopkaSetMetaSchema,
+			chapters: z.array(ContentBundleTopkaChapterSchema).min(1),
+		}),
+	),
+});
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+type ContentBundleProblem = z.infer<typeof ContentBundleProblemSchema>;
+type ContentBundleChapter = z.infer<typeof ContentBundleSetChapterSchema> | z.infer<typeof ContentBundleTopkaChapterSchema>;
+type ContentBundle = z.infer<typeof ContentBundleSchema>;
 
 function isFile(filePath: string): boolean {
 	try {
@@ -320,13 +330,38 @@ interface SetLoaderSharedState {
 function readChapterBundle<TChapter extends SetJson['chapters'][number]>(
 	dir: string,
 	ch: TChapter,
-): ContentBundleChapter<TChapter> {
+) {
 	return {
 		meta: ch,
 		lessonMd: readFileSync(path.join(dir, ch.file), 'utf8'),
 		figures: readJsonFile(path.join(dir, ch.figures), raw => FiguresFileSchema.parse(raw)),
 		quiz: readJsonFile(path.join(dir, ch.quiz), raw => QuizSchema.parse(raw)),
 	};
+}
+
+function readSetBundles<TChapter extends SetJson['chapters'][number]>(
+	rootDir: string,
+	parseSet: (raw: unknown) => Omit<SetJson, 'chapters'> & { chapters: TChapter[] },
+	optional = false,
+) {
+	if (optional && !existsSync(rootDir)) {
+		return [];
+	}
+	const rawSets = sortedDirNames(rootDir).map(slug => {
+		const dir = path.join(rootDir, slug);
+		return {
+			dir,
+			json: readJsonFile(path.join(dir, 'set.json'), parseSet),
+		};
+	});
+	rawSets.sort((a, b) => a.json.order - b.json.order);
+	return rawSets.map(({ dir, json }) => {
+		const { chapters, ...meta } = json;
+		return {
+			set: meta,
+			chapters: chapters.map(ch => readChapterBundle(dir, ch)),
+		};
+	});
 }
 
 function readContentBundleFromDir(contentDir: string): ContentBundle {
@@ -349,47 +384,13 @@ function readContentBundleFromDir(contentDir: string): ContentBundle {
 		};
 	});
 
-	const setsRoot = path.join(contentDir, 'sets');
-	const rawSets = sortedDirNames(setsRoot).map(slug => {
-		const dir = path.join(setsRoot, slug);
-		return {
-			dir,
-			json: readJsonFile(path.join(dir, 'set.json'), raw => SetSchema.parse(raw)),
-		};
-	});
-	rawSets.sort((a, b) => a.json.order - b.json.order);
-	const sets: ContentBundleSet[] = rawSets.map(({ dir, json }) => {
-		const { chapters, ...meta } = json;
-		return {
-			set: meta,
-			chapters: chapters.map(ch => readChapterBundle(dir, ch)),
-		};
-	});
-
+	const sets = readSetBundles(path.join(contentDir, 'sets'), raw => SetSchema.parse(raw));
 	const toursRoot = path.join(contentDir, 'tours');
-	const tours = sortedJsonFiles(toursRoot).map(file =>
+	const tours: TourJson[] = sortedJsonFiles(toursRoot).map(file =>
 		readJsonFile(path.join(toursRoot, file), raw => TourSchema.parse(raw)),
 	);
 	tours.sort((a, b) => a.order - b.order);
-
-	const topkaRoot = path.join(contentDir, 'topka');
-	const rawTopkaSets: { dir: string; json: TopkaSetJson }[] = existsSync(topkaRoot)
-		? sortedDirNames(topkaRoot).map(slug => {
-				const dir = path.join(topkaRoot, slug);
-				return {
-					dir,
-					json: readJsonFile(path.join(dir, 'set.json'), raw => TopkaSetSchema.parse(raw)),
-				};
-			})
-		: [];
-	rawTopkaSets.sort((a, b) => a.json.order - b.json.order);
-	const topkaSets: ContentBundleTopkaSet[] = rawTopkaSets.map(({ dir, json }) => {
-		const { chapters, ...meta } = json;
-		return {
-			set: meta,
-			chapters: chapters.map(ch => readChapterBundle(dir, ch)),
-		};
-	});
+	const topkaSets = readSetBundles(path.join(contentDir, 'topka'), raw => TopkaSetSchema.parse(raw), true);
 
 	return {
 		version: CONTENT_BUNDLE_VERSION,
@@ -403,34 +404,20 @@ function readContentBundleFromDir(contentDir: string): ContentBundle {
 }
 
 function parseContentBundle(raw: unknown, sourceLabel: string): ContentBundle {
-	if (!isRecord(raw)) {
-		throw new Error(`invalid content bundle ${sourceLabel}: expected object`);
+	const parsed = ContentBundleSchema.safeParse(raw);
+	if (!parsed.success) {
+		throw new Error(`invalid content bundle ${sourceLabel}: ${parsed.error.message}`, { cause: parsed.error });
 	}
-	if (raw.version !== CONTENT_BUNDLE_VERSION) {
-		throw new Error(
-			`invalid content bundle ${sourceLabel}: unsupported version ${JSON.stringify(raw.version)} (expected ${CONTENT_BUNDLE_VERSION})`,
-		);
-	}
-	if (!isRecord(raw.topics) || !Array.isArray(raw.topics.topics) || !Array.isArray(raw.topics.contextualAliases)) {
-		throw new Error(`invalid content bundle ${sourceLabel}: invalid topics section`);
-	}
-	if (!isRecord(raw.glossary) || !Array.isArray(raw.glossary.entries) || !Array.isArray(raw.glossary.auditTerms)) {
-		throw new Error(`invalid content bundle ${sourceLabel}: invalid glossary section`);
-	}
-	for (const key of ['problems', 'sets', 'tours', 'topkaSets'] as const) {
-		if (!Array.isArray(raw[key])) {
-			throw new Error(`invalid content bundle ${sourceLabel}: expected array for "${key}"`);
-		}
-	}
-	return raw as unknown as ContentBundle;
+	return parsed.data;
 }
 
-function buildChapterRecord(
+function buildChapterRecord<TExtra extends Record<string, unknown>>(
 	setMeta: Pick<SetJson, 'slug' | 'title'>,
 	entry: ContentBundleChapter,
 	track: LectureTrack,
 	state: SetLoaderSharedState,
-): { chapterFields: Omit<ContentChapter, 'lessonHtml'>; getLessonHtml: () => string; deck: ContentDeck } {
+	extra: TExtra,
+): { chapter: ContentChapter & TExtra; deck: ContentDeck } {
 	const ch = entry.meta;
 	const exercises = entry.quiz.exercises ?? [];
 	const getLessonHtml = lazyString(() =>
@@ -482,7 +469,7 @@ function buildChapterRecord(
 		chapter: chapterRef,
 		cards,
 	};
-	const chapterFields: Omit<ContentChapter, 'lessonHtml'> = {
+	const chapter: ContentChapter & TExtra = {
 		setSlug: setMeta.slug,
 		setTitle: setMeta.title,
 		number: ch.number,
@@ -495,8 +482,12 @@ function buildChapterRecord(
 		tasks,
 		figures: webFigures,
 		cards,
+		...extra,
+		get lessonHtml() {
+			return getLessonHtml();
+		},
 	};
-	return { chapterFields, getLessonHtml, deck };
+	return { chapter, deck };
 }
 
 function buildContentStore(bundle: ContentBundle): ContentStore {
@@ -581,15 +572,10 @@ function buildContentStore(bundle: ContentBundle): ContentStore {
 	for (const { set: setMeta, chapters: rawChapters } of bundle.sets) {
 		const chapters: ContentChapter[] = [];
 		for (const ch of rawChapters) {
-			const { chapterFields, getLessonHtml, deck } = buildChapterRecord(setMeta, ch, 'set', loaderState);
+			const { chapter, deck } = buildChapterRecord(setMeta, ch, 'set', loaderState, {});
 			decks.push(deck);
 			decksBySlug.set(deck.slug, deck);
-			chapters.push({
-				...chapterFields,
-				get lessonHtml() {
-					return getLessonHtml();
-				},
-			});
+			chapters.push(chapter);
 		}
 		const loadedSet: ContentSet = {
 			slug: setMeta.slug,
@@ -700,19 +686,15 @@ function buildContentStore(bundle: ContentBundle): ContentStore {
 					throw new Error(`topka ${setMeta.slug} chapter ${ch.meta.number} references unknown poleno task "${polenoSlug}"`);
 				}
 			}
-			const { chapterFields, getLessonHtml, deck } = buildChapterRecord(setMeta, ch, 'topka', loaderState);
+			const { chapter, deck } = buildChapterRecord(setMeta, ch, 'topka', loaderState, {
+				polenoTaskSlugs: [...ch.meta.polenoTasks],
+			});
 			if (decksBySlug.has(deck.slug) || topkaDecksBySlug.has(deck.slug)) {
 				throw new Error(`topka deck "${deck.slug}" collides with an existing deck slug`);
 			}
 			topkaDecks.push(deck);
 			topkaDecksBySlug.set(deck.slug, deck);
-			chapters.push({
-				...chapterFields,
-				polenoTaskSlugs: [...ch.meta.polenoTasks],
-				get lessonHtml() {
-					return getLessonHtml();
-				},
-			});
+			chapters.push(chapter);
 		}
 		const loadedTopka: ContentTopkaSet = {
 			slug: setMeta.slug,
@@ -770,26 +752,15 @@ function buildContentStore(bundle: ContentBundle): ContentStore {
 }
 
 /** Validate the entire content/ tree, verify cross-references, and write one compact JSON bundle. */
-export function writeContentBundle(contentDir: string, outPath: string): ContentBundle {
+export function writeContentBundle(contentDir: string, outPath: string): void {
 	const bundle = readContentBundleFromDir(contentDir);
 	buildContentStore(bundle);
 	mkdirSync(path.dirname(outPath), { recursive: true });
 	writeFileSync(outPath, JSON.stringify(bundle));
-	return bundle;
 }
 
 /** Load the content store from a prebuilt JSON bundle or validate and load the raw content/ tree. */
-export function loadContentStore(contentPath: string): ContentStore {
-	const bundleFile = resolveContentBundleFile(contentPath);
-	if (bundleFile !== null) {
-		const raw = JSON.parse(readFileSync(bundleFile, 'utf8')) as unknown;
-		return buildContentStore(parseContentBundle(raw, bundleFile));
-	}
-	return buildContentStore(readContentBundleFromDir(contentPath));
-}
-
-/** Load the content store asynchronously when reading a prebuilt JSON bundle so DB init can overlap I/O. */
-export async function loadContentStoreAsync(contentPath: string): Promise<ContentStore> {
+export async function loadContentStore(contentPath: string): Promise<ContentStore> {
 	const bundleFile = resolveContentBundleFile(contentPath);
 	if (bundleFile !== null) {
 		const raw = JSON.parse(await readFile(bundleFile, 'utf8')) as unknown;
