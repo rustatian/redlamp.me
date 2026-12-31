@@ -14,8 +14,7 @@ COPY web ./web
 COPY shared ./shared
 COPY scripts ./scripts
 COPY public ./public
-COPY content/glossary.json ./content/glossary.json
-COPY content/topics.json ./content/topics.json
+COPY content ./content
 COPY server ./server
 RUN pnpm run build \
     && pnpm --filter server deploy --prod /out/server
@@ -27,10 +26,12 @@ RUN microdnf install -y --setopt=install_weak_deps=0 nodejs26 nodejs26-bin tini 
 
 WORKDIR /srv
 COPY --from=app-builder /out/server/node_modules /srv/server/node_modules
-COPY --from=app-builder /src/server/dist/ /srv/server/
+COPY --from=app-builder /src/server/dist/index.mjs /srv/server/index.mjs
+COPY --from=app-builder /src/server/dist/migrate.mjs /srv/server/migrate.mjs
+COPY --from=app-builder /src/server/dist/prompts /srv/server/prompts
 COPY --from=app-builder /src/server/migrations /srv/server/migrations
 COPY --from=app-builder /src/dist /srv/dist
-COPY content /srv/content
+COPY --from=app-builder /src/server/dist/content-bundle.json /srv/content/content-bundle.json
 
 RUN chmod -R a+rX /srv
 

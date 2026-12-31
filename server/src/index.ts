@@ -12,7 +12,7 @@ import {
 	parseAccounts,
 	validatePublicOrigin,
 } from './auth.ts';
-import { loadContentStore, resolveContentDir } from './content.ts';
+import { loadContentStore, resolveContentBundleFile, resolveContentDir } from './content.ts';
 import type { AppContext } from './context.ts';
 import { openCloudSql, openDatabaseUrl, type ManagedDbPool } from './db.ts';
 import { createLeetCodeClient } from './leetcode.ts';
@@ -107,6 +107,7 @@ async function drainActiveTasks(tasks: Set<Promise<unknown>>): Promise<void> {
 }
 
 async function run(): Promise<void> {
+	const startupStart = performance.now();
 	const flags = parseServerArgs(process.argv.slice(2));
 	const listenAddr = flags.listen || `:${process.env.PORT || '8080'}`;
 	const dbUrl = flags.databaseUrl || process.env.DATABASE_URL || '';
@@ -114,17 +115,51 @@ async function run(): Promise<void> {
 	const contentDir = resolveContentDir(flags.contentDir || undefined);
 	const publicOrigin = validatePublicOrigin(process.env.PUBLIC_ORIGIN ?? '');
 
-	const pool = await openDatabase(dbUrl);
+	const dbPromise = (async () => {
+		const openStart = performance.now();
+		const pool = await openDatabase(dbUrl);
+		const dbOpenMs = Math.round(performance.now() - openStart);
+		logJson('INFO', 'startup phase', { phase: 'db_open', ms: dbOpenMs });
+
+		const pingStart = performance.now();
+		try {
+			await pingWithRetry(() => pool.ping(), 5, 200);
+		} catch (err) {
+			await pool.close();
+			throw err;
+		}
+		const dbPingMs = Math.round(performance.now() - pingStart);
+		logJson('INFO', 'startup phase', { phase: 'db_ping', ms: dbPingMs });
+		return { pool, dbOpenMs, dbPingMs };
+	})();
+
+	const contentPromise = (async () => {
+		const contentSource = resolveContentBundleFile(contentDir) !== null ? 'bundle' : 'directory';
+		const loadStart = performance.now();
+		const content = await loadContentStore(contentDir);
+		const contentLoadMs = Math.round(performance.now() - loadStart);
+		logJson('INFO', 'startup phase', { phase: 'content_load', source: contentSource, ms: contentLoadMs });
+		return { content, contentSource, contentLoadMs };
+	})();
+
+	const [dbResult, contentResult] = await Promise.allSettled([dbPromise, contentPromise]);
+	if (dbResult.status === 'rejected') {
+		throw dbResult.reason;
+	}
+	const { pool, dbOpenMs, dbPingMs } = dbResult.value;
 	let closedPool = false;
 	const closePoolOnce = async () => {
 		if (closedPool) return;
 		closedPool = true;
 		await pool.close();
 	};
+	if (contentResult.status === 'rejected') {
+		await closePoolOnce();
+		throw contentResult.reason;
+	}
+	const { content, contentSource, contentLoadMs } = contentResult.value;
 
 	try {
-		await pingWithRetry(() => pool.ping(), 5, 200);
-		const content = loadContentStore(contentDir);
 		const staticHandler = assetsDir ? createStaticHandler(assetsDir) : null;
 		const shellRenderer = createShellRenderer(assetsDir || undefined);
 		const accounts = parseAccounts(process.env.LEETCODE_ACCOUNTS ?? '');
@@ -169,6 +204,7 @@ async function run(): Promise<void> {
 		server.headersTimeout = 15_000;
 		server.keepAliveTimeout = 120_000;
 
+		const listenStart = performance.now();
 		await new Promise<void>((resolve, reject) => {
 			server.once('error', reject);
 			server.listen(port, host, () => {
@@ -176,6 +212,8 @@ async function run(): Promise<void> {
 				resolve();
 			});
 		});
+		const listenMs = Math.round(performance.now() - listenStart);
+		const startupMs = Math.round(performance.now() - startupStart);
 
 		const address = server.address();
 		const boundAddr = typeof address === 'string'
@@ -183,7 +221,15 @@ async function run(): Promise<void> {
 			: address
 				? `${address.address}:${address.port}`
 				: listenAddr;
-		logJson('INFO', 'listening', { addr: boundAddr });
+		logJson('INFO', 'listening', {
+			addr: boundAddr,
+			contentSource,
+			dbOpenMs,
+			dbPingMs,
+			contentLoadMs,
+			listenMs,
+			startupMs,
+		});
 
 		let shuttingDown = false;
 		const shutdown = async () => {

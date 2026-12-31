@@ -18,8 +18,8 @@ import { registerTodayRoutes } from './today.ts';
 import { createTestSchemaDb, TEST_DB_URL, type TestSchemaDb } from './test-helpers.ts';
 
 let sharedContent: ContentStore | undefined;
-function getContent(): ContentStore {
-	sharedContent ??= loadContentStore(resolveContentDir());
+async function getContent(): Promise<ContentStore> {
+	sharedContent ??= await loadContentStore(resolveContentDir());
 	return sharedContent;
 }
 
@@ -73,8 +73,8 @@ function makeApp(ctx: AppContext, role: Role = 'student') {
 }
 
 describe('topka content store', () => {
-	it('keeps topka sets, decks, and problems disjoint from main learning sets', () => {
-		const content = getContent();
+	it('keeps topka sets, decks, and problems disjoint from main learning sets', async () => {
+		const content = await getContent();
 		expect(content.topkaSets.length).toBeGreaterThanOrEqual(1);
 		const setSlugs = new Set(content.sets.map(s => s.slug));
 		const deckSlugs = new Set(content.decks.map(d => d.slug));
@@ -109,7 +109,7 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 	});
 
 	it('serves topka list, detail with live polenoTasks status, lessons, and tutor threads', async () => {
-		const content = getContent();
+		const content = await getContent();
 		const runner = makeRunner();
 		const ctx: AppContext = {
 			db: schemaDb.db,
@@ -200,7 +200,7 @@ describe.skipIf(!TEST_DB_URL)('topka routes and strict XP/Today isolation', () =
 	});
 
 	it('judges topka trainer, passes topka quiz, and guarantees zero XP, badge, /quiz, /reviews, and /today leakage', async () => {
-		const content = getContent();
+		const content = await getContent();
 		const runner = makeRunner();
 		let currentNow = new Date('2026-12-30T10:00:00.000Z');
 		const ctx: AppContext = {

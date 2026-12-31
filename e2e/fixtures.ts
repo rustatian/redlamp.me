@@ -165,7 +165,7 @@ export const test = base.extend<
 			};
 			const api = spawn(
 				process.execPath,
-				['--use-env-proxy', `${SERVER_DIST}/index.mjs`, '--listen', `127.0.0.1:${apiPort}`, '--database-url', url, '--assets', 'dist', '--content', 'content'],
+				['--use-env-proxy', `${SERVER_DIST}/index.mjs`, '--listen', `127.0.0.1:${apiPort}`, '--database-url', url, '--assets', 'dist', '--content', `${SERVER_DIST}/content-bundle.json`],
 				{ env, stdio: ['ignore', 'ignore', 'pipe'] },
 			);
 			const exited = once(api, 'exit');
